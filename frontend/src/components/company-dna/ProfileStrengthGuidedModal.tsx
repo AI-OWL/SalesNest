@@ -46,6 +46,7 @@ export function ProfileStrengthGuidedModal({
   const [remaining, setRemaining] = useState(() => buildProfileStrengthGaps(dna).remaining)
   const [lastSaved, setLastSaved] = useState<string | null>(null)
   const booted = useRef(false)
+  const sessionKeyRef = useRef<string | null>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -61,11 +62,18 @@ export function ProfileStrengthGuidedModal({
     }, 280)
   }, [loading, onClose])
 
+  // Reset conversation only when the modal opens or focus changes — not when DNA
+  // refreshes after a successful save (that was wiping the follow-up question).
   useEffect(() => {
     if (!open) {
       booted.current = false
+      sessionKeyRef.current = null
       return
     }
+    const sessionKey = `${focusDimension ?? 'any'}`
+    if (sessionKeyRef.current === sessionKey) return
+    sessionKeyRef.current = sessionKey
+    booted.current = false
     setError(null)
     setInput('')
     setMessages([])
@@ -75,16 +83,27 @@ export function ProfileStrengthGuidedModal({
     const g = buildProfileStrengthGaps(dna)
     setOverall(g.overall)
     setRemaining(g.remaining)
-  }, [open, dna, focusDimension])
+  }, [open, focusDimension, dna])
+
+  // Keep the strength meter in sync when DNA updates mid-session without clearing Q&A.
+  useEffect(() => {
+    if (!open || !booted.current) return
+    const g = buildProfileStrengthGaps(dna)
+    setOverall(g.overall)
+    setRemaining(g.remaining)
+  }, [open, dna])
 
   const runStep = useCallback(
     async (nextMessages: ProfileStrengthStepMessageWire[]) => {
       setLoading(true)
       setError(null)
       try {
+        const userTurns = nextMessages.filter((m) => m.role === 'user').length
+        // Pin focus only for the opening question. After the first answer, omit it so
+        // the server advances to the next weakest gap instead of looping one topic.
         const r = await postProfileStrengthStep({
           messages: nextMessages,
-          focus_dimension: focusDimension ?? undefined,
+          focus_dimension: userTurns === 0 ? (focusDimension ?? undefined) : undefined,
         })
         if (r.error || !r.data) throw new Error(r.error || 'Could not reach the coach')
 
@@ -93,11 +112,28 @@ export function ProfileStrengthGuidedModal({
         setOverall(data.overall)
         setRemaining(data.remaining)
 
+        const hadUserTurn = userTurns > 0
+        const assistantText =
+          data.assistant_message?.trim() ||
+          data.applied_summary?.trim() ||
+          (data.complete && hadUserTurn ? 'Saved — that covers this round.' : '')
+        if (hadUserTurn && assistantText) {
+          setChatLines((prev) => [
+            ...prev,
+            { id: `a-${Date.now()}`, role: 'assistant', content: assistantText },
+          ])
+          setMessages((prev) => [
+            ...prev,
+            { role: 'assistant', content: assistantText },
+          ])
+        }
+
         if (data.company_dna) {
           qc.setQueryData(companyDnaQueryKeys.workspace, data.company_dna)
-          if (data.applied_summary) {
-            setLastSaved(data.applied_summary)
-            onUpdated?.(data.company_dna, data.applied_summary)
+          const summary = data.applied_summary?.trim() || (hadUserTurn ? 'Saved to your profile' : '')
+          if (summary) {
+            setLastSaved(summary)
+            onUpdated?.(data.company_dna, summary)
           }
         }
 
@@ -143,10 +179,17 @@ export function ProfileStrengthGuidedModal({
 
   const pickChip = useCallback(
     (chip: string) => {
-      setInput(chip)
-      inputRef.current?.focus()
+      if (!chip.trim() || loading) return
+      setInput('')
+      setChatLines((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', content: chip }])
+      const nextMessages: ProfileStrengthStepMessageWire[] = [
+        ...messages,
+        { role: 'user', content: chip },
+      ]
+      setMessages(nextMessages)
+      void runStep(nextMessages)
     },
-    [],
+    [loading, messages, runStep],
   )
 
   if (!open || !mounted) return null

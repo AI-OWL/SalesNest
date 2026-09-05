@@ -18,6 +18,7 @@ import {
   Plug,
   Plus,
   RefreshCw,
+  Trash2,
   TrendingUp,
 } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
@@ -28,7 +29,7 @@ import {
   companyDnaSuggestionsQueryOptions,
   companyDnaWorkspaceQueryOptions,
 } from '@/lib/companyDnaQuery'
-import { fetchRefreshDnaFromCrmStatus, postRefreshDnaFromCrm } from '@/lib/api/companyDna'
+import { fetchRefreshDnaFromCrmStatus, postRefreshDnaFromCrm, deleteDnaSource } from '@/lib/api/companyDna'
 import { DNA_ACTION_QUERY_KEY, DNA_FOCUS_QUERY_KEY } from '@/lib/companyDna/dnaGuidance'
 import type {
   CompanyDnaWire,
@@ -37,7 +38,7 @@ import type {
   ProfileStrengthDimension,
   SourceFileType,
 } from '@/types/companyDna'
-import { AddContentModal, extractSavedWebSources } from '@/components/company-dna/AddContentModal'
+import { AddContentModal, extractSavedWebSources, type AnalyzeSuccessDetail } from '@/components/company-dna/AddContentModal'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -400,12 +401,39 @@ function getSourceKindStyle(type: string): SourceKindStyle {
   }
 }
 
+function isRemovableLibrarySource(file: Record<string, unknown>): boolean {
+  const fi = file as { id?: string; type?: string; source?: string }
+  const id = String(fi.id ?? '').trim()
+  if (!id) return false
+  const type = String(fi.type ?? '').toLowerCase()
+  const source = String(fi.source ?? '').toLowerCase()
+  if (source === 'hubspot' || source === 'salesforce' || type === 'call') return false
+  return (
+    type === 'url' ||
+    source === 'web' ||
+    type === 'pdf' ||
+    type === 'doc' ||
+    type === 'docx' ||
+    type === 'text' ||
+    source === 'upload'
+  )
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // REDESIGNED: SourceCard
 // ─────────────────────────────────────────────────────────────────────────────
 
-function SourceCard({ file }: { file: Record<string, unknown> }) {
+function SourceCard({
+  file,
+  onRemove,
+  removing,
+}: {
+  file: Record<string, unknown>
+  onRemove?: (sourceId: string) => void
+  removing?: boolean
+}) {
   const fi = file as {
+    id?: string
     name?: string
     type?: SourceFileType | string
     page_count?: number
@@ -417,22 +445,45 @@ function SourceCard({ file }: { file: Record<string, unknown> }) {
   const IconComp = style.icon
   const origin = humanSourcePipeline(fi.source ?? undefined)
   const detail = type === 'call' ? 'CRM recording' : type === 'url' ? 'Website' : 'Document'
+  const canRemove = Boolean(onRemove && isRemovableLibrarySource(file))
+  const sourceId = String(fi.id ?? '').trim()
 
   return (
     <div
       className={cn(
         ENTERPRISE_SURFACE_PANEL,
-        'flex flex-col gap-3 p-4 text-left',
+        'group relative flex flex-col gap-3 p-4 text-left',
       )}
     >
-      {/* Top: icon + badge */}
+      {/* Top: icon + badge / remove */}
       <div className="flex items-start justify-between gap-2">
         <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-lg', style.iconWrap)}>
           <IconComp className={cn('size-4', style.iconColor)} aria-hidden />
         </span>
-        <span className={cn('rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide', style.badgeBg, style.badgeText)}>
-          {style.label}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className={cn('rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide', style.badgeBg, style.badgeText)}>
+            {style.label}
+          </span>
+          {canRemove ? (
+            <button
+              type="button"
+              disabled={removing}
+              onClick={(e) => {
+                e.stopPropagation()
+                if (sourceId) onRemove?.(sourceId)
+              }}
+              className="flex size-7 items-center justify-center rounded-md text-[color:var(--t3)] transition hover:bg-[color:color-mix(in_oklab,var(--r)_12%,var(--s3))] hover:text-[color:var(--r)] disabled:opacity-40"
+              aria-label={`Remove ${fi.name || 'source'}`}
+              title="Remove source"
+            >
+              {removing ? (
+                <RefreshCw className="size-3.5 animate-spin" aria-hidden />
+              ) : (
+                <Trash2 className="size-3.5" aria-hidden />
+              )}
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {/* Name */}
@@ -535,12 +586,14 @@ function SourcesEmptyState({
 const SOURCES_PAGE_SIZE = 12
 
 function SourcesList({
-  dna, onAddUrl, onAddFile, onConnectCrm,
+  dna, onAddUrl, onAddFile, onConnectCrm, onRemoveSource, removingSourceId,
 }: {
   dna: CompanyDnaWire
   onAddUrl: () => void
   onAddFile: () => void
   onConnectCrm: () => void
+  onRemoveSource?: (sourceId: string) => void
+  removingSourceId?: string | null
 }) {
   const files = useMemo(() => Array.isArray(dna.source_files) ? dna.source_files : [], [dna.source_files])
   const [filter, setFilter] = useState<SourceLibraryFilter>('all')
@@ -616,12 +669,17 @@ function SourcesList({
           style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' }}
           aria-label="Source files"
         >
-          {visible.map((f, i) => (
-            <SourceCard
-              key={`${(f as { name?: string }).name || 'src'}-${i}`}
-              file={f}
-            />
-          ))}
+          {visible.map((f, i) => {
+            const sid = String((f as { id?: string }).id ?? '')
+            return (
+              <SourceCard
+                key={`${sid || (f as { name?: string }).name || 'src'}-${i}`}
+                file={f}
+                onRemove={onRemoveSource}
+                removing={Boolean(removingSourceId && sid && removingSourceId === sid)}
+              />
+            )
+          })}
         </div>
       )}
 
@@ -658,11 +716,13 @@ function SourcesList({
 // ─────────────────────────────────────────────────────────────────────────────
 
 function DnaCanvas({
-  dna, onAdd, onConnectCrm,
+  dna, onAdd, onConnectCrm, onRemoveSource, removingSourceId,
 }: {
   dna: CompanyDnaWire
   onAdd: (tab: DnaSourceTab) => void
   onConnectCrm: () => void
+  onRemoveSource?: (sourceId: string) => void
+  removingSourceId?: string | null
 }) {
   return (
     <div id="company-dna-sources" className="w-full scroll-mt-24">
@@ -714,6 +774,8 @@ function DnaCanvas({
             onAddUrl={() => onAdd('url')}
             onAddFile={() => onAdd('file')}
             onConnectCrm={onConnectCrm}
+            onRemoveSource={onRemoveSource}
+            removingSourceId={removingSourceId}
           />
         </div>
       </div>
@@ -766,6 +828,7 @@ export function CompanyDnaPageClient() {
   const [addTab, setAddTab]                 = useState<DnaSourceTab>('url')
   const [addFileSubview, setAddFileSubview] = useState<'upload' | 'paste'>('upload')
   const [isRefreshing, setIsRefreshing]     = useState(false)
+  const [removingSourceId, setRemovingSourceId] = useState<string | null>(null)
   const searchParams = useSearchParams()
   const [toasts, setToasts] = useState<{ id: string; kind: DnaPageToastKind; text: string }[]>([])
   const [metricDrawer, setMetricDrawer] = useState<DnaMetricDrawerKind | null>(null)
@@ -845,6 +908,63 @@ export function CompanyDnaPageClient() {
   const syncDnaQueries = useCallback(async () => {
     await qc.invalidateQueries({ queryKey: companyDnaQueryKeys.all })
   }, [qc])
+
+  const handleSourceAnalyzed = useCallback(
+    (next?: CompanyDnaWire, detail?: AnalyzeSuccessDetail) => {
+      const prevScore = Math.round(Number(dna?.health_scores?.overall) || 0)
+      if (next) {
+        qc.setQueryData(companyDnaQueryKeys.workspace, next)
+        const nextScore = Math.round(Number(next.health_scores?.overall) || 0)
+        const delta = nextScore - prevScore
+        const strengthNote =
+          delta > 0
+            ? ` Profile strength ${prevScore}% → ${nextScore}%.`
+            : delta < 0
+              ? ` Profile strength is now ${nextScore}%.`
+              : nextScore > 0
+                ? ` Profile strength remains ${nextScore}% — answer gap questions to push it higher.`
+                : ''
+        const headline =
+          detail?.kind === 'file'
+            ? `Document analysis complete.${strengthNote}${
+                detail.sectionDetails?.some((d) => d.applied)
+                  ? ' Check “What you sell” / ICP cards for updates.'
+                  : ''
+              }`
+            : detail?.kind === 'paste'
+              ? `Notes saved to Company DNA.${strengthNote}`
+              : `Website analysis complete.${strengthNote}`
+        pushToast(headline, 'success')
+      } else {
+        pushToast('Source saved. Refreshing Company DNA…', 'success')
+      }
+      void syncDnaQueries()
+    },
+    [dna?.health_scores?.overall, pushToast, qc, syncDnaQueries],
+  )
+
+  const handleRemoveSource = useCallback(
+    async (sourceId: string) => {
+      const id = sourceId.trim()
+      if (!id || removingSourceId) return
+      setRemovingSourceId(id)
+      try {
+        const r = await deleteDnaSource(id)
+        if (r.error || !r.data) {
+          pushToast(r.error || 'Could not remove that source.', 'error')
+          return
+        }
+        qc.setQueryData(companyDnaQueryKeys.workspace, r.data)
+        pushToast('Source removed from Company DNA.', 'success')
+        await syncDnaQueries()
+      } catch (e) {
+        pushToast(e instanceof Error ? e.message : 'Could not remove that source.', 'error')
+      } finally {
+        setRemovingSourceId(null)
+      }
+    },
+    [pushToast, qc, removingSourceId, syncDnaQueries],
+  )
 
   const refreshFromCrm = useCallback(async () => {
     setIsRefreshing(true)
@@ -974,7 +1094,9 @@ export function CompanyDnaPageClient() {
           </div>
         </div>
         <AddContentModal open={addOpen} onClose={() => setAddOpen(false)}
-          onUpdated={() => { setAddOpen(false); void syncDnaQueries() }}
+          onUpdated={(next, detail) => {
+            handleSourceAnalyzed(next, detail)
+          }}
           initialTab={addTab} initialFileSubview={addFileSubview} savedWebSources={[]} />
         <ToastStack items={toasts} onDismiss={dismissToast} />
       </div>
@@ -1041,8 +1163,8 @@ export function CompanyDnaPageClient() {
         <p className="mt-2.5 flex items-start gap-1.5 text-[12px] leading-snug text-[color:var(--t3)]">
           <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden="true" />
           <span>
-            Profile strength reflects your answered questions. Adding sources helps the AI generate
-            more accurate training content.
+            Profile strength rises when you add sources and answer gap questions. Sources
+            feed the AI; questions fill the remaining profile gaps.
           </span>
         </p>
 
@@ -1067,6 +1189,8 @@ export function CompanyDnaPageClient() {
             if (tab === 'crm') router.push('/settings/integrations?from=/companydna')
             else openSourceModal(tab)
           }}
+          onRemoveSource={(id) => void handleRemoveSource(id)}
+          removingSourceId={removingSourceId}
         />
 
       </div>
@@ -1074,7 +1198,7 @@ export function CompanyDnaPageClient() {
       <AddContentModal
         open={addOpen} initialTab={addTab} initialFileSubview={addFileSubview}
         onClose={() => setAddOpen(false)} savedWebSources={savedWebSources}
-        onUpdated={() => void syncDnaQueries()}
+        onUpdated={handleSourceAnalyzed}
       />
       <CompanyDnaPlaybookPanel
         playbook={dna.company_playbook} salesMethodology={dna.sales_methodology}
@@ -1095,6 +1219,8 @@ export function CompanyDnaPageClient() {
             else openSourceModal('url')
           }}
           onStartGuided={() => openGuidedRef.current?.()}
+          onRemoveSource={(id) => void handleRemoveSource(id)}
+          removingSourceId={removingSourceId}
         />
       ) : null}
     </div>

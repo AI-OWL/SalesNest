@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { ArrowDownRight, ArrowUpRight, ChevronLeft, Link2, Plug2, Sparkles } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, FileText, Link2, Plug2 } from 'lucide-react';
 
 import { StatCard } from '@/components/ui/stat-card';
 import { Button } from '@/components/ui/button';
@@ -169,7 +169,6 @@ export function CompanyDnaDashboardOverview({
             <StrengthBadge strength={readinessStrength} />
             {enrichComplete ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-                <Sparkles className="h-3 w-3" aria-hidden />
                 Enriched
               </span>
             ) : null}
@@ -333,7 +332,7 @@ export function CompanyDnaDashboardOverview({
               <div className="flex flex-1 flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/12 text-primary">
-                    <Sparkles className="h-5 w-5" aria-hidden />
+                    <FileText className="h-5 w-5" aria-hidden />
                   </span>
                   <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
                     Extracted

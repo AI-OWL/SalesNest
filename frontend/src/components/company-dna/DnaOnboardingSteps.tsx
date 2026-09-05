@@ -27,7 +27,7 @@ import {
   Pencil,
   Plug,
   Save,
-  Sparkles,
+  Package,
   Upload,
   Trophy,
   X,
@@ -202,7 +202,7 @@ const STEPS: StepDef[] = [
     id: 'what_you_sell',
     title: 'What you sell',
     subtitle: 'Pitch, product, pricing model, deal size, and competitors.',
-    icon: Sparkles,
+    icon: Package,
     accentColor: 'bg-[color:color-mix(in_oklab,#a855f7_14%,var(--s3))]',
     blockKey: 'what_you_sell_block',
     fields: [
@@ -1087,16 +1087,28 @@ function OnboardingDocsTab({ draft, dnaSourceFiles, hasBlendedInMergedFields }: 
   )
 }
 
-function OnboardingCrmTab({ dna }: { dna?: CompanyDnaWire | null }) {
-  const pipeline = crmPipelineHighlights(dna)
+function OnboardingCrmTab({
+  dna,
+  stepId,
+}: {
+  dna?: CompanyDnaWire | null
+  stepId: string
+}) {
+  const pipeline = crmPipelineHighlights(dna, stepId)
   const hasContent = crmPipelineHasContent(pipeline)
 
   if (!hasContent) {
     return (
       <DrawerEmptyState
         icon={Database}
-        title="No CRM data yet"
-        description="Connect HubSpot or Salesforce and sync deals. Pipeline insights appear here."
+        title="No CRM data for this section"
+        description={
+          stepId === 'icp'
+            ? 'Connect HubSpot or Salesforce and sync deals. Objections and buyer language appear here.'
+            : stepId === 'what_you_sell'
+              ? 'Connect HubSpot or Salesforce and sync deals. Deal size, cycle, and competitors appear here.'
+              : 'Connect HubSpot or Salesforce and sync deals. Pipeline insights for this section appear here.'
+        }
       />
     )
   }
@@ -1281,6 +1293,7 @@ function EditDrawer({
   )
   const [values, setValues] = useState<Record<string, string>>(() => initialMerged.values)
   const [crmFieldKeys, setCrmFieldKeys] = useState<Set<string>>(() => initialMerged.crmFieldKeys)
+  const [dnaFieldKeys, setDnaFieldKeys] = useState<Set<string>>(() => initialMerged.dnaFieldKeys)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editable, setEditable] = useState(false)
@@ -1310,6 +1323,7 @@ function EditDrawer({
     const merged = mergeStepValuesForDisplay(step.id, step.getValues(draft), dna)
     setValues(merged.values)
     setCrmFieldKeys(merged.crmFieldKeys)
+    setDnaFieldKeys(merged.dnaFieldKeys)
     setError(null)
   }, [step, draft, dna])
 
@@ -1348,6 +1362,7 @@ function EditDrawer({
       const merged = mergeStepValuesForDisplay(step.id, step.getValues(draft), dna)
       setValues(merged.values)
       setCrmFieldKeys(merged.crmFieldKeys)
+      setDnaFieldKeys(merged.dnaFieldKeys)
     }
   }, [draft, step, editable, dna])
 
@@ -1421,8 +1436,8 @@ function EditDrawer({
               <div className="space-y-4">
                 {!editable && (
                   <p className="text-[12px] text-[color:var(--t2)]">
-                    {crmFieldKeys.size > 0
-                      ? 'Saved answers with CRM data merged in. Use Edit section to update.'
+                    {crmFieldKeys.size > 0 || dnaFieldKeys.size > 0
+                      ? 'Saved answers with Company DNA / CRM data merged in. Empty fields were pre-filled from sources — use Edit section to refine.'
                       : 'Saved answers. Use Edit section below to update wording.'}
                   </p>
                 )}
@@ -1434,6 +1449,10 @@ function EditDrawer({
                       crmFieldKeys.has(field.key) ? (
                         <span className="rounded-md bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
                           CRM
+                        </span>
+                      ) : dnaFieldKeys.has(field.key) ? (
+                        <span className="rounded-md bg-[color:color-mix(in_oklab,var(--g)_12%,var(--s3))] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--g)]">
+                          From DNA
                         </span>
                       ) : undefined
                     }
@@ -1487,7 +1506,7 @@ function EditDrawer({
           {activeTab === 'crm' && (
             <div className="pb-2">
               <DrawerDnaLibraryActionStrip variant="crm" actions={drawerActions} />
-              <OnboardingCrmTab dna={dna} />
+              <OnboardingCrmTab dna={dna} stepId={step.id} />
             </div>
           )}
         </div>
@@ -1851,10 +1870,19 @@ export function DnaOnboardingSteps({
           open={guidedOpen}
           dna={dna}
           focusDimension={guidedFocus}
-          onClose={closeGuided}
-          onUpdated={(_next, summary) => {
-            onNotify?.(summary || 'Saved to your profile', 'success')
+          onClose={() => {
+            closeGuided()
             onDnaUpdated?.()
+          }}
+          onUpdated={(_next, summary) => {
+            onNotify?.(
+              summary
+                ? `${summary} Profile cards update from this DNA content.`
+                : 'Saved to your profile. Cards update from DNA.',
+              'success',
+            )
+            // Cache already updated in the modal; defer full refetch until close so the
+            // follow-up question is not interrupted by a mid-session query bounce.
           }}
         />
       ) : null}

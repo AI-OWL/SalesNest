@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Database, FileText, Link2, TrendingUp, X } from 'lucide-react'
+import { Database, FileText, Link2, Loader2, Trash2, TrendingUp, X } from 'lucide-react'
 import type { CompanyDnaWire } from '@/types/companyDna'
 import { DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
 import {
@@ -48,20 +48,58 @@ function truncate(text: string, max = 280): string {
   return `${t.slice(0, max).trimEnd()}…`
 }
 
-function InventoryRow({ item }: { item: DnaInventoryItem }) {
+function canRemoveInventoryItem(item: DnaInventoryItem): boolean {
+  if (item.origin !== 'dna_library') return false
+  if (item.kind === 'crm') return false
+  // Synthetic fallback ids from the inventory builder are not deletable.
+  if (item.id.startsWith('dna-url-') || item.id.startsWith('dna-doc-') || item.id.startsWith('dna-crm-')) {
+    return false
+  }
+  if (item.id.startsWith('onboarding-')) return false
+  return Boolean(item.id.trim())
+}
+
+function InventoryRow({
+  item,
+  onRemove,
+  removing,
+}: {
+  item: DnaInventoryItem
+  onRemove?: (sourceId: string) => void
+  removing?: boolean
+}) {
   const href = item.url
     ? item.url.startsWith('http')
       ? item.url
       : `https://${item.url}`
     : null
+  const showRemove = Boolean(onRemove && canRemoveInventoryItem(item))
 
   return (
     <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{item.title}</p>
-        <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
-          {item.pipeline}
-        </span>
+        <p className="min-w-0 flex-1 text-[13px] font-semibold text-[color:var(--t1)]">{item.title}</p>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+            {item.pipeline}
+          </span>
+          {showRemove ? (
+            <button
+              type="button"
+              disabled={removing}
+              onClick={() => onRemove?.(item.id)}
+              className="flex size-7 items-center justify-center rounded-md text-[color:var(--t3)] transition hover:bg-[color:color-mix(in_oklab,var(--r)_12%,var(--s3))] hover:text-[color:var(--r)] disabled:opacity-40"
+              aria-label={`Remove ${item.title}`}
+              title="Remove source"
+            >
+              {removing ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              ) : (
+                <Trash2 className="size-3.5" aria-hidden />
+              )}
+            </button>
+          ) : null}
+        </div>
       </div>
       {href ? (
         <a
@@ -114,6 +152,8 @@ export type DnaMetricDetailDrawerProps = {
   onClose: () => void
   onAddSource?: () => void
   onStartGuided?: () => void
+  onRemoveSource?: (sourceId: string) => void
+  removingSourceId?: string | null
 }
 
 export function DnaMetricDetailDrawer({
@@ -123,6 +163,8 @@ export function DnaMetricDetailDrawer({
   onClose,
   onAddSource,
   onStartGuided,
+  onRemoveSource,
+  removingSourceId,
 }: DnaMetricDetailDrawerProps) {
   const [mounted, setMounted] = useState(false)
   const [isClosing, setIsClosing] = useState(false)
@@ -215,7 +257,11 @@ export function DnaMetricDetailDrawer({
         <ul className="space-y-3">
           {inventory.items.map((item) => (
             <li key={item.id}>
-              <InventoryRow item={item} />
+              <InventoryRow
+                item={item}
+                onRemove={onRemoveSource}
+                removing={Boolean(removingSourceId && removingSourceId === item.id)}
+              />
             </li>
           ))}
         </ul>
@@ -232,7 +278,11 @@ export function DnaMetricDetailDrawer({
         <ul className="space-y-3">
           {urlItems.map((item) => (
             <li key={item.id}>
-              <InventoryRow item={item} />
+              <InventoryRow
+                item={item}
+                onRemove={onRemoveSource}
+                removing={Boolean(removingSourceId && removingSourceId === item.id)}
+              />
             </li>
           ))}
         </ul>
@@ -249,7 +299,11 @@ export function DnaMetricDetailDrawer({
         <ul className="space-y-3">
           {docItems.map((item) => (
             <li key={item.id}>
-              <InventoryRow item={item} />
+              <InventoryRow
+                item={item}
+                onRemove={onRemoveSource}
+                removing={Boolean(removingSourceId && removingSourceId === item.id)}
+              />
             </li>
           ))}
         </ul>

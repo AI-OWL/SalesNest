@@ -73,10 +73,26 @@ def test_persona_payload_uses_reviewed_fields_without_regeneration():
         system_prompt="You are Jordan Lee, the CFO buyer.",
         background="Original background",
     )
-    payload = _persona_payload_from_confirmed(confirmed, confirmed.practice_prompt, "saas")
+    payload = _persona_payload_from_confirmed(confirmed, confirmed.user_notes or "", "saas")
     assert payload["name"] == "Jordan Lee"
     assert payload["disc_type"] == "D"
     assert payload["objection_patterns"] == ["Too expensive", "Need board approval"]
     assert "CFO is comparing vendors" in (payload.get("background") or "")
     assert 'Typical opening: "We are not ready to buy yet."' in (payload.get("background") or "")
-    assert payload["system_prompt"] == "You are Jordan Lee, the CFO buyer."
+    assert "You are Jordan Lee, the CFO buyer." in payload["system_prompt"]
+    assert "Push on ROI timeline" in payload["system_prompt"]
+    assert "Scenario the sales rep described" in payload["system_prompt"]
+
+
+def test_persona_payload_skips_duplicate_scenario_injection():
+    notes = "skeptical CFO stalling on signature"
+    confirmed = PlaygroundConfirmedScenario(
+        title="CFO stall",
+        persona_name="Alex",
+        practice_prompt=notes,
+        system_prompt=f"You are Alex.\n\n## Scenario the sales rep described (follow closely)\n{notes}",
+        user_notes=notes,
+    )
+    payload = _persona_payload_from_confirmed(confirmed, notes, "saas")
+    assert payload["system_prompt"].count("Scenario the sales rep described") == 1
+    assert payload["system_prompt"].count(notes) == 1

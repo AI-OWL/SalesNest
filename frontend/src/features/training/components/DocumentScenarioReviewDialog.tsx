@@ -62,16 +62,23 @@ export function DocumentScenarioReviewDialog({
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean);
+    // Keep the LLM brief + original user description so confirm doesn't dilute the request.
     const parts = [
+      userNotes.trim() ? `User's scenario description:\n${userNotes.trim()}` : '',
+      draft.practice_prompt?.trim() || '',
       title.trim(),
       description.trim(),
       situationBrief.trim(),
       openingLine.trim() ? `Opening line: ${openingLine.trim()}` : '',
-      userNotes.trim() ? `Rep notes: ${userNotes.trim()}` : '',
       objectionLines.length ? `Objections: ${objectionLines.join('; ')}` : '',
       draft.document_summary?.trim() ? `From document: ${draft.document_summary.trim()}` : '',
     ].filter(Boolean);
-    return parts.join('\n\n').slice(0, 8000);
+    // De-dupe consecutive identical blocks (title/description often echo practice_prompt).
+    const deduped: string[] = [];
+    for (const part of parts) {
+      if (!deduped.length || deduped[deduped.length - 1] !== part) deduped.push(part);
+    }
+    return deduped.join('\n\n').slice(0, 8000);
   }, [draft, title, description, situationBrief, openingLine, userNotes, objectionsText]);
 
   if (!draft) return null;

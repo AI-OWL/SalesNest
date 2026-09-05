@@ -82,26 +82,26 @@ export function LibraryScenarioCreateClient() {
 
   const practicePrompt = useMemo(() => {
     if (!draft) return '';
+    const objectionLines = objectionsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
     const parts = [
+      userNotes.trim() ? `User's scenario description:\n${userNotes.trim()}` : '',
+      draft.practice_prompt?.trim() || '',
       title.trim(),
       description.trim(),
       situationBrief.trim(),
-      userNotes.trim() ? `Rep notes: ${userNotes.trim()}` : '',
-      objectionsText
-        .split('\n')
-        .map((line) => line.trim())
-        .filter(Boolean)
-        .length
-        ? `Objections: ${objectionsText
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean)
-            .join('; ')}`
-        : '',
+      openingLine.trim() ? `Opening line: ${openingLine.trim()}` : '',
+      objectionLines.length ? `Objections: ${objectionLines.join('; ')}` : '',
       draft.document_summary?.trim() ? `From document: ${draft.document_summary.trim()}` : '',
     ].filter(Boolean);
-    return parts.join('\n\n').slice(0, 8000);
-  }, [draft, title, description, situationBrief, userNotes, objectionsText]);
+    const deduped: string[] = [];
+    for (const part of parts) {
+      if (!deduped.length || deduped[deduped.length - 1] !== part) deduped.push(part);
+    }
+    return deduped.join('\n\n').slice(0, 8000);
+  }, [draft, title, description, situationBrief, openingLine, userNotes, objectionsText]);
 
   const confirmed = (): PlaygroundConfirmedScenario | null => {
     if (!draft) return null;

@@ -1039,6 +1039,21 @@ def _default_objections_for_hub(hub_id: str) -> List[str]:
     ]
 
 
+def _ensure_scenario_in_system_prompt(system_prompt: str, custom_prompt: str) -> str:
+    """Keep the rep's describe-your-own text in the live persona prompt."""
+    cp = (custom_prompt or "").strip()
+    sp = (system_prompt or "").strip()
+    if not cp:
+        return sp
+    needle = cp[:120].lower()
+    if needle and needle in sp.lower():
+        return sp
+    marker = "## Scenario the sales rep described"
+    if marker.lower() in sp.lower():
+        return sp
+    return f"{sp}\n\n{marker} (follow closely)\n{cp}".strip()
+
+
 def _coerce_custom_persona_payload(
     raw: dict, custom_prompt: str, hub_id: str = "real-estate"
 ) -> dict:
@@ -1047,6 +1062,8 @@ def _coerce_custom_persona_payload(
     system_prompt = str(raw.get("system_prompt") or "").strip()
     if not system_prompt:
         system_prompt = _default_system_prompt_custom(name, custom_prompt, hub_id)
+    else:
+        system_prompt = _ensure_scenario_in_system_prompt(system_prompt, custom_prompt)
     disc = str(raw.get("disc_type") or "I").strip().upper()
     if disc not in ("D", "I", "S", "C"):
         disc = "I"
@@ -1925,7 +1942,27 @@ class PlaygroundService:
         company_context = self._get_company_context(org_id, hub_id=hub_id)
 
         practice_prompt = confirmed.practice_prompt.strip()
+        # Prefer the rep's original description when building the live prompt.
+        user_described = (confirmed.user_notes or "").strip() or practice_prompt
         if confirmed.system_prompt and confirmed.system_prompt.strip():
+            background_parts: list[str] = []
+            if confirmed.background and confirmed.background.strip():
+                background_parts.append(confirmed.background.strip())
+            if confirmed.situation_brief and confirmed.situation_brief.strip():
+                background_parts.append(confirmed.situation_brief.strip())
+            if confirmed.description and confirmed.description.strip():
+                desc = confirmed.description.strip()
+                if desc not in background_parts:
+                    background_parts.append(desc)
+            if confirmed.user_notes and confirmed.user_notes.strip():
+                background_parts.append(f"Rep notes: {confirmed.user_notes.strip()}")
+            if confirmed.opening_line and confirmed.opening_line.strip():
+                background_parts.append(
+                    f'Typical opening: "{confirmed.opening_line.strip()}"'
+                )
+            merged_background = (
+                "\n\n".join(background_parts)[:8000] if background_parts else None
+            )
             persona_data = _coerce_custom_persona_payload(
                 {
                     "name": confirmed.persona_name,
@@ -1933,16 +1970,16 @@ class PlaygroundService:
                     "industry": confirmed.industry,
                     "gender": confirmed.gender,
                     "tone": confirmed.tone,
-                    "background": confirmed.background,
+                    "background": merged_background,
                     "objection_patterns": confirmed.objection_patterns,
                     "system_prompt": confirmed.system_prompt,
                 },
-                practice_prompt,
+                user_described,
                 hub_id,
             )
         else:
             persona_data = await self._generate_custom_persona(
-                company_context, practice_prompt, hub_id=hub_id
+                company_context, user_described, hub_id=hub_id
             )
             persona_data["name"] = confirmed.persona_name[:120]
             if confirmed.persona_disc_type:
@@ -1973,14 +2010,14 @@ class PlaygroundService:
             session_meta = stamp_voice_dna_metadata(
                 {
                     "mode": "playground",
-                    "custom_prompt": practice_prompt[:200],
+                    "custom_prompt": user_described[:2000],
                     "scenario_title": confirmed.title[:200],
                     "scenario_description": (confirmed.description or "")[:2000],
                     "opening_line": (confirmed.opening_line or "")[:2000],
                     "situation_brief": (confirmed.situation_brief or "")[:4000],
                     "document_summary": (confirmed.document_summary or "")[:2000],
                     "scenario_source": confirmed.source or "document",
-                    "inbound_reason": practice_prompt[:800],
+                    "inbound_reason": user_described[:2000],
                     "difficulty": confirmed.difficulty or "custom",
                     "call_direction": call_direction,
                     "training_case": training_case,
@@ -2174,9 +2211,9 @@ class PlaygroundService:
             session_meta = stamp_voice_dna_metadata(
                 {
                     "mode": "playground",
-                    "custom_prompt": custom_prompt[:200],
+                    "custom_prompt": custom_prompt[:2000],
                     "scenario_title": f"Custom: {persona.name}",
-                    "inbound_reason": custom_prompt[:800],
+                    "inbound_reason": custom_prompt[:2000],
                     "difficulty": "custom",
                     "call_direction": call_direction,
                     "training_case": training_case,
@@ -2679,17 +2716,19 @@ Generate {n} {label} CLIENT personas for DNA focus "{area.id}". {diff_line}"""
 
 The human user is always the dealership sales, BDC, or product specialist. Your persona must be the SHOPPER or PROSPECT only — never the employee.
 
-Return JSON with these keys:
-- name, gender ("male"|"female"|"non-binary"), disc_type (D/I/S/C), industry (short), tone, background (2-3 sentences),
-- objection_patterns: 3-5 short strings a customer would say,
-- system_prompt: 150-350 words; you are ONLY the customer; the user is the dealership professional; never play the salesperson."""
-            user = f"""Company / vehicle context:
-{company_context}
+The user's scenario request is the PRIMARY source of truth. Match their described situation, objections, and tone closely. Do not invent an unrelated generic shopper.
 
-User's scenario request:
+Return JSON with these keys:
+- name, gender ("male"|"female"|"non-binary"), disc_type (D/I/S/C), industry (short), tone, background (2-3 sentences grounded in the request),
+- objection_patterns: 3-5 short strings a customer would say (fit the request),
+- system_prompt: 150-350 words; you are ONLY the customer; the user is the dealership professional; never play the salesperson; encode the user's scenario request."""
+            user = f"""User's scenario request (PRIMARY — match this closely):
 {custom_prompt}
 
-Generate one automotive retail CLIENT persona matching the request."""
+Company / vehicle context (background only — do not replace the request):
+{company_context}
+
+Generate one automotive retail CLIENT persona that clearly matches the request."""
             return system, user
 
         if hid == "real-estate":
@@ -2697,16 +2736,18 @@ Generate one automotive retail CLIENT persona matching the request."""
 
 The human user is a RESIDENTIAL REAL ESTATE AGENT. Generate exactly one CLIENT persona — never the agent.
 
+The user's scenario request is the PRIMARY source of truth. Match their described situation closely. Do not invent an unrelated generic buyer.
+
 Return JSON with these keys:
 - name, gender, disc_type, industry, tone, background, objection_patterns (3-5 strings),
-- system_prompt: 200-400 words; persona is the CLIENT; user is their agent; never play the agent."""
-            user = f"""Company context:
-{company_context}
-
-User's scenario request:
+- system_prompt: 200-400 words; persona is the CLIENT; user is their agent; never play the agent; encode the user's scenario request."""
+            user = f"""User's scenario request (PRIMARY — match this closely):
 {custom_prompt}
 
-Generate one residential CLIENT persona. User practices as the real estate agent."""
+Company context (background only — do not replace the request):
+{company_context}
+
+Generate one residential CLIENT persona matching the request. User practices as the real estate agent."""
             return system, user
 
         label = {
@@ -2722,14 +2763,16 @@ Generate one residential CLIENT persona. User practices as the real estate agent
 
 The human user is the sales professional (AE, SDR, advisor, associate). Your persona must be the CUSTOMER or PROSPECT on the buy side — never the vendor.
 
+The user's scenario request is the PRIMARY source of truth. Match their described situation closely. Do not invent an unrelated generic prospect.
+
 Return JSON with these keys:
 - name, gender, disc_type, industry, tone, background, objection_patterns (3-5 strings),
-- system_prompt: 150-350 words; you are ONLY the prospect; the user is the seller-side rep; never swap roles."""
-        user = f"""Company / offer context:
-{company_context}
-
-User's scenario request:
+- system_prompt: 150-350 words; you are ONLY the prospect; the user is the seller-side rep; never swap roles; encode the user's scenario request."""
+        user = f"""User's scenario request (PRIMARY — match this closely):
 {custom_prompt}
+
+Company / offer context (background only — do not replace the request):
+{company_context}
 
 Generate one client persona matching the request and the vertical "{hid}"."""
         return system, user

@@ -141,41 +141,85 @@ def _draft_prompts(
     if hid == "automobile":
         role_line = "The human user is the dealership sales or BDC rep. The AI persona must be the shopper/prospect only."
 
-    system = f"""You extract ONE voice-practice scenario from source material for a sales training app.
-
-{role_line}
-
-Return JSON with these keys:
-- title (short scenario card title)
-- description (2-3 sentences for the rep — what is happening)
+    json_keys = """Return JSON with these keys:
+- title (short scenario card title reflecting the user's request)
+- description (2-3 sentences for the rep — what is happening; must match the request)
 - persona_name
 - persona_disc_type (D/I/S/C)
 - difficulty (easy|medium|hard)
-- opening_line (first line the prospect might say)
-- situation_brief (3-5 sentences of context for the rep)
-- objection_patterns (array of 3-5 short buyer objections)
-- background (2-3 sentences persona backstory)
+- opening_line (first line the prospect might say; aligned with the request)
+- situation_brief (3-5 sentences of context for the rep; aligned with the request)
+- objection_patterns (array of 3-5 short buyer objections that fit the request)
+- background (2-3 sentences persona backstory grounded in the request)
 - tone (short phrase)
 - gender (male|female|non-binary|null)
 - industry (short)
-- document_summary (1-2 sentences: what you used from the document)
-- practice_prompt (150-400 words: full scenario brief the voice bot should follow; buyer-side only)
-- system_prompt (150-350 words: voice AI instructions; persona is ONLY the buyer; user is the seller)
+- document_summary (1-2 sentences: what you used from the document, or null if none)
+- practice_prompt (150-400 words: full scenario brief the voice bot should follow; buyer-side only; MUST encode the user's request)
+- system_prompt (150-350 words: voice AI instructions; persona is ONLY the buyer; user is the seller; MUST follow the user's request)"""
 
-Ground the scenario in the document excerpts. If the user added notes, merge them. Do not invent facts that contradict the source."""
+    has_doc = bool((document_excerpt or "").strip())
+    has_user = bool((user_prompt or "").strip())
 
-    user = f"""Company context:
+    if has_doc and has_user:
+        system = f"""You create ONE voice-practice scenario for a sales training app from a document PLUS the user's scenario description.
+
+{role_line}
+
+{json_keys}
+
+PRIMARY: Honor the user's scenario description — role, situation, objections, and tone they asked for.
+SECONDARY: Use document excerpts for concrete facts (names, numbers, products, constraints).
+Do not invent a different scenario. Do not contradict the document or the user's request."""
+        user = f"""Vertical hub: {hid}
+
+User's scenario description (PRIMARY — match this closely):
+{user_prompt}
+
+Document excerpts (facts to ground the scenario):
+{document_excerpt}
+
+Company / offer context (background only — do not replace the user's request):
 {company_context}
 
-User notes:
-{user_prompt or "(none)"}
+Create one realistic practice scenario that clearly matches the user's description."""
+    elif has_doc:
+        system = f"""You extract ONE voice-practice scenario from a document for a sales training app.
+
+{role_line}
+
+{json_keys}
+
+Ground the scenario in the document excerpts. Do not invent facts that contradict the source."""
+        user = f"""Vertical hub: {hid}
 
 Document excerpts:
 {document_excerpt}
 
-Vertical hub: {hid}
+Company / offer context (background only):
+{company_context}
 
-Extract one realistic practice scenario."""
+Extract one realistic practice scenario from the document."""
+    else:
+        system = f"""You create ONE voice-practice scenario from the user's free-text description for a sales training app.
+
+{role_line}
+
+{json_keys}
+
+The user's scenario description is the ONLY source of truth for what this practice is about.
+Every field (title, description, situation_brief, objections, practice_prompt, system_prompt) MUST clearly reflect that description.
+Do not substitute a generic buyer scenario. Do not invent an unrelated industry story.
+Use company context only for light realism (products, market), never to override the user's request."""
+        user = f"""Vertical hub: {hid}
+
+User's scenario description (PRIMARY — build the entire scenario from this):
+{user_prompt}
+
+Company / offer context (background only — do not replace the user's request):
+{company_context}
+
+Create one realistic practice scenario that matches the user's description as closely as possible."""
 
     return system, user
 
@@ -185,6 +229,7 @@ def _fallback_draft(user_prompt: str, document_excerpt: str, hub_id: str) -> dic
     title = "Document-based practice"
     if user_prompt.strip():
         title = user_prompt.strip()[:80]
+    prompt_body = (user_prompt or document_excerpt).strip()
     return {
         "title": title,
         "description": user_prompt.strip()[:500]
@@ -193,20 +238,24 @@ def _fallback_draft(user_prompt: str, document_excerpt: str, hub_id: str) -> dic
         "persona_disc_type": "I",
         "difficulty": "medium",
         "opening_line": "Thanks for reaching out — I've got a few questions before we go further.",
-        "situation_brief": _brief_summary(document_excerpt or user_prompt, 600),
+        "situation_brief": _brief_summary(user_prompt or document_excerpt, 600),
         "objection_patterns": [
             "I need to understand the numbers first",
             "We're comparing other options",
             "I'm not ready to decide today",
         ],
-        "background": "Buyer evaluating options based on the uploaded material.",
+        "background": (
+            f"Buyer in a practice scenario described by the rep: {user_prompt.strip()[:400]}"
+            if user_prompt.strip()
+            else "Buyer evaluating options based on the uploaded material."
+        ),
         "tone": "Cautious, practical",
         "gender": None,
         "industry": "General",
-        "document_summary": _brief_summary(document_excerpt, 240),
-        "practice_prompt": (user_prompt or document_excerpt)[:4000],
+        "document_summary": _brief_summary(document_excerpt, 240) if document_excerpt else None,
+        "practice_prompt": prompt_body[:4000] or "Practice call with a realistic buyer.",
         "system_prompt": "",
-        "tags": [hub_id.replace("-", "_"), "document"],
+        "tags": [hub_id.replace("-", "_"), "document" if document_excerpt else "custom"],
     }
 
 
@@ -246,4 +295,6 @@ async def generate_scenario_draft_from_sources(
         return raw
     except Exception as exc:
         logger.exception("Scenario draft generation failed: %s", exc)
-        return _fallback_draft(user_prompt, excerpt, hub_id)
+        fallback = _fallback_draft(user_prompt, excerpt, hub_id)
+        fallback["source"] = "document" if doc_text else "text"
+        return fallback

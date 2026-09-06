@@ -33,17 +33,38 @@
   backdrop-filter: blur(24px);
 }
 
-/* Branch insight drawer: frost the catalog, leave the filter rail clickable. */
+/*
+ * Branch insight drawer: frost the catalog behind the panel.
+ * Prefer blurring the catalog node itself (.sn-branch-catalog--frosted) —
+ * backdrop-filter often fails when ancestors use overflow:hidden.
+ */
 .sn-branch-insight-backdrop {
-  background: color-mix(in oklab, var(--bg) 72%, transparent);
-  transition: left 200ms ease;
+  background: color-mix(in oklab, var(--bg) 55%, transparent);
+  transition: background-color 200ms ease;
+  /* Cover full viewport behind the drawer, including the filter rail. */
+  left: 0;
 }
 
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   .sn-branch-insight-backdrop {
-    background: color-mix(in oklab, var(--bg) 32%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(1.2);
-    backdrop-filter: blur(20px) saturate(1.2);
+    background: color-mix(in oklab, var(--bg) 42%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.05);
+    backdrop-filter: blur(14px) saturate(1.05);
+  }
+}
+
+.sn-branch-catalog--frosted {
+  filter: blur(10px) saturate(0.85);
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+  transition: filter 200ms ease, opacity 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sn-branch-catalog--frosted {
+    filter: none;
+    opacity: 0.4;
   }
 }
 
@@ -53,6 +74,22 @@
 
 .sn-sidebar.sn-branch-filters.sn-sidebar--collapsed {
   width: 72px;
+}
+
+/*
+ * Owner branch picker: soften ink for long scanning sessions.
+ * --t1/t2 resolve against the parent theme, then get remixed milder here.
+ */
+.sn-branch-picker {
+  --t1: color-mix(in oklab, var(--t1) 72%, var(--t2) 28%);
+  --t2: color-mix(in oklab, var(--t2) 82%, var(--t3) 18%);
+  color: var(--t1);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.sn-branch-picker input::placeholder {
+  color: color-mix(in oklab, var(--t2) 75%, transparent);
 }
 
 /* Keep secondary editor copy readable on both light and dark surfaces. */

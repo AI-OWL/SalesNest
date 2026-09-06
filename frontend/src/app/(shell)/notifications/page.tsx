@@ -222,7 +222,13 @@ function NotificationsContent() {
         }
       } else {
         setFetchError(null);
-        const filteredLive = filterNotificationsForRole(data.notifications ?? [], role);
+        const filteredLive = filterNotificationsForRole(
+          (data.notifications ?? []).map((n) => ({
+            ...n,
+            is_read: n.is_read === true,
+          })),
+          role,
+        );
         setNotifications(filteredLive);
         setTotalCount(data.total ?? filteredLive.length);
         setUnreadCount(typeof data.unread_count === 'number' ? data.unread_count : 0);

@@ -336,12 +336,20 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
             # Convert to list of dicts
             messages = []
             for record in transcript_records:
+                speaker_raw = str(record.speaker or "").strip().lower()
+                role = "user" if speaker_raw in ("user", "rep", "salesrep") else "assistant"
+                text = (record.message or "").strip()
+                if not text:
+                    continue
                 messages.append(
                     {
                         "id": str(record.id),
-                        "speaker": record.speaker,
-                        "text": record.message,
-                        "timestamp": record.timestamp.isoformat(),
+                        "speaker": "user" if role == "user" else "ai",
+                        "role": role,
+                        "text": text,
+                        "content": text,
+                        "message": text,
+                        "timestamp": record.timestamp.isoformat() if record.timestamp else None,
                         "audio_url": record.audio_url,
                         "metadata": record.transcript_metadata or {},
                     }

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { useAuthStore } from '@/store/authStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import {
   SessionReviewView,
@@ -10,27 +9,8 @@ import {
   type ScoreBreakdown,
 } from '@/components/training/SessionReviewView';
 import type { TranscriptLine } from '@/components/training/SessionTranscriptView';
-
-interface TranscriptEntry {
-  role?: string;
-  speaker?: string;
-  content?: string;
-  message?: string;
-  text?: string;
-  timestamp: string;
-}
-
-function mapTranscriptEntries(entries: TranscriptEntry[]): TranscriptLine[] {
-  return entries
-    .map((entry) => {
-      const role = (entry.role ?? entry.speaker ?? '').toLowerCase();
-      const text = (entry.content ?? entry.message ?? entry.text ?? '').trim();
-      if (!text) return null;
-      const speaker: 'user' | 'ai' = role === 'user' ? 'user' : 'ai';
-      return { speaker, text, timestamp: entry.timestamp };
-    })
-    .filter((line): line is TranscriptLine => line != null);
-}
+import { authFetch } from '@/lib/api/authFetch';
+import { normalizeTranscriptMessages } from '@/features/training/normalizeTranscript';
 
 function coachingFromScoresPayload(data: {
   status?: string;
@@ -72,47 +52,62 @@ export default function HatchLearnSessionDetailPage() {
   const router = useRouter();
   const params = useParams();
   const sessionId = params.sessionId as string;
-  const { getToken } = useAuthStore();
 
   const [messages, setMessages] = useState<TranscriptLine[]>([]);
   const [durationSeconds, setDurationSeconds] = useState(0);
   const [coaching, setCoaching] = useState<SessionCoachingData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [transcriptError, setTranscriptError] = useState<string | null>(null);
   const scorePostedCountRef = useRef(0);
 
-  const authHeaders = useCallback(async () => {
-    const token = await getToken();
-    return { Authorization: `Bearer ${token}` };
-  }, [getToken]);
-
   const fetchTranscript = useCallback(async () => {
-    const headers = await authHeaders();
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-    const res = await fetch(`${apiUrl}/api/training/sessions/${sessionId}/transcript`, { headers });
-    if (!res.ok) return;
-    const data = await res.json();
-    const raw = (data.transcript ?? []) as TranscriptEntry[];
-    setMessages(mapTranscriptEntries(raw));
-    if (typeof data.duration_seconds === 'number' && data.duration_seconds > 0) {
-      setDurationSeconds(data.duration_seconds);
+    const res = await authFetch<{
+      transcript?: unknown[];
+      duration_seconds?: number;
+    }>(`/api/training/sessions/${sessionId}/transcript`);
+    let lines = normalizeTranscriptMessages(res.data?.transcript);
+    if (!lines.length) {
+      const detail = await authFetch<{
+        transcript?: unknown[];
+        duration_seconds?: number;
+      }>(`/api/scoring/sessions/${sessionId}/detail`);
+      lines = normalizeTranscriptMessages(detail.data?.transcript);
+      if (typeof detail.data?.duration_seconds === 'number' && detail.data.duration_seconds > 0) {
+        setDurationSeconds(detail.data.duration_seconds);
+      }
     }
-  }, [authHeaders, sessionId]);
+    setMessages(lines);
+    if (typeof res.data?.duration_seconds === 'number' && res.data.duration_seconds > 0) {
+      setDurationSeconds(res.data.duration_seconds);
+    }
+    if (res.error && !lines.length) {
+      setTranscriptError(res.error);
+    } else {
+      setTranscriptError(null);
+    }
+  }, [sessionId]);
 
   const fetchScores = useCallback(async (): Promise<'ready' | 'pending' | 'empty'> => {
-    const headers = await authHeaders();
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-    const res = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/scores`, { headers });
-    if (!res.ok) {
+    const res = await authFetch<{
+      status?: string;
+      scores?: {
+        scores?: ScoreBreakdown;
+        strengths?: string[];
+        improvements?: string[];
+        next_steps?: string[];
+        metrics?: Record<string, unknown>;
+      };
+    }>(`/api/scoring/sessions/${sessionId}/scores`);
+    if (res.error || !res.data) {
       setCoaching(null);
       return 'empty';
     }
-    const data = await res.json();
-    const next = coachingFromScoresPayload(data);
+    const next = coachingFromScoresPayload(res.data);
     setCoaching(next);
-    if (isFinalScorePayload(data)) return 'ready';
+    if (isFinalScorePayload(res.data)) return 'ready';
     if (next?.status === 'pending' || next?.status === 'ready') return 'pending';
     return 'empty';
-  }, [authHeaders, sessionId]);
+  }, [sessionId]);
 
   const triggerScore = useCallback(
     async (tick: number) => {
@@ -120,20 +115,15 @@ export default function HatchLearnSessionDetailPage() {
       if (!shouldPost || scorePostedCountRef.current >= 6) return;
       scorePostedCountRef.current += 1;
       try {
-        const headers = await authHeaders();
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-        const res = await fetch(`${apiUrl}/api/scoring/sessions/${sessionId}/score`, {
-          method: 'POST',
-          headers,
-        });
-        if (!res.ok) {
+        const res = await authFetch(`/api/scoring/sessions/${sessionId}/score`, { method: 'POST' });
+        if (res.error) {
           scorePostedCountRef.current = Math.max(0, scorePostedCountRef.current - 1);
         }
       } catch {
         scorePostedCountRef.current = Math.max(0, scorePostedCountRef.current - 1);
       }
     },
-    [authHeaders, sessionId],
+    [sessionId],
   );
 
   useEffect(() => {
@@ -193,6 +183,7 @@ export default function HatchLearnSessionDetailPage() {
         messages={messages}
         durationSeconds={durationSeconds}
         isLoading={loading}
+        transcriptLoadError={transcriptError}
         coaching={coaching}
         onPracticeAgain={() => router.push('/training#training-hub-practice')}
       />

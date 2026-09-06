@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
-MAX_RANGE_DAYS = 365
+MAX_RANGE_DAYS = 3650
 
 
 @dataclass(frozen=True)

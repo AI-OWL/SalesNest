@@ -12,6 +12,7 @@ export {
 export {
   scoreBranch,
   buildBranchHighlights,
+  recommendedOwnerAction,
   bandLabel,
   bandSectionTitle,
   bandAccentClass,

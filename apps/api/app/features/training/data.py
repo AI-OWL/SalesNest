@@ -2,7 +2,7 @@
 Training Session Data Layer (Database Operations using SQLAlchemy)
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
@@ -74,6 +74,23 @@ class TrainingData:
             company = company.strip() or None
         return name, company, source
 
+    @staticmethod
+    def _analysis_status(session: TrainingSession, overall_score: Optional[float]) -> str:
+        if overall_score is not None:
+            return "completed"
+        status = str(session.status or "").lower()
+        if status == "abandoned":
+            return "skipped"
+        ref = session.completed_at or session.started_at or session.created_at
+        if ref is None:
+            return "unscored"
+        if ref.tzinfo is None:
+            ref = ref.replace(tzinfo=timezone.utc)
+        age = datetime.now(timezone.utc) - ref
+        if age <= timedelta(minutes=15):
+            return "processing"
+        return "unscored"
+
     def _model_to_response(self, session: TrainingSession) -> TrainingSessionResponse:
         """Convert SQLAlchemy model to response DTO"""
         # Extract scores if available
@@ -133,6 +150,7 @@ class TrainingData:
             # Score-related fields
             overall_score=overall_score,
             score=overall_score,  # Alias for compatibility
+            analysis_status=self._analysis_status(session, overall_score),
             strengths=strengths,
             improvements=improvements,
             feedback=feedback or (strengths[0] if strengths else None),
@@ -189,6 +207,10 @@ class TrainingData:
     ) -> List[TrainingSessionResponse]:
         """Fetch training sessions for a specific user, newest first. Optional limit for dashboards."""
         try:
+            try:
+                uid: object = UUID(str(user_id).strip())
+            except ValueError:
+                uid = user_id
             with get_db_session() as db:
                 q = (
                     db.query(TrainingSession)
@@ -198,7 +220,7 @@ class TrainingData:
                         joinedload(TrainingSession.report_card),
                         joinedload(TrainingSession.lead),
                     )
-                    .filter(TrainingSession.user_id == user_id)
+                    .filter(TrainingSession.user_id == uid)
                     .filter(TrainingSession.status != "abandoned")
                     .filter(
                         or_(
@@ -398,11 +420,18 @@ class TrainingData:
                     # Convert to grading-compatible format
                     transcript = []
                     for entry in entries:
-                        role = "user" if entry.speaker == "user" else "assistant"
+                        speaker = str(entry.speaker or "").strip().lower()
+                        role = "user" if speaker in ("user", "rep", "salesrep") else "assistant"
+                        text = (entry.message or "").strip()
+                        if not text:
+                            continue
                         transcript.append(
                             {
                                 "role": role,
-                                "content": entry.message,
+                                "speaker": "user" if role == "user" else "ai",
+                                "content": text,
+                                "message": text,
+                                "text": text,
                                 "timestamp": (
                                     entry.timestamp.isoformat() if entry.timestamp else None
                                 ),

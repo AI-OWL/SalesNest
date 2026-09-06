@@ -119,12 +119,17 @@ export function SalesNestInboxNotificationRow({
         className={cn(
           'group relative w-full cursor-pointer px-4 py-4 text-left outline-none transition-colors duration-200 sm:px-5 sm:py-4.5',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--blue)_42%,transparent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
-          // Gmail-style: unread = visible grey row + bold type; read = quieter
           isRead
-            ? 'bg-transparent hover:bg-[color:var(--s3)]/50'
-            : 'bg-[color:var(--s3)] hover:bg-[color:color-mix(in_oklab,var(--s3)_88%,var(--t3)_12%)]',
+            ? 'bg-transparent hover:bg-[color:var(--s3)]/40'
+            : 'bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)] hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)]',
         )}
       >
+        {!isRead ? (
+          <span
+            className="absolute left-1.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-[color:var(--blue)] sm:left-2"
+            aria-hidden
+          />
+        ) : null}
         <div className="flex items-center gap-3.5">
           <Avatar className="size-10 shrink-0 rounded-[12px] border-0 shadow-none after:border-0 sm:size-11">
             <AvatarFallback
@@ -153,7 +158,7 @@ export function SalesNestInboxNotificationRow({
                     className={cn(
                       'text-[11px] uppercase tracking-[0.06em]',
                       !isRead
-                        ? 'font-semibold text-[color:var(--t2)]'
+                        ? 'font-semibold text-[color:var(--blue)]'
                         : 'font-medium text-[color:var(--t3)]',
                     )}
                   >

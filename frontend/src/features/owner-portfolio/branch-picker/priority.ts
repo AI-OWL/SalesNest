@@ -258,7 +258,7 @@ export function buildBranchHighlights(
   }
 
   if (issues.length > 0) {
-    return issues.slice(0, 3);
+    return issues.slice(0, 5);
   }
 
   if (wins.length === 0) {
@@ -271,7 +271,62 @@ export function buildBranchHighlights(
     ];
   }
 
-  return wins.slice(0, 3);
+  return wins.slice(0, 5);
+}
+
+/** One recommended owner action based on band + live metrics. */
+export function recommendedOwnerAction(card: {
+  band: PriorityBand;
+  metrics: StoreRow | null;
+  managerName: string | null;
+}): { title: string; detail: string } {
+  const { band, metrics, managerName } = card;
+  const manager = managerName?.split(' ')[0] || 'the branch manager';
+
+  if (band === 'new' || !metrics) {
+    return {
+      title: 'Finish setup',
+      detail:
+        'Invite a branch admin and complete Company DNA so this location can start reporting ramp.',
+    };
+  }
+
+  const dna = metrics.dna_completion_pct ?? 0;
+  const modules = metrics.module_completion_pct ?? 0;
+  const stalled = metrics.high_risk_dropoffs ?? 0;
+
+  if (stalled > 0) {
+    return {
+      title: 'Unblock stalled hires',
+      detail: `Ask ${manager} to review the ${stalled} stalled hire${stalled === 1 ? '' : 's'} and clear pending coaching this week.`,
+    };
+  }
+
+  if (dna < 40) {
+    return {
+      title: 'Raise Company DNA',
+      detail: `DNA is at ${Math.round(dna)}%. Push brand fundamentals before more hires start modules.`,
+    };
+  }
+
+  if (modules < 40) {
+    return {
+      title: 'Drive module completion',
+      detail: `Modules are at ${Math.round(modules)}%. Have ${manager} set a weekly completion target for active hires.`,
+    };
+  }
+
+  if (band === 'critical' || band === 'watch') {
+    return {
+      title: 'Tighten coaching cadence',
+      detail: `Open this branch and review pending coaching with ${manager} so ramp does not slip further.`,
+    };
+  }
+
+  return {
+    title: 'Keep the cadence',
+    detail: `This branch is healthy. Spot-check DNA and modules weekly with ${manager}.`,
+  };
 }
 
 export function scoreBranch(

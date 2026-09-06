@@ -2,7 +2,8 @@ export type AnalyticsPresetDays = 1 | 7 | 30 | 90;
 
 export type AnalyticsDateRange =
   | { mode: 'preset'; days: AnalyticsPresetDays }
-  | { mode: 'custom'; start: string; end: string };
+  | { mode: 'custom'; start: string; end: string }
+  | { mode: 'all' };
 
 export type AnalyticsPeriodUnit = 'day' | 'week' | 'month';
 
@@ -12,6 +13,9 @@ export type AnalyticsPeriodDescriptor = {
 };
 
 export const DEFAULT_ANALYTICS_DATE_RANGE: AnalyticsDateRange = { mode: 'preset', days: 30 };
+
+/** Lifetime window for the rep Performance Report — History is also all-time by default. */
+export const ALL_TIME_ANALYTICS_RANGE: AnalyticsDateRange = { mode: 'all' };
 
 export const ANALYTICS_PRESET_OPTIONS: { days: AnalyticsPresetDays; label: string }[] = [
   { days: 1, label: 'Today' },
@@ -28,11 +32,19 @@ export const REP_ANALYTICS_PRESET_OPTIONS: { days: Exclude<AnalyticsPresetDays, 
 ];
 
 export function analyticsRangeQueryKey(range: AnalyticsDateRange): string {
+  if (range.mode === 'all') return 'all';
   if (range.mode === 'preset') return `preset:${range.days}`;
   return `custom:${range.start}:${range.end}`;
 }
 
 export function analyticsRangeQueryString(range: AnalyticsDateRange): string {
+  if (range.mode === 'all') {
+    const params = new URLSearchParams({
+      start_date: '2015-01-01',
+      end_date: isoDateOnly(new Date()),
+    });
+    return params.toString();
+  }
   if (range.mode === 'preset') {
     return `range_days=${range.days}`;
   }
@@ -45,6 +57,7 @@ export function analyticsRangeQueryString(range: AnalyticsDateRange): string {
 
 /** Effective span in days — for labels and KPI comparison copy. */
 export function effectiveRangeDays(range: AnalyticsDateRange): number {
+  if (range.mode === 'all') return 3650;
   if (range.mode === 'preset') return range.days;
   const start = parseIsoDate(range.start);
   const end = parseIsoDate(range.end);
@@ -78,6 +91,7 @@ export function formatAnalyticsPeriod(count: number, unit: AnalyticsPeriodUnit):
 
 /** Short period label for compact UI: "3 days", "4 weeks", "1 month". */
 export function analyticsRangePeriodLabel(range: AnalyticsDateRange): string {
+  if (range.mode === 'all') return 'All time';
   if (range.mode === 'preset' && range.days === 1) return 'Today';
   const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
   return formatAnalyticsPeriod(count, unit);
@@ -85,12 +99,14 @@ export function analyticsRangePeriodLabel(range: AnalyticsDateRange): string {
 
 /** Caption for KPI sections: "Today", "Last 3 days", "Last 4 weeks", "Last 7 months". */
 export function analyticsRangeMetricsCaption(range: AnalyticsDateRange): string {
+  if (range.mode === 'all') return 'All time';
   if (range.mode === 'preset' && range.days === 1) return 'Today';
   const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
   return `Last ${formatAnalyticsPeriod(count, unit)}`;
 }
 
 export function analyticsRangeLabel(range: AnalyticsDateRange): string {
+  if (range.mode === 'all') return 'All time';
   if (range.mode === 'preset' && range.days === 1) return 'Today';
   if (range.mode === 'custom') {
     return `${formatDisplayDate(range.start)} to ${formatDisplayDate(range.end)}`;
@@ -101,6 +117,9 @@ export function analyticsRangeLabel(range: AnalyticsDateRange): string {
 
 /** Inclusive local-day bounds for client-side session filtering. */
 export function analyticsRangeBounds(range: AnalyticsDateRange): { startMs: number; endMs: number } {
+  if (range.mode === 'all') {
+    return { startMs: 0, endMs: endOfLocalDay(Date.now()) };
+  }
   if (range.mode === 'custom') {
     const start = parseIsoDate(range.start);
     const end = parseIsoDate(range.end);
@@ -134,6 +153,7 @@ function endOfLocalDay(ts: number): number {
 }
 
 export function analyticsRangeComparisonLead(range: AnalyticsDateRange): string {
+  if (range.mode === 'all') return 'all saved practice';
   if (effectiveRangeDays(range) === 1) return 'prior day';
   const { count, unit } = analyticsRangePeriodDescriptorFromRange(range);
   return `prior ${formatAnalyticsPeriod(count, unit)}`;
@@ -145,6 +165,10 @@ export function isSameAnalyticsRange(a: AnalyticsDateRange, b: AnalyticsDateRang
 
 export function presetRange(days: AnalyticsPresetDays): AnalyticsDateRange {
   return { mode: 'preset', days };
+}
+
+export function allRange(): AnalyticsDateRange {
+  return { mode: 'all' };
 }
 
 export function customRange(start: string, end: string): AnalyticsDateRange {

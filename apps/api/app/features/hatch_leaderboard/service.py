@@ -212,11 +212,15 @@ def _enrollment_activity_dates_from_progress(
 
 
 def _list_viewer_enrollments(db: Session, user_id: str) -> List[HatchEnrollment]:
+    try:
+        uid = coerce_user_uuid(user_id)
+    except ValueError:
+        return []
     return (
         db.query(HatchEnrollment)
         .join(HatchCourse, HatchCourse.id == HatchEnrollment.course_id)
         .filter(
-            HatchEnrollment.user_id == user_id,
+            HatchEnrollment.user_id == uid,
             HatchEnrollment.status.in_(list(_LEADERBOARD_ENROLLMENT_STATUSES)),
         )
         .options(joinedload(HatchEnrollment.course))
@@ -252,7 +256,7 @@ def _training_avg_by_user(db: Session, user_ids: List[UUID]) -> Dict[UUID, float
         .join(SessionScore, SessionScore.session_id == TrainingSession.id)
         .filter(
             TrainingSession.user_id.in_(user_ids),
-            TrainingSession.status == "completed",
+            TrainingSession.status != "abandoned",
             SessionScore.overall_score.isnot(None),
         )
         .group_by(TrainingSession.user_id)
@@ -262,7 +266,10 @@ def _training_avg_by_user(db: Session, user_ids: List[UUID]) -> Dict[UUID, float
     for uid, avg in rows:
         if avg is None:
             continue
-        out[uid] = float(avg)
+        try:
+            out[coerce_user_uuid(uid)] = float(avg)
+        except ValueError:
+            continue
     return out
 
 
@@ -291,6 +298,112 @@ def _gamification_by_user(db: Session, user_ids: List[UUID]) -> Dict[UUID, Tuple
     return {uid: (xp_map.get(uid, 0), streaks.get(uid, 0)) for uid in uids}
 
 
+def _scored_training_stats_by_user(
+    db: Session, user_ids: List[UUID]
+) -> Dict[UUID, Tuple[int, float]]:
+    """Scored practice sessions — does not require status=completed."""
+    if not user_ids:
+        return {}
+    rows = (
+        db.query(
+            TrainingSession.user_id,
+            func.count(SessionScore.id),
+            func.avg(SessionScore.overall_score),
+        )
+        .join(SessionScore, SessionScore.session_id == TrainingSession.id)
+        .filter(
+            TrainingSession.user_id.in_(user_ids),
+            TrainingSession.status != "abandoned",
+            SessionScore.overall_score.isnot(None),
+        )
+        .group_by(TrainingSession.user_id)
+        .all()
+    )
+    out: Dict[UUID, Tuple[int, float]] = {}
+    for uid, count, avg in rows:
+        try:
+            key = coerce_user_uuid(uid)
+        except ValueError:
+            continue
+        out[key] = (int(count or 0), float(avg or 0.0))
+    return out
+
+
+def _rows_from_practice_users(
+    db: Session, user_ids: List[UUID], *, total_modules: int = 0
+) -> Tuple[List[HatchLeaderboardRowResponse], int]:
+    stats = _scored_training_stats_by_user(db, user_ids)
+    gamification = _gamification_by_user(db, user_ids)
+    raw_rows: List[Dict[str, Any]] = []
+    for uid in user_ids:
+        key = coerce_user_uuid(uid)
+        count, avg = stats.get(key, (0, 0.0))
+        xp_total, streak = gamification.get(key, (0, 0))
+        raw_rows.append(
+            {
+                "user_id": str(key),
+                "name": _profile_name(db, key),
+                "modules_completed": count,
+                "quiz_avg_score": round(float(avg), 1) if avg else 0.0,
+                "hatch_xp": int(xp_total or 0),
+                "blocks_completed": count,
+                "streak": int(streak or 0),
+                "total_modules": max(int(total_modules or 0), count, 1),
+                "days_since_enrollment": 1,
+            }
+        )
+    raw_rows.sort(key=lambda r: (-r["hatch_xp"], r["name"]))
+    out: List[HatchLeaderboardRowResponse] = []
+    for i, r in enumerate(raw_rows, start=1):
+        out.append(
+            HatchLeaderboardRowResponse(
+                user_id=r["user_id"],
+                name=r["name"],
+                rank=i,
+                modules_completed=r["modules_completed"],
+                quiz_avg_score=float(r["quiz_avg_score"]),
+                hatch_xp=int(r["hatch_xp"]),
+                blocks_completed=r["blocks_completed"],
+                streak=r["streak"],
+                change=0,
+                total_modules=int(r["total_modules"]),
+                days_since_enrollment=int(r["days_since_enrollment"]),
+            )
+        )
+    return (out, max(int(total_modules or 0), 1))
+
+
+def _practice_leaderboard_for_viewer(
+    db: Session, user_id: str
+) -> Tuple[List[HatchLeaderboardRowResponse], int]:
+    """Rank org reps (or just the viewer) by practice XP when Hatch enrollment is missing."""
+    try:
+        viewer_uid = coerce_user_uuid(user_id)
+    except ValueError:
+        return ([], 0)
+    viewer = db.query(Profile).filter(Profile.id == viewer_uid).first()
+    user_ids: List[UUID] = [viewer_uid]
+    if viewer and viewer.organization_id:
+        roster = list_invited_accepted_rep_ids(db, viewer.organization_id)
+        if roster:
+            user_ids = list(roster)
+        else:
+            from app.features.auth.role_model import LEGACY_REP_ROLES
+
+            rows = (
+                db.query(Profile.id)
+                .filter(
+                    Profile.organization_id == viewer.organization_id,
+                    func.lower(Profile.role).in_(list(LEGACY_REP_ROLES)),
+                )
+                .all()
+            )
+            user_ids = [r[0] for r in rows]
+        if viewer_uid not in user_ids:
+            user_ids.append(viewer_uid)
+    return _rows_from_practice_users(db, user_ids)
+
+
 def build_hatch_leaderboard(
     user_id: str,
 ) -> Tuple[List[HatchLeaderboardRowResponse], int]:
@@ -299,15 +412,27 @@ def build_hatch_leaderboard(
 
     Draft assigned courses count. XP/readiness/streak come from the same ledgers as
     History and Notifications (training scores + gamification), not only Hatch quizzes.
+    Learners without a Hatch enrollment still rank on scored practice.
     """
+    try:
+        return _build_hatch_leaderboard_inner(user_id)
+    except Exception:
+        logger.exception("hatch leaderboard failed user=%s; falling back to practice ranks", user_id)
+        with get_db_session() as db:
+            return _practice_leaderboard_for_viewer(db, user_id)
+
+
+def _build_hatch_leaderboard_inner(
+    user_id: str,
+) -> Tuple[List[HatchLeaderboardRowResponse], int]:
     with get_db_session() as db:
         data = HatchLearningData(db)
         viewer_enr = _resolve_viewer_leaderboard_enrollment(db, data, user_id)
-        if not viewer_enr:
-            return ([], 0)
+        if not viewer_enr or not viewer_enr.course:
+            return _practice_leaderboard_for_viewer(db, user_id)
         course = viewer_enr.course
         if not course:
-            return ([], 0)
+            return _practice_leaderboard_for_viewer(db, user_id)
 
         org_id = viewer_enr.organization_id
         course_id = viewer_enr.course_id
@@ -328,13 +453,17 @@ def build_hatch_leaderboard(
         )
 
         if not enrollments:
-            return ([], int(total_modules))
+            return _practice_leaderboard_for_viewer(db, user_id)
 
         roster_ids = list_invited_accepted_rep_ids(db, org_id)
-        enrollments = [e for e in enrollments if e.user_id in roster_ids]
-
+        viewer_uid = coerce_user_uuid(user_id)
+        if roster_ids:
+            kept = [e for e in enrollments if e.user_id in roster_ids]
+            if not kept:
+                kept = [e for e in enrollments if e.user_id == viewer_uid]
+            enrollments = kept
         if not enrollments:
-            return ([], int(total_modules))
+            return _practice_leaderboard_for_viewer(db, user_id)
 
         e_ids = [e.id for e in enrollments]
         user_ids = [e.user_id for e in enrollments]
@@ -352,6 +481,7 @@ def build_hatch_leaderboard(
             by_enrollment[p.enrollment_id].append(p)
 
         training_avg = _training_avg_by_user(db, user_ids)
+        scored_stats = _scored_training_stats_by_user(db, user_ids)
         gamification = _gamification_by_user(db, user_ids)
 
         raw_rows: List[Dict[str, Any]] = []
@@ -360,8 +490,15 @@ def build_hatch_leaderboard(
             modules_completed = sum(1 for p in rows if p.status == "completed")
             blocks_completed = sum(_blocks_done(p.content_blocks_completed) for p in rows)
             quiz_avg, quiz_pts = _quiz_avg_and_points(rows)
-            readiness = training_avg.get(enr.user_id) or quiz_avg
-            xp_total, streak_current = gamification.get(coerce_user_uuid(enr.user_id), (0, 0))
+            uid_key = coerce_user_uuid(enr.user_id)
+            scored_count, scored_avg = scored_stats.get(uid_key, (0, 0.0))
+            readiness = (
+                training_avg.get(enr.user_id)
+                or training_avg.get(uid_key)
+                or scored_avg
+                or quiz_avg
+            )
+            xp_total, streak_current = gamification.get(uid_key, (0, 0))
             course_xp = 100 * modules_completed + quiz_pts
             hatch_xp = max(xp_total, course_xp)
             streak = streak_current or _longest_streak(_enrollment_activity_dates(db, enr.id))
@@ -370,12 +507,12 @@ def build_hatch_leaderboard(
                 {
                     "user_id": str(enr.user_id),
                     "name": _profile_name(db, enr.user_id),
-                    "modules_completed": modules_completed,
+                    "modules_completed": max(modules_completed, scored_count),
                     "quiz_avg_score": round(float(readiness), 1) if readiness else 0.0,
                     "hatch_xp": hatch_xp,
-                    "blocks_completed": blocks_completed,
+                    "blocks_completed": max(blocks_completed, scored_count),
                     "streak": streak,
-                    "total_modules": int(total_modules),
+                    "total_modules": max(int(total_modules), scored_count, 1),
                     "days_since_enrollment": days_enr,
                 }
             )

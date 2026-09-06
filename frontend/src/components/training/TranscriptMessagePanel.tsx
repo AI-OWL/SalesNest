@@ -19,8 +19,9 @@ function formatTimestamp(timestamp: string) {
   }
 }
 
-function TranscriptEmptyState({ variant }: { variant: 'empty' | 'error' }) {
+function TranscriptEmptyState({ variant }: { variant: 'empty' | 'error' | 'missing' }) {
   const isError = variant === 'error';
+  const missing = variant === 'missing';
   return (
     <div className="flex flex-col items-center px-6 py-16 text-center sm:py-20">
       <div
@@ -35,12 +36,14 @@ function TranscriptEmptyState({ variant }: { variant: 'empty' | 'error' }) {
         <MessageSquare className="size-7" strokeWidth={1.75} />
       </div>
       <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-        {isError ? "Couldn't load this replay" : 'No replay saved yet'}
+        {isError ? "Couldn't load this replay" : missing ? 'Replay was not saved' : 'No replay saved yet'}
       </h2>
       <p className="mt-2 max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
         {isError
           ? 'Something hiccuped while loading the call. Try again from your practice history.'
-          : 'Finish a call and your chat style replay will show up here in a few seconds.'}
+          : missing
+            ? 'Coaching used this call, but the conversation file was not stored. Download is disabled until a replay exists.'
+            : 'Finish a call and your chat style replay will show up here in a few seconds.'}
       </p>
     </div>
   );
@@ -137,6 +140,7 @@ type TranscriptMessagePanelProps = {
   messages: TranscriptLine[];
   isLoading?: boolean;
   loadError?: string | null;
+  coachingReady?: boolean;
   /** Tailwind height class for the panel shell */
   heightClass?: string;
   className?: string;
@@ -146,11 +150,13 @@ export function TranscriptMessagePanel({
   messages,
   isLoading = false,
   loadError = null,
+  coachingReady = false,
   heightClass = 'h-[min(600px,calc(100dvh-14rem))]',
   className,
 }: TranscriptMessagePanelProps) {
   const hasMessages = messages.length > 0;
   const showError = Boolean(loadError) && !isLoading;
+  const emptyVariant = showError ? 'error' : coachingReady ? 'missing' : 'empty';
 
   return (
     <section
@@ -164,7 +170,7 @@ export function TranscriptMessagePanel({
       ) : showError || !hasMessages ? (
         <TranscriptScrollArea>
           <div className="flex min-h-full flex-col items-center justify-center">
-            <TranscriptEmptyState variant={showError ? 'error' : 'empty'} />
+            <TranscriptEmptyState variant={emptyVariant} />
           </div>
         </TranscriptScrollArea>
       ) : (

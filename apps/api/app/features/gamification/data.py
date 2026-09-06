@@ -119,6 +119,10 @@ class GamificationData:
         Returns total_sessions, average_score, best_score for completed sessions with scores.
         """
         with get_db_session() as db:
+            try:
+                uid = uuid_lib.UUID(str(user_id).strip())
+            except ValueError:
+                return {"total_sessions": 0, "average_score": 0, "best_score": 0}
             q = (
                 db.query(
                     func.count(TrainingSession.id).label("total_sessions"),
@@ -130,7 +134,8 @@ class GamificationData:
                     SessionScore.session_id == TrainingSession.id,
                     isouter=True,
                 )
-                .filter(TrainingSession.user_id == user_id)
+                .filter(TrainingSession.user_id == uid)
+                .filter(TrainingSession.status != "abandoned")
             )
             row = q.first()
             total_sessions = int(row.total_sessions or 0)
@@ -675,7 +680,7 @@ class GamificationData:
                 db.query(TrainingSession, SessionScore)
                 .join(SessionScore, SessionScore.session_id == TrainingSession.id)
                 .filter(TrainingSession.user_id == uid)
-                .filter(TrainingSession.status == "completed")
+                .filter(TrainingSession.status != "abandoned")
                 .order_by(
                     TrainingSession.completed_at.desc().nullslast(),
                     TrainingSession.started_at.desc(),

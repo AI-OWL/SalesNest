@@ -366,7 +366,7 @@ export function OwnerBranchGate() {
     <div
       className={cn(
         ENTERPRISE_PAGE_TYPOGRAPHY,
-        'relative flex min-h-0 flex-1 overflow-hidden bg-[var(--bg)] text-[color:var(--t1)]',
+        'sn-branch-picker relative flex min-h-0 flex-1 overflow-hidden bg-[var(--bg)] text-[color:var(--t1)]',
       )}
       style={
         {
@@ -421,15 +421,22 @@ export function OwnerBranchGate() {
       ) : (
         <>
           {/* Desktop: real sidebar chrome for filters */}
-          <div className="relative z-[45] hidden shrink-0 lg:block">
+          <div
+            className={cn(
+              'relative hidden shrink-0 lg:block',
+              selected ? 'sn-branch-catalog--frosted z-0' : 'z-[45]',
+            )}
+            aria-hidden={selected ? true : undefined}
+          >
             {renderFilterRail()}
           </div>
 
           <main
             className={cn(
               'sn-v3-scrollbar relative min-w-0 flex-1 overflow-y-auto',
-              selected && 'overflow-hidden',
+              selected && 'sn-branch-catalog--frosted overflow-hidden',
             )}
+            aria-hidden={selected ? true : undefined}
           >
             {/* Mobile top bar (logo lives in filter rail on desktop) */}
             <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[color:var(--line2)] bg-[color:var(--bg)]/95 px-4 py-3 backdrop-blur-sm lg:hidden">

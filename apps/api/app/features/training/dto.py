@@ -49,6 +49,7 @@ class TrainingSessionResponse(BaseModel):
     # Scoring data
     overall_score: Optional[float] = None
     score: Optional[float] = None  # Alias for overall_score
+    analysis_status: Optional[str] = None
     strengths: Optional[List[str]] = Field(default_factory=list)
     improvements: Optional[List[str]] = Field(default_factory=list)
     feedback: Optional[str] = None

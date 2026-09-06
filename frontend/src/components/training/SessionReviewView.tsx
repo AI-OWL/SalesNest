@@ -46,6 +46,7 @@ type SessionReviewViewProps = {
   messages: TranscriptLine[];
   durationSeconds?: number;
   isLoading?: boolean;
+  transcriptLoadError?: string | null;
   coaching: SessionCoachingData | null;
   onPracticeAgain?: () => void;
 };
@@ -324,6 +325,7 @@ export function SessionReviewView({
   messages,
   durationSeconds = 0,
   isLoading = false,
+  transcriptLoadError = null,
   coaching,
   onPracticeAgain,
 }: SessionReviewViewProps) {
@@ -438,6 +440,8 @@ export function SessionReviewView({
         <TranscriptMessagePanel
           messages={messages}
           isLoading={isLoading}
+          loadError={transcriptLoadError}
+          coachingReady={ready}
           heightClass="h-[min(520px,calc(100dvh-12rem))]"
         />
       </section>

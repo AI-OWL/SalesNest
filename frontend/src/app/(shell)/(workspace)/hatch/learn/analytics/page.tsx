@@ -38,13 +38,12 @@ import { RepSkillSuperpowersPanel } from '@/features/analytics/rep/RepSkillSuper
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
 import {
+  ALL_TIME_ANALYTICS_RANGE,
   analyticsPriorRangeBounds,
   analyticsRangeBounds,
   analyticsRangeComparisonLead,
   analyticsRangeLabel,
   analyticsRangeMetricsCaption,
-  DEFAULT_ANALYTICS_DATE_RANGE,
-  effectiveRangeDays,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
 import { authFetch } from '@/lib/api/authFetch';
@@ -134,10 +133,42 @@ function buildPracticeVolume(
   sessions: Record<string, unknown>[],
   range: AnalyticsDateRange,
 ): PracticeVolPoint[] {
-  const { startMs, endMs } = analyticsRangeBounds(range);
-  const days = effectiveRangeDays(range);
+  const bounds = analyticsRangeBounds(range);
+  let { startMs, endMs } = bounds;
+  if (range.mode === 'all') {
+    const times = sessions
+      .map(sessionTimeMs)
+      .filter((t): t is number => t != null);
+    if (times.length) startMs = startOfLocalDay(Math.min(...times));
+  }
+  const days = Math.max(1, Math.round((endMs - startMs) / DAY_MS) + 1);
   const inRange = sessionsInRange(sessions, startMs, endMs);
-  const useWeek = days > 31;
+  const useMonth = days > 120;
+  const useWeek = !useMonth && days > 31;
+
+  if (useMonth) {
+    const out: PracticeVolPoint[] = [];
+    const cursor = new Date(startMs);
+    cursor.setDate(1);
+    cursor.setHours(0, 0, 0, 0);
+    while (cursor.getTime() <= endMs) {
+      const w = cursor.getTime();
+      const next = new Date(cursor);
+      next.setMonth(next.getMonth() + 1);
+      const end = Math.min(next.getTime(), endMs + 1);
+      const count = inRange.filter((r) => {
+        const t = sessionTimeMs(r);
+        return t != null && t >= w && t < end;
+      }).length;
+      out.push({
+        label: cursor.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }),
+        count,
+        startMs: w,
+      });
+      cursor.setMonth(cursor.getMonth() + 1);
+    }
+    return out;
+  }
 
   if (useWeek) {
     const out: PracticeVolPoint[] = [];
@@ -708,7 +739,7 @@ function insightModalToApiKind(m: InsightModalKey): 'style_fit' | 'weak_spots' |
 
 export default function HatchLearnAnalyticsPage() {
   const { user, initialized } = useAuthStore();
-  const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
+  const [dateRange, setDateRange] = useState<AnalyticsDateRange>(ALL_TIME_ANALYTICS_RANGE);
   const [insightModal, setInsightModal] = useState<InsightModalKey | null>(null);
 
   const { data: g } = useQuery({
@@ -879,31 +910,39 @@ export default function HatchLearnAnalyticsPage() {
     'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
   );
 
+  const isAllTime = dateRange.mode === 'all';
   const scoreDeltaRounded = Math.round(periodScoreDelta.delta);
   const sessionD = completedPeriodSessions.length - completedPriorPeriodSessions.length;
-  const sessionChange =
-    sessionD === 0 ? 'Same pace' : sessionD > 0 ? `+${sessionD} vs ${comparisonLead}` : `${sessionD} vs ${comparisonLead}`;
+  const sessionChange = isAllTime
+    ? 'All saved practice'
+    : sessionD === 0
+      ? 'Same pace'
+      : sessionD > 0
+        ? `+${sessionD} vs ${comparisonLead}`
+        : `${sessionD} vs ${comparisonLead}`;
   const sessionDeltaClass =
-    sessionD === 0 ? 'text-[color:var(--t2)]' : sessionD > 0 ? 'text-[color:var(--g)]' : 'text-red-400';
+    isAllTime || sessionD === 0 ? 'text-[color:var(--t2)]' : sessionD > 0 ? 'text-[color:var(--g)]' : 'text-red-400';
 
   const minD = periodMinutes - priorMinutes;
-  const minutesChange =
-    minD === 0
+  const minutesChange = isAllTime
+    ? 'Lifetime practice time'
+    : minD === 0
       ? 'Same as prior period'
       : minD > 0
         ? `+${minD}m vs ${comparisonLead}`
         : `${minD}m vs ${comparisonLead}`;
   const minutesDeltaClass =
-    minD === 0 ? 'text-[color:var(--t2)]' : minD > 0 ? 'text-[color:var(--g)]' : 'text-red-400';
+    isAllTime || minD === 0 ? 'text-[color:var(--t2)]' : minD > 0 ? 'text-[color:var(--g)]' : 'text-red-400';
 
-  const scoreChange =
-    scoreDeltaRounded === 0
+  const scoreChange = isAllTime
+    ? 'Lifetime average'
+    : scoreDeltaRounded === 0
       ? 'Flat vs prior period'
       : scoreDeltaRounded > 0
         ? `+${scoreDeltaRounded} vs ${comparisonLead}`
         : `${scoreDeltaRounded} vs ${comparisonLead}`;
   const scoreDeltaClass =
-    scoreDeltaRounded === 0
+    isAllTime || scoreDeltaRounded === 0
       ? 'text-[color:var(--t2)]'
       : scoreDeltaRounded > 0
         ? 'text-[color:var(--g)]'
@@ -949,7 +988,9 @@ export default function HatchLearnAnalyticsPage() {
             {/* ── KPI tiles (same shell as Learning Analytics / B2B program view) ─ */}
             <section aria-label="Summary metrics">
               <p className="mb-3 text-[12px] text-[color:var(--t2)]">
-                Showing {analyticsRangeMetricsCaption(dateRange).toLowerCase()} · compared to {comparisonLead}
+                {dateRange.mode === 'all'
+                  ? 'Showing all saved practice'
+                  : `Showing ${analyticsRangeMetricsCaption(dateRange).toLowerCase()} · compared to ${comparisonLead}`}
               </p>
               <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
                 {[

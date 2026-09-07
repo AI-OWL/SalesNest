@@ -209,12 +209,8 @@ def apply_crm_fields_to_company_dna(
 
     # Health pricing dim only reads pricing_context — map CRM ACV into it when empty.
     if dna.deal_size_avg and not (dna.pricing_context or "").strip():
-        cycle_bit = (
-            f"; typical cycle ~{dna.sales_cycle_days} days" if dna.sales_cycle_days else ""
-        )
-        dna.pricing_context = (
-            f"Average deal size from CRM: ${dna.deal_size_avg:,}{cycle_bit}."
-        )
+        cycle_bit = f"; typical cycle ~{dna.sales_cycle_days} days" if dna.sales_cycle_days else ""
+        dna.pricing_context = f"Average deal size from CRM: ${dna.deal_size_avg:,}{cycle_bit}."
 
     pattern_bits: List[str] = []
     if buyer_language:

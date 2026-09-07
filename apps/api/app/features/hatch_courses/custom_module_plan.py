@@ -254,7 +254,11 @@ def condense_block_points(block_type: str, title: Optional[str], content: Any) -
 
 
 def summarize_sibling_module(module: Any) -> str:
-    title = str(getattr(module, "title", None) or (module.get("title") if isinstance(module, dict) else "") or "Module").strip()
+    title = str(
+        getattr(module, "title", None)
+        or (module.get("title") if isinstance(module, dict) else "")
+        or "Module"
+    ).strip()
     desc = str(
         getattr(module, "description", None)
         or (module.get("description") if isinstance(module, dict) else "")
@@ -267,11 +271,19 @@ def summarize_sibling_module(module: Any) -> str:
     if desc:
         points.append(desc[:240])
     for block in blocks:
-        bt = str(getattr(block, "block_type", None) or (block.get("block_type") if isinstance(block, dict) else "") or "")
+        bt = str(
+            getattr(block, "block_type", None)
+            or (block.get("block_type") if isinstance(block, dict) else "")
+            or ""
+        )
         if bt in {"complete", "module_assessment_report"}:
             continue
-        btitle = getattr(block, "title", None) if not isinstance(block, dict) else block.get("title")
-        content = getattr(block, "content", None) if not isinstance(block, dict) else block.get("content")
+        btitle = (
+            getattr(block, "title", None) if not isinstance(block, dict) else block.get("title")
+        )
+        content = (
+            getattr(block, "content", None) if not isinstance(block, dict) else block.get("content")
+        )
         extracted = condense_block_points(bt, btitle, content)
         for p in extracted:
             if desc and p[:80].lower() in desc.lower():
@@ -283,7 +295,9 @@ def summarize_sibling_module(module: Any) -> str:
                 break
         if len(points) >= 6:
             break
-    body = " | ".join(p.replace("\n", " ").strip() for p in points if p.strip())[: MAX_CHARS_PER_SIBLING - len(title) - 8]
+    body = " | ".join(p.replace("\n", " ").strip() for p in points if p.strip())[
+        : MAX_CHARS_PER_SIBLING - len(title) - 8
+    ]
     line = f"- {title}: {body}" if body else f"- {title}"
     return line[:MAX_CHARS_PER_SIBLING]
 
@@ -315,7 +329,11 @@ def build_course_prior_material(
         if len(lines) >= MAX_SIBLING_MODULES:
             continue
         titles.append(
-            str(getattr(mod, "title", None) or (mod.get("title") if isinstance(mod, dict) else "") or "Module")
+            str(
+                getattr(mod, "title", None)
+                or (mod.get("title") if isinstance(mod, dict) else "")
+                or "Module"
+            )
         )
         lines.append(summarize_sibling_module(mod))
     header = f"COURSE TITLE: {(course_title or 'Untitled course').strip()}"
@@ -449,7 +467,9 @@ def plan_custom_module_structure(
             qi = 0
             for b in flow:
                 if b == "quiz":
-                    preview.append(preview_line_for_block(b, quiz_topics=quiz_topics, quiz_index=qi))
+                    preview.append(
+                        preview_line_for_block(b, quiz_topics=quiz_topics, quiz_index=qi)
+                    )
                     qi += 1
                 elif b == "intro":
                     preview.append("Intro: what this readiness check covers")

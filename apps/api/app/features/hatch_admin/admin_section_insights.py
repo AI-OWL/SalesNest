@@ -314,11 +314,7 @@ def build_voice_insights(
         if data.abandoned_sessions > 0:
             drop_bits.append(f"{data.abandoned_sessions} abandoned")
         if data.dropped_sessions > 0:
-            rate = (
-                f" ({data.dropped_rate_pct}%)"
-                if data.dropped_rate_pct is not None
-                else ""
-            )
+            rate = f" ({data.dropped_rate_pct}%)" if data.dropped_rate_pct is not None else ""
             drop_bits.append(f"{data.dropped_sessions} dropped{rate}")
         follow = ", ".join(drop_bits) if drop_bits else "incomplete sessions"
         actions.append(f"Completion is {completion_pct}%. Follow up on {follow}")

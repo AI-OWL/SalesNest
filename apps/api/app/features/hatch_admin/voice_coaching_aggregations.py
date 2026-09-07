@@ -113,7 +113,9 @@ def _skill_action(
 
     if scored_rep_count == 1 and all_reps:
         only = _first_name(all_reps[0].full_name)
-        return f"Only {only} has practiced this skill — assign {label} drills to the rest of the team"
+        return (
+            f"Only {only} has practiced this skill — assign {label} drills to the rest of the team"
+        )
 
     if trajectory == "improving" and score_delta is not None and all_reps:
         mover = max(all_reps, key=lambda r: r.score or 0)
@@ -124,16 +126,12 @@ def _skill_action(
         )
 
     if avg is not None and avg < 60 and session_count >= max(5, scored_rep_count * 2):
-        return (
-            f"Review {label} training content — reps are practicing but not improving"
-        )
+        return f"Review {label} training content — reps are practicing but not improving"
 
     if 1 <= len(weak_reps) <= 2 and scored_rep_count >= 3:
         names = ", ".join(_first_name(r.full_name) for r in weak_reps)
         rest = [r for r in all_reps if (r.score or 0) >= 60]
-        rest_avg = (
-            round(sum(r.score or 0 for r in rest) / len(rest)) if rest else None
-        )
+        rest_avg = round(sum(r.score or 0 for r in rest) / len(rest)) if rest else None
         if rest_avg is not None:
             return f"Focus coaching on {names} — rest of team averages {rest_avg}"
         return f"Focus coaching on {names}"
@@ -538,11 +536,7 @@ def build_priority_queue(
             action = "Schedule 1:1"
         elif "declining" in tags or "idle" in tags:
             urgency = "amber"
-            action = (
-                "Assign practice drill"
-                if rep.weakest_skill
-                else "Review session replay"
-            )
+            action = "Assign practice drill" if rep.weakest_skill else "Review session replay"
         else:
             urgency = "neutral"
             action = "Review session replay"

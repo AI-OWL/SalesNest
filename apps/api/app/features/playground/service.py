@@ -996,7 +996,9 @@ _PERSONA_NAME_POOL: tuple[tuple[str, str], ...] = (
 )
 
 
-def _pick_persona_name(seed: str, preferred_gender: Optional[str] = None) -> tuple[str, Optional[str]]:
+def _pick_persona_name(
+    seed: str, preferred_gender: Optional[str] = None
+) -> tuple[str, Optional[str]]:
     """Deterministic but varied fallback name from the scenario text."""
     digest = hashlib.sha256((seed or "practice").encode("utf-8")).hexdigest()
     start = int(digest[:8], 16) % len(_PERSONA_NAME_POOL)
@@ -2068,12 +2070,8 @@ class PlaygroundService:
             if confirmed.user_notes and confirmed.user_notes.strip():
                 background_parts.append(f"Rep notes: {confirmed.user_notes.strip()}")
             if confirmed.opening_line and confirmed.opening_line.strip():
-                background_parts.append(
-                    f'Typical opening: "{confirmed.opening_line.strip()}"'
-                )
-            merged_background = (
-                "\n\n".join(background_parts)[:8000] if background_parts else None
-            )
+                background_parts.append(f'Typical opening: "{confirmed.opening_line.strip()}"')
+            merged_background = "\n\n".join(background_parts)[:8000] if background_parts else None
             persona_data = _coerce_custom_persona_payload(
                 {
                     "name": confirmed.persona_name,

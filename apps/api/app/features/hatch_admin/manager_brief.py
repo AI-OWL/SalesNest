@@ -147,7 +147,9 @@ def _ramp_days(r: RepLike) -> Optional[int]:
     end = _parse_dt(_get(r, "graduated_at")) or _parse_dt(_get(r, "last_active_at"))
     if end is None:
         return None
-    delta_ms = (end.astimezone(timezone.utc) - start.astimezone(timezone.utc)).total_seconds() * 1000
+    delta_ms = (
+        end.astimezone(timezone.utc) - start.astimezone(timezone.utc)
+    ).total_seconds() * 1000
     return max(0, int(delta_ms // 86_400_000))
 
 
@@ -525,9 +527,7 @@ def build_manager_brief(
 
     practiced_label = "Practiced this week" if idle_threshold == 7 else "Practiced in range"
     practiced_hint = (
-        "Anyone active in the last 7 days"
-        if idle_threshold == 7
-        else "Active in selected period"
+        "Anyone active in the last 7 days" if idle_threshold == 7 else "Active in selected period"
     )
 
     snapshot: list[SnapshotStat] = [
@@ -560,7 +560,10 @@ def build_manager_brief(
                         value=max(
                             1,
                             idle_threshold
-                            - min(idle_threshold, _days_since(_get(r, "last_active_at")) or (idle_threshold - 1)),
+                            - min(
+                                idle_threshold,
+                                _days_since(_get(r, "last_active_at")) or (idle_threshold - 1),
+                            ),
                         ),
                         display=(
                             "active today"

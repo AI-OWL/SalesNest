@@ -168,9 +168,7 @@ def split_scenario_sections(text: str) -> List[str]:
     return sections or [normalized]
 
 
-def select_document_excerpt_for_scenarios(
-    full_text: str, user_prompt: str = ""
-) -> Tuple[str, str]:
+def select_document_excerpt_for_scenarios(full_text: str, user_prompt: str = "") -> Tuple[str, str]:
     """
     Prefer covering every listed scenario section for multi-extract.
     Falls back to ranked excerpt when the doc is not list-like.
@@ -504,9 +502,7 @@ async def generate_scenario_drafts_from_sources(
     multi = looks_like_scenario_list(doc_text) or looks_like_scenario_list(excerpt)
     max_n = MAX_SCENARIOS_PER_DOCUMENT
 
-    system, user = _multi_draft_prompts(
-        company_context, user_prompt, excerpt, hub_id, max_n
-    )
+    system, user = _multi_draft_prompts(company_context, user_prompt, excerpt, hub_id, max_n)
 
     try:
         raw = await openai_chat_json(
@@ -522,9 +518,7 @@ async def generate_scenario_drafts_from_sources(
         # If multi prompt somehow returned one blended item but doc is clearly a list,
         # fall back to section-based drafts so we don't lose the list.
         if multi and len(items) == 1 and len(split_scenario_sections(excerpt)) >= 3:
-            logger.warning(
-                "Multi-scenario doc collapsed to 1 LLM draft; using section fallback"
-            )
+            logger.warning("Multi-scenario doc collapsed to 1 LLM draft; using section fallback")
             items = _fallback_drafts_from_sections(user_prompt, excerpt, hub_id)
         out: List[dict] = []
         for item in items[:max_n]:
@@ -532,9 +526,7 @@ async def generate_scenario_drafts_from_sources(
                 item["document_summary"] = doc_summary_hint
             item["source"] = source
             out.append(item)
-        return out or [
-            {**_fallback_draft(user_prompt, excerpt, hub_id), "source": source}
-        ]
+        return out or [{**_fallback_draft(user_prompt, excerpt, hub_id), "source": source}]
     except Exception as exc:
         logger.exception("Scenario draft generation failed: %s", exc)
         drafts = _fallback_drafts_from_sections(user_prompt, excerpt, hub_id)

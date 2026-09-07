@@ -599,6 +599,7 @@ class CrmIntegrationsAnalyticsResponse(BaseModel):
     field_intelligence: Optional[CrmFieldIntelligence] = None
     section_insight: Optional[AdminSectionInsightResponse] = None
 
+
 class RagJobsSummaryResponse(BaseModel):
     rag_jobs_this_month: int = 0
 

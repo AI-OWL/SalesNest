@@ -309,11 +309,11 @@ export function AddContentModal({
           'We saved your notes into Company DNA and used them to strengthen buyer / ICP context where fields were empty.',
           'Profile strength updates when this content fills gaps the health score tracks.',
         ],
-        companyDna: r.data,
+        companyDna: r.data ?? undefined,
       }
       setSuccessBanner(detail)
       setPasteText('')
-      onUpdated?.(r.data, detail)
+      onUpdated?.(r.data ?? undefined, detail)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Request failed')
     } finally {

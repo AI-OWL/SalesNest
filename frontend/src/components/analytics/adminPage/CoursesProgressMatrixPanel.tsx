@@ -42,7 +42,7 @@ export function CoursesProgressMatrixPanel({
     const m = new Map<string, (typeof matrix.cells)[number]>();
     for (const c of matrix.cells) m.set(`${c.moduleId}:${c.userId}`, c);
     return m;
-  }, [matrix.cells]);
+  }, [matrix]);
 
   const truncated =
     matrix.modules.length > MAX_MODULES || matrix.reps.length > MAX_REPS;

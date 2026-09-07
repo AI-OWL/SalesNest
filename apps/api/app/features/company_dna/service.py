@@ -158,7 +158,8 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
         if len(comps) >= 2:
             competitors = min(100, competitors + 4)
         if len(comps) >= 3 and all(
-            isinstance(c, dict) and str(c.get("our_differentiator") or "").strip() for c in comps[:3]
+            isinstance(c, dict) and str(c.get("our_differentiator") or "").strip()
+            for c in comps[:3]
         ):
             competitors = min(100, max(competitors, 88))
     else:
@@ -793,13 +794,16 @@ class CompanyDnaSalesnestService:
                 )
 
             return {
-                "company_dna": _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id),
+                "company_dna": _wire_with_profile_display_dna(
+                    _dna_to_wire(row), db, organization_id
+                ),
                 "extracted_sections": sections,
                 "new_objections_found": new_obj,
                 "new_competitors_found": new_comps,
                 "section_details": details,
                 "uncategorized_note": uncategorized,
             }
+
     def add_text(self, organization_id: UUID, text: str, label: Optional[str]) -> CompanyDnaWire:
         with get_db_session() as db:
             row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
@@ -933,7 +937,9 @@ class CompanyDnaSalesnestService:
             typ = str(removed.get("type") or "").lower()
             # CRM sync rows are managed via integrations refresh — block manual delete there.
             if src in ("hubspot", "salesforce") or typ == "call":
-                raise ValueError("CRM sources are removed by disconnecting or refreshing CRM, not individually.")
+                raise ValueError(
+                    "CRM sources are removed by disconnecting or refreshing CRM, not individually."
+                )
 
             row.source_files = kept
             row.updated_at = _utcnow()

@@ -47,9 +47,7 @@ def _tokens(s: str) -> set[str]:
     return {t for t in _norm(s).split() if len(t) > 2}
 
 
-def _match_scenario(
-    objection: str, scenarios: list[tuple[str, str]]
-) -> Optional[str]:
+def _match_scenario(objection: str, scenarios: list[tuple[str, str]]) -> Optional[str]:
     """Return best-matching scenario title, or None."""
     obj_tokens = _tokens(objection)
     if not obj_tokens or not scenarios:
@@ -115,22 +113,20 @@ def _extract_objections(dna: Optional[CompanyDna]) -> tuple[list[dict[str, Any]]
         return rows, "dna_profile"
 
     insights = dna.ai_insights if isinstance(dna.ai_insights, dict) else {}
-    enrich = insights.get("crm_enrichment") if isinstance(insights.get("crm_enrichment"), dict) else {}
+    enrich = (
+        insights.get("crm_enrichment") if isinstance(insights.get("crm_enrichment"), dict) else {}
+    )
     raw = enrich.get("crm_objections") or []
     if isinstance(raw, list):
         for i, item in enumerate(raw):
-            text = str(item).strip() if not isinstance(item, dict) else str(
-                item.get("text") or item.get("objection") or ""
-            ).strip()
+            text = (
+                str(item).strip()
+                if not isinstance(item, dict)
+                else str(item.get("text") or item.get("objection") or "").strip()
+            )
             if not text:
                 continue
-            freq = (
-                "very_common"
-                if i < 8
-                else "common"
-                if i < 20
-                else "occasional"
-            )
+            freq = "very_common" if i < 8 else "common" if i < 20 else "occasional"
             rows.append({"text": text[:240], "frequency": freq, "rank": i})
     return rows, ("crm_enrichment" if rows else "none")
 
@@ -139,7 +135,9 @@ def _extract_lost_stages(dna: Optional[CompanyDna]) -> tuple[list[CrmLostStageRo
     if dna is None:
         return [], None
     insights = dna.ai_insights if isinstance(dna.ai_insights, dict) else {}
-    enrich = insights.get("crm_enrichment") if isinstance(insights.get("crm_enrichment"), dict) else {}
+    enrich = (
+        insights.get("crm_enrichment") if isinstance(insights.get("crm_enrichment"), dict) else {}
+    )
     deals_analyzed = enrich.get("deals_analyzed")
     deals_n = int(deals_analyzed) if deals_analyzed is not None else None
     raw = enrich.get("top_lost_stages") or []
@@ -179,8 +177,7 @@ def _knowledge_rows(
         .all()
     )
     buckets: dict[str, dict[str, Any]] = {
-        key: {"label": label, "count": 0, "last": None}
-        for key, label, _ in _EVENT_CATEGORY
+        key: {"label": label, "count": 0, "last": None} for key, label, _ in _EVENT_CATEGORY
     }
     buckets["other"] = {"label": "Other ingest", "count": 0, "last": None}
 
@@ -262,11 +259,7 @@ def build_crm_field_intelligence(
     objections_in_dna: int,
     connected_crms: int,
 ) -> CrmFieldIntelligence:
-    dna = (
-        db.query(CompanyDna)
-        .filter(CompanyDna.organization_id == organization_id)
-        .one_or_none()
-    )
+    dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).one_or_none()
     raw_objs, source = _extract_objections(dna)
     lost_stages, deals_analyzed = _extract_lost_stages(dna)
     knowledge = _knowledge_rows(db, organization_id, start_dt, end_dt)
@@ -289,9 +282,7 @@ def build_crm_field_intelligence(
                 scenario_exists=exists,
                 scenario_title=match,
                 team_avg_score=team_avg if exists or team_avg is not None else team_avg,
-                gap_action=_gap_action(
-                    text=text, scenario_exists=exists, team_avg=team_avg
-                ),
+                gap_action=_gap_action(text=text, scenario_exists=exists, team_avg=team_avg),
             )
         )
 
@@ -311,9 +302,7 @@ def build_crm_field_intelligence(
                     f"{deals_analyzed} analyzed in enrichment"
                     if deals_analyzed
                     else (
-                        "Connect CRM and run Sync now"
-                        if connected_crms > 0
-                        else "No CRM connected"
+                        "Connect CRM and run Sync now" if connected_crms > 0 else "No CRM connected"
                     )
                 )
             ),

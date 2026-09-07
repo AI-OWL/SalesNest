@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db_session
 from app.features.hatch_admin.analytics_range import resolve_analytics_window
+from app.features.hatch_admin.crm_field_intelligence import build_crm_field_intelligence
 from app.features.hatch_admin.monitoring_schemas import (
     CrmIntegrationsAnalyticsResponse,
     CrmSyncHistoryRow,
@@ -39,7 +40,6 @@ from app.features.hatch_admin.monitoring_schemas import (
     VoiceSkillGap,
 )
 from app.features.hatch_admin.voice_coaching_aggregations import build_voice_coaching_command
-from app.features.hatch_admin.crm_field_intelligence import build_crm_field_intelligence
 from app.models.crm_connections import CRMConnection
 from app.models.playground_scenario_assignments import PlaygroundScenarioAssignment
 from app.models.playground_scenarios import PlaygroundScenario
@@ -395,9 +395,7 @@ def get_voice_live_analytics(
                     )
                 ),
                 func.sum(case((and_(score.isnot(None), score < 60), 1), else_=0)),
-                func.sum(
-                    case((and_(score.isnot(None), score >= 60, score < 80), 1), else_=0)
-                ),
+                func.sum(case((and_(score.isnot(None), score >= 60, score < 80), 1), else_=0)),
                 func.sum(case((and_(score.isnot(None), score >= 80), 1), else_=0)),
                 func.avg(SessionScore.tonality_score),
                 func.avg(SessionScore.pacing_score),
@@ -418,9 +416,7 @@ def get_voice_live_analytics(
         text_sessions = int((summary_row[6] if summary_row else 0) or 0)
         scored_sessions = int((summary_row[7] if summary_row else 0) or 0)
         avg_f = (
-            round(float(summary_row[8]), 1)
-            if summary_row and summary_row[8] is not None
-            else None
+            round(float(summary_row[8]), 1) if summary_row and summary_row[8] is not None else None
         )
         avg_duration_seconds = (
             int(round(float(summary_row[9])))
@@ -480,9 +476,7 @@ def get_voice_live_analytics(
                 date=d,
                 sessions=int(v["sessions"]),
                 avg_score=(
-                    round(float(v["score_sum"]) / float(v["score_n"]), 1)
-                    if v["score_n"]
-                    else None
+                    round(float(v["score_sum"]) / float(v["score_n"]), 1) if v["score_n"] else None
                 ),
             )
             for d, v in sorted(day_agg.items())
@@ -510,9 +504,7 @@ def get_voice_live_analytics(
                 func.sum(_is_voice_session_case()),
                 func.sum(_is_text_session_case()),
                 func.sum(case((and_(score.isnot(None), score < 60), 1), else_=0)),
-                func.sum(
-                    case((and_(score.isnot(None), score >= 60, score < 80), 1), else_=0)
-                ),
+                func.sum(case((and_(score.isnot(None), score >= 60, score < 80), 1), else_=0)),
                 func.sum(case((and_(score.isnot(None), score >= 80), 1), else_=0)),
             )
             .group_by(Profile.id, Profile.full_name)
@@ -826,9 +818,7 @@ def get_crm_integrations_analytics(
                 status = st or "running"
             duration = None
             if run.started_at and run.finished_at:
-                duration = max(
-                    0, int((run.finished_at - run.started_at).total_seconds())
-                )
+                duration = max(0, int((run.finished_at - run.started_at).total_seconds()))
             history.append(
                 CrmSyncHistoryRow(
                     occurred_at=run.started_at,
@@ -842,7 +832,9 @@ def get_crm_integrations_analytics(
                 )
             )
 
-        history.sort(key=lambda r: r.occurred_at or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
+        history.sort(
+            key=lambda r: r.occurred_at or datetime.min.replace(tzinfo=timezone.utc), reverse=True
+        )
         sync_history = history[:15]
 
         field_intelligence = build_crm_field_intelligence(

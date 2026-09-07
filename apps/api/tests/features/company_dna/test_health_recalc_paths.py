@@ -4,11 +4,11 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 from app.features.company_dna.crm_intelligence import apply_crm_fields_to_company_dna
+from app.features.company_dna.schemas import CompanyDnaWire, HealthScores, IcpProfile
 from app.features.company_dna.service import (
     _wire_with_profile_display_dna,
     recalculate_health_scores,
 )
-from app.features.company_dna.schemas import CompanyDnaWire, HealthScores, IcpProfile
 
 
 def _dna(**kwargs):
@@ -90,7 +90,9 @@ def test_wire_does_not_floor_overall_to_stale_display_pct():
         id=__import__("uuid").uuid4(),
         workspace_id=__import__("uuid").uuid4(),
         company_name="Acme",
-        health_scores=HealthScores(overall=64, product=50, objections=70, competitors=40, icp=60, pricing=100),
+        health_scores=HealthScores(
+            overall=64, product=50, objections=70, competitors=40, icp=60, pricing=100
+        ),
         icp=IcpProfile(),
         last_updated_at=__import__("datetime").datetime.now(__import__("datetime").timezone.utc),
         created_at=__import__("datetime").datetime.now(__import__("datetime").timezone.utc),

@@ -287,7 +287,9 @@ def build_time_outliers(
     time_data: Optional[ModuleTimeSpentResponse] = None,
 ) -> list[ModuleTimeOutlierRow]:
     """Flag lessons where avg time is >1.5x org median (or expected from org avg)."""
-    minutes = [float(l.avg_minutes) for l in lessons if l.avg_minutes is not None and l.avg_minutes > 0]
+    minutes = [
+        float(l.avg_minutes) for l in lessons if l.avg_minutes is not None and l.avg_minutes > 0
+    ]
     if not minutes and time_data and time_data.org_avg_seconds:
         expected = round(float(time_data.org_avg_seconds) / 60, 1)
     elif minutes:

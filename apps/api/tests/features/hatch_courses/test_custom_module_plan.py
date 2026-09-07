@@ -16,7 +16,6 @@ from app.features.hatch_courses.custom_module_plan import (
     plan_custom_module_structure,
 )
 
-
 REVIEW_DESC = (
     "create a module with different tests and activities to test reps on "
     "what they've learned in this course"
@@ -61,7 +60,10 @@ def _five_module_prior():
 
 
 def test_pick_activity_uses_description_not_just_title():
-    assert pick_module_activity("Module 4", "handle pricing objections") == "activity_objection_autopsy"
+    assert (
+        pick_module_activity("Module 4", "handle pricing objections")
+        == "activity_objection_autopsy"
+    )
     assert pick_module_activity("Pricing pushback", "") == "activity_objection_autopsy"
 
 
@@ -95,9 +97,11 @@ def test_review_structure_differs_from_default_and_uses_sibling_topics():
     assert planned.block_flow != list(CUSTOM_ADD_MODULE_BLOCK_FLOW)
     assert planned.block_flow.count("quiz") >= 2
     assert any(b.startswith("activity_") for b in planned.block_flow)
-    assert planned.block_flow.count("activity_so_what") + sum(
-        1 for b in planned.block_flow if b.startswith("activity_")
-    ) >= 2
+    assert (
+        planned.block_flow.count("activity_so_what")
+        + sum(1 for b in planned.block_flow if b.startswith("activity_"))
+        >= 2
+    )
     # Brief Learn framing is still allowed when admin did not exclude teaching.
     assert "read" in planned.block_flow
     joined = " ".join(planned.preview_lines)

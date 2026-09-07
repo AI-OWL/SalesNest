@@ -361,9 +361,11 @@ def build_onboarding_journey_and_team_setup(
             label="Course generated",
             status="completed" if course else "pending",
             completed_at=course_generated_at if course else None,
-            detail=(course.title[:80] if course and course.title else "Generated")
-            if course
-            else "Not started",
+            detail=(
+                (course.title[:80] if course and course.title else "Generated")
+                if course
+                else "Not started"
+            ),
         )
     )
 

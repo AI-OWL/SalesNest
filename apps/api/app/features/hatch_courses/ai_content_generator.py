@@ -1688,9 +1688,7 @@ class ContentGenerator:
 
             prior_by_id: Dict[Any, str] = {}
             for m in modules:
-                meta = (
-                    dict(m.module_metadata or {}) if isinstance(m.module_metadata, dict) else {}
-                )
+                meta = dict(m.module_metadata or {}) if isinstance(m.module_metadata, dict) else {}
                 custom = is_custom_add_module_shell(
                     description=m.description or "",
                     block_flow=self._get_block_flow(m),
@@ -1698,9 +1696,7 @@ class ContentGenerator:
                 )
                 prior_text = ""
                 if custom:
-                    prior = load_course_prior_material(
-                        db, self.course_id, exclude_module_id=m.id
-                    )
+                    prior = load_course_prior_material(db, self.course_id, exclude_module_id=m.id)
                     prior_text = prior.text
                     logger.info(
                         "[generate_content] Course prior material for '%s': "

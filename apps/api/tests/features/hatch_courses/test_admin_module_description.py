@@ -5,15 +5,17 @@ from app.features.hatch_courses.ai_content_generator import (
     _screen_context_section,
 )
 from app.features.hatch_courses.course_pedagogy import (
-    attach_admin_authored_metadata,
     admin_subject_text,
+    attach_admin_authored_metadata,
     is_custom_add_module_shell,
     skips_dna_title_bundle,
 )
 
 
 def test_attach_admin_authored_copies_description_into_creation_brief():
-    meta = attach_admin_authored_metadata({}, description="Teach mid-funnel pricing without discounting.")
+    meta = attach_admin_authored_metadata(
+        {}, description="Teach mid-funnel pricing without discounting."
+    )
     assert meta["admin_authored"] is True
     assert meta["creation_brief"] == "Teach mid-funnel pricing without discounting."
 
@@ -56,14 +58,20 @@ def test_custom_seven_screen_shell_with_description_skips_dna_bundle():
 def test_admin_subject_combines_description_and_lesson_topics():
     text = admin_subject_text(
         "Handle CFO stall on budget timing.",
-        {"creation_brief": "Handle CFO stall on budget timing.", "lesson_topics": ["Budget stall", "Next step"]},
+        {
+            "creation_brief": "Handle CFO stall on budget timing.",
+            "lesson_topics": ["Budget stall", "Next step"],
+        },
     )
     assert "Handle CFO stall on budget timing." in text
     assert "Budget stall" in text
 
 
 def test_canned_purpose_skipped_when_admin_described_the_module():
-    assert _resolve_canned_module_purpose("Discovery", admin_subject="Price without discounting") is None
+    assert (
+        _resolve_canned_module_purpose("Discovery", admin_subject="Price without discounting")
+        is None
+    )
     assert _resolve_canned_module_purpose("Discovery", admin_subject="") is not None
 
 

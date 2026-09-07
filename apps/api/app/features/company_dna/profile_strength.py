@@ -123,9 +123,7 @@ def _competitors_missing_hints(wire: CompanyDnaWire) -> List[str]:
     if not comps:
         hints.append("Name your top 2–3 competitors")
         return hints
-    missing_diff = [
-        c for c in comps if not (getattr(c, "our_differentiator", "") or "").strip()
-    ]
+    missing_diff = [c for c in comps if not (getattr(c, "our_differentiator", "") or "").strip()]
     thin_intel = [
         c
         for c in comps
@@ -442,8 +440,12 @@ async def run_profile_strength_step(
     for m in body.messages[-24:]:
         convo_lines.append(f"{m.role.upper()}: {m.content[:4000]}")
 
-    focus_gap = next((g for g in gaps.gaps if g.dimension == focus), gaps.gaps[0] if gaps.gaps else None)
-    focus_missing = "; ".join((focus_gap.missing if focus_gap else [])[:4]) or "strengthen this area"
+    focus_gap = next(
+        (g for g in gaps.gaps if g.dimension == focus), gaps.gaps[0] if gaps.gaps else None
+    )
+    focus_missing = (
+        "; ".join((focus_gap.missing if focus_gap else [])[:4]) or "strengthen this area"
+    )
     focus_label = focus_gap.label if focus_gap else focus
     next_gaps = [g for g in gaps.gaps if g.dimension != focus][:3]
     next_gap_lines = (

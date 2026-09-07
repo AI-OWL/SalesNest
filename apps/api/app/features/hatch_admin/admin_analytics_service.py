@@ -8,7 +8,7 @@ from uuid import UUID
 
 from app.database import get_db_session
 from app.features.company_dna.profile_strength import compute_profile_strength_gaps
-from app.features.company_dna.service import CompanyDnaSalesnestService
+from app.features.company_dna.service import CompanyDnaSalesnestService, _dna_to_wire
 from app.features.hatch_admin.admin_analytics_schemas import (
     AdminSectionInsightResponse,
     CoursesSectionResponse,
@@ -40,8 +40,6 @@ from app.features.hatch_admin.crm_analytics_computed import (
     build_connection_health_buckets,
     build_crm_sync_summary,
 )
-from app.features.hatch_admin.manager_brief import build_manager_brief
-from app.features.hatch_admin.monitoring_service import HatchMonitoringService
 from app.features.hatch_admin.dna_advanced_analytics import (
     build_dna_coverage,
     build_dna_freshness,
@@ -49,6 +47,8 @@ from app.features.hatch_admin.dna_advanced_analytics import (
     infer_dna_upload_source,
     score_dna_quality,
 )
+from app.features.hatch_admin.manager_brief import build_manager_brief
+from app.features.hatch_admin.monitoring_service import HatchMonitoringService
 from app.features.hatch_admin.onboarding_section_analytics import (
     build_area_rows,
     build_dna_health_distribution,
@@ -58,7 +58,6 @@ from app.features.hatch_admin.onboarding_section_analytics import (
     build_onboarding_timing,
     build_peer_org_dna_distribution,
 )
-from app.features.company_dna.service import _dna_to_wire
 from app.features.hatch_admin.org_section_analytics import (
     get_crm_integrations_analytics,
     get_module_attempts_to_pass,
@@ -364,16 +363,12 @@ class AdminAnalyticsService:
                             s = s.replace(tzinfo=timezone.utc)
                         if e.tzinfo is None:
                             e = e.replace(tzinfo=timezone.utc)
-                        completed_durations.append(
-                            max(0, int((e - s).total_seconds() // 86400))
-                        )
+                        completed_durations.append(max(0, int((e - s).total_seconds() // 86400)))
                     except Exception:
                         continue
 
             dna_row = (
-                db.query(CompanyDna)
-                .filter(CompanyDna.organization_id == organization_id)
-                .first()
+                db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             )
             dna_source = None
             if dna_row is not None:

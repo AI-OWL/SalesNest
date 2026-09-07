@@ -173,9 +173,7 @@ def score_dna_quality(wire: CompanyDnaWire, completeness: dict[str, int]) -> Dna
     # --- Objections ---
     objs = list(wire.objections or [])
     with_rebuttal = [
-        o
-        for o in objs
-        if isinstance(o, ObjectionItem) and len((o.ai_response or "").strip()) >= 20
+        o for o in objs if isinstance(o, ObjectionItem) and len((o.ai_response or "").strip()) >= 20
     ]
     n_obj = len(objs)
     n_reb = len(with_rebuttal)
@@ -418,9 +416,7 @@ def build_dna_coverage(
     """Cross-ref DNA content vs scenarios / course blocks / voice sessions."""
     # DNA item counts per area
     dna_counts = {
-        "product": 1
-        if (wire.product_description or "").strip() or wire.value_propositions
-        else 0,
+        "product": 1 if (wire.product_description or "").strip() or wire.value_propositions else 0,
         "objections": len([o for o in (wire.objections or []) if (o.text or "").strip()]),
         "icp": max(
             1 if (wire.icp.buyer_role or wire.icp.description or "").strip() else 0,
@@ -573,14 +569,14 @@ def build_dna_freshness(
             has_upload = True
         added = sf.get("added_at")
         if isinstance(added, datetime):
-            latest_source_at = max(latest_source_at, _aware(added)) if latest_source_at else _aware(added)
+            latest_source_at = (
+                max(latest_source_at, _aware(added)) if latest_source_at else _aware(added)
+            )
         elif isinstance(added, str):
             try:
                 parsed = _aware(datetime.fromisoformat(added.replace("Z", "+00:00")))
                 if parsed:
-                    latest_source_at = (
-                        max(latest_source_at, parsed) if latest_source_at else parsed
-                    )
+                    latest_source_at = max(latest_source_at, parsed) if latest_source_at else parsed
             except ValueError:
                 pass
 
@@ -592,9 +588,7 @@ def build_dna_freshness(
             raw = crm.get("analyzed_at")
             if isinstance(raw, str):
                 try:
-                    crm_enrichment_at = _aware(
-                        datetime.fromisoformat(raw.replace("Z", "+00:00"))
-                    )
+                    crm_enrichment_at = _aware(datetime.fromisoformat(raw.replace("Z", "+00:00")))
                 except ValueError:
                     pass
             elif isinstance(raw, datetime):
@@ -721,7 +715,9 @@ def build_dna_performance(
         elif dna_score < 50 and (avg is None or avg < 60):
             status = "priority_gap"
             status_label = "Priority gap — fix DNA first"
-            mismatches.append(f"{label}: DNA weak ({dna_score}%) and rep scores low — fix DNA first")
+            mismatches.append(
+                f"{label}: DNA weak ({dna_score}%) and rep scores low — fix DNA first"
+            )
         else:
             status = "mixed"
             status_label = "Mixed"

@@ -14,9 +14,12 @@ import {
 import {
   AnalyticsCard,
   CardHeading,
+  CHART_AREA_ACTIVE_DOT,
+  CHART_AREA_STROKE_WIDTH,
   CHART_AXIS,
   CHART_CURSOR,
   CHART_GRID,
+  ChartAreaGradientDef,
   ChartTooltip,
   EmptyPanel,
 } from '@/components/analytics/analyticsUi';
@@ -94,14 +97,8 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
                 style={{ cursor: onSelectLesson ? 'pointer' : undefined }}
               >
                 <defs>
-                  <linearGradient id="courseStartedFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.25} />
-                    <stop offset="100%" stopColor="var(--blue)" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="coursePassedFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--g)" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="var(--g)" stopOpacity={0} />
-                  </linearGradient>
+                  <ChartAreaGradientDef id="courseStartedFill" topOpacity={0.25} />
+                  <ChartAreaGradientDef id="coursePassedFill" color="var(--g)" topOpacity={0.22} />
                 </defs>
                 <CartesianGrid {...CHART_GRID} vertical={false} />
                 <XAxis dataKey="idx" {...CHART_AXIS} tickMargin={8} />
@@ -124,20 +121,20 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
                   dataKey="started"
                   name="Started"
                   stroke="var(--blue)"
-                  strokeWidth={2}
+                  strokeWidth={CHART_AREA_STROKE_WIDTH}
                   fill="url(#courseStartedFill)"
                   dot={{ r: 3, strokeWidth: 0, fill: 'var(--blue)' }}
-                  activeDot={{ r: 5 }}
+                  activeDot={{ ...CHART_AREA_ACTIVE_DOT, r: 5 }}
                 />
                 <Area
                   type="monotone"
                   dataKey="passed"
                   name="Passed"
                   stroke="var(--g)"
-                  strokeWidth={2}
+                  strokeWidth={CHART_AREA_STROKE_WIDTH}
                   fill="url(#coursePassedFill)"
                   dot={{ r: 3, strokeWidth: 0, fill: 'var(--g)' }}
-                  activeDot={{ r: 5 }}
+                  activeDot={{ ...CHART_AREA_ACTIVE_DOT, r: 5 }}
                 />
               </AreaChart>
             </ResponsiveContainer>

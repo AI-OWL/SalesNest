@@ -348,7 +348,9 @@ function NotificationsContent() {
               </h1>
             </div>
             <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              Wins, coaching nudges, invites, and the occasional &ldquo;hey, don&apos;t lose your streak.&rdquo; All in one spot.
+              {role === 'admin'
+                ? 'Team invites, coaching alerts, course updates, and workspace signals all in one spot.'
+                : <>Wins, coaching nudges, invites, and the occasional &ldquo;hey, don&apos;t lose your streak.&rdquo; All in one spot.</>}
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
@@ -366,7 +368,7 @@ function NotificationsContent() {
               type="button"
               className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)]"
               title="Notification settings"
-              onClick={() => router.push('/notifications/preferences')}
+              onClick={() => router.push('/settings')}
             >
               <Settings className="size-3.5 text-[color:var(--t3)]" aria-hidden />
               Settings

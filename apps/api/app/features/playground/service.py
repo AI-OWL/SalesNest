@@ -2,6 +2,7 @@
 Playground Service - Business logic for scenario generation and session creation
 """
 
+import hashlib
 import json
 import logging
 from datetime import datetime, timezone
@@ -955,6 +956,88 @@ def _default_industry_for_hub(hub_id: str) -> str:
     return "Residential real estate"
 
 
+# Models over-index on these placeholder first names (also common in our catalog examples).
+_OVERUSED_PERSONA_FIRST_NAMES = frozenset(
+    {
+        "jordan",
+        "alex",
+        "casey",
+        "morgan",
+        "taylor",
+        "jamie",
+        "riley",
+        "avery",
+        "quinn",
+        "cameron",
+    }
+)
+
+_PERSONA_NAME_POOL: tuple[tuple[str, str], ...] = (
+    ("Samira Okonkwo", "female"),
+    ("Derek Halstead", "male"),
+    ("Priya Natarajan", "female"),
+    ("Marcus Webb", "male"),
+    ("Elena Vasquez", "female"),
+    ("Noah Bridger", "male"),
+    ("Keisha Morrow", "female"),
+    ("Hiro Tanaka", "male"),
+    ("Lena Ortiz", "female"),
+    ("Owen Craig", "male"),
+    ("Amira Haddad", "female"),
+    ("Brett Callahan", "male"),
+    ("Sofia Mendes", "female"),
+    ("Malik Greene", "male"),
+    ("Hannah Cho", "female"),
+    ("Victor Lang", "male"),
+    ("Nadia Petrov", "female"),
+    ("Chris Delgado", "male"),
+    ("Yara Singh", "female"),
+    ("Ethan Brooks", "male"),
+)
+
+
+def _pick_persona_name(
+    seed: str, preferred_gender: Optional[str] = None
+) -> tuple[str, Optional[str]]:
+    """Deterministic but varied fallback name from the scenario text."""
+    digest = hashlib.sha256((seed or "practice").encode("utf-8")).hexdigest()
+    start = int(digest[:8], 16) % len(_PERSONA_NAME_POOL)
+    ordered = _PERSONA_NAME_POOL[start:] + _PERSONA_NAME_POOL[:start]
+    gender = (preferred_gender or "").strip().lower()
+    if gender in ("male", "female"):
+        for name, g in ordered:
+            if g == gender:
+                return name, g
+    name, g = ordered[0]
+    return name, g
+
+
+def _persona_name_is_overused(name: str) -> bool:
+    first = (name or "").strip().split()[0].lower() if (name or "").strip() else ""
+    return first in _OVERUSED_PERSONA_FIRST_NAMES
+
+
+def _fresh_persona_name(raw_name: str, seed: str, gender: Optional[str] = None) -> str:
+    """Keep LLM names unless empty or an overused Jordan/Alex/Casey-style placeholder."""
+    name = (raw_name or "").strip()
+    if not name or name.lower() in ("practice client", "client", "prospect", "customer"):
+        picked, _ = _pick_persona_name(seed, gender)
+        return picked
+    # If the user explicitly asked for this name, keep it.
+    if name.lower() in (seed or "").lower():
+        return name[:120]
+    if _persona_name_is_overused(name):
+        picked, _ = _pick_persona_name(f"{seed}|{name}", gender)
+        return picked
+    return name[:120]
+
+
+_NAME_DIVERSITY_RULE = (
+    "For persona name: invent a fresh realistic first + last name. "
+    "Do NOT default to Jordan, Alex, Casey, Morgan, Taylor, Jamie, Riley, Avery, Quinn, or Cameron."
+)
+
+
 def _default_system_prompt_custom(name: str, custom_prompt: str, hub_id: str) -> str:
     hid = (hub_id or "real-estate").strip().lower()
     if hid == "automobile":
@@ -1039,21 +1122,50 @@ def _default_objections_for_hub(hub_id: str) -> List[str]:
     ]
 
 
+def _ensure_scenario_in_system_prompt(system_prompt: str, custom_prompt: str) -> str:
+    """Keep the rep's describe-your-own text in the live persona prompt."""
+    cp = (custom_prompt or "").strip()
+    sp = (system_prompt or "").strip()
+    if not cp:
+        return sp
+    needle = cp[:120].lower()
+    if needle and needle in sp.lower():
+        return sp
+    marker = "## Scenario the sales rep described"
+    if marker.lower() in sp.lower():
+        return sp
+    return f"{sp}\n\n{marker} (follow closely)\n{cp}".strip()
+
+
 def _coerce_custom_persona_payload(
     raw: dict, custom_prompt: str, hub_id: str = "real-estate"
 ) -> dict:
     """Normalize LLM JSON so Persona creation never fails on missing keys."""
-    name = str(raw.get("name") or "").strip() or "Practice Client"
+    gender = raw.get("gender")
+    if gender not in ("male", "female", "non-binary"):
+        gender = None
+    name = _fresh_persona_name(
+        str(raw.get("name") or "").strip(),
+        custom_prompt,
+        gender if gender in ("male", "female") else None,
+    )
     system_prompt = str(raw.get("system_prompt") or "").strip()
     if not system_prompt:
         system_prompt = _default_system_prompt_custom(name, custom_prompt, hub_id)
+    else:
+        system_prompt = _ensure_scenario_in_system_prompt(system_prompt, custom_prompt)
+        # If we swapped an overused name, keep the live prompt consistent.
+        old_name = str(raw.get("name") or "").strip()
+        if old_name and old_name != name and old_name in system_prompt:
+            system_prompt = system_prompt.replace(old_name, name)
+            first_old = old_name.split()[0]
+            first_new = name.split()[0]
+            if first_old and first_old != first_new:
+                system_prompt = system_prompt.replace(first_old, first_new)
     disc = str(raw.get("disc_type") or "I").strip().upper()
     if disc not in ("D", "I", "S", "C"):
         disc = "I"
     industry = str(raw.get("industry") or "").strip() or _default_industry_for_hub(hub_id)
-    gender = raw.get("gender")
-    if gender not in ("male", "female", "non-binary"):
-        gender = None
     tone = str(raw.get("tone") or "").strip() or None
     background = str(raw.get("background") or "").strip() or None
     objections = raw.get("objection_patterns") or raw.get("objections") or []
@@ -1835,8 +1947,9 @@ class PlaygroundService:
         org_id: Optional[UUID],
         user_prompt: Optional[str] = None,
         upload=None,
-    ) -> PlaygroundScenarioDraftResponse:
-        from .document_scenario import extract_upload_text, generate_scenario_draft_from_sources
+    ):
+        from .document_scenario import extract_upload_text, generate_scenario_drafts_from_sources
+        from .schemas import PlaygroundScenarioDraftListResponse
 
         filename: Optional[str] = None
         document_text: Optional[str] = None
@@ -1854,13 +1967,22 @@ class PlaygroundService:
             hub_id = self._hub_id_from_profile(profile)
         company_context = self._get_company_context(org_id, hub_id=hub_id)
 
-        raw = await generate_scenario_draft_from_sources(
+        raw_list = await generate_scenario_drafts_from_sources(
             company_context=company_context,
             user_prompt=user_prompt or "",
             document_text=document_text,
             hub_id=hub_id,
         )
-        return self._draft_to_response(raw, filename=filename, user_notes=user_prompt)
+        drafts = [
+            self._draft_to_response(
+                raw,
+                filename=filename,
+                user_notes=user_prompt,
+                name_seed=f"{user_prompt or ''}|{raw.get('title') or ''}|{idx}",
+            )
+            for idx, raw in enumerate(raw_list)
+        ]
+        return PlaygroundScenarioDraftListResponse(drafts=drafts, filename=filename)
 
     def _draft_to_response(
         self,
@@ -1868,6 +1990,7 @@ class PlaygroundService:
         *,
         filename: Optional[str] = None,
         user_notes: Optional[str] = None,
+        name_seed: Optional[str] = None,
     ) -> PlaygroundScenarioDraftResponse:
         objections = raw.get("objection_patterns") or raw.get("objections") or []
         if not isinstance(objections, list):
@@ -1886,11 +2009,18 @@ class PlaygroundService:
         if not isinstance(tags, list):
             tags = []
         source = str(raw.get("source") or ("document" if filename else "text"))
+        seed = (name_seed or user_notes or practice_prompt or "").strip()
+        gender = raw.get("gender")
+        persona_name = _fresh_persona_name(
+            str(raw.get("persona_name") or raw.get("name") or "").strip(),
+            seed,
+            gender if gender in ("male", "female") else None,
+        )
 
         return PlaygroundScenarioDraftResponse(
             title=str(raw.get("title") or "Custom practice scenario")[:200],
             description=str(raw.get("description") or "").strip() or None,
-            persona_name=str(raw.get("persona_name") or raw.get("name") or "Practice Client")[:120],
+            persona_name=persona_name,
             persona_disc_type=disc,
             difficulty=str(raw.get("difficulty") or "medium")[:32],
             tags=[str(t) for t in tags[:12]],
@@ -1903,7 +2033,7 @@ class PlaygroundService:
             system_prompt=str(raw.get("system_prompt") or "").strip() or None,
             background=str(raw.get("background") or "").strip() or None,
             tone=str(raw.get("tone") or "").strip() or None,
-            gender=raw.get("gender"),
+            gender=gender,
             industry=str(raw.get("industry") or "").strip() or None,
             source=source,
             filename=filename,
@@ -1925,7 +2055,23 @@ class PlaygroundService:
         company_context = self._get_company_context(org_id, hub_id=hub_id)
 
         practice_prompt = confirmed.practice_prompt.strip()
+        # Prefer the rep's original description when building the live prompt.
+        user_described = (confirmed.user_notes or "").strip() or practice_prompt
         if confirmed.system_prompt and confirmed.system_prompt.strip():
+            background_parts: list[str] = []
+            if confirmed.background and confirmed.background.strip():
+                background_parts.append(confirmed.background.strip())
+            if confirmed.situation_brief and confirmed.situation_brief.strip():
+                background_parts.append(confirmed.situation_brief.strip())
+            if confirmed.description and confirmed.description.strip():
+                desc = confirmed.description.strip()
+                if desc not in background_parts:
+                    background_parts.append(desc)
+            if confirmed.user_notes and confirmed.user_notes.strip():
+                background_parts.append(f"Rep notes: {confirmed.user_notes.strip()}")
+            if confirmed.opening_line and confirmed.opening_line.strip():
+                background_parts.append(f'Typical opening: "{confirmed.opening_line.strip()}"')
+            merged_background = "\n\n".join(background_parts)[:8000] if background_parts else None
             persona_data = _coerce_custom_persona_payload(
                 {
                     "name": confirmed.persona_name,
@@ -1933,16 +2079,16 @@ class PlaygroundService:
                     "industry": confirmed.industry,
                     "gender": confirmed.gender,
                     "tone": confirmed.tone,
-                    "background": confirmed.background,
+                    "background": merged_background,
                     "objection_patterns": confirmed.objection_patterns,
                     "system_prompt": confirmed.system_prompt,
                 },
-                practice_prompt,
+                user_described,
                 hub_id,
             )
         else:
             persona_data = await self._generate_custom_persona(
-                company_context, practice_prompt, hub_id=hub_id
+                company_context, user_described, hub_id=hub_id
             )
             persona_data["name"] = confirmed.persona_name[:120]
             if confirmed.persona_disc_type:
@@ -1973,14 +2119,14 @@ class PlaygroundService:
             session_meta = stamp_voice_dna_metadata(
                 {
                     "mode": "playground",
-                    "custom_prompt": practice_prompt[:200],
+                    "custom_prompt": user_described[:2000],
                     "scenario_title": confirmed.title[:200],
                     "scenario_description": (confirmed.description or "")[:2000],
                     "opening_line": (confirmed.opening_line or "")[:2000],
                     "situation_brief": (confirmed.situation_brief or "")[:4000],
                     "document_summary": (confirmed.document_summary or "")[:2000],
                     "scenario_source": confirmed.source or "document",
-                    "inbound_reason": practice_prompt[:800],
+                    "inbound_reason": user_described[:2000],
                     "difficulty": confirmed.difficulty or "custom",
                     "call_direction": call_direction,
                     "training_case": training_case,
@@ -2174,9 +2320,9 @@ class PlaygroundService:
             session_meta = stamp_voice_dna_metadata(
                 {
                     "mode": "playground",
-                    "custom_prompt": custom_prompt[:200],
+                    "custom_prompt": custom_prompt[:2000],
                     "scenario_title": f"Custom: {persona.name}",
-                    "inbound_reason": custom_prompt[:800],
+                    "inbound_reason": custom_prompt[:2000],
                     "difficulty": "custom",
                     "call_direction": call_direction,
                     "training_case": training_case,
@@ -2679,17 +2825,20 @@ Generate {n} {label} CLIENT personas for DNA focus "{area.id}". {diff_line}"""
 
 The human user is always the dealership sales, BDC, or product specialist. Your persona must be the SHOPPER or PROSPECT only — never the employee.
 
-Return JSON with these keys:
-- name, gender ("male"|"female"|"non-binary"), disc_type (D/I/S/C), industry (short), tone, background (2-3 sentences),
-- objection_patterns: 3-5 short strings a customer would say,
-- system_prompt: 150-350 words; you are ONLY the customer; the user is the dealership professional; never play the salesperson."""
-            user = f"""Company / vehicle context:
-{company_context}
+The user's scenario request is the PRIMARY source of truth. Match their described situation, objections, and tone closely. Do not invent an unrelated generic shopper.
+For persona name: invent a fresh realistic first + last name. Do NOT default to Jordan, Alex, Casey, Morgan, Taylor, Jamie, Riley, Avery, Quinn, or Cameron.
 
-User's scenario request:
+Return JSON with these keys:
+- name, gender ("male"|"female"|"non-binary"), disc_type (D/I/S/C), industry (short), tone, background (2-3 sentences grounded in the request),
+- objection_patterns: 3-5 short strings a customer would say (fit the request),
+- system_prompt: 150-350 words; you are ONLY the customer; the user is the dealership professional; never play the salesperson; encode the user's scenario request."""
+            user = f"""User's scenario request (PRIMARY — match this closely):
 {custom_prompt}
 
-Generate one automotive retail CLIENT persona matching the request."""
+Company / vehicle context (background only — do not replace the request):
+{company_context}
+
+Generate one automotive retail CLIENT persona that clearly matches the request."""
             return system, user
 
         if hid == "real-estate":
@@ -2697,16 +2846,19 @@ Generate one automotive retail CLIENT persona matching the request."""
 
 The human user is a RESIDENTIAL REAL ESTATE AGENT. Generate exactly one CLIENT persona — never the agent.
 
+The user's scenario request is the PRIMARY source of truth. Match their described situation closely. Do not invent an unrelated generic buyer.
+For persona name: invent a fresh realistic first + last name. Do NOT default to Jordan, Alex, Casey, Morgan, Taylor, Jamie, Riley, Avery, Quinn, or Cameron.
+
 Return JSON with these keys:
 - name, gender, disc_type, industry, tone, background, objection_patterns (3-5 strings),
-- system_prompt: 200-400 words; persona is the CLIENT; user is their agent; never play the agent."""
-            user = f"""Company context:
-{company_context}
-
-User's scenario request:
+- system_prompt: 200-400 words; persona is the CLIENT; user is their agent; never play the agent; encode the user's scenario request."""
+            user = f"""User's scenario request (PRIMARY — match this closely):
 {custom_prompt}
 
-Generate one residential CLIENT persona. User practices as the real estate agent."""
+Company context (background only — do not replace the request):
+{company_context}
+
+Generate one residential CLIENT persona matching the request. User practices as the real estate agent."""
             return system, user
 
         label = {
@@ -2722,14 +2874,17 @@ Generate one residential CLIENT persona. User practices as the real estate agent
 
 The human user is the sales professional (AE, SDR, advisor, associate). Your persona must be the CUSTOMER or PROSPECT on the buy side — never the vendor.
 
+The user's scenario request is the PRIMARY source of truth. Match their described situation closely. Do not invent an unrelated generic prospect.
+For persona name: invent a fresh realistic first + last name. Do NOT default to Jordan, Alex, Casey, Morgan, Taylor, Jamie, Riley, Avery, Quinn, or Cameron.
+
 Return JSON with these keys:
 - name, gender, disc_type, industry, tone, background, objection_patterns (3-5 strings),
-- system_prompt: 150-350 words; you are ONLY the prospect; the user is the seller-side rep; never swap roles."""
-        user = f"""Company / offer context:
-{company_context}
-
-User's scenario request:
+- system_prompt: 150-350 words; you are ONLY the prospect; the user is the seller-side rep; never swap roles; encode the user's scenario request."""
+        user = f"""User's scenario request (PRIMARY — match this closely):
 {custom_prompt}
+
+Company / offer context (background only — do not replace the request):
+{company_context}
 
 Generate one client persona matching the request and the vertical "{hid}"."""
         return system, user
@@ -2737,10 +2892,11 @@ Generate one client persona matching the request and the vertical "{hid}"."""
     def _custom_persona_fallback_seed(self, hub_id: str, custom_prompt: str) -> dict:
         """Minimal seed when the LLM fails — matches hub defaults."""
         hid = (hub_id or "real-estate").strip().lower()
+        name, gender = _pick_persona_name(custom_prompt or hid)
         if hid == "automobile":
             return {
-                "name": "Alex Kim",
-                "gender": "male",
+                "name": name,
+                "gender": gender or "male",
                 "disc_type": "D",
                 "industry": "Automotive retail",
                 "tone": "Skeptical, price-focused",
@@ -2752,8 +2908,8 @@ Generate one client persona matching the request and the vertical "{hid}"."""
             }
         if hid == "real-estate":
             return {
-                "name": "Jordan Ellis",
-                "gender": "male",
+                "name": name,
+                "gender": gender or "male",
                 "disc_type": "D",
                 "industry": "Residential real estate",
                 "tone": "Direct, time-pressed",
@@ -2764,8 +2920,8 @@ Generate one client persona matching the request and the vertical "{hid}"."""
                 "system_prompt": "",
             }
         return {
-            "name": "Casey Morgan",
-            "gender": "female",
+            "name": name,
+            "gender": gender or "female",
             "disc_type": "C",
             "industry": _default_industry_for_hub(hid),
             "tone": "Professional, cautious",

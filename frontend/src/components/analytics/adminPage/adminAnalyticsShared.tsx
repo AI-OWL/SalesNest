@@ -1,6 +1,7 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
 import type { MouseEvent, ReactNode } from 'react';
 import {
   BarChart,
@@ -10,10 +11,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
-import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   A_FOCUS,
+  A_META,
   AnalyticsCard,
   CardHeading,
   CHART_H,
@@ -21,41 +21,108 @@ import {
   ToneChip,
   type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { SkeletonBase } from '@/components/ui/skeletons/SkeletonBase';
+import {
+  WorkspaceKpiStatisticCard,
+  type WorkspaceKpiStatisticTone,
+} from '@/components/ui/statistics-card-1';
 import { cn } from '@/lib/utils';
+
+/**
+ * Analytics rhythm aligned with Learning Analytics / Manager Standup:
+ * clear hierarchy, breathing room, shared enterprise surfaces.
+ */
+export const ADMIN_DENSE_GAP = 'gap-4';
+export const ADMIN_DENSE_STACK = 'space-y-6 sm:space-y-7';
+export const ADMIN_DENSE_PANEL = cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6');
+export const ADMIN_DENSE_PANEL_TITLE =
+  'text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]';
+export const ADMIN_DENSE_PANEL_SUB = 'mt-1 text-[12.5px] leading-relaxed text-[color:var(--t2)]';
+export const ADMIN_STICKY_FILTER =
+  'sticky top-0 z-40 -mx-5 border-b border-[color:var(--line2)] bg-[color:var(--bg)]/95 px-5 py-3 backdrop-blur-md sm:-mx-7 sm:px-7 sm:py-3.5';
 
 /** Uppercase labels on admin analytics panels (readable on dark surfaces). */
 export const ADMIN_EYEBROW =
   'text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]';
 export const ADMIN_MICRO_LABEL =
-  'text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]';
+  'text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]';
 export const ADMIN_MUTED = 'text-[color:var(--t2)]';
 export const ADMIN_BODY =
   'text-[13px] leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
 export const ADMIN_CHART_TICK = 'var(--t2)';
+export const ADMIN_SECTION_TITLE =
+  'text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]';
 
-/** Admin analytics table — enterprise list styling (distinct from rep-facing Hatch Learn tables). */
-const ADMIN_TABLE_SURFACE = cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden');
+/**
+ * Admin analytics table — Origin / 21st.dev data-grid language:
+ * muted header, quiet borders, soft hover, optional selected row, light footer.
+ */
+const ADMIN_TABLE_SURFACE = cn(
+  'overflow-hidden rounded-[12px]',
+  'border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
+  'bg-[color:var(--s3)]',
+);
+const ADMIN_TABLE_SURFACE_EMBEDDED = cn(
+  'overflow-hidden rounded-[10px]',
+  'border border-[color:color-mix(in_oklab,var(--t3)_26%,var(--s3))]',
+  'bg-[color:color-mix(in_oklab,var(--s2)_35%,var(--s3))]',
+);
+const ADMIN_TABLE_TOOLBAR = cn(
+  'flex flex-wrap items-center gap-3 border-b',
+  'border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
+  'bg-[color:color-mix(in_oklab,var(--s2)_45%,var(--s3))] px-3.5 py-2.5 sm:px-4',
+);
 const ADMIN_TABLE_HEAD = cn(
-  'sticky top-0 z-10 border-b border-[color:var(--line2)]',
-  'bg-[color:color-mix(in_oklab,var(--s3)_92%,var(--s2))] backdrop-blur-sm',
+  'sticky top-0 z-10 border-b',
+  'border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
+  'bg-[color:color-mix(in_oklab,var(--s2)_72%,var(--s3))]',
 );
 const ADMIN_TABLE_HEAD_CELL = cn(
-  'px-4 py-3 align-middle',
-  'text-[11px] font-semibold tracking-[0.01em] text-[color:var(--t2)]',
+  'h-10 px-4 align-middle sm:px-5',
+  'text-[11px] font-medium tracking-[0.02em] text-[color:var(--t2)]',
 );
 const ADMIN_TABLE_BODY_CELL = cn(
-  'px-4 py-3.5 align-middle',
-  'text-[13px] leading-[1.45] text-[color:var(--t2)]',
+  'px-4 py-3 align-middle sm:px-5',
+  'text-[13px] leading-[1.4] text-[color:var(--t2)]',
+);
+const ADMIN_TABLE_BODY_CELL_DENSE = cn(
+  'px-3.5 py-2.5 align-middle sm:px-4',
+  'text-[13px] leading-[1.35] text-[color:var(--t2)]',
+);
+const ADMIN_TABLE_BODY_CELL_TIGHT = cn(
+  'px-3 py-2 align-middle',
+  'text-[12.5px] leading-[1.3] text-[color:var(--t2)]',
+);
+const ADMIN_TABLE_HEAD_CELL_DENSE = cn(
+  'h-9 px-3.5 align-middle sm:px-4',
+  'text-[11px] font-medium tracking-[0.02em] text-[color:var(--t2)]',
+);
+const ADMIN_TABLE_HEAD_CELL_TIGHT = cn(
+  'h-8 px-3 align-middle',
+  'text-[10.5px] font-medium tracking-[0.02em] text-[color:var(--t2)]',
 );
 const ADMIN_TABLE_ROW = cn(
-  'border-b border-[color:var(--line2)] last:border-b-0',
-  'transition-[background-color] duration-150',
+  'group/row border-b last:border-b-0',
+  'border-[color:color-mix(in_oklab,var(--t3)_22%,var(--s3))]',
+  'transition-colors duration-125',
 );
 const ADMIN_TABLE_ROW_INTERACTIVE = cn(
-  'cursor-pointer hover:bg-[color:color-mix(in_oklab,var(--s2)_65%,transparent)]',
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-inset',
+  'cursor-pointer',
+  'hover:bg-[color:color-mix(in_oklab,var(--s2)_70%,transparent)]',
+  'focus-visible:outline-none focus-visible:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))]',
+  'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--blue)]/25',
+);
+const ADMIN_TABLE_ROW_SELECTED = cn(
+  'bg-[color:color-mix(in_oklab,var(--blue)_9%,var(--s3))]',
+  'hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))]',
+);
+const ADMIN_TABLE_FOOTER = cn(
+  'flex items-center justify-between gap-3 border-t',
+  'border-[color:color-mix(in_oklab,var(--t3)_28%,var(--s3))]',
+  'bg-transparent px-3.5 py-2 sm:px-4',
+  'text-[12px] tabular-nums text-[color:var(--t2)]',
 );
 
 /** Placeholder when a metric or table cell has no value. */
@@ -150,7 +217,7 @@ export const SELECT_TRIGGER =
   'h-10 min-w-[13.5rem] rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-semibold text-[color:var(--t1)] shadow-[0_1px_0_rgba(0,0,0,0.04)] hover:bg-[color:var(--s2)]';
 
 export const SELECT_TRIGGER_COMPACT =
-  'h-9 w-full min-w-0 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-medium text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s2)]';
+  'h-10 w-full min-w-0 rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s2)]';
 
 export function AdminAnalyticsToolbar({ children }: { children: ReactNode }) {
   return <div className="min-w-0">{children}</div>;
@@ -167,20 +234,11 @@ export function AdminToolbarField({
 }) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <span className={ADMIN_EYEBROW}>
-        {label}
-      </span>
+      <span className={ADMIN_EYEBROW}>{label}</span>
       {children}
     </div>
   );
 }
-
-const KPI_SHELLS = [
-  WORKSPACE_KPI_ICON_SHELL.sky,
-  WORKSPACE_KPI_ICON_SHELL.violet,
-  WORKSPACE_KPI_ICON_SHELL.orange,
-  WORKSPACE_KPI_ICON_SHELL.yellow,
-] as const;
 
 export type AdminMetric = {
   title: string;
@@ -188,25 +246,45 @@ export type AdminMetric = {
   caption: string;
   icon: LucideIcon;
   iconShell?: string;
-  /** Allow caption to wrap (e.g. long skill names). */
   captionWrap?: boolean;
+  delta?: number | null;
+  deltaSuffix?: string;
+  invertDelta?: boolean;
 };
 
+function metricDeltaTone(
+  delta: number | null | undefined,
+  invert?: boolean,
+): WorkspaceKpiStatisticTone {
+  if (delta == null || Number.isNaN(delta) || delta === 0) return 'neutral';
+  const up = delta > 0;
+  const good = invert ? !up : up;
+  return good ? 'up' : 'down';
+}
+
+function formatMetricDelta(delta: number | null | undefined, suffix = ''): string | undefined {
+  if (delta == null || Number.isNaN(delta)) return undefined;
+  if (delta === 0) return `0${suffix}`;
+  return `${delta > 0 ? '+' : ''}${delta}${suffix}`;
+}
+
+/** Executive KPI strip — shared by all five analytics sections. */
 export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
   return (
     <section aria-label="Key metrics" className="shrink-0">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {metrics.map((m, i) => (
           <WorkspaceKpiStatisticCard
             key={m.title}
             title={m.title}
             valueDisplay={m.value}
-            comparisonLead=""
+            deltaDisplay={formatMetricDelta(m.delta, m.deltaSuffix)}
+            tone={metricDeltaTone(m.delta, m.invertDelta)}
             priorDisplay={m.caption}
-            priorClassName={m.captionWrap ? 'line-clamp-2 whitespace-normal' : undefined}
-            motionDelayMs={i * 40}
+            priorMuted
             headerIcon={m.icon}
-            headerIconShellClassName={m.iconShell ?? KPI_SHELLS[i % KPI_SHELLS.length]}
+            headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
+            motionDelayMs={i * 45}
           />
         ))}
       </div>
@@ -214,11 +292,8 @@ export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
   );
 }
 
-/** Two-column analytics row — children stretch to equal height at xl+. */
-export const ADMIN_TWO_COL_GRID = 'grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-stretch';
-
-/** 3+2 split (e.g. chart + side panel) with equal row height at xl+. */
-export const ADMIN_SPLIT_3_2_GRID = 'grid grid-cols-1 gap-4 xl:grid-cols-5 xl:items-stretch';
+export const ADMIN_TWO_COL_GRID = cn('grid grid-cols-1 xl:grid-cols-2 xl:items-stretch', ADMIN_DENSE_GAP);
+export const ADMIN_SPLIT_3_2_GRID = cn('grid grid-cols-1 xl:grid-cols-5 xl:items-stretch', ADMIN_DENSE_GAP);
 
 export function AdminSplitCol({
   span = 1,
@@ -258,7 +333,7 @@ export function AdminSectionTabList({
     <div
       role="tablist"
       aria-label={label}
-      className="inline-flex shrink-0 flex-wrap gap-1 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-1"
+      className="inline-flex shrink-0 flex-wrap gap-1 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/45 p-1"
     >
       {tabs.map((tab) => {
         const active = activeId === tab.id;
@@ -294,7 +369,7 @@ export function ChartLegend({ items }: { items: { label: string; color: string }
   return (
     <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1.5">
       {items.map((item) => (
-        <li key={item.label} className="inline-flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
+        <li key={item.label} className="inline-flex items-center gap-1.5 text-[12px] text-[color:var(--t2)]">
           <span
             className="size-2 rounded-full ring-1 ring-[color:var(--line2)]"
             style={{ background: item.color }}
@@ -314,6 +389,8 @@ export function AdminChartCard({
   children,
   footer,
   height = 'md',
+  icon,
+  iconShell,
 }: {
   title: string;
   subtitle?: string;
@@ -321,13 +398,55 @@ export function AdminChartCard({
   children: ReactNode;
   footer?: ReactNode;
   height?: keyof typeof CHART_H;
+  icon?: LucideIcon;
+  iconShell?: string;
 }) {
   return (
-    <AnalyticsCard className="flex h-full min-w-0 flex-col">
-      <CardHeading title={title} subtitle={subtitle} />
-      {legend?.length ? <div className="mt-4 shrink-0"><ChartLegend items={legend} /></div> : null}
+    <AnalyticsCard className="flex h-full min-w-0 flex-col" padded>
+      <CardHeading
+        title={title}
+        subtitle={subtitle}
+        icon={icon ?? BarChart2}
+        iconShell={iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
+      />
+      {legend?.length ? (
+        <div className="mt-4 shrink-0">
+          <ChartLegend items={legend} />
+        </div>
+      ) : null}
       <div className={cn('shrink-0', legend?.length ? 'mt-2' : 'mt-5', CHART_H[height])}>{children}</div>
-      {footer ? <div className="mt-3 shrink-0">{footer}</div> : null}
+      {footer ? <div className="mt-4 shrink-0">{footer}</div> : null}
+    </AnalyticsCard>
+  );
+}
+
+export function AdminSurfacePanel({
+  title,
+  subtitle,
+  icon,
+  iconShell,
+  action,
+  children,
+  className,
+}: {
+  title: string;
+  subtitle?: string;
+  icon?: LucideIcon;
+  iconShell?: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <AnalyticsCard className={cn('flex min-w-0 flex-col', className)} padded>
+      <CardHeading
+        title={title}
+        subtitle={subtitle}
+        icon={icon}
+        iconShell={iconShell}
+        action={action}
+      />
+      <div className="mt-5 flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
     </AnalyticsCard>
   );
 }
@@ -337,22 +456,26 @@ export function AdminBlock({
   subtitle,
   action,
   children,
+  className,
 }: {
   title: string;
   subtitle?: string;
   action?: ReactNode;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="min-w-0 space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-        <div className="min-w-0">
-          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h2>
-          {subtitle ? <p className="mt-1 max-w-[62ch] text-[12px] leading-relaxed text-[color:var(--t2)]">{subtitle}</p> : null}
+    <section className={cn('relative z-0 flex min-h-0 min-w-0 flex-col gap-4', className)}>
+      <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+        <div className="min-w-0 flex-1">
+          <h2 className={ADMIN_SECTION_TITLE}>{title}</h2>
+          {subtitle ? <p className={cn('mt-1.5 max-w-[58ch]', A_META)}>{subtitle}</p> : null}
         </div>
-        {action ? <div className="w-full sm:w-auto sm:min-w-[320px]">{action}</div> : null}
+        {action ? (
+          <div className="w-full shrink-0 sm:w-auto sm:max-w-[280px] sm:pt-0.5">{action}</div>
+        ) : null}
       </div>
-      {children}
+      <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     </section>
   );
 }
@@ -361,6 +484,8 @@ export type AdminTableRow = {
   key: string;
   cells: ReactNode[];
   onClick?: () => void;
+  /** Highlights the row (Origin selected-row pattern). */
+  selected?: boolean;
 };
 
 export type AdminTableColumn =
@@ -371,14 +496,15 @@ export type AdminTableColumn =
       className?: string;
     };
 
-function normalizeAdminTableColumn(column: AdminTableColumn) {
+function normalizeAdminTableColumn(column: AdminTableColumn, index: number) {
   if (typeof column === 'string') {
-    return { label: column, align: 'left' as const, className: undefined };
+    return { label: column, align: 'left' as const, className: undefined, key: `${column}-${index}` };
   }
   return {
     label: column.label,
     align: column.align ?? ('left' as const),
     className: column.className,
+    key: `${column.label}-${index}`,
   };
 }
 
@@ -388,41 +514,89 @@ export function AdminDetailTable({
   empty,
   scrollable = false,
   primaryColumn = 0,
+  density = 'default',
+  className,
+  fillHeight = false,
+  toolbar,
+  footerLabel,
+  variant = 'default',
 }: {
   columns: AdminTableColumn[];
   rows: AdminTableRow[];
   empty: string;
-  /** Cap body height with sticky header for long rosters. */
   scrollable?: boolean;
-  /** Column index for primary label styling (name, title, etc.). */
   primaryColumn?: number;
+  density?: 'default' | 'compact' | 'tight';
+  className?: string;
+  /** Stretch to parent height; scroll inside instead of growing with row count. */
+  fillHeight?: boolean;
+  /** Optional filter / search bar above the grid (21st.dev data-table pattern). */
+  toolbar?: ReactNode;
+  /** Override footer copy; defaults to “N rows”. */
+  footerLabel?: string;
+  /** Nested tables under a parent table use a lighter shell. */
+  variant?: 'default' | 'embedded';
 }) {
   const normalizedColumns = columns.map(normalizeAdminTableColumn);
+  const dense = density === 'compact' || density === 'tight';
+  const tight = density === 'tight';
+  const headCell = tight
+    ? ADMIN_TABLE_HEAD_CELL_TIGHT
+    : dense
+      ? ADMIN_TABLE_HEAD_CELL_DENSE
+      : ADMIN_TABLE_HEAD_CELL;
+  const bodyCell = tight
+    ? ADMIN_TABLE_BODY_CELL_TIGHT
+    : dense
+      ? ADMIN_TABLE_BODY_CELL_DENSE
+      : ADMIN_TABLE_BODY_CELL;
+
+  const showFooter = rows.length > 0 && (scrollable || fillHeight || rows.length > 6 || Boolean(footerLabel));
 
   return (
-    <div className={ADMIN_TABLE_SURFACE}>
+    <div
+      className={cn(
+        variant === 'embedded' ? ADMIN_TABLE_SURFACE_EMBEDDED : ADMIN_TABLE_SURFACE,
+        fillHeight && 'flex h-full min-h-[280px] flex-col',
+        className,
+      )}
+    >
+      {toolbar ? <div className={ADMIN_TABLE_TOOLBAR}>{toolbar}</div> : null}
+
       {rows.length === 0 ? (
-        <div className="flex min-h-[8.5rem] flex-col items-center justify-center px-6 py-10 text-center">
-          <p className={cn(ADMIN_MICRO_LABEL, 'mb-1.5')}>No data</p>
-          <p className="max-w-[40ch] text-[13px] leading-relaxed text-[color:var(--t2)]">{empty}</p>
+        <div className="flex min-h-[7.5rem] flex-1 flex-col items-center justify-center gap-1 px-5 py-10 text-center">
+          <p className="text-[13px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
+            No results
+          </p>
+          <p className="max-w-[40ch] text-[12.5px] leading-relaxed text-[color:var(--t2)]">{empty}</p>
         </div>
       ) : (
         <>
           <div
             className={cn(
               'overflow-x-auto',
-              scrollable && 'max-h-[min(480px,68vh)] overflow-y-auto',
+              fillHeight
+                ? 'min-h-0 flex-1 overflow-y-auto'
+                : scrollable &&
+                    (dense
+                      ? 'max-h-[min(360px,52vh)] overflow-y-auto'
+                      : 'max-h-[min(480px,64vh)] overflow-y-auto'),
             )}
           >
-            <table className="w-full min-w-[560px] border-collapse text-left">
+            <table
+              className={cn(
+                'w-full border-collapse text-left',
+                dense ? 'min-w-[480px]' : 'min-w-[600px]',
+              )}
+            >
               <thead className={ADMIN_TABLE_HEAD}>
-                <tr>
+                <tr className="hover:bg-transparent">
                   {normalizedColumns.map((column) => (
                     <th
-                      key={column.label}
+                      key={column.key}
                       scope="col"
                       className={cn(
-                        ADMIN_TABLE_HEAD_CELL,
+                        headCell,
                         'whitespace-nowrap',
                         column.align === 'right' && 'text-right',
                         column.align === 'center' && 'text-center',
@@ -451,7 +625,12 @@ export function AdminDetailTable({
                         : undefined
                     }
                     tabIndex={row.onClick ? 0 : undefined}
-                    className={cn(ADMIN_TABLE_ROW, row.onClick && ADMIN_TABLE_ROW_INTERACTIVE)}
+                    aria-selected={row.selected || undefined}
+                    className={cn(
+                      ADMIN_TABLE_ROW,
+                      row.onClick && ADMIN_TABLE_ROW_INTERACTIVE,
+                      row.selected && ADMIN_TABLE_ROW_SELECTED,
+                    )}
                   >
                     {row.cells.map((cell, i) => {
                       const column = normalizedColumns[i];
@@ -461,7 +640,7 @@ export function AdminDetailTable({
                         <td
                           key={`${row.key}-${i}`}
                           className={cn(
-                            ADMIN_TABLE_BODY_CELL,
+                            bodyCell,
                             isPrimary && 'font-medium text-[color:var(--t1)]',
                             align === 'right' && 'text-right tabular-nums',
                             align === 'center' && 'text-center',
@@ -477,14 +656,95 @@ export function AdminDetailTable({
               </tbody>
             </table>
           </div>
-          {scrollable && rows.length > 8 ? (
-            <div className="border-t border-[color:var(--line2)] px-4 py-2 text-[11px] tabular-nums text-[color:var(--t2)]">
-              {rows.length} rows
+          {showFooter ? (
+            <div className={ADMIN_TABLE_FOOTER}>
+              <span>
+                {footerLabel ??
+                  `${rows.length.toLocaleString()} row${rows.length === 1 ? '' : 's'}`}
+              </span>
+              {rows.some((r) => r.onClick) ? (
+                <span className="text-[11px] text-[color:var(--t3)]">Select a row</span>
+              ) : null}
             </div>
           ) : null}
         </>
       )}
     </div>
+  );
+}
+
+/** Compact metric with inline bar — for advanced analytics grids. */
+export function AdminPctCell({
+  value,
+  tone = 'info',
+  warnBelow,
+}: {
+  value: number | null;
+  tone?: AnalyticsTone;
+  warnBelow?: number;
+}) {
+  if (value == null) {
+    return <span className="text-[color:var(--t3)]">{ADMIN_EMPTY}</span>;
+  }
+  const barTone: AnalyticsTone =
+    warnBelow != null && value < warnBelow ? (tone === 'info' ? 'amber' : tone) : tone;
+  return (
+    <div className="inline-flex min-w-[4.5rem] flex-col items-end gap-1">
+      <span
+        className={cn(
+          'text-[13px] font-semibold tabular-nums leading-none',
+          warnBelow != null && value < warnBelow
+            ? 'text-[color:var(--a)]'
+            : 'text-[color:var(--t1)]',
+        )}
+      >
+        {value}%
+      </span>
+      <span className="h-1 w-full max-w-[4.5rem] overflow-hidden rounded-full bg-[color:var(--s2)]">
+        <span
+          className="block h-full rounded-full transition-[width] duration-300"
+          style={{
+            width: `${Math.max(4, Math.min(100, value))}%`,
+            background:
+              barTone === 'amber' || barTone === 'red'
+                ? 'var(--a)'
+                : barTone === 'green'
+                  ? 'var(--g)'
+                  : 'var(--blue)',
+          }}
+        />
+      </span>
+    </div>
+  );
+}
+
+/** Muted index / order cell. */
+export function AdminIndexCell({ value }: { value: number | string }) {
+  return (
+    <span className="font-mono text-[11px] tabular-nums tracking-wide text-[color:var(--t3)]">
+      {typeof value === 'number' ? String(value).padStart(2, '0') : value}
+    </span>
+  );
+}
+
+/** Score chip with tone. */
+export function AdminScoreCell({
+  value,
+  warnBelow = 70,
+}: {
+  value: number | null;
+  warnBelow?: number;
+}) {
+  if (value == null) {
+    return <span className="text-[color:var(--t3)]">{ADMIN_EMPTY}</span>;
+  }
+  const rounded = Math.round(value);
+  const tone: AnalyticsTone =
+    rounded < warnBelow ? 'amber' : rounded >= 85 ? 'green' : 'neutral';
+  return (
+    <ToneChip tone={tone} className="min-w-[2.75rem] justify-center tabular-nums">
+      {rounded}
+    </ToneChip>
   );
 }
 
@@ -521,14 +781,95 @@ export function AdminPill({
   return <ToneChip tone={tone}>{children}</ToneChip>;
 }
 
+export function AdminDenseDelta({
+  value,
+  suffix = '',
+  invert = false,
+}: {
+  value: number | null | undefined;
+  suffix?: string;
+  invert?: boolean;
+}) {
+  if (value == null || Number.isNaN(value)) {
+    return <span className="text-[12px] tabular-nums text-[color:var(--t2)]">—</span>;
+  }
+  if (value === 0) {
+    return <span className="text-[12px] tabular-nums text-[color:var(--t2)]">0{suffix}</span>;
+  }
+  const up = value > 0;
+  const good = invert ? !up : up;
+  const Arrow = up ? ArrowUp : ArrowDown;
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-0.5 text-[12px] font-semibold tabular-nums',
+        good ? 'text-[color:var(--g)]' : 'text-[color:var(--r)]',
+      )}
+    >
+      <Arrow className="size-3.5" strokeWidth={2.5} aria-hidden />
+      {up ? '+' : ''}
+      {value}
+      {suffix}
+    </span>
+  );
+}
+
+export function AdminDenseKpi({
+  label,
+  value,
+  caption,
+  captionWrap: _captionWrap,
+  delta,
+  deltaSuffix,
+  invertDelta,
+  spark: _spark,
+  sparkStroke: _sparkStroke,
+  active,
+  onClick,
+  hint,
+  icon,
+  iconShell,
+}: {
+  label: string;
+  value: string;
+  caption?: string;
+  captionWrap?: boolean;
+  delta?: number | null;
+  deltaSuffix?: string;
+  invertDelta?: boolean;
+  spark?: Array<number | null | undefined>;
+  sparkStroke?: string;
+  active?: boolean;
+  onClick?: () => void;
+  hint?: string;
+  icon?: LucideIcon;
+  iconShell?: string;
+}) {
+  return (
+    <WorkspaceKpiStatisticCard
+      title={label}
+      valueDisplay={value}
+      deltaDisplay={formatMetricDelta(delta, deltaSuffix)}
+      tone={metricDeltaTone(delta, invertDelta)}
+      priorDisplay={caption ?? hint ?? ''}
+      priorMuted
+      headerIcon={icon ?? BarChart2}
+      headerIconShellClassName={iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
+      selected={active}
+      onClick={onClick}
+      ariaLabel={hint ? `${label}: ${value}. ${hint}` : `${label}: ${value}`}
+    />
+  );
+}
+
 function KpiSkeleton() {
   return (
-    <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex min-h-[156px] flex-col justify-between p-5')}>
+    <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex min-h-[156px] flex-col justify-between gap-3 p-5')}>
       <div className="flex items-start justify-between gap-3">
-        <SkeletonBase width="55%" height={13} />
+        <SkeletonBase width="42%" height={14} />
         <SkeletonBase width={36} height={36} className="rounded-xl" />
       </div>
-      <SkeletonBase width={72} height={34} />
+      <SkeletonBase width={88} height={36} />
       <SkeletonBase width="70%" height={12} />
     </div>
   );
@@ -536,30 +877,27 @@ function KpiSkeleton() {
 
 export function AdminAnalyticsSkeleton() {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading analytics">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className={ADMIN_DENSE_STACK} aria-busy="true" aria-label="Loading analytics">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <KpiSkeleton key={i} />
         ))}
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className={cn('grid grid-cols-1 lg:grid-cols-2', ADMIN_DENSE_GAP)}>
         {Array.from({ length: 2 }, (_, i) => (
-          <div key={i} className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6')}>
-            <SkeletonBase width="40%" height={16} />
-            <SkeletonBase width="62%" height={12} className="mt-2" />
-            <SkeletonBase width="100%" height={220} className="mt-6 rounded-lg" />
+          <div key={i} className={ADMIN_DENSE_PANEL}>
+            <SkeletonBase width="36%" height={16} />
+            <SkeletonBase width="55%" height={12} className="mt-2" />
+            <SkeletonBase width="100%" height={220} className="mt-5 rounded-lg" />
           </div>
         ))}
       </div>
       <div className={ADMIN_TABLE_SURFACE}>
-        <div className={cn(ADMIN_TABLE_HEAD, 'px-4 py-3')}>
-          <SkeletonBase width="28%" height={12} />
+        <div className={cn(ADMIN_TABLE_HEAD, 'px-5 py-3.5')}>
+          <SkeletonBase width="28%" height={11} />
         </div>
         {Array.from({ length: 5 }, (_, i) => (
-          <div
-            key={i}
-            className={cn(ADMIN_TABLE_ROW, 'flex items-center gap-6 px-4 py-3.5')}
-          >
+          <div key={i} className={cn(ADMIN_TABLE_ROW, 'flex items-center gap-4 px-5 py-3.5')}>
             <SkeletonBase width="22%" height={13} />
             <SkeletonBase width="14%" height={13} />
             <SkeletonBase width="14%" height={13} />

@@ -1,11 +1,11 @@
 'use client';
 
+import { useMemo } from 'react';
 import {
   Area,
   AreaChart,
   CartesianGrid,
   Legend,
-  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -14,11 +14,17 @@ import {
 import {
   AnalyticsCard,
   CardHeading,
+  CHART_AREA_ACTIVE_DOT,
+  CHART_AREA_DOT,
+  CHART_AREA_STROKE_WIDTH,
   CHART_AXIS,
   CHART_CURSOR,
   CHART_GRID,
+  CHART_SPARSE_MIN_POINTS,
+  ChartAreaGradientDef,
   ChartTooltip,
   EmptyPanel,
+  SparseChartSummary,
 } from '@/components/analytics/analyticsUi';
 import type { SyncActivityPoint } from '@/lib/analytics/crmAnalyticsDerived';
 
@@ -33,40 +39,65 @@ export function IntegrationsSyncActivityChart({
   totalRuns: number;
   eventsIngested: number;
 }) {
-  const hasRuns = series.some((d) => d.runs > 0);
+  const activeDays = useMemo(() => series.filter((d) => d.runs > 0), [series]);
+  const hasRuns = activeDays.length > 0;
+  const totalFailures = useMemo(
+    () => series.reduce((sum, d) => sum + (d.failures ?? 0), 0),
+    [series],
+  );
+  const peakFailureRate = useMemo(() => {
+    const rates = series.map((d) => d.failureRatePct ?? 0);
+    return rates.length ? Math.max(...rates) : 0;
+  }, [series]);
 
   return (
     <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
         title="Workspace sync activity"
-        subtitle={`${periodCaption} · ${totalRuns.toLocaleString()} runs · ${eventsIngested.toLocaleString()} items ingested`}
+        subtitle={`${periodCaption} · ${totalRuns.toLocaleString()} runs · ${eventsIngested.toLocaleString()} events · failure rate overlay`}
       />
       {!hasRuns ? (
         <EmptyPanel
           title="No workspace syncs in this window"
-          hint="Connect Slack, Google Drive, or Gmail to pull knowledge into the org."
+          hint="Connect Slack, Google Drive, or Gmail — sync runs and failure rate will chart here."
           minHeight={0}
         />
+      ) : activeDays.length < CHART_SPARSE_MIN_POINTS ? (
+        <div className="mt-4">
+          <SparseChartSummary
+            title="Not enough sync days for a trend chart yet"
+            hint={`Only ${activeDays.length} day${activeDays.length === 1 ? '' : 's'} with runs — the full chart unlocks at ${CHART_SPARSE_MIN_POINTS}+.`}
+            rows={[
+              { label: 'Sync runs', value: totalRuns.toLocaleString() },
+              { label: 'Failures', value: totalFailures.toLocaleString() },
+              { label: 'Events ingested', value: eventsIngested.toLocaleString() },
+              ...(peakFailureRate > 0
+                ? [{ label: 'Peak failure rate', value: `${peakFailureRate}%` }]
+                : []),
+            ]}
+          />
+        </div>
       ) : (
         <>
           <div className="mt-4 h-[280px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={series} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
                 <defs>
-                  <linearGradient id="integrationRunsFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.22} />
-                    <stop offset="100%" stopColor="var(--blue)" stopOpacity={0} />
-                  </linearGradient>
+                  <ChartAreaGradientDef id="integrationRunsFill" topOpacity={0.22} />
+                  <ChartAreaGradientDef id="integrationFailuresFill" color="var(--r)" topOpacity={0.2} />
+                  <ChartAreaGradientDef id="integrationEventsFill" color="var(--g)" topOpacity={0.14} />
+                  <ChartAreaGradientDef id="integrationRateFill" color="var(--a)" topOpacity={0.16} />
                 </defs>
                 <CartesianGrid {...CHART_GRID} vertical={false} />
                 <XAxis dataKey="label" {...CHART_AXIS} tickMargin={8} />
                 <YAxis yAxisId="runs" allowDecimals={false} {...CHART_AXIS} width={32} />
                 <YAxis
-                  yAxisId="failures"
+                  yAxisId="rate"
                   orientation="right"
-                  allowDecimals={false}
+                  domain={[0, 100]}
+                  tickFormatter={(v) => `${v}%`}
                   {...CHART_AXIS}
-                  width={28}
+                  width={36}
                 />
                 <Tooltip content={<ChartTooltip />} cursor={CHART_CURSOR} />
                 <Legend
@@ -84,18 +115,46 @@ export function IntegrationsSyncActivityChart({
                   dataKey="runs"
                   name="Sync runs"
                   stroke="var(--blue)"
-                  strokeWidth={2}
+                  strokeWidth={CHART_AREA_STROKE_WIDTH}
                   fill="url(#integrationRunsFill)"
-                  dot={{ r: 2, strokeWidth: 0, fill: 'var(--blue)' }}
+                  dot={{ ...CHART_AREA_DOT, fill: 'var(--blue)' }}
+                  activeDot={CHART_AREA_ACTIVE_DOT}
                 />
-                <Line
-                  yAxisId="failures"
+                <Area
+                  yAxisId="runs"
+                  type="monotone"
+                  dataKey="eventsIngested"
+                  name="Events ingested"
+                  stroke="var(--g)"
+                  strokeWidth={CHART_AREA_STROKE_WIDTH}
+                  fill="url(#integrationEventsFill)"
+                  dot={{ ...CHART_AREA_DOT, fill: 'var(--g)' }}
+                  activeDot={CHART_AREA_ACTIVE_DOT}
+                  connectNulls
+                />
+                <Area
+                  yAxisId="runs"
                   type="monotone"
                   dataKey="failures"
                   name="Failures"
                   stroke="var(--r)"
-                  strokeWidth={2}
-                  dot={{ r: 2, strokeWidth: 0, fill: 'var(--r)' }}
+                  strokeWidth={CHART_AREA_STROKE_WIDTH}
+                  fill="url(#integrationFailuresFill)"
+                  dot={{ ...CHART_AREA_DOT, fill: 'var(--r)' }}
+                  activeDot={CHART_AREA_ACTIVE_DOT}
+                  connectNulls
+                />
+                <Area
+                  yAxisId="rate"
+                  type="monotone"
+                  dataKey="failureRatePct"
+                  name="Failure rate %"
+                  stroke="var(--a)"
+                  strokeWidth={CHART_AREA_STROKE_WIDTH}
+                  fill="url(#integrationRateFill)"
+                  strokeDasharray="4 3"
+                  dot={{ ...CHART_AREA_DOT, fill: 'var(--a)' }}
+                  activeDot={CHART_AREA_ACTIVE_DOT}
                   connectNulls
                 />
               </AreaChart>

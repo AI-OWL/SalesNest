@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any, Optional
 
 from app.features.hatch_admin.admin_analytics_schemas import (
@@ -29,6 +30,20 @@ def _truncate(s: str, max_len: int) -> str:
     return f"{s[: max_len - 1]}…"
 
 
+def _short_gap_tip(missing: list[Any] | None) -> str | None:
+    """First missing item → short verb phrase (strip parentheticals / run-ons)."""
+    if not missing:
+        return None
+    raw = str(missing[0] or "").strip()
+    if not raw:
+        return None
+    cleaned = re.sub(r"\s*\([^)]*\)", "", raw)
+    cleaned = cleaned.split(";")[0].split(".")[0].strip()
+    if not cleaned:
+        return None
+    return _truncate(cleaned, 36)
+
+
 def _fmt_int(n: int) -> str:
     return f"{n:,}"
 
@@ -52,8 +67,19 @@ def build_team_insights(
     reps: list[RepProgressSummary],
     heatmap: list[HeatmapCell],
     period_caption: str,
+    *,
+    period_days: int = 7,
+    windowed_call_avg: Optional[float] = None,
+    windowed_call_by_rep: Optional[list[tuple[str, str, float]]] = None,
 ) -> AdminSectionInsightResponse:
-    brief = build_manager_brief(reps, heatmap)
+    brief = build_manager_brief(
+        reps,
+        heatmap,
+        period_days=period_days,
+        period_caption=period_caption,
+        windowed_call_avg=windowed_call_avg,
+        windowed_call_by_rep=windowed_call_by_rep,
+    )
     weakest = brief.skill_leak.weakest if brief.skill_leak else None
     lacking = brief.lacking_courses[0] if brief.lacking_courses else None
 
@@ -299,10 +325,14 @@ def build_voice_insights(
     if top_theme and top_theme.label:
         actions.append(f'Address "{top_theme.label}", mentioned on {top_theme.count} report cards')
     if completion_pct is not None and completion_pct < 70:
-        actions.append(
-            f"Completion is {completion_pct}%. "
-            f"Follow up on {data.abandoned_sessions} abandoned sessions"
-        )
+        drop_bits = []
+        if data.abandoned_sessions > 0:
+            drop_bits.append(f"{data.abandoned_sessions} abandoned")
+        if data.dropped_sessions > 0:
+            rate = f" ({data.dropped_rate_pct}%)" if data.dropped_rate_pct is not None else ""
+            drop_bits.append(f"{data.dropped_sessions} dropped{rate}")
+        follow = ", ".join(drop_bits) if drop_bits else "incomplete sessions"
+        actions.append(f"Completion is {completion_pct}%. Follow up on {follow}")
     if not actions:
         if data.practice_sessions == 0:
             actions.append("Assign voice or text practice from the training hub.")
@@ -396,6 +426,8 @@ def build_crm_insights(
         headline = "Workspace integrations are connected. Sync activity looks healthy."
 
     actions: list[str] = []
+    fi = data.field_intelligence
+    has_field_objs = bool(fi and fi.objections)
     if error_connections:
         err_conn = error_connections[0]
         detail = _truncate(
@@ -403,26 +435,38 @@ def build_crm_insights(
             48,
         )
         actions.append(f"Fix {err_conn.provider}: {detail}")
+    if data.connected_crms > 0 and not has_field_objs and not has_dna:
+        actions.append(
+            "No field objections mapped — run a CRM deal sync from Settings → Integrations"
+        )
+    elif data.connected_crms > 0 and not has_field_objs and has_dna:
+        actions.append(
+            "Deal counters exist but objection texts are missing — re-run CRM enrichment"
+        )
+    if fi and fi.objections:
+        uncovered = [o for o in fi.objections if not o.scenario_exists]
+        if uncovered:
+            actions.append(
+                f"Create a Training Hub scenario for “{_truncate(uncovered[0].text, 36)}”"
+            )
     if data.sync_errors > 0 and not error_connections:
-        actions.append("Review failed workspace sync runs in connection details")
+        actions.append("Review failed workspace sync runs in the connection status strip")
     if data.connected_crms == 0:
         actions.append(
-            "Connect HubSpot or Salesforce to pull deals and objections into Company DNA"
+            "Connect HubSpot or Salesforce to identify real-world training gaps from deals"
         )
-    if data.connected_crms > 0 and not has_dna:
-        actions.append("Run Sync now on your CRM card to populate pipeline and objection context")
     if not actions and has_dna:
         actions.append(
-            "Resync CRM quarterly so coaching reflects current pipeline and loss reasons"
+            "Open Field intelligence below — match CRM objections to Training Hub drills"
         )
     if not actions:
-        actions.append("Connect Slack or Google Drive to ingest team knowledge")
+        actions.append("Connect Slack or Google Drive to ingest team knowledge into training")
 
     if not has_integrations:
         tone: AnalyticsTone = "neutral"
     elif data.sync_errors > 0:
         tone = "red"
-    elif data.connected_crms > 0 and not has_dna:
+    elif data.connected_crms > 0 and not has_dna and not has_field_objs:
         tone = "amber"
     else:
         tone = "green"
@@ -446,8 +490,8 @@ def build_crm_insights(
                 value=_fmt_int(data.deals_in_dna),
             ),
             AdminInsightHighlight(
-                label="Objections",
-                value=_fmt_int(data.objections_in_dna),
+                label="Field objections",
+                value=str(len(fi.objections) if fi else data.objections_in_dna),
             ),
             AdminInsightHighlight(
                 label="Sync errors",
@@ -504,13 +548,16 @@ def build_onboarding_insights(
 
     actions: list[str] = []
     if worst_gap:
-        missing = list(worst_gap.get("missing") or [])[:2]
-        missing_text = ", ".join(missing) if missing else "see table below"
-        actions.append(f"Fill {worst_gap.get('label')} gaps: {missing_text}")
+        tip = _short_gap_tip(list(worst_gap.get("missing") or []))
+        label = worst_gap.get("label") or "DNA"
+        if tip:
+            actions.append(f"Fix {label}: {tip}")
+        else:
+            actions.append(f"Fix {label} gaps")
     if not ready:
-        actions.append("Publish a course and raise DNA completeness in Company DNA settings")
+        actions.append("Publish a course and raise DNA completeness")
     if not actions:
-        actions.append("Snapshot only. Recheck after major DNA or content updates.")
+        actions.append("Recheck after DNA or content updates")
 
     if not gaps:
         tone: AnalyticsTone = "neutral"

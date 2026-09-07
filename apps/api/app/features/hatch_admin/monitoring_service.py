@@ -517,12 +517,7 @@ def _build_team_analytics_from_bundle(
     total_assigned_modules = 0
     completed_dates: list[date] = []
 
-    salesrep_count = 0
     for enrollment, profile in _iter_salesrep_enrollments(bundle, allowed_user_ids):
-        if salesrep_count >= 40:
-            break
-        salesrep_count += 1
-
         modules = bundle.modules_by_course.get(enrollment.course_id, [])
         modules_published = max(modules_published, len(modules))
         total_assigned_modules += len(modules)
@@ -584,7 +579,10 @@ def _build_team_analytics_from_bundle(
     completion_over_time: list[CompletionPoint] = []
     for i in range(days):
         d = start + timedelta(days=i)
+        new_on_day = 0
         while idx < len(completed_dates) and completed_dates[idx] <= d:
+            if completed_dates[idx] == d:
+                new_on_day += 1
             completed_running += 1
             idx += 1
         pct = (
@@ -592,7 +590,13 @@ def _build_team_analytics_from_bundle(
             if total_assigned_modules > 0
             else 0.0
         )
-        completion_over_time.append(CompletionPoint(date=d.isoformat(), completion_pct=pct))
+        completion_over_time.append(
+            CompletionPoint(
+                date=d.isoformat(),
+                completion_pct=pct,
+                new_completions=new_on_day,
+            )
+        )
 
     return TeamAnalyticsResponse(
         completion_over_time=completion_over_time,

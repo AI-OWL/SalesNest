@@ -330,9 +330,18 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
 
               {(
                 [
-                  { ...brief.skillLeak.strongest, label: 'Strong' },
-                  { ...brief.skillLeak.ok, label: 'Okay' },
-                ] as const
+                  { ...brief.skillLeak.strongest, label: 'Strong' as const },
+                  ...(brief.skillLeak.ok
+                    ? [{ ...brief.skillLeak.ok, label: 'Okay' as const }]
+                    : []),
+                ].filter(
+                  (bar) =>
+                    !(
+                      bar.name === brief.skillLeak!.weakest.name &&
+                      bar.score === brief.skillLeak!.weakest.score &&
+                      !brief.skillLeak!.ok
+                    ),
+                )
               ).map((bar) => (
                 <div key={`${bar.label}-${bar.name}`}>
                   <div className="mb-1.5 flex items-baseline justify-between gap-3">

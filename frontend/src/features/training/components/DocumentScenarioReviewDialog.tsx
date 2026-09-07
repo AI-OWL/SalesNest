@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -14,214 +14,296 @@ import type {
 } from '@/features/training/api/playgroundScenarioDraft';
 import { cn } from '@/lib/utils';
 
+type DraftEdits = {
+  title: string;
+  description: string;
+  personaName: string;
+  openingLine: string;
+  situationBrief: string;
+  userNotes: string;
+  objectionsText: string;
+  included: boolean;
+};
+
 type DocumentScenarioReviewDialogProps = {
-  draft: PlaygroundScenarioDraft | null;
+  drafts: PlaygroundScenarioDraft[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onConfirm: (confirmed: PlaygroundConfirmedScenario) => Promise<void>;
+  onConfirm: (confirmed: PlaygroundConfirmedScenario[]) => Promise<void>;
   confirming: boolean;
   confirmLabel?: string;
   confirmingLabel?: string;
   dialogTitle?: string;
 };
 
-const labelClass = 'text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]';
+function editsFromDraft(draft: PlaygroundScenarioDraft): DraftEdits {
+  return {
+    title: draft.title,
+    description: draft.description ?? '',
+    personaName: draft.persona_name,
+    openingLine: draft.opening_line ?? '',
+    situationBrief: draft.situation_brief ?? '',
+    userNotes: draft.user_notes ?? '',
+    objectionsText: draft.objection_patterns.join('\n'),
+    included: true,
+  };
+}
+
+function buildPracticePrompt(draft: PlaygroundScenarioDraft, edits: DraftEdits): string {
+  const objectionLines = edits.objectionsText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const parts = [
+    edits.userNotes.trim() ? `User's scenario description:\n${edits.userNotes.trim()}` : '',
+    draft.practice_prompt?.trim() || '',
+    edits.title.trim(),
+    edits.description.trim(),
+    edits.situationBrief.trim(),
+    edits.openingLine.trim() ? `Opening line: ${edits.openingLine.trim()}` : '',
+    objectionLines.length ? `Objections: ${objectionLines.join('; ')}` : '',
+    draft.document_summary?.trim() ? `From document: ${draft.document_summary.trim()}` : '',
+  ].filter(Boolean);
+  const deduped: string[] = [];
+  for (const part of parts) {
+    if (!deduped.length || deduped[deduped.length - 1] !== part) deduped.push(part);
+  }
+  return deduped.join('\n\n').slice(0, 8000);
+}
+
+function toConfirmed(
+  draft: PlaygroundScenarioDraft,
+  edits: DraftEdits,
+): PlaygroundConfirmedScenario {
+  const objection_patterns = edits.objectionsText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 12);
+  const disc = draft.persona_disc_type;
+  const persona_disc_type =
+    disc === 'D' || disc === 'I' || disc === 'S' || disc === 'C' ? disc : null;
+  const practicePrompt = buildPracticePrompt(draft, edits);
+  return {
+    title: edits.title.trim() || draft.title,
+    description: edits.description.trim() || null,
+    persona_name: edits.personaName.trim() || draft.persona_name,
+    persona_disc_type,
+    difficulty: draft.difficulty,
+    opening_line: edits.openingLine.trim() || null,
+    situation_brief: edits.situationBrief.trim() || null,
+    objection_patterns,
+    user_notes: edits.userNotes.trim() || null,
+    document_summary: draft.document_summary,
+    practice_prompt: practicePrompt.trim().length >= 10 ? practicePrompt : draft.practice_prompt,
+    system_prompt: draft.system_prompt,
+    background: draft.background,
+    tone: draft.tone,
+    gender: draft.gender,
+    industry: draft.industry,
+    source: draft.source,
+  };
+}
 
 export function DocumentScenarioReviewDialog({
-  draft,
+  drafts,
   open,
   onOpenChange,
   onConfirm,
   confirming,
   confirmLabel = 'Start practice call',
   confirmingLabel = 'Starting…',
-  dialogTitle = 'Check details before your practice call',
+  dialogTitle = 'Review scenario',
 }: DocumentScenarioReviewDialogProps) {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [personaName, setPersonaName] = useState('');
-  const [openingLine, setOpeningLine] = useState('');
-  const [situationBrief, setSituationBrief] = useState('');
-  const [userNotes, setUserNotes] = useState('');
-  const [objectionsText, setObjectionsText] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [edits, setEdits] = useState<DraftEdits[]>([]);
 
   useEffect(() => {
-    if (!draft) return;
-    setTitle(draft.title);
-    setDescription(draft.description ?? '');
-    setPersonaName(draft.persona_name);
-    setOpeningLine(draft.opening_line ?? '');
-    setSituationBrief(draft.situation_brief ?? '');
-    setUserNotes(draft.user_notes ?? '');
-    setObjectionsText(draft.objection_patterns.join('\n'));
-  }, [draft]);
+    if (!drafts.length) {
+      setEdits([]);
+      setActiveIndex(0);
+      return;
+    }
+    setEdits(drafts.map(editsFromDraft));
+    setActiveIndex(0);
+  }, [drafts]);
 
-  const practicePrompt = useMemo(() => {
-    if (!draft) return '';
-    const objectionLines = objectionsText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean);
-    const parts = [
-      title.trim(),
-      description.trim(),
-      situationBrief.trim(),
-      openingLine.trim() ? `Opening line: ${openingLine.trim()}` : '',
-      userNotes.trim() ? `Rep notes: ${userNotes.trim()}` : '',
-      objectionLines.length ? `Objections: ${objectionLines.join('; ')}` : '',
-      draft.document_summary?.trim() ? `From document: ${draft.document_summary.trim()}` : '',
-    ].filter(Boolean);
-    return parts.join('\n\n').slice(0, 8000);
-  }, [draft, title, description, situationBrief, openingLine, userNotes, objectionsText]);
+  const draft = drafts[activeIndex] ?? null;
+  const current = edits[activeIndex] ?? null;
+  const includedCount = edits.filter((e) => e.included).length;
+  const multi = drafts.length > 1;
+  const isFirst = activeIndex === 0;
+  const isLast = activeIndex >= drafts.length - 1;
 
-  if (!draft) return null;
+  const updateCurrent = (patch: Partial<DraftEdits>) => {
+    setEdits((prev) =>
+      prev.map((item, idx) => (idx === activeIndex ? { ...item, ...patch } : item)),
+    );
+  };
+
+  const confirmButtonLabel = useMemo(() => {
+    if (!multi) return confirmLabel;
+    if (includedCount <= 1) return confirmLabel;
+    if (confirmLabel.toLowerCase().includes('create')) {
+      return `Create ${includedCount} scenarios`;
+    }
+    return confirmLabel;
+  }, [multi, includedCount, confirmLabel]);
+
+  if (!drafts.length || !draft || !current) return null;
 
   const handleConfirm = async () => {
-    const objection_patterns = objectionsText
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .slice(0, 12);
-
-    const disc = draft.persona_disc_type;
-    const persona_disc_type =
-      disc === 'D' || disc === 'I' || disc === 'S' || disc === 'C' ? disc : null;
-
-    await onConfirm({
-      title: title.trim() || draft.title,
-      description: description.trim() || null,
-      persona_name: personaName.trim() || draft.persona_name,
-      persona_disc_type,
-      difficulty: draft.difficulty,
-      opening_line: openingLine.trim() || null,
-      situation_brief: situationBrief.trim() || null,
-      objection_patterns,
-      user_notes: userNotes.trim() || null,
-      document_summary: draft.document_summary,
-      practice_prompt:
-        practicePrompt.trim().length >= 10 ? practicePrompt : draft.practice_prompt,
-      system_prompt: draft.system_prompt,
-      background: draft.background,
-      tone: draft.tone,
-      gender: draft.gender,
-      industry: draft.industry,
-      source: draft.source,
-    });
+    const selected = drafts
+      .map((d, idx) => ({ draft: d, edit: edits[idx] }))
+      .filter((row) => row.edit?.included)
+      .map((row) => toConfirmed(row.draft, row.edit));
+    if (!selected.length) return;
+    await onConfirm(selected);
   };
+
+  const canConfirm =
+    includedCount > 0 &&
+    edits.every((e) => !e.included || (e.title.trim() && e.personaName.trim()));
+
+  const filename = drafts.find((d) => d.filename)?.filename ?? draft.filename;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        overlayClassName="bg-black/55 backdrop-blur-sm"
-        className="max-h-[min(90vh,720px)] gap-0 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-2xl sm:max-w-[min(calc(100vw-1.5rem),560px)]"
+        overlayClassName="bg-black/50 backdrop-blur-[2px]"
+        className="flex max-h-[min(90vh,700px)] w-full flex-col gap-0 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-2xl sm:max-w-[540px]"
       >
-        <DialogHeader className="space-y-1 border-b border-[color:var(--line2)] px-6 py-5 text-left">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
-            Review scenario
-          </p>
-          <DialogTitle className="text-[17px] font-semibold tracking-tight">
-            {dialogTitle}
+        <DialogHeader className="shrink-0 space-y-1 px-6 pb-1 pt-5 text-left">
+          <DialogTitle className="pr-8 text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+            {multi ? 'Review scenarios' : dialogTitle}
           </DialogTitle>
-          {draft.filename ? (
-            <p className="text-[12px] text-[color:var(--t2)]">
-              From <span className="text-[color:var(--t1)]">{draft.filename}</span>
-            </p>
-          ) : null}
+          <p className="text-[13px] text-[color:var(--t3)]">
+            {multi ? (
+              <>
+                <span className="font-medium text-[color:var(--t2)]">
+                  Scenario {activeIndex + 1} of {drafts.length}
+                </span>
+                {filename ? <span> · {filename}</span> : null}
+              </>
+            ) : (
+              filename || 'Edit details before continuing'
+            )}
+          </p>
         </DialogHeader>
 
-        <div className="sn-scrollbar-none max-h-[min(52vh,480px)] space-y-4 overflow-y-auto px-6 py-5">
-          {draft.document_summary ? (
-            <div className="rounded-xl bg-[color:var(--s3)]/70 px-4 py-3">
-              <p className={labelClass}>From your document</p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                {draft.document_summary}
-              </p>
-            </div>
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-6 py-4">
+          {multi ? (
+            <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-[color:var(--s3)]/55 px-3.5 py-3">
+              <input
+                type="checkbox"
+                checked={current.included}
+                onChange={(e) => updateCurrent({ included: e.target.checked })}
+                className="size-4 accent-[color:var(--blue)]"
+              />
+              <span className="text-[13px] leading-snug text-[color:var(--t2)]">
+                Include this scenario when creating
+              </span>
+            </label>
           ) : null}
 
-          <div className="rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s3))] px-4 py-3 ring-1 ring-[color:var(--line2)]">
-            <p className={labelClass}>Preview</p>
-            <p className="mt-1.5 text-[15px] font-semibold text-[color:var(--t1)]">
-              {title.trim() || 'Scenario title'}
-            </p>
-            <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-              Buyer: <span className="font-medium text-[color:var(--t1)]">{personaName.trim() || '—'}</span>
-            </p>
-            {(situationBrief.trim() || description.trim()) ? (
-              <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                {situationBrief.trim() || description.trim()}
-              </p>
-            ) : null}
-            {openingLine.trim() ? (
-              <p className="mt-2 text-[12px] italic text-[color:var(--t3)]">
-                &ldquo;{openingLine.trim()}&rdquo;
-              </p>
-            ) : null}
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <Field
+              label="Title"
+              value={current.title}
+              onChange={(v) => updateCurrent({ title: v })}
+            />
+            <Field
+              label="Buyer name"
+              value={current.personaName}
+              onChange={(v) => updateCurrent({ personaName: v })}
+            />
           </div>
-
-          <Field label="Scenario title" value={title} onChange={setTitle} />
           <Field
-            label="What is happening"
-            value={description}
-            onChange={setDescription}
+            label="Situation"
+            value={current.situationBrief || current.description}
+            onChange={(v) => updateCurrent({ situationBrief: v, description: v })}
             multiline
           />
-          <Field label="Buyer name" value={personaName} onChange={setPersonaName} />
           <Field
             label="Opening line"
-            value={openingLine}
-            onChange={setOpeningLine}
-            multiline
-            hint="What the prospect might say first"
+            value={current.openingLine}
+            onChange={(v) => updateCurrent({ openingLine: v })}
           />
           <Field
-            label="Situation brief"
-            value={situationBrief}
-            onChange={setSituationBrief}
+            label="Objections"
+            value={current.objectionsText}
+            onChange={(v) => updateCurrent({ objectionsText: v })}
             multiline
+            hint="One per line"
           />
           <Field
-            label="Likely objections"
-            value={objectionsText}
-            onChange={setObjectionsText}
+            label="Notes"
+            value={current.userNotes}
+            onChange={(v) => updateCurrent({ userNotes: v })}
             multiline
-            hint="One objection per line"
-          />
-          <Field
-            label="Your notes"
-            value={userNotes}
-            onChange={setUserNotes}
-            multiline
-            hint="Add anything else the AI buyer should know"
           />
         </div>
 
-        <div className="flex flex-col-reverse gap-2 border-t border-[color:var(--line2)] px-6 py-4 sm:flex-row sm:justify-end sm:gap-3">
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            disabled={confirming}
-            className="inline-flex h-10 items-center justify-center rounded-xl px-5 text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] disabled:opacity-50"
-          >
-            Back
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleConfirm()}
-            disabled={confirming || !title.trim() || !personaName.trim()}
-            className={cn(
-              'inline-flex h-10 min-w-[148px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50',
-            )}
-          >
-            {confirming ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
-                {confirmingLabel}
-              </>
+        <div className="shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-4">
+          <div className="flex items-center gap-2">
+            {multi && !isFirst ? (
+              <button
+                type="button"
+                onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
+                disabled={confirming}
+                className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] disabled:opacity-50"
+              >
+                <ChevronLeft className="size-4" aria-hidden />
+                Back
+              </button>
             ) : (
-              confirmLabel
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                disabled={confirming}
+                className="inline-flex h-10 items-center justify-center rounded-xl px-4 text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] disabled:opacity-50"
+              >
+                Cancel
+              </button>
             )}
-          </button>
+
+            <div className="flex-1" />
+
+            {multi && !isLast ? (
+              <button
+                type="button"
+                onClick={() => setActiveIndex((i) => Math.min(drafts.length - 1, i + 1))}
+                disabled={confirming}
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                Next
+                <ChevronRight className="size-4" aria-hidden />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void handleConfirm()}
+                disabled={confirming || !canConfirm}
+                className="inline-flex h-10 min-w-[140px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {confirming ? (
+                  <>
+                    <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+                    {confirmingLabel}
+                  </>
+                ) : (
+                  confirmButtonLabel
+                )}
+              </button>
+            )}
+          </div>
+
+          {multi ? (
+            <p className="mt-2.5 text-center text-[12px] text-[color:var(--t3)]">
+              {includedCount} of {drafts.length} selected
+              {!isLast ? ' · Continue to review the rest' : ''}
+            </p>
+          ) : null}
         </div>
       </DialogContent>
     </Dialog>
@@ -242,22 +324,24 @@ function Field({
   hint?: string;
 }) {
   const className =
-    'mt-1.5 w-full rounded-xl bg-[color:var(--s3)] px-3 py-2.5 text-[13px] text-[color:var(--t1)] outline-none focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]';
+    'mt-1.5 w-full rounded-xl border border-transparent bg-[color:var(--s3)] px-3.5 py-2.5 text-[13px] text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:color-mix(in_oklab,var(--blue)_35%,transparent)] focus:bg-[color:var(--s2)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_12%,transparent)]';
 
   return (
     <label className="block">
-      <span className={labelClass}>{label}</span>
+      <span className="text-[12px] font-medium text-[color:var(--t2)]">
+        {label}
+        {hint ? <span className="font-normal text-[color:var(--t3)]"> · {hint}</span> : null}
+      </span>
       {multiline ? (
         <textarea
           value={value}
           onChange={(e) => onChange(e.target.value)}
           rows={3}
-          className={cn(className, 'min-h-[80px] resize-y')}
+          className={cn(className, 'min-h-[76px] resize-y leading-relaxed')}
         />
       ) : (
         <input type="text" value={value} onChange={(e) => onChange(e.target.value)} className={className} />
       )}
-      {hint ? <span className="mt-1 block text-[11px] text-[color:var(--t3)]">{hint}</span> : null}
     </label>
   );
 }

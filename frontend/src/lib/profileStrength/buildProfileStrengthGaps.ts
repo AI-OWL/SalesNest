@@ -74,10 +74,20 @@ function competitorsHints(wire: CompanyDnaWire): string[] {
   const comps = wire.competitors ?? []
   if (comps.length === 0) return ['Name your top 2–3 competitors']
   const hints: string[] = []
-  const thin = comps.filter(
-    (c) => !(c.our_differentiator || '').trim() || (c.intel_score ?? 0) < 60,
-  ).length
-  if (thin > 0) hints.push(`Add differentiators for ${thin} competitor(s)`)
+  const missingDiff = comps.filter((c) => !(c.our_differentiator || '').trim())
+  if (missingDiff.length > 0) {
+    const names = missingDiff
+      .slice(0, 3)
+      .map((c) => c.name)
+      .filter(Boolean)
+      .join(', ')
+    hints.push(
+      `Add differentiators for ${missingDiff.length} competitor(s)` +
+        (names ? ` (${names})` : ''),
+    )
+  } else if (comps.some((c) => (c.intel_score ?? 0) < 60 && (c.our_differentiator || '').trim())) {
+    hints.push('Deepen competitive intel (positioning / win themes) for listed rivals')
+  }
   if (comps.length < 2) hints.push('Add at least one more competitor you lose to')
   return hints.slice(0, 5)
 }
@@ -106,8 +116,9 @@ export function buildProfileStrengthGaps(wire: CompanyDnaWire): ProfileStrengthG
   for (const dim of Object.keys(WEIGHTS) as ProfileStrengthDimension[]) {
     const weight = WEIGHTS[dim]
     const score = Math.min(100, Math.max(0, Math.round(Number(hs[dim]) || 0)))
-    if (score >= 100) continue
     const missing = HINT_BUILDERS[dim](wire)
+    if (score >= 100) continue
+    if (!missing.length && score >= 85) continue
     gaps.push({
       dimension: dim,
       label: LABELS[dim],

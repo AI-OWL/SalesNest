@@ -1,61 +1,184 @@
 'use client';
 
-import { useMemo } from 'react';
-import { AnalyticsCard, CardHeading } from '@/components/analytics/analyticsUi';
-import type { VoiceThemeRow } from '@/lib/analytics/voiceAnalyticsDerived';
+import { useMemo, useState } from 'react';
+import { Bar, Cell, LabelList } from 'recharts';
+import { MessageSquareQuote } from 'lucide-react';
+import { A_FOCUS } from '@/components/analytics/analyticsUi';
+import {
+  ADMIN_BAR_TRACK,
+  ADMIN_EMPTY,
+  AdminChartCard,
+  AdminHBarChart,
+} from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import type { VoiceLiveAnalyticsPayload } from '@/features/hatch-admin/api';
+import {
+  scoreFill,
+  truncateLabel,
+  type VoiceThemeRow,
+} from '@/lib/analytics/voiceAnalyticsDerived';
+import { cn } from '@/lib/utils';
+
+type ThemeRep = {
+  userId: string;
+  name: string;
+  avgScore: number | null;
+  themeMentions: number;
+};
 
 type Props = {
   themes: VoiceThemeRow[];
-  scopeLabel?: string;
+  perRep?: VoiceLiveAnalyticsPayload['per_rep'];
+  limit?: number;
+  onRepClick?: (userId: string) => void;
+  onOpenCoaching?: () => void;
 };
 
-export function VoiceCoachingThemesPanel({ themes, scopeLabel }: Props) {
-  const maxCount = useMemo(() => Math.max(...themes.map((t) => t.count), 1), [themes]);
+const VALUE_LABEL = {
+  fill: 'var(--t2)',
+  fontSize: 11,
+  fontWeight: 600,
+} as const;
 
-  if (themes.length === 0) {
+function matchRepsForTheme(
+  perRep: VoiceLiveAnalyticsPayload['per_rep'],
+  themeLabel: string,
+): ThemeRep[] {
+  const needle = themeLabel.trim().toLowerCase();
+  if (!needle) return [];
+
+  return perRep
+    .map((r) => {
+      const themeHit = (r.focus_themes ?? []).find(
+        (t) =>
+          t.label.trim().toLowerCase() === needle ||
+          t.label.toLowerCase().includes(needle) ||
+          needle.includes(t.label.toLowerCase()),
+      );
+      const skillHit =
+        r.weakest_skill &&
+        (r.weakest_skill.toLowerCase().includes(needle) ||
+          needle.includes(r.weakest_skill.toLowerCase()));
+      if (!themeHit && !skillHit) return null;
+      return {
+        userId: r.user_id,
+        name: r.full_name?.trim() || 'Rep',
+        avgScore: r.avg_score,
+        themeMentions: themeHit?.count ?? 1,
+      };
+    })
+    .filter((r): r is ThemeRep => r != null)
+    .sort(
+      (a, b) =>
+        b.themeMentions - a.themeMentions ||
+        (a.avgScore ?? 101) - (b.avgScore ?? 101),
+    );
+}
+
+export function VoiceCoachingThemesPanel({
+  themes,
+  perRep = [],
+  limit = 8,
+  onRepClick,
+}: Props) {
+  const shown = useMemo(() => themes.slice(0, limit), [themes, limit]);
+  const [selected, setSelected] = useState<string | null>(() => shown[0]?.label ?? null);
+  const active = shown.find((t) => t.label === selected) ?? shown[0] ?? null;
+
+  const chartData = useMemo(
+    () =>
+      shown.map((t) => ({
+        name: truncateLabel(t.label, 18),
+        full: t.label,
+        count: t.count,
+      })),
+    [shown],
+  );
+
+  const focusReps = useMemo(
+    () => (active ? matchRepsForTheme(perRep, active.label).slice(0, 4) : []),
+    [perRep, active],
+  );
+
+  if (themes.length === 0 || !active) {
     return null;
   }
 
-  const scopeSuffix =
-    scopeLabel && scopeLabel !== 'All reps' ? ` · ${scopeLabel}` : ' · org wide';
-
   return (
-    <AnalyticsCard className="flex h-full min-w-0 flex-col">
-      <CardHeading
+    <div className="flex h-full min-h-[360px] flex-col [&_>div]:h-full [&_>div]:min-h-0">
+      <AdminChartCard
         title="Coaching themes"
-        subtitle={`Report card focus areas${scopeSuffix}, ranked by mentions.`}
-      />
-      <ul className="mt-4 space-y-2.5">
-        {themes.slice(0, 12).map((theme, index) => {
-          const widthPct = Math.round((theme.count / maxCount) * 100);
-          return (
-            <li
-              key={theme.label}
-              className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3.5 py-3"
-            >
-              <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-semibold tabular-nums text-[color:var(--blue)]">
-                  {index + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-[13px] font-medium leading-snug text-[color:var(--t1)]">{theme.label}</p>
-                    <span className="shrink-0 rounded-full bg-[color:var(--s3)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[color:var(--t2)]">
-                      {theme.count}
-                    </span>
-                  </div>
-                  <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[color:var(--s3)]">
-                    <div
-                      className="h-full rounded-full bg-[color:var(--blue)] transition-all duration-300"
-                      style={{ width: `${widthPct}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
+        subtitle={`${active.label} · ${active.count} mention${active.count === 1 ? '' : 's'}`}
+        icon={MessageSquareQuote}
+        iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
+        height="md"
+        footer={
+          <ul className="space-y-1">
+            <li className="pb-1 text-[11px] font-medium text-[color:var(--t2)]">
+              Reps on this theme
             </li>
-          );
-        })}
-      </ul>
-    </AnalyticsCard>
+            {focusReps.length === 0 ? (
+              <li className="text-[12px] text-[color:var(--t2)]">No reps tagged yet.</li>
+            ) : (
+              focusReps.map((rep) => (
+                <li key={rep.userId}>
+                  <button
+                    type="button"
+                    onClick={() => onRepClick?.(rep.userId)}
+                    className={cn(
+                      'flex w-full items-center justify-between gap-3 rounded-[8px] px-2 py-1.5 text-left hover:bg-[color:var(--s2)]/50',
+                      A_FOCUS,
+                    )}
+                  >
+                    <span className="truncate text-[12.5px] font-medium text-[color:var(--t1)]">
+                      {rep.name}
+                    </span>
+                    <span
+                      className="shrink-0 text-[12.5px] font-semibold tabular-nums"
+                      style={{
+                        color:
+                          rep.avgScore == null ? 'var(--t3)' : scoreFill(rep.avgScore),
+                      }}
+                    >
+                      {rep.avgScore == null ? ADMIN_EMPTY : Math.round(rep.avgScore)}
+                    </span>
+                  </button>
+                </li>
+              ))
+            )}
+          </ul>
+        }
+      >
+        <AdminHBarChart
+          data={chartData}
+          yWidth={130}
+          xAllowDecimals={false}
+          tooltipValueLabel="Mentions"
+          tooltipSuffix=""
+          tooltipTitleKey="full"
+        >
+          <Bar
+            dataKey="count"
+            maxBarSize={14}
+            radius={[0, 8, 8, 0]}
+            background={ADMIN_BAR_TRACK}
+            cursor="pointer"
+            onClick={(d) => {
+              const full = (d as { payload?: { full?: string } })?.payload?.full;
+              if (full) setSelected(full);
+            }}
+          >
+            {chartData.map((t) => (
+              <Cell
+                key={t.full}
+                fill={active.label === t.full ? 'var(--blue)' : 'color-mix(in oklab, var(--blue) 55%, var(--t3))'}
+                opacity={active.label === t.full ? 1 : 0.75}
+              />
+            ))}
+            <LabelList dataKey="count" position="right" {...VALUE_LABEL} />
+          </Bar>
+        </AdminHBarChart>
+      </AdminChartCard>
+    </div>
   );
 }

@@ -7,6 +7,7 @@ from HubSpot/Salesforce reach module generation, library flows, and voice role-p
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Sequence
 
 from app.models.company_dna import CompanyDna
@@ -206,6 +207,11 @@ def apply_crm_fields_to_company_dna(
         except (TypeError, ValueError):
             pass
 
+    # Health pricing dim only reads pricing_context — map CRM ACV into it when empty.
+    if dna.deal_size_avg and not (dna.pricing_context or "").strip():
+        cycle_bit = f"; typical cycle ~{dna.sales_cycle_days} days" if dna.sales_cycle_days else ""
+        dna.pricing_context = f"Average deal size from CRM: ${dna.deal_size_avg:,}{cycle_bit}."
+
     pattern_bits: List[str] = []
     if buyer_language:
         pattern_bits.append("Buyer language from CRM deals: " + "; ".join(buyer_language[:12]))
@@ -243,6 +249,12 @@ def apply_crm_fields_to_company_dna(
         cfg.common_objections = list(dict.fromkeys([*objections, *prior_cfg]))[:30]
 
     _ensure_crm_source_file(dna, provider)
+
+    # Always refresh profile strength after CRM writes — callers historically skipped this.
+    from app.features.company_dna.service import recalculate_health_scores
+
+    dna.health_scores = recalculate_health_scores(dna)
+    dna.updated_at = datetime.now(timezone.utc)
 
 
 def format_crm_intelligence_block(

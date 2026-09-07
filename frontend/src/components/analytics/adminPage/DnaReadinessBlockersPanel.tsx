@@ -94,7 +94,7 @@ export function DnaReadinessBlockersPanel({ summary }: Props) {
         }
       />
 
-      <div className="mt-4 space-y-4">
+      <div className="mt-3 space-y-2.5">
         <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-4 py-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12px] font-semibold text-[color:var(--t1)]">Overall DNA progress</span>

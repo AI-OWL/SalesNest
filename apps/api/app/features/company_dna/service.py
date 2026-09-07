@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 from uuid import UUID
 
 from sqlalchemy import func
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.database import get_db_session
 from app.features.company_dna.admin_brief import (
@@ -136,18 +137,37 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
     if isinstance(comps, list) and comps:
         scores = []
         for c in comps:
-            if isinstance(c, dict) and "intel_score" in c:
-                try:
-                    scores.append(int(c["intel_score"]))
-                except (TypeError, ValueError):
-                    scores.append(0)
+            if not isinstance(c, dict):
+                continue
+            try:
+                intel = int(c.get("intel_score") or 0)
+            except (TypeError, ValueError):
+                intel = 0
+            has_diff = bool(str(c.get("our_differentiator") or "").strip())
+            has_pos = bool(str(c.get("positioning") or "").strip())
+            # Health must reward battle-card completeness — Q&A writes differentiators,
+            # not only intel_score. Otherwise answers never move profile strength.
+            score = intel if intel > 0 else 40
+            if has_diff:
+                score = max(score, 72)
+                score = min(100, score + 18)
+            if has_pos:
+                score = min(100, score + 8)
+            scores.append(score)
         competitors = int(sum(scores) / len(scores)) if scores else 0
+        if len(comps) >= 2:
+            competitors = min(100, competitors + 4)
+        if len(comps) >= 3 and all(
+            isinstance(c, dict) and str(c.get("our_differentiator") or "").strip()
+            for c in comps[:3]
+        ):
+            competitors = min(100, max(competitors, 88))
     else:
         competitors = 0
 
     icp = dna.icp_profile if isinstance(dna.icp_profile, dict) else {}
     icp_pts = 0
-    icp_total = 4
+    icp_total = 5
     if (icp.get("description") or "").strip():
         icp_pts += 1
     if (icp.get("buyer_role") or "").strip():
@@ -157,9 +177,18 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
         icp_pts += 2
     elif isinstance(pain, list) and len(pain) == 1:
         icp_pts += 1
+    goals = icp.get("goals") or []
+    if isinstance(goals, list) and any(str(g).strip() for g in goals):
+        icp_pts += 1
+    elif (icp.get("company_size") or "").strip():
+        icp_pts += 1
     icp_score = int(min(100, round(icp_pts / icp_total * 100)))
 
     pricing = 100 if (dna.pricing_context or "").strip() else 0
+    # Soft credit: value props strengthen product narrative when present.
+    vps = dna.value_propositions if isinstance(dna.value_propositions, list) else []
+    if any(str(v).strip() for v in vps):
+        product = min(100, product + 8)
 
     weights = {
         "product": 0.22,
@@ -209,6 +238,98 @@ def _legacy_objections_to_profile(dna: CompanyDna) -> List[dict]:
         elif isinstance(item, str):
             out.append({"text": item[:500], "frequency": "common", "ai_response": ""})
     return out
+
+
+def _snippet_around(text: str, pattern: str, radius: int = 140) -> str:
+    m = re.search(pattern, text, re.I)
+    if not m:
+        return (text[: radius * 2] + ("…" if len(text) > radius * 2 else "")).strip()
+    start = max(0, m.start() - radius)
+    end = min(len(text), m.end() + radius)
+    chunk = text[start:end].strip()
+    if start > 0:
+        chunk = "…" + chunk
+    if end < len(text):
+        chunk = chunk + "…"
+    return chunk[:420]
+
+
+def _extract_competitor_names(text: str, limit: int = 6) -> List[str]:
+    """Heuristic competitor names near competitive language (no LLM)."""
+    names: List[str] = []
+    seen: set[str] = set()
+
+    patterns = [
+        r"(?:vs\.?|versus)\s+([A-Z][A-Za-z0-9][A-Za-z0-9&.\-]*(?:\s+[A-Z][A-Za-z0-9&.\-]*){0,3})",
+        r"(?:unlike|alternative(?:s)?\s+to|compete(?:s|d)?\s+(?:with|against))\s+([A-Z][A-Za-z0-9][A-Za-z0-9&.\-]*(?:\s+[A-Z][A-Za-z0-9&.\-]*){0,3})",
+        r"(?:competitors?(?:\s+(?:include|are|like|:))?)\s+([A-Z][A-Za-z0-9][A-Za-z0-9&.\-]*(?:\s*,\s*[A-Z][A-Za-z0-9][A-Za-z0-9&.\-]*){0,4})",
+    ]
+    stop = {
+        "the",
+        "our",
+        "your",
+        "this",
+        "that",
+        "with",
+        "from",
+        "and",
+        "or",
+        "we",
+        "you",
+        "company",
+        "product",
+        "solution",
+        "platform",
+        "market",
+        "sales",
+    }
+
+    def _add(raw: str) -> None:
+        cleaned = re.sub(r"[\s,;:]+$", "", raw.strip())
+        cleaned = re.sub(r"^(?:and|or)\s+", "", cleaned, flags=re.I).strip()
+        if not cleaned or len(cleaned) < 2 or len(cleaned) > 60:
+            return
+        key = cleaned.lower()
+        if key in seen or key in stop:
+            return
+        # Drop all-lowercase noise fragments
+        if cleaned[0].islower():
+            return
+        seen.add(key)
+        names.append(cleaned)
+
+    for pat in patterns:
+        for m in re.finditer(pat, text):
+            group = m.group(1)
+            # Split comma lists from "competitors include A, B, C"
+            parts = re.split(r"\s*,\s*|\s+and\s+", group)
+            for part in parts:
+                _add(part)
+            if len(names) >= limit:
+                return names[:limit]
+
+    return names[:limit]
+
+
+def _merge_competitor_dicts(existing: List[dict], names: List[str]) -> Tuple[List[dict], int]:
+    by_name = {
+        str(c.get("name") or "").strip().lower(): c
+        for c in existing
+        if isinstance(c, dict) and str(c.get("name") or "").strip()
+    }
+    added = 0
+    for name in names:
+        key = name.lower()
+        if key in by_name:
+            continue
+        by_name[key] = {
+            "name": name[:160],
+            "positioning": "",
+            "our_differentiator": "",
+            "intel_score": 55,
+        }
+        added += 1
+    return list(by_name.values())[:12], added
 
 
 def _hydrate_objections_profile(dna: CompanyDna) -> List[dict]:
@@ -302,41 +423,51 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool | None = None) -> CompanyDnaW
     )
 
 
-def _profile_display_dna_pct(db, organization_id: UUID) -> int:
-    """Highest DNA % persisted during onboarding — keeps workspace aligned with setup."""
+def _sync_display_dna_pct_up(db, organization_id: UUID, overall: int) -> None:
+    """Ratchet onboarding display_dna_pct up when live health improves."""
+    overall = min(100, max(0, int(overall)))
+    if overall <= 0:
+        return
     row = (
         db.query(Profile)
         .filter(Profile.organization_id == organization_id)
         .order_by(Profile.updated_at.desc())
         .first()
     )
-    if not row or not isinstance(row.onboarding_data, dict):
-        return 0
-    od = row.onboarding_data
-    pct = 0
-    display_raw = od.get("display_dna_pct")
-    if isinstance(display_raw, (int, float)):
-        pct = max(pct, int(round(float(display_raw))))
-    gap = od.get("gap_report")
-    if isinstance(gap, dict):
-        gap_raw = gap.get("dna_pct")
-        if isinstance(gap_raw, (int, float)):
-            pct = max(pct, int(round(float(gap_raw))))
-        elif gap.get("overall") == "complete":
-            pct = max(pct, 80)
-    return min(100, max(0, pct))
+    if not row:
+        return
+    od = dict(row.onboarding_data) if isinstance(row.onboarding_data, dict) else {}
+    prev = 0
+    raw = od.get("display_dna_pct")
+    if isinstance(raw, (int, float)):
+        prev = int(round(float(raw)))
+    if overall <= prev:
+        return
+    od["display_dna_pct"] = overall
+    row.onboarding_data = od
+    flag_modified(row, "onboarding_data")
 
 
 def _wire_with_profile_display_dna(
     wire: CompanyDnaWire, db, organization_id: UUID
 ) -> CompanyDnaWire:
+    """
+    Finalize wire for API responses.
+
+    Profile strength shown in the product is ``health_scores.overall`` from
+    ``recalculate_health_scores``. We no longer floor overall to a stale
+    onboarding ``display_dna_pct`` (that made CRM/docs/Q&A look stuck).
+    When live health rises, ratchet display_dna_pct upward for onboarding UIs.
+    """
     from .org_display_name import resolve_organization_display_name
 
-    display_pct = _profile_display_dna_pct(db, organization_id)
-    updates: dict = {}
-    if display_pct > wire.health_scores.overall:
-        updates["health_scores"] = wire.health_scores.model_copy(update={"overall": display_pct})
+    overall = int(wire.health_scores.overall or 0)
+    try:
+        _sync_display_dna_pct_up(db, organization_id, overall)
+    except Exception:
+        logger.debug("display_dna_pct sync skipped", exc_info=True)
 
+    updates: dict = {}
     canonical_name = resolve_organization_display_name(db, organization_id)
     if canonical_name and canonical_name != (wire.company_name or "").strip():
         updates["company_name"] = canonical_name
@@ -487,7 +618,7 @@ class CompanyDnaSalesnestService:
 
     def analyze_file(
         self, organization_id: UUID, filename: str, content: bytes, content_type: str
-    ) -> Tuple[CompanyDnaWire, List[str], int]:
+    ) -> Dict[str, Any]:
         from app.features.hatch_admin.doc_extract import extract_text
 
         text = extract_text(filename, content, content_type) or ""
@@ -496,34 +627,139 @@ class CompanyDnaSalesnestService:
                 text = content.decode("utf-8", errors="ignore").strip()
             except Exception:
                 text = ""
+
         sections: List[str] = []
+        details: List[Dict[str, Any]] = []
         if text:
-            if re.search(r"\b(price|pricing|cost)\b", text, re.I):
+            if re.search(r"\b(price|pricing|cost|acv|subscription)\b", text, re.I):
                 sections.append("pricing_signals")
-            if re.search(r"\b(competitor|vs\.?|alternative)\b", text, re.I):
+            if re.search(r"\b(competitor|vs\.?|versus|alternative)\b", text, re.I):
                 sections.append("competitive_mentions")
-            if re.search(r"\b(objection|concern|pushback)\b", text, re.I):
+            if re.search(r"\b(objection|concern|pushback|hesitat)\b", text, re.I):
                 sections.append("objection_language")
+            if len(text) >= 80:
+                sections.append("product_narrative")
 
         new_obj = 0
+        new_comps = 0
         with get_db_session() as db:
             row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             if not row:
                 row = self._insert_default_row(db, organization_id)
             obs = _hydrate_objections_profile(row)
-            if "pricing_signals" in sections and not (row.pricing_context or "").strip():
-                row.pricing_context = "Updated from uploaded document — review and refine."
-            if "objection_language" in sections and len(obs) < 5:
-                snippet = (text[:400] + "…") if len(text) > 400 else text
-                obs.append(
+            comps = _coerce_competitors(row.competitors_profile)
+
+            if "pricing_signals" in sections:
+                snippet = _snippet_around(text, r"\b(price|pricing|cost|acv|subscription)\b")
+                applied = False
+                if not (row.pricing_context or "").strip():
+                    row.pricing_context = (
+                        f"From uploaded document ({filename[:80]}): {snippet[:900]}"
+                    )
+                    applied = True
+                elif filename not in (row.pricing_context or ""):
+                    row.pricing_context = (
+                        (row.pricing_context or "").strip()
+                        + f"\n\n— From {filename[:80]}:\n{snippet[:600]}"
+                    )[:4000]
+                    applied = True
+                details.append(
                     {
-                        "text": f"Pattern extracted from {filename}: {snippet[:280]}",
-                        "frequency": "common",
-                        "ai_response": "",
+                        "section": "pricing_signals",
+                        "label": "Pricing & cost language",
+                        "snippet": snippet,
+                        "written_to": "pricing_context",
+                        "card_id": "what_you_sell",
+                        "card_label": "What you sell",
+                        "applied": applied,
                     }
                 )
-                new_obj = 1
-            row.objections_profile = obs
+
+            if "competitive_mentions" in sections:
+                snippet = _snippet_around(text, r"\b(competitor|vs\.?|versus|alternative)\b")
+                names = _extract_competitor_names(text)
+                comps, added = _merge_competitor_dicts(comps, names)
+                new_comps = added
+                applied = added > 0
+                if applied:
+                    row.competitors_profile = comps
+                details.append(
+                    {
+                        "section": "competitive_mentions",
+                        "label": "Competitive mentions",
+                        "snippet": (
+                            snippet
+                            if not names
+                            else f"Detected: {', '.join(names)}. Context: {snippet}"
+                        )[:420],
+                        "written_to": "competitors_profile",
+                        "card_id": "what_you_sell",
+                        "card_label": "What you sell",
+                        "applied": applied,
+                    }
+                )
+
+            if "objection_language" in sections:
+                snippet = _snippet_around(text, r"\b(objection|concern|pushback|hesitat)\b")
+                applied = False
+                if len(obs) < 8:
+                    obs.append(
+                        {
+                            "text": f"Pattern extracted from {filename}: {snippet[:280]}",
+                            "frequency": "common",
+                            "ai_response": "",
+                        }
+                    )
+                    new_obj = 1
+                    applied = True
+                    row.objections_profile = obs
+                details.append(
+                    {
+                        "section": "objection_language",
+                        "label": "Objection & pushback language",
+                        "snippet": snippet,
+                        "written_to": "objections_profile",
+                        "card_id": "icp",
+                        "card_label": "ICP & buyers",
+                        "applied": applied,
+                    }
+                )
+
+            product_applied = False
+            if text.strip():
+                pd = (row.product_description or "").strip()
+                excerpt = text[:6000] + ("…" if len(text) > 6000 else "")
+                label = filename[:120]
+                _pd_max = 20000
+                if not pd:
+                    merged_pd = excerpt
+                    product_applied = True
+                elif filename not in pd:
+                    merged_pd = (
+                        pd + "\n\n— Document snapshot (" + label + "):\n" + excerpt[:4000]
+                    ).strip()
+                    product_applied = True
+                else:
+                    merged_pd = pd
+                if len(merged_pd) > _pd_max:
+                    merged_pd = merged_pd[-_pd_max:]
+                row.product_description = merged_pd
+
+            if "product_narrative" in sections or text.strip():
+                if "product_narrative" not in sections:
+                    sections.append("product_narrative")
+                details.append(
+                    {
+                        "section": "product_narrative",
+                        "label": "Product / offer narrative",
+                        "snippet": (text[:280] + ("…" if len(text) > 280 else "")).strip(),
+                        "written_to": "product_description",
+                        "card_id": "what_you_sell",
+                        "card_label": "What you sell",
+                        "applied": product_applied,
+                    }
+                )
+
             sf = _coerce_source_files(row.source_files)
             ext = filename.lower().rsplit(".", 1)[-1] if "." in filename else "txt"
             ftype = "pdf" if ext == "pdf" else "doc" if ext in ("doc", "docx") else "text"
@@ -544,7 +780,29 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _dna_to_wire(row), sections, new_obj
+
+            uncategorized = None
+            if not text.strip():
+                uncategorized = (
+                    "We could not extract readable text from this file. "
+                    "Try a text-based PDF or DOCX."
+                )
+            elif not any(d.get("applied") for d in details):
+                uncategorized = (
+                    "Text was readable, but we could not categorize new signals beyond what "
+                    "was already in your profile. The document is still saved in Sources."
+                )
+
+            return {
+                "company_dna": _wire_with_profile_display_dna(
+                    _dna_to_wire(row), db, organization_id
+                ),
+                "extracted_sections": sections,
+                "new_objections_found": new_obj,
+                "new_competitors_found": new_comps,
+                "section_details": details,
+                "uncategorized_note": uncategorized,
+            }
 
     def add_text(self, organization_id: UUID, text: str, label: Optional[str]) -> CompanyDnaWire:
         with get_db_session() as db:
@@ -560,7 +818,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _dna_to_wire(row)
+            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
 
     def merge_website_scrape(
         self, organization_id: UUID, canonical_url: str, extracted_text: str
@@ -599,6 +857,13 @@ class CompanyDnaSalesnestService:
                     }
                 )
             row.objections_profile = obs
+
+            if "competitive_mentions" in sections:
+                comps = _coerce_competitors(row.competitors_profile)
+                names = _extract_competitor_names(text)
+                comps, added = _merge_competitor_dicts(comps, names)
+                if added:
+                    row.competitors_profile = comps
 
             pd = (row.product_description or "").strip()
             excerpt = text[:6000] + ("…" if len(text) > 6000 else "")
@@ -640,7 +905,49 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _dna_to_wire(row)
+            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
+
+    def remove_source(self, organization_id: UUID, source_id: str) -> CompanyDnaWire:
+        """Remove a URL or document row from source_files and recalculate health."""
+        sid = (source_id or "").strip()
+        if not sid:
+            raise ValueError("Missing source id")
+
+        with get_db_session() as db:
+            row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
+            if not row:
+                raise ValueError("Company DNA not found")
+
+            sf = _coerce_source_files(row.source_files)
+            kept: list = []
+            removed = None
+            for item in sf:
+                if not isinstance(item, dict):
+                    kept.append(item)
+                    continue
+                if str(item.get("id") or "").strip() == sid:
+                    removed = item
+                    continue
+                kept.append(item)
+
+            if removed is None:
+                raise ValueError("Source not found")
+
+            src = str(removed.get("source") or "").lower()
+            typ = str(removed.get("type") or "").lower()
+            # CRM sync rows are managed via integrations refresh — block manual delete there.
+            if src in ("hubspot", "salesforce") or typ == "call":
+                raise ValueError(
+                    "CRM sources are removed by disconnecting or refreshing CRM, not individually."
+                )
+
+            row.source_files = kept
+            row.updated_at = _utcnow()
+            row.health_scores = recalculate_health_scores(row)
+            row.dna_built_at = _utcnow()
+            db.flush()
+            apply_admin_brief_if_needed(db, row)
+            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
 
     def module_suggestions(self, organization_id: UUID) -> List[dict]:
         wire = self.get_or_create(organization_id)
@@ -790,7 +1097,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _dna_to_wire(row)
+            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
 
     def start_regenerate_job(self, organization_id: UUID) -> str:
         job_id = str(uuid.uuid4())

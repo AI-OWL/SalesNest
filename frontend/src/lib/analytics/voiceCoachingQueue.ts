@@ -162,7 +162,9 @@ export function buildCoachingQueue(
           : null;
       const abandonPct =
         rep.session_count > 0
-          ? Math.round((rep.abandoned_sessions / rep.session_count) * 100)
+          ? Math.round(
+              ((rep.abandoned_sessions + (rep.dropped_sessions ?? 0)) / rep.session_count) * 100,
+            )
           : null;
 
       const sortedGaps = [...(rep.skill_gaps ?? [])]
@@ -257,7 +259,9 @@ export async function createScenarioFromStarterForRep(
   starter: string,
   repId: string,
 ): Promise<AdminAssignedScenarioRow> {
-  const draft = await createPlaygroundScenarioDraft({ userPrompt: starter });
+  const draftList = await createPlaygroundScenarioDraft({ userPrompt: starter });
+  const draft = draftList.drafts[0];
+  if (!draft) throw new Error('Could not build scenario from starter');
   const confirmed = draftToConfirmed(draft);
   const res = await postAdminTrainingScenario({
     confirmed_scenario: confirmed,

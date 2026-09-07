@@ -16,6 +16,7 @@ import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { useTeamConnectionsData } from '@/features/team/useTeamConnectionsData'
 import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
+import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 import {
   TeamTableCell,
   TeamTableHeadCell,
@@ -91,7 +92,12 @@ function ConnectionOverallBadge({ row }: { row: TeamMemberConnectionStatus }) {
   )
 }
 
-export function TeamConnectionsTabContent() {
+export function TeamConnectionsTabContent({
+  driveTopLoader = true,
+}: {
+  /** When false, skip NextTopLoader (tab is hidden). Default true. */
+  driveTopLoader?: boolean
+}) {
   const { getToken } = useAuthStore()
   const { toast, show: showToast } = useToast()
   const { connectionData, loading, error, reload } = useTeamConnectionsData()
@@ -105,6 +111,8 @@ export function TeamConnectionsTabContent() {
   const [reminderTitle, setReminderTitle] = useState('')
   const [reminderBody, setReminderBody] = useState('')
   const [reminderProfileId, setReminderProfileId] = useState<string | null>(null)
+
+  useAppTopLoader(driveTopLoader && loading)
 
   const requiredProviders = connectionData?.required_providers ?? []
   const requiredLabels = connectionData?.required_provider_labels ?? []
@@ -195,6 +203,7 @@ export function TeamConnectionsTabContent() {
       <TeamPageTabLoading
         label="Loading workspace connections"
         srDetail="fetching rep connection status for team tools"
+        topLoader={false}
       />
     )
   }

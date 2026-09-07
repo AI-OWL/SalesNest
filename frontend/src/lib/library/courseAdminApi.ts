@@ -35,12 +35,63 @@ export async function restoreHatchCourseToDraft(
   return { ok: true, error: null }
 }
 
+export async function planHatchModuleStructure(
+  courseId: string,
+  payload: { title: string; description: string; excludeModuleId?: string },
+): Promise<{
+  blockFlow: string[]
+  previewLines: string[]
+  rationale: string
+  usedFallback: boolean
+  siblingCount: number
+  courseContextChars: number
+  error: string | null
+}> {
+  const body: Record<string, unknown> = {
+    title: payload.title,
+    description: payload.description,
+  }
+  if (payload.excludeModuleId) body.exclude_module_id = payload.excludeModuleId
+  const res = await authFetch<{
+    block_flow: string[]
+    preview_lines: string[]
+    rationale: string
+    used_fallback: boolean
+    sibling_count: number
+    course_context_chars: number
+  }>(`/api/hatch/courses/${encodeURIComponent(courseId)}/modules/plan-structure`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+  if (res.error || !res.data) {
+    return {
+      blockFlow: [...DEFAULT_MODULE_BLOCK_FLOW],
+      previewLines: [],
+      rationale: '',
+      usedFallback: true,
+      siblingCount: 0,
+      courseContextChars: 0,
+      error: res.error ?? 'Could not preview module structure.',
+    }
+  }
+  return {
+    blockFlow: res.data.block_flow?.length ? res.data.block_flow : [...DEFAULT_MODULE_BLOCK_FLOW],
+    previewLines: res.data.preview_lines ?? [],
+    rationale: res.data.rationale ?? '',
+    usedFallback: Boolean(res.data.used_fallback),
+    siblingCount: res.data.sibling_count ?? 0,
+    courseContextChars: res.data.course_context_chars ?? 0,
+    error: null,
+  }
+}
+
 export async function addHatchModule(
   courseId: string,
   payload: {
     title: string
     description?: string
     block_flow?: string[]
+    module_metadata?: Record<string, unknown>
   },
 ): Promise<{ module: HatchModuleWire | null; error: string | null }> {
   const res = await authFetch<HatchModuleWire>(`/api/hatch/courses/${encodeURIComponent(courseId)}/modules`, {
@@ -50,6 +101,7 @@ export async function addHatchModule(
       description: payload.description ?? null,
       block_flow: payload.block_flow ?? [...DEFAULT_MODULE_BLOCK_FLOW],
       status: 'draft',
+      ...(payload.module_metadata ? { module_metadata: payload.module_metadata } : {}),
     }),
   })
   if (res.error || !res.data) return { module: null, error: res.error ?? 'Failed to add module' }
@@ -111,8 +163,7 @@ export async function waitForHatchGeneration(
   const interval = opts?.intervalMs ?? 2000
   for (let i = 0; i < max; i++) {
     const st = await pollHatchGenerationStatus(courseId)
-    if (st.error) return false
-    if (st.status === 'complete') return true
+    if (!st.error && st.status === 'complete') return true
     await new Promise((r) => setTimeout(r, interval))
   }
   return false
@@ -157,21 +208,36 @@ export async function generateHatchBlockContent(
   return { ok: true, error: null }
 }
 
-/** Poll until a single module has at least one content block (for per-module Generate). */
+/** Poll until a module has lessons. For regenerate, pass previousBlockIds so we wait for a rewrite. */
 export async function waitForModuleLessons(
   courseId: string,
   moduleId: string,
-  opts?: { maxAttempts?: number; intervalMs?: number },
+  opts?: {
+    maxAttempts?: number
+    intervalMs?: number
+    /** When set (e.g. regenerate), wait until block ids differ from this snapshot. */
+    previousBlockIds?: string[]
+  },
 ): Promise<boolean> {
   const max = opts?.maxAttempts ?? 60
   const interval = opts?.intervalMs ?? 2000
+  const previous = new Set(opts?.previousBlockIds ?? [])
+  const requireRewrite = previous.size > 0
+
   for (let i = 0; i < max; i++) {
     const res = await authFetch<{
       modules?: { id: string; content_blocks?: { id: string }[] }[]
     }>(`/api/hatch/courses/${encodeURIComponent(courseId)}`)
     if (!res.error && res.data?.modules) {
       const mod = res.data.modules.find((m) => m.id === moduleId)
-      if (mod && (mod.content_blocks?.length ?? 0) > 0) return true
+      const blocks = mod?.content_blocks ?? []
+      if (blocks.length > 0) {
+        if (!requireRewrite) return true
+        const ids = blocks.map((b) => b.id)
+        const rewritten =
+          ids.length !== previous.size || ids.some((id) => !previous.has(id))
+        if (rewritten) return true
+      }
     }
     await new Promise((r) => setTimeout(r, interval))
   }

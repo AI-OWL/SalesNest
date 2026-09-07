@@ -16,7 +16,6 @@ import {
 } from '@/lib/library/courseAdminApi'
 import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete'
 import {
-  filterLessonVideoBlocks,
   isLessonVideoBlockType,
   resolveVisibleLessonBlockId,
 } from '@/features/hatch-course/lib/filterLessonVideoBlocks'
@@ -41,6 +40,11 @@ import {
   setCachedLibraryCourse,
   type CachedLibraryCoursePayload,
 } from '@/lib/library/courseLessonNavCache'
+import {
+  buildExpandedVisibleLessons,
+  resolveExpandedLessonId,
+  parentBlockIdFromLessonId,
+} from '@/lib/curriculum/expandedVisibleLessons'
 import { lessonOutlineKindShort } from '@/lib/curriculum/visibleLessons'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens'
@@ -54,6 +58,7 @@ function kindShort(blockType: string): string {
 function kindPill(blockType: string): string {
   const t = blockType.toLowerCase()
   if (t === 'intro') return 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+  if (t.includes('example')) return 'bg-[color:var(--put)] text-[color:var(--pu)]'
   if (t.includes('quiz')) return 'bg-[color:var(--at)] text-[color:var(--a)]'
   if (t.startsWith('activity_')) return 'bg-[color:var(--put)] text-[color:var(--pu)]'
   if (t.includes('assessment')) return 'bg-[color:var(--gt)] text-[color:var(--g)]'
@@ -89,7 +94,10 @@ export function LibraryLessonDetailClient({
   const lessonInPayload = useCallback(
     (payload: CachedLibraryCoursePayload | null, mid: string, lid: string) => {
       const m = payload?.modules?.find((x) => x.id === mid)
-      return Boolean(m?.content_blocks?.some((b) => b.id === lid))
+      if (!m?.content_blocks?.length) return false
+      if (m.content_blocks.some((b) => b.id === lid)) return true
+      const parentId = parentBlockIdFromLessonId(lid)
+      return m.content_blocks.some((b) => b.id === parentId)
     },
     [],
   )
@@ -139,7 +147,7 @@ export function LibraryLessonDetailClient({
   )
 
   const visibleBlocks = useMemo(
-    () => filterLessonVideoBlocks(allBlocksSorted),
+    () => buildExpandedVisibleLessons(allBlocksSorted),
     [allBlocksSorted],
   )
 
@@ -149,28 +157,57 @@ export function LibraryLessonDetailClient({
     return resolveVisibleLessonBlockId(allBlocksSorted, lessonId)
   }, [allBlocksSorted, lessonId])
 
-  const displayLessonId = skipVideoRedirectId ?? lessonId
+  const displayLessonId = useMemo(() => {
+    const raw = skipVideoRedirectId ?? lessonId
+    return resolveExpandedLessonId(visibleBlocks, raw) ?? raw
+  }, [skipVideoRedirectId, lessonId, visibleBlocks])
 
   useEffect(() => {
     if (!skipVideoRedirectId || skipVideoRedirectId === lessonId) return
-    router.replace(libraryLessonDetailHref(courseId, moduleId, skipVideoRedirectId), {
+    const resolved = resolveExpandedLessonId(visibleBlocks, skipVideoRedirectId)
+    if (!resolved) return
+    router.replace(libraryLessonDetailHref(courseId, moduleId, resolved), {
       scroll: false,
     })
-  }, [skipVideoRedirectId, lessonId, courseId, moduleId, router])
+  }, [skipVideoRedirectId, lessonId, courseId, moduleId, router, visibleBlocks])
+
+  // Parent DB id → first expanded part when Learn was split for the learner.
+  useEffect(() => {
+    if (skipVideoRedirectId) return
+    if (!visibleBlocks.length) return
+    if (visibleBlocks.some((b) => b.id === lessonId)) return
+    const resolved = resolveExpandedLessonId(visibleBlocks, lessonId)
+    if (!resolved || resolved === lessonId) return
+    router.replace(libraryLessonDetailHref(courseId, moduleId, resolved), {
+      scroll: false,
+    })
+  }, [skipVideoRedirectId, visibleBlocks, lessonId, courseId, moduleId, router])
 
   const lesson = useMemo(
     () => visibleBlocks.find((b) => b.id === displayLessonId) ?? null,
     [visibleBlocks, displayLessonId],
   )
 
+  const sourceBlock = useMemo(() => {
+    if (!lesson) return null
+    return (
+      allBlocksSorted.find((b) => b.id === lesson.parentBlockId) ??
+      allBlocksSorted.find((b) => b.id === parentBlockIdFromLessonId(lesson.id)) ??
+      null
+    )
+  }, [allBlocksSorted, lesson])
+
   const lessonSections = useMemo(
-    () => (lesson ? extractLessonSections(lesson.content, lesson.block_type) : []),
-    [lesson],
+    () =>
+      sourceBlock
+        ? extractLessonSections(sourceBlock.content, sourceBlock.block_type)
+        : [],
+    [sourceBlock],
   )
 
   const lessonBodyEmpty = useMemo(() => {
-    if (!lesson) return true
-    if (lessonContentNeedsGeneration(lesson.content)) return true
+    if (!sourceBlock) return true
+    if (lessonContentNeedsGeneration(sourceBlock.content)) return true
     return (
       lessonSections.length === 1 &&
       lessonSections[0]?.type === 'callout' &&
@@ -178,7 +215,7 @@ export function LibraryLessonDetailClient({
         lessonSections[0].text?.includes('No lesson body') ||
         /being prepared/i.test(lessonSections[0].text ?? ''))
     )
-  }, [lesson, lessonSections])
+  }, [sourceBlock, lessonSections])
 
   const lessonIndex = useMemo(
     () => visibleBlocks.findIndex((b) => b.id === displayLessonId),
@@ -206,9 +243,7 @@ export function LibraryLessonDetailClient({
 
   const nextModuleFirstLesson = useMemo(() => {
     if (!nextModule) return null
-    const lessons = filterLessonVideoBlocks(
-      [...(nextModule.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index),
-    )
+    const lessons = buildExpandedVisibleLessons(nextModule.content_blocks ?? [])
     return lessons[0] ?? null
   }, [nextModule])
 
@@ -362,7 +397,7 @@ export function LibraryLessonDetailClient({
             </Link>
             {canManage ? (
               <Link
-                href={libraryModuleEditorHref(moduleId, courseId, lesson.id)}
+                href={libraryModuleEditorHref(moduleId, courseId, lesson.parentBlockId)}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white hover:opacity-90"
               >
                 <Pencil className="size-3.5" aria-hidden="true" />

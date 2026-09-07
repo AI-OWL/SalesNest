@@ -34,6 +34,17 @@ function patchBlockForLibraryPreview(block: Block, lesson: LessonBlock, lessonIn
   if ('lessonLabel' in payload) {
     payload.lessonLabel = `Step ${lessonIndex + 1}`
   }
+  // Keep expanded Learn parts locked so preview matches learner pagination.
+  const raw = lesson.content && typeof lesson.content === 'object' && !Array.isArray(lesson.content)
+    ? (lesson.content as Record<string, unknown>)
+    : null
+  if (raw?.__tutorLessonLocked === true && Array.isArray(raw.__tutorLessonSections)) {
+    payload.__tutorLessonLocked = true
+    payload.__tutorLessonSections = raw.__tutorLessonSections
+    if (typeof raw.__parentBlockId === 'string') payload.__parentBlockId = raw.__parentBlockId
+    if (typeof raw.__lessonPartIndex === 'number') payload.__lessonPartIndex = raw.__lessonPartIndex
+    if (typeof raw.__lessonPartCount === 'number') payload.__lessonPartCount = raw.__lessonPartCount
+  }
   return { ...block, payload } as Block
 }
 

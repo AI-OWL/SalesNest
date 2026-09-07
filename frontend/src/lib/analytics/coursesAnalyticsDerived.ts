@@ -63,6 +63,23 @@ export type CourseOption = {
   lessonCount: number;
 };
 
+export type ModuleDropoffRow = {
+  moduleId: string;
+  title: string;
+  order: number;
+  started: number;
+  passed: number;
+  dropoffPct: number | null;
+};
+
+export type ModuleTimeOutlierRow = {
+  moduleId: string;
+  title: string;
+  avgMinutes: number;
+  expectedMinutes: number;
+  ratio: number;
+};
+
 /** Distinct courses from heatmap, with cohort names when ids match. */
 export function listCoursesFromHeatmap(
   heatmap: HatchTeamHeatmapCell[],

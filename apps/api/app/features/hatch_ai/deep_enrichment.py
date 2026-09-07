@@ -1479,6 +1479,19 @@ async def _run_pipeline(
         dna.company_description = merged["company_description"] or None
         dna.company_one_pager = merged["company_one_pager"] or None
         dna.icp_description = merged["icp_description"] or None
+        # Health ICP dim reads icp_profile — keep structured ICP in sync with narrative.
+        icp_prof = dna.icp_profile if isinstance(dna.icp_profile, dict) else {}
+        icp_desc = (merged.get("icp_description") or "").strip()
+        if icp_desc and not str(icp_prof.get("description") or "").strip():
+            icp_prof = {**icp_prof, "description": icp_desc[:4000]}
+        roles = merged.get("prospect_roles") or []
+        if isinstance(roles, list) and roles and not str(icp_prof.get("buyer_role") or "").strip():
+            icp_prof = {**icp_prof, "buyer_role": str(roles[0])[:240]}
+        dna.icp_profile = icp_prof
+        # Health product dim reads product_description — don't only write HatchConfig.
+        pd = (merged.get("product_description") or "").strip()
+        if pd:
+            dna.product_description = pd[:16000]
         dna.prospect_roles = merged["prospect_roles"]
         dna.sales_methodology = merged["sales_methodology"] or None
         if cw:
@@ -1528,6 +1541,10 @@ async def _run_pipeline(
                     _coerce_list(merged["competitor_mentions"], max_items=20),
                 )
             apply_crm_fields_to_company_dna(dna, config, crm_fields)
+        else:
+            from app.features.company_dna.service import recalculate_health_scores
+
+            dna.health_scores = recalculate_health_scores(dna)
 
         db.flush()
 

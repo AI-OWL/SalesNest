@@ -60,7 +60,7 @@ export function getOutlineLessonAccess(opts: {
 export function getLearnerOutlineLessonAccess(opts: {
   lessonId: string
   lessonIndex: number
-  lessons: { id: string }[]
+  lessons: { id: string; parentBlockId?: string }[]
   completedBlockIds: Set<string>
   /** @deprecated Prefer currentBlockId — screen index drifts from outline when tutor_welcome / read parts exist. */
   flowIndex?: number
@@ -89,12 +89,33 @@ export function getLearnerOutlineLessonAccess(opts: {
     })
   }
 
+  const lessonCompleted = (lessonId: string) => {
+    if (opts.completedBlockIds.has(lessonId)) return true
+    const sep = '__part_'
+    const idx = lessonId.lastIndexOf(sep)
+    if (idx > 0 && opts.completedBlockIds.has(lessonId.slice(0, idx))) return true
+    const lesson = opts.lessons.find((row) => row.id === lessonId) as
+      | { id: string; parentBlockId?: string }
+      | undefined
+    if (lesson?.parentBlockId && opts.completedBlockIds.has(lesson.parentBlockId)) {
+      return true
+    }
+    return false
+  }
+
   // Explicit completion wins so reps can reopen finished lessons after flow index resets.
-  if (opts.completedBlockIds.has(opts.lessonId)) return 'completed'
+  if (lessonCompleted(opts.lessonId)) return 'completed'
 
   const currentBlockId = opts.currentBlockId?.trim() || null
   if (currentBlockId) {
-    const currentIdx = opts.lessons.findIndex((lesson) => lesson.id === currentBlockId)
+    let currentIdx = opts.lessons.findIndex((lesson) => lesson.id === currentBlockId)
+    if (currentIdx < 0) {
+      currentIdx = opts.lessons.findIndex(
+        (lesson) =>
+          (lesson as { parentBlockId?: string }).parentBlockId === currentBlockId ||
+          lesson.id.startsWith(`${currentBlockId}__part_`),
+      )
+    }
     if (currentIdx >= 0) {
       if (opts.lessonIndex < currentIdx) return 'completed'
       if (opts.lessonIndex === currentIdx) return 'current'
@@ -102,7 +123,7 @@ export function getLearnerOutlineLessonAccess(opts: {
     }
   }
 
-  const firstIncompleteIdx = opts.lessons.findIndex((lesson) => !opts.completedBlockIds.has(lesson.id))
+  const firstIncompleteIdx = opts.lessons.findIndex((lesson) => !lessonCompleted(lesson.id))
   if (firstIncompleteIdx < 0) return 'completed'
   if (opts.lessonIndex < firstIncompleteIdx) return 'completed'
   if (opts.lessonIndex === firstIncompleteIdx) return 'current'

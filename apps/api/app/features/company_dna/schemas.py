@@ -129,10 +129,25 @@ class RegenerateJobResponse(BaseModel):
     job_id: str
 
 
+class AnalyzeSectionDetail(BaseModel):
+    """One detected/applied slice from document analysis (for admin feedback)."""
+
+    section: str
+    label: str
+    snippet: str = ""
+    written_to: str = ""
+    card_id: str = ""
+    card_label: str = ""
+    applied: bool = False
+
+
 class AnalyzeFileResponse(BaseModel):
     company_dna: CompanyDnaWire
     extracted_sections: List[str] = Field(default_factory=list)
     new_objections_found: int = 0
+    new_competitors_found: int = 0
+    section_details: List[AnalyzeSectionDetail] = Field(default_factory=list)
+    uncategorized_note: Optional[str] = None
 
 
 class AddTextBody(BaseModel):

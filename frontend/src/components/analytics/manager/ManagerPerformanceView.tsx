@@ -69,8 +69,16 @@ export function ManagerPerformanceView({ reps, heatmap, completion, onOpenRep }:
   const skillBars = useMemo(() => {
     const leak = brief.skillLeak;
     if (!leak) return [];
+    if (leak.strongest.name === leak.weakest.name && !leak.ok) {
+      return [{ name: leak.strongest.name, score: leak.strongest.score }];
+    }
+    const rows = [
+      { name: leak.strongest.name, score: leak.strongest.score },
+      ...(leak.ok ? [{ name: leak.ok.name, score: leak.ok.score }] : []),
+      { name: leak.weakest.name, score: leak.weakest.score },
+    ];
     const seen = new Map<string, number>();
-    for (const bar of [leak.strongest, leak.ok, leak.weakest]) {
+    for (const bar of rows) {
       seen.set(bar.name, bar.score);
     }
     return [...seen.entries()].map(([name, score]) => ({ name, score }));

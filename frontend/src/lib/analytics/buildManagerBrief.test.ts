@@ -58,4 +58,65 @@ assert.equal(lowScore.morningQueue[0]?.priority, 'talk');
 assert.ok(lowScore.headline.includes('Priya'));
 assert.equal(lowScore.snapshot.length, 4);
 
+// Skill leak: 2 scored categories must not invent a duplicate "typical" row.
+const twoSkills = buildManagerBrief(
+  [
+    rep({
+      user_id: 's1',
+      full_name: 'Sam',
+      avg_score: 70,
+      last_active_at: new Date().toISOString(),
+    }),
+  ],
+  [
+    {
+      module_id: 'm1',
+      module_title: 'Company DNA',
+      user_id: 's1',
+      rep_name: 'Sam',
+      score: 80,
+      status: 'passed',
+      format: 'milestone',
+      order_index: 0,
+    },
+    {
+      module_id: 'm2',
+      module_title: 'Objection Handling',
+      user_id: 's1',
+      rep_name: 'Sam',
+      score: 53,
+      status: 'passed',
+      format: 'live_sim',
+      order_index: 1,
+    },
+  ] as Parameters<typeof buildManagerBrief>[1],
+);
+
+assert.ok(twoSkills.skillLeak);
+assert.equal(twoSkills.skillLeak!.ok, null);
+assert.equal(twoSkills.skillLeak!.strongest.name, 'Closing');
+assert.equal(twoSkills.skillLeak!.weakest.name, 'Objections');
+assert.notEqual(twoSkills.skillLeak!.strongest.name, twoSkills.skillLeak!.ok?.name ?? '');
+
+const oneSkill = buildManagerBrief(
+  [rep({ user_id: 's2', full_name: 'Alex', avg_score: 75, last_active_at: new Date().toISOString() })],
+  [
+    {
+      module_id: 'm1',
+      module_title: 'Company DNA',
+      user_id: 's2',
+      rep_name: 'Alex',
+      score: 80,
+      status: 'passed',
+      format: 'milestone',
+      order_index: 0,
+    },
+  ] as Parameters<typeof buildManagerBrief>[1],
+);
+assert.ok(oneSkill.skillLeak);
+assert.equal(oneSkill.skillLeak!.ok, null);
+assert.equal(oneSkill.skillLeak!.strongest.name, oneSkill.skillLeak!.weakest.name);
+assert.ok(oneSkill.skillLeak!.sentence.includes('Only scored skill'));
+
 console.log('buildManagerBrief.test.ts ok');
+

@@ -36,7 +36,7 @@ function visiblePageStrip(current: number, total: number): (number | 'ellipsis')
 
 function iconButtonClass(disabled: boolean) {
   return cn(
-    'inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-[color:var(--t1)]/[0.55] transition-colors',
+    'inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors',
     disabled
       ? 'cursor-not-allowed opacity-[0.35]'
       : 'hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] active:scale-[0.98]',
@@ -69,14 +69,14 @@ export function LibraryModulePagination({
       aria-label="Course list pagination"
     >
       <div className="min-w-0 space-y-0.5">
-        <p className="text-[13px] leading-snug text-[color:var(--t1)]/[0.62]">
+        <p className="text-[13px] leading-snug text-[color:var(--t2)]">
           Showing{' '}
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">
             {start}–{end}
           </span>{' '}
           of{' '}
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">{totalItems}</span>
-          <span className="text-[color:var(--t1)]/[0.45]"> {itemLabel}</span>
+          <span className="text-[color:var(--t2)]"> {itemLabel}</span>
         </p>
         <p className="sr-only">
           Page {current} of {safeTotal}. Use first, previous, page numbers, next, or last to move between pages.
@@ -112,7 +112,7 @@ export function LibraryModulePagination({
               item === 'ellipsis' ? (
                 <span
                   key={`e-${i}`}
-                  className="inline-flex min-w-8 select-none items-center justify-center text-[13px] font-medium text-[color:var(--t1)]/[0.42]"
+                  className="inline-flex min-w-8 select-none items-center justify-center text-[13px] font-medium text-[color:var(--t3)]"
                   aria-hidden
                 >
                   …

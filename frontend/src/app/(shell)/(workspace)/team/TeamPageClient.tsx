@@ -190,7 +190,10 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
           {isManagerView ? (
             <>
               <div className={cn(managerTab !== 'team' && 'hidden')} aria-hidden={managerTab !== 'team'}>
-                <TeamTabContent onViewRankings={handleViewRankings} />
+                <TeamTabContent
+                  onViewRankings={handleViewRankings}
+                  driveTopLoader={managerTab === 'team'}
+                />
               </div>
               <div className={cn(managerTab !== 'rankings' && 'hidden')} aria-hidden={managerTab !== 'rankings'}>
                 <RankingsTabContent
@@ -200,7 +203,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
               </div>
               {isAdmin ? (
                 <div className={cn(managerTab !== 'connections' && 'hidden')} aria-hidden={managerTab !== 'connections'}>
-                  <TeamConnectionsTabContent />
+                  <TeamConnectionsTabContent driveTopLoader={managerTab === 'connections'} />
                 </div>
               ) : null}
             </>

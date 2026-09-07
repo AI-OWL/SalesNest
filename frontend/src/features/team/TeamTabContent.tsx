@@ -30,6 +30,7 @@ import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChr
 import { USE_MOCK_TEAM_TAB } from '@/features/team/teamTabMock'
 import { TeamPageEmptyPanel } from '@/features/team/TeamPageEmptyPanel'
 import { TeamPageTabLoading } from '@/features/team/TeamPageTabLoading'
+import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 import {
   TeamTableCell,
   TeamTableHeadCell,
@@ -366,9 +367,13 @@ function PendingInvitationsPanel({
 // Main component
 // ─────────────────────────────────────────────────────────────────────────────
 
-type TeamTabContentProps = { onViewRankings?: (userId: string) => void }
+type TeamTabContentProps = {
+  onViewRankings?: (userId: string) => void
+  /** When false, skip NextTopLoader (tab is hidden or parent owns it). Default true. */
+  driveTopLoader?: boolean
+}
 
-export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
+export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTabContentProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { role: actorRole } = useAuthStore()
@@ -442,6 +447,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
 
   // Members roster only — metrics/invites refresh in the background without remounting.
   const pageLoading = !rosterReady && loading
+  useAppTopLoader(driveTopLoader && pageLoading)
 
   useEffect(() => {
     void loadMembers()
@@ -592,8 +598,9 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
   // count: unique reps needing attention (people), not enrollments
   const needsAttentionCount = attentionBreakdown.attentionReps.length
 
-  // count: unique teammates excluding self — empty-state gate (people)
-  const hasTeam = members.filter((m) => !m.is_current_user).length > 0
+  // Seat usage includes the admin; show them on the roster (with You / Admin badges)
+  // instead of treating a solo-admin org as an empty team.
+  const hasTeam = members.length > 0
 
   const showLeadersTable = rosterFilter === 'all' || rosterFilter === 'leaders'
   const showRepsTable =
@@ -686,6 +693,7 @@ export function TeamTabContent({ onViewRankings }: TeamTabContentProps) {
       <TeamPageTabLoading
         label="Loading team roster"
         srDetail="fetching members, invites, and coaching metrics"
+        topLoader={false}
       />
     )
   }

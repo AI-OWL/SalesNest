@@ -354,33 +354,34 @@ textarea {
     /* ===== App font — Inter (geometric sans, matches product UI) ===== */
     --font-app: var(--font-sans, "Inter"), ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-    /* ===== Core Canvas ===== */
-    --background: oklch(1 0 0);              /* #F9FAFB */
-    --foreground: oklch(0.145 0 0);               /* #111827 near-black */
+    /* ===== Core Canvas =====
+       Tailwind maps these with hsl(var(--token)) — store HSL channels only, not oklch(). */
+    --background: 210 20% 98%;              /* ~ #f5f7fa / --bg */
+    --foreground: 222 47% 11%;              /* ~ #0f1728 / --t1 */
 
     /* Surface layers */
     --surface: 0 0% 100%;
     --surface-alt: 220 14% 96%;
 
     /* Card & Popover */
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
 
     /* ===== Primary (Brand indigo — dashboards, CTAs, eyebrows) ===== */
-    --primary: oklch(0.205 0 0);
+    --primary: 217 91% 60%;                 /* brand blue channel; CTAs often use --blue */
     --primary-hover: 239 72% 52%;
-    --primary-foreground: oklch(0.985 0 0);
+    --primary-foreground: 0 0% 100%;
 
     /* ===== Secondary (Near Black) ===== */
-    --secondary: oklch(0.97 0 0);                /* #111827 */
+    --secondary: 220 14% 96%;
     --secondary-hover: 220 40% 13%;
-    --secondary-foreground: oklch(0.205 0 0);
+    --secondary-foreground: 222 47% 11%;
 
     /* ===== Accent (align with primary) ===== */
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --accent: 220 14% 96%;
+    --accent-foreground: 222 47% 11%;
 
     /* ===== CRM Accent ===== */
     --crm-accent: 220 14% 46%;
@@ -393,17 +394,17 @@ textarea {
     --warning: 38 92% 50%;                  /* True amber #D97706 */
     --warning-foreground: 0 0% 100%;
 
-    --destructive: oklch(0.577 0.245 27.325);
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    /* ===== Muted ===== */
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    /* ===== Muted — secondary copy (~--t2), not washed mid-grey ===== */
+    --muted: 220 14% 96%;
+    --muted-foreground: 215 16% 34%;        /* ~ #344054 / --t2 */
 
     /* ===== Borders & Inputs ===== */
-    --border: oklch(0.922 0 0);
+    --border: 220 13% 91%;
     --border-strong: 220 14% 68%;
-    --input: oklch(0.922 0 0);
+    --input: 220 13% 91%;
 
     /* Screen flow (hatch course) shared */
     --sf-card-shadow:
@@ -411,7 +412,7 @@ textarea {
       0 4px 18px hsl(222 47% 11% / 0.07),
       0 0 0 1px hsl(var(--border));
     /* Focus / keyboard — brand ring */
-    --ring: oklch(0.708 0 0);
+    --ring: 217 91% 60%;
 
     /* Enterprise shell — page canvas + semantic hex aliases (inline styles / charts) */
     --bg-page: #f5f7fa;
@@ -593,33 +594,33 @@ textarea {
     --pri-12: rgba(79, 142, 247, 0.12);
     --pri-bdr: rgba(79, 142, 247, 0.18);
 
-    /* Command ink canvas — same family as `--bg-page` (#0c1229) */
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
+    /* Command ink canvas — HSL channels for hsl(var(--token)) Tailwind map */
+    --background: 240 4% 8%;
+    --foreground: 240 6% 96%;
 
     --surface: 240 3% 12%;
     --surface-alt: 240 3% 14%;
 
     /* Solid elevated slabs — Tailwind slate-800 #1e293b (cards, onboarding, modals); nav rail stays `--bg-surface` */
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
+    --card: 240 4% 12%;
+    --card-foreground: 240 6% 96%;
     /* Primary sidebar rail: canvas-adjacent, not the same as elevated card slabs */
     --hatch-admin-sidebar: 240 3% 12%;
     --hatch-admin-sidebar-hover: 240 3% 16%;
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
+    --popover: 240 4% 12%;
+    --popover-foreground: 240 6% 96%;
 
     /* Teal / cyan CTAs — command center parity (dark) */
-    --primary: oklch(0.922 0 0);
+    --primary: 217 91% 64%;
     --primary-hover: 217 72% 56%;
-    --primary-foreground: oklch(0.205 0 0);
+    --primary-foreground: 222 47% 11%;
 
-    --secondary: oklch(0.269 0 0);
+    --secondary: 240 4% 16%;
     --secondary-hover: 220 14% 78%;
-    --secondary-foreground: oklch(0.985 0 0);
+    --secondary-foreground: 240 6% 96%;
 
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --accent: 240 4% 16%;
+    --accent-foreground: 240 6% 96%;
 
     --crm-accent: 220 14% 55%;
     --crm-accent-foreground: 0 0% 100%;
@@ -628,16 +629,16 @@ textarea {
     --success-foreground: 0 0% 100%;
     --warning: 38 92% 55%;
     --warning-foreground: 0 0% 100%;
-    --destructive: oklch(0.704 0.191 22.216);
+    --destructive: 0 62% 55%;
     --destructive-foreground: 0 0% 100%;
 
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
+    --muted: 240 4% 16%;
+    --muted-foreground: 240 5% 64%;        /* ~ --t2 #86868b */
 
-    --border: oklch(1 0 0 / 10%);
+    --border: 240 4% 18%;
     --border-strong: 240 4% 34%;
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --input: 240 4% 18%;
+    --ring: 217 91% 64%;
     /* Screen flow (hatch course) shared — match light :root */
     --sf-card-shadow: 0 4px 20px hsl(var(--foreground) / 0.2);
 
@@ -758,10 +759,9 @@ textarea {
   }
 
   body {
-    background: hsl(var(--background));
-    color: hsl(var(--foreground));
+    background: var(--bg);
+    color: var(--t1);
     font-family: var(--font-app);
-    @apply bg-background text-foreground;
   }
 
   /**

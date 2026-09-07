@@ -106,7 +106,7 @@ const ProjectCard = React.forwardRef<HTMLDivElement, ProjectCardProps>(
           {meta ? (
             <p className="mt-1.5 line-clamp-1 text-sm text-[color:var(--t2)]">{meta}</p>
           ) : null}
-          <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-[color:var(--t1)]">
             {description}
           </p>
 

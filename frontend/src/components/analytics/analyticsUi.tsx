@@ -17,7 +17,7 @@ export const A_EYEBROW =
 export const A_VIEW_TITLE =
   'text-[19px] font-semibold leading-[1.25] tracking-[-0.025em] text-[color:var(--t1)]';
 export const A_CARD_TITLE =
-  'text-[15px] font-semibold leading-[1.3] tracking-[-0.015em] text-[color:var(--t1)]';
+  'text-[14px] font-semibold leading-[1.35] tracking-[-0.02em] text-[color:var(--t1)]';
 export const A_BODY =
   'text-[13px] leading-[1.55] text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
 export const A_META = 'text-[12px] leading-[1.5] text-[color:var(--t2)]';
@@ -26,11 +26,10 @@ export const A_NUM = 'font-semibold tabular-nums tracking-[-0.03em] text-[color:
 export const A_FOCUS =
   'outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]';
 
-/** Vertical rhythm between top-level blocks in a view. The gap above the view
- *  itself comes from the page container, so views must not add a top margin. */
-export const A_VIEW_STACK = 'space-y-6';
+/** Vertical rhythm between top-level blocks — matches Learning Analytics / enterprise pages. */
+export const A_VIEW_STACK = 'space-y-5 sm:space-y-6';
 /** Padding used by every analytics card so cards line up across views. */
-export const A_CARD_PAD = 'p-5 sm:p-6';
+export const A_CARD_PAD = 'p-4 sm:p-5';
 
 export const A_EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -206,18 +205,18 @@ export function CardHeading({
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-6',
+        'flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4',
         className,
       )}
     >
-      <div className="flex min-w-0 items-start gap-3">
+      <div className="flex min-w-0 items-start gap-2.5">
         {icon ? <IconWell icon={icon} shell={iconShell} className="mt-0.5" /> : null}
         <div className="min-w-0">
           <h3 className={A_CARD_TITLE}>{title}</h3>
-          {subtitle ? <p className={cn('mt-1 max-w-[62ch]', A_BODY)}>{subtitle}</p> : null}
+          {subtitle ? <p className={cn('mt-0.5 max-w-[58ch]', A_META)}>{subtitle}</p> : null}
         </div>
       </div>
-      {action ? <div className="w-full min-w-0 shrink-0 lg:w-auto lg:max-w-[560px]">{action}</div> : null}
+      {action ? <div className="w-full min-w-0 shrink-0 sm:w-auto sm:max-w-[420px]">{action}</div> : null}
     </div>
   );
 }
@@ -263,7 +262,8 @@ export function MiniBars({
         </span>
       ) : null}
 
-      <span aria-hidden className="flex h-9 items-end gap-[3px]">
+      {/* Fixed-width bars (not flex-grow) so 1–2 items stay thin ticks, not full-width slabs. */}
+      <span aria-hidden className="flex h-9 items-end justify-start gap-[3px]">
         {shown.length === 0 ? (
           <span className={cn('h-[2px] w-full rounded-full opacity-40', barClassName)} />
         ) : (
@@ -276,7 +276,7 @@ export function MiniBars({
               animate={{ height: `${Math.max(14, Math.round((d.value / peak) * 100))}%` }}
               transition={{ duration: 0.5, delay: 0.06 + i * 0.035, ease: [0.16, 1, 0.3, 1] }}
               className={cn(
-                'min-w-[4px] max-w-[18px] flex-1 rounded-[2px] transition-opacity duration-150',
+                'w-[5px] shrink-0 rounded-[2px] transition-opacity duration-150',
                 barClassName,
                 hovered != null && hovered !== i && 'opacity-35',
               )}
@@ -438,7 +438,7 @@ export function ProgressBar({
   /** 0–100. Clamped, and given a sliver of width so an empty bar still reads. */
   value: number;
   tone?: AnalyticsTone;
-  size?: 'sm' | 'md';
+  size?: 'xs' | 'sm' | 'md';
   delay?: number;
   className?: string;
 }) {
@@ -448,7 +448,7 @@ export function ProgressBar({
       aria-hidden
       className={cn(
         'w-full overflow-hidden rounded-full bg-[color:var(--s4)]',
-        size === 'md' ? 'h-2' : 'h-1.5',
+        size === 'md' ? 'h-2' : size === 'sm' ? 'h-1.5' : 'h-1',
         className,
       )}
     >
@@ -482,7 +482,7 @@ export function EmptyPanel({
   hint,
   icon: Icon,
   className,
-  minHeight = 220,
+  minHeight = 140,
 }: {
   title: string;
   hint?: string;
@@ -494,14 +494,14 @@ export function EmptyPanel({
     <div
       style={{ minHeight }}
       className={cn(
-        'flex h-full flex-col items-center justify-center gap-1.5 rounded-[10px]',
-        'border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-6 py-8 text-center',
+        'flex h-full flex-col items-center justify-center gap-1 rounded-[12px]',
+        'border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-5 py-6 text-center',
         className,
       )}
     >
-      {Icon ? <Icon className="mb-1 size-5 text-[color:var(--t3)]" aria-hidden /> : null}
-      <p className="text-[13px] font-medium text-[color:var(--t1)]">{title}</p>
-      {hint ? <p className={cn('max-w-[40ch]', A_META)}>{hint}</p> : null}
+      {Icon ? <Icon className="mb-0.5 size-4 text-[color:var(--t2)]" aria-hidden /> : null}
+      <p className="text-[12.5px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">{title}</p>
+      {hint ? <p className={cn('max-w-[42ch]', A_META)}>{hint}</p> : null}
     </div>
   );
 }
@@ -510,9 +510,9 @@ export function EmptyPanel({
 
 /** One height ramp so charts sitting side by side share a baseline. */
 export const CHART_H = {
-  sm: 'h-[240px]',
-  md: 'h-[300px]',
-  lg: 'h-[340px]',
+  sm: 'h-[210px]',
+  md: 'h-[260px]',
+  lg: 'h-[300px]',
 } as const;
 
 export const CHART_GRID = {
@@ -527,6 +527,148 @@ export const CHART_AXIS = {
 } as const;
 
 export const CHART_CURSOR = { stroke: 'var(--line2)', strokeWidth: 1 } as const;
+
+/** Match Voice Session funnel / Practice activity area series. */
+export const CHART_AREA_STROKE_WIDTH = 2;
+export const CHART_AREA_DOT = { r: 2, strokeWidth: 0 } as const;
+export const CHART_AREA_ACTIVE_DOT = { r: 4 } as const;
+/** Below this many points, prefer a compact summary over a full-width chart. */
+export const CHART_SPARSE_MIN_POINTS = 5;
+
+/** Shared blue fill used by Voice funnel — reuse ids carefully (unique per chart instance). */
+export function ChartAreaGradientDef({
+  id,
+  color = 'var(--blue)',
+  topOpacity = 0.32,
+}: {
+  id: string;
+  color?: string;
+  topOpacity?: number;
+}) {
+  return (
+    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor={color} stopOpacity={topOpacity} />
+      <stop offset="55%" stopColor={color} stopOpacity={topOpacity * 0.35} />
+      <stop offset="100%" stopColor={color} stopOpacity={0} />
+    </linearGradient>
+  );
+}
+
+/**
+ * Mini trend polyline for tables. Scales to the series min/max so direction
+ * is visible even when absolute values are close; nulls are skipped in the path.
+ */
+export function TrendSparkline({
+  values,
+  className,
+  stroke = 'var(--blue)',
+}: {
+  values: Array<number | null | undefined>;
+  className?: string;
+  stroke?: string;
+}) {
+  const pts = values.map((v) => (v == null || Number.isNaN(v) ? null : Number(v)));
+  const numeric = pts.filter((v): v is number => v != null);
+  const w = 72;
+  const h = 22;
+  const padY = 2;
+
+  if (numeric.length === 0) {
+    return (
+      <span className={cn('inline-flex h-[22px] w-[72px] items-center', className)} aria-hidden>
+        <span className="h-px w-full bg-[color:var(--line2)]" />
+      </span>
+    );
+  }
+
+  if (numeric.length === 1) {
+    const y = h / 2;
+    return (
+      <svg
+        width={w}
+        height={h}
+        viewBox={`0 0 ${w} ${h}`}
+        className={cn('overflow-visible', className)}
+        aria-hidden
+      >
+        <circle cx={w - 4} cy={y} r={2.5} fill={stroke} />
+        <line
+          x1={4}
+          y1={y}
+          x2={w - 4}
+          y2={y}
+          stroke={stroke}
+          strokeWidth={1.5}
+          strokeOpacity={0.45}
+        />
+      </svg>
+    );
+  }
+
+  const min = Math.min(...numeric);
+  const max = Math.max(...numeric);
+  const span = max - min || 1;
+  const step = (w - 4) / Math.max(pts.length - 1, 1);
+  const coords: string[] = [];
+  pts.forEach((v, i) => {
+    if (v == null) return;
+    const x = 2 + i * step;
+    const y = padY + (1 - (v - min) / span) * (h - padY * 2);
+    coords.push(`${x},${y}`);
+  });
+
+  return (
+    <svg
+      width={w}
+      height={h}
+      viewBox={`0 0 ${w} ${h}`}
+      className={cn('overflow-visible', className)}
+      aria-hidden
+    >
+      <polyline
+        fill="none"
+        stroke={stroke}
+        strokeWidth={1.75}
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        points={coords.join(' ')}
+      />
+    </svg>
+  );
+}
+
+/** Compact substitute when a chart would be mostly empty axes (sparse data). */
+export function SparseChartSummary({
+  title,
+  hint,
+  rows,
+}: {
+  title: string;
+  hint?: string;
+  rows: { label: string; value: string }[];
+}) {
+  return (
+    <div className="flex h-full min-h-[120px] flex-col justify-center gap-3 rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-4 py-5">
+      <div>
+        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
+        {hint ? <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{hint}</p> : null}
+      </div>
+      {rows.length > 0 ? (
+        <ul className="space-y-2">
+          {rows.map((r) => (
+            <li
+              key={r.label}
+              className="flex items-baseline justify-between gap-3 text-[12px]"
+            >
+              <span className="text-[color:var(--t2)]">{r.label}</span>
+              <span className="font-semibold tabular-nums text-[color:var(--t1)]">{r.value}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
 
 type TooltipRow = {
   name?: string | number;

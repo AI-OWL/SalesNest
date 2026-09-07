@@ -67,22 +67,22 @@ export function ReadingBlock({
 
       {/* Title */}
       {block.title && (
-        <h3 className="text-lg font-semibold text-foreground mb-4">
+        <h3 className="mb-4 text-lg font-semibold text-[color:var(--t1)]">
           {block.title}
         </h3>
       )}
 
       {/* Content */}
       {markdownContent ? (
-        <div className="prose prose-sm max-w-none prose-headings:font-bold prose-h2:text-xl prose-h2:mt-6 prose-h2:mb-3 prose-h3:text-lg prose-h3:mt-4 prose-h3:mb-2 prose-p:text-muted-foreground prose-strong:text-foreground prose-strong:font-semibold prose-a:text-primary prose-ul:list-disc prose-ul:pl-5 prose-ol:list-decimal prose-ol:pl-5 prose-li:text-muted-foreground">
+        <div className="prose prose-sm max-w-none prose-headings:font-bold prose-headings:text-[color:var(--t1)] prose-h2:text-xl prose-h2:mt-6 prose-h2:mb-3 prose-h3:text-lg prose-h3:mt-4 prose-h3:mb-2 prose-p:text-[color:var(--t1)] prose-strong:text-[color:var(--t1)] prose-strong:font-semibold prose-a:text-primary prose-ul:list-disc prose-ul:pl-5 prose-ol:list-decimal prose-ol:pl-5 prose-li:text-[color:var(--t1)]">
           <ReactMarkdown>{markdownContent}</ReactMarkdown>
         </div>
       ) : textContent ? (
-        <div className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
+        <div className="whitespace-pre-wrap text-sm leading-relaxed text-[color:var(--t1)]">
           {textContent}
         </div>
       ) : (
-        <div className="text-sm text-muted-foreground italic">
+        <div className="text-sm italic text-[color:var(--t2)]">
           No content available.
         </div>
       )}

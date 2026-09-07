@@ -11,17 +11,19 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter, defaultdict
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional
 from uuid import UUID
 
-from sqlalchemy import Date, and_, case, cast, func, text
+from sqlalchemy import Date, and_, case, cast, func, or_, text
 from sqlalchemy.orm import Session
 
 from app.database import get_db_session
 from app.features.hatch_admin.analytics_range import resolve_analytics_window
+from app.features.hatch_admin.crm_field_intelligence import build_crm_field_intelligence
 from app.features.hatch_admin.monitoring_schemas import (
     CrmIntegrationsAnalyticsResponse,
+    CrmSyncHistoryRow,
     IntegrationConnectionRow,
     ModuleAttemptsToPassResponse,
     ModuleAttemptsToPassRow,
@@ -37,6 +39,7 @@ from app.features.hatch_admin.monitoring_schemas import (
     VoiceScoreBand,
     VoiceSkillGap,
 )
+from app.features.hatch_admin.voice_coaching_aggregations import build_voice_coaching_command
 from app.models.crm_connections import CRMConnection
 from app.models.playground_scenario_assignments import PlaygroundScenarioAssignment
 from app.models.playground_scenarios import PlaygroundScenario
@@ -72,6 +75,79 @@ _VOICE_DIMS = (
     ("pacing", "Pacing", SessionScore.pacing_score),
     ("objection_handling", "Objection handling", SessionScore.objection_handling_score),
 )
+_STALE_IN_PROGRESS = timedelta(hours=2)
+
+
+def _stale_cutoff(now: Optional[datetime] = None) -> datetime:
+    return (now or datetime.now(timezone.utc)) - _STALE_IN_PROGRESS
+
+
+def _status_case_exprs(stale_cutoff: datetime):
+    """Classify sessions into completed / in_progress / abandoned / dropped.
+
+    TrainingSession.status is only in_progress | completed | abandoned.
+    Dropped/failed is derived: zero-duration abandoned, or stale in_progress (>2h).
+    """
+    duration = TrainingSession.duration_seconds
+    status = TrainingSession.status
+    started = TrainingSession.started_at
+
+    completed = case((status == "completed", 1), else_=0)
+    in_progress = case(
+        (and_(status == "in_progress", started >= stale_cutoff), 1),
+        else_=0,
+    )
+    abandoned = case(
+        (and_(status == "abandoned", duration.isnot(None), duration > 0), 1),
+        else_=0,
+    )
+    dropped = case(
+        (
+            or_(
+                and_(status == "abandoned", or_(duration.is_(None), duration == 0)),
+                and_(status == "in_progress", started < stale_cutoff),
+            ),
+            1,
+        ),
+        else_=0,
+    )
+    return completed, in_progress, abandoned, dropped
+
+
+def _dropped_rate_pct(dropped: int, practice: int) -> Optional[float]:
+    if practice <= 0:
+        return None
+    return round(100.0 * dropped / practice, 1)
+
+
+def _is_voice_session_case():
+    return case(
+        (
+            or_(
+                TrainingSession.session_type == "voice",
+                TrainingSession.session_type.is_(None),
+            ),
+            1,
+        ),
+        else_=0,
+    )
+
+
+def _is_text_session_case():
+    return case((TrainingSession.session_type == "text", 1), else_=0)
+
+
+def _merge_radar_into_skill_acc(
+    skill_acc: dict[str, dict[str, Any]],
+    radar_points: list[tuple[str, str, float]],
+) -> None:
+    """Add radar skills only when the key is not already seeded from SessionScore dims."""
+    for key, label, sc in radar_points:
+        if key in skill_acc:
+            continue
+        bucket = skill_acc.setdefault(key, {"label": label, "sum": 0.0, "n": 0})
+        bucket["sum"] += sc
+        bucket["n"] += 1
 
 
 def _as_float(value: Any) -> Optional[float]:
@@ -286,85 +362,41 @@ def get_voice_live_analytics(
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
 ) -> VoiceLiveAnalyticsResponse:
+    """Org voice/training-hub analytics via ~4–5 SQL aggregations (not N round-trips)."""
     window = resolve_analytics_window(range_days, start_date, end_date)
     with get_db_session() as db:
-        practice_sessions = int(
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .with_entities(func.count(TrainingSession.id))
-            .scalar()
-            or 0
-        )
-        avg_session_score = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .with_entities(func.avg(_score_expr()))
-            .scalar()
-        )
-        avg_f = round(float(avg_session_score), 1) if avg_session_score is not None else None
-
         score = _score_expr()
+        stale_cutoff = _stale_cutoff()
+        completed_c, in_progress_c, abandoned_c, dropped_c = _status_case_exprs(stale_cutoff)
 
-        # TODO(query-cost): extra COUNT/AVG filters on the same window join.
-        completed_sessions = int(
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .filter(TrainingSession.status == "completed")
-            .with_entities(func.count(TrainingSession.id))
-            .scalar()
-            or 0
-        )
-        abandoned_sessions = int(
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .filter(TrainingSession.status == "abandoned")
-            .with_entities(func.count(TrainingSession.id))
-            .scalar()
-            or 0
-        )
-        type_rows = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .with_entities(TrainingSession.session_type, func.count(TrainingSession.id))
-            .group_by(TrainingSession.session_type)
-            .all()
-        )
-        type_map = {str(row[0] or "voice"): int(row[1] or 0) for row in type_rows}
-        voice_sessions = type_map.get("voice", 0)
-        text_sessions = type_map.get("text", 0)
-
-        scored_sessions = int(
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .filter(score.isnot(None))
-            .with_entities(func.count(TrainingSession.id))
-            .scalar()
-            or 0
-        )
-        avg_duration = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .filter(TrainingSession.duration_seconds.isnot(None))
-            .filter(TrainingSession.duration_seconds > 0)
-            .with_entities(func.avg(TrainingSession.duration_seconds))
-            .scalar()
-        )
-        avg_duration_seconds = int(round(float(avg_duration))) if avg_duration is not None else None
-
-        band_row = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .filter(score.isnot(None))
-            .with_entities(
-                func.sum(case((score < 60, 1), else_=0)),
-                func.sum(case((and_(score >= 60, score < 80), 1), else_=0)),
-                func.sum(case((score >= 80, 1), else_=0)),
-            )
-            .first()
-        )
-        score_bands = [
-            VoiceScoreBand(
-                label="Needs coaching", count=int((band_row[0] if band_row else 0) or 0)
-            ),
-            VoiceScoreBand(label="Solid", count=int((band_row[1] if band_row else 0) or 0)),
-            VoiceScoreBand(label="Strong", count=int((band_row[2] if band_row else 0) or 0)),
-        ]
-
-        dim_row = (
+        # --- Query 1: org status/type/score/band/dim summary ---
+        summary_row = (
             _voice_base(db, organization_id, window.start_dt, window.end_dt)
             .with_entities(
+                func.count(TrainingSession.id),
+                func.sum(completed_c),
+                func.sum(in_progress_c),
+                func.sum(abandoned_c),
+                func.sum(dropped_c),
+                func.sum(_is_voice_session_case()),
+                func.sum(_is_text_session_case()),
+                func.sum(case((score.isnot(None), 1), else_=0)),
+                func.avg(score),
+                func.avg(
+                    case(
+                        (
+                            and_(
+                                TrainingSession.duration_seconds.isnot(None),
+                                TrainingSession.duration_seconds > 0,
+                            ),
+                            TrainingSession.duration_seconds,
+                        ),
+                        else_=None,
+                    )
+                ),
+                func.sum(case((and_(score.isnot(None), score < 60), 1), else_=0)),
+                func.sum(case((and_(score.isnot(None), score >= 60, score < 80), 1), else_=0)),
+                func.sum(case((and_(score.isnot(None), score >= 80), 1), else_=0)),
                 func.avg(SessionScore.tonality_score),
                 func.avg(SessionScore.pacing_score),
                 func.avg(SessionScore.objection_handling_score),
@@ -374,62 +406,41 @@ def get_voice_live_analytics(
             )
             .first()
         )
-        # Keyed by normalized label so a report-card radar entry for the same
-        # skill (possibly under a different raw key) merges into this bucket
-        # instead of creating a duplicate with a different average.
+
+        practice_sessions = int((summary_row[0] if summary_row else 0) or 0)
+        completed_sessions = int((summary_row[1] if summary_row else 0) or 0)
+        in_progress_sessions = int((summary_row[2] if summary_row else 0) or 0)
+        abandoned_sessions = int((summary_row[3] if summary_row else 0) or 0)
+        dropped_sessions = int((summary_row[4] if summary_row else 0) or 0)
+        voice_sessions = int((summary_row[5] if summary_row else 0) or 0)
+        text_sessions = int((summary_row[6] if summary_row else 0) or 0)
+        scored_sessions = int((summary_row[7] if summary_row else 0) or 0)
+        avg_f = (
+            round(float(summary_row[8]), 1) if summary_row and summary_row[8] is not None else None
+        )
+        avg_duration_seconds = (
+            int(round(float(summary_row[9])))
+            if summary_row and summary_row[9] is not None
+            else None
+        )
+        score_bands = _score_bands_from_counts(
+            int((summary_row[10] if summary_row else 0) or 0),
+            int((summary_row[11] if summary_row else 0) or 0),
+            int((summary_row[12] if summary_row else 0) or 0),
+        )
+        dropped_rate_pct = _dropped_rate_pct(dropped_sessions, practice_sessions)
+
         skill_acc: dict[str, dict[str, Any]] = {}
-        if dim_row:
+        if summary_row:
             for i, (_key, label, _col) in enumerate(_VOICE_DIMS):
-                avg_v = _as_float(dim_row[i])
-                n = int(dim_row[i + 3] or 0)
+                avg_v = _as_float(summary_row[13 + i])
+                n = int(summary_row[16 + i] or 0)
                 if avg_v is None or n <= 0:
                     continue
                 skill_acc[_norm_key(label)] = {"label": label, "sum": avg_v * n, "n": n}
 
-        # TODO(query-cost): JSONB skill_radar / focus_areas for report cards in window.
-        card_rows = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .filter(SessionReportCard.id.isnot(None))
-            .with_entities(TrainingSession.user_id, SessionReportCard.growth_insights_json)
-            .all()
-        )
-        radar_by_user: dict[Any, dict[str, dict[str, Any]]] = defaultdict(dict)
-        focus_counter: Counter[str] = Counter()
-        focus_by_user: dict[Any, Counter[str]] = defaultdict(Counter)
-        for uid, raw in card_rows:
-            for key, label, sc in _radar_points(raw):
-                bucket = skill_acc.setdefault(key, {"label": label, "sum": 0.0, "n": 0})
-                bucket["sum"] += sc
-                bucket["n"] += 1
-                ub = radar_by_user[uid].setdefault(key, {"label": label, "sum": 0.0, "n": 0})
-                ub["sum"] += sc
-                ub["n"] += 1
-            for line in _focus_lines(raw):
-                focus_counter[line] += 1
-                focus_by_user[uid][line] += 1
-
-        skill_gaps = _skill_gaps_from_acc(skill_acc)
-        weakest_skill = skill_gaps[0].label if skill_gaps else None
-        weakest_skill_score = skill_gaps[0].avg_score if skill_gaps else None
-        focus_themes = _focus_themes_from_counter(focus_counter)
-
+        # --- Query 2: day volume (+ per-user) with avg score ---
         day_col = cast(TrainingSession.created_at, Date)
-        day_rows = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .with_entities(day_col.label("day"), func.count(TrainingSession.id), func.avg(score))
-            .group_by(day_col)
-            .order_by(day_col)
-            .all()
-        )
-        volume = [
-            VoiceLiveDayPoint(
-                date=str(row[0]),
-                sessions=int(row[1] or 0),
-                avg_score=round(float(row[2]), 1) if row[2] is not None else None,
-            )
-            for row in day_rows
-        ]
-
         user_day_rows = (
             _voice_base(db, organization_id, window.start_dt, window.end_dt)
             .with_entities(
@@ -437,51 +448,41 @@ def get_voice_live_analytics(
                 day_col.label("day"),
                 func.count(TrainingSession.id),
                 func.avg(score),
+                func.sum(case((score.isnot(None), 1), else_=0)),
             )
             .group_by(TrainingSession.user_id, day_col)
             .order_by(day_col)
             .all()
         )
         volume_by_user: dict[Any, list[VoiceLiveDayPoint]] = defaultdict(list)
-        for uid, day, cnt, avg in user_day_rows:
+        day_agg: dict[str, dict[str, Any]] = {}
+        for uid, day, cnt, avg, scored_n in user_day_rows:
+            day_s = str(day)
+            sessions_n = int(cnt or 0)
+            scored_count = int(scored_n or 0)
+            avg_score = round(float(avg), 1) if avg is not None else None
             volume_by_user[uid].append(
-                VoiceLiveDayPoint(
-                    date=str(day),
-                    sessions=int(cnt or 0),
-                    avg_score=round(float(avg), 1) if avg is not None else None,
-                )
+                VoiceLiveDayPoint(date=day_s, sessions=sessions_n, avg_score=avg_score)
             )
+            bucket = day_agg.setdefault(day_s, {"sessions": 0, "score_sum": 0.0, "score_n": 0})
+            bucket["sessions"] += sessions_n
+            if avg is not None and scored_count > 0:
+                # Weight by scored count so org avg matches session-level AVG(score).
+                bucket["score_sum"] += float(avg) * scored_count
+                bucket["score_n"] += scored_count
 
-        user_band_rows = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .filter(score.isnot(None))
-            .with_entities(
-                TrainingSession.user_id,
-                func.sum(case((score < 60, 1), else_=0)),
-                func.sum(case((and_(score >= 60, score < 80), 1), else_=0)),
-                func.sum(case((score >= 80, 1), else_=0)),
+        volume = [
+            VoiceLiveDayPoint(
+                date=d,
+                sessions=int(v["sessions"]),
+                avg_score=(
+                    round(float(v["score_sum"]) / float(v["score_n"]), 1) if v["score_n"] else None
+                ),
             )
-            .group_by(TrainingSession.user_id)
-            .all()
-        )
-        bands_by_user = {
-            row[0]: (int(row[1] or 0), int(row[2] or 0), int(row[3] or 0)) for row in user_band_rows
-        }
+            for d, v in sorted(day_agg.items())
+        ]
 
-        type_by_user: dict[Any, dict[str, int]] = defaultdict(lambda: {"voice": 0, "text": 0})
-        type_user_rows = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
-            .with_entities(
-                TrainingSession.user_id,
-                TrainingSession.session_type,
-                func.count(TrainingSession.id),
-            )
-            .group_by(TrainingSession.user_id, TrainingSession.session_type)
-            .all()
-        )
-        for uid, session_type, cnt in type_user_rows:
-            type_by_user[uid][str(session_type or "voice")] = int(cnt or 0)
-
+        # --- Query 3: per-rep aggregates (status / type / bands / dims) ---
         rep_rows = (
             _voice_base(db, organization_id, window.start_dt, window.end_dt)
             .with_entities(
@@ -495,13 +496,48 @@ def get_voice_live_analytics(
                 func.count(SessionScore.tonality_score),
                 func.count(SessionScore.pacing_score),
                 func.count(SessionScore.objection_handling_score),
-                func.sum(case((TrainingSession.status == "completed", 1), else_=0)),
-                func.sum(case((TrainingSession.status == "abandoned", 1), else_=0)),
+                func.sum(completed_c),
+                func.sum(in_progress_c),
+                func.sum(abandoned_c),
+                func.sum(dropped_c),
                 func.sum(case((score.isnot(None), 1), else_=0)),
+                func.sum(_is_voice_session_case()),
+                func.sum(_is_text_session_case()),
+                func.sum(case((and_(score.isnot(None), score < 60), 1), else_=0)),
+                func.sum(case((and_(score.isnot(None), score >= 60, score < 80), 1), else_=0)),
+                func.sum(case((and_(score.isnot(None), score >= 80), 1), else_=0)),
             )
             .group_by(Profile.id, Profile.full_name)
             .all()
         )
+
+        # --- Query 4: report cards for skill radar / focus themes ---
+        card_rows = (
+            _voice_base(db, organization_id, window.start_dt, window.end_dt)
+            .filter(SessionReportCard.id.isnot(None))
+            .with_entities(TrainingSession.user_id, SessionReportCard.growth_insights_json)
+            .all()
+        )
+        radar_by_user: dict[Any, dict[str, dict[str, Any]]] = defaultdict(dict)
+        focus_counter: Counter[str] = Counter()
+        focus_by_user: dict[Any, Counter[str]] = defaultdict(Counter)
+        for uid, raw in card_rows:
+            points = _radar_points(raw)
+            _merge_radar_into_skill_acc(skill_acc, points)
+            for key, label, sc in points:
+                # Per-user radar always accumulates; dim merge happens when building rep_skill_acc.
+                ub = radar_by_user[uid].setdefault(key, {"label": label, "sum": 0.0, "n": 0})
+                ub["sum"] += sc
+                ub["n"] += 1
+            for line in _focus_lines(raw):
+                focus_counter[line] += 1
+                focus_by_user[uid][line] += 1
+
+        skill_gaps = _skill_gaps_from_acc(skill_acc)
+        weakest_skill = skill_gaps[0].label if skill_gaps else None
+        weakest_skill_score = skill_gaps[0].avg_score if skill_gaps else None
+        focus_themes = _focus_themes_from_counter(focus_counter)
+
         per_rep: list[VoiceLiveRepRow] = []
         for row in rep_rows:
             uid = row[0]
@@ -512,11 +548,13 @@ def get_voice_live_analytics(
                 if avg_v is not None and n > 0:
                     rep_skill_acc[_norm_key(label)] = {"label": label, "sum": avg_v * n, "n": n}
             for key, bucket in radar_by_user.get(uid, {}).items():
-                existing = rep_skill_acc.setdefault(
-                    key, {"label": str(bucket["label"]), "sum": 0.0, "n": 0}
-                )
-                existing["sum"] += float(bucket["sum"])
-                existing["n"] += int(bucket["n"])
+                if key in rep_skill_acc:
+                    continue
+                rep_skill_acc[key] = {
+                    "label": str(bucket["label"]),
+                    "sum": float(bucket["sum"]),
+                    "n": int(bucket["n"]),
+                }
             dim_parts = [
                 (str(v["label"]), round(float(v["sum"]) / float(v["n"]), 1))
                 for v in rep_skill_acc.values()
@@ -524,22 +562,27 @@ def get_voice_live_analytics(
             ]
             weak_label, weak_score = _weakest_pair(dim_parts)
             avg_rep = round(float(row[3]), 1) if row[3] is not None else None
-            band_counts = bands_by_user.get(uid, (0, 0, 0))
-            session_types = type_by_user.get(uid, {"voice": 0, "text": 0})
+            session_count = int(row[2] or 0)
+            rep_dropped = int(row[13] or 0)
             per_rep.append(
                 VoiceLiveRepRow(
                     user_id=str(uid),
                     full_name=row[1],
-                    session_count=int(row[2] or 0),
+                    session_count=session_count,
                     completed_sessions=int(row[10] or 0),
-                    abandoned_sessions=int(row[11] or 0),
-                    scored_sessions=int(row[12] or 0),
-                    voice_sessions=int(session_types.get("voice", 0)),
-                    text_sessions=int(session_types.get("text", 0)),
+                    in_progress_sessions=int(row[11] or 0),
+                    abandoned_sessions=int(row[12] or 0),
+                    dropped_sessions=rep_dropped,
+                    dropped_rate_pct=_dropped_rate_pct(rep_dropped, session_count),
+                    scored_sessions=int(row[14] or 0),
+                    voice_sessions=int(row[15] or 0),
+                    text_sessions=int(row[16] or 0),
                     avg_score=avg_rep,
                     weakest_skill=weak_label,
                     weakest_score=weak_score,
-                    score_bands=_score_bands_from_counts(*band_counts),
+                    score_bands=_score_bands_from_counts(
+                        int(row[17] or 0), int(row[18] or 0), int(row[19] or 0)
+                    ),
                     skill_gaps=_skill_gaps_from_acc(rep_skill_acc),
                     focus_themes=_focus_themes_from_counter(focus_by_user.get(uid, Counter())),
                     volume_over_time=volume_by_user.get(uid, []),
@@ -557,14 +600,28 @@ def get_voice_live_analytics(
             )
         )
 
+        # --- Query 5 (+ assignment lookup): assigned scenario builder ---
         assigned_scenarios = _build_assigned_scenario_rows(
             db, organization_id, window.start_dt, window.end_dt
+        )
+
+        # --- Coaching command aggregations (extra queries; does not rewrite Q1–5) ---
+        coaching_command = build_voice_coaching_command(
+            db,
+            organization_id=organization_id,
+            start_dt=window.start_dt,
+            end_dt=window.end_dt,
+            skill_gaps=skill_gaps,
+            per_rep=per_rep,
         )
 
         return VoiceLiveAnalyticsResponse(
             practice_sessions=practice_sessions,
             completed_sessions=completed_sessions,
+            in_progress_sessions=in_progress_sessions,
             abandoned_sessions=abandoned_sessions,
+            dropped_sessions=dropped_sessions,
+            dropped_rate_pct=dropped_rate_pct,
             voice_sessions=voice_sessions,
             text_sessions=text_sessions,
             scored_sessions=scored_sessions,
@@ -577,8 +634,10 @@ def get_voice_live_analytics(
             skill_gaps=skill_gaps,
             focus_themes=focus_themes,
             volume_over_time=volume,
+            score_trend_over_time=volume,
             per_rep=per_rep,
             assigned_scenarios=assigned_scenarios,
+            coaching_command=coaching_command,
             range_days=window.days,
         )
 
@@ -620,41 +679,56 @@ def get_crm_integrations_analytics(
         workspace_events_ingested = sum(int(r.events_ingested or 0) for r in ws_runs)
 
         sync_errors = crm_sync_errors + ws_fail
+        # Prefer windowed workspace run outcomes; blend in CRM last-sync only when
+        # there are no workspace runs in the window (still label as period rate).
+        sync_success_rate: Optional[float] = None
+        sync_failure_rate: Optional[float] = None
         if ws_total > 0:
             sync_success_rate = round(100.0 * ws_ok / ws_total, 1)
+            sync_failure_rate = round(100.0 * ws_fail / ws_total, 1)
         else:
             judged = [c for c in crm_rows if c.last_sync_status]
-            ok = sum(1 for c in judged if (c.last_sync_status or "").lower() in _SYNC_OK)
-            sync_success_rate = round(100.0 * ok / len(judged), 1) if judged else None
+            if judged:
+                ok = sum(1 for c in judged if (c.last_sync_status or "").lower() in _SYNC_OK)
+                fail = sum(1 for c in judged if (c.last_sync_status or "").lower() in _SYNC_FAIL)
+                sync_success_rate = round(100.0 * ok / len(judged), 1)
+                sync_failure_rate = round(100.0 * fail / len(judged), 1)
 
         run_day_col = cast(WorkspaceSyncRun.started_at, Date)
-        sync_runs_per_day = [
-            SyncRunsDayPoint(
-                date=str(row[0]),
-                runs=int(row[1] or 0),
-                failures=int(row[2] or 0),
-                events_ingested=int(row[3] or 0),
+        sync_runs_per_day = []
+        for row in (
+            db.query(
+                run_day_col,
+                func.count(WorkspaceSyncRun.id),
+                func.sum(
+                    case(
+                        (WorkspaceSyncRun.status.in_(list(_SYNC_FAIL)), 1),
+                        else_=0,
+                    )
+                ),
+                func.coalesce(func.sum(WorkspaceSyncRun.events_ingested), 0),
             )
-            for row in (
-                db.query(
-                    run_day_col,
-                    func.count(WorkspaceSyncRun.id),
-                    func.sum(
-                        case(
-                            (WorkspaceSyncRun.status.in_(list(_SYNC_FAIL)), 1),
-                            else_=0,
-                        )
-                    ),
-                    func.coalesce(func.sum(WorkspaceSyncRun.events_ingested), 0),
+            .filter(WorkspaceSyncRun.organization_id == organization_id)
+            .filter(WorkspaceSyncRun.started_at >= window.start_dt)
+            .filter(WorkspaceSyncRun.started_at <= window.end_dt)
+            .group_by(run_day_col)
+            .order_by(run_day_col)
+            .all()
+        ):
+            runs = int(row[1] or 0)
+            failures = int(row[2] or 0)
+            fail_pct = round(100.0 * failures / runs, 1) if runs > 0 else None
+            ok_pct = round(100.0 * (runs - failures) / runs, 1) if runs > 0 else None
+            sync_runs_per_day.append(
+                SyncRunsDayPoint(
+                    date=str(row[0]),
+                    runs=runs,
+                    failures=failures,
+                    events_ingested=int(row[3] or 0),
+                    failure_rate_pct=fail_pct,
+                    success_rate_pct=ok_pct,
                 )
-                .filter(WorkspaceSyncRun.organization_id == organization_id)
-                .filter(WorkspaceSyncRun.started_at >= window.start_dt)
-                .filter(WorkspaceSyncRun.started_at <= window.end_dt)
-                .group_by(run_day_col)
-                .order_by(run_day_col)
-                .all()
             )
-        ]
 
         connections: list[IntegrationConnectionRow] = []
         for c in crm_rows:
@@ -693,6 +767,86 @@ def get_crm_integrations_analytics(
                 )
             )
 
+        # Sync history: recent workspace runs + CRM last-sync snapshots (newest-first).
+        history: list[CrmSyncHistoryRow] = []
+        for c in crm_rows:
+            if c.last_sync_at is None:
+                continue
+            deals, objections = _crm_dna_counts(c)
+            st = (c.last_sync_status or "").lower()
+            if st in _SYNC_FAIL:
+                status = "failed"
+            elif st in _SYNC_OK:
+                status = "success"
+            elif st:
+                status = st
+            else:
+                status = "success"
+            history.append(
+                CrmSyncHistoryRow(
+                    occurred_at=c.last_sync_at,
+                    provider=c.provider,
+                    kind="crm",
+                    status=status,
+                    deals_pulled=deals,
+                    objections_extracted=objections,
+                    events_ingested=None,
+                    duration_seconds=None,
+                )
+            )
+
+        run_rows = (
+            db.query(WorkspaceSyncRun, WorkspaceConnection.provider)
+            .join(
+                WorkspaceConnection,
+                WorkspaceConnection.id == WorkspaceSyncRun.connection_id,
+            )
+            .filter(WorkspaceSyncRun.organization_id == organization_id)
+            .filter(WorkspaceSyncRun.started_at >= window.start_dt)
+            .filter(WorkspaceSyncRun.started_at <= window.end_dt)
+            .order_by(WorkspaceSyncRun.started_at.desc())
+            .limit(20)
+            .all()
+        )
+        for run, provider in run_rows:
+            st = (run.status or "").lower()
+            if st in _SYNC_FAIL:
+                status = "failed"
+            elif st in _SYNC_OK or st == "success":
+                status = "success"
+            else:
+                status = st or "running"
+            duration = None
+            if run.started_at and run.finished_at:
+                duration = max(0, int((run.finished_at - run.started_at).total_seconds()))
+            history.append(
+                CrmSyncHistoryRow(
+                    occurred_at=run.started_at,
+                    provider=str(provider or "workspace"),
+                    kind="workspace",
+                    status=status,
+                    deals_pulled=None,
+                    objections_extracted=None,
+                    events_ingested=int(run.events_ingested or 0),
+                    duration_seconds=duration,
+                )
+            )
+
+        history.sort(
+            key=lambda r: r.occurred_at or datetime.min.replace(tzinfo=timezone.utc), reverse=True
+        )
+        sync_history = history[:15]
+
+        field_intelligence = build_crm_field_intelligence(
+            db,
+            organization_id=organization_id,
+            start_dt=window.start_dt,
+            end_dt=window.end_dt,
+            deals_in_dna=deals_in_dna,
+            objections_in_dna=objections_in_dna,
+            connected_crms=connected_crms,
+        )
+
         return CrmIntegrationsAnalyticsResponse(
             connected_crms=connected_crms,
             connected_workspaces=connected_workspaces,
@@ -700,11 +854,14 @@ def get_crm_integrations_analytics(
             objections_in_dna=objections_in_dna,
             sync_errors=sync_errors,
             sync_success_rate=sync_success_rate,
+            sync_failure_rate=sync_failure_rate,
             workspace_sync_runs=ws_total,
             workspace_events_ingested=workspace_events_ingested,
             sync_runs_per_day=sync_runs_per_day,
             connections=connections,
+            sync_history=sync_history,
             range_days=window.days,
+            field_intelligence=field_intelligence,
         )
 
 
@@ -744,14 +901,147 @@ def _attempts_until_first_pass(attempts: list[tuple[datetime, Optional[bool]]]) 
     return None
 
 
+def get_org_windowed_call_scores(
+    organization_id: UUID,
+    start_dt: datetime,
+    end_dt: datetime,
+) -> tuple[Optional[float], list[tuple[str, str, float]]]:
+    """Returns (org_avg_score, [(user_id, full_name, avg_score), ...]) from training sessions
+    with coalesce(report_card.overall_score, session_score.overall_score) in the window.
+    Only include reps with at least one scored session.
+    """
+    score = _score_expr()
+    with get_db_session() as db:
+        org_avg = (
+            _voice_base(db, organization_id, start_dt, end_dt)
+            .filter(score.isnot(None))
+            .with_entities(func.avg(score))
+            .scalar()
+        )
+        org_avg_f = round(float(org_avg), 1) if org_avg is not None else None
+
+        rows = (
+            _voice_base(db, organization_id, start_dt, end_dt)
+            .filter(score.isnot(None))
+            .with_entities(Profile.id, Profile.full_name, func.avg(score))
+            .group_by(Profile.id, Profile.full_name)
+            .all()
+        )
+        by_rep: list[tuple[str, str, float]] = []
+        for uid, full_name, avg in rows:
+            if avg is None:
+                continue
+            name = (full_name or "").strip() or "Rep"
+            by_rep.append((str(uid), name, round(float(avg), 1)))
+        by_rep.sort(key=lambda r: r[2])
+        return org_avg_f, by_rep
+
+
+def get_rep_score_trends(
+    organization_id: UUID,
+    start_dt: datetime,
+    end_dt: datetime,
+) -> list:
+    """Per-rep daily score/session points in the window, plus week-over-week deltas."""
+    from datetime import timedelta
+
+    from app.features.hatch_admin.admin_analytics_schemas import RepTrendPoint, RepTrendRow
+
+    score = _score_expr()
+    day_col = cast(TrainingSession.created_at, Date)
+    with get_db_session() as db:
+        rows = (
+            _voice_base(db, organization_id, start_dt, end_dt)
+            .with_entities(
+                Profile.id,
+                Profile.full_name,
+                day_col.label("day"),
+                func.count(TrainingSession.id),
+                func.avg(score),
+            )
+            .group_by(Profile.id, Profile.full_name, day_col)
+            .order_by(day_col)
+            .all()
+        )
+
+    by_user: dict[str, dict[str, Any]] = {}
+    for uid, full_name, day, cnt, avg in rows:
+        key = str(uid)
+        bucket = by_user.setdefault(
+            key,
+            {
+                "name": (full_name or "").strip() or "Rep",
+                "points": [],
+            },
+        )
+        day_str = day.isoformat() if hasattr(day, "isoformat") else str(day)
+        bucket["points"].append(
+            RepTrendPoint(
+                date=day_str,
+                avg_score=round(float(avg), 1) if avg is not None else None,
+                sessions=int(cnt or 0),
+            )
+        )
+
+    latest_end = end_dt.date() if isinstance(end_dt, datetime) else end_dt
+    latest_start = latest_end - timedelta(days=6)
+    prior_end = latest_start - timedelta(days=1)
+    prior_start = prior_end - timedelta(days=6)
+
+    def _week_avgs(points: list) -> tuple[Optional[float], int, Optional[float], int]:
+        latest_scores: list[float] = []
+        latest_sessions = 0
+        prior_scores: list[float] = []
+        prior_sessions = 0
+        for p in points:
+            try:
+                d = date.fromisoformat(p.date)
+            except ValueError:
+                continue
+            if latest_start <= d <= latest_end:
+                latest_sessions += p.sessions
+                if p.avg_score is not None:
+                    latest_scores.append(float(p.avg_score))
+            elif prior_start <= d <= prior_end:
+                prior_sessions += p.sessions
+                if p.avg_score is not None:
+                    prior_scores.append(float(p.avg_score))
+        latest_avg = round(sum(latest_scores) / len(latest_scores), 1) if latest_scores else None
+        prior_avg = round(sum(prior_scores) / len(prior_scores), 1) if prior_scores else None
+        return latest_avg, latest_sessions, prior_avg, prior_sessions
+
+    out: list[RepTrendRow] = []
+    for uid, meta in by_user.items():
+        points = meta["points"]
+        latest_avg, latest_sessions, prior_avg, prior_sessions = _week_avgs(points)
+        wow_score = None
+        if latest_avg is not None and prior_avg is not None:
+            wow_score = round(latest_avg - prior_avg, 1)
+        wow_sessions = latest_sessions - prior_sessions
+        out.append(
+            RepTrendRow(
+                user_id=uid,
+                name=meta["name"],
+                points=points,
+                wow_score_delta=wow_score,
+                wow_sessions_delta=wow_sessions if (latest_sessions or prior_sessions) else None,
+            )
+        )
+    out.sort(key=lambda r: (r.wow_score_delta is None, r.wow_score_delta or 0))
+    return out
+
+
 def get_module_time_spent(
     organization_id: UUID,
     course_id: Optional[UUID] = None,
+    start_dt: Optional[datetime] = None,
+    end_dt: Optional[datetime] = None,
 ) -> ModuleTimeSpentResponse:
     """
     TODO(query-cost): AVG(hatch_module_progress.time_spent_seconds) grouped by module,
     org-filtered via hatch_enrollments. Skip zero-time rows so empty assignments
     don't pull the mean down. Fine at typical org size.
+    When start_dt/end_dt are set, filter on progress.updated_at within the window.
     """
     with get_db_session() as db:
         from app.models.hatch_enrollments import HatchEnrollment
@@ -773,6 +1063,10 @@ def get_module_time_spent(
         )
         if course_id is not None:
             q = q.filter(HatchEnrollment.course_id == course_id)
+        if start_dt is not None:
+            q = q.filter(HatchModuleProgress.updated_at >= start_dt)
+        if end_dt is not None:
+            q = q.filter(HatchModuleProgress.updated_at <= end_dt)
         rows = q.group_by(
             HatchModule.id, HatchModule.title, HatchModule.order_index, HatchModule.course_id
         ).all()
@@ -798,11 +1092,14 @@ def get_module_time_spent(
 def get_module_attempts_to_pass(
     organization_id: UUID,
     course_id: Optional[UUID] = None,
+    start_dt: Optional[datetime] = None,
+    end_dt: Optional[datetime] = None,
 ) -> ModuleAttemptsToPassResponse:
     """
     TODO(query-cost): load quiz + call attempts for org enrollments, then average
     attempts until first pass per module. Do not query per-question difficulty
     (nothing writes those rows yet). Fine at typical org size.
+    When start_dt/end_dt are set, only count attempts created in the window.
     """
     from app.models.hatch_call_attempts import HatchCallAttempt
     from app.models.hatch_enrollments import HatchEnrollment
@@ -823,12 +1120,16 @@ def get_module_attempts_to_pass(
             return ModuleAttemptsToPassResponse(modules=[])
 
         pids = [p.id for p in progress_rows]
-        quizzes = (
-            db.query(HatchQuizAttempt).filter(HatchQuizAttempt.module_progress_id.in_(pids)).all()
-        )
-        calls = (
-            db.query(HatchCallAttempt).filter(HatchCallAttempt.module_progress_id.in_(pids)).all()
-        )
+        quiz_q = db.query(HatchQuizAttempt).filter(HatchQuizAttempt.module_progress_id.in_(pids))
+        call_q = db.query(HatchCallAttempt).filter(HatchCallAttempt.module_progress_id.in_(pids))
+        if start_dt is not None:
+            quiz_q = quiz_q.filter(HatchQuizAttempt.created_at >= start_dt)
+            call_q = call_q.filter(HatchCallAttempt.created_at >= start_dt)
+        if end_dt is not None:
+            quiz_q = quiz_q.filter(HatchQuizAttempt.created_at <= end_dt)
+            call_q = call_q.filter(HatchCallAttempt.created_at <= end_dt)
+        quizzes = quiz_q.all()
+        calls = call_q.all()
         by_progress: dict = {p.id: [] for p in progress_rows}
         for a in quizzes:
             by_progress.setdefault(a.module_progress_id, []).append((a.created_at, a.passed))

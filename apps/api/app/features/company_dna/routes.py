@@ -206,12 +206,8 @@ async def analyze_file(
     def _run():
         return _service.analyze_file(auth.org_id, name, raw, ct)
 
-    wire, sections, n_new = await run_in_threadpool(_run)
-    return AnalyzeFileResponse(
-        company_dna=wire,
-        extracted_sections=sections,
-        new_objections_found=n_new,
-    )
+    result = await run_in_threadpool(_run)
+    return AnalyzeFileResponse.model_validate(result)
 
 
 @router.post("/add-text", response_model=CompanyDnaWire)
@@ -244,6 +240,22 @@ async def add_company_url(body: AddUrlBody, auth: AuthContext = Depends(require_
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.delete("/sources/{source_id}", response_model=CompanyDnaWire)
+async def remove_company_dna_source(
+    source_id: str,
+    auth: AuthContext = Depends(require_manager()),
+):
+    """Remove a saved website or document from the Company DNA sources library."""
+    if not auth.org_id:
+        raise HTTPException(status_code=400, detail="No organization")
+    try:
+        return await run_in_threadpool(_service.remove_source, auth.org_id, source_id)
+    except ValueError as e:
+        msg = str(e)
+        status = 404 if "not found" in msg.lower() else 422
+        raise HTTPException(status_code=status, detail=msg) from e
 
 
 @router.get("/profile-strength/gaps", response_model=ProfileStrengthGapsResponse)

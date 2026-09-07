@@ -25,6 +25,18 @@ function truncate(s: string, max: number): string {
   return s.length <= max ? s : `${s.slice(0, max - 1)}…`;
 }
 
+/** First missing item → short verb phrase (strip parentheticals / run-ons). */
+function shortGapTip(missing: string[] | undefined): string | null {
+  const raw = missing?.[0]?.trim();
+  if (!raw) return null;
+  const cleaned = raw
+    .replace(/\s*\([^)]*\)/g, '')
+    .split(/[.;]/)[0]
+    ?.trim();
+  if (!cleaned) return null;
+  return truncate(cleaned, 36);
+}
+
 export function buildTeamInsights(
   reps: HatchRepProgressRow[],
   heatmap: HatchTeamHeatmapCell[],
@@ -52,7 +64,7 @@ export function buildTeamInsights(
       tone: (brief.tiles.find((t) => t.id === 'live_score')?.tone ?? 'neutral') as AnalyticsTone,
     },
     {
-      label: 'New hires on plan',
+      label: 'On plan',
       value: brief.tiles.find((t) => t.id === 'ramp')?.value ?? ADMIN_EMPTY,
       tone: (brief.tiles.find((t) => t.id === 'ramp')?.tone ?? 'neutral') as AnalyticsTone,
     },
@@ -60,16 +72,20 @@ export function buildTeamInsights(
 
   const actions: string[] = [];
   if (brief.morningQueue[0]) {
-    actions.push(`Start with ${brief.morningQueue[0].name}: ${brief.morningQueue[0].action}`);
+    const name = truncate(brief.morningQueue[0].name, 18);
+    const act = truncate(brief.morningQueue[0].action, 28);
+    actions.push(`Coach ${name}: ${act}`);
   }
   if (weakest && weakest.score < 70) {
-    actions.push(`Assign drills on ${weakest.name}, team avg ${weakest.score}`);
+    actions.push(`Drill ${truncate(weakest.name, 24)} (avg ${weakest.score})`);
   }
   if (lacking) {
-    actions.push(`Review ${lacking.moduleTitle}: ${lacking.behindCount} rep${lacking.behindCount === 1 ? '' : 's'} behind`);
+    actions.push(
+      `Review ${truncate(lacking.moduleTitle, 24)}: ${lacking.behindCount} behind`,
+    );
   }
   if (actions.length === 0) {
-    actions.push('Team is healthy. Spot check the roster or review skill profiles.');
+    actions.push('Spot check roster or skill profiles');
   }
 
   const tone: AnalyticsTone =
@@ -157,16 +173,18 @@ export function buildCoursesInsights(
 
   const actions: string[] = [];
   if (weakModules[0]) {
-    actions.push(`Rewrite or coach on ${truncate(weakModules[0].title, 36)} (${weakModules[0].passRate}% pass)`);
+    actions.push(
+      `Rewrite ${truncate(weakModules[0].title, 28)} (${weakModules[0].passRate}% pass)`,
+    );
   }
   if (biggestDrop && (!weakModules[0] || biggestDrop.title !== weakModules[0].title)) {
-    actions.push(`Investigate drop off before ${truncate(biggestDrop.title, 36)}`);
+    actions.push(`Fix drop-off before ${truncate(biggestDrop.title, 28)}`);
   }
   if (actions.length === 0 && modules.length > 0) {
-    actions.push('Review time in lesson for friction. Long dwell times may mean unclear content.');
+    actions.push('Review lesson dwell times for friction');
   }
   if (actions.length === 0) {
-    actions.push('Assign a course and enroll reps to populate the funnel.');
+    actions.push('Assign a course and enroll reps');
   }
 
   return {
@@ -219,29 +237,26 @@ export function buildVoiceInsights(
       .filter((r) => r.avg_score != null)
       .sort((a, b) => (a.avg_score ?? 0) - (b.avg_score ?? 0))[0];
     if (lowest) {
-      actions.push(`Coach ${lowest.full_name?.trim() || 'lowest scorer'}, avg ${lowest.avg_score}, ${lowest.session_count} sessions`);
+      actions.push(
+        `Coach ${truncate(lowest.full_name?.trim() || 'lowest scorer', 18)} (avg ${lowest.avg_score})`,
+      );
     }
   }
   if (topGap?.label) {
-    actions.push(`Run team drill on ${topGap.label} (avg ${topGap.avg_score ?? ADMIN_EMPTY})`);
+    actions.push(`Drill ${truncate(topGap.label, 24)} (avg ${topGap.avg_score ?? ADMIN_EMPTY})`);
   }
   if (topTheme?.label) {
-    actions.push(`Address "${topTheme.label}", mentioned on ${topTheme.count} report cards`);
+    actions.push(`Address “${truncate(topTheme.label, 28)}”`);
   }
   if (completionPct != null && completionPct < 70) {
-    const bits: string[] = [];
-    if (data.abandoned_sessions > 0) bits.push(`${data.abandoned_sessions} abandoned`);
-    if ((data.dropped_sessions ?? 0) > 0) {
-      const rate =
-        data.dropped_rate_pct != null ? ` (${data.dropped_rate_pct}%)` : '';
-      bits.push(`${data.dropped_sessions} dropped${rate}`);
-    }
-    actions.push(
-      `Completion is ${completionPct}%. Follow up on ${bits.length ? bits.join(', ') : 'incomplete sessions'}`,
-    );
+    actions.push(`Raise completion from ${completionPct}%`);
   }
   if (actions.length === 0) {
-    actions.push(data.practice_sessions === 0 ? 'Assign voice or text practice from the training hub.' : 'Keep momentum. Review rep performance table for outliers.');
+    actions.push(
+      data.practice_sessions === 0
+        ? 'Assign practice from Training Hub'
+        : 'Review rep table for outliers',
+    );
   }
 
   return {
@@ -304,35 +319,29 @@ export function buildCrmInsights(
   const actions: string[] = [];
   if (errorConnections[0]) {
     actions.push(
-      `Fix ${errorConnections[0].provider}: ${truncate(errorConnections[0].last_sync_error || errorConnections[0].status, 48)}`,
+      `Fix ${errorConnections[0].provider}: ${truncate(errorConnections[0].last_sync_error || errorConnections[0].status, 28)}`,
     );
   }
   if (data.connected_crms > 0 && !hasFieldObjs && !hasDna) {
-    actions.push(
-      'No field objections mapped — run a CRM deal sync from Settings → Integrations',
-    );
+    actions.push('Run a CRM deal sync from Integrations');
   } else if (data.connected_crms > 0 && !hasFieldObjs && hasDna) {
-    actions.push('Deal counters exist but objection texts are missing — re-run CRM enrichment');
+    actions.push('Re-run CRM enrichment for objections');
   }
   const uncovered = fieldObjs.find((o) => !o.scenario_exists);
   if (uncovered) {
-    actions.push(`Create a Training Hub scenario for “${truncate(uncovered.text, 36)}”`);
+    actions.push(`Create scenario for “${truncate(uncovered.text, 28)}”`);
   }
   if (data.sync_errors > 0 && !errorConnections[0]) {
-    actions.push('Review failed workspace sync runs in the connection status strip');
+    actions.push('Review failed workspace sync runs');
   }
   if (data.connected_crms === 0) {
-    actions.push(
-      'Connect HubSpot or Salesforce to identify real-world training gaps from deals',
-    );
+    actions.push('Connect HubSpot or Salesforce');
   }
   if (actions.length === 0 && hasDna) {
-    actions.push(
-      'Open Field intelligence below — match CRM objections to Training Hub drills',
-    );
+    actions.push('Match CRM objections to Training Hub');
   }
   if (actions.length === 0) {
-    actions.push('Connect Slack or Google Drive to ingest team knowledge into training');
+    actions.push('Connect Slack or Google Drive');
   }
 
   return {
@@ -382,13 +391,16 @@ export function buildOnboardingInsights(
 
   const actions: string[] = [];
   if (worstGap) {
-    actions.push(`Fill ${worstGap.label} gaps: ${(worstGap.missing ?? []).slice(0, 2).join(', ') || 'see table below'}`);
+    const tip = shortGapTip(worstGap.missing);
+    actions.push(
+      tip ? `Fix ${worstGap.label}: ${tip}` : `Fix ${worstGap.label} gaps`,
+    );
   }
   if (!ready) {
-    actions.push('Publish a course and raise DNA completeness in Company DNA settings');
+    actions.push('Publish a course and raise DNA completeness');
   }
   if (actions.length === 0) {
-    actions.push('Snapshot only. Recheck after major DNA or content updates.');
+    actions.push('Recheck after DNA or content updates');
   }
 
   return {

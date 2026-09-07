@@ -408,7 +408,7 @@ export default function AdminAnalyticsPage() {
               <AdminAnalyticsSkeleton />
             ) : (
               <>
-                {sectionInsight && section !== 'crm' && section !== 'onboarding' ? (
+                {sectionInsight ? (
                   <AdminInsightsPanel insight={sectionInsight} />
                 ) : null}
                 {section === 'team' ? (

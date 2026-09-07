@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any, Optional
 
 from app.features.hatch_admin.admin_analytics_schemas import (
@@ -27,6 +28,20 @@ def _truncate(s: str, max_len: int) -> str:
     if len(s) <= max_len:
         return s
     return f"{s[: max_len - 1]}…"
+
+
+def _short_gap_tip(missing: list[Any] | None) -> str | None:
+    """First missing item → short verb phrase (strip parentheticals / run-ons)."""
+    if not missing:
+        return None
+    raw = str(missing[0] or "").strip()
+    if not raw:
+        return None
+    cleaned = re.sub(r"\s*\([^)]*\)", "", raw)
+    cleaned = cleaned.split(";")[0].split(".")[0].strip()
+    if not cleaned:
+        return None
+    return _truncate(cleaned, 36)
 
 
 def _fmt_int(n: int) -> str:
@@ -533,13 +548,16 @@ def build_onboarding_insights(
 
     actions: list[str] = []
     if worst_gap:
-        missing = list(worst_gap.get("missing") or [])[:2]
-        missing_text = ", ".join(missing) if missing else "see table below"
-        actions.append(f"Fill {worst_gap.get('label')} gaps: {missing_text}")
+        tip = _short_gap_tip(list(worst_gap.get("missing") or []))
+        label = worst_gap.get("label") or "DNA"
+        if tip:
+            actions.append(f"Fix {label}: {tip}")
+        else:
+            actions.append(f"Fix {label} gaps")
     if not ready:
-        actions.append("Publish a course and raise DNA completeness in Company DNA settings")
+        actions.append("Publish a course and raise DNA completeness")
     if not actions:
-        actions.append("Snapshot only. Recheck after major DNA or content updates.")
+        actions.append("Recheck after DNA or content updates")
 
     if not gaps:
         tone: AnalyticsTone = "neutral"

@@ -1,10 +1,9 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { A_META, ViewMotion } from '@/components/analytics/analyticsUi';
 import {
-  ADMIN_DENSE_STACK,
   ADMIN_EMPTY,
   AdminBlock,
   AdminDetailTable,
@@ -12,11 +11,7 @@ import {
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import type { CrmIntegrationsAnalyticsPayload } from '@/features/hatch-admin/api';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
-import { analyticsRangeMetricsCaption } from '@/lib/analytics/analyticsDateRange';
-import {
-  classifyConnection,
-  formatSyncWhen,
-} from '@/lib/analytics/crmAnalyticsDerived';
+import { classifyConnection, formatSyncWhen } from '@/lib/analytics/crmAnalyticsDerived';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -26,78 +21,57 @@ type Props = {
 
 type Conn = CrmIntegrationsAnalyticsPayload['connections'][number];
 
-const CRM_BRAND: Record<
-  string,
-  { label: string; initials: string; logoColor: string; logoBg: string; logoBorder: string }
-> = {
-  hubspot: {
-    label: 'HubSpot',
-    initials: 'HS',
-    logoColor: '#E8601C',
-    logoBg: '#FFF4E8',
-    logoBorder: 'rgba(232, 96, 28, 0.25)',
-  },
-  salesforce: {
-    label: 'Salesforce',
-    initials: 'SF',
-    logoColor: '#00A1E0',
-    logoBg: '#EEF5FF',
-    logoBorder: 'rgba(0, 161, 224, 0.22)',
-  },
-  followupboss: {
-    label: 'Follow Up Boss',
-    initials: 'FU',
-    logoColor: '#B42318',
-    logoBg: '#FEF3F2',
-    logoBorder: 'rgba(180, 35, 24, 0.2)',
-  },
-  fub: {
-    label: 'Follow Up Boss',
-    initials: 'FU',
-    logoColor: '#B42318',
-    logoBg: '#FEF3F2',
-    logoBorder: 'rgba(180, 35, 24, 0.2)',
-  },
+const CRM_META: Record<string, { label: string; logo: string }> = {
+  hubspot: { label: 'HubSpot', logo: '/crm-icons/hubspot.svg' },
+  salesforce: { label: 'Salesforce', logo: '/crm-icons/salesforce.svg' },
+  followupboss: { label: 'Follow Up Boss', logo: '/crm-icons/followupboss.svg' },
+  fub: { label: 'Follow Up Boss', logo: '/crm-icons/followupboss.svg' },
 };
 
-const WS_BRAND: Record<string, { label: string; initials: string }> = {
-  slack: { label: 'Slack', initials: 'SL' },
-  google_drive: { label: 'Drive', initials: 'GD' },
-  gdrive: { label: 'Drive', initials: 'GD' },
-  gmail: { label: 'Gmail', initials: 'GM' },
-  google_calendar: { label: 'Calendar', initials: 'GC' },
-  calendar: { label: 'Calendar', initials: 'GC' },
-  microsoft_teams: { label: 'Teams', initials: 'MT' },
-  chat: { label: 'Chat', initials: 'CH' },
+const WS_LABEL: Record<string, string> = {
+  slack: 'Slack',
+  google_drive: 'Google Drive',
+  gdrive: 'Google Drive',
+  gmail: 'Gmail',
+  google_gmail: 'Gmail',
+  google_calendar: 'Google Calendar',
+  calendar: 'Google Calendar',
+  microsoft_teams: 'Microsoft Teams',
+  outlook: 'Outlook',
+  google_chat: 'Google Chat',
+  chat: 'Chat',
 };
 
 const CARD =
-  'w-full max-w-[280px] rounded-[12px] border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)] p-4';
+  'min-w-[200px] flex-1 rounded-[12px] border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)] px-4 py-3.5';
 
 function providerKey(provider: string): string {
   return provider.trim().toLowerCase().replace(/\s+/g, '_');
 }
 
-function crmBrand(provider: string) {
+function crmMeta(provider: string) {
   const key = providerKey(provider);
-  return (
-    CRM_BRAND[key] ?? {
-      label: provider,
-      initials: provider.slice(0, 2).toUpperCase() || 'CR',
-      logoColor: 'var(--t1)',
-      logoBg: 'var(--s2)',
-      logoBorder: 'var(--line2)',
-    }
-  );
+  return CRM_META[key] ?? { label: provider, logo: '' };
 }
 
-function wsLabel(provider: string): { label: string; initials: string } {
+function wsName(provider: string): string {
   const key = providerKey(provider);
-  return WS_BRAND[key] ?? { label: provider, initials: provider.slice(0, 2).toUpperCase() || 'WS' };
+  return WS_LABEL[key] ?? provider;
 }
 
-function isHealthyConn(c: Conn): boolean {
+function isHealthy(c: Conn): boolean {
   return classifyConnection(c) === 'healthy';
+}
+
+function formatEnrichmentDate(iso: string | null | undefined): string {
+  if (!iso) return ADMIN_EMPTY;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return ADMIN_EMPTY;
+  return d.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }
 
 function daysSince(iso: string | null | undefined): number | null {
@@ -107,347 +81,32 @@ function daysSince(iso: string | null | undefined): number | null {
   return Math.max(0, Math.floor((Date.now() - t) / 86_400_000));
 }
 
-function freshnessTone(days: number | null): 'green' | 'amber' | 'red' | 'neutral' {
-  if (days == null) return 'neutral';
-  if (days < 14) return 'green';
-  if (days <= 30) return 'amber';
-  return 'red';
+function ProviderLogo({ src, label }: { src: string; label: string }) {
+  const [ok, setOk] = useState(Boolean(src));
+  if (!src || !ok) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- optional static brand mark; hide if missing
+    <img
+      src={src}
+      alt=""
+      width={20}
+      height={20}
+      className="size-5 shrink-0 object-contain"
+      onError={() => setOk(false)}
+      aria-hidden
+      title={label}
+    />
+  );
 }
 
-function formatDuration(sec: number | null | undefined): string {
-  if (sec == null || sec < 0) return ADMIN_EMPTY;
-  if (sec < 60) return `${sec}s`;
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return s > 0 ? `${m}m ${s}s` : `${m}m`;
-}
-
-function statusPill(status: string) {
-  const s = status.toLowerCase();
-  if (s === 'success' || s === 'ok' || s === 'completed' || s === 'complete') {
-    return <AdminPill tone="green">Success</AdminPill>;
-  }
-  if (s === 'failed' || s === 'error') {
-    return <AdminPill tone="red">Failed</AdminPill>;
-  }
-  if (s === 'partial') {
-    return <AdminPill tone="amber">Partial</AdminPill>;
-  }
-  return <AdminPill tone="neutral">{status || '—'}</AdminPill>;
-}
-
-function CrmConnectionsCards({ connections }: { connections: Conn[] }) {
+function CrmConnectionsSection({ connections }: { connections: Conn[] }) {
   const crm = connections.filter((c) => c.kind === 'crm');
 
-  if (crm.length === 0) {
-    return (
-      <AdminBlock title="CRM connections" subtitle="HubSpot, Salesforce, and Follow Up Boss.">
-        <p className={cn('max-w-[52ch]', A_META)}>
+  return (
+    <AdminBlock title="CRM connections" subtitle="Connected providers and last deal sync.">
+      {crm.length === 0 ? (
+        <p className={cn('max-w-[48ch]', A_META)}>
           No CRM connected.{' '}
-          <Link
-            href="/settings/integrations"
-            className="font-semibold text-[color:var(--blue)] hover:underline"
-          >
-            Connect in Settings → Integrations
-          </Link>
-        </p>
-      </AdminBlock>
-    );
-  }
-
-  return (
-    <AdminBlock title="CRM connections" subtitle="Connection status and last successful sync.">
-      <div className="flex flex-wrap gap-3">
-        {crm.map((c, i) => {
-          const brand = crmBrand(c.provider);
-          const ok = isHealthyConn(c);
-          const error = c.last_sync_error?.trim() || (!ok ? c.last_sync_status || c.status : null);
-          return (
-            <article key={`${c.provider}-${i}`} className={CARD}>
-              <div className="flex items-start gap-3">
-                <span
-                  className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-[12px] font-bold"
-                  style={{
-                    background: brand.logoBg,
-                    color: brand.logoColor,
-                    border: `1px solid ${brand.logoBorder}`,
-                  }}
-                  aria-hidden
-                >
-                  {brand.initials}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-[14px] font-semibold text-[color:var(--t1)]">{brand.label}</p>
-                  <p className="mt-1 inline-flex items-center gap-1.5 text-[12px] text-[color:var(--t2)]">
-                    <span
-                      className="size-1.5 rounded-full"
-                      style={{ background: ok ? 'var(--g)' : 'var(--r)' }}
-                      aria-hidden
-                    />
-                    {ok ? (
-                      <span className="text-[color:var(--g)]">Connected</span>
-                    ) : (
-                      <span className="text-[color:var(--r)]">Error</span>
-                    )}
-                  </p>
-                </div>
-              </div>
-
-              {!ok && error ? (
-                <p className="mt-3 line-clamp-2 text-[12px] leading-snug text-[color:var(--r)]">
-                  {error}
-                </p>
-              ) : null}
-
-              <dl className="mt-3 space-y-1.5 text-[12px]">
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[color:var(--t2)]">Last sync</dt>
-                  <dd className="tabular-nums text-[color:var(--t1)]">
-                    {formatSyncWhen(c.last_sync_at)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-[color:var(--t2)]">Deals analyzed</dt>
-                  <dd className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {(c.last_sync_deals_count ?? 0).toLocaleString()}
-                  </dd>
-                </div>
-              </dl>
-
-              <Link
-                href={`/settings/integrations?provider=${encodeURIComponent(providerKey(c.provider))}`}
-                className="mt-3 inline-block text-[12.5px] font-semibold text-[color:var(--blue)] hover:underline"
-              >
-                Sync now
-              </Link>
-            </article>
-          );
-        })}
-      </div>
-    </AdminBlock>
-  );
-}
-
-function EnrichmentFreshnessCard({ data }: { data: CrmIntegrationsAnalyticsPayload }) {
-  const crm = data.connections.filter((c) => c.kind === 'crm');
-  const successful = crm
-    .filter((c) => {
-      const st = (c.last_sync_status || '').toLowerCase();
-      return (
-        Boolean(c.last_sync_at) &&
-        (st === 'success' ||
-          st === 'ok' ||
-          st === 'completed' ||
-          st === 'complete' ||
-          !st ||
-          classifyConnection(c) === 'healthy')
-      );
-    })
-    .sort((a, b) => {
-      const ta = a.last_sync_at ? new Date(a.last_sync_at).getTime() : 0;
-      const tb = b.last_sync_at ? new Date(b.last_sync_at).getTime() : 0;
-      return tb - ta;
-    });
-
-  const latest = successful[0] ?? null;
-  const days = daysSince(latest?.last_sync_at);
-  const tone = freshnessTone(days);
-  const brand = latest ? crmBrand(latest.provider) : null;
-  const deals = latest?.last_sync_deals_count ?? data.deals_in_dna;
-  const objections = latest?.last_sync_objections_count ?? data.objections_in_dna;
-  const stale = days != null && days > 30;
-
-  const numberColor =
-    tone === 'green'
-      ? 'text-[color:var(--g)]'
-      : tone === 'amber'
-        ? 'text-[color:var(--a)]'
-        : tone === 'red'
-          ? 'text-[color:var(--r)]'
-          : 'text-[color:var(--t1)]';
-
-  return (
-    <AdminBlock
-      title="Enrichment freshness"
-      subtitle="Days since the last successful CRM deal enrichment."
-    >
-      <div
-        className={cn(
-          'max-w-[420px] rounded-[12px] border px-4 py-4',
-          'border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)]',
-        )}
-      >
-        {latest == null ? (
-          <>
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">No successful sync yet</p>
-            <p className={cn('mt-1.5', A_META)}>
-              Run a deal sync from Settings → Integrations after connecting a CRM.
-            </p>
-          </>
-        ) : (
-          <>
-            <div className="flex items-end justify-between gap-3">
-              <div>
-                <p
-                  className={cn(
-                    'text-[36px] font-semibold tabular-nums leading-none tracking-[-0.04em]',
-                    numberColor,
-                  )}
-                >
-                  {days == null ? ADMIN_EMPTY : days}
-                </p>
-                <p className="mt-1.5 text-[12px] text-[color:var(--t2)]">
-                  {days === 0 ? 'days — enriched today' : 'days since last enrichment'}
-                </p>
-              </div>
-              <AdminPill tone={tone}>
-                {tone === 'green' ? 'Fresh' : tone === 'amber' ? 'Aging' : 'Stale'}
-              </AdminPill>
-            </div>
-
-            <dl className="mt-4 space-y-1.5 border-t border-[color:var(--line2)]/70 pt-3 text-[12.5px]">
-              <div className="flex justify-between gap-2">
-                <dt className="text-[color:var(--t2)]">Last enrichment</dt>
-                <dd className="tabular-nums text-[color:var(--t1)]">
-                  {formatSyncWhen(latest.last_sync_at)}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-[color:var(--t2)]">Provider</dt>
-                <dd className="font-medium text-[color:var(--t1)]">
-                  {brand?.label ?? latest.provider}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-[color:var(--t2)]">Produced</dt>
-                <dd className="tabular-nums text-[color:var(--t1)]">
-                  {(deals ?? 0).toLocaleString()} deals · {(objections ?? 0).toLocaleString()}{' '}
-                  objections
-                </dd>
-              </div>
-            </dl>
-
-            {stale ? (
-              <p className="mt-3 rounded-[8px] bg-[color:var(--rt)]/20 px-3 py-2 text-[12px] leading-snug text-[color:var(--r)]">
-                Refresh recommended — run a deal sync from Settings → Integrations.
-              </p>
-            ) : null}
-          </>
-        )}
-      </div>
-    </AdminBlock>
-  );
-}
-
-function SyncHistoryTable({ data }: { data: CrmIntegrationsAnalyticsPayload }) {
-  const rows = useMemo(() => {
-    const fromApi = data.sync_history ?? [];
-    if (fromApi.length > 0) return fromApi;
-    return data.connections
-      .filter((c) => c.last_sync_at)
-      .map((c) => ({
-        occurred_at: c.last_sync_at as string,
-        provider: c.provider,
-        kind: c.kind,
-        status:
-          classifyConnection(c) === 'error'
-            ? 'failed'
-            : (c.last_sync_status || 'success').toLowerCase(),
-        deals_pulled: c.last_sync_deals_count,
-        objections_extracted: c.last_sync_objections_count,
-        events_ingested: null as number | null,
-        duration_seconds: null as number | null,
-      }))
-      .sort((a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime())
-      .slice(0, 15);
-  }, [data.sync_history, data.connections]);
-
-  return (
-    <AdminBlock
-      title="Sync history"
-      subtitle="Recent sync runs across CRM and workspace providers — newest first."
-    >
-      <AdminDetailTable
-        density="compact"
-        scrollable
-        columns={[
-          { label: 'When', align: 'left' },
-          { label: 'Provider', align: 'left' },
-          { label: 'Status', align: 'left' },
-          { label: 'Deals', align: 'right' },
-          { label: 'Objections', align: 'right' },
-          { label: 'Duration', align: 'right' },
-        ]}
-        empty="No sync runs in this period yet. Connect a CRM or workspace tool and run Sync now."
-        footerLabel={
-          rows.length > 0 ? `${rows.length} recent run${rows.length === 1 ? '' : 's'}` : undefined
-        }
-        rows={rows.map((r, i) => {
-          const label =
-            r.kind === 'crm' ? crmBrand(r.provider).label : wsLabel(r.provider).label;
-          return {
-            key: `${r.provider}-${r.occurred_at}-${i}`,
-            cells: [
-              <span key="w" className="tabular-nums text-[12.5px] text-[color:var(--t1)]">
-                {formatSyncWhen(r.occurred_at)}
-              </span>,
-              <span key="p" className="text-[12.5px] font-medium text-[color:var(--t1)]">
-                {label}
-                <span className="ml-1.5 text-[11px] font-normal capitalize text-[color:var(--t3)]">
-                  {r.kind}
-                </span>
-              </span>,
-              <span key="s">{statusPill(r.status)}</span>,
-              <span key="d" className="tabular-nums text-[12.5px] text-[color:var(--t1)]">
-                {r.deals_pulled == null ? ADMIN_EMPTY : r.deals_pulled.toLocaleString()}
-              </span>,
-              <span key="o" className="tabular-nums text-[12.5px] text-[color:var(--t1)]">
-                {r.objections_extracted == null
-                  ? r.events_ingested != null
-                    ? `${r.events_ingested.toLocaleString()} evt`
-                    : ADMIN_EMPTY
-                  : r.objections_extracted.toLocaleString()}
-              </span>,
-              <span key="dur" className="tabular-nums text-[12px] text-[color:var(--t2)]">
-                {formatDuration(r.duration_seconds)}
-              </span>,
-            ],
-          };
-        })}
-      />
-    </AdminBlock>
-  );
-}
-
-function WorkspaceIntegrationsPanel({
-  connections,
-  eventsTotal,
-}: {
-  connections: Conn[];
-  eventsTotal: number;
-}) {
-  const ws = connections.filter((c) => c.kind === 'workspace');
-  const newestIdx = useMemo(() => {
-    let best = -1;
-    let bestT = -1;
-    ws.forEach((c, i) => {
-      const t = c.last_sync_at ? new Date(c.last_sync_at).getTime() : -1;
-      if (t >= bestT) {
-        bestT = t;
-        best = i;
-      }
-    });
-    return best;
-  }, [ws]);
-
-  return (
-    <AdminBlock
-      title="Workspace integrations"
-      subtitle="Metadata and snippets for coaching alerts — Slack, Drive, Gmail, Calendar."
-    >
-      {ws.length === 0 ? (
-        <p className={cn('max-w-[52ch]', A_META)}>
-          No workspace tools connected.{' '}
           <Link
             href="/settings/integrations"
             className="font-semibold text-[color:var(--blue)] hover:underline"
@@ -457,54 +116,52 @@ function WorkspaceIntegrationsPanel({
         </p>
       ) : (
         <div className="flex flex-wrap gap-3">
-          {ws.map((c, i) => {
-            const brand = wsLabel(c.provider);
-            const ok = isHealthyConn(c);
-            const events = i === newestIdx && eventsTotal > 0 ? eventsTotal : null;
+          {crm.map((c, i) => {
+            const meta = crmMeta(c.provider);
+            const ok = isHealthy(c);
+            const error = c.last_sync_error?.trim() || (!ok ? c.last_sync_status || c.status : null);
             return (
               <article key={`${c.provider}-${i}`} className={CARD}>
-                <div className="flex items-start gap-3">
+                <div className="flex items-center gap-2.5">
+                  <ProviderLogo src={meta.logo} label={meta.label} />
+                  <p className="min-w-0 truncate text-[14px] font-semibold text-[color:var(--t1)]">
+                    {meta.label}
+                  </p>
                   <span
-                    className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[11px] font-bold text-[color:var(--t1)]"
-                    aria-hidden
-                  >
-                    {brand.initials}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[14px] font-semibold text-[color:var(--t1)]">{brand.label}</p>
-                    <p className="mt-1 inline-flex items-center gap-1.5 text-[12px]">
-                      <span
-                        className="size-1.5 rounded-full"
-                        style={{ background: ok ? 'var(--g)' : 'var(--r)' }}
-                        aria-hidden
-                      />
-                      {ok ? (
-                        <span className="text-[color:var(--g)]">Connected</span>
-                      ) : (
-                        <span className="text-[color:var(--r)]">Error</span>
-                      )}
-                    </p>
-                  </div>
+                    className="ml-auto size-2 shrink-0 rounded-full"
+                    style={{ background: ok ? 'var(--g)' : 'var(--r)' }}
+                    title={ok ? 'Healthy' : 'Error'}
+                    aria-label={ok ? 'Healthy' : 'Error'}
+                  />
                 </div>
-                <dl className="mt-3 space-y-1.5 text-[12px]">
-                  <div className="flex justify-between gap-2">
+
+                {!ok && error ? (
+                  <p className="mt-2 truncate text-[12px] leading-snug text-[color:var(--r)]">
+                    {error}
+                  </p>
+                ) : null}
+
+                <dl className="mt-2.5 space-y-1 text-[12.5px]">
+                  <div className="flex justify-between gap-3">
                     <dt className="text-[color:var(--t2)]">Last sync</dt>
                     <dd className="tabular-nums text-[color:var(--t1)]">
                       {formatSyncWhen(c.last_sync_at)}
                     </dd>
                   </div>
-                  <div className="flex justify-between gap-2">
-                    <dt className="text-[color:var(--t2)]">Events ingested</dt>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-[color:var(--t2)]">Deals analyzed</dt>
                     <dd className="font-semibold tabular-nums text-[color:var(--t1)]">
-                      {events == null ? ADMIN_EMPTY : events.toLocaleString()}
+                      {(c.last_sync_deals_count ?? 0).toLocaleString()}
                     </dd>
                   </div>
                 </dl>
-                {!ok && c.last_sync_error?.trim() ? (
-                  <p className="mt-2 line-clamp-2 text-[11.5px] text-[color:var(--r)]">
-                    {c.last_sync_error.trim()}
-                  </p>
-                ) : null}
+
+                <Link
+                  href={`/settings/integrations?provider=${encodeURIComponent(providerKey(c.provider))}`}
+                  className="mt-2.5 inline-block text-[12.5px] font-semibold text-[color:var(--blue)] hover:underline"
+                >
+                  Sync now
+                </Link>
               </article>
             );
           })}
@@ -514,32 +171,196 @@ function WorkspaceIntegrationsPanel({
   );
 }
 
-export function CrmIntegrationsAnalyticsSection({ data, dateRange }: Props) {
-  const period = analyticsRangeMetricsCaption(dateRange);
+function EnrichmentStatusSection({ data }: { data: CrmIntegrationsAnalyticsPayload }) {
+  const latest = useMemo(() => {
+    const crm = data.connections.filter((c) => c.kind === 'crm');
+    const successful = crm
+      .filter((c) => {
+        const st = (c.last_sync_status || '').toLowerCase();
+        return (
+          Boolean(c.last_sync_at) &&
+          (st === 'success' ||
+            st === 'ok' ||
+            st === 'completed' ||
+            st === 'complete' ||
+            !st ||
+            classifyConnection(c) === 'healthy')
+        );
+      })
+      .sort((a, b) => {
+        const ta = a.last_sync_at ? new Date(a.last_sync_at).getTime() : 0;
+        const tb = b.last_sync_at ? new Date(b.last_sync_at).getTime() : 0;
+        return tb - ta;
+      });
+    return successful[0] ?? null;
+  }, [data.connections]);
+
+  const lastAt = latest?.last_sync_at ?? null;
+  const days = daysSince(lastAt);
+  const stale = days != null && days > 30;
+
+  const deals = latest?.last_sync_deals_count ?? data.deals_in_dna ?? 0;
+  const objections =
+    latest?.last_sync_objections_count ??
+    data.objections_in_dna ??
+    data.field_intelligence?.objections?.length ??
+    0;
+  const matched =
+    data.field_intelligence?.objections?.filter((o) => o.scenario_exists).length ?? 0;
 
   return (
-    <ViewMotion className={ADMIN_DENSE_STACK}>
-      <div className="min-w-0">
-        <p className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-          CRM & integrations ·{' '}
-          <span className="font-medium text-[color:var(--t2)]">{period}</span>
-        </p>
-        <p className={cn('mt-1', A_META)}>
-          Connection health and sync monitoring.
-        </p>
+    <AdminBlock title="Enrichment status" subtitle="Freshness of CRM deal data in Company DNA.">
+      <div
+        className={cn(
+          'rounded-[12px] border px-4 py-4',
+          'border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)]',
+        )}
+      >
+        {lastAt == null ? (
+          <>
+            <p className="text-[13px] font-semibold text-[color:var(--t1)]">No enrichment yet</p>
+            <p className={cn('mt-1.5', A_META)}>
+              Run a deal sync from Settings → Integrations after connecting a CRM.
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[13px] text-[color:var(--t1)]">
+                Last enrichment:{' '}
+                <span className="font-semibold tabular-nums">{formatEnrichmentDate(lastAt)}</span>
+              </p>
+              <AdminPill tone={stale ? 'amber' : 'green'}>
+                {stale ? 'Stale' : 'Up to date'}
+              </AdminPill>
+            </div>
+
+            <p className="mt-2.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <span className="tabular-nums text-[color:var(--t1)]">{deals.toLocaleString()}</span>{' '}
+              deals analyzed
+              <span className="mx-1.5 text-[color:var(--t3)]" aria-hidden>
+                →
+              </span>
+              <span className="tabular-nums text-[color:var(--t1)]">
+                {objections.toLocaleString()}
+              </span>{' '}
+              objections extracted
+              <span className="mx-1.5 text-[color:var(--t3)]" aria-hidden>
+                →
+              </span>
+              <span className="tabular-nums text-[color:var(--t1)]">{matched.toLocaleString()}</span>{' '}
+              matched to scenarios
+            </p>
+
+            {stale ? (
+              <p className="mt-3 text-[12.5px] leading-snug text-[color:var(--a)]">
+                Enrichment is {days} days old — run a sync to refresh
+              </p>
+            ) : (
+              <p className="mt-3 text-[12.5px] leading-snug text-[color:var(--g)]">Up to date</p>
+            )}
+          </>
+        )}
       </div>
+    </AdminBlock>
+  );
+}
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,420px)]">
-        <CrmConnectionsCards connections={data.connections} />
-        <EnrichmentFreshnessCard data={data} />
-      </div>
+function WorkspaceToolsSection({ data }: { data: CrmIntegrationsAnalyticsPayload }) {
+  const ws = data.connections.filter((c) => c.kind === 'workspace');
 
-      <SyncHistoryTable data={data} />
+  const eventsByProvider = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const h of data.sync_history ?? []) {
+      if (h.kind !== 'workspace') continue;
+      const key = providerKey(h.provider);
+      const n = h.events_ingested ?? 0;
+      if (n > 0) map.set(key, (map.get(key) ?? 0) + n);
+    }
+    return map;
+  }, [data.sync_history]);
 
-      <WorkspaceIntegrationsPanel
-        connections={data.connections}
-        eventsTotal={data.workspace_events_ingested ?? 0}
-      />
+  return (
+    <AdminBlock
+      title="Workspace tools"
+      subtitle="Slack, Drive, Gmail, Calendar — connection and last sync."
+    >
+      {ws.length === 0 ? (
+        <p className={cn('max-w-[48ch]', A_META)}>
+          No workspace tools connected.{' '}
+          <Link
+            href="/settings/integrations"
+            className="font-semibold text-[color:var(--blue)] hover:underline"
+          >
+            Connect in Settings → Integrations
+          </Link>
+        </p>
+      ) : (
+        <AdminDetailTable
+          density="compact"
+          columns={[
+            { label: 'Tool', align: 'left' },
+            { label: 'Status', align: 'left' },
+            { label: 'Last sync', align: 'left' },
+            { label: 'Events', align: 'right' },
+          ]}
+          empty="No workspace tools connected."
+          rows={ws.map((c, i) => {
+            const ok = isHealthy(c);
+            const key = providerKey(c.provider);
+            const events = eventsByProvider.get(key);
+            const neverSynced = !c.last_sync_at;
+            const noEvents =
+              neverSynced ||
+              (events == null && (data.workspace_events_ingested ?? 0) === 0) ||
+              events === 0;
+            let eventsLabel: string;
+            if (noEvents) {
+              eventsLabel = 'No syncs yet';
+            } else if (events != null) {
+              eventsLabel = events.toLocaleString();
+            } else if ((data.workspace_events_ingested ?? 0) > 0 && ws.length === 1) {
+              eventsLabel = data.workspace_events_ingested.toLocaleString();
+            } else {
+              eventsLabel = ADMIN_EMPTY;
+            }
+            return {
+              key: `${c.provider}-${i}`,
+              cells: [
+                <span key="n" className="text-[12.5px] font-medium text-[color:var(--t1)]">
+                  {wsName(c.provider)}
+                </span>,
+                <span key="s" className="inline-flex items-center gap-1.5 text-[12.5px]">
+                  <span
+                    className="size-1.5 rounded-full"
+                    style={{ background: ok ? 'var(--g)' : 'var(--r)' }}
+                    aria-hidden
+                  />
+                  <span className={ok ? 'text-[color:var(--g)]' : 'text-[color:var(--r)]'}>
+                    {ok ? 'Connected' : 'Error'}
+                  </span>
+                </span>,
+                <span key="w" className="tabular-nums text-[12.5px] text-[color:var(--t1)]">
+                  {neverSynced ? ADMIN_EMPTY : formatSyncWhen(c.last_sync_at)}
+                </span>,
+                <span key="e" className="tabular-nums text-[12.5px] text-[color:var(--t1)]">
+                  {eventsLabel}
+                </span>,
+              ],
+            };
+          })}
+        />
+      )}
+    </AdminBlock>
+  );
+}
+
+export function CrmIntegrationsAnalyticsSection({ data }: Props) {
+  return (
+    <ViewMotion className="space-y-4">
+      <CrmConnectionsSection connections={data.connections} />
+      <EnrichmentStatusSection data={data} />
+      <WorkspaceToolsSection data={data} />
     </ViewMotion>
   );
 }

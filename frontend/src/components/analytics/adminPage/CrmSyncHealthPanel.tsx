@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { AnalyticsCard, CardHeading, EmptyPanel, ToneChip } from '@/components/analytics/analyticsUi';
+import { A_META, EmptyPanel, ToneChip } from '@/components/analytics/analyticsUi';
+import { AdminBlock } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { DonutChart, type DonutChartSegment } from '@/components/ui/donut-chart';
 import {
   connectionTone,
@@ -24,9 +25,10 @@ const ALL_HEALTH: ConnectionHealth[] = ['error', 'warning', 'healthy', 'inactive
 type Props = {
   buckets: ConnectionHealthBucket[];
   summary: CrmSyncSummary;
+  className?: string;
 };
 
-export function CrmSyncHealthPanel({ buckets, summary }: Props) {
+export function CrmSyncHealthPanel({ buckets, summary, className }: Props) {
   const bucketMap = useMemo(() => new Map(buckets.map((b) => [b.health, b])), [buckets]);
 
   const defaultFocus = useMemo(() => {
@@ -62,29 +64,31 @@ export function CrmSyncHealthPanel({ buckets, summary }: Props) {
 
   if (summary.totalConnections === 0) {
     return (
-      <AnalyticsCard>
-        <CardHeading title="Sync health" subtitle="Connection status and reliability" />
+      <AdminBlock
+        title="Sync health"
+        subtitle="Connection status and reliability"
+        className={cn('h-full', className)}
+      >
         <EmptyPanel
           title="No integrations connected"
           hint="Connect HubSpot, Salesforce, or FUB to monitor sync health."
           minHeight={0}
         />
-      </AnalyticsCard>
+      </AdminBlock>
     );
   }
 
   return (
-    <AnalyticsCard className="flex h-full min-w-0 flex-col">
-      <CardHeading
-        title="Sync health"
-        subtitle={
-          summary.syncSuccessRate == null
-            ? `${summary.healthyConnections} of ${summary.totalConnections} connections healthy · ${summary.syncErrors} errors in period`
-            : `${summary.syncSuccessRate}% sync success · ${summary.syncErrors} error${summary.syncErrors === 1 ? '' : 's'} in period`
-        }
-      />
-
-      <div className="mt-3 space-y-2.5">
+    <AdminBlock
+      title="Sync health"
+      subtitle={
+        summary.syncSuccessRate == null
+          ? `${summary.healthyConnections} of ${summary.totalConnections} connections healthy · ${summary.syncErrors} errors in period`
+          : `${summary.syncSuccessRate}% sync success · ${summary.syncErrors} error${summary.syncErrors === 1 ? '' : 's'} in period`
+      }
+      className={cn('h-full', className)}
+    >
+      <div className="space-y-2.5">
         <div className="flex h-1.5 overflow-hidden rounded-full bg-[color:var(--s2)]">
           {ALL_HEALTH.map((health) => {
             const bucket = bucketMap.get(health);
@@ -181,7 +185,7 @@ export function CrmSyncHealthPanel({ buckets, summary }: Props) {
                           {c.kind}
                         </ToneChip>
                       </div>
-                      <p className="mt-0.5 line-clamp-2 text-[11px] text-[color:var(--t2)]">{c.detail}</p>
+                      <p className={cn('mt-0.5 line-clamp-2', A_META)}>{c.detail}</p>
                     </li>
                   ))}
                   {activeBucket.connections.length > 4 ? (
@@ -191,12 +195,12 @@ export function CrmSyncHealthPanel({ buckets, summary }: Props) {
                   ) : null}
                 </ul>
               ) : (
-                <p className="mt-1.5 text-[12px] text-[color:var(--t2)]">No connections in this bucket.</p>
+                <p className={cn('mt-1.5', A_META)}>No connections in this bucket.</p>
               )}
             </div>
           </div>
         </div>
       </div>
-    </AnalyticsCard>
+    </AdminBlock>
   );
 }

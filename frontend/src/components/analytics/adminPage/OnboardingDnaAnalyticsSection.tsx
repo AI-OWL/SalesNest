@@ -1,438 +1,474 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
-import { EmptyPanel, ViewMotion } from '@/components/analytics/analyticsUi';
-import { DnaAreaHealthChart } from '@/components/analytics/adminPage/DnaAreaHealthChart';
-import { DnaGapDetailDialog } from '@/components/analytics/adminPage/DnaGapDetailDialog';
-import { DnaGapPriorityChart } from '@/components/analytics/adminPage/DnaGapPriorityChart';
-import { DnaQuickWinsPanel } from '@/components/analytics/adminPage/DnaQuickWinsPanel';
-import { DnaReadinessBlockersPanel } from '@/components/analytics/adminPage/DnaReadinessBlockersPanel';
+import { useMemo } from 'react';
+import { A_META, EmptyPanel, ProgressBar, ViewMotion } from '@/components/analytics/analyticsUi';
 import {
-  OnboardingAnalyticsHeader,
-  type OnboardingView,
-} from '@/components/analytics/adminPage/onboardingAnalyticsUi';
-import {
-  ADMIN_BAR_TRACK,
+  ADMIN_DENSE_STACK,
   ADMIN_EMPTY,
-  ADMIN_SPLIT_3_2_GRID,
+  ADMIN_TWO_COL_GRID,
   AdminBlock,
   AdminDetailTable,
-  AdminHBarChart,
-  AdminIndexCell,
   AdminPill,
-  AdminSplitCol,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
-import { Input } from '@/components/ui/input';
-import type { OnboardingSectionPayload } from '@/features/hatch-admin/api';
 import {
-  mapDnaAreaFromApi,
-  mapDnaGapFromApi,
-  mapDnaSummaryFromApi,
-} from '@/lib/analytics/mapAdminAnalyticsApi';
-import {
-  scoreFill,
-  truncateMissing,
-  type DnaGapRow,
-} from '@/lib/analytics/onboardingAnalyticsDerived';
-import type { ProfileStrengthGapsWire } from '@/types/companyDna';
-import type { OrgTrainingReadiness } from '@/lib/api/orgReadiness';
-import { Bar } from 'recharts';
+  CoverageHeatmap,
+  EnablementPortfolioMatrix,
+  RampToReadyFunnel,
+} from '@/components/analytics/adminPage/DnaExecutiveCharts';
+import { OnboardingPageHeader } from '@/components/analytics/adminPage/onboardingAnalyticsUi';
+import type {
+  DnaFreshnessPayload,
+  DnaPerformancePayload,
+  DnaQualityPayload,
+  OnboardingSectionPayload,
+  OnboardingTeamSetupPayload,
+} from '@/features/hatch-admin/api';
+import { mapDnaSummaryFromApi } from '@/lib/analytics/mapAdminAnalyticsApi';
+import { cn } from '@/lib/utils';
 
 type Props = {
   sectionData: OnboardingSectionPayload;
 };
 
+const CRM_LABEL: Record<string, string> = {
+  hubspot: 'HubSpot',
+  salesforce: 'Salesforce',
+  followupboss: 'Follow Up Boss',
+  fub: 'Follow Up Boss',
+};
+
+const SURFACE =
+  'rounded-[12px] border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)]';
+
+function formatDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function providerLabel(raw: string, map: Record<string, string>): string {
+  const key = raw.trim().toLowerCase().replace(/\s+/g, '_');
+  return map[key] ?? raw;
+}
+
+function qualityTone(label: string): 'green' | 'amber' | 'red' | 'neutral' {
+  if (label === 'Detailed') return 'green';
+  if (label === 'Basic') return 'amber';
+  if (label === 'Thin') return 'red';
+  return 'neutral';
+}
+
+function staleTone(status: string): 'green' | 'amber' | 'red' | 'neutral' {
+  if (status === 'fresh') return 'green';
+  if (status === 'may_be_outdated') return 'amber';
+  if (status === 'likely_stale') return 'red';
+  return 'neutral';
+}
+
+function perfTone(status: string): 'green' | 'amber' | 'red' | 'neutral' {
+  if (status === 'working') return 'green';
+  if (status === 'training_gap' || status === 'dna_lag' || status === 'mixed') return 'amber';
+  if (status === 'priority_gap') return 'red';
+  return 'neutral';
+}
+
+function InlineMetricBar({
+  value,
+  tone,
+}: {
+  value: number;
+  tone: 'green' | 'amber' | 'red' | 'neutral' | 'info';
+}) {
+  return (
+    <div className="flex w-full max-w-[7.5rem] items-center gap-1.5">
+      <span className="w-7 shrink-0 text-right text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">
+        {value}%
+      </span>
+      <ProgressBar value={value} tone={tone} size="xs" className="min-w-0 flex-1" />
+    </div>
+  );
+}
+
+function freshnessLabel(freshness: DnaFreshnessPayload | null): string | null {
+  if (!freshness) return null;
+  const first = freshness.areas[0];
+  const days = first?.days_since_update ?? null;
+  if (days == null) {
+    const stamped = formatDate(freshness.overall_updated_at ?? first?.last_updated_at);
+    return stamped ? `Updated ${stamped}` : null;
+  }
+  if (days === 0) return 'Updated today';
+  if (days === 1) return 'Updated yesterday';
+  return `Updated ${days}d ago`;
+}
+
+function FixNextSection({ quality }: { quality: DnaQualityPayload }) {
+  return (
+    <AdminBlock
+      title="Fix next"
+      subtitle="Highest-impact gaps to raise training readiness."
+    >
+      <div className={cn(SURFACE, 'px-4 py-1 sm:px-5')}>
+        {quality.fix_next.length === 0 ? (
+          <div className="py-4">
+            <p className="text-[13px] font-semibold text-[color:var(--t1)]">DNA looks solid</p>
+            <p className={cn('mt-1 max-w-[48ch]', A_META)}>
+              Keep refreshing from CRM sync and field feedback so quality stays current.
+            </p>
+          </div>
+        ) : (
+          <ol className="divide-y divide-[color:var(--line2)]/60">
+            {quality.fix_next.map((item, i) => (
+              <li key={`${item.area}-${i}`} className="flex gap-3 py-3.5">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-semibold text-[color:var(--blue)]">
+                  {i + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[13px] font-semibold text-[color:var(--t1)]">{item.title}</p>
+                    <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">
+                      {item.kind === 'quality' ? 'Quality' : 'Empty'}
+                    </span>
+                  </div>
+                  <p className={cn('mt-1', A_META)}>{item.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </AdminBlock>
+  );
+}
+
+function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
+  return (
+    <AdminBlock
+      title="DNA quality by area"
+      subtitle="Completeness (fields filled) and quality (content depth)."
+    >
+      <AdminDetailTable
+        density="tight"
+        columns={[
+          { label: 'Area', align: 'left', className: 'min-w-[10rem] w-[40%]' },
+          { label: 'Completeness', align: 'left', className: 'min-w-[6.5rem] w-[22%]' },
+          { label: 'Quality', align: 'left', className: 'min-w-[6.5rem] w-[22%]' },
+          { label: '', align: 'left', className: 'whitespace-nowrap w-[16%]' },
+        ]}
+        empty="No DNA areas scored yet."
+        rows={quality.areas.map((area) => ({
+          key: area.key,
+          cells: [
+            <div key="l" className="min-w-0">
+              <p className="text-[13px] font-medium leading-snug text-[color:var(--t1)]">
+                {area.label}
+              </p>
+              {area.detail ? (
+                <p className="mt-0.5 text-[11.5px] leading-snug text-[color:var(--t2)]">
+                  {area.detail}
+                </p>
+              ) : null}
+            </div>,
+            <InlineMetricBar
+              key="c"
+              value={area.completeness_pct}
+              tone={
+                area.completeness_pct >= 80
+                  ? 'green'
+                  : area.completeness_pct >= 50
+                    ? 'amber'
+                    : 'red'
+              }
+            />,
+            <InlineMetricBar
+              key="q"
+              value={area.quality_pct}
+              tone={qualityTone(area.quality_label)}
+            />,
+            <AdminPill key="p" tone={qualityTone(area.quality_label)}>
+              {area.quality_label}
+            </AdminPill>,
+          ],
+        }))}
+      />
+    </AdminBlock>
+  );
+}
+
+function DnaPerformanceSection({ performance }: { performance: DnaPerformancePayload }) {
+  return (
+    <AdminBlock
+      title="DNA vs rep performance"
+      subtitle="Where DNA is strong but scores lag — or reps outpace what DNA captures."
+    >
+      {performance.mismatches.length > 0 ? (
+        <ul className="mb-4 space-y-1.5">
+          {performance.mismatches.slice(0, 3).map((m) => (
+            <li
+              key={m}
+              className={cn(SURFACE, 'px-3.5 py-2.5 text-[12.5px] leading-snug text-[color:var(--t1)]')}
+            >
+              {m}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <AdminDetailTable
+        density="tight"
+        columns={[
+          { label: 'Area', align: 'left' },
+          { label: 'DNA', align: 'right' },
+          { label: 'Team avg', align: 'right' },
+          { label: 'Sessions', align: 'right' },
+          { label: 'Status', align: 'left' },
+        ]}
+        empty="No performance rows."
+        rows={performance.areas.map((a) => ({
+          key: a.key,
+          cells: [
+            <span key="l" className="text-[12.5px] font-medium text-[color:var(--t1)]">
+              {a.label}
+            </span>,
+            <span key="d" className="tabular-nums text-[12.5px]">
+              {a.dna_score}%
+            </span>,
+            <span key="t" className="tabular-nums text-[12.5px]">
+              {a.team_avg_score == null ? ADMIN_EMPTY : Math.round(a.team_avg_score)}
+            </span>,
+            <span key="n" className="tabular-nums text-[12.5px]">
+              {a.session_count}
+            </span>,
+            <AdminPill key="s" tone={perfTone(a.status)}>
+              {a.status_label}
+            </AdminPill>,
+          ],
+        }))}
+      />
+    </AdminBlock>
+  );
+}
+
+function SetupChecklistSection({
+  setup,
+  freshness,
+}: {
+  setup: OnboardingTeamSetupPayload;
+  freshness: DnaFreshnessPayload | null;
+}) {
+  const crmNames = setup.crm_providers.map((p) => providerLabel(p, CRM_LABEL));
+  const courseOk = (setup.course_status || '').toLowerCase() === 'published';
+  const first = freshness?.areas[0];
+  const updated = formatDate(freshness?.overall_updated_at ?? first?.last_updated_at);
+  const crmDate = formatDate(freshness?.crm_enrichment_at);
+
+  const items: { key: string; ok: boolean; title: string; detail: string }[] = [
+    {
+      key: 'crm',
+      ok: setup.connected_crms > 0,
+      title: 'CRM connected',
+      detail:
+        setup.connected_crms > 0
+          ? crmNames.join(', ') || `${setup.connected_crms} connected`
+          : 'Connect HubSpot or Salesforce to enrich DNA',
+    },
+    {
+      key: 'workspace',
+      ok: setup.connected_workspaces > 0,
+      title: 'Workspace tools',
+      detail:
+        setup.connected_workspaces > 0
+          ? `${setup.connected_workspaces} connected`
+          : 'Optional — Slack, Drive, Gmail for coaching context',
+    },
+    {
+      key: 'invites',
+      ok: setup.invites_sent > 0,
+      title: 'Team invites',
+      detail:
+        setup.invites_sent > 0
+          ? `${setup.invites_sent} sent · ${setup.invites_accepted} accepted · ${setup.enrolled_count} enrolled`
+          : 'Invite reps so they can start training',
+    },
+    {
+      key: 'course',
+      ok: courseOk,
+      title: 'Course published',
+      detail: courseOk
+        ? setup.course_title || 'Published and available to reps'
+        : setup.course_status === 'draft'
+          ? 'Draft ready — publish to go live'
+          : 'Generate and publish a course from DNA',
+    },
+  ];
+
+  return (
+    <AdminBlock
+      title="Setup checklist"
+      subtitle="Gates before reps can train on live DNA."
+      className="h-full min-h-0"
+      action={
+        first ? (
+          <AdminPill tone={staleTone(first.stale_status)}>
+            {updated ? `DNA ${updated}` : 'Freshness unknown'}
+          </AdminPill>
+        ) : null
+      }
+    >
+      <div className={cn(SURFACE, 'flex min-h-[280px] flex-1 flex-col px-4 sm:px-5')}>
+        <ul className="flex flex-1 flex-col justify-center">
+          {items.map((item) => (
+            <li
+              key={item.key}
+              className="flex items-start gap-3 border-b border-[color:var(--line2)]/60 py-3.5 last:border-b-0"
+            >
+              <span
+                className="mt-1.5 size-1.5 shrink-0 rounded-full"
+                style={{ background: item.ok ? 'var(--g)' : 'var(--a)' }}
+                aria-hidden
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="text-[13px] font-medium text-[color:var(--t1)]">{item.title}</p>
+                  <span
+                    className={cn(
+                      'text-[11.5px] font-medium',
+                      item.ok ? 'text-[color:var(--g)]' : 'text-[color:var(--a)]',
+                    )}
+                  >
+                    {item.ok ? 'Done' : 'Needed'}
+                  </span>
+                </div>
+                <p className={cn('mt-0.5 text-[12px]', A_META)}>{item.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        {crmDate || first?.source ? (
+          <p className={cn('border-t border-[color:var(--line2)]/60 py-3', A_META)}>
+            Source: {first?.source ?? 'Manual'}
+            {crmDate ? ` · last CRM enrichment ${crmDate}` : ''}
+          </p>
+        ) : null}
+      </div>
+    </AdminBlock>
+  );
+}
+
 export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
-  const [view, setView] = useState<OnboardingView>('overview');
-  const [query, setQuery] = useState('');
-  const [detailGap, setDetailGap] = useState<DnaGapRow | null>(null);
-
-  const gaps = (sectionData.gaps ?? null) as ProfileStrengthGapsWire | null;
-  const readiness = (sectionData.readiness ?? null) as OrgTrainingReadiness | null;
-  const summary = useMemo(() => mapDnaSummaryFromApi(sectionData.summary), [sectionData.summary]);
-  const areas = useMemo(
-    () => sectionData.areas.map((a) => mapDnaAreaFromApi(a)),
-    [sectionData.areas],
-  );
-  const gapRows = useMemo(
-    () => sectionData.gap_rows.map((g) => mapDnaGapFromApi(g)),
-    [sectionData.gap_rows],
+  const quality = sectionData.dna_quality ?? null;
+  const coverage = sectionData.dna_coverage ?? null;
+  const freshness = sectionData.dna_freshness ?? null;
+  const performance = sectionData.dna_performance ?? null;
+  const teamSetup = sectionData.team_setup ?? null;
+  const summary = useMemo(
+    () => mapDnaSummaryFromApi(sectionData.summary ?? {}),
+    [sectionData.summary],
   );
 
-  const q = query.trim().toLowerCase();
-  const filteredGaps = useMemo(() => {
-    const withImpact = gapRows.map((g) => ({
-      ...g,
-      impact: Math.round((g.potential_gain * g.weight_pct) / 100),
-    }));
-    const filtered = !q
-      ? withImpact
-      : withImpact.filter(
-          (g) =>
-            g.label.toLowerCase().includes(q) ||
-            g.missing.some((m) => m.toLowerCase().includes(q)),
-        );
-    return [...filtered].sort((a, b) => b.impact - a.impact || b.potential_gain - a.potential_gain);
-  }, [gapRows, q]);
+  const qualityGaps =
+    quality?.areas.filter((a) => a.quality_label === 'Thin' || a.quality_label === 'Basic')
+      .length ?? summary.gapCount;
 
-  const remainingGain = summary.remainingGain || 1;
+  const coverageUseful = useMemo(() => {
+    if (!coverage) return false;
+    return (
+      coverage.highlights.length > 0 ||
+      coverage.areas.some((a) => a.dna_items > 0 && (a.courses > 0 || a.scenarios > 0)) ||
+      coverage.areas.some((a) => a.dna_items > 0 && a.scenarios === 0 && a.courses === 0)
+    );
+  }, [coverage]);
 
-  const dnaDist = sectionData.dna_health_distribution ?? [];
-  const peerDist = sectionData.peer_org_dna_distribution ?? [];
-  const timing = sectionData.onboarding_timing ?? null;
+  const performanceUseful = useMemo(
+    () => Boolean(performance?.areas.some((a) => a.session_count > 0)),
+    [performance],
+  );
 
-  const callouts = useMemo(() => {
-    const items: { key: string; tone: 'amber' | 'green' | 'red' | 'info'; text: string }[] = [];
-    const overall = summary.overallPct;
+  const hasAnything = Boolean(quality?.areas?.length) || Boolean(sectionData.gaps);
 
-    if (peerDist.some((b) => b.count > 0) && overall > 0) {
-      const peerTotal = peerDist.reduce((s, b) => s + b.count, 0);
-      // Band labels typically like "0–20", "20–40", … "80–100"
-      const midpoints = peerDist.map((b) => {
-        const m = b.label.match(/(\d+)\s*[–-]\s*(\d+)/);
-        if (!m) return { label: b.label, count: b.count, mid: 50 };
-        return {
-          label: b.label,
-          count: b.count,
-          mid: (Number(m[1]) + Number(m[2])) / 2,
-        };
-      });
-      const weighted =
-        peerTotal > 0
-          ? midpoints.reduce((s, b) => s + b.mid * b.count, 0) / peerTotal
-          : null;
-      if (weighted != null) {
-        const delta = Math.round(overall - weighted);
-        if (delta <= -10) {
-          items.push({
-            key: 'peer-behind',
-            tone: 'amber',
-            text: `DNA at ${overall}% sits ~${Math.abs(delta)} pts below the peer midpoint (${Math.round(weighted)}%). Close high-impact gaps first.`,
-          });
-        } else if (delta >= 10) {
-          items.push({
-            key: 'peer-ahead',
-            tone: 'green',
-            text: `DNA at ${overall}% is ~${delta} pts ahead of peer midpoint (${Math.round(weighted)}%). Protect strength while finishing remaining gaps.`,
-          });
-        } else {
-          items.push({
-            key: 'peer-mid',
-            tone: 'info',
-            text: `DNA at ${overall}% is near peer midpoint (${Math.round(weighted)}%). Focus remaining gain on weighted gaps.`,
-          });
-        }
-      }
-    }
-
-    if (timing?.median_days != null && timing.current_org_days != null) {
-      const days = timing.current_org_days;
-      const median = timing.median_days;
-      if (timing.current_org_status === 'in_progress' && days > median) {
-        items.push({
-          key: 'timing-slow',
-          tone: 'amber',
-          text: `Onboarding day ${days} vs peer median ${median}d — ${days - median}d slower. Unblock DNA gaps and readiness items to finish.`,
-        });
-      } else if (timing.current_org_status === 'completed' && days > median + 3) {
-        items.push({
-          key: 'timing-completed-slow',
-          tone: 'info',
-          text: `Reached workspace-ready in ${days}d (median ${median}d). Document what slowed ramp for the next cohort.`,
-        });
-      } else if (timing.current_org_status === 'completed' && days <= median) {
-        items.push({
-          key: 'timing-fast',
-          tone: 'green',
-          text: `Reached workspace-ready in ${days}d — at or faster than peer median (${median}d).`,
-        });
-      }
-    }
-
-    return items;
-  }, [peerDist, summary.overallPct, timing]);
-
-  const hasScores = areas.some((a) => a.score > 0) || Boolean(gaps);
-
-  if (!gaps && !readiness) {
+  if (!hasAnything) {
     return (
       <ViewMotion>
-        <OnboardingAnalyticsHeader summary={summary} view={view} onViewChange={setView} />
         <EmptyPanel
           title="Company DNA not started"
-          hint="Run team onboarding or build Company DNA — health scores, gap priorities, and training readiness unlock here."
+          hint="Build Company DNA to see quality, coverage, and setup readiness for training."
         />
       </ViewMotion>
     );
   }
 
   return (
-    <ViewMotion>
-      <OnboardingAnalyticsHeader
+    <ViewMotion className={ADMIN_DENSE_STACK}>
+      <OnboardingPageHeader
         summary={summary}
-        view={view}
-        onViewChange={(next) => {
-          setView(next);
-          setQuery('');
-          setDetailGap(null);
-        }}
+        freshnessLabel={freshnessLabel(freshness)}
+        enrolled={teamSetup?.enrolled_count ?? 0}
+        qualityGaps={qualityGaps}
       />
 
-      {view === 'overview' ? (
-        <>
-          {callouts.length > 0 ? (
-            <div className="grid gap-2 sm:grid-cols-2">
-              {callouts.map((c) => (
-                <div
-                  key={c.key}
-                  className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-3.5 py-2.5"
-                >
-                  <AdminPill tone={c.tone === 'info' ? 'neutral' : c.tone}>
-                    {c.tone === 'green'
-                      ? 'Ahead'
-                      : c.tone === 'amber'
-                        ? 'Watch'
-                        : c.tone === 'red'
-                          ? 'Risk'
-                          : 'Benchmark'}
-                  </AdminPill>
-                  <p className="mt-1.5 text-[12.5px] leading-snug text-[color:var(--t1)]">{c.text}</p>
+      {quality ? (
+        <FixNextSection quality={quality} />
+      ) : (
+        <EmptyPanel
+          title="DNA quality unavailable"
+          hint="Quality scoring needs a Company DNA record."
+          minHeight={0}
+          className="py-4"
+        />
+      )}
+
+      {quality ? <DnaQualitySection quality={quality} /> : null}
+
+      {quality ? (
+        <div className={cn(ADMIN_TWO_COL_GRID, 'xl:auto-rows-fr')}>
+          <div className="flex min-h-0 min-w-0 flex-col [&>*]:h-full [&>*]:min-h-0">
+            <EnablementPortfolioMatrix
+              quality={quality}
+              coverage={coverageUseful ? coverage : null}
+              freshness={freshness}
+              performance={performance}
+            />
+          </div>
+          <div className="flex min-h-0 min-w-0 flex-col [&>*]:h-full [&>*]:min-h-0">
+            {coverageUseful && coverage ? (
+              <CoverageHeatmap coverage={coverage} />
+            ) : (
+              <AdminBlock
+                title="Coverage"
+                subtitle="Appears once DNA maps into courses or Training Hub scenarios."
+                className="h-full"
+              >
+                <div className={cn(SURFACE, 'flex flex-1 flex-col justify-center px-4 py-5 sm:px-5')}>
+                  <EmptyPanel
+                    title="No coverage signal yet"
+                    hint="Publish a course or create scenarios from DNA to populate this view."
+                    minHeight={0}
+                  />
                 </div>
-              ))}
-            </div>
-          ) : null}
-          <div className={ADMIN_SPLIT_3_2_GRID}>
-            <AdminSplitCol span={3}>
-              <DnaAreaHealthChart areas={areas} hasData={hasScores} />
-            </AdminSplitCol>
-            <AdminSplitCol span={2}>
-              <DnaQuickWinsPanel summary={summary} gaps={gapRows} />
-            </AdminSplitCol>
-          </div>
-          <DnaReadinessBlockersPanel summary={summary} />
-          <div className={ADMIN_SPLIT_3_2_GRID}>
-            <AdminSplitCol span={3}>
-              <AdminBlock
-                title="DNA score distribution"
-                subtitle={
-                  peerDist.some((b) => b.count > 0)
-                    ? 'This org’s area scores, plus peer orgs on the platform.'
-                    : 'Area scores for this org (0–100).'
-                }
-              >
-                {dnaDist.every((b) => b.count === 0) ? (
-                  <EmptyPanel
-                    title="No area scores yet"
-                    hint="Scores appear once Company DNA health is computed for each area."
-                    minHeight={0}
-                  />
-                ) : (
-                  <div className="h-[180px]">
-                    <AdminHBarChart
-                      data={dnaDist.map((b) => ({ name: b.label, count: b.count }))}
-                      yWidth={72}
-                      xAllowDecimals={false}
-                      tooltipValueLabel="Areas"
-                    >
-                      <Bar
-                        dataKey="count"
-                        maxBarSize={14}
-                        radius={[0, 6, 6, 0]}
-                        fill="var(--blue)"
-                        background={ADMIN_BAR_TRACK}
-                        isAnimationActive={false}
-                      />
-                    </AdminHBarChart>
-                  </div>
-                )}
-                {peerDist.some((b) => b.count > 0) ? (
-                  <div className="mt-3 h-[160px]">
-                    <p className="mb-1.5 text-[11px] font-medium text-[color:var(--t2)]">
-                      Peer orgs (overall DNA %)
-                    </p>
-                    <AdminHBarChart
-                      data={peerDist.map((b) => ({ name: b.label, count: b.count }))}
-                      yWidth={72}
-                      xAllowDecimals={false}
-                      tooltipValueLabel="Orgs"
-                    >
-                      <Bar
-                        dataKey="count"
-                        maxBarSize={14}
-                        radius={[0, 6, 6, 0]}
-                        fill="var(--g)"
-                        background={ADMIN_BAR_TRACK}
-                        isAnimationActive={false}
-                      />
-                    </AdminHBarChart>
-                  </div>
-                ) : null}
               </AdminBlock>
-            </AdminSplitCol>
-            <AdminSplitCol span={2}>
-              <AdminBlock
-                title="Time to workspace-ready"
-                subtitle={
-                  timing == null
-                    ? 'Timing fills after onboarding starts.'
-                    : timing.current_org_status === 'completed'
-                      ? `This org: ${timing.current_org_days ?? '—'} days`
-                      : timing.current_org_status === 'in_progress'
-                        ? `In progress · ${timing.current_org_days ?? 0} days so far`
-                        : 'Onboarding not started'
-                }
-              >
-                {!timing ||
-                (timing.distribution.every((b) => b.count === 0) &&
-                  timing.current_org_days == null) ? (
-                  <EmptyPanel
-                    title="No timing data yet"
-                    hint="Clock starts when org onboarding begins; stops when marked ready."
-                    minHeight={0}
-                  />
-                ) : (
-                  <>
-                    {timing.median_days != null ? (
-                      <p className="mb-2 text-[11px] tabular-nums text-[color:var(--t2)]">
-                        Median {timing.median_days}d · {timing.sample_size} completed
-                        {timing.scope === 'platform' ? ' orgs' : ' run(s)'}
-                      </p>
-                    ) : null}
-                    <div className="h-[180px]">
-                      <AdminHBarChart
-                        data={timing.distribution.map((b) => ({
-                          name: b.label,
-                          count: b.count,
-                        }))}
-                        yWidth={64}
-                        xAllowDecimals={false}
-                        tooltipValueLabel="Count"
-                      >
-                        <Bar
-                          dataKey="count"
-                          maxBarSize={14}
-                          radius={[0, 6, 6, 0]}
-                          fill="var(--blue)"
-                          background={ADMIN_BAR_TRACK}
-                          isAnimationActive={false}
-                        />
-                      </AdminHBarChart>
-                    </div>
-                  </>
-                )}
-              </AdminBlock>
-            </AdminSplitCol>
+            )}
           </div>
-        </>
+        </div>
       ) : null}
 
-      {view === 'gaps' ? (
-        <>
-          <DnaGapPriorityChart gaps={gapRows} />
-          <AdminBlock
-            title="Gap details"
-            subtitle="Ranked by impact (gain × weight). Click a row for the fix list."
-          >
-            <AdminDetailTable
-              density="compact"
-              scrollable
-              primaryColumn={1}
-              toolbar={
-                <div className="relative w-full max-w-[320px]">
-                  <Search
-                    className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
-                    aria-hidden
-                  />
-                  <Input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search areas or missing fields"
-                    className="h-9 rounded-[10px] border-[color:color-mix(in_oklab,var(--t3)_38%,var(--s3))] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
-                    aria-label="Search gaps"
-                  />
-                </div>
-              }
-              footerLabel={`${filteredGaps.length} of ${gapRows.length} gaps · click for detail`}
-              columns={[
-                { label: '#', className: 'w-10' },
-                'Area',
-                { label: 'Score', align: 'right' },
-                { label: 'Gain', align: 'right' },
-                { label: 'Weight', align: 'right' },
-                { label: 'Impact', align: 'right' },
-                { label: 'Share', align: 'right' },
-                'Missing',
-              ]}
-              empty={
-                q
-                  ? 'No gaps match that search.'
-                  : gapRows.length === 0
-                    ? 'All areas meet the DNA threshold — nothing to fix.'
-                    : 'No gap items returned.'
-              }
-              rows={filteredGaps.map((g, index) => ({
-                key: g.dimension,
-                onClick: () => setDetailGap(g),
-                cells: [
-                  <AdminIndexCell key="i" value={index + 1} />,
-                  <div key="l" className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
-                      {g.label}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">
-                      {g.missing.length > 0
-                        ? `${g.missing.length} missing field${g.missing.length === 1 ? '' : 's'}`
-                        : 'No missing fields'}
-                    </p>
-                  </div>,
-                  <span
-                    key="s"
-                    className="text-[13px] font-semibold tabular-nums tracking-[-0.02em]"
-                    style={{ color: scoreFill(g.score) }}
-                  >
-                    {g.score}%
-                  </span>,
-                  <span key="g" className="tabular-nums text-[13px] font-medium text-[color:var(--t1)]">
-                    +{g.potential_gain}%
-                  </span>,
-                  <span key="w" className="tabular-nums text-[13px] text-[color:var(--t2)]">
-                    {g.weight_pct}%
-                  </span>,
-                  <span key="i" className="tabular-nums text-[13px] font-semibold text-[color:var(--a)]">
-                    {g.impact}
-                  </span>,
-                  <span key="pct" className="tabular-nums text-[13px] text-[color:var(--t2)]">
-                    {Math.round((g.potential_gain / remainingGain) * 100)}%
-                  </span>,
-                  <span key="m" className="line-clamp-1 max-w-[28ch] text-[12.5px] text-[color:var(--t2)]">
-                    {g.missing.length > 0 ? truncateMissing(g.missing) : ADMIN_EMPTY}
-                  </span>,
-                ],
-              }))}
-            />
-          </AdminBlock>
-          <DnaGapDetailDialog
-            gap={detailGap}
-            overallPct={summary.overallPct}
-            onClose={() => setDetailGap(null)}
-          />
-          {summary.coachTips.length > 1 ? (
-            <AdminBlock title="Coach tips" subtitle="Highest-leverage next steps from DNA analysis.">
-              <ul className="space-y-1.5">
-                {summary.coachTips.map((tip) => (
-                  <li
-                    key={tip}
-                    className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3 py-2 text-[12.5px] leading-snug text-[color:var(--t1)]"
-                  >
-                    {tip}
-                  </li>
-                ))}
-              </ul>
-            </AdminBlock>
-          ) : null}
-        </>
+      {teamSetup ? (
+        <div className={cn(ADMIN_TWO_COL_GRID, 'xl:auto-rows-fr')}>
+          <div className="flex min-h-0 min-w-0 flex-col [&>*]:h-full [&>*]:min-h-0">
+            <RampToReadyFunnel setup={teamSetup} />
+          </div>
+          <div className="flex min-h-0 min-w-0 flex-col [&>*]:h-full [&>*]:min-h-0">
+            <SetupChecklistSection setup={teamSetup} freshness={freshness} />
+          </div>
+        </div>
+      ) : null}
+
+      {performanceUseful && performance ? (
+        <DnaPerformanceSection performance={performance} />
       ) : null}
     </ViewMotion>
   );

@@ -42,14 +42,23 @@ from app.features.hatch_admin.crm_analytics_computed import (
 )
 from app.features.hatch_admin.manager_brief import build_manager_brief
 from app.features.hatch_admin.monitoring_service import HatchMonitoringService
+from app.features.hatch_admin.dna_advanced_analytics import (
+    build_dna_coverage,
+    build_dna_freshness,
+    build_dna_performance,
+    infer_dna_upload_source,
+    score_dna_quality,
+)
 from app.features.hatch_admin.onboarding_section_analytics import (
     build_area_rows,
     build_dna_health_distribution,
     build_dna_summary,
     build_gap_rows,
+    build_onboarding_journey_and_team_setup,
     build_onboarding_timing,
     build_peer_org_dna_distribution,
 )
+from app.features.company_dna.service import _dna_to_wire
 from app.features.hatch_admin.org_section_analytics import (
     get_crm_integrations_analytics,
     get_module_attempts_to_pass,
@@ -292,6 +301,12 @@ class AdminAnalyticsService:
         current_days: Optional[int] = None
         current_completed = False
         current_status = "not_started"
+        journey = None
+        team_setup = None
+        dna_quality = None
+        dna_coverage = None
+        dna_freshness = None
+        dna_performance = None
 
         with get_db_session() as db:
             now = datetime.now(timezone.utc)
@@ -355,6 +370,51 @@ class AdminAnalyticsService:
                     except Exception:
                         continue
 
+            dna_row = (
+                db.query(CompanyDna)
+                .filter(CompanyDna.organization_id == organization_id)
+                .first()
+            )
+            dna_source = None
+            if dna_row is not None:
+                try:
+                    wire = _dna_to_wire(dna_row)
+                    dna_source = infer_dna_upload_source(wire, dna_row.ai_insights)
+                    completeness = {
+                        "product": 0,
+                        "objections": 0,
+                        "icp": 0,
+                        "competitors": 0,
+                        "pricing": 0,
+                    }
+                    if isinstance(dna_row.health_scores, dict):
+                        for k in completeness:
+                            try:
+                                completeness[k] = int(dna_row.health_scores.get(k) or 0)
+                            except (TypeError, ValueError):
+                                completeness[k] = 0
+                    for a in areas:
+                        completeness[a.key] = int(a.score or 0)
+                    dna_quality = score_dna_quality(wire, completeness)
+                    dna_coverage = build_dna_coverage(db, organization_id, wire)
+                    dna_freshness = build_dna_freshness(
+                        wire,
+                        dna_row.updated_at,
+                        dna_row.dna_built_at,
+                        dna_row.ai_insights,
+                    )
+                    dna_performance = build_dna_performance(db, organization_id, dna_quality)
+                except Exception:
+                    pass
+
+            journey, team_setup = build_onboarding_journey_and_team_setup(
+                db,
+                organization_id,
+                overall_pct=summary.overall_pct,
+                dna_threshold=summary.dna_threshold,
+                dna_source=dna_source,
+            )
+
         peer_dist = (
             build_peer_org_dna_distribution(peer_scores) if platform_scope and peer_scores else []
         )
@@ -376,6 +436,12 @@ class AdminAnalyticsService:
             dna_health_distribution=dna_health_distribution,
             peer_org_dna_distribution=peer_dist,
             onboarding_timing=timing,
+            journey=journey,
+            team_setup=team_setup,
+            dna_quality=dna_quality,
+            dna_coverage=dna_coverage,
+            dna_freshness=dna_freshness,
+            dna_performance=dna_performance,
         )
 
     def enrich_voice_response(self, response, *, period_caption: str):

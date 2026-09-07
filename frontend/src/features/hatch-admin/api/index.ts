@@ -810,6 +810,117 @@ export async function fetchCoursesSection(
   );
 }
 
+export type OnboardingJourneyStep = {
+  id: string;
+  label: string;
+  status: 'completed' | 'current' | 'in_progress' | 'pending' | string;
+  completed_at: string | null;
+  detail: string | null;
+};
+
+export type OnboardingJourneyPayload = {
+  steps: OnboardingJourneyStep[];
+  current_step_id: string | null;
+  complete?: boolean;
+  started_at?: string | null;
+  ready_at?: string | null;
+  duration_days?: number | null;
+  dna_source?: string | null;
+};
+
+export type OnboardingTeamSetupPayload = {
+  invites_sent: number;
+  invites_accepted: number;
+  enrolled_count: number;
+  active_count: number;
+  reps_started: number;
+  reps_completed_module: number;
+  course_status: 'none' | 'draft' | 'published' | string | null;
+  course_title: string | null;
+  connected_crms: number;
+  crm_providers: string[];
+  connected_workspaces: number;
+  workspace_providers: string[];
+  domain_verified: boolean | null;
+};
+
+export type DnaQualityAreaRow = {
+  key: string;
+  label: string;
+  completeness_pct: number;
+  quality_pct: number;
+  quality_label: 'Detailed' | 'Basic' | 'Thin' | string;
+  detail: string;
+  metrics?: Record<string, unknown>;
+};
+
+export type DnaFixNextItem = {
+  area: string;
+  kind: string;
+  priority: number;
+  title: string;
+  detail: string;
+};
+
+export type DnaQualityPayload = {
+  areas: DnaQualityAreaRow[];
+  fix_next: DnaFixNextItem[];
+};
+
+export type DnaCoverageAreaRow = {
+  key: string;
+  label: string;
+  dna_items: number;
+  courses: number;
+  scenarios: number;
+  voice_prompts: number;
+  unused_items: number | null;
+};
+
+export type DnaCoveragePayload = {
+  areas: DnaCoverageAreaRow[];
+  highlights: string[];
+  field_level_provenance: boolean;
+  notes: string;
+};
+
+export type DnaFreshnessAreaRow = {
+  key: string;
+  label: string;
+  last_updated_at: string | null;
+  days_since_update: number | null;
+  source: string;
+  stale_status: 'fresh' | 'may_be_outdated' | 'likely_stale' | 'unknown' | string;
+};
+
+export type DnaFreshnessPayload = {
+  areas: DnaFreshnessAreaRow[];
+  overall_updated_at: string | null;
+  dna_built_at: string | null;
+  crm_enrichment_at: string | null;
+  latest_source_file_at: string | null;
+  field_level_tracking: boolean;
+  notes: string;
+};
+
+export type DnaPerformanceAreaRow = {
+  key: string;
+  label: string;
+  dna_score: number;
+  quality_pct: number;
+  completeness_pct: number;
+  team_avg_score: number | null;
+  session_count: number;
+  status: string;
+  status_label: string;
+};
+
+export type DnaPerformancePayload = {
+  areas: DnaPerformanceAreaRow[];
+  mismatches: string[];
+  notes: string;
+};
+
 export type OnboardingSectionPayload = {
   gaps: Record<string, unknown> | null;
   readiness: Record<string, unknown> | null;
@@ -828,6 +939,12 @@ export type OnboardingSectionPayload = {
     distribution: { label: string; count: number }[];
     scope: string;
   } | null;
+  journey?: OnboardingJourneyPayload | null;
+  team_setup?: OnboardingTeamSetupPayload | null;
+  dna_quality?: DnaQualityPayload | null;
+  dna_coverage?: DnaCoveragePayload | null;
+  dna_freshness?: DnaFreshnessPayload | null;
+  dna_performance?: DnaPerformancePayload | null;
 };
 
 export async function fetchOnboardingSection() {

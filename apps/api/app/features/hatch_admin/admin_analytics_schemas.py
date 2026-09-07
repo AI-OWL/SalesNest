@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal, Optional
 
 from pydantic import BaseModel
@@ -312,6 +313,121 @@ class OnboardingTimingResponse(BaseModel):
     scope: str = "current_org"  # current_org | platform
 
 
+class OnboardingJourneyStep(BaseModel):
+    """One stage in the org setup → first-practice journey."""
+
+    id: str
+    label: str
+    status: str = "pending"  # completed | current | in_progress | pending
+    completed_at: Optional[datetime] = None
+    detail: Optional[str] = None
+
+
+class OnboardingJourneyResponse(BaseModel):
+    steps: list[OnboardingJourneyStep] = []
+    current_step_id: Optional[str] = None
+    complete: bool = False
+    started_at: Optional[datetime] = None
+    ready_at: Optional[datetime] = None
+    duration_days: Optional[int] = None
+    dna_source: Optional[str] = None
+
+
+class OnboardingTeamSetupResponse(BaseModel):
+    """Rep + integration signals for team readiness and setup checklist."""
+
+    invites_sent: int = 0
+    invites_accepted: int = 0
+    enrolled_count: int = 0
+    active_count: int = 0
+    reps_started: int = 0
+    reps_completed_module: int = 0
+    course_status: Optional[str] = None  # none | draft | published
+    course_title: Optional[str] = None
+    connected_crms: int = 0
+    crm_providers: list[str] = []
+    connected_workspaces: int = 0
+    workspace_providers: list[str] = []
+    domain_verified: Optional[bool] = None
+
+
+class DnaQualityAreaRow(BaseModel):
+    key: str
+    label: str
+    completeness_pct: int = 0
+    quality_pct: int = 0
+    quality_label: str = "Thin"  # Detailed | Basic | Thin
+    detail: str = ""
+    metrics: dict = {}
+
+
+class DnaFixNextItem(BaseModel):
+    area: str
+    kind: str = "quality"  # quality | completeness
+    priority: int = 1
+    title: str
+    detail: str
+
+
+class DnaQualityResponse(BaseModel):
+    areas: list[DnaQualityAreaRow] = []
+    fix_next: list[DnaFixNextItem] = []
+
+
+class DnaCoverageAreaRow(BaseModel):
+    key: str
+    label: str
+    dna_items: int = 0
+    courses: int = 0
+    scenarios: int = 0
+    voice_prompts: int = 0
+    unused_items: Optional[int] = None
+
+
+class DnaCoverageResponse(BaseModel):
+    areas: list[DnaCoverageAreaRow] = []
+    highlights: list[str] = []
+    field_level_provenance: bool = False
+    notes: str = ""
+
+
+class DnaFreshnessAreaRow(BaseModel):
+    key: str
+    label: str
+    last_updated_at: Optional[datetime] = None
+    days_since_update: Optional[int] = None
+    source: str = "Manual edit"
+    stale_status: str = "unknown"  # fresh | may_be_outdated | likely_stale | unknown
+
+
+class DnaFreshnessResponse(BaseModel):
+    areas: list[DnaFreshnessAreaRow] = []
+    overall_updated_at: Optional[datetime] = None
+    dna_built_at: Optional[datetime] = None
+    crm_enrichment_at: Optional[datetime] = None
+    latest_source_file_at: Optional[datetime] = None
+    field_level_tracking: bool = False
+    notes: str = ""
+
+
+class DnaPerformanceAreaRow(BaseModel):
+    key: str
+    label: str
+    dna_score: int = 0
+    quality_pct: int = 0
+    completeness_pct: int = 0
+    team_avg_score: Optional[float] = None
+    session_count: int = 0
+    status: str = "no_practice"
+    status_label: str = "No practice yet"
+
+
+class DnaPerformanceResponse(BaseModel):
+    areas: list[DnaPerformanceAreaRow] = []
+    mismatches: list[str] = []
+    notes: str = ""
+
+
 class OnboardingSectionResponse(BaseModel):
     gaps: Optional[dict] = None
     readiness: Optional[dict] = None
@@ -323,3 +439,9 @@ class OnboardingSectionResponse(BaseModel):
     dna_health_distribution: list[DnaHealthBucket] = []
     peer_org_dna_distribution: list[DnaHealthBucket] = []
     onboarding_timing: Optional[OnboardingTimingResponse] = None
+    journey: Optional[OnboardingJourneyResponse] = None
+    team_setup: Optional[OnboardingTeamSetupResponse] = None
+    dna_quality: Optional[DnaQualityResponse] = None
+    dna_coverage: Optional[DnaCoverageResponse] = None
+    dna_freshness: Optional[DnaFreshnessResponse] = None
+    dna_performance: Optional[DnaPerformanceResponse] = None

@@ -389,7 +389,10 @@ export default function AdminAnalyticsPage() {
         <AnimatePresence mode="wait">
           <motion.div
             key={`${section}:${selectedTeamId}:${rangeKey}:${sectionLoading ? 'load' : 'ready'}`}
-            className="mt-6 space-y-5 sm:space-y-6"
+            className={cn(
+              'mt-6',
+              section === 'crm' ? 'space-y-3' : 'space-y-5 sm:space-y-6',
+            )}
             {...PANEL_MOTION}
           >
             {sectionError ? (
@@ -405,7 +408,7 @@ export default function AdminAnalyticsPage() {
               <AdminAnalyticsSkeleton />
             ) : (
               <>
-                {sectionInsight && section !== 'crm' ? (
+                {sectionInsight && section !== 'crm' && section !== 'onboarding' ? (
                   <AdminInsightsPanel insight={sectionInsight} />
                 ) : null}
                 {section === 'team' ? (

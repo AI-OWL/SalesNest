@@ -23,9 +23,11 @@ from .schemas import (
     FallbackAnalyticsOut,
     FingerprintOut,
     OwnerDashboardOut,
+    PeopleReadinessOut,
     RemindStoresIn,
 )
 from .tenancy import is_unit_in_group, list_child_dealerships
+from . import people_readiness as people_readiness_agg
 
 
 def _group_org(db: Session, auth: AuthContext) -> Organization:
@@ -193,6 +195,13 @@ def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:
     stores = aggregates.build_store_rows(db, units)
     manager_lag = aggregates.build_manager_lag(db, units)
     return aggregates.build_fingerprints(db, units, stores, manager_lag)
+
+
+def get_people_readiness(db: Session, auth: AuthContext) -> PeopleReadinessOut:
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
+    return people_readiness_agg.build_people_readiness(db, group, units, active)
 
 
 def create_announcement(db: Session, auth: AuthContext, payload: AnnouncementIn) -> OwnerAnnouncement:

@@ -24,6 +24,9 @@ import {
   UserCog,
   Settings,
   Zap,
+  ShieldCheck,
+  DollarSign,
+  ClipboardList,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -323,6 +326,18 @@ export function Sidebar() {
     if (href === '/owner/locations') {
       return pathname === '/owner/locations' || pathname.startsWith('/owner/locations/');
     }
+    if (href === '/owner/people') {
+      return pathname === '/owner/people' || pathname.startsWith('/owner/people/');
+    }
+    if (href === '/owner/revenue') {
+      return pathname === '/owner/revenue' || pathname.startsWith('/owner/revenue/');
+    }
+    if (href === '/owner/benchmarking') {
+      return pathname === '/owner/benchmarking' || pathname.startsWith('/owner/benchmarking/');
+    }
+    if (href === '/owner/coaching') {
+      return pathname === '/owner/coaching' || pathname.startsWith('/owner/coaching/');
+    }
     if (href === '/owner') {
       return pathname === '/owner';
     }
@@ -448,7 +463,10 @@ export function Sidebar() {
         { kind: 'section', label: 'Executive Suite' },
         { label: 'Branches', href: '/owner/locations', icon: MapPin },
         { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
+        { label: 'People & Readiness', href: '/owner/people', icon: ShieldCheck },
+        { label: 'Revenue & Financials', href: '/owner/revenue', icon: DollarSign },
         { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
+        { label: 'Coaching & Actions', href: '/owner/coaching', icon: ClipboardList },
         // Operations
         { kind: 'section', label: 'Operations' },
         { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },

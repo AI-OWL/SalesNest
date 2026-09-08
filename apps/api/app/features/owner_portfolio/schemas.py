@@ -139,6 +139,128 @@ class FingerprintOut(BaseModel):
     product_gaps: list[ProductGapSignalOut]
 
 
+# ─── People & Readiness (LMS-backed executive views) ─────────────────────────
+
+
+class ActiveBranchOut(BaseModel):
+    id: UUID
+    name: str
+
+
+class RepReadinessRowOut(BaseModel):
+    id: str
+    name: str
+    store: str
+    region: str
+    tenureDays: int
+    band: str  # green | yellow | red
+    weakObjectionCategories: list[str]
+    pinpointer: str
+    quizScore: Optional[float] = None
+    source: str = "signal"
+
+
+class DistributionBucketOut(BaseModel):
+    key: str
+    label: str
+    green: int
+    yellow: int
+    red: int
+    total: int
+    greenPct: float
+    yellowPct: float
+    redPct: float
+
+
+class BenchKeyRepOut(BaseModel):
+    name: str
+    role: str
+
+
+class BenchRoleCoverageOut(BaseModel):
+    role: str
+    backupCount: float
+
+
+class BenchStrengthRowOut(BaseModel):
+    store: str
+    brand: str
+    city: str
+    state: str
+    region: str
+    keyReps: list[BenchKeyRepOut]
+    keyRepsAtRisk: list[str]
+    roleCoverage: list[BenchRoleCoverageOut]
+    avgBackupDepth: float
+    backupReadyCount: int
+    coverageGapDays: int
+    exposure: bool
+    severity: str  # critical | high | ok
+    readinessLabel: str  # None | Marginal | Good
+    riskFlag: str  # Red exposure | High risk | Covered
+
+
+class RampCohortPointOut(BaseModel):
+    day: int
+    cohortScore: int
+    benchmarkScore: int
+
+
+class RampRepRowOut(BaseModel):
+    id: str
+    name: str
+    store: str
+    startDate: str
+    cohortMonth: str
+    currentModule: int
+    totalModules: int
+    projectedDaysToCert: int
+    actualDaysToCert: Optional[int] = None
+    readinessScore: int
+
+
+class TurnoverRiskRowOut(BaseModel):
+    id: str
+    name: str
+    store: str
+    riskScore: int
+    contributingFactors: list[str]
+    suggestedAction: str
+
+
+class RetentionBandPointOut(BaseModel):
+    band: str  # Red | Yellow | Green
+    avgTenureDays: int
+    sampleSize: int
+
+
+class ConfidenceCompetenceRowOut(BaseModel):
+    id: str
+    name: str
+    store: str
+    confidence: int
+    competence: int
+    gapSize: int
+    flagged: bool
+
+
+class PeopleReadinessOut(BaseModel):
+    groupName: str
+    activeBranch: Optional[ActiveBranchOut] = None
+    stores: list[str]
+    regions: list[str]
+    reps: list[RepReadinessRowOut]
+    distributionByStore: list[DistributionBucketOut]
+    distributionByRegion: list[DistributionBucketOut]
+    portfolioMix: dict
+    bench: list[BenchStrengthRowOut]
+    rampCurve: list[RampCohortPointOut]
+    rampReps: list[RampRepRowOut]
+    turnover: list[TurnoverRiskRowOut]
+    retentionCorrelation: list[RetentionBandPointOut]
+    confidenceGap: list[ConfidenceCompetenceRowOut]
+
+
 class OwnerDashboardOut(BaseModel):
     group_name: str
     active_unit_id: Optional[UUID]

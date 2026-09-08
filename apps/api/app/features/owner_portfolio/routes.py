@@ -15,6 +15,7 @@ from .schemas import (
     DealershipOut,
     FingerprintOut,
     OwnerDashboardOut,
+    PeopleReadinessOut,
     RemindStoresIn,
     SelectDealershipIn,
 )
@@ -109,6 +110,19 @@ def get_fingerprints(
     - product_gaps: Product Line Execution Gap
     """
     return service.get_fingerprints(db, auth)
+
+
+@router.get("/people-readiness", response_model=PeopleReadinessOut)
+def get_people_readiness(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    People & Readiness executive suite — LMS-backed only (no synthetic people).
+    Named learners from hatch enrollments; bands from quiz/time/idle signals;
+    ramp from enroll progress; confidence gap = quiz vs call scores.
+    """
+    return service.get_people_readiness(db, auth)
 
 
 @router.get("/report.csv")

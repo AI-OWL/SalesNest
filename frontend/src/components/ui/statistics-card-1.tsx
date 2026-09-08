@@ -58,6 +58,8 @@ export type WorkspaceKpiStatisticCardProps = {
   ariaLabel?: string;
   /** When true, supporting line uses quieter caption styling (e.g. category descriptions). */
   priorMuted?: boolean;
+  /** Optional class for the large metric value (e.g. danger / warning / success tones). */
+  valueClassName?: string;
 };
 
 function DeltaPill({
@@ -142,6 +144,7 @@ export function WorkspaceKpiStatisticCard({
   selected = false,
   ariaLabel,
   priorMuted = false,
+  valueClassName,
 }: WorkspaceKpiStatisticCardProps) {
   const showDelta = Boolean(deltaDisplay?.trim()) && !/^[-–—]$/.test(deltaDisplay!.trim());
   const interactive = typeof onClick === 'function';
@@ -197,6 +200,7 @@ export function WorkspaceKpiStatisticCard({
             className={cn(
               'min-w-0 max-w-full truncate text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em]',
               'text-[color:var(--t1)] [font-variant-numeric:tabular-nums]',
+              valueClassName,
             )}
           >
             {valueDisplay}

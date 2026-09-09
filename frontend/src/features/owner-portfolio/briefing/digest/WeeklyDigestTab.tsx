@@ -1,18 +1,25 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { CheckCircle2, Search, Sparkles } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { cn } from '@/lib/utils';
-import { SETTINGS_INPUT_CLASS } from '@/components/settings/settingsFormTokens';
-import { A_META } from '@/components/analytics/analyticsUi';
-import type { BriefingEntry, BriefingStore, DigestAction, PositiveHighlight, TopicCategory } from '../api';
-import { TOPIC_META } from '../shared';
+import type {
+  BriefingEntry,
+  BriefingStore,
+  DigestAction,
+  PositiveHighlight,
+  TopicCategory,
+} from '../api';
+import { BRIEFING_CHIP, BRIEFING_CHIP_OFF, BRIEFING_CHIP_ON, TOPIC_META } from '../shared';
 import { DigestEntryCard } from './DigestEntryCard';
 
 const TOPICS = Object.keys(TOPIC_META) as TopicCategory[];
 const STATUS_OPTS = [
   { id: 'all', label: 'All' },
-  { id: 'unread', label: 'Unread only' },
+  { id: 'unread', label: 'Unread' },
   { id: 'snoozed', label: 'Snoozed' },
 ] as const;
 
@@ -33,7 +40,8 @@ function clientFilter(
     if (opts.status === 'snoozed' && !e.is_snoozed) return false;
     if (opts.status === 'all' && e.is_snoozed) return false;
     if (q) {
-      const hay = `${e.headline} ${e.detail_line} ${e.trigger_explanation}`.toLowerCase();
+      const hay =
+        `${e.headline} ${e.detail_line} ${e.trigger_explanation} ${e.store_name}`.toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -46,7 +54,7 @@ function groupClient(entries: BriefingEntry[]): { label: string; entries: Briefi
   const yesterday = new Date(today);
   yesterday.setDate(today.getDate() - 1);
   const weekStart = new Date(today);
-  weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7)); // Monday
+  weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7));
 
   const buckets: Record<string, BriefingEntry[]> = {
     Today: [],
@@ -89,16 +97,12 @@ export function WeeklyDigestTab({
 
   const filtered = useMemo(() => {
     const storeIds = storeFilter === 'all' ? new Set<string>() : new Set([storeFilter]);
-    return clientFilter(entries, {
-      storeIds,
-      topics,
-      status,
-      query,
-    });
+    return clientFilter(entries, { storeIds, topics, status, query });
   }, [entries, storeFilter, topics, status, query]);
 
   const groups = useMemo(() => groupClient(filtered), [filtered]);
   const visibleUnread = filtered.filter((e) => e.read_status === 'unread' && !e.is_snoozed).length;
+  const filtersActive = topics.size > 0 || storeFilter !== 'all' || query || status !== 'all';
 
   const toggleTopic = (t: string) => {
     setTopics((prev) => {
@@ -110,59 +114,66 @@ export function WeeklyDigestTab({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[13px] text-[color:var(--t2)]">
-          <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-            {visibleUnread || unreadCount} unread
-          </span>
-          <span className="text-[color:var(--t3)]"> · curated for you this week</span>
-        </p>
-      </div>
+    <div className="space-y-5 sm:space-y-6">
+      <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t1)]/80">
+        Flags for this week. Review, act, or snooze.
+      </p>
 
-      <div className="space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-3 sm:px-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
-              aria-hidden
-            />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search digest…"
-              className={cn(SETTINGS_INPUT_CLASS, 'pl-9')}
-              aria-label="Search digest entries"
-            />
+      {positiveHighlight?.text ? (
+        <div className="flex items-start gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--g)_6%,transparent)] px-5 py-4 ring-1 ring-[color:color-mix(in_oklab,var(--g)_20%,var(--line2))]">
+          <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
+          <div className="min-w-0">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--g)]">
+              Bright spot
+              {positiveHighlight.store_name ? ` · ${positiveHighlight.store_name}` : null}
+            </p>
+            <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t1)]">
+              {positiveHighlight.text}
+            </p>
           </div>
-          <select
-            value={storeFilter}
-            onChange={(e) => setStoreFilter(e.target.value)}
-            className={cn(SETTINGS_INPUT_CLASS, 'w-full sm:w-auto sm:min-w-[11rem]')}
-            aria-label="Filter by store"
-          >
-            <option value="all">All stores</option>
-            {stores.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <div
-            className="flex flex-wrap gap-0.5 rounded-lg bg-[color:var(--s3)] p-0.5"
-            role="group"
-            aria-label="Status filter"
-          >
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:items-center">
+            <div className="relative w-full min-w-[180px] sm:max-w-[240px]">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
+                aria-hidden
+              />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search digest"
+                className="h-9 rounded-xl border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[13px] shadow-none"
+                aria-label="Search digest entries"
+              />
+            </div>
+            <select
+              value={storeFilter}
+              onChange={(e) => setStoreFilter(e.target.value)}
+              className="h-9 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[13px] text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)]"
+              aria-label="Filter by store"
+            >
+              <option value="all">All stores</option>
+              {stores.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Status">
             {STATUS_OPTS.map((s) => (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => setStatus(s.id)}
                 className={cn(
-                  'rounded-md px-2.5 py-1.5 text-[12px] font-semibold transition-colors',
-                  status === s.id
-                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  BRIEFING_CHIP,
+                  status === s.id ? BRIEFING_CHIP_ON : BRIEFING_CHIP_OFF,
                 )}
               >
                 {s.label}
@@ -171,30 +182,30 @@ export function WeeklyDigestTab({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {TOPICS.map((t) => {
             const on = topics.has(t);
-            const meta = TOPIC_META[t];
+            const Icon = TOPIC_META[t].icon;
             return (
               <button
                 key={t}
                 type="button"
                 onClick={() => toggleTopic(t)}
                 className={cn(
-                  'rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors',
-                  on
-                    ? meta.chip
-                    : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  BRIEFING_CHIP,
+                  'gap-1.5',
+                  on ? BRIEFING_CHIP_ON : BRIEFING_CHIP_OFF,
                 )}
               >
-                {meta.label}
+                <Icon className="size-3.5 opacity-80" aria-hidden />
+                {TOPIC_META[t].label}
               </button>
             );
           })}
-          {(topics.size > 0 || storeFilter !== 'all' || query || status !== 'all') && (
+          {filtersActive ? (
             <button
               type="button"
-              className="ml-auto text-[12px] font-medium text-[color:var(--t3)] hover:text-[color:var(--t1)]"
+              className="ml-auto text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
               onClick={() => {
                 setTopics(new Set());
                 setStoreFilter('all');
@@ -204,42 +215,45 @@ export function WeeklyDigestTab({
             >
               Clear filters
             </button>
+          ) : (
+            <p className="ml-auto text-[12.5px] text-[color:var(--t2)]">
+              <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                {visibleUnread || unreadCount}
+              </span>{' '}
+              unread · {filtered.length} showing
+            </p>
           )}
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-10 text-center">
-          <p className="text-[15px] font-semibold text-[color:var(--t1)]">
-            Nothing new to flag this week — all stores are tracking normally.
-          </p>
-          {positiveHighlight ? (
-            <p className={cn(A_META, 'mt-2 text-[color:var(--g)]')}>{positiveHighlight.text}</p>
-          ) : (
-            <p className={cn(A_META, 'mt-2')}>A quiet week is good news.</p>
-          )}
-        </div>
+        <PeoplePanel>
+          <PeopleEmptyState
+            icon={CheckCircle2}
+            title="Nothing new to flag"
+            detail="All stores are tracking normally this week."
+          />
+        </PeoplePanel>
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {groups.map((g) => (
             <section key={g.label} aria-label={g.label}>
-              <div className="mb-2 flex items-center gap-3">
-                <h4 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
-                  {g.label}
-                </h4>
-                <div className="h-px flex-1 bg-[color:var(--line2)]" />
+              <div className="mb-2 flex items-baseline gap-2.5 px-0.5">
+                <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">{g.label}</h2>
+                <span className="text-[12px] tabular-nums text-[color:var(--t3)]">
+                  {g.entries.length} {g.entries.length === 1 ? 'flag' : 'flags'}
+                </span>
               </div>
-              <ul className="space-y-2.5">
+              <PeoplePanel padded={false} className="overflow-hidden">
                 {g.entries.map((entry) => (
-                  <li key={entry.id}>
-                    <DigestEntryCard
-                      entry={entry}
-                      pending={actingId === entry.id}
-                      onAct={(action) => onAct(entry.id, action)}
-                    />
-                  </li>
+                  <DigestEntryCard
+                    key={entry.id}
+                    entry={entry}
+                    pending={actingId === entry.id}
+                    onAct={(action) => onAct(entry.id, action)}
+                  />
                 ))}
-              </ul>
+              </PeoplePanel>
             </section>
           ))}
         </div>

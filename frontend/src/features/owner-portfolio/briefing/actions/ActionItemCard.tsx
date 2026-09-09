@@ -1,25 +1,55 @@
 'use client';
 
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Clock,
+  Store,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { ActionItem } from '../api';
-import { REQUEST_TYPE_LABEL } from '../shared';
+import {
+  BTN_OUTLINE,
+  BTN_PRIMARY,
+  requestTypeMeta,
+} from '../shared';
+
+function formatUnit(value: unknown, unit: string): string {
+  const n = Number(value);
+  if (unit === 'usd') {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 0,
+    }).format(n);
+  }
+  if (unit === 'pct') return `${n}%`;
+  if (Number.isFinite(n)) {
+    return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(n);
+  }
+  return String(value ?? '—');
+}
 
 function DiffPreview({ before, after }: { before: string; after: string }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-2">
-      <div className="rounded-[6px] border border-[color:var(--r)]/25 bg-[color:var(--r)]/5 px-3 py-2.5">
-        <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--r)]">
+    <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+      <div className="min-w-0">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t2)]">
           Current
         </p>
-        <p className="text-[12px] leading-relaxed text-[color:var(--t2)] line-through decoration-[color:var(--r)]/50">
+        <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)] line-through decoration-[color:var(--t2)]/35">
           {before}
         </p>
       </div>
-      <div className="rounded-[6px] border border-[color:var(--g)]/25 bg-[color:var(--g)]/5 px-3 py-2.5">
-        <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--g)]">
+      <div className="min-w-0">
+        <p className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[color:var(--blue)]">
           Proposed
         </p>
-        <p className="text-[12px] leading-relaxed text-[color:var(--t1)]">{after}</p>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t1)]">{after}</p>
       </div>
     </div>
   );
@@ -27,81 +57,102 @@ function DiffPreview({ before, after }: { before: string; after: string }) {
 
 function ModulePushPreview({ data }: { data: Record<string, unknown> }) {
   const source = String(data.source_store || 'Source store');
-  const targets = Array.isArray(data.target_stores)
-    ? (data.target_stores as string[])
-    : [];
+  const targets = Array.isArray(data.target_stores) ? (data.target_stores as string[]) : [];
   const summary = String(data.module_summary || '');
   return (
-    <div className="rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-      <p className="text-[12px] text-[color:var(--t2)]">
-        Copy from <span className="font-semibold text-[color:var(--t1)]">{source}</span>
+    <div>
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+        <span className="inline-flex items-center gap-1.5 font-medium text-[color:var(--t1)]">
+          <Store className="size-3.5 text-[color:var(--t2)]" aria-hidden />
+          {source}
+        </span>
         {targets.length ? (
           <>
-            {' '}
-            → <span className="font-semibold text-[color:var(--t1)]">{targets.join(', ')}</span>
+            <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+            <span className="text-[color:var(--t1)]">{targets.join(', ')}</span>
           </>
         ) : null}
-      </p>
-      {summary ? <p className="mt-1 text-[12px] text-[color:var(--t3)]">{summary}</p> : null}
+      </div>
+      {summary ? (
+        <p className="mt-2 text-[12.5px] leading-relaxed text-[color:var(--t2)]">{summary}</p>
+      ) : null}
     </div>
   );
 }
 
 function BudgetPreview({ data }: { data: Record<string, unknown> }) {
   const rows = Array.isArray(data.rows) ? (data.rows as Record<string, unknown>[]) : [];
+  const note = data.simulator_note ? String(data.simulator_note) : '';
+
   return (
-    <div className="overflow-x-auto rounded-[6px] border border-[color:var(--line2)]">
-      <table className="w-full min-w-[320px] text-left text-[12px]">
-        <thead>
-          <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)] text-[10px] uppercase tracking-[0.06em] text-[color:var(--t3)]">
-            <th className="px-3 py-2 font-semibold">Allocation</th>
-            <th className="px-3 py-2 font-semibold">Current</th>
-            <th className="px-3 py-2 font-semibold">Suggested</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => {
-            const unit = String(row.unit || '');
-            const fmt = (v: unknown) => {
-              const n = Number(v);
-              if (unit === 'usd') {
-                return new Intl.NumberFormat(undefined, {
-                  style: 'currency',
-                  currency: 'USD',
-                  maximumFractionDigits: 0,
-                }).format(n);
-              }
-              if (unit === 'pct') return `${n}%`;
-              return String(v);
-            };
-            return (
-              <tr key={i} className="border-b border-[color:var(--line2)] last:border-0">
-                <td className="px-3 py-2 text-[color:var(--t2)]">{String(row.label)}</td>
-                <td className="px-3 py-2 tabular-nums text-[color:var(--t3)]">{fmt(row.before)}</td>
-                <td className="px-3 py-2 font-semibold tabular-nums text-[color:var(--t1)]">
-                  {fmt(row.after)}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {data.simulator_note ? (
-        <p className="border-t border-[color:var(--line2)] px-3 py-2 text-[11px] text-[color:var(--t3)]">
-          {String(data.simulator_note)}
+    <div>
+      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(84px,0.85fr)_minmax(84px,0.85fr)] gap-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t2)]">
+        <span>Allocation</span>
+        <span className="text-right">Current</span>
+        <span className="text-right">Suggested</span>
+      </div>
+      <div className="divide-y divide-[color:var(--line2)]/70">
+        {rows.map((row, i) => {
+          const unit = String(row.unit || '');
+          const before = Number(row.before);
+          const after = Number(row.after);
+          const delta = after - before;
+          const hasDelta = Number.isFinite(delta) && delta !== 0;
+          const up = delta > 0;
+
+          return (
+            <div
+              key={i}
+              className="grid grid-cols-[minmax(0,1.3fr)_minmax(84px,0.85fr)_minmax(84px,0.85fr)] gap-3 py-2.5 text-[13px]"
+            >
+              <div className="min-w-0">
+                <span className="block font-medium text-[color:var(--t1)]">{String(row.label)}</span>
+                {hasDelta ? (
+                  <span
+                    className={cn(
+                      'mt-1 block text-[12px] font-medium',
+                      up ? 'text-[color:var(--g)]' : 'text-[color:var(--r)]',
+                    )}
+                  >
+                    {up ? '+' : '−'}
+                    {formatUnit(Math.abs(delta), unit)}
+                  </span>
+                ) : null}
+              </div>
+              <span className="text-right tabular-nums text-[color:var(--t2)]">
+                {formatUnit(row.before, unit)}
+              </span>
+              <span className="text-right font-semibold tabular-nums text-[color:var(--t1)]">
+                {formatUnit(row.after, unit)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {note ? (
+        <p className="pt-1.5 text-[12px] text-[color:var(--t2)]">
+          {note}
         </p>
       ) : null}
     </div>
   );
 }
 
-function expiresLabel(iso?: string | null): string | null {
+function expiresInfo(iso?: string | null): {
+  label: string;
+  urgent: boolean;
+  expired: boolean;
+} | null {
   if (!iso) return null;
   const ms = new Date(iso).getTime() - Date.now();
   if (Number.isNaN(ms)) return null;
-  if (ms <= 0) return 'Expired — awaiting cleanup';
+  if (ms <= 0) return { label: 'Expired', urgent: true, expired: true };
   const days = Math.ceil(ms / 86_400_000);
-  return `Auto-expires in ${days} day${days === 1 ? '' : 's'} if no action taken`;
+  return {
+    label: days === 1 ? 'Expires tomorrow' : `Expires in ${days}d`,
+    urgent: days <= 2,
+    expired: false,
+  };
 }
 
 export function ActionItemCard({
@@ -119,88 +170,175 @@ export function ActionItemCard({
   pending?: boolean;
   showCheckbox?: boolean;
 }) {
-  const typeLabel = REQUEST_TYPE_LABEL[item.request_type] || item.request_type;
-  const expiry = expiresLabel(item.expires_at);
+  const type = requestTypeMeta(item.request_type);
+  const TypeIcon = type.icon;
+  const expiry = expiresInfo(item.expires_at);
   const decided = item.status !== 'pending';
+  const canSelect = showCheckbox && item.is_bulk_approvable && item.status === 'pending';
+  const hasPreview =
+    (item.request_type === 'dna_update' && item.diff) ||
+    item.request_type === 'module_push' ||
+    item.request_type === 'budget_suggestion';
+  const approved = item.status === 'approved';
+  const declined = item.status === 'declined';
 
   return (
-    <article className="rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4 sm:px-5">
-      <div className="flex items-start gap-3">
-        {showCheckbox && item.is_bulk_approvable && item.status === 'pending' ? (
-          <input
-            type="checkbox"
-            checked={Boolean(selected)}
-            onChange={onToggleSelect}
-            className="mt-1 size-4 rounded border-[color:var(--line2)]"
-            aria-label={`Select ${item.headline}`}
-          />
+    <article
+      className={cn(
+        'group relative border-b border-[color:var(--line2)] px-5 py-5 last:border-b-0 transition-colors sm:px-6',
+        selected
+          ? 'bg-[color:color-mix(in_oklab,var(--blue)_6%,transparent)]'
+          : 'hover:bg-[color:var(--s2)]/40',
+        !decided && expiry?.urgent && !selected
+          ? 'bg-[color:color-mix(in_oklab,var(--a)_4%,transparent)]'
+          : null,
+      )}
+    >
+      {selected ? (
+        <span
+          className="absolute inset-y-0 left-0 w-[2.5px] bg-[color:var(--blue)]"
+          aria-hidden
+        />
+      ) : null}
+
+      <div className="flex items-start gap-3.5">
+        {canSelect ? (
+          <label className="mt-2.5 flex shrink-0 cursor-pointer items-center">
+            <input
+              type="checkbox"
+              checked={Boolean(selected)}
+              onChange={onToggleSelect}
+              className="size-4 rounded border-[color:var(--line2)] accent-[color:var(--blue)]"
+              aria-label={`Select ${item.headline}`}
+            />
+          </label>
         ) : null}
-        <div className="min-w-0 flex-1 space-y-3">
-          <div>
-            <span className="inline-flex rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
-              {typeLabel}
+
+        <div
+          className={cn(
+            'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+            type.iconShell,
+          )}
+          aria-hidden
+        >
+          <TypeIcon className="size-4" />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <span className="text-[12.5px] font-semibold text-[color:var(--t1)]">
+              {item.store_name}
             </span>
-            <h3 className="mt-2 text-[14px] font-bold leading-snug text-[color:var(--t1)]">
-              {item.headline}
-            </h3>
-            <p className="mt-1 text-[13px] leading-snug text-[color:var(--t2)]">
-              <span className="font-medium text-[color:var(--t1)]">Why this is suggested: </span>
-              {item.reason_line}
-            </p>
+            <span className="text-[color:var(--t3)]" aria-hidden>
+              ·
+            </span>
+            <span className="text-[12.5px] text-[color:var(--t2)]">{type.label}</span>
+
+            {item.is_bulk_approvable && !decided ? (
+              <span className="inline-flex items-center rounded-full bg-[color:var(--s2)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)]">
+                Low risk
+              </span>
+            ) : null}
+
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              {decided ? (
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 text-[12.5px] font-semibold',
+                    approved
+                      ? 'text-[color:var(--g)]'
+                      : declined
+                        ? 'text-[color:var(--r)]'
+                        : 'text-[color:var(--t2)]',
+                  )}
+                >
+                  {approved ? (
+                    <CheckCircle2 className="size-3.5" aria-hidden />
+                  ) : declined ? (
+                    <XCircle className="size-3.5" aria-hidden />
+                  ) : (
+                    <Clock className="size-3.5" aria-hidden />
+                  )}
+                  {approved ? 'Approved' : declined ? 'Declined' : 'Expired'}
+                </span>
+              ) : expiry ? (
+                <span
+                  className={cn(
+                    'inline-flex items-center gap-1 text-[12.5px] tabular-nums',
+                    expiry.urgent
+                      ? 'font-medium text-[color:var(--a)]'
+                      : 'text-[color:var(--t2)]',
+                  )}
+                >
+                  <Clock className="size-3.5" aria-hidden />
+                  {expiry.label}
+                </span>
+              ) : null}
+            </div>
           </div>
 
-          {item.request_type === 'dna_update' && item.diff ? (
-            <DiffPreview before={item.diff.before} after={item.diff.after} />
-          ) : null}
-          {item.request_type === 'module_push' ? (
-            <ModulePushPreview data={item.preview_data || {}} />
-          ) : null}
-          {item.request_type === 'budget_suggestion' ? (
-            <BudgetPreview data={item.preview_data || {}} />
+          <h3 className="mt-2 text-[15px] font-semibold leading-snug tracking-[-0.015em] text-[color:var(--t1)]">
+            {item.headline}
+          </h3>
+          <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-[color:var(--t1)]/75">
+            {item.reason_line}
+          </p>
+
+          {hasPreview ? (
+            <div className="mt-3.5">
+              {item.request_type === 'dna_update' && item.diff ? (
+                <DiffPreview before={item.diff.before} after={item.diff.after} />
+              ) : null}
+              {item.request_type === 'module_push' ? (
+                <ModulePushPreview data={item.preview_data || {}} />
+              ) : null}
+              {item.request_type === 'budget_suggestion' ? (
+                <BudgetPreview data={item.preview_data || {}} />
+              ) : null}
+            </div>
           ) : null}
 
           {item.impact_estimate ? (
-            <p className="text-[12px] font-medium text-[color:var(--g)]">
-              {item.impact_estimate.label}
+            <p className="mt-3 inline-flex max-w-full items-start gap-1.5 rounded-lg bg-[color:color-mix(in_oklab,var(--g)_8%,transparent)] px-2.5 py-1.5 text-[12.5px] leading-snug text-[color:var(--g)]">
+              <Check className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <span>{item.impact_estimate.label}</span>
             </p>
           ) : null}
 
           {decided ? (
-            <p className="text-[12px] text-[color:var(--t3)]">
-              {item.status === 'approved' ? 'Approved' : item.status === 'declined' ? 'Declined' : 'Auto-expired'}
-              {item.decided_at
-                ? ` · ${new Date(item.decided_at).toLocaleDateString()}`
-                : null}
-            </p>
+            item.decided_at ? (
+              <p className="mt-3.5 text-[12.5px] text-[color:var(--t2)]">
+                Decided{' '}
+                {new Date(item.decided_at).toLocaleDateString(undefined, {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })}
+              </p>
+            ) : null
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
-              <button
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button
                 type="button"
+                size="sm"
                 disabled={pending}
                 onClick={() => onDecide('approved')}
-                className="rounded-[6px] bg-[color:var(--blue)] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                className={cn(BTN_PRIMARY, 'gap-1.5')}
               >
-                Approve
-              </button>
-              <button
+                <Check className="size-3.5" aria-hidden />
+                {pending ? 'Saving…' : 'Approve'}
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={pending}
                 onClick={() => onDecide('declined')}
-                className={cn(
-                  'rounded-[6px] border border-[color:var(--line2)] bg-transparent px-3.5 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s2)] disabled:opacity-60',
-                )}
+                className={cn(BTN_OUTLINE, 'gap-1.5')}
               >
+                <X className="size-3.5" aria-hidden />
                 Decline
-              </button>
-              <button
-                type="button"
-                className="px-2 text-[12px] font-medium text-[color:var(--t3)] hover:text-[color:var(--t1)]"
-              >
-                Request changes
-              </button>
-              {expiry ? (
-                <span className="ml-auto text-[11px] text-[color:var(--t3)]">{expiry}</span>
-              ) : null}
+              </Button>
             </div>
           )}
         </div>

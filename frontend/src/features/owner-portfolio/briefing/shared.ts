@@ -1,32 +1,44 @@
+import type { LucideIcon } from 'lucide-react';
+import {
+  Banknote,
+  ClipboardCheck,
+  Dna,
+  GraduationCap,
+  Send,
+  UserMinus,
+  Users,
+} from 'lucide-react';
+import type { AnalyticsTone } from '@/components/analytics/analyticsUi';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import type { TopicCategory } from './api';
 
 export const TOPIC_META: Record<
   TopicCategory,
-  { label: string; chip: string; iconBg: string; iconFg: string }
+  { label: string; icon: LucideIcon; iconShell: string; tone: AnalyticsTone }
 > = {
   people: {
     label: 'People',
-    chip: 'border-[color:var(--blue)]/30 bg-[color:var(--blue)]/10 text-[color:var(--blue)]',
-    iconBg: 'bg-[color:var(--blue)]/12',
-    iconFg: 'text-[color:var(--blue)]',
+    icon: Users,
+    iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+    tone: 'info',
   },
   revenue: {
     label: 'Revenue',
-    chip: 'border-[color:var(--g)]/30 bg-[color:var(--g)]/10 text-[color:var(--g)]',
-    iconBg: 'bg-[color:var(--g)]/12',
-    iconFg: 'text-[color:var(--g)]',
+    icon: Banknote,
+    iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+    tone: 'green',
   },
   training: {
     label: 'Training',
-    chip: 'border-violet-400/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
-    iconBg: 'bg-violet-500/12',
-    iconFg: 'text-violet-700 dark:text-violet-300',
+    icon: GraduationCap,
+    iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+    tone: 'info',
   },
   turnover: {
     label: 'Turnover',
-    chip: 'border-[color:var(--a)]/30 bg-[color:var(--a)]/10 text-[color:var(--a)]',
-    iconBg: 'bg-[color:var(--a)]/12',
-    iconFg: 'text-[color:var(--a)]',
+    icon: UserMinus,
+    iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+    tone: 'amber',
   },
 };
 
@@ -84,6 +96,46 @@ export const REQUEST_TYPE_LABEL: Record<string, string> = {
   other: 'Other',
 };
 
+export const REQUEST_TYPE_META: Record<
+  string,
+  { label: string; icon: LucideIcon; iconShell: string; tone: AnalyticsTone }
+> = {
+  dna_update: {
+    label: 'DNA Update',
+    icon: Dna,
+    iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+    tone: 'info',
+  },
+  module_push: {
+    label: 'Module Push',
+    icon: Send,
+    iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+    tone: 'info',
+  },
+  budget_suggestion: {
+    label: 'Budget Suggestion',
+    icon: Banknote,
+    iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+    tone: 'green',
+  },
+  other: {
+    label: 'Other',
+    icon: ClipboardCheck,
+    iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
+    tone: 'neutral',
+  },
+};
+
+export function requestTypeMeta(type: string) {
+  return REQUEST_TYPE_META[type] ?? REQUEST_TYPE_META.other;
+}
+
+export const BTN_PRIMARY =
+  'rounded-full bg-[color:var(--blue)] px-3.5 text-white hover:bg-[color:var(--blue-h)] hover:text-white';
+export const BTN_OUTLINE =
+  'rounded-full border-[color:var(--line2)] bg-transparent text-[color:var(--t1)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]';
+export const BTN_GHOST = 'rounded-full text-[color:var(--t2)] hover:text-[color:var(--t1)]';
+
 export const OWNER_ACTION_LABEL: Record<string, string> = {
   messaged_manager: 'Messaged Manager',
   approved_update: 'Approved Update',
@@ -99,3 +151,15 @@ export const OUTCOME_LABEL: Record<string, string> = {
   expired_no_action: 'Expired without action',
   recurred: 'Recurred',
 };
+
+export const BRIEFING_CHIP =
+  'inline-flex h-8 items-center rounded-full px-3 text-[12.5px] font-medium transition-colors';
+
+export const BRIEFING_CHIP_ON =
+  'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]';
+
+export const BRIEFING_CHIP_OFF =
+  'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]';
+
+export const BRIEFING_ROW =
+  'group relative border-b border-[color:var(--line2)] px-5 py-4 transition-colors last:border-b-0 sm:px-6 hover:bg-[color:var(--s2)]/35';

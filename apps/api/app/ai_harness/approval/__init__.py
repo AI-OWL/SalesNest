@@ -1,10 +1,6 @@
 """Approval gate: Agent Proposes, Human Disposes."""
 
-from app.ai_harness.approval.gate import (
-    ApprovalGate,
-    ApprovalGateError,
-    WriteExecutionPermit,
-)
+from app.ai_harness.approval.gate import ApprovalGate, ApprovalGateError, WriteExecutionPermit
 from app.ai_harness.approval.policy import (
     NEVER_BULK_APPROVABLE,
     WriteActionType,

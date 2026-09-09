@@ -3,13 +3,22 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
+import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import { cn } from '@/lib/utils';
 import {
   fetchObjectionCell,
   type ObjectionCategory,
   type ObjectionHeatmap,
 } from '../api';
-import { HEAT_META, MiniSpark, formatPct, trendArrow } from '../shared';
+import {
+  DNA_CHIP,
+  DNA_CHIP_OFF,
+  DNA_CHIP_ON,
+  HEAT_META,
+  MiniSpark,
+  formatPct,
+  trendArrow,
+} from '../shared';
 
 function CellDetailPanel({
   categoryId,
@@ -190,129 +199,138 @@ function Heatmap({
 
   if (!heatmap.stores.length) {
     return (
-      <p className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-8 text-center text-[13px] text-[color:var(--t3)]">
-        Add stores to see the objection heatmap.
-      </p>
+      <PeoplePanel>
+        <p className="text-center text-[13px] text-[color:var(--t2)]">
+          Add stores to see the objection heatmap.
+        </p>
+      </PeoplePanel>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
-      <table className="w-full min-w-[640px] border-collapse text-left text-[12px]">
-        <thead>
-          <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]">
-            <th className="sticky left-0 z-10 bg-[color:var(--s2)] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              Objection
-            </th>
-            {heatmap.stores.map((s) => (
-              <th
-                key={s.id}
-                className="px-2 py-2.5 text-center text-[10px] font-semibold text-[color:var(--t2)]"
-                title={s.name}
-              >
-                <span className="line-clamp-2 max-w-[72px]">{s.name}</span>
+    <PeoplePanel padded={false} className="overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-left text-[12.5px]">
+          <thead>
+            <tr className="border-b border-[color:var(--line2)]">
+              <th className="sticky left-0 z-10 bg-[color:var(--s1)] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] sm:px-6">
+                Objection
               </th>
-            ))}
-            <th className="px-3 py-2.5 text-center text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              Portfolio
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {heatmap.rows.map((row) => {
-            const trend = trendArrow(row.portfolio_trend_delta);
-            return (
-              <tr key={row.objection_category_id} className="border-b border-[color:var(--line2)]">
-                <td className="sticky left-0 z-10 bg-[color:var(--s1)] px-3 py-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-[color:var(--t1)]">{row.name}</span>
-                    <span className={cn('text-[11px]', trend.className)} title="90d portfolio trend">
-                      {trend.symbol}
-                    </span>
-                    <MiniSpark
-                      values={row.portfolio_trend_90d}
-                      className="hidden text-[color:var(--t3)] sm:inline"
-                    />
-                  </div>
-                </td>
-                {row.cells.map((cell) => {
-                  const meta = HEAT_META[cell.level] ?? HEAT_META.insufficient;
-                  return (
-                    <td key={cell.store_id} className="p-1">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onCellClick(cell.objection_category_id, cell.store_id)
-                        }
-                        className={cn(
-                          'flex h-11 w-full min-w-[56px] flex-col items-center justify-center rounded-[6px] transition-colors',
-                          meta.bg,
-                        )}
-                        title={
-                          cell.level === 'insufficient'
-                            ? 'Not enough data'
-                            : `${formatPct(cell.pass_rate ?? 0)} · ${cell.attempt_volume} attempts`
-                        }
-                      >
-                        {cell.level === 'insufficient' ? (
-                          <span className="text-[9px] text-[color:var(--t3)]">n/a</span>
-                        ) : (
-                          <span className={cn('text-[12px] font-semibold tabular-nums', meta.text)}>
-                            {Math.round(cell.pass_rate ?? 0)}
-                          </span>
-                        )}
-                      </button>
-                    </td>
-                  );
-                })}
-                <td className="px-3 py-2 text-center">
-                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {formatPct(row.portfolio_avg_pass_rate)}
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-          <tr className="bg-[color:var(--s2)]">
-            <td className="sticky left-0 z-10 bg-[color:var(--s2)] px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              Store avg
-            </td>
-            {heatmap.stores.map((s) => {
-              const avg = colAvg.get(s.id);
+              {heatmap.stores.map((s) => (
+                <th
+                  key={s.id}
+                  className="px-2 py-3 text-center text-[11px] font-semibold text-[color:var(--t2)]"
+                  title={s.name}
+                >
+                  <span className="line-clamp-2 max-w-[72px]">{s.name}</span>
+                </th>
+              ))}
+              <th className="px-4 py-3 text-center text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                Portfolio
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {heatmap.rows.map((row) => {
+              const trend = trendArrow(row.portfolio_trend_delta);
               return (
-                <td key={s.id} className="px-2 py-2.5 text-center text-[11px] font-semibold tabular-nums text-[color:var(--t2)]">
-                  {avg == null ? '—' : formatPct(avg)}
-                </td>
+                <tr key={row.objection_category_id} className="border-b border-[color:var(--line2)]">
+                  <td className="sticky left-0 z-10 bg-[color:var(--s1)] px-5 py-2.5 sm:px-6">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-[color:var(--t1)]">{row.name}</span>
+                      <span className={cn('text-[11px]', trend.className)} title="90d portfolio trend">
+                        {trend.symbol}
+                      </span>
+                      <MiniSpark
+                        values={row.portfolio_trend_90d}
+                        className="hidden text-[color:var(--t3)] sm:inline"
+                      />
+                    </div>
+                  </td>
+                  {row.cells.map((cell) => {
+                    const meta = HEAT_META[cell.level] ?? HEAT_META.insufficient;
+                    return (
+                      <td key={cell.store_id} className="p-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onCellClick(cell.objection_category_id, cell.store_id)
+                          }
+                          className={cn(
+                            'flex h-10 w-full min-w-[56px] flex-col items-center justify-center rounded-lg transition-colors',
+                            meta.bg,
+                          )}
+                          title={
+                            cell.level === 'insufficient'
+                              ? 'Not enough data'
+                              : `${formatPct(cell.pass_rate ?? 0)} · ${cell.attempt_volume} attempts`
+                          }
+                        >
+                          {cell.level === 'insufficient' ? (
+                            <span className="text-[9px] text-[color:var(--t3)]">n/a</span>
+                          ) : (
+                            <span className={cn('text-[12px] font-semibold tabular-nums', meta.text)}>
+                              {Math.round(cell.pass_rate ?? 0)}
+                            </span>
+                          )}
+                        </button>
+                      </td>
+                    );
+                  })}
+                  <td className="px-4 py-2.5 text-center">
+                    <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                      {formatPct(row.portfolio_avg_pass_rate)}
+                    </span>
+                  </td>
+                </tr>
               );
             })}
-            <td />
-          </tr>
-        </tbody>
-      </table>
-    </div>
+            <tr>
+              <td className="sticky left-0 z-10 bg-[color:var(--s1)] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] sm:px-6">
+                Store avg
+              </td>
+              {heatmap.stores.map((s) => {
+                const avg = colAvg.get(s.id);
+                return (
+                  <td
+                    key={s.id}
+                    className="px-2 py-3 text-center text-[11.5px] font-semibold tabular-nums text-[color:var(--t2)]"
+                  >
+                    {avg == null ? '—' : formatPct(avg)}
+                  </td>
+                );
+              })}
+              <td />
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </PeoplePanel>
   );
 }
 
 function ListView({ categories }: { categories: ObjectionCategory[] }) {
   return (
-    <div className="space-y-2">
+    <PeoplePanel padded={false} className="overflow-hidden">
       {categories.map((c) => {
         const trend = trendArrow(c.portfolio_trend_delta);
         return (
           <div
             key={c.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3"
+            className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4 last:border-b-0 sm:px-6"
           >
-            <div>
-              <p className="text-[14px] font-semibold text-[color:var(--t1)]">{c.name}</p>
-              <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
+            <div className="min-w-0">
+              <p className="text-[15px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+                {c.name}
+              </p>
+              <p className="mt-1 text-[12.5px] text-[color:var(--t2)]">
                 {c.weak_store_count} stores weak · frequency {c.frequency_trend}
                 {c.is_new ? ' · new category' : ''}
               </p>
             </div>
             <div className="flex items-center gap-3">
               <MiniSpark values={c.portfolio_trend_90d} className="text-[color:var(--blue)]" />
-              <span className={cn('text-[12px] font-semibold', trend.className)}>
+              <span className={cn('text-[12.5px] font-semibold', trend.className)}>
                 {trend.symbol} {c.portfolio_trend_direction}
               </span>
               <span className="text-[16px] font-semibold tabular-nums text-[color:var(--t1)]">
@@ -322,7 +340,7 @@ function ListView({ categories }: { categories: ObjectionCategory[] }) {
           </div>
         );
       })}
-    </div>
+    </PeoplePanel>
   );
 }
 
@@ -347,55 +365,36 @@ export function ObjectionBankTab({
   const [cell, setCell] = useState<{ categoryId: string; storeId: string } | null>(null);
 
   return (
-    <div className="space-y-4">
-      <div
-        className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[13px] text-[color:var(--t2)]"
-        role="status"
-      >
-        <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t1)]/80">
           {summary.category_count} objection categories
-        </span>
-        {summary.weakest_name ? (
-          <span>
-            Weakest{' '}
-            <span className="font-semibold text-[color:var(--t1)]">{summary.weakest_name}</span>{' '}
-            ({formatPct(summary.weakest_avg)})
-          </span>
-        ) : null}
-        {summary.market_signal_count > 0 ? (
-          <span className="text-[color:var(--a)]">
-            Market signal: rising frequency + falling pass —{' '}
-            {summary.market_signal_names.join(', ')}
-          </span>
-        ) : null}
-        <div
-          role="group"
-          className="ml-auto inline-flex rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] p-0.5"
-        >
+          {summary.weakest_name
+            ? ` · weakest ${summary.weakest_name} (${formatPct(summary.weakest_avg)})`
+            : ''}
+          {summary.market_signal_count > 0
+            ? ` · market signal: ${summary.market_signal_names.join(', ')}`
+            : ''}
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="View mode">
           <button
             type="button"
             onClick={() => setMode('heatmap')}
-            className={cn(
-              'rounded-md px-2.5 py-1.5 text-[12px] font-semibold',
-              mode === 'heatmap' ? 'bg-[color:var(--s1)] shadow-sm' : 'text-[color:var(--t2)]',
-            )}
+            className={cn(DNA_CHIP, mode === 'heatmap' ? DNA_CHIP_ON : DNA_CHIP_OFF)}
           >
             Heatmap
           </button>
           <button
             type="button"
             onClick={() => setMode('list')}
-            className={cn(
-              'rounded-md px-2.5 py-1.5 text-[12px] font-semibold',
-              mode === 'list' ? 'bg-[color:var(--s1)] shadow-sm' : 'text-[color:var(--t2)]',
-            )}
+            className={cn(DNA_CHIP, mode === 'list' ? DNA_CHIP_ON : DNA_CHIP_OFF)}
           >
             Ranked list
           </button>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-3 text-[11px] text-[color:var(--t3)]">
+      <div className="flex flex-wrap gap-3 text-[11.5px] text-[color:var(--t2)]">
         {(['strong', 'moderate', 'weak', 'insufficient'] as const).map((k) => (
           <span key={k} className="inline-flex items-center gap-1.5">
             <span className={cn('size-3 rounded-[3px]', HEAT_META[k].bg)} />

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
+import logging
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy.exc import ProgrammingError, SQLAlchemyError
 from sqlalchemy.orm import Session
-
-import logging
 
 log = logging.getLogger(__name__)
 
@@ -16,52 +15,52 @@ from app.models.organizations import Organization
 from app.models.owner_portfolio import OwnerAnnouncement
 from app.models.profiles import Profile
 
-from . import aggregates, overview as overview_agg
+from . import aggregates
+from . import briefing as briefing_mod
+from . import coaching_actions as coaching_actions_agg
+from . import overview as overview_agg
+from . import people_readiness as people_readiness_agg
+from . import settings_admin as settings_admin_mod
+from . import training_dna as training_dna_mod
 from .schemas import (
+    ActionDecideIn,
+    AgentBriefingOut,
     AnnouncementIn,
+    BriefingUnreadOut,
+    BulkApproveIn,
+    BulkUsersIn,
+    CoachingActionsOut,
+    ConnectIntegrationIn,
     CreateDealershipIn,
+    CreateStoreIn,
+    DeactivateUserIn,
+    DigestActIn,
+    DisconnectIntegrationIn,
     DismissRiskIn,
+    DnaDiffIn,
+    DnaDiffOut,
+    DnaRestoreIn,
     FallbackAnalyticsOut,
     FingerprintOut,
+    InviteUserIn,
+    MergeRegionsIn,
     MessageManagerIn,
+    ObjectionCellDetailOut,
     OwnerDashboardOut,
+    PeopleReadinessOut,
     PortfolioOverviewOut,
     PortfolioRiskOut,
     RemindStoresIn,
-    StoreReportOut,
-    AgentBriefingOut,
-    BriefingUnreadOut,
-    DigestActIn,
-    ActionDecideIn,
-    BulkApproveIn,
-    TrainingDnaOut,
-    DnaRestoreIn,
-    DnaDiffIn,
-    DnaDiffOut,
-    ObjectionCellDetailOut,
-    SettingsAdminOut,
-    InviteUserIn,
-    UpdateUserIn,
-    DeactivateUserIn,
-    BulkUsersIn,
-    CreateStoreIn,
-    UpdateStoreIn,
     RenameRegionIn,
-    MergeRegionsIn,
-    UpdateNotificationsIn,
-    ConnectIntegrationIn,
-    DisconnectIntegrationIn,
+    SettingsAdminOut,
+    StoreReportOut,
+    TrainingDnaOut,
     UpdateMappingsIn,
+    UpdateNotificationsIn,
+    UpdateStoreIn,
+    UpdateUserIn,
 )
-from .tenancy import (
-    is_unit_in_group,
-    list_child_dealerships,
-    scope_units,
-    selected_unit_id,
-)
-from . import briefing as briefing_mod
-from . import training_dna as training_dna_mod
-from . import settings_admin as settings_admin_mod
+from .tenancy import is_unit_in_group, list_child_dealerships, scope_units, selected_unit_id
 
 
 def _group_org(db: Session, auth: AuthContext) -> Organization:
@@ -165,12 +164,10 @@ def dashboard(db: Session, auth: AuthContext, *, portfolio: bool = False) -> Own
     units = scope_units(all_units, active)
     stores = aggregates.build_store_rows(db, units)
     manager_lag = (
-        _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units))
-        or []
+        _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units)) or []
     )
     announcements = (
-        _safe_extra(db, "announcements", lambda: aggregates.list_announcements(db, group.id))
-        or []
+        _safe_extra(db, "announcements", lambda: aggregates.list_announcements(db, group.id)) or []
     )
     fingerprints = _safe_extra(
         db,
@@ -178,8 +175,7 @@ def dashboard(db: Session, auth: AuthContext, *, portfolio: bool = False) -> Own
         lambda: aggregates.build_fingerprints(db, units, stores, manager_lag),
     ) or FingerprintOut(rep_readiness=[], manager_friction=[], product_gaps=[])
     bottlenecks = (
-        _safe_extra(db, "bottlenecks", lambda: aggregates.build_bottlenecks(db, units))
-        or []
+        _safe_extra(db, "bottlenecks", lambda: aggregates.build_bottlenecks(db, units)) or []
     )
     fallback = _safe_extra(
         db, "fallback", lambda: aggregates.build_fallback(db, units, stores)
@@ -243,6 +239,20 @@ def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:
     return aggregates.build_fingerprints(db, units, stores, manager_lag)
 
 
+def get_people_readiness(db: Session, auth: AuthContext) -> PeopleReadinessOut:
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
+    return people_readiness_agg.build_people_readiness(db, group, units, active)
+
+
+def get_coaching_actions(db: Session, auth: AuthContext) -> CoachingActionsOut:
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
+    return coaching_actions_agg.build_coaching_actions(db, group, units, active)
+
+
 def portfolio_overview(
     db: Session,
     auth: AuthContext,
@@ -258,8 +268,7 @@ def portfolio_overview(
     units = scope_units(all_units, active)
     stores = aggregates.build_store_rows(db, units)
     manager_lag = (
-        _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units))
-        or []
+        _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units)) or []
     )
     fingerprints = _safe_extra(
         db,
@@ -292,9 +301,7 @@ def store_report(db: Session, auth: AuthContext, dealership_id: UUID) -> StoreRe
         raise HTTPException(status_code=404, detail="No store metrics available")
     manager_lag = aggregates.build_manager_lag(db, [unit])
     fingerprints = aggregates.build_fingerprints(db, [unit], stores, manager_lag)
-    return overview_agg.build_store_report(
-        db, group, unit, stores[0], manager_lag, fingerprints
-    )
+    return overview_agg.build_store_report(db, group, unit, stores[0], manager_lag, fingerprints)
 
 
 def dismiss_portfolio_risk(
@@ -325,9 +332,7 @@ def dismiss_portfolio_risk(
     return match.model_copy(update={"status": "resolved", "dismissed_at": overview_agg._now()})
 
 
-def message_store_manager(
-    db: Session, auth: AuthContext, payload: MessageManagerIn
-) -> dict:
+def message_store_manager(db: Session, auth: AuthContext, payload: MessageManagerIn) -> dict:
     """Push an inbox nudge to the store's admin/manager."""
     group = ensure_group(db, auth)
     if not is_unit_in_group(db, group.id, payload.dealership_id):
@@ -355,7 +360,9 @@ def message_store_manager(
     return {"notified": 1, "manager_id": str(mgr.id)}
 
 
-def create_announcement(db: Session, auth: AuthContext, payload: AnnouncementIn) -> OwnerAnnouncement:
+def create_announcement(
+    db: Session, auth: AuthContext, payload: AnnouncementIn
+) -> OwnerAnnouncement:
     group = ensure_group(db, auth)
     row = OwnerAnnouncement(
         group_id=group.id,
@@ -394,7 +401,9 @@ def remind_slow_stores(db: Session, auth: AuthContext, payload: RemindStoresIn) 
     group = ensure_group(db, auth)
     units = list_child_dealerships(db, group.id)
     stores = aggregates.build_store_rows(db, units)
-    admins = aggregates.group_admins(db, [u.id for u in units], payload.below_completion_pct, stores)
+    admins = aggregates.group_admins(
+        db, [u.id for u in units], payload.below_completion_pct, stores
+    )
     item = {
         "id": f"owner_nudge:{uuid4()}",
         "type": "owner_nudge",
@@ -502,9 +511,7 @@ def settings_admin(db: Session, auth: AuthContext) -> SettingsAdminOut:
     return SettingsAdminOut.model_validate(settings_admin_mod.settings_admin_payload(db, auth))
 
 
-def settings_invite_user(
-    db: Session, auth: AuthContext, payload: InviteUserIn
-) -> SettingsAdminOut:
+def settings_invite_user(db: Session, auth: AuthContext, payload: InviteUserIn) -> SettingsAdminOut:
     return SettingsAdminOut.model_validate(
         settings_admin_mod.invite_user(
             db,
@@ -537,15 +544,11 @@ def settings_deactivate_user(
     db: Session, auth: AuthContext, user_id: str, payload: DeactivateUserIn
 ) -> SettingsAdminOut:
     return SettingsAdminOut.model_validate(
-        settings_admin_mod.deactivate_user(
-            db, auth, user_id, confirmed=payload.confirmed
-        )
+        settings_admin_mod.deactivate_user(db, auth, user_id, confirmed=payload.confirmed)
     )
 
 
-def settings_bulk_users(
-    db: Session, auth: AuthContext, payload: BulkUsersIn
-) -> SettingsAdminOut:
+def settings_bulk_users(db: Session, auth: AuthContext, payload: BulkUsersIn) -> SettingsAdminOut:
     return SettingsAdminOut.model_validate(
         settings_admin_mod.bulk_users(
             db,
@@ -558,12 +561,8 @@ def settings_bulk_users(
     )
 
 
-def settings_resend_invite(
-    db: Session, auth: AuthContext, user_id: str
-) -> SettingsAdminOut:
-    return SettingsAdminOut.model_validate(
-        settings_admin_mod.resend_invite(db, auth, user_id)
-    )
+def settings_resend_invite(db: Session, auth: AuthContext, user_id: str) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(settings_admin_mod.resend_invite(db, auth, user_id))
 
 
 def settings_create_store(

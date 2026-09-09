@@ -44,9 +44,7 @@ class DeclineAlert:
 
 @dataclass
 class HumanReviewSampler:
-    sample_rates: dict[RiskTier, float] = field(
-        default_factory=lambda: dict(DEFAULT_SAMPLE_RATES)
-    )
+    sample_rates: dict[RiskTier, float] = field(default_factory=lambda: dict(DEFAULT_SAMPLE_RATES))
     decline_alert_threshold: float = DEFAULT_DECLINE_ALERT_THRESHOLD
     decline_min_decisions: int = DEFAULT_DECLINE_MIN_DECISIONS
     _queue: list[ReviewSample] = field(default_factory=list)

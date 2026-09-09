@@ -9,6 +9,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.models.company_dna import CompanyDna
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock
 from app.models.hatch_module_progress import HatchModuleProgress
@@ -17,7 +18,6 @@ from app.models.organizations import Organization
 from app.models.owner_portfolio import OwnerAnnouncement, OwnerStoreKpi
 from app.models.profiles import Profile
 from app.models.workspace_coaching import WorkspaceCoachingAlert
-from app.models.company_dna import CompanyDna
 
 from .schemas import (
     AnnouncementOut,
@@ -27,8 +27,8 @@ from .schemas import (
     FallbackAnalyticsOut,
     FingerprintOut,
     MacroHealthOut,
-    ManagerLagOut,
     ManagerFrictionSignalOut,
+    ManagerLagOut,
     ProductGapSignalOut,
     RepReadinessSignalOut,
     StoreRowOut,
@@ -80,11 +80,7 @@ def dealerships_out(
 def _enrollments_for(db: Session, org_ids: list[UUID]) -> list[HatchEnrollment]:
     if not org_ids:
         return []
-    return (
-        db.query(HatchEnrollment)
-        .filter(HatchEnrollment.organization_id.in_(org_ids))
-        .all()
-    )
+    return db.query(HatchEnrollment).filter(HatchEnrollment.organization_id.in_(org_ids)).all()
 
 
 def build_store_rows(db: Session, units: list[Organization]) -> list[StoreRowOut]:
@@ -115,12 +111,12 @@ def build_store_rows(db: Session, units: list[Organization]) -> list[StoreRowOut
     rows: list[StoreRowOut] = []
     for unit in units:
         enrolls = _enrollments_for(db, [unit.id])
-        active = [
+        active = [e for e in enrolls if (e.status or "") in {"enrolled", "in_progress"}]
+        completed = [
             e
             for e in enrolls
-            if (e.status or "") in {"enrolled", "in_progress"}
+            if e.status in {"completed", "graduated"} and e.completed_at and e.enrolled_at
         ]
-        completed = [e for e in enrolls if e.status in {"completed", "graduated"} and e.completed_at and e.enrolled_at]
         onboard_days = [
             _days(e.completed_at - e.enrolled_at)
             for e in completed
@@ -164,12 +160,20 @@ def build_store_rows(db: Session, units: list[Organization]) -> list[StoreRowOut
 
         dna_pct: float | None = None
         dna = dna_map.get(unit.id)
-        if dna and isinstance(dna.health_scores, dict) and dna.health_scores.get("overall") is not None:
+        if (
+            dna
+            and isinstance(dna.health_scores, dict)
+            and dna.health_scores.get("overall") is not None
+        ):
             try:
                 dna_pct = float(dna.health_scores.get("overall"))
             except (TypeError, ValueError):
                 dna_pct = None
-        if dna_pct is None and kpi is not None and getattr(kpi, "dna_completion_pct", None) is not None:
+        if (
+            dna_pct is None
+            and kpi is not None
+            and getattr(kpi, "dna_completion_pct", None) is not None
+        ):
             try:
                 dna_pct = float(kpi.dna_completion_pct)
             except (TypeError, ValueError):
@@ -287,7 +291,9 @@ def build_correlations(stores: list[StoreRowOut]) -> list[CorrelationOut]:
     ]
 
 
-def build_fallback(db: Session, units: list[Organization], stores: list[StoreRowOut]) -> FallbackAnalyticsOut:
+def build_fallback(
+    db: Session, units: list[Organization], stores: list[StoreRowOut]
+) -> FallbackAnalyticsOut:
     org_ids = [u.id for u in units]
     if not org_ids:
         return FallbackAnalyticsOut(
@@ -375,12 +381,13 @@ def list_announcements(db: Session, group_id: UUID) -> list[AnnouncementOut]:
         .all()
     )
     return [
-        AnnouncementOut(id=r.id, title=r.title, body=r.body, created_at=r.created_at)
-        for r in rows
+        AnnouncementOut(id=r.id, title=r.title, body=r.body, created_at=r.created_at) for r in rows
     ]
 
 
-def group_admins(db: Session, unit_ids: list[UUID], below_pct: float, stores: list[StoreRowOut]) -> list[Profile]:
+def group_admins(
+    db: Session, unit_ids: list[UUID], below_pct: float, stores: list[StoreRowOut]
+) -> list[Profile]:
     slow = {s.dealership_id for s in stores if s.module_completion_pct < below_pct}
     if not slow:
         return []
@@ -455,8 +462,7 @@ def build_rep_readiness(db: Session, units: list[Organization]) -> list[RepReadi
         elif len(flags) == 1:
             signal_type = "watch"
             pinpointer = (
-                f"Watch: {rep_name or 'Rep'} at {name_by_id.get(org_id, 'Store')} — "
-                f"{flags[0]}."
+                f"Watch: {rep_name or 'Rep'} at {name_by_id.get(org_id, 'Store')} — " f"{flags[0]}."
             )
         else:
             continue  # skip clean reps — only surface signals
@@ -480,7 +486,9 @@ def build_rep_readiness(db: Session, units: list[Organization]) -> list[RepReadi
     return out[:20]
 
 
-def build_manager_friction(db: Session, units: list[Organization], manager_lag: list[ManagerLagOut]) -> list[ManagerFrictionSignalOut]:
+def build_manager_friction(
+    db: Session, units: list[Organization], manager_lag: list[ManagerLagOut]
+) -> list[ManagerFrictionSignalOut]:
     """
     Manager Enablement Friction Index.
     Cross-reference pending coaching alerts with estimated ramp delay.
@@ -543,7 +551,9 @@ def build_manager_friction(db: Session, units: list[Organization], manager_lag: 
     return out
 
 
-def build_product_gaps(db: Session, units: list[Organization], stores: list[StoreRowOut]) -> list[ProductGapSignalOut]:
+def build_product_gaps(
+    db: Session, units: list[Organization], stores: list[StoreRowOut]
+) -> list[ProductGapSignalOut]:
     """
     Product Line Execution Gap.
     Compares module completion deltas to a synthetic inventory coverage proxy.

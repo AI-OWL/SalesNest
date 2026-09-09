@@ -6,13 +6,7 @@ from datetime import datetime, timedelta
 from typing import Any, Optional
 from uuid import uuid4
 
-from .algorithms import (
-    detect_recurrence,
-    ensure_aware,
-    parse_iso,
-    resolution_summary,
-    utcnow,
-)
+from .algorithms import detect_recurrence, ensure_aware, parse_iso, resolution_summary, utcnow
 from .types import AlertOutcome, OwnerActionTaken
 
 
@@ -146,11 +140,7 @@ def build_history_record_from_action_decision(
     else:
         raised = now - timedelta(days=3)
     days_open = max(0, (now.date() - raised.date()).days)
-    outcome = (
-        AlertOutcome.RESOLVED.value
-        if decision == "approved"
-        else AlertOutcome.RESOLVED.value
-    )
+    outcome = AlertOutcome.RESOLVED.value if decision == "approved" else AlertOutcome.RESOLVED.value
     if decision == "declined":
         outcome = AlertOutcome.RESOLVED.value
 
@@ -236,7 +226,8 @@ def synthesize_seed_history(
     closed_keys = {
         (str(r.get("store_id")), str(r.get("alert_type")))
         for r in by_key.values()
-        if str(r.get("outcome")) in {
+        if str(r.get("outcome"))
+        in {
             AlertOutcome.RESOLVED.value,
             AlertOutcome.EXPIRED_NO_ACTION.value,
             AlertOutcome.RECURRED.value,
@@ -300,7 +291,5 @@ def history_summary_strip(records: list[dict[str, Any]]) -> dict[str, Any]:
             f"{metrics['resolution_rate_within_window']:.0f}% of flags resolved within 14 days"
             f" · average time-to-resolution: {metrics['avg_days_to_resolution']} days"
         ),
-        "recurrence_headline": (
-            f"{metrics['recurrence_rate']:.0f}% recurrence within 60 days"
-        ),
+        "recurrence_headline": (f"{metrics['recurrence_rate']:.0f}% recurrence within 60 days"),
     }

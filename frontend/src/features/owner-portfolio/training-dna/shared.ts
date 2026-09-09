@@ -9,27 +9,31 @@ export const CATEGORY_LABELS: Record<DnaCategory | string, string> = {
 
 export const FRESHNESS_META: Record<
   FreshnessStatus | string,
-  { label: string; chip: string; dot: string }
+  { label: string; chip: string; dot: string; text: string }
 > = {
   current: {
     label: 'Current',
-    chip: 'border-[color:var(--g)]/30 bg-[color:var(--g)]/10 text-[color:var(--g)]',
+    chip: 'bg-[color:var(--g)]/10 text-[color:var(--g)]',
     dot: 'bg-[color:var(--g)]',
+    text: 'text-[color:var(--g)]',
   },
   aging: {
     label: 'Aging',
-    chip: 'border-[color:var(--a)]/30 bg-[color:var(--a)]/10 text-[color:var(--a)]',
+    chip: 'bg-[color:var(--a)]/10 text-[color:var(--a)]',
     dot: 'bg-[color:var(--a)]',
+    text: 'text-[color:var(--a)]',
   },
   stale: {
     label: 'Stale',
-    chip: 'border-[color:var(--r)]/30 bg-[color:var(--r)]/10 text-[color:var(--r)]',
+    chip: 'bg-[color:var(--r)]/10 text-[color:var(--r)]',
     dot: 'bg-[color:var(--r)]',
+    text: 'text-[color:var(--r)]',
   },
   gap: {
     label: 'No content',
-    chip: 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t3)]',
+    chip: 'bg-[color:var(--s2)] text-[color:var(--t2)]',
     dot: 'bg-[color:var(--t3)]',
+    text: 'text-[color:var(--t2)]',
   },
 };
 
@@ -85,3 +89,15 @@ export function trendArrow(delta: number): { symbol: string; className: string; 
 }
 
 export { MiniSpark } from './MiniSpark';
+
+export const DNA_CHIP =
+  'inline-flex h-8 items-center rounded-full px-3 text-[12.5px] font-medium transition-colors';
+
+export const DNA_CHIP_ON =
+  'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]';
+
+export const DNA_CHIP_OFF =
+  'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]';
+
+export const DNA_ROW =
+  'group relative border-b border-[color:var(--line2)] px-5 py-5 transition-colors last:border-b-0 sm:px-6 hover:bg-[color:var(--s2)]/35';

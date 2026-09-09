@@ -41,6 +41,7 @@ def _gamification_row(db, user_id: object) -> UserGamification:
         db.flush()
     return row
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -244,9 +245,7 @@ class GamificationEngine:
 
         # Extract values in a new session to avoid detached instance issues
         with get_db_session() as db:
-            final_stats = (
-                db.query(UserGamification).filter(UserGamification.user_id == uid).first()
-            )
+            final_stats = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
             if not final_stats:
                 # Fallback if somehow stats don't exist
                 return {
@@ -337,9 +336,7 @@ class GamificationEngine:
             self._recompute_and_persist_level(user_id)
 
         with get_db_session() as db:
-            final_stats = (
-                db.query(UserGamification).filter(UserGamification.user_id == uid).first()
-            )
+            final_stats = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
             if not final_stats:
                 return {
                     "xp_awarded": xp_amount if created else 0,

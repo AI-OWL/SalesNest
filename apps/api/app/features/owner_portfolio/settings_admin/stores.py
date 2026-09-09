@@ -78,9 +78,7 @@ def build_stores(
             status = infer_store_status(unit=u, metrics=metrics)
 
         address_parts = [
-            ov.get("address")
-            or getattr(u, "location_name", None)
-            or "",
+            ov.get("address") or getattr(u, "location_name", None) or "",
         ]
         city = getattr(u, "location_city", None)
         if city and city not in (address_parts[0] or ""):
@@ -158,7 +156,11 @@ def build_stores(
         if not isinstance(r, dict) or not r.get("id"):
             continue
         rid = str(r["id"])
-        count = sum(1 for s in stores if s.get("region_id") == rid and s.get("status") != StoreStatus.ARCHIVED.value)
+        count = sum(
+            1
+            for s in stores
+            if s.get("region_id") == rid and s.get("status") != StoreStatus.ARCHIVED.value
+        )
         region_out.append(
             {
                 "id": rid,

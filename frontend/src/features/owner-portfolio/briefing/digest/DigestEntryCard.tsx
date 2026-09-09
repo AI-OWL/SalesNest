@@ -2,45 +2,23 @@
 
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  BookOpen,
-  ChevronDown,
-  DollarSign,
-  UserMinus,
-  Users,
-} from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { ChevronDown } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { KpiSparkline } from '@/components/ui/kpi-sparkline';
+import { cn } from '@/lib/utils';
 import type { BriefingEntry, DigestAction } from '../api';
 import {
+  BTN_GHOST,
+  BTN_OUTLINE,
+  BTN_PRIMARY,
   formatExactDate,
   formatMetricValue,
   formatRelativeTime,
   topicMeta,
 } from '../shared';
 
-function TopicIcon({ topic }: { topic: string }) {
-  const meta = topicMeta(topic);
-  const Icon =
-    topic === 'revenue'
-      ? DollarSign
-      : topic === 'training'
-        ? BookOpen
-        : topic === 'turnover'
-          ? UserMinus
-          : Users;
-  return (
-    <span
-      className={cn(
-        'flex size-9 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)]',
-        meta.iconBg,
-        meta.iconFg,
-      )}
-      aria-hidden
-    >
-      <Icon className="size-4" />
-    </span>
-  );
+function humanizeKey(key: string): string {
+  return key.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function DigestEntryCard({
@@ -56,80 +34,91 @@ export function DigestEntryCard({
   const unread = entry.read_status === 'unread';
   const primary = entry.suggested_actions.find((a) => a.action_type === 'primary');
   const metric = entry.supporting_metric;
+  const topic = topicMeta(entry.topic_category);
+  const TopicIcon = topic.icon;
+  const sourceEntries = entry.source_object_ref
+    ? Object.entries(entry.source_object_ref).filter(
+        ([, v]) => v !== null && v !== undefined && v !== '',
+      )
+    : [];
 
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
+    <article
       className={cn(
-        'relative rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s1)]',
-        unread && 'bg-[color:var(--s1)]',
+        'group relative border-b border-[color:var(--line2)] px-5 py-5 transition-colors last:border-b-0 sm:px-6',
+        unread ? 'bg-[color:var(--blue)]/[0.03]' : 'hover:bg-[color:var(--s2)]/30',
       )}
     >
       {unread ? (
-        <span
-          className="absolute left-0 top-4 bottom-4 w-1 rounded-r-full bg-[color:var(--blue)]"
-          aria-hidden
-        />
+        <span className="absolute inset-y-0 left-0 w-[2px] bg-[color:var(--blue)]" aria-hidden />
       ) : null}
 
-      <div className="flex gap-3 px-4 py-4 sm:px-5">
-        <TopicIcon topic={entry.topic_category} />
+      <div className="flex items-start gap-3.5">
+        <div
+          className={cn(
+            'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+            topic.iconShell,
+          )}
+          aria-hidden
+        >
+          <TopicIcon className="size-4" />
+        </div>
 
         <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-[color:var(--t2)]">
+            <span className="font-semibold text-[color:var(--t1)]">{entry.store_name}</span>
+            <span className="text-[color:var(--t3)]" aria-hidden>·</span>
+            <span>{topic.label}</span>
+            <time
+              className="ml-auto shrink-0 tabular-nums"
+              dateTime={entry.timestamp}
+              title={formatExactDate(entry.timestamp)}
+            >
+              {formatRelativeTime(entry.timestamp)}
+            </time>
+          </div>
+
+          <h3
+            className={cn(
+              'mt-1.5 text-[15px] leading-snug tracking-[-0.015em] text-[color:var(--t1)]',
+              unread ? 'font-semibold' : 'font-medium',
+            )}
+          >
+            {entry.headline}
+          </h3>
+          <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-[color:var(--t1)]/75">
+            {entry.detail_line}
+          </p>
+
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+            <p className="text-[color:var(--t2)]">
+              {metric.label}
+              <span className="mx-1.5 text-[color:var(--t3)]">·</span>
+              <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                {formatMetricValue(metric.value, metric.format)}
+              </span>
+            </p>
+            {metric.sparkline && metric.sparkline.length >= 2 ? (
+              <div className="h-5 w-16 text-[color:var(--t2)] opacity-80">
+                <KpiSparkline values={metric.sparkline} className="h-5" />
+              </div>
+            ) : null}
+          </div>
+
           <button
             type="button"
-            className="w-full text-left"
+            className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
             onClick={() => {
               setExpanded((v) => !v);
               if (unread) onAct('mark_read');
             }}
             aria-expanded={expanded}
           >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <h3
-                className={cn(
-                  'text-[14px] leading-snug text-[color:var(--t1)]',
-                  unread ? 'font-bold' : 'font-semibold',
-                )}
-              >
-                {entry.headline}
-              </h3>
-              <time
-                className="shrink-0 text-[11px] text-[color:var(--t3)]"
-                dateTime={entry.timestamp}
-                title={formatExactDate(entry.timestamp)}
-              >
-                {formatRelativeTime(entry.timestamp)}
-              </time>
-            </div>
-            <p className="mt-1 text-[13px] leading-snug text-[color:var(--t2)]">
-              {entry.detail_line}
-            </p>
-
-            <div className="mt-2.5 flex flex-wrap items-center gap-3">
-              <div className="inline-flex items-baseline gap-1.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1">
-                <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t3)]">
-                  {metric.label}
-                </span>
-                <span className="text-[13px] font-bold tabular-nums text-[color:var(--t1)]">
-                  {formatMetricValue(metric.value, metric.format)}
-                </span>
-              </div>
-              {metric.sparkline && metric.sparkline.length >= 2 ? (
-                <div className="h-7 w-24 text-[color:var(--blue)]">
-                  <KpiSparkline values={metric.sparkline} className="h-7" />
-                </div>
-              ) : null}
-              <ChevronDown
-                className={cn(
-                  'ml-auto size-4 text-[color:var(--t3)] transition-transform',
-                  expanded && 'rotate-180',
-                )}
-                aria-hidden
-              />
-            </div>
+            Why this surfaced
+            <ChevronDown
+              className={cn('size-3.5 transition-transform', expanded && 'rotate-180')}
+              aria-hidden
+            />
           </button>
 
           <AnimatePresence initial={false}>
@@ -138,22 +127,19 @@ export function DigestEntryCard({
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.18 }}
+                transition={{ duration: 0.15 }}
                 className="overflow-hidden"
               >
-                <div className="mt-3 space-y-2 border-t border-[color:var(--line2)] pt-3">
-                  <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
-                    <span className="font-semibold text-[color:var(--t1)]">
-                      Why you&apos;re seeing this:{' '}
-                    </span>
+                <div className="mt-2 space-y-2">
+                  <p className="text-[13px] leading-relaxed text-[color:var(--t1)]/85">
                     {entry.trigger_explanation}
                   </p>
-                  {entry.source_object_ref ? (
-                    <dl className="grid gap-1.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] p-3 text-[12px]">
-                      {Object.entries(entry.source_object_ref).map(([k, v]) => (
+                  {sourceEntries.length > 0 ? (
+                    <dl className="grid gap-1 text-[12.5px]">
+                      {sourceEntries.map(([k, v]) => (
                         <div key={k} className="flex flex-wrap gap-x-2">
-                          <dt className="font-semibold text-[color:var(--t3)]">{k}</dt>
-                          <dd className="text-[color:var(--t2)]">
+                          <dt className="text-[color:var(--t2)]">{humanizeKey(k)}</dt>
+                          <dd className="text-[color:var(--t1)]/85">
                             {typeof v === 'object' ? JSON.stringify(v) : String(v)}
                           </dd>
                         </div>
@@ -165,44 +151,51 @@ export function DigestEntryCard({
             ) : null}
           </AnimatePresence>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-2">
             {primary ? (
-              <button
+              <Button
                 type="button"
+                size="sm"
                 disabled={pending}
                 onClick={() => onAct('primary')}
-                className="inline-flex items-center rounded-[6px] bg-[color:var(--blue)] px-3 py-1.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                className={BTN_PRIMARY}
               >
                 {primary.label}
-              </button>
+              </Button>
             ) : null}
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               disabled={pending}
               onClick={() => onAct('snooze')}
-              className="rounded-[6px] border border-[color:var(--line2)] bg-transparent px-2.5 py-1.5 text-[12px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] disabled:opacity-60"
+              className={BTN_OUTLINE}
             >
-              Snooze 7 days
-            </button>
-            <button
+              Snooze 7d
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               disabled={pending}
               onClick={() => onAct('mark_reviewed')}
-              className="rounded-[6px] px-2.5 py-1.5 text-[12px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] disabled:opacity-60"
+              className={BTN_GHOST}
             >
-              Mark Reviewed
-            </button>
-            <button
+              Reviewed
+            </Button>
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               disabled={pending}
               onClick={() => onAct('dismiss')}
-              className="rounded-[6px] px-2.5 py-1.5 text-[12px] font-medium text-[color:var(--t3)] hover:text-[color:var(--t2)] disabled:opacity-60"
+              className={BTN_GHOST}
             >
               Dismiss
-            </button>
+            </Button>
           </div>
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }

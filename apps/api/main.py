@@ -45,7 +45,6 @@ from app.core.http_helpers import (
 from app.features.admin_dashboard import router as admin_dashboard_router
 from app.features.analytics import routes as analytics_routes
 from app.features.auth import routes as auth_routes
-from app.features.owner_portfolio import router as owner_portfolio_router
 from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
@@ -70,6 +69,7 @@ from app.features.landing import routes as landing_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.onboarding_rag import routes as onboarding_rag_routes
 from app.features.org_provision import routes as org_provision_routes
+from app.features.owner_portfolio import router as owner_portfolio_router
 from app.features.personas import routes as persona_routes
 from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes

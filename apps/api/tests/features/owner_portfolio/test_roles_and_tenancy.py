@@ -1,5 +1,5 @@
-from app.features.auth.role_model import is_admin_role, is_owner_role, normalize_role
 from app.features.auth.rbac import UserRole, has_minimum_role
+from app.features.auth.role_model import is_admin_role, is_owner_role, normalize_role
 
 
 def test_owner_stays_owner_not_admin():

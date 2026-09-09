@@ -19,7 +19,11 @@ def infer_store_status(*, unit: Organization, metrics: Optional[Any] = None) -> 
         avg_days = getattr(metrics, "avg_onboarding_days", None)
         hires = getattr(metrics, "active_new_hires", None)
         completion = getattr(metrics, "module_completion_pct", None)
-        if avg_days is None and (hires is None or hires == 0) and (completion is None or completion == 0):
+        if (
+            avg_days is None
+            and (hires is None or hires == 0)
+            and (completion is None or completion == 0)
+        ):
             return StoreStatus.ONBOARDING.value
 
     # Brand-new units without settings override → onboarding until data arrives

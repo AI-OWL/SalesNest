@@ -8,6 +8,7 @@ import pytest
 
 from app.ai_harness import (
     AI_CAPABILITIES,
+    AnonymizedStat,
     ApprovalGate,
     ApprovalGateError,
     CapabilityId,
@@ -18,7 +19,6 @@ from app.ai_harness import (
     HumanReviewSampler,
     NumericGroundingError,
     PeerAggregateService,
-    AnonymizedStat,
     RiskTier,
     SanityBoundsError,
     ShadowModeStore,
@@ -44,12 +44,11 @@ from app.ai_harness import (
     scrub_pii,
     validate_narrative_numbers,
 )
-from app.ai_harness.eval import EvalResult, EvalSuite, CanaryCohort, CanaryRouter, run_suite
+from app.ai_harness.eval import CanaryCohort, CanaryRouter, EvalResult, EvalSuite, run_suite
 from app.ai_harness.grounding.causality import BeforeAfterChange, TriggerEvent
 from app.ai_harness.observability import DecisionLogStore, playbook_for
 from app.ai_harness.types import CausalityMode, OutputDisposition
-from app.ai_harness.voice import GradingPacket, OBJECTION_HANDLING_RUBRIC
-
+from app.ai_harness.voice import OBJECTION_HANDLING_RUBRIC, GradingPacket
 
 # --- Inventory ---------------------------------------------------------------
 
@@ -157,13 +156,9 @@ def test_causality_blocks_because_of_without_controlled_comparison():
     change = BeforeAfterChange("readiness", 60, 68, now + timedelta(days=14))
     mode = permit_causal_language(trigger=trigger, change=change, controlled_comparison=False)
     assert mode == CausalityMode.COINCIDES_WITH
-    enforce_causality_framing(
-        "Readiness improved alongside the new financing module.", mode
-    )
+    enforce_causality_framing("Readiness improved alongside the new financing module.", mode)
     with pytest.raises(CausalityViolation):
-        enforce_causality_framing(
-            "Readiness improved because of the new financing module.", mode
-        )
+        enforce_causality_framing("Readiness improved because of the new financing module.", mode)
 
 
 # --- Tenancy -----------------------------------------------------------------
@@ -177,12 +172,8 @@ def test_multi_tenant_raw_context_rejected():
 def test_peer_aggregate_enforces_k_anonymity():
     svc = PeerAggregateService()
     with pytest.raises(TenancyIsolationError):
-        svc.ingest_aggregate(
-            AnonymizedStat("readiness", "region_ne_mid", 3, 72.0, "pct")
-        )
-    svc.ingest_aggregate(
-        AnonymizedStat("readiness", "region_ne_mid", 12, 72.0, "pct")
-    )
+        svc.ingest_aggregate(AnonymizedStat("readiness", "region_ne_mid", 3, 72.0, "pct"))
+    svc.ingest_aggregate(AnonymizedStat("readiness", "region_ne_mid", 12, 72.0, "pct"))
     assert len(svc.query(metric="readiness")) == 1
 
 
@@ -190,9 +181,7 @@ def test_peer_aggregate_enforces_k_anonymity():
 
 
 def test_confidence_suppresses_ungrounded_low_signal():
-    conf = score_suggestion_confidence(
-        retrieval_hit=False, citation_count=0, signal_strength=0.1
-    )
+    conf = score_suggestion_confidence(retrieval_hit=False, citation_count=0, signal_strength=0.1)
     assert conf.disposition == OutputDisposition.SUPPRESS
 
 
@@ -332,9 +321,7 @@ def test_shadow_and_canary():
     )
     assert len(shadow.for_capability("weekly_digest")) == 1
 
-    router = CanaryRouter(
-        [CanaryCohort("c1", frozenset({"tenant-canary"}), "v2-canary", 0.3)]
-    )
+    router = CanaryRouter([CanaryCohort("c1", frozenset({"tenant-canary"}), "v2-canary", 0.3)])
     ver, cohort = router.prompt_version_for("tenant-canary", default_version="v1")
     assert ver == "v2-canary" and cohort is not None
     ver2, cohort2 = router.prompt_version_for("other", default_version="v1")

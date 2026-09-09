@@ -17,22 +17,12 @@ from app.features.owner_portfolio.tenancy import (
 )
 from app.models.organizations import Organization
 
-from .algorithms import (
-    merge_region_warning,
-    normalize_role,
-    utcnow,
-)
+from .algorithms import merge_region_warning, normalize_role, utcnow
 from .integrations import integrations_tab_payload
 from .notifications import notifications_tab_payload
 from .state import append_audit, load_state, save_state
 from .stores import stores_tab_payload
-from .types import (
-    DEFAULT_FIELD_MAPPINGS,
-    ConnectionStatus,
-    StoreStatus,
-    UserRole,
-    UserStatus,
-)
+from .types import DEFAULT_FIELD_MAPPINGS, ConnectionStatus, StoreStatus, UserRole, UserStatus
 from .users import users_tab_payload
 
 
@@ -267,8 +257,8 @@ def create_store(
     admin_ids: Optional[list[str]] = None,
     franchise_tags: Optional[list[str]] = None,
 ) -> dict[str, Any]:
-    from app.features.owner_portfolio.schemas import CreateDealershipIn
     from app.features.owner_portfolio import service as owner_service
+    from app.features.owner_portfolio.schemas import CreateDealershipIn
 
     group = _group(db, auth)
     state = load_state(group)
@@ -398,9 +388,7 @@ def update_store(
     return settings_admin_payload(db, auth)
 
 
-def rename_region(
-    db: Session, auth: AuthContext, region_id: str, *, name: str
-) -> dict[str, Any]:
+def rename_region(db: Session, auth: AuthContext, region_id: str, *, name: str) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
     regions = list(state.get("regions") or [])
@@ -464,9 +452,7 @@ def merge_regions(
 
     state["store_overrides"] = overrides
     state["regions"] = [r for r in regions if str(r.get("id")) != source_region_id]
-    warning = merge_region_warning(
-        str(source.get("name")), str(target.get("name")), moved
-    )
+    warning = merge_region_warning(str(source.get("name")), str(target.get("name")), moved)
     append_audit(state, action="merge_regions", detail=warning)
     save_state(db, group, state)
     db.commit()
@@ -502,9 +488,7 @@ def update_notifications(
 # ─── Integrations ────────────────────────────────────────────────────────────
 
 
-def connect_integration(
-    db: Session, auth: AuthContext, *, name: str
-) -> dict[str, Any]:
+def connect_integration(db: Session, auth: AuthContext, *, name: str) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
     integrations = dict(state.get("integrations") or {})

@@ -25,12 +25,7 @@ from .algorithms import (
 )
 from .dna import build_dna_items, dna_summary
 from .modules import build_modules, modules_summary
-from .objections import (
-    build_heatmap,
-    build_objection_categories,
-    cell_detail,
-    objections_summary,
-)
+from .objections import build_heatmap, build_objection_categories, cell_detail, objections_summary
 from .state import append_audit, load_state, record_restore, save_state
 
 
@@ -228,9 +223,7 @@ def objection_cell(
     group = _group(db, auth)
     units = list_child_dealerships(db, group.id)
     categories = build_objection_categories(units=units)
-    detail = cell_detail(
-        categories=categories, category_id=category_id, store_id=store_id
-    )
+    detail = cell_detail(categories=categories, category_id=category_id, store_id=store_id)
     if not detail:
         raise HTTPException(status_code=404, detail="Heatmap cell not found")
     return detail

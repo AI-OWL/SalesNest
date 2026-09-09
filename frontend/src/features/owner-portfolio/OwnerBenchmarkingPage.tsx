@@ -1,54 +1,78 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { TrendingUp, Building2, Download, BarChart3 } from 'lucide-react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Download } from 'lucide-react';
 import { fetchOwnerDashboard, ownerReportUrl } from '@/features/owner-portfolio/api';
-import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { getAuthToken } from '@/lib/api/authFetch';
+import { buildBenchmarkingModel } from '@/features/owner-portfolio/benchmarking/model';
+import { StoreVsStoreTab } from '@/features/owner-portfolio/benchmarking/StoreVsStoreTab';
+import { PeerBenchmarkTab } from '@/features/owner-portfolio/benchmarking/PeerBenchmarkTab';
+import { BestPracticePlaybooksTab } from '@/features/owner-portfolio/benchmarking/BestPracticePlaybooksTab';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
-import {
-  SETTINGS_PRIMARY_BUTTON,
-} from '@/components/settings/settingsFormTokens';
-import {
-  A_BODY,
-  A_META,
-  AnalyticsCard,
-  CardHeading,
-  ToneChip,
-  ViewMotion,
-  type AnalyticsTone,
-} from '@/components/analytics/analyticsUi';
-import {
-  TeamTableCell,
-  TeamTableHeadCell,
-  TeamTableHeadRow,
-  teamTableDataRowClass,
-} from '@/features/team/TeamTablePanel';
+import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
+import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
-import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 
-function scoreTone(v: number | null): AnalyticsTone {
-  if (v == null) return 'neutral';
-  if (v >= 70) return 'green';
-  if (v >= 50) return 'amber';
-  return 'red';
+const SECTION_TABS = [
+  { id: 'stores' as const, label: 'Store vs Store' },
+  { id: 'peers' as const, label: 'Peer Benchmark' },
+  { id: 'playbooks' as const, label: 'Best Practice Playbooks' },
+] as const;
+
+type SectionId = (typeof SECTION_TABS)[number]['id'];
+
+function parseSection(raw: string | null): SectionId {
+  if (raw && SECTION_TABS.some((t) => t.id === raw)) return raw as SectionId;
+  return 'stores';
 }
 
 export function OwnerBenchmarkingPage() {
-  const { activeId } = useOwnerActiveBranch();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const section = parseSection(searchParams.get('section'));
+
   const dash = useQuery({
-    queryKey: ['owner-dashboard', activeId ?? 'all'],
+    queryKey: ['owner-dashboard'],
     queryFn: async () => {
       const res = await fetchOwnerDashboard();
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load portfolio');
       return res.data;
     },
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
+
+  const model = useMemo(() => {
+    if (!dash.data) return null;
+    return buildBenchmarkingModel(dash.data, dash.data.fingerprints);
+  }, [dash.data]);
+
+  useEffect(() => {
+    const param = searchParams.get('section');
+    if (!param) return;
+    const parsed = parseSection(param);
+    if (param !== parsed) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('section', parsed);
+      router.replace(`?${params.toString()}`, { scroll: false });
+    }
+  }, [searchParams, router]);
+
+  const handleSectionChange = useCallback(
+    (next: SectionId) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('section', next);
+      router.replace(`?${params.toString()}`, { scroll: false });
+    },
+    [router, searchParams],
+  );
 
   async function downloadReport() {
     const token = await getAuthToken();
@@ -64,45 +88,44 @@ export function OwnerBenchmarkingPage() {
     URL.revokeObjectURL(url);
   }
 
-  if (dash.isLoading) {
+  if (dash.isLoading && !dash.data) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <RouteMorphLoading label="Loading benchmarking data" variant="embedded" />
+        <RouteMorphLoading label="Loading benchmarking" variant="embedded" />
       </div>
     );
   }
 
-  const data = dash.data;
-  if (!data) return null;
+  if (dash.isError) {
+    return (
+      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
+          <p className="text-[15px] font-semibold text-[color:var(--t1)]">
+            Could not load Benchmarking
+          </p>
+          <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+            {(dash.error as Error)?.message ?? 'Please try again.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
 
-  const groupAvgCompletion =
-    data.stores.length > 0
-      ? Math.round(data.stores.reduce((s, r) => s + r.module_completion_pct, 0) / data.stores.length)
-      : 0;
-
-  const groupAvgOnboard =
-    data.stores.filter((s) => s.avg_onboarding_days != null).length > 0
-      ? Math.round(
-          data.stores
-            .filter((s) => s.avg_onboarding_days != null)
-            .reduce((s, r) => s + (r.avg_onboarding_days ?? 0), 0) /
-            data.stores.filter((s) => s.avg_onboarding_days != null).length,
-        )
-      : null;
+  if (!model) return null;
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      {/* Header */}
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
             Owner · Executive Suite
           </p>
           <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-            Group ROI & Benchmarking
+            Benchmarking
           </h1>
-          <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-            Comparative performance across every rooftop in {data.group_name}.
+          <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--t2)]">
+            Rank stores, compare to peers, and find what top performers do for{' '}
+            {model.groupName}.
           </p>
         </div>
         <button
@@ -115,140 +138,21 @@ export function OwnerBenchmarkingPage() {
         </button>
       </header>
 
-      <ViewMotion>
-        {/* Group averages */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { label: 'Stores', value: String(data.stores.length), sub: 'active rooftops' },
-            { label: 'Active new hires', value: String(data.macro.active_onboardees), sub: 'across group' },
-            { label: 'Avg completion', value: `${groupAvgCompletion}%`, sub: 'mandatory modules' },
-            { label: 'Avg days to ready', value: groupAvgOnboard != null ? `${groupAvgOnboard}d` : '—', sub: 'onboarding velocity' },
-          ].map((stat) => (
-            <div
-              key={stat.label}
-              className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col gap-1 p-4')}
-            >
-              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-                {stat.label}
-              </p>
-              <p className="text-[22px] font-bold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
-                {stat.value}
-              </p>
-              <p className={A_META}>{stat.sub}</p>
-            </div>
-          ))}
-        </div>
+      <div className="mt-5 border-b border-[color:var(--line2)]">
+        <PageSectionTabBar
+          tabs={SECTION_TABS}
+          active={section}
+          onChange={handleSectionChange}
+          ariaLabel="Benchmarking sections"
+          className="overflow-x-auto"
+        />
+      </div>
 
-        {/* Rooftop comparison table */}
-        <AnalyticsCard padded={false}>
-          <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
-            <CardHeading
-              icon={Building2}
-              iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
-              title="Rooftop Comparison"
-              subtitle="All stores ranked by module completion. Group avg shown for context."
-            />
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px] border-collapse text-left text-[13px]">
-              <thead className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/55">
-                <TeamTableHeadRow>
-                  <TeamTableHeadCell>Store</TeamTableHeadCell>
-                  <TeamTableHeadCell>Brand</TeamTableHeadCell>
-                  <TeamTableHeadCell>Active hires</TeamTableHeadCell>
-                  <TeamTableHeadCell>Onboarding speed</TeamTableHeadCell>
-                  <TeamTableHeadCell>30-day modules</TeamTableHeadCell>
-                  <TeamTableHeadCell>Quiz avg</TeamTableHeadCell>
-                  <TeamTableHeadCell>90-day retention risk</TeamTableHeadCell>
-                </TeamTableHeadRow>
-              </thead>
-              <tbody>
-                {data.stores
-                  .slice()
-                  .sort((a, b) => b.module_completion_pct - a.module_completion_pct)
-                  .map((s) => (
-                    <tr key={s.dealership_id} className={teamTableDataRowClass()}>
-                      <TeamTableCell compact className="font-medium">{s.dealership_name}</TeamTableCell>
-                      <TeamTableCell compact className="text-[color:var(--t2)]">{s.brand}</TeamTableCell>
-                      <TeamTableCell compact className="tabular-nums">{s.active_new_hires}</TeamTableCell>
-                      <TeamTableCell compact>
-                        <ToneChip tone={s.avg_onboarding_days == null ? 'neutral' : s.avg_onboarding_days <= 14 ? 'green' : s.avg_onboarding_days <= 21 ? 'amber' : 'red'}>
-                          {s.avg_onboarding_days == null ? '—' : `${s.avg_onboarding_days}d`}
-                        </ToneChip>
-                      </TeamTableCell>
-                      <TeamTableCell compact>
-                        <ToneChip tone={scoreTone(s.module_completion_pct)}>
-                          {s.module_completion_pct}%
-                        </ToneChip>
-                      </TeamTableCell>
-                      <TeamTableCell compact>
-                        <ToneChip tone={scoreTone(s.avg_quiz_score)}>
-                          {s.avg_quiz_score != null ? `${s.avg_quiz_score}%` : '—'}
-                        </ToneChip>
-                      </TeamTableCell>
-                      <TeamTableCell compact>
-                        <ToneChip tone={s.risk === 'High' ? 'red' : s.risk === 'Medium' ? 'amber' : 'green'}>
-                          {s.risk}
-                        </ToneChip>
-                      </TeamTableCell>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </div>
-        </AnalyticsCard>
-
-        {/* Training vs Results correlations */}
-        <AnalyticsCard>
-          <CardHeading
-            icon={BarChart3}
-            iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
-            title="Training vs Store Results"
-            subtitle="Onboarding speed alongside close rate and CSI scores where available."
-          />
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {data.correlations.map((c) => (
-              <div
-                key={c.store}
-                className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s4)] px-4 py-3"
-              >
-                <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{c.store}</p>
-                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
-                  <span className={A_META}>{c.onboarding_days != null ? `${c.onboarding_days}d onboard` : 'No onboard data'}</span>
-                  {c.quiz_score != null && <span className={A_META}>Quiz {c.quiz_score}%</span>}
-                  {c.lead_to_sale_pct != null && <span className={A_META}>{c.lead_to_sale_pct}% close</span>}
-                  {c.csi_score != null && <span className={A_META}>CSI {c.csi_score}</span>}
-                </div>
-              </div>
-            ))}
-          </div>
-          {data.correlations.every((c) => c.lead_to_sale_pct == null && c.csi_score == null) && (
-            <p className={cn('mt-4', A_META)}>
-              Add CSI or close-rate data to your store KPIs to unlock full correlation analysis.
-            </p>
-          )}
-        </AnalyticsCard>
-
-        {/* Bottlenecks */}
-        {data.bottlenecks.length > 0 && (
-          <AnalyticsCard>
-            <CardHeading
-              icon={TrendingUp}
-              iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
-              title="Curriculum Bottlenecks"
-              subtitle="Modules that consistently take longer at one store than others — usually a coaching gap, not a content problem."
-            />
-            <ul className={cn('mt-4 space-y-3', A_BODY)}>
-              {data.bottlenecks.map((b) => (
-                <li key={b.module_title} className="flex items-start gap-2">
-                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[color:var(--a)]" />
-                  {b.message}
-                </li>
-              ))}
-            </ul>
-          </AnalyticsCard>
-        )}
-      </ViewMotion>
+      <div className="mt-5 space-y-5 sm:space-y-6">
+        {section === 'stores' ? <StoreVsStoreTab model={model} /> : null}
+        {section === 'peers' ? <PeerBenchmarkTab model={model} /> : null}
+        {section === 'playbooks' ? <BestPracticePlaybooksTab model={model} /> : null}
+      </div>
     </div>
   );
 }

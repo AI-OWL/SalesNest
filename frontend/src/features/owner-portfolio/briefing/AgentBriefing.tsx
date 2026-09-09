@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Inbox } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Mail } from 'lucide-react';
 import {
   actOnDigestEntry,
   bulkApproveActions,
@@ -14,13 +14,14 @@ import {
 } from './api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import {
-  A_BODY,
-  ViewMotion,
-} from '@/components/analytics/analyticsUi';
-import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
+  ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
+import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { WeeklyDigestTab } from './digest/WeeklyDigestTab';
 import { ActionItemsTab } from './actions/ActionItemsTab';
@@ -28,33 +29,14 @@ import { AlertsHistoryTab } from './history/AlertsHistoryTab';
 
 type TabId = 'digest' | 'actions' | 'history';
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'digest', label: 'Weekly Digest' },
-  { id: 'actions', label: 'Action Items & Approvals' },
-  { id: 'history', label: 'Alerts History' },
+const SECTION_TABS = [
+  { id: 'digest' as const, label: 'Weekly Digest' },
+  { id: 'actions' as const, label: 'Action Items & Approvals' },
+  { id: 'history' as const, label: 'Alerts History' },
 ];
 
-function BriefingSkeleton() {
-  return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <div className="mb-2 h-3 w-44 animate-pulse rounded bg-[color:var(--s3)]" />
-      <div className="mb-6 h-8 w-64 animate-pulse rounded bg-[color:var(--s3)]" />
-      <div className="h-11 animate-pulse rounded-xl bg-[color:var(--s3)]" />
-      <div className="mt-4 h-24 animate-pulse rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]" />
-      <div className="mt-4 space-y-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-[120px] animate-pulse rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s3)]"
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
- * Owner Agent Briefing — actionable inbox (digest → approvals → trust ledger).
+ * Owner Agent Briefing — same chrome as Benchmarking / Coaching & Actions.
  */
 export function AgentBriefing() {
   const [tab, setTab] = useState<TabId>('digest');
@@ -125,116 +107,131 @@ export function AgentBriefing() {
     },
   });
 
-  if (briefing.isLoading) return <BriefingSkeleton />;
+  if (briefing.isLoading) {
+    return (
+      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+        <RouteMorphLoading label="Loading agent briefing" variant="embedded" />
+      </div>
+    );
+  }
 
   if (briefing.error || !briefing.data) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <p className={A_BODY}>
-          Could not load Agent Briefing. Refresh once — if it stays blank, the API is still failing.
-        </p>
+        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
+          <p className="text-[15px] font-semibold text-[color:var(--t1)]">
+            Could not load Agent Briefing
+          </p>
+          <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+            {(briefing.error as Error)?.message ?? 'Please try again.'}
+          </p>
+        </div>
       </div>
     );
   }
 
   const data = briefing.data;
+  const resolvedRate = data.alerts_history.summary.resolution_rate_within_window;
+  const storesFlagged = new Set(
+    data.digest.entries.filter((e) => !e.is_snoozed).map((e) => e.store_id),
+  ).size;
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <ViewMotion>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-          Owner · Agent Briefing
+      <header>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+          Owner · Executive Suite
         </p>
-        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-[28px] font-semibold tracking-[-0.03em] text-[color:var(--t1)] sm:text-[32px]">
-              What needs you
-            </h1>
-            <p className="mt-1 max-w-2xl text-[14px] text-[color:var(--t2)]">
-              {data.group_name} — curated flags, approvals, and a trust ledger of what happened after.
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] text-[color:var(--t2)]">
-            <Inbox className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-              {data.unread_count}
-            </span>
-            unread
-            <span className="text-[color:var(--t3)]">·</span>
-            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-              {data.pending_approvals_count}
-            </span>
-            pending approvals
-          </div>
-        </div>
+        <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
+          Agent Briefing
+        </h1>
+        <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)]">
+          Flags, approvals, and history for {data.group_name}.
+        </p>
+      </header>
 
-        <div
-          role="tablist"
-          aria-label="Agent Briefing sections"
-          className="mt-5 flex flex-wrap gap-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-1"
-        >
-          {TABS.map((t) => {
-            const badge =
-              t.id === 'digest'
-                ? data.unread_count
-                : t.id === 'actions'
-                  ? data.pending_approvals_count
-                  : 0;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-                className={cn(
-                  'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors',
-                  tab === t.id
-                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                )}
-              >
-                {t.label}
-                {badge > 0 ? (
-                  <span className="rounded-full bg-[color:var(--blue)] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
-                    {badge > 99 ? '99+' : badge}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
+      <div className="mt-5 border-b border-[color:var(--line2)]">
+        <PageSectionTabBar
+          tabs={SECTION_TABS}
+          active={tab}
+          onChange={setTab}
+          ariaLabel="Agent Briefing sections"
+          className="overflow-x-auto"
+        />
+      </div>
 
-        <div className="mt-4" role="tabpanel">
-          {tab === 'digest' ? (
-            <WeeklyDigestTab
-              entries={data.digest.entries}
-              stores={data.stores}
-              unreadCount={data.digest.unread_count}
-              positiveHighlight={data.digest.positive_highlight}
-              actingId={actingId}
-              onAct={(entryId, action) => digestAct.mutate({ entryId, action })}
-            />
-          ) : null}
-          {tab === 'actions' ? (
-            <ActionItemsTab
-              pending={data.actions.pending}
-              recentlyDecided={data.actions.recently_decided}
-              stores={data.stores}
-              actingId={actingId}
-              onDecide={(actionId, decision) => decide.mutate({ actionId, decision })}
-              onBulkApprove={(ids) => bulk.mutate(ids)}
-            />
-          ) : null}
-          {tab === 'history' ? (
-            <AlertsHistoryTab
-              summary={data.alerts_history.summary}
-              records={data.alerts_history.records}
-              stores={data.stores}
-            />
-          ) : null}
-        </div>
-      </ViewMotion>
+      <div className="mt-5 space-y-5 sm:space-y-6">
+        <PeopleKpiRow
+          metrics={[
+            {
+              title: 'Unread digest',
+              value: String(data.unread_count),
+              caption:
+                storesFlagged > 0
+                  ? `${storesFlagged} store${storesFlagged === 1 ? '' : 's'} flagged`
+                  : 'Nothing open in digest',
+              icon: Mail,
+              iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+              onClick: () => setTab('digest'),
+              selected: tab === 'digest',
+              valueClassName: data.unread_count > 0 ? 'text-[color:var(--blue)]' : undefined,
+            },
+            {
+              title: 'Pending approvals',
+              value: String(data.pending_approvals_count),
+              caption:
+                data.pending_approvals_count > 0
+                  ? 'Waiting on your decision'
+                  : 'Approval queue clear',
+              icon: ClipboardCheck,
+              iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+              onClick: () => setTab('actions'),
+              selected: tab === 'actions',
+              valueClassName:
+                data.pending_approvals_count > 0 ? 'text-[color:var(--a)]' : undefined,
+            },
+            {
+              title: 'Resolved in 14d',
+              value: `${resolvedRate}%`,
+              caption:
+                data.alerts_history.summary.recurrence_headline ||
+                `${data.alerts_history.summary.recurrence_rate}% recurrence`,
+              icon: CheckCircle2,
+              iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+              onClick: () => setTab('history'),
+              selected: tab === 'history',
+            },
+          ]}
+        />
+
+        {tab === 'digest' ? (
+          <WeeklyDigestTab
+            entries={data.digest.entries}
+            stores={data.stores}
+            unreadCount={data.digest.unread_count}
+            positiveHighlight={data.digest.positive_highlight}
+            actingId={actingId}
+            onAct={(entryId, action) => digestAct.mutate({ entryId, action })}
+          />
+        ) : null}
+        {tab === 'actions' ? (
+          <ActionItemsTab
+            pending={data.actions.pending}
+            recentlyDecided={data.actions.recently_decided}
+            stores={data.stores}
+            actingId={actingId}
+            onDecide={(actionId, decision) => decide.mutate({ actionId, decision })}
+            onBulkApprove={(ids) => bulk.mutate(ids)}
+          />
+        ) : null}
+        {tab === 'history' ? (
+          <AlertsHistoryTab
+            summary={data.alerts_history.summary}
+            records={data.alerts_history.records}
+            stores={data.stores}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -564,7 +564,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           if (!token || isLocalMode) {
             const role = get().role;
             const defaultPermissions: Record<UserRole, string[]> = {
-              admin: ['admin_panel', 'manage_users', 'manage_roles', 'view_audit_logs', 'manage_hatch', 'manage_teams'],
+              owner: [
+                'admin_panel',
+                'manage_users',
+                'manage_roles',
+                'view_audit_logs',
+                'manage_hatch',
+                'manage_teams',
+              ],
+              admin: [
+                'admin_panel',
+                'manage_users',
+                'manage_roles',
+                'view_audit_logs',
+                'manage_hatch',
+                'manage_teams',
+              ],
               salesrep: ['view_own_data'],
             };
             set({ permissions: defaultPermissions[role] || [] });

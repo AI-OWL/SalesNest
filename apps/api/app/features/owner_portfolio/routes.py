@@ -11,42 +11,44 @@ from app.features.auth.context import AuthContext, require_owner
 
 from . import service
 from .schemas import (
+    ActionDecideIn,
+    AgentBriefingOut,
     AnnouncementIn,
     AnnouncementOut,
+    BriefingUnreadOut,
+    BulkApproveIn,
+    BulkUsersIn,
+    CoachingActionsOut,
+    ConnectIntegrationIn,
     CreateDealershipIn,
+    CreateStoreIn,
+    DeactivateUserIn,
     DealershipOut,
+    DigestActIn,
+    DisconnectIntegrationIn,
     DismissRiskIn,
+    DnaDiffIn,
+    DnaDiffOut,
+    DnaRestoreIn,
     FingerprintOut,
+    InviteUserIn,
+    MergeRegionsIn,
     MessageManagerIn,
+    ObjectionCellDetailOut,
     OwnerDashboardOut,
+    PeopleReadinessOut,
     PortfolioOverviewOut,
     PortfolioRiskOut,
     RemindStoresIn,
-    SelectDealershipIn,
-    StoreReportOut,
-    AgentBriefingOut,
-    BriefingUnreadOut,
-    DigestActIn,
-    ActionDecideIn,
-    BulkApproveIn,
-    TrainingDnaOut,
-    DnaRestoreIn,
-    DnaDiffIn,
-    DnaDiffOut,
-    ObjectionCellDetailOut,
-    SettingsAdminOut,
-    InviteUserIn,
-    UpdateUserIn,
-    DeactivateUserIn,
-    BulkUsersIn,
-    CreateStoreIn,
-    UpdateStoreIn,
     RenameRegionIn,
-    MergeRegionsIn,
-    UpdateNotificationsIn,
-    ConnectIntegrationIn,
-    DisconnectIntegrationIn,
+    SelectDealershipIn,
+    SettingsAdminOut,
+    StoreReportOut,
+    TrainingDnaOut,
     UpdateMappingsIn,
+    UpdateNotificationsIn,
+    UpdateStoreIn,
+    UpdateUserIn,
 )
 
 router = APIRouter()
@@ -74,8 +76,12 @@ def create_dealership(
         location_name=row.location_name,
         location_city=row.location_city,
         location_region=row.location_region,
-        contact_name=(row.settings or {}).get("contact_name") if isinstance(row.settings, dict) else None,
-        contact_email=(row.settings or {}).get("contact_email") if isinstance(row.settings, dict) else None,
+        contact_name=(
+            (row.settings or {}).get("contact_name") if isinstance(row.settings, dict) else None
+        ),
+        contact_email=(
+            (row.settings or {}).get("contact_email") if isinstance(row.settings, dict) else None
+        ),
         kind=row.kind or "dealership",
         is_active=False,
     )
@@ -190,6 +196,33 @@ def get_fingerprints(
     - product_gaps: Product Line Execution Gap
     """
     return service.get_fingerprints(db, auth)
+
+
+@router.get("/people-readiness", response_model=PeopleReadinessOut)
+def get_people_readiness(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    People & Readiness executive suite — LMS-backed only (no synthetic people).
+    Named learners from hatch enrollments; bands from quiz/time/idle signals;
+    ramp from enroll progress; confidence gap = quiz vs call scores.
+    """
+    return service.get_people_readiness(db, auth)
+
+
+@router.get("/coaching-actions", response_model=CoachingActionsOut)
+def get_coaching_actions(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    Coaching & Actions executive suite — LMS-backed only.
+    Flagged reps from quiz/time/attempt signals; manager lag from pending
+    coaching alerts; interventions grouped from those signals. No invented
+    revenue lift, due dates, login cadence, or DNA edit counts.
+    """
+    return service.get_coaching_actions(db, auth)
 
 
 @router.get("/report.csv")

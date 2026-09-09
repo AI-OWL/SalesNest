@@ -23,6 +23,9 @@ import {
   UserCog,
   Settings,
   Zap,
+  ShieldCheck,
+  DollarSign,
+  ClipboardList,
   Inbox,
   MapPin,
 } from 'lucide-react';
@@ -345,6 +348,18 @@ export function Sidebar() {
     if (href === '/owner/locations') {
       return pathname === '/owner/locations' || pathname.startsWith('/owner/locations/');
     }
+    if (href === '/owner/people') {
+      return pathname === '/owner/people' || pathname.startsWith('/owner/people/');
+    }
+    if (href === '/owner/revenue') {
+      return pathname === '/owner/revenue' || pathname.startsWith('/owner/revenue/');
+    }
+    if (href === '/owner/benchmarking') {
+      return pathname === '/owner/benchmarking' || pathname.startsWith('/owner/benchmarking/');
+    }
+    if (href === '/owner/coaching') {
+      return pathname === '/owner/coaching' || pathname.startsWith('/owner/coaching/');
+    }
     if (href === '/owner/briefing') {
       return pathname === '/owner/briefing' || pathname.startsWith('/owner/briefing/');
     }
@@ -482,7 +497,10 @@ export function Sidebar() {
         { label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' as const },
         // Executive Suite
         { kind: 'section', label: 'Executive Suite' },
-        { label: 'Portfolio Overview', href: '/owner', icon: LayoutDashboard },
+        { label: 'Branches', href: '/owner/locations', icon: MapPin },
+        { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
+        { label: 'People & Readiness', href: '/owner/people', icon: ShieldCheck },
+        { label: 'Revenue & Financials', href: '/owner/revenue', icon: DollarSign },
         {
           label: 'Agent Briefing',
           href: '/owner/briefing',
@@ -492,9 +510,9 @@ export function Sidebar() {
         },
         { label: 'Training & DNA', href: '/owner/training-dna', icon: BookOpen },
         { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
+        { label: 'Coaching & Actions', href: '/owner/coaching', icon: ClipboardList },
         // Operations
         { kind: 'section', label: 'Operations' },
-        { label: 'Stores', href: '/owner/locations', icon: MapPin },
         { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
         { label: 'Content Library', href: '/library', icon: 'modulesLines' as const, badge: libraryCourseCount > 0 ? libraryCourseCount : undefined },
         { label: 'Company DNA Editor', href: '/companydna', icon: Dna },

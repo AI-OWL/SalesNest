@@ -12,6 +12,7 @@ import { createLogger, withError } from '@/lib/logging'
 import { useAuthStore } from '@/store/authStore'
 import { isLocalMode } from '@/lib/auth/authMode'
 import { readActiveUnitId } from '@/lib/auth/roles'
+import { rewriteLibraryCoursesApiPath } from '@/lib/api/rewriteLibraryCoursesApiPath'
 
 const log = createLogger('api.authFetch')
 

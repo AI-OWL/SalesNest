@@ -19,7 +19,8 @@ from app.ai_harness import (
 from app.ai_harness.approval.policy import capability_for_action
 from app.features.auth.context import AuthContext
 from app.features.client_compat import notification_feed as nf
-from app.features.owner_portfolio import aggregates, overview as overview_agg
+from app.features.owner_portfolio import aggregates
+from app.features.owner_portfolio import overview as overview_agg
 from app.features.owner_portfolio.tenancy import (
     is_unit_in_group,
     list_child_dealerships,
@@ -29,12 +30,7 @@ from app.features.owner_portfolio.tenancy import (
 from app.models.organizations import Organization
 
 from .actions import build_action_items
-from .algorithms import (
-    group_digest_by_day,
-    parse_iso,
-    sort_digest_entries,
-    utcnow,
-)
+from .algorithms import group_digest_by_day, parse_iso, sort_digest_entries, utcnow
 from .digest import build_digest_entries, positive_highlight
 from .history import (
     build_history_record_from_action_decision,
@@ -123,12 +119,7 @@ def briefing_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
 
     now = utcnow()
     active_digest = [
-        e
-        for e in digest
-        if not (
-            e.get("is_snoozed")
-            or e.get("owner_action") in {"dismissed"}
-        )
+        e for e in digest if not (e.get("is_snoozed") or e.get("owner_action") in {"dismissed"})
     ]
     sorted_digest = sort_digest_entries(
         active_digest,
@@ -170,8 +161,10 @@ def briefing_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
             "unread_count": unread,
             "entries": sorted_digest,
             "groups": [{"label": label, "entries": ents} for label, ents in groups],
-            "positive_highlight": highlight if unread == 0 and not sorted_digest else (
-                highlight if not sorted_digest else None
+            "positive_highlight": (
+                highlight
+                if unread == 0 and not sorted_digest
+                else (highlight if not sorted_digest else None)
             ),
         },
         "actions": {
@@ -328,9 +321,7 @@ def decide_action_item(
     )
 
     now = utcnow()
-    status = (
-        ActionStatus.APPROVED.value if decision == "approved" else ActionStatus.DECLINED.value
-    )
+    status = ActionStatus.APPROVED.value if decision == "approved" else ActionStatus.DECLINED.value
 
     # Service-layer approval record + prior-state snapshot (reversibility).
     prior = {
@@ -577,8 +568,7 @@ def _nudge_manager(
     if not mgr:
         return
     body = (note or "").strip() or (
-        entry.get("headline")
-        or "Group leadership flagged an item at your store in Agent Briefing."
+        entry.get("headline") or "Group leadership flagged an item at your store in Agent Briefing."
     )
     item = {
         "id": f"owner_briefing_nudge:{entry.get('id')}",

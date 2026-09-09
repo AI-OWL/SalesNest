@@ -108,9 +108,7 @@ def regression_gate(
     failed = [r for r in suite_reports if not r.ok]
     if failed:
         detail = ", ".join(f"{r.suite.value}@{r.pass_rate:.0%}" for r in failed)
-        raise AssertionError(
-            f"regression gate failed for {cap.id.value} (high-risk): {detail}"
-        )
+        raise AssertionError(f"regression gate failed for {cap.id.value} (high-risk): {detail}")
 
 
 # --- Shadow mode -------------------------------------------------------------

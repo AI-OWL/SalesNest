@@ -15,7 +15,6 @@ from app.features.owner_portfolio.briefing.algorithms import (
 )
 from app.features.owner_portfolio.briefing.types import PIN_SEVERITY_THRESHOLD
 
-
 NOW = datetime(2026, 9, 9, 15, 0, tzinfo=timezone.utc)  # Wednesday
 
 
@@ -95,9 +94,7 @@ def test_group_digest_preserves_order_within_buckets():
         {"id": "2", "timestamp": NOW - timedelta(hours=1)},
         {"id": "3", "timestamp": NOW - timedelta(days=10)},
     ]
-    groups = group_digest_by_day(
-        entries, get_timestamp=lambda e: e["timestamp"], now=NOW
-    )
+    groups = group_digest_by_day(entries, get_timestamp=lambda e: e["timestamp"], now=NOW)
     labels = [g[0] for g in groups]
     assert labels[0] == "Today"
     assert [e["id"] for e in groups[0][1]] == ["1", "2"]

@@ -35,7 +35,11 @@ def notifications_tab_payload(state: dict[str, Any]) -> dict[str, Any]:
         )
 
     global_settings = notif.get("global") if isinstance(notif.get("global"), dict) else {}
-    quiet = global_settings.get("quiet_hours") if isinstance(global_settings.get("quiet_hours"), dict) else {}
+    quiet = (
+        global_settings.get("quiet_hours")
+        if isinstance(global_settings.get("quiet_hours"), dict)
+        else {}
+    )
     phone = global_settings.get("phone_number")
 
     return {

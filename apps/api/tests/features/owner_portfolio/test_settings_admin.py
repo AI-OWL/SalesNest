@@ -95,9 +95,7 @@ def test_filter_stores_hides_archived_by_default():
 
 def test_sync_health_and_relative_phrase():
     assert sync_health_line(processed=350, failed=0, failure_reasons=[]) is None
-    line = sync_health_line(
-        processed=350, failed=8, failure_reasons=["a missing required field"]
-    )
+    line = sync_health_line(processed=350, failed=8, failure_reasons=["a missing required field"])
     assert line and "342 of 350" in line and "8 record" in line
     assert "12 minute" in relative_sync_phrase(NOW - timedelta(minutes=12), now=NOW)
     assert relative_sync_phrase(None, now=NOW) == "Never synced"

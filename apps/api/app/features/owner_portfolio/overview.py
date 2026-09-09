@@ -285,7 +285,9 @@ def load_manager_names(db: Session, units: list[Organization]) -> dict[UUID, str
 
 def _dismissed_map(group: Organization) -> dict[str, dict[str, Any]]:
     settings = group.settings if isinstance(group.settings, dict) else {}
-    portfolio = settings.get("portfolio_risks") if isinstance(settings.get("portfolio_risks"), dict) else {}
+    portfolio = (
+        settings.get("portfolio_risks") if isinstance(settings.get("portfolio_risks"), dict) else {}
+    )
     rows = portfolio.get("dismissed") if isinstance(portfolio.get("dismissed"), list) else []
     out: dict[str, dict[str, Any]] = {}
     for row in rows:
@@ -294,10 +296,20 @@ def _dismissed_map(group: Organization) -> dict[str, dict[str, Any]]:
     return out
 
 
-def save_risk_dismissal(db: Session, group: Organization, risk_id: str, risk_payload: dict[str, Any]) -> None:
+def save_risk_dismissal(
+    db: Session, group: Organization, risk_id: str, risk_payload: dict[str, Any]
+) -> None:
     settings = dict(group.settings) if isinstance(group.settings, dict) else {}
-    portfolio = dict(settings.get("portfolio_risks") or {}) if isinstance(settings.get("portfolio_risks"), dict) else {}
-    dismissed = list(portfolio.get("dismissed") or []) if isinstance(portfolio.get("dismissed"), list) else []
+    portfolio = (
+        dict(settings.get("portfolio_risks") or {})
+        if isinstance(settings.get("portfolio_risks"), dict)
+        else {}
+    )
+    dismissed = (
+        list(portfolio.get("dismissed") or [])
+        if isinstance(portfolio.get("dismissed"), list)
+        else []
+    )
     # Replace existing entry for this id
     dismissed = [d for d in dismissed if not (isinstance(d, dict) and str(d.get("id")) == risk_id)]
     dismissed.append(
@@ -462,7 +474,9 @@ def build_portfolio_risks(
                 store_name=store_name,
                 risk_type="Manager disengagement",
                 impact_usd=round(impact, 0),
-                root_cause=(getattr(sig, "pinpointer", None) or "Manager reviews delaying ramp")[:160],
+                root_cause=(getattr(sig, "pinpointer", None) or "Manager reviews delaying ramp")[
+                    :160
+                ],
                 primary_action="Message Manager",
                 status="open",
                 detected_at=now - timedelta(days=seed_days),
@@ -589,7 +603,9 @@ def _build_series(
                 readiness=round(ready, 1),
                 readiness_min=round(_clamp(ready - spread / 2), 1),
                 readiness_max=round(_clamp(ready + spread / 2), 1),
-                turnover_rate=round(_clamp(turn_now * (1.15 - 0.15 * progress) - wave * 8, 0, 40), 2),
+                turnover_rate=round(
+                    _clamp(turn_now * (1.15 - 0.15 * progress) - wave * 8, 0, 40), 2
+                ),
             )
         )
     return points
@@ -831,11 +847,7 @@ def build_portfolio_overview(
             compare_yoy=compare_yoy,
         ),
         regions=sorted(
-            {
-                (u.location_region or "").strip()
-                for u in units
-                if (u.location_region or "").strip()
-            }
+            {(u.location_region or "").strip() for u in units if (u.location_region or "").strip()}
         ),
         store_types=store_types,
     )
@@ -882,11 +894,7 @@ def build_store_report(
         .order_by(Profile.role.asc(), Profile.full_name.asc())
         .all()
     )
-    enrolls = (
-        db.query(HatchEnrollment)
-        .filter(HatchEnrollment.organization_id == unit.id)
-        .all()
-    )
+    enrolls = db.query(HatchEnrollment).filter(HatchEnrollment.organization_id == unit.id).all()
     enroll_by_user: dict[UUID, list] = {}
     for e in enrolls:
         enroll_by_user.setdefault(e.user_id, []).append(e)
@@ -1021,7 +1029,9 @@ def build_store_report(
     if manager_person is None:
         analysis.append("No manager assigned — invite a branch admin to own daily coaching.")
     if snap.dna_days_ago is not None and snap.dna_days_ago > 30:
-        analysis.append(f"Company DNA is stale ({snap.dna_days_ago}d). Refresh content for this rooftop.")
+        analysis.append(
+            f"Company DNA is stale ({snap.dna_days_ago}d). Refresh content for this rooftop."
+        )
 
     return StoreReportOut(
         dealership_id=unit.id,

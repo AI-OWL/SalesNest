@@ -11,12 +11,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.models.organizations import Organization
 
 from .algorithms import utcnow
-from .types import (
-    DEFAULT_TRIGGER_FREQUENCY,
-    DigestFrequency,
-    SETTINGS_KEY,
-    TriggerCategory,
-)
+from .types import DEFAULT_TRIGGER_FREQUENCY, SETTINGS_KEY, DigestFrequency, TriggerCategory
 
 
 def _default_triggers() -> list[dict[str, Any]]:
@@ -67,7 +62,9 @@ def load_state(group: Organization) -> dict[str, Any]:
 
     notif = raw.get("notifications") if isinstance(raw.get("notifications"), dict) else {}
     global_settings = (
-        notif.get("global") if isinstance(notif.get("global"), dict) else blank["notifications"]["global"]
+        notif.get("global")
+        if isinstance(notif.get("global"), dict)
+        else blank["notifications"]["global"]
     )
     triggers = notif.get("triggers") if isinstance(notif.get("triggers"), list) else None
     if not triggers:
@@ -110,11 +107,11 @@ def load_state(group: Organization) -> dict[str, Any]:
             },
         },
         "integrations": (
-            dict(raw.get("integrations") or {})
-            if isinstance(raw.get("integrations"), dict)
-            else {}
+            dict(raw.get("integrations") or {}) if isinstance(raw.get("integrations"), dict) else {}
         ),
-        "audit_log": list(raw.get("audit_log") or []) if isinstance(raw.get("audit_log"), list) else [],
+        "audit_log": (
+            list(raw.get("audit_log") or []) if isinstance(raw.get("audit_log"), list) else []
+        ),
     }
 
 
@@ -156,9 +153,7 @@ def append_audit(
     state["audit_log"] = log[-500:]
 
 
-def ensure_regions_from_units(
-    state: dict[str, Any], units: list[Any]
-) -> list[dict[str, Any]]:
+def ensure_regions_from_units(state: dict[str, Any], units: list[Any]) -> list[dict[str, Any]]:
     """Seed region list from unit location_region when none configured yet."""
     regions = list(state.get("regions") or [])
     if regions:

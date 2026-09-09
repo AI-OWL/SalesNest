@@ -8,13 +8,12 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from uuid import UUID
 
-from app.features.auth.context import AuthContext
-from app.features.auth.role_model import is_owner_role
-
 from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.features.auth.context import AuthContext
+from app.features.auth.role_model import is_owner_role
 from app.models import Organization, Profile, RepPersonalSetup, Subscription, TeamInvitation
 from app.models.team_invite_links import TeamInviteLink
 from app.services.email_service import _inviter_title_label, send_invite_email

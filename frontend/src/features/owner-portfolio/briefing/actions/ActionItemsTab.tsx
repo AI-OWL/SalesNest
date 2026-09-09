@@ -1,25 +1,33 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, ShieldCheck } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { cn } from '@/lib/utils';
-import { SETTINGS_INPUT_CLASS } from '@/components/settings/settingsFormTokens';
 import type { ActionItem, BriefingStore, RequestType } from '../api';
-import { REQUEST_TYPE_LABEL } from '../shared';
+import {
+  BRIEFING_CHIP,
+  BRIEFING_CHIP_OFF,
+  BRIEFING_CHIP_ON,
+  BTN_PRIMARY,
+  REQUEST_TYPE_META,
+  requestTypeMeta,
+} from '../shared';
 import { ActionItemCard } from './ActionItemCard';
 
 const VIEW_OPTS = [
   { id: 'pending', label: 'Pending' },
-  { id: 'decided', label: 'Recently Decided' },
-  { id: 'all', label: 'All' },
+  { id: 'decided', label: 'Decided' },
 ] as const;
 
 const TYPE_OPTS: { id: RequestType | 'all'; label: string }[] = [
   { id: 'all', label: 'All types' },
-  { id: 'dna_update', label: REQUEST_TYPE_LABEL.dna_update },
-  { id: 'module_push', label: REQUEST_TYPE_LABEL.module_push },
-  { id: 'budget_suggestion', label: REQUEST_TYPE_LABEL.budget_suggestion },
-  { id: 'other', label: REQUEST_TYPE_LABEL.other },
+  { id: 'dna_update', label: REQUEST_TYPE_META.dna_update.label },
+  { id: 'module_push', label: REQUEST_TYPE_META.module_push.label },
+  { id: 'budget_suggestion', label: REQUEST_TYPE_META.budget_suggestion.label },
+  { id: 'other', label: REQUEST_TYPE_META.other.label },
 ];
 
 export function ActionItemsTab({
@@ -41,7 +49,6 @@ export function ActionItemsTab({
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [storeFilter, setStoreFilter] = useState('all');
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [decidedOpen, setDecidedOpen] = useState(false);
 
   const pendingFiltered = useMemo(() => {
     return pending.filter((i) => {
@@ -50,6 +57,7 @@ export function ActionItemsTab({
       return true;
     });
   }, [pending, typeFilter, storeFilter]);
+
   const decidedFiltered = useMemo(() => {
     return recentlyDecided.filter((i) => {
       if (typeFilter !== 'all' && i.request_type !== typeFilter) return false;
@@ -58,56 +66,93 @@ export function ActionItemsTab({
     });
   }, [recentlyDecided, typeFilter, storeFilter]);
 
+  const rows = view === 'pending' ? pendingFiltered : decidedFiltered;
   const bulkable = pendingFiltered.filter((i) => i.is_bulk_approvable);
   const selectedBulkable = [...selected].filter((id) => bulkable.some((b) => b.id === id));
+  const allBulkSelected =
+    bulkable.length > 0 && selectedBulkable.length === bulkable.length;
+  const filtersActive = typeFilter !== 'all' || storeFilter !== 'all';
 
-  const showPending = view === 'pending' || view === 'all';
-  const showDecided = view === 'decided' || view === 'all';
+  const typeCounts = useMemo(() => {
+    const source = view === 'pending' ? pending : recentlyDecided;
+    const counts: Record<string, number> = {};
+    for (const item of source) {
+      counts[item.request_type] = (counts[item.request_type] || 0) + 1;
+    }
+    return counts;
+  }, [view, pending, recentlyDecided]);
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-3 sm:px-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t1)]/80">
+          Requests waiting on your call. Approve, decline, or clear low-risk items in bulk.
+        </p>
+        {view === 'pending' && pendingFiltered.length > 0 ? (
+          <p className="text-[12.5px] text-[color:var(--t2)]">
+            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+              {pendingFiltered.length}
+            </span>{' '}
+            pending
+            {bulkable.length > 0 ? (
+              <>
+                {' '}
+                ·{' '}
+                <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                  {bulkable.length}
+                </span>{' '}
+                low-risk
+              </>
+            ) : null}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div
-            className="flex flex-wrap gap-0.5 rounded-lg bg-[color:var(--s3)] p-0.5"
-            role="group"
-            aria-label="Queue view"
+            className="inline-flex w-fit rounded-full bg-[color:var(--s2)] p-1 ring-1 ring-[color:var(--line2)]"
+            role="tablist"
+            aria-label="Approval queue"
           >
-            {VIEW_OPTS.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => {
-                  setView(v.id);
-                  if (v.id === 'decided') setDecidedOpen(true);
-                }}
-                className={cn(
-                  'rounded-md px-2.5 py-1.5 text-[12px] font-semibold transition-colors',
-                  view === v.id
-                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                )}
-              >
-                {v.label}
-              </button>
-            ))}
+            {VIEW_OPTS.map((v) => {
+              const count = v.id === 'pending' ? pendingFiltered.length : decidedFiltered.length;
+              const active = view === v.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setView(v.id);
+                    setSelected(new Set());
+                  }}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all',
+                    active
+                      ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]'
+                      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  )}
+                >
+                  {v.label}
+                  <span
+                    className={cn(
+                      'tabular-nums text-[12px]',
+                      active ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
+                    )}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className={cn(SETTINGS_INPUT_CLASS, 'w-full sm:w-auto sm:min-w-[10rem]')}
-            aria-label="Filter by request type"
-          >
-            {TYPE_OPTS.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
+
           <select
             value={storeFilter}
             onChange={(e) => setStoreFilter(e.target.value)}
-            className={cn(SETTINGS_INPUT_CLASS, 'w-full sm:w-auto sm:min-w-[11rem]')}
+            className="h-9 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[13px] text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)] sm:w-auto sm:min-w-[180px]"
             aria-label="Filter by store"
           >
             <option value="all">All stores</option>
@@ -119,109 +164,172 @@ export function ActionItemsTab({
           </select>
         </div>
 
-        {bulkable.length > 0 && showPending ? (
-          <div className="flex flex-wrap items-center gap-2 border-t border-[color:var(--line2)] pt-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {TYPE_OPTS.map((t) => {
+            const on = typeFilter === t.id;
+            const count =
+              t.id === 'all'
+                ? view === 'pending'
+                  ? pending.length
+                  : recentlyDecided.length
+                : typeCounts[t.id] || 0;
+            if (t.id !== 'all' && count === 0 && !on) return null;
+            const meta = t.id === 'all' ? null : requestTypeMeta(t.id);
+            const Icon = meta?.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTypeFilter(t.id)}
+                className={cn(
+                  BRIEFING_CHIP,
+                  'gap-1.5',
+                  on ? BRIEFING_CHIP_ON : BRIEFING_CHIP_OFF,
+                )}
+              >
+                {Icon ? <Icon className="size-3.5 opacity-80" aria-hidden /> : null}
+                {t.label}
+                {t.id !== 'all' ? (
+                  <span className="tabular-nums text-[11.5px] opacity-70">{count}</span>
+                ) : null}
+              </button>
+            );
+          })}
+          {filtersActive ? (
             <button
               type="button"
-              className="text-[12px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+              className="ml-auto text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
               onClick={() => {
-                if (selectedBulkable.length === bulkable.length) {
-                  setSelected(new Set());
-                } else {
-                  setSelected(new Set(bulkable.map((b) => b.id)));
-                }
+                setTypeFilter('all');
+                setStoreFilter('all');
               }}
             >
-              {selectedBulkable.length === bulkable.length ? 'Clear selection' : 'Select low-risk'}
+              Clear filters
             </button>
-            <button
-              type="button"
-              disabled={selectedBulkable.length === 0}
-              onClick={() => onBulkApprove(selectedBulkable)}
-              className="rounded-[6px] bg-[color:var(--blue)] px-3 py-1.5 text-[12px] font-semibold text-white hover:opacity-90 disabled:opacity-40"
-            >
-              Approve selected ({selectedBulkable.length})
-            </button>
-            <span className="text-[11px] text-[color:var(--t3)]">
-              Budget suggestions are never bulk-approvable.
-            </span>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
-      {showPending ? (
-        pendingFiltered.length === 0 ? (
-          <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-10 text-center">
-            <p className="text-[15px] font-semibold text-[color:var(--t1)]">
-              No pending approvals right now.
-            </p>
-            {decidedFiltered.length > 0 ? (
+      {view === 'pending' && bulkable.length > 0 ? (
+        <PeoplePanel
+          className={cn(
+            'py-3 transition-colors',
+            selectedBulkable.length > 0
+              ? 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_5%,transparent)]'
+              : null,
+          )}
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_22%,transparent)]">
+                <ShieldCheck className="size-4" aria-hidden />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+                  {selectedBulkable.length > 0
+                    ? `${selectedBulkable.length} selected`
+                    : `${bulkable.length} low-risk ready`}
+                </p>
+                <p className="mt-0.5 text-[12.5px] text-[color:var(--t2)]">
+                  Safe to approve together — no high-impact budget or DNA changes.
+                </p>
+              </div>
+            </div>
+
+            <div className="ml-auto flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className="mt-2 text-[13px] font-medium text-[color:var(--blue)] hover:underline"
+                className="text-[13px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
                 onClick={() => {
-                  setView('decided');
-                  setDecidedOpen(true);
+                  if (allBulkSelected) setSelected(new Set());
+                  else setSelected(new Set(bulkable.map((b) => b.id)));
                 }}
               >
-                View recently decided
+                {allBulkSelected ? 'Clear selection' : 'Select all low-risk'}
               </button>
-            ) : null}
-          </div>
-        ) : (
-          <ul className="space-y-2.5">
-            {pendingFiltered.map((item) => (
-              <li key={item.id}>
-                <ActionItemCard
-                  item={item}
-                  showCheckbox
-                  selected={selected.has(item.id)}
-                  pending={actingId === item.id}
-                  onToggleSelect={() => {
-                    setSelected((prev) => {
-                      const next = new Set(prev);
-                      if (next.has(item.id)) next.delete(item.id);
-                      else next.add(item.id);
-                      return next;
-                    });
+              {selectedBulkable.length > 0 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    onBulkApprove(selectedBulkable);
+                    setSelected(new Set());
                   }}
-                  onDecide={(d) => onDecide(item.id, d)}
-                />
-              </li>
-            ))}
-          </ul>
-        )
+                  className={cn(BTN_PRIMARY, 'gap-1.5')}
+                >
+                  <CheckCircle2 className="size-3.5" aria-hidden />
+                  Approve selected
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        </PeoplePanel>
       ) : null}
 
-      {showDecided && decidedFiltered.length > 0 ? (
-        <section className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
-          <button
-            type="button"
-            className="flex w-full items-center justify-between px-4 py-3 text-left"
-            onClick={() => setDecidedOpen((v) => !v)}
-            aria-expanded={decidedOpen || view === 'decided'}
-          >
-            <span className="text-[13px] font-semibold text-[color:var(--t1)]">
-              Recently decided ({decidedFiltered.length})
-            </span>
-            <ChevronDown
-              className={cn(
-                'size-4 text-[color:var(--t3)] transition-transform',
-                (decidedOpen || view === 'decided') && 'rotate-180',
-              )}
+      <PeoplePanel padded={false} className="overflow-hidden">
+        {rows.length === 0 ? (
+          <PeopleEmptyState
+            icon={view === 'pending' ? ClipboardCheck : CheckCircle2}
+            title={
+              filtersActive
+                ? 'No matches'
+                : view === 'decided'
+                  ? 'No recent decisions'
+                  : 'Queue is clear'
+            }
+            detail={
+              filtersActive
+                ? 'Try another type or store filter.'
+                : view === 'pending' && decidedFiltered.length > 0
+                  ? 'Nothing waiting — recent decisions are under Decided.'
+                  : view === 'pending'
+                    ? "You're caught up. New requests will land here."
+                    : 'Approvals and declines from this period will show here.'
+            }
+            action={
+              filtersActive ? (
+                <button
+                  type="button"
+                  className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+                  onClick={() => {
+                    setTypeFilter('all');
+                    setStoreFilter('all');
+                  }}
+                >
+                  Clear filters
+                </button>
+              ) : view === 'pending' && decidedFiltered.length > 0 ? (
+                <button
+                  type="button"
+                  className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+                  onClick={() => setView('decided')}
+                >
+                  View decided
+                </button>
+              ) : null
+            }
+          />
+        ) : (
+          rows.map((item) => (
+            <ActionItemCard
+              key={item.id}
+              item={item}
+              showCheckbox={view === 'pending'}
+              selected={selected.has(item.id)}
+              pending={actingId === item.id}
+              onToggleSelect={() => {
+                setSelected((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(item.id)) next.delete(item.id);
+                  else next.add(item.id);
+                  return next;
+                });
+              }}
+              onDecide={(d) => onDecide(item.id, d)}
             />
-          </button>
-          {(decidedOpen || view === 'decided') && (
-            <ul className="space-y-2.5 border-t border-[color:var(--line2)] px-3 py-3 sm:px-4">
-              {decidedFiltered.map((item) => (
-                <li key={item.id}>
-                  <ActionItemCard item={item} onDecide={() => undefined} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : null}
+          ))
+        )}
+      </PeoplePanel>
     </div>
   );
 }

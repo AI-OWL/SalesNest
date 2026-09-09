@@ -20,9 +20,9 @@ from app.features.owner_portfolio.training_dna.algorithms import (
     trend_direction,
 )
 from app.features.owner_portfolio.training_dna.types import (
+    MODULE_WEAK_PASS_RATE,
     FreshnessStatus,
     HeatCellLevel,
-    MODULE_WEAK_PASS_RATE,
     SuggestedActionRoute,
 )
 
@@ -132,17 +132,10 @@ def test_module_gathering_and_unadopted():
 
 
 def test_heatmap_insufficient_vs_colored():
-    assert (
-        heatmap_cell_level(pass_rate=40, attempt_volume=3)
-        == HeatCellLevel.INSUFFICIENT.value
-    )
+    assert heatmap_cell_level(pass_rate=40, attempt_volume=3) == HeatCellLevel.INSUFFICIENT.value
     assert heatmap_cell_level(pass_rate=40, attempt_volume=20) == HeatCellLevel.WEAK.value
-    assert (
-        heatmap_cell_level(pass_rate=60, attempt_volume=20) == HeatCellLevel.MODERATE.value
-    )
-    assert (
-        heatmap_cell_level(pass_rate=80, attempt_volume=20) == HeatCellLevel.STRONG.value
-    )
+    assert heatmap_cell_level(pass_rate=60, attempt_volume=20) == HeatCellLevel.MODERATE.value
+    assert heatmap_cell_level(pass_rate=80, attempt_volume=20) == HeatCellLevel.STRONG.value
 
 
 def test_suggest_action_routes_people_vs_content():
@@ -191,9 +184,10 @@ def test_stores_behind_master():
     drifted = stores_behind_master(rows, master_edited_at=master)
     assert len(drifted) == 1
     assert drifted[0]["store_id"] == "a"
-    assert "behind" in drifted[0]["drift_reason"].lower() or "before" in drifted[0][
-        "drift_reason"
-    ].lower()
+    assert (
+        "behind" in drifted[0]["drift_reason"].lower()
+        or "before" in drifted[0]["drift_reason"].lower()
+    )
 
 
 def test_sort_dna_signal_stale_first():

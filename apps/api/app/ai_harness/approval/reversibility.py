@@ -88,11 +88,7 @@ class SnapshotStore:
         return self._from_row(row) if row else None
 
     def for_action(self, action_id: str) -> list[StateSnapshot]:
-        return [
-            self._from_row(r)
-            for r in self._rows.values()
-            if r.get("action_id") == action_id
-        ]
+        return [self._from_row(r) for r in self._rows.values() if r.get("action_id") == action_id]
 
     def export(self) -> dict[str, dict[str, Any]]:
         return copy.deepcopy(self._rows)
@@ -112,13 +108,13 @@ class SnapshotStore:
             created_at=datetime.fromisoformat(row["created_at"]),
             kind=row["kind"],
             prior_state=copy.deepcopy(row.get("prior_state") or {}),
-            applied_state=copy.deepcopy(row["applied_state"])
-            if row.get("applied_state") is not None
-            else None,
-            rolled_back_at=(
-                datetime.fromisoformat(row["rolled_back_at"])
-                if row.get("rolled_back_at")
+            applied_state=(
+                copy.deepcopy(row["applied_state"])
+                if row.get("applied_state") is not None
                 else None
+            ),
+            rolled_back_at=(
+                datetime.fromisoformat(row["rolled_back_at"]) if row.get("rolled_back_at") else None
             ),
             metadata=dict(row.get("metadata") or {}),
         )

@@ -10,9 +10,9 @@ See ``README.md`` in this package for integration points.
 """
 
 from app.ai_harness.approval import (
+    NEVER_BULK_APPROVABLE,
     ApprovalGate,
     ApprovalGateError,
-    NEVER_BULK_APPROVABLE,
     SnapshotStore,
     WriteActionType,
     resolve_bulk_policy,
@@ -64,8 +64,8 @@ from app.ai_harness.sampling import HumanReviewSampler
 from app.ai_harness.tenancy import (
     AnonymizedStat,
     PeerAggregateService,
-    TenantScope,
     TenancyIsolationError,
+    TenantScope,
     assert_single_tenant_context,
 )
 from app.ai_harness.types import (

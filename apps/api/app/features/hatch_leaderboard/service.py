@@ -417,7 +417,9 @@ def build_hatch_leaderboard(
     try:
         return _build_hatch_leaderboard_inner(user_id)
     except Exception:
-        logger.exception("hatch leaderboard failed user=%s; falling back to practice ranks", user_id)
+        logger.exception(
+            "hatch leaderboard failed user=%s; falling back to practice ranks", user_id
+        )
         with get_db_session() as db:
             return _practice_leaderboard_for_viewer(db, user_id)
 
@@ -493,10 +495,7 @@ def _build_hatch_leaderboard_inner(
             uid_key = coerce_user_uuid(enr.user_id)
             scored_count, scored_avg = scored_stats.get(uid_key, (0, 0.0))
             readiness = (
-                training_avg.get(enr.user_id)
-                or training_avg.get(uid_key)
-                or scored_avg
-                or quiz_avg
+                training_avg.get(enr.user_id) or training_avg.get(uid_key) or scored_avg or quiz_avg
             )
             xp_total, streak_current = gamification.get(uid_key, (0, 0))
             course_xp = 100 * modules_completed + quiz_pts

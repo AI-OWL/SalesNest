@@ -92,16 +92,18 @@ def build_objection_categories(
                 pass_rate_out = round(pass_rate, 1)
                 rated_pass.append(pass_rate_out)
 
-            store_performance.append({
-                "store_id": str(unit.id),
-                "store_name": unit.name,
-                "pass_rate": pass_rate_out,
-                "attempt_volume": attempts,
-                "level": level,
-                "trend_90d": cell_trend,
-                "trend_delta": trend_delta(cell_trend),
-                "trend_direction": trend_direction(cell_trend),
-            })
+            store_performance.append(
+                {
+                    "store_id": str(unit.id),
+                    "store_name": unit.name,
+                    "pass_rate": pass_rate_out,
+                    "attempt_volume": attempts,
+                    "level": level,
+                    "trend_90d": cell_trend,
+                    "trend_delta": trend_delta(cell_trend),
+                    "trend_direction": trend_direction(cell_trend),
+                }
+            )
 
             # Weak reps for this store × category
             if level in {HeatCellLevel.WEAK.value, HeatCellLevel.MODERATE.value}:
@@ -109,14 +111,16 @@ def build_objection_categories(
                 for r in range(rep_n):
                     rh = _seed(f"{oid}|{unit.id}|rep|{r}")
                     rep_pass = max(20.0, (pass_rate_out or pass_rate) - 5 - (rh % 15))
-                    weak_reps.append({
-                        "store_id": str(unit.id),
-                        "store_name": unit.name,
-                        "rep_id": f"rep_{rh % 10000}",
-                        "rep_name": _REP_NAMES[rh % len(_REP_NAMES)],
-                        "pass_rate": round(rep_pass, 1),
-                        "attempts": 3 + (rh % 12),
-                    })
+                    weak_reps.append(
+                        {
+                            "store_id": str(unit.id),
+                            "store_name": unit.name,
+                            "rep_id": f"rep_{rh % 10000}",
+                            "rep_name": _REP_NAMES[rh % len(_REP_NAMES)],
+                            "pass_rate": round(rep_pass, 1),
+                            "attempts": 3 + (rh % 12),
+                        }
+                    )
 
         portfolio_series = spark_series(h, base, n=12)
         # Amplify falling signal for Financing Rate (market shift story)
@@ -127,9 +131,7 @@ def build_objection_categories(
         freq_base = float(seed["freq_base"])
         freq_series = spark_series(h ^ 0x1111, freq_base, n=12, lo=10.0, hi=90.0)
         if seed.get("freq_rising"):
-            freq_series = [
-                round(min(90.0, v + i * 1.5), 1) for i, v in enumerate(freq_series)
-            ]
+            freq_series = [round(min(90.0, v + i * 1.5), 1) for i, v in enumerate(freq_series)]
 
         weak_n = count_weak_stores(store_performance)
         avg = portfolio_avg(rated_pass) if rated_pass else 0.0
@@ -151,24 +153,26 @@ def build_objection_categories(
             related_module_title = module_title_map[seed["name"]]
             related_module_id = mod_id(related_module_title)
 
-        categories.append({
-            "id": oid,
-            "name": seed["name"],
-            "store_performance": store_performance,
-            "portfolio_avg_pass_rate": avg,
-            "portfolio_trend_90d": portfolio_series,
-            "portfolio_trend_delta": trend_delta(portfolio_series),
-            "portfolio_trend_direction": trend_direction(portfolio_series),
-            "frequency_trend": frequency_trend_from_series(freq_series),
-            "frequency_data_90d": freq_series,
-            "weak_store_count": weak_n,
-            "weak_reps_per_store": sorted(
-                weak_reps, key=lambda r: (r["pass_rate"], -r["attempts"])
-            ),
-            "related_module_ids": [related_module_id] if related_module_id else [],
-            "related_module_title": related_module_title,
-            "is_new": is_new,
-        })
+        categories.append(
+            {
+                "id": oid,
+                "name": seed["name"],
+                "store_performance": store_performance,
+                "portfolio_avg_pass_rate": avg,
+                "portfolio_trend_90d": portfolio_series,
+                "portfolio_trend_delta": trend_delta(portfolio_series),
+                "portfolio_trend_direction": trend_direction(portfolio_series),
+                "frequency_trend": frequency_trend_from_series(freq_series),
+                "frequency_data_90d": freq_series,
+                "weak_store_count": weak_n,
+                "weak_reps_per_store": sorted(
+                    weak_reps, key=lambda r: (r["pass_rate"], -r["attempts"])
+                ),
+                "related_module_ids": [related_module_id] if related_module_id else [],
+                "related_module_title": related_module_title,
+                "is_new": is_new,
+            }
+        )
 
     return categories
 
@@ -202,26 +206,30 @@ def build_heatmap(
                 "trend_delta": 0,
                 "trend_direction": "stable",
             }
-            cells.append({
-                "store_id": sid,
+            cells.append(
+                {
+                    "store_id": sid,
+                    "objection_category_id": cat["id"],
+                    "pass_rate": sp.get("pass_rate"),
+                    "attempt_volume": sp.get("attempt_volume", 0),
+                    "level": sp.get("level"),
+                    "trend_delta": sp.get("trend_delta", 0),
+                    "trend_direction": sp.get("trend_direction", "stable"),
+                }
+            )
+        rows.append(
+            {
                 "objection_category_id": cat["id"],
-                "pass_rate": sp.get("pass_rate"),
-                "attempt_volume": sp.get("attempt_volume", 0),
-                "level": sp.get("level"),
-                "trend_delta": sp.get("trend_delta", 0),
-                "trend_direction": sp.get("trend_direction", "stable"),
-            })
-        rows.append({
-            "objection_category_id": cat["id"],
-            "name": cat["name"],
-            "cells": cells,
-            "portfolio_avg_pass_rate": cat["portfolio_avg_pass_rate"],
-            "portfolio_trend_direction": cat["portfolio_trend_direction"],
-            "portfolio_trend_delta": cat["portfolio_trend_delta"],
-            "portfolio_trend_90d": cat["portfolio_trend_90d"],
-            "frequency_trend": cat["frequency_trend"],
-            "weak_store_count": cat["weak_store_count"],
-        })
+                "name": cat["name"],
+                "cells": cells,
+                "portfolio_avg_pass_rate": cat["portfolio_avg_pass_rate"],
+                "portfolio_trend_direction": cat["portfolio_trend_direction"],
+                "portfolio_trend_delta": cat["portfolio_trend_delta"],
+                "portfolio_trend_90d": cat["portfolio_trend_90d"],
+                "frequency_trend": cat["frequency_trend"],
+                "weak_store_count": cat["weak_store_count"],
+            }
+        )
 
     # Column summaries: store overall objection average
     col_summary = []
@@ -232,10 +240,12 @@ def build_heatmap(
             for sp in cat["store_performance"]:
                 if sp["store_id"] == sid and sp.get("pass_rate") is not None:
                     rates.append(float(sp["pass_rate"]))
-        col_summary.append({
-            "store_id": sid,
-            "avg_pass_rate": portfolio_avg(rates) if rates else None,
-        })
+        col_summary.append(
+            {
+                "store_id": sid,
+                "avg_pass_rate": portfolio_avg(rates) if rates else None,
+            }
+        )
 
     return {
         "stores": stores,
@@ -257,11 +267,7 @@ def cell_detail(
     if not sp:
         return None
 
-    weak_reps = [
-        r
-        for r in cat["weak_reps_per_store"]
-        if r["store_id"] == store_id
-    ]
+    weak_reps = [r for r in cat["weak_reps_per_store"] if r["store_id"] == store_id]
     weak_reps = sorted(weak_reps, key=lambda r: r["pass_rate"])
 
     action = suggest_objection_action(
@@ -301,8 +307,7 @@ def objections_summary(categories: list[dict[str, Any]]) -> dict[str, Any]:
     rising_freq_falling_pass = [
         c
         for c in categories
-        if c["frequency_trend"] == "rising"
-        and c["portfolio_trend_direction"] == "falling"
+        if c["frequency_trend"] == "rising" and c["portfolio_trend_direction"] == "falling"
     ]
     return {
         "category_count": len(categories),

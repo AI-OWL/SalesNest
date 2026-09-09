@@ -6,7 +6,11 @@ import hashlib
 from datetime import timedelta
 from typing import Any
 
-from app.ai_harness import apply_confidence_to_item, resolve_bulk_policy, score_suggestion_confidence
+from app.ai_harness import (
+    apply_confidence_to_item,
+    resolve_bulk_policy,
+    score_suggestion_confidence,
+)
 from app.features.owner_portfolio.schemas import FingerprintOut, StoreRowOut
 from app.models.organizations import Organization
 
@@ -211,7 +215,9 @@ def build_action_items(
                 },
                 "expires_at": (now + timedelta(days=4)).isoformat(),
                 "is_bulk_approvable": False,
-                "impact_score": float(store.high_risk_dropoffs * 10 + (70 - store.module_completion_pct)),
+                "impact_score": float(
+                    store.high_risk_dropoffs * 10 + (70 - store.module_completion_pct)
+                ),
                 "alert_type": "Budget Reallocation",
             }
         )

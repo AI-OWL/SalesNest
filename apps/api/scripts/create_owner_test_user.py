@@ -371,7 +371,9 @@ def _upsert_kpi(db, org_id, kpi: dict | None) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Create owner QA user + multi-branch demo portfolio")
+    parser = argparse.ArgumentParser(
+        description="Create owner QA user + multi-branch demo portfolio"
+    )
     parser.add_argument("--email", default=DEFAULT_EMAIL)
     parser.add_argument("--password", default=DEFAULT_PASSWORD)
     parser.add_argument("--full-name", dest="full_name", default=DEFAULT_NAME)
@@ -397,9 +399,7 @@ def main() -> int:
                 )
                 if group and group.parent_id:
                     group = (
-                        db.query(Organization)
-                        .filter(Organization.id == group.parent_id)
-                        .first()
+                        db.query(Organization).filter(Organization.id == group.parent_id).first()
                     )
 
             if group is None:
@@ -444,7 +444,11 @@ def main() -> int:
                 profile.organization_id = group.id
                 profile.active_unit_id = first.id
                 profile.onboarding_completed = True
-                od = dict(profile.onboarding_data) if isinstance(profile.onboarding_data, dict) else {}
+                od = (
+                    dict(profile.onboarding_data)
+                    if isinstance(profile.onboarding_data, dict)
+                    else {}
+                )
                 od["must_change_password"] = False
                 profile.onboarding_data = od
 

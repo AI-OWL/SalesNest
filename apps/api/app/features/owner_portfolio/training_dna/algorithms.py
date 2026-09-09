@@ -7,10 +7,6 @@ from typing import Any, Callable, Optional, Sequence, TypeVar
 
 from .types import (
     AGING_DAYS,
-    FrequencyTrend,
-    FreshnessReasonType,
-    FreshnessStatus,
-    HeatCellLevel,
     MODULE_MIN_COMPLETIONS,
     MODULE_MULTI_STORE_MIN,
     MODULE_RECENT_DAYS,
@@ -21,6 +17,10 @@ from .types import (
     OBJECTION_TREND_EPS,
     OBJECTION_WEAK_PASS_RATE,
     STALE_DAYS,
+    FrequencyTrend,
+    FreshnessReasonType,
+    FreshnessStatus,
+    HeatCellLevel,
     SuggestedActionRoute,
 )
 
@@ -95,17 +95,13 @@ def compute_freshness(
         return FreshnessStatus.STALE.value, {
             "type": FreshnessReasonType.TIME_BASED.value,
             "detail": (
-                f"Flagged stale — untouched for {age} days "
-                f"(threshold {stale_days} days)."
+                f"Flagged stale — untouched for {age} days " f"(threshold {stale_days} days)."
             ),
         }
     if age >= aging_days:
         return FreshnessStatus.AGING.value, {
             "type": FreshnessReasonType.TIME_BASED.value,
-            "detail": (
-                f"Aging — last updated {age} days ago "
-                f"(amber after {aging_days} days)."
-            ),
+            "detail": (f"Aging — last updated {age} days ago " f"(amber after {aging_days} days)."),
         }
     return FreshnessStatus.CURRENT.value, None
 
@@ -169,25 +165,35 @@ def stores_behind_master(
     for row in customizations:
         if not row.get("is_customized"):
             continue
-        customized_at = parse_iso(row.get("customized_at")) if isinstance(
-            row.get("customized_at"), str
-        ) else row.get("customized_at")
+        customized_at = (
+            parse_iso(row.get("customized_at"))
+            if isinstance(row.get("customized_at"), str)
+            else row.get("customized_at")
+        )
         if customized_at is None:
-            drifted.append({**row, "behind_master": True, "drift_reason": (
-                "Customized, but no customization timestamp — cannot confirm inheritance."
-            )})
+            drifted.append(
+                {
+                    **row,
+                    "behind_master": True,
+                    "drift_reason": (
+                        "Customized, but no customization timestamp — cannot confirm inheritance."
+                    ),
+                }
+            )
             continue
         custom_ts = ensure_aware(customized_at)
         if custom_ts < master:
             days = days_since(custom_ts, now=master)
-            drifted.append({
-                **row,
-                "behind_master": True,
-                "drift_reason": (
-                    f"Store last customized {days} day{'s' if days != 1 else ''} "
-                    f"before the latest master update — content may be behind."
-                ),
-            })
+            drifted.append(
+                {
+                    **row,
+                    "behind_master": True,
+                    "drift_reason": (
+                        f"Store last customized {days} day{'s' if days != 1 else ''} "
+                        f"before the latest master update — content may be behind."
+                    ),
+                }
+            )
     return drifted
 
 
@@ -354,8 +360,7 @@ def suggest_objection_action(
         total_stores > 0 and weak_store_count / total_stores >= 0.4
     )
     if systemic or (
-        weak_store_count >= MODULE_MULTI_STORE_MIN
-        and store_level == HeatCellLevel.WEAK.value
+        weak_store_count >= MODULE_MULTI_STORE_MIN and store_level == HeatCellLevel.WEAK.value
     ):
         return {
             "route": SuggestedActionRoute.MODULE_LIBRARY.value,
@@ -541,7 +546,9 @@ def inline_diff_tokens(before: str, after: str) -> list[dict[str, str]]:
     return tokens
 
 
-def spark_series(seed: int, base: float, n: int = 12, *, lo: float = 35.0, hi: float = 95.0) -> list[float]:
+def spark_series(
+    seed: int, base: float, n: int = 12, *, lo: float = 35.0, hi: float = 95.0
+) -> list[float]:
     """Deterministic pseudo-random sparkline from an integer seed."""
     vals = [round(base, 1)]
     cur = base

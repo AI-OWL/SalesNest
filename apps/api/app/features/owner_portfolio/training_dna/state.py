@@ -39,9 +39,7 @@ def load_state(group: Organization) -> dict[str, Any]:
             else []
         ),
         "audit_log": (
-            list(raw.get("audit_log") or [])
-            if isinstance(raw.get("audit_log"), list)
-            else []
+            list(raw.get("audit_log") or []) if isinstance(raw.get("audit_log"), list) else []
         ),
     }
 

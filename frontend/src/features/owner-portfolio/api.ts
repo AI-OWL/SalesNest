@@ -135,6 +135,118 @@ export async function fetchOwnerDashboard(opts?: { portfolio?: boolean }) {
   return api.get<OwnerDashboard>(`/api/owner/dashboard${qs}`);
 }
 
+export type PeopleReadinessApi = {
+  groupName: string;
+  activeBranch: { id: string; name: string } | null;
+  stores: string[];
+  regions: string[];
+  reps: Array<{
+    id: string;
+    name: string;
+    store: string;
+    region: string;
+    tenureDays: number;
+    band: string;
+    weakObjectionCategories: string[];
+    pinpointer: string;
+    quizScore: number | null;
+    source?: string;
+  }>;
+  distributionByStore: Array<{
+    key: string;
+    label: string;
+    green: number;
+    yellow: number;
+    red: number;
+    total: number;
+    greenPct: number;
+    yellowPct: number;
+    redPct: number;
+  }>;
+  distributionByRegion: Array<{
+    key: string;
+    label: string;
+    green: number;
+    yellow: number;
+    red: number;
+    total: number;
+    greenPct: number;
+    yellowPct: number;
+    redPct: number;
+  }>;
+  portfolioMix: {
+    green: number;
+    yellow: number;
+    red: number;
+    total: number;
+    greenPct?: number;
+    yellowPct?: number;
+    redPct?: number;
+  };
+  bench: Array<{
+    store: string;
+    brand: string;
+    city: string;
+    state: string;
+    region: string;
+    keyReps: Array<{ name: string; role: string }>;
+    keyRepsAtRisk: string[];
+    roleCoverage: Array<{ role: string; backupCount: number }>;
+    avgBackupDepth: number;
+    backupReadyCount: number;
+    coverageGapDays: number;
+    exposure: boolean;
+    severity: string;
+    readinessLabel: string;
+    riskFlag: string;
+  }>;
+  rampCurve: Array<{ day: number; cohortScore: number; benchmarkScore: number }>;
+  rampReps: Array<{
+    id: string;
+    name: string;
+    store: string;
+    startDate: string;
+    cohortMonth: string;
+    currentModule: number;
+    totalModules: number;
+    projectedDaysToCert: number;
+    actualDaysToCert: number | null;
+    readinessScore: number;
+  }>;
+  turnover: Array<{
+    id: string;
+    name: string;
+    store: string;
+    riskScore: number;
+    contributingFactors: string[];
+    suggestedAction: string;
+  }>;
+  retentionCorrelation: Array<{
+    band: string;
+    avgTenureDays: number;
+    sampleSize: number;
+  }>;
+  confidenceGap: Array<{
+    id: string;
+    name: string;
+    store: string;
+    confidence: number;
+    competence: number;
+    gapSize: number;
+    flagged: boolean;
+  }>;
+};
+
+export async function fetchPeopleReadiness() {
+  return api.get<PeopleReadinessApi>('/api/owner/people-readiness');
+}
+
+export type CoachingActionsApi = import('@/features/owner-portfolio/coaching-actions/model').CoachingActionsApi;
+
+export async function fetchCoachingActions() {
+  return api.get<CoachingActionsApi>('/api/owner/coaching-actions');
+}
+
 export async function createDealership(body: {
   name: string;
   brand?: string;

@@ -1,6 +1,7 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, Filter } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   BAND_SECTION_ORDER,
@@ -27,11 +28,32 @@ export const EMPTY_FILTERS: BranchFilters = {
   cities: [],
 };
 
+export function countActiveBranchFilters(filters: BranchFilters): number {
+  return (
+    filters.bands.length +
+    filters.onboarding.length +
+    filters.brands.length +
+    filters.regions.length +
+    filters.cities.length
+  );
+}
+
 function toggleValue<T extends string>(list: T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
-function FilterNavItem({
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+        {title}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+function FilterPill({
   label,
   count,
   checked,
@@ -46,28 +68,22 @@ function FilterNavItem({
     <button
       type="button"
       onClick={onToggle}
+      aria-pressed={checked}
       className={cn(
-        'flex w-full items-center gap-3 rounded-[10px] border-0 bg-transparent px-2.5 py-2 text-left',
-        'text-[13px] font-medium tracking-[-0.01em] transition-colors',
+        'inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-[12.5px] font-medium tracking-[-0.01em] transition-colors',
         checked
-          ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
-          : 'text-[color:var(--t1)] hover:bg-[color:var(--sn-nav-hover-bg)]',
+          ? 'border-[color:var(--blue)] bg-[color:var(--blue)] text-white'
+          : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] hover:border-[color:color-mix(in_oklab,var(--blue)_40%,var(--line2))] hover:bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))]',
       )}
     >
-      <span
-        className={cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-[5px] border text-[11px]',
-          checked
-            ? 'border-[color:var(--blue)] bg-[color:var(--blue)] text-white'
-            : 'border-[color:color-mix(in_oklab,var(--t1)_35%,transparent)] text-transparent',
-        )}
-        aria-hidden
-      >
-        {checked ? '✓' : null}
-      </span>
-      <span className="min-w-0 flex-1 truncate">{label}</span>
+      <span className="truncate">{label}</span>
       {typeof count === 'number' ? (
-        <span className="shrink-0 rounded-[6px] bg-[color:var(--bt)] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[color:var(--blue)]">
+        <span
+          className={cn(
+            'shrink-0 tabular-nums text-[11px]',
+            checked ? 'text-white/80' : 'text-[color:var(--t3)]',
+          )}
+        >
           {count}
         </span>
       ) : null}
@@ -75,7 +91,8 @@ function FilterNavItem({
   );
 }
 
-export function BranchFilterRail({
+/** Compact filter body for popover / sheet — no sidebar chrome. */
+export function BranchFiltersPanel({
   filters,
   onChange,
   bandCounts,
@@ -85,8 +102,6 @@ export function BranchFilterRail({
   cityOptions,
   citiesDisabledReason,
   className,
-  collapsed = false,
-  onToggleCollapsed,
 }: {
   filters: BranchFilters;
   onChange: (next: BranchFilters) => void;
@@ -95,86 +110,39 @@ export function BranchFilterRail({
   brandOptions: string[];
   regionOptions: string[];
   cityOptions: string[];
-  /** Shown when no state is selected so cities stay hidden / gated. */
   citiesDisabledReason?: string | null;
   className?: string;
-  collapsed?: boolean;
-  onToggleCollapsed?: () => void;
 }) {
-  const activeCount =
-    filters.bands.length +
-    filters.onboarding.length +
-    filters.brands.length +
-    filters.regions.length +
-    filters.cities.length;
-  const collapsible = typeof onToggleCollapsed === 'function';
+  const activeCount = countActiveBranchFilters(filters);
 
   return (
-    <aside
-      className={cn(
-        'flex flex-col rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]',
-        collapsed ? 'w-[4.5rem]' : 'w-[15.5rem]',
-        className,
-      )}
-      aria-label="Store filters"
-    >
-      <div className="flex items-center justify-between gap-2 border-b border-[color:var(--line2)] px-3 py-3">
-        {collapsed ? (
-          <Filter className="mx-auto size-4 text-[color:var(--t2)]" aria-hidden />
-        ) : (
-          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+    <div className={cn('flex flex-col gap-5', className)} aria-label="Store filters">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             Filters
-            {activeCount > 0 ? (
-              <span className="ml-1.5 tabular-nums text-[color:var(--blue)]">{activeCount}</span>
-            ) : null}
           </p>
-        )}
-        {collapsible ? (
+          <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+            {activeCount > 0
+              ? `${activeCount} active`
+              : 'Status, onboarding, and location'}
+          </p>
+        </div>
+        {activeCount > 0 ? (
           <button
             type="button"
-            className={cn(
-              'inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
-              collapsed && 'mx-auto',
-            )}
-            aria-label={collapsed ? 'Expand filters' : 'Collapse filters'}
-            aria-expanded={!collapsed}
-            onClick={onToggleCollapsed}
+            className="shrink-0 text-[12.5px] font-semibold text-[color:var(--blue)] hover:underline"
+            onClick={() => onChange(EMPTY_FILTERS)}
           >
-            {collapsed ? (
-              <ChevronRight className="size-4" aria-hidden />
-            ) : (
-              <ChevronLeft className="size-4" aria-hidden />
-            )}
+            Clear all
           </button>
         ) : null}
       </div>
 
-      {collapsed ? (
-        <nav className="p-2" aria-label="Filters">
-          <button
-            type="button"
-            onClick={onToggleCollapsed}
-            title="Expand filters"
-            aria-label={
-              activeCount > 0 ? `Expand filters, ${activeCount} active` : 'Expand filters'
-            }
-            className="relative mx-auto flex size-10 items-center justify-center rounded-[10px] text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
-          >
-            <Filter className="size-4" aria-hidden />
-            {activeCount > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[color:var(--blue)] text-[10px] font-semibold text-white">
-                {activeCount > 9 ? '9+' : activeCount}
-              </span>
-            ) : null}
-          </button>
-        </nav>
-      ) : (
-        <nav className="sn-v3-scrollbar min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-label="Filters">
-          <p className="mb-1 mt-1 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-            Status
-          </p>
+      <Section title="Status">
+        <div className="flex flex-wrap gap-1.5">
           {BAND_SECTION_ORDER.map((band) => (
-            <FilterNavItem
+            <FilterPill
               key={band}
               label={bandLabel(band)}
               count={bandCounts[band] ?? 0}
@@ -184,12 +152,13 @@ export function BranchFilterRail({
               }
             />
           ))}
+        </div>
+      </Section>
 
-          <p className="mb-1 mt-4 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-            Onboarding
-          </p>
+      <Section title="Onboarding">
+        <div className="flex flex-wrap gap-1.5">
           {ONBOARDING_ORDER.map((stage) => (
-            <FilterNavItem
+            <FilterPill
               key={stage}
               label={onboardingLabel(stage)}
               count={onboardingCounts[stage] ?? 0}
@@ -202,62 +171,61 @@ export function BranchFilterRail({
               }
             />
           ))}
+        </div>
+      </Section>
 
-          {brandOptions.length > 0 ? (
-            <>
-              <p className="mb-1 mt-4 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-                Brand
-              </p>
-              {brandOptions.map((brand) => (
-                <FilterNavItem
-                  key={brand}
-                  label={brand}
-                  checked={filters.brands.includes(brand)}
-                  onToggle={() =>
-                    onChange({ ...filters, brands: toggleValue(filters.brands, brand) })
-                  }
-                />
-              ))}
-            </>
-          ) : null}
+      {brandOptions.length > 0 ? (
+        <Section title="Brand">
+          <div className="flex flex-wrap gap-1.5">
+            {brandOptions.map((brand) => (
+              <FilterPill
+                key={brand}
+                label={brand}
+                checked={filters.brands.includes(brand)}
+                onToggle={() =>
+                  onChange({ ...filters, brands: toggleValue(filters.brands, brand) })
+                }
+              />
+            ))}
+          </div>
+        </Section>
+      ) : null}
 
-          {regionOptions.length > 0 ? (
-            <>
-              <p className="mb-1 mt-4 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-                State / region
-              </p>
-              {regionOptions.map((region) => (
-                <FilterNavItem
-                  key={region}
-                  label={region}
-                  checked={filters.regions.includes(region)}
-                  onToggle={() => {
-                    const next = toggleValue(filters.regions, region);
-                    onChange({
-                      ...filters,
-                      regions: next,
-                      cities: next.length === 0 ? [] : filters.cities,
-                    });
-                  }}
-                />
-              ))}
-            </>
-          ) : null}
+      {regionOptions.length > 0 ? (
+        <Section title="State / region">
+          <div className="flex flex-wrap gap-1.5">
+            {regionOptions.map((region) => (
+              <FilterPill
+                key={region}
+                label={region}
+                checked={filters.regions.includes(region)}
+                onToggle={() => {
+                  const next = toggleValue(filters.regions, region);
+                  onChange({
+                    ...filters,
+                    regions: next,
+                    cities: next.length === 0 ? [] : filters.cities,
+                  });
+                }}
+              />
+            ))}
+          </div>
+        </Section>
+      ) : null}
 
-          <p className="mb-1 mt-4 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-            City
+      <Section title="City">
+        {filters.regions.length === 0 ? (
+          <p className="text-[12.5px] leading-snug text-[color:var(--t2)]">
+            {citiesDisabledReason ?? 'Select a state to filter by city.'}
           </p>
-          {filters.regions.length === 0 ? (
-            <p className="px-2.5 py-2 text-[13px] leading-snug text-[color:var(--t3)]">
-              {citiesDisabledReason ?? 'Select a state to see cities.'}
-            </p>
-          ) : cityOptions.length === 0 ? (
-            <p className="px-2.5 py-2 text-[13px] leading-snug text-[color:var(--t3)]">
-              No cities for the selected state.
-            </p>
-          ) : (
-            cityOptions.map((city) => (
-              <FilterNavItem
+        ) : cityOptions.length === 0 ? (
+          <p className="text-[12.5px] leading-snug text-[color:var(--t2)]">
+            No cities for the selected state.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {cityOptions.map((city) => (
+              <FilterPill
                 key={city}
                 label={city}
                 checked={filters.cities.includes(city)}
@@ -265,20 +233,93 @@ export function BranchFilterRail({
                   onChange({ ...filters, cities: toggleValue(filters.cities, city) })
                 }
               />
-            ))
-          )}
+            ))}
+          </div>
+        )}
+      </Section>
+    </div>
+  );
+}
 
-          {activeCount > 0 ? (
-            <button
-              type="button"
-              className="mt-3 w-full rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[color:var(--blue)] hover:bg-[color:var(--s3)]"
-              onClick={() => onChange(EMPTY_FILTERS)}
-            >
-              Clear filters
-            </button>
-          ) : null}
-        </nav>
-      )}
-    </aside>
+/** @deprecated Prefer BranchFiltersPanel — kept for existing imports. */
+export const BranchFilterRail = BranchFiltersPanel;
+
+type Chip = { key: string; label: string; onRemove: () => void };
+
+export function BranchFilterChips({
+  filters,
+  onChange,
+  className,
+}: {
+  filters: BranchFilters;
+  onChange: (next: BranchFilters) => void;
+  className?: string;
+}) {
+  const chips: Chip[] = [
+    ...filters.bands.map((band) => ({
+      key: `band:${band}`,
+      label: bandLabel(band),
+      onRemove: () =>
+        onChange({ ...filters, bands: filters.bands.filter((b) => b !== band) }),
+    })),
+    ...filters.onboarding.map((stage) => ({
+      key: `onboarding:${stage}`,
+      label: onboardingLabel(stage),
+      onRemove: () =>
+        onChange({
+          ...filters,
+          onboarding: filters.onboarding.filter((s) => s !== stage),
+        }),
+    })),
+    ...filters.brands.map((brand) => ({
+      key: `brand:${brand}`,
+      label: brand,
+      onRemove: () =>
+        onChange({ ...filters, brands: filters.brands.filter((b) => b !== brand) }),
+    })),
+    ...filters.regions.map((region) => ({
+      key: `region:${region}`,
+      label: region,
+      onRemove: () => {
+        const regions = filters.regions.filter((r) => r !== region);
+        onChange({
+          ...filters,
+          regions,
+          cities: regions.length === 0 ? [] : filters.cities,
+        });
+      },
+    })),
+    ...filters.cities.map((city) => ({
+      key: `city:${city}`,
+      label: city,
+      onRemove: () =>
+        onChange({ ...filters, cities: filters.cities.filter((c) => c !== city) }),
+    })),
+  ];
+
+  if (chips.length === 0) return null;
+
+  return (
+    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+      {chips.map((chip) => (
+        <button
+          key={chip.key}
+          type="button"
+          onClick={chip.onRemove}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-2.5 py-1 text-[12.5px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s2))]"
+          title={`Remove ${chip.label}`}
+        >
+          {chip.label}
+          <X className="size-3 opacity-70" aria-hidden />
+        </button>
+      ))}
+      <button
+        type="button"
+        className="text-[12.5px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+        onClick={() => onChange(EMPTY_FILTERS)}
+      >
+        Clear
+      </button>
+    </div>
   );
 }

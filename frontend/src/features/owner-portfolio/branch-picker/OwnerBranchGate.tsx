@@ -7,7 +7,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { Filter, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -22,6 +22,7 @@ import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
@@ -32,8 +33,10 @@ import { BranchInsightPanel } from './BranchInsightPanel';
 import { BranchCatalogSection } from './BranchCatalogTable';
 import { AnimatedTableSkeleton } from '@/components/ui/animated-table';
 import {
-  BranchFilterRail,
+  BranchFilterChips,
+  BranchFiltersPanel,
   EMPTY_FILTERS,
+  countActiveBranchFilters,
   type BranchFilters,
 } from './BranchFilterRail';
 import {
@@ -47,8 +50,6 @@ import {
 } from './priority';
 
 type SortMode = 'priority' | 'name' | 'completion';
-
-const LS_FILTERS_COLLAPSED = 'sn-branch-filters-collapsed';
 
 function uniqueSorted(values: (string | null | undefined)[]): string[] {
   return Array.from(
@@ -71,14 +72,6 @@ export function OwnerStoreCatalog() {
   const [sort, setSort] = useState<SortMode>('priority');
   const [filters, setFilters] = useState<BranchFilters>(EMPTY_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [railCollapsed, setRailCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return localStorage.getItem(LS_FILTERS_COLLAPSED) === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [addOpen, setAddOpen] = useState(false);
   const [inviteIntent, setInviteIntent] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -201,14 +194,6 @@ export function OwnerStoreCatalog() {
   }, [allCards, filters.regions]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(LS_FILTERS_COLLAPSED, String(railCollapsed));
-    } catch {
-      /* ignore */
-    }
-  }, [railCollapsed]);
-
-  useEffect(() => {
     if (!selectedId) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelectedId(null);
@@ -304,12 +289,7 @@ export function OwnerStoreCatalog() {
   ).length;
   const loading = dealerships.isLoading || dashboard.isLoading;
   const isEmpty = !loading && (dealerships.data?.length ?? 0) === 0;
-  const activeFilterCount =
-    filters.bands.length +
-    filters.onboarding.length +
-    filters.brands.length +
-    filters.regions.length +
-    filters.cities.length;
+  const activeFilterCount = countActiveBranchFilters(filters);
 
   function handleCreated(id: string, opts?: { invited?: boolean }) {
     if (opts?.invited) {
@@ -332,25 +312,6 @@ export function OwnerStoreCatalog() {
     setFilters(next);
   }
 
-  function renderFilterRail(opts?: { collapsible?: boolean }) {
-    const collapsible = opts?.collapsible !== false;
-    return (
-      <BranchFilterRail
-        filters={filters}
-        onChange={handleFiltersChange}
-        bandCounts={bandCounts}
-        onboardingCounts={onboardingCounts}
-        brandOptions={brandOptions}
-        regionOptions={regionOptions}
-        cityOptions={cityOptions}
-        citiesDisabledReason="Select a state above to filter by city."
-        collapsed={collapsible ? railCollapsed : false}
-        onToggleCollapsed={collapsible ? () => setRailCollapsed((c) => !c) : undefined}
-        className="h-full max-h-[min(100vh-8rem,52rem)]"
-      />
-    );
-  }
-
   return (
     <div className={cn(ENTERPRISE_PAGE_TYPOGRAPHY, 'relative px-5 pb-12 pt-7 sm:px-7 sm:pt-8')}>
       {loading ? (
@@ -371,184 +332,192 @@ export function OwnerStoreCatalog() {
           }}
         />
       ) : (
-        <div className="flex items-start gap-4">
-          <div className="sticky top-4 hidden shrink-0 lg:block">{renderFilterRail()}</div>
-
-          <div className="min-w-0 flex-1">
-            <OwnerPageHeader
-              eyebrow="Stores"
-              title="Stores & locations"
-              subtitle="Filter by status and onboarding, then open a store for insight before opening it as the active branch."
-              meta={
-                <>
-                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {allCards.length}
-                  </span>{' '}
-                  store{allCards.length !== 1 ? 's' : ''}
-                  {attentionCount > 0 ? (
-                    <>
-                      {' '}
-                      ·{' '}
-                      <span className="font-semibold text-[color:var(--a)]">
-                        {attentionCount} need attention
-                      </span>
-                    </>
-                  ) : null}
-                  {filteredCards.length !== allCards.length ? (
-                    <>
-                      {' '}
-                      · showing{' '}
-                      <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                        {filteredCards.length}
-                      </span>
-                    </>
-                  ) : null}
-                </>
-              }
-              action={
-                <button
-                  type="button"
-                  onClick={() => {
-                    setInviteIntent(false);
-                    setAddOpen(true);
-                  }}
-                  className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex shrink-0 items-center gap-2')}
-                >
-                  <Plus className="size-4" aria-hidden />
-                  Add a store
-                </button>
-              }
-            />
-
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <OwnerPageHeader
+            eyebrow="Stores"
+            title="Stores & locations"
+            subtitle="Filter by status and onboarding, then open a store for insight before opening it as the active branch."
+            meta={
+              <>
+                <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                  {allCards.length}
+                </span>{' '}
+                store{allCards.length !== 1 ? 's' : ''}
+                {attentionCount > 0 ? (
+                  <>
+                    {' '}
+                    ·{' '}
+                    <span className="font-semibold text-[color:var(--a)]">
+                      {attentionCount} need attention
+                    </span>
+                  </>
+                ) : null}
+                {filteredCards.length !== allCards.length ? (
+                  <>
+                    {' '}
+                    · showing{' '}
+                    <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                      {filteredCards.length}
+                    </span>
+                  </>
+                ) : null}
+              </>
+            }
+            action={
               <button
                 type="button"
-                onClick={() => setFiltersOpen(true)}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-medium text-[color:var(--t1)] lg:hidden"
+                onClick={() => {
+                  setInviteIntent(false);
+                  setAddOpen(true);
+                }}
+                className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex shrink-0 items-center gap-2')}
               >
-                <Filter className="size-4 opacity-80" aria-hidden />
-                Filters
-                {activeFilterCount > 0 ? (
-                  <span className="rounded-[6px] bg-[color:var(--bt)] px-2 py-0.5 text-[12px] font-semibold text-[color:var(--blue)]">
-                    {activeFilterCount}
-                  </span>
-                ) : null}
+                <Plus className="size-4" aria-hidden />
+                Add a store
               </button>
+            }
+          />
 
-              <label
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className={cn(
+                    'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold transition-colors',
+                    activeFilterCount > 0
+                      ? 'bg-[color:var(--blue)] text-white'
+                      : 'border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:bg-[color:var(--s3)]',
+                  )}
+                >
+                  <Filter className="size-4 opacity-90" aria-hidden />
+                  Filters
+                  {activeFilterCount > 0 ? (
+                    <span className="rounded-[6px] bg-white/20 px-2 py-0.5 text-[12px] font-semibold text-white">
+                      {activeFilterCount}
+                    </span>
+                  ) : null}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                align="start"
+                sideOffset={8}
                 className={cn(
-                  'flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] border border-[color:var(--line2)]',
-                  'bg-[color:var(--s2)] px-3.5 py-2.5',
-                  'focus-within:border-[color:var(--blue)]/50',
+                  'w-[min(calc(100vw-2rem),22rem)] gap-0 border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 shadow-[0_12px_40px_color-mix(in_oklab,var(--t1)_12%,transparent)]',
+                  'text-[color:var(--t1)] ring-0',
                 )}
               >
-                <Search className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search store, city, manager, or email…"
-                  className="w-full bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
-                />
-                {q ? (
+                <div className="sn-v3-scrollbar max-h-[min(70vh,28rem)] overflow-y-auto p-4">
+                  <BranchFiltersPanel
+                    filters={filters}
+                    onChange={handleFiltersChange}
+                    bandCounts={bandCounts}
+                    onboardingCounts={onboardingCounts}
+                    brandOptions={brandOptions}
+                    regionOptions={regionOptions}
+                    cityOptions={cityOptions}
+                    citiesDisabledReason="Select a state to filter by city."
+                  />
+                </div>
+                <div className="border-t border-[color:var(--line2)] p-3">
                   <button
                     type="button"
-                    onClick={() => setQ('')}
-                    className="text-[color:var(--t3)] hover:text-[color:var(--t1)]"
+                    onClick={() => setFiltersOpen(false)}
+                    className={cn(SETTINGS_PRIMARY_BUTTON, 'w-full')}
                   >
-                    <X className="size-4" aria-hidden />
+                    Show {filteredCards.length} store{filteredCards.length === 1 ? '' : 's'}
                   </button>
-                ) : null}
-              </label>
+                </div>
+              </PopoverContent>
+            </Popover>
 
-              <div className="flex shrink-0 gap-1 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
-                {(
-                  [
-                    ['priority', 'Priority'],
-                    ['completion', 'Completion'],
-                    ['name', 'A–Z'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setSort(id)}
-                    className={cn(
-                      'rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors',
-                      sort === id
-                        ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
-                        : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {filteredCards.length === 0 ? (
-              <p className="mt-12 text-center text-[14px] text-[color:var(--t2)]">
-                No stores match these filters.{' '}
+            <label
+              className={cn(
+                'flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] border border-[color:var(--line2)]',
+                'bg-[color:var(--s2)] px-3.5 py-2.5',
+                'focus-within:border-[color:var(--blue)]/50',
+              )}
+            >
+              <Search className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search store, city, manager, or email…"
+                className="w-full bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+              />
+              {q ? (
                 <button
                   type="button"
-                  className="font-semibold text-[color:var(--blue)] hover:underline"
-                  onClick={() => {
-                    setFilters(EMPTY_FILTERS);
-                    setQ('');
-                  }}
+                  onClick={() => setQ('')}
+                  className="text-[color:var(--t3)] hover:text-[color:var(--t1)]"
                 >
-                  Clear filters
+                  <X className="size-4" aria-hidden />
                 </button>
-              </p>
-            ) : (
-              <div className="mt-6 space-y-8">
-                {sections.map((section) => (
-                  <BranchCatalogSection
-                    key={section.band}
-                    band={section.band}
-                    title={bandSectionTitle(section.band)}
-                    hint={bandSectionHint(section.band)}
-                    items={section.items}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+              ) : null}
+            </label>
 
-      <AnimatePresence>
-        {filtersOpen ? (
-          <>
-            <motion.button
-              type="button"
-              aria-label="Close filters"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-              onClick={() => setFiltersOpen(false)}
-            />
-            <motion.div
-              initial={{ x: -20, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -20, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-y-0 left-0 z-50 flex w-[min(100%,16rem)] flex-col bg-[color:var(--bg)] p-3 shadow-xl lg:hidden"
-            >
-              {renderFilterRail({ collapsible: false })}
+            <div className="flex shrink-0 gap-1 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
+              {(
+                [
+                  ['priority', 'Priority'],
+                  ['completion', 'Completion'],
+                  ['name', 'A–Z'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setSort(id)}
+                  className={cn(
+                    'rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors',
+                    sort === id
+                      ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
+                      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <BranchFilterChips
+            filters={filters}
+            onChange={handleFiltersChange}
+            className="mt-3"
+          />
+
+          {filteredCards.length === 0 ? (
+            <p className="mt-12 text-center text-[14px] text-[color:var(--t2)]">
+              No stores match these filters.{' '}
               <button
                 type="button"
-                onClick={() => setFiltersOpen(false)}
-                className={cn(SETTINGS_PRIMARY_BUTTON, 'mt-3 w-full')}
+                className="font-semibold text-[color:var(--blue)] hover:underline"
+                onClick={() => {
+                  setFilters(EMPTY_FILTERS);
+                  setQ('');
+                }}
               >
-                Show {filteredCards.length} stores
+                Clear filters
               </button>
-            </motion.div>
-          </>
-        ) : null}
-      </AnimatePresence>
+            </p>
+          ) : (
+            <div className="mt-6 space-y-8">
+              {sections.map((section) => (
+                <BranchCatalogSection
+                  key={section.band}
+                  band={section.band}
+                  title={bandSectionTitle(section.band)}
+                  hint={bandSectionHint(section.band)}
+                  items={section.items}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <AnimatePresence>
         {selected ? (

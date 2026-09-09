@@ -54,26 +54,32 @@ function SummaryStrip({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[13px] text-[color:var(--t2)]"
+      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px] text-[color:var(--t2)]"
       role="status"
       aria-label="Portfolio summary"
     >
       <span className="font-semibold tabular-nums text-[color:var(--t1)]">
         {stores.length} store{stores.length !== 1 ? 's' : ''}
       </span>
-      <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
-        <span>
-          <span className="text-[color:var(--t3)]">Good </span>
-          <span className="font-medium text-[color:var(--t1)]">{green}</span>
+      <span className="text-[color:var(--line2)]" aria-hidden>
+        ·
+      </span>
+      <span className="tabular-nums">
+        <span className="text-[color:var(--t3)]">Good </span>
+        <span className="font-medium text-[color:var(--t1)]">{green}</span>
+        <span className="mx-2 text-[color:var(--line2)]" aria-hidden>
+          ·
         </span>
-        <span>
-          <span className="text-[color:var(--t3)]">Watch </span>
-          <span className="font-medium text-[color:var(--t1)]">{yellow}</span>
+        <span className="text-[color:var(--t3)]">Watch </span>
+        <span className="font-medium text-[color:var(--t1)]">{yellow}</span>
+        <span className="mx-2 text-[color:var(--line2)]" aria-hidden>
+          ·
         </span>
-        <span>
-          <span className="text-[color:var(--t3)]">At risk </span>
-          <span className="font-medium text-[color:var(--t1)]">{red}</span>
-        </span>
+        <span className="text-[color:var(--t3)]">At risk </span>
+        <span className="font-medium text-[color:var(--t1)]">{red}</span>
+      </span>
+      <span className="text-[color:var(--line2)]" aria-hidden>
+        ·
       </span>
       <span>
         Revenue{' '}
@@ -248,7 +254,7 @@ export function StoresSnapshotTab({
   const [healthBand, setHealthBand] = useState<string | 'all'>('all');
   const [query, setQuery] = useState('');
   const [flaggedOnly, setFlaggedOnly] = useState(false);
-  const [view, setView] = useState<StoreViewMode>('grid');
+  const [view, setView] = useState<StoreViewMode>('table');
   const [page, setPage] = useState(0);
 
   const cities = useMemo(() => {
@@ -308,15 +314,14 @@ export function StoresSnapshotTab({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <SummaryStrip
         stores={stores}
         revenueVsTargetPct={revenueVsTargetPct}
         asOf={asOf}
       />
 
-      {/* Toolbar sits in normal flow — never sticky over cards */}
-      <div className="space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-3 sm:px-4">
+      <div className="space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
             <Search
@@ -347,46 +352,46 @@ export function StoresSnapshotTab({
             </select>
 
             <div
-              className="inline-flex rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] p-0.5"
+              className="inline-flex rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1"
               role="group"
               aria-label="View mode"
             >
               <button
                 type="button"
-                onClick={() => setView('grid')}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium',
-                  view === 'grid'
-                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
-                    : 'text-[color:var(--t2)]',
-                )}
-                aria-pressed={view === 'grid'}
-              >
-                <LayoutGrid className="size-3.5" aria-hidden />
-                Grid
-              </button>
-              <button
-                type="button"
                 onClick={() => setView('table')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium',
+                  'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
                   view === 'table'
-                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
-                    : 'text-[color:var(--t2)]',
+                    ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
+                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
                 )}
                 aria-pressed={view === 'table'}
               >
                 <List className="size-3.5" aria-hidden />
                 Table
               </button>
+              <button
+                type="button"
+                onClick={() => setView('grid')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+                  view === 'grid'
+                    ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
+                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                )}
+                aria-pressed={view === 'grid'}
+              >
+                <LayoutGrid className="size-3.5" aria-hidden />
+                Grid
+              </button>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              State / region
+              Region
             </span>
             <select
               value={region}
@@ -396,7 +401,7 @@ export function StoresSnapshotTab({
               }}
               className={selectClass}
             >
-              <option value="all">All regions ({regions.length})</option>
+              <option value="all">All ({regions.length})</option>
               {regions.map((r) => (
                 <option key={r} value={r}>
                   {r}
@@ -405,7 +410,7 @@ export function StoresSnapshotTab({
             </select>
           </label>
 
-          <label className="flex min-w-0 flex-col gap-1">
+          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               City
             </span>
@@ -416,7 +421,7 @@ export function StoresSnapshotTab({
               disabled={cities.length === 0}
             >
               <option value="all">
-                {cities.length ? `All cities (${cities.length})` : 'No cities'}
+                {cities.length ? `All (${cities.length})` : 'No cities'}
               </option>
               {cities.map((c) => (
                 <option key={c} value={c}>
@@ -426,9 +431,9 @@ export function StoresSnapshotTab({
             </select>
           </label>
 
-          <label className="flex min-w-0 flex-col gap-1">
+          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              Health band
+              Health
             </span>
             <select
               value={healthBand}
@@ -443,9 +448,9 @@ export function StoresSnapshotTab({
             </select>
           </label>
 
-          <label className="flex min-w-0 flex-col gap-1">
+          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              Store type
+              Type
             </span>
             <select
               value={storeType}
@@ -463,24 +468,24 @@ export function StoresSnapshotTab({
               ))}
             </select>
           </label>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-[color:var(--line2)] pt-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[color:var(--t2)]">
+          <label className="mb-1.5 inline-flex cursor-pointer items-center gap-2 px-1 text-[12px] text-[color:var(--t2)]">
             <Switch checked={flaggedOnly} onCheckedChange={setFlaggedOnly} />
-            Flagged stores only
+            Flagged only
           </label>
+
           {activeFilters > 0 ? (
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+              className="mb-1.5 inline-flex items-center gap-1 px-1 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
             >
               <X className="size-3.5" aria-hidden />
-              Clear {activeFilters} filter{activeFilters !== 1 ? 's' : ''}
+              Clear
             </button>
           ) : null}
-          <p className="ml-auto text-[12px] text-[color:var(--t3)]">
+
+          <p className="mb-2 ml-auto text-[12px] text-[color:var(--t3)]">
             {rows.length} match{rows.length !== 1 ? 'es' : ''}
           </p>
         </div>

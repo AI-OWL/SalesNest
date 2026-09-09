@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentType } from 'react'
+import type { LucideIcon } from 'lucide-react'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { cn } from '@/lib/utils'
@@ -20,7 +20,7 @@ export type DnaMetricCardProps = {
   title: string
   value: string
   subtitle: string
-  icon: ComponentType<{ className?: string }>
+  icon: LucideIcon
   iconTone?: DnaMetricIconTone
   className?: string
   onClick?: () => void

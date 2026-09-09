@@ -20,6 +20,19 @@ Health bands: red <50, yellow 50–74, green 75+.
 New / thin-data stores return `data_insufficient` instead of a misleading health of 0.
 Overview payload includes `as_of`, band counts, `revenue_vs_target_pct`, trend insights, and readiness min/max bands.
 
+## Agent Briefing (`GET /api/owner/briefing`)
+
+Owner inbox at `/owner/briefing` — three tabs that invert “go dig for problems” into “decide what to do”:
+
+1. **Weekly Digest** — reverse-chronological feed with sticky-pin of high-severity unread items, day grouping, topic/store/status filters, expand-for-why + action row (primary / snooze / mark reviewed / dismiss)
+2. **Action Items & Approvals** — urgency-sorted queue with DNA diffs, module-push previews, budget before/after tables; bulk-approve only when `is_bulk_approvable` (never budget)
+3. **Alerts History** — immutable trust ledger with resolution-rate / avg days-to-resolution / recurrence summary strip + expandable timeline
+
+Persistence: owner decisions + append-only audit/history live on group org `settings.agent_briefing`.
+Unread badge: `GET /api/owner/briefing/unread-count` (mirrored on sidenav).
+
+Pure algorithms (sort/pin/group/filter/resolution/recurrence) live under `briefing/algorithms.py` with unit tests in `tests/features/owner_portfolio/test_briefing.py`.
+
 ## Store report (`GET /api/owner/stores/{dealership_id}/report`)
 
 Owner drill-down: money (revenue, profit proxy, risk cost, deals), people/manager roster,

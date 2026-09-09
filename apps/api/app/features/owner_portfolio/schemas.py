@@ -314,3 +314,180 @@ class StoreReportOut(BaseModel):
     trainees: list[StoreTraineeOut] = Field(default_factory=list)
     analysis: list[str] = Field(default_factory=list)
     as_of: datetime
+
+
+# ─── Agent Briefing ─────────────────────────────────────────────────────────
+
+
+class SupportingMetricOut(BaseModel):
+    type: str  # number | sparkline | percentage
+    label: str
+    value: float
+    format: str = "int"  # int | pct | usd
+    sparkline: Optional[list[float]] = None
+
+
+class SuggestedActionOut(BaseModel):
+    label: str
+    action_type: str
+
+
+class BriefingEntryOut(BaseModel):
+    id: str
+    store_id: UUID
+    store_name: str
+    topic_category: str
+    severity: int = 1
+    headline: str
+    detail_line: str
+    supporting_metric: SupportingMetricOut
+    trigger_explanation: str
+    timestamp: datetime
+    read_status: str = "unread"
+    snooze_until: Optional[datetime] = None
+    is_snoozed: bool = False
+    owner_action: Optional[str] = None
+    suggested_actions: list[SuggestedActionOut] = Field(default_factory=list)
+    source_object_ref: dict = Field(default_factory=dict)
+    alert_type: Optional[str] = None
+
+
+class DigestGroupOut(BaseModel):
+    label: str
+    entries: list[BriefingEntryOut] = Field(default_factory=list)
+
+
+class PositiveHighlightOut(BaseModel):
+    store_name: str
+    text: str
+
+
+class DigestFeedOut(BaseModel):
+    unread_count: int = 0
+    entries: list[BriefingEntryOut] = Field(default_factory=list)
+    groups: list[DigestGroupOut] = Field(default_factory=list)
+    positive_highlight: Optional[PositiveHighlightOut] = None
+
+
+class ImpactEstimateOut(BaseModel):
+    metric: str
+    projected_value: float
+    timeframe: str
+    label: str
+
+
+class ContentDiffOut(BaseModel):
+    before: str
+    after: str
+
+
+class ActionItemOut(BaseModel):
+    id: str
+    store_id: UUID
+    store_name: str
+    request_type: str
+    headline: str
+    reason_line: str
+    diff: Optional[ContentDiffOut] = None
+    preview_data: dict = Field(default_factory=dict)
+    impact_estimate: Optional[ImpactEstimateOut] = None
+    status: str = "pending"
+    expires_at: Optional[datetime] = None
+    is_bulk_approvable: bool = False
+    impact_score: float = 0
+    decided_by: Optional[str] = None
+    decided_at: Optional[datetime] = None
+    outcome_after_decision: Optional[str] = None
+    alert_type: Optional[str] = None
+
+
+class ActionQueueOut(BaseModel):
+    pending: list[ActionItemOut] = Field(default_factory=list)
+    recently_decided: list[ActionItemOut] = Field(default_factory=list)
+
+
+class AlertTimelinePointOut(BaseModel):
+    stage: str
+    date: datetime
+    label: str
+
+
+class AlertHistoryDetailOut(BaseModel):
+    headline: Optional[str] = None
+    detail_line: Optional[str] = None
+    trigger_explanation: Optional[str] = None
+    supporting_metric: Optional[SupportingMetricOut] = None
+    source_object_ref: Optional[dict] = None
+    impact_estimate: Optional[ImpactEstimateOut] = None
+
+
+class AlertHistoryRecordOut(BaseModel):
+    id: str
+    date: datetime
+    store_id: UUID
+    store_name: Optional[str] = None
+    alert_type: str
+    owner_action_taken: str
+    outcome: str
+    days_open: int
+    resolved_at: Optional[datetime] = None
+    recurred_from_id: Optional[str] = None
+    timeline: list[AlertTimelinePointOut] = Field(default_factory=list)
+    detail: Optional[AlertHistoryDetailOut] = None
+
+
+class AlertsHistorySummaryOut(BaseModel):
+    resolution_rate_within_window: float = 0
+    avg_days_to_resolution: float = 0
+    recurrence_rate: float = 0
+    resolved_count: int = 0
+    total_count: int = 0
+    within_days: int = 14
+    headline: str = ""
+    recurrence_headline: str = ""
+
+
+class AlertsHistoryOut(BaseModel):
+    summary: AlertsHistorySummaryOut = Field(default_factory=AlertsHistorySummaryOut)
+    records: list[AlertHistoryRecordOut] = Field(default_factory=list)
+
+
+class BriefingStoreOut(BaseModel):
+    id: UUID
+    name: str
+    brand: Optional[str] = None
+    region: Optional[str] = None
+    city: Optional[str] = None
+
+
+class AgentBriefingOut(BaseModel):
+    group_name: str
+    as_of: datetime
+    unread_count: int = 0
+    pending_approvals_count: int = 0
+    stores: list[BriefingStoreOut] = Field(default_factory=list)
+    digest: DigestFeedOut = Field(default_factory=DigestFeedOut)
+    actions: ActionQueueOut = Field(default_factory=ActionQueueOut)
+    alerts_history: AlertsHistoryOut = Field(default_factory=AlertsHistoryOut)
+    bulk_approved_count: Optional[int] = None
+
+
+class BriefingUnreadOut(BaseModel):
+    count: int = 0
+    pending_approvals: int = 0
+
+
+class DigestActIn(BaseModel):
+    action: str = Field(
+        description="mark_read | snooze | mark_reviewed | dismiss | primary"
+    )
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+class ActionDecideIn(BaseModel):
+    decision: str = Field(description="approved | declined")
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+class BulkApproveIn(BaseModel):
+    action_ids: list[str] = Field(min_length=1, max_length=50)

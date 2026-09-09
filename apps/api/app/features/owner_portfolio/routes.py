@@ -24,6 +24,11 @@ from .schemas import (
     RemindStoresIn,
     SelectDealershipIn,
     StoreReportOut,
+    AgentBriefingOut,
+    BriefingUnreadOut,
+    DigestActIn,
+    ActionDecideIn,
+    BulkApproveIn,
 )
 
 router = APIRouter()
@@ -192,6 +197,57 @@ def export_report(
             )
         )
     return PlainTextResponse("\n".join(lines) + "\n", media_type="text/csv")
+
+
+# ─── Agent Briefing ─────────────────────────────────────────────────────────
+
+
+@router.get("/briefing", response_model=AgentBriefingOut)
+def owner_agent_briefing(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    Agent Briefing inbox: Weekly Digest, Action Items & Approvals, Alerts History.
+    """
+    return service.agent_briefing(db, auth)
+
+
+@router.get("/briefing/unread-count", response_model=BriefingUnreadOut)
+def owner_briefing_unread_count(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.agent_briefing_unread(db, auth)
+
+
+@router.post("/briefing/entries/{entry_id}/act", response_model=AgentBriefingOut)
+def owner_briefing_act_on_entry(
+    entry_id: str,
+    payload: DigestActIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.agent_briefing_act(db, auth, entry_id, payload)
+
+
+@router.post("/briefing/actions/{action_id}/decide", response_model=AgentBriefingOut)
+def owner_briefing_decide_action(
+    action_id: str,
+    payload: ActionDecideIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.agent_briefing_decide(db, auth, action_id, payload)
+
+
+@router.post("/briefing/actions/bulk-approve", response_model=AgentBriefingOut)
+def owner_briefing_bulk_approve(
+    payload: BulkApproveIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.agent_briefing_bulk_approve(db, auth, payload)
 
 
 def _csv(value: str) -> str:

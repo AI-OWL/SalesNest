@@ -29,8 +29,14 @@ from .schemas import (
     PortfolioRiskOut,
     RemindStoresIn,
     StoreReportOut,
+    AgentBriefingOut,
+    BriefingUnreadOut,
+    DigestActIn,
+    ActionDecideIn,
+    BulkApproveIn,
 )
 from .tenancy import is_unit_in_group, list_child_dealerships
+from . import briefing as briefing_mod
 
 
 def _group_org(db: Session, auth: AuthContext) -> Organization:
@@ -365,3 +371,42 @@ def remind_slow_stores(db: Session, auth: AuthContext, payload: RemindStoresIn) 
         pushed.append(item)
         admin.onboarding_data = {**od, nf.INBOX_KEY: {**inbox, "pushed_items": pushed[-50:]}}
     return {"notified": len(admins)}
+
+
+# ─── Agent Briefing ─────────────────────────────────────────────────────────
+
+
+def agent_briefing(db: Session, auth: AuthContext) -> AgentBriefingOut:
+    return AgentBriefingOut.model_validate(briefing_mod.briefing_payload(db, auth))
+
+
+def agent_briefing_unread(db: Session, auth: AuthContext) -> BriefingUnreadOut:
+    return BriefingUnreadOut.model_validate(briefing_mod.unread_count(db, auth))
+
+
+def agent_briefing_act(
+    db: Session, auth: AuthContext, entry_id: str, payload: DigestActIn
+) -> AgentBriefingOut:
+    return AgentBriefingOut.model_validate(
+        briefing_mod.act_on_digest_entry(
+            db, auth, entry_id, action=payload.action, note=payload.note
+        )
+    )
+
+
+def agent_briefing_decide(
+    db: Session, auth: AuthContext, action_id: str, payload: ActionDecideIn
+) -> AgentBriefingOut:
+    return AgentBriefingOut.model_validate(
+        briefing_mod.decide_action_item(
+            db, auth, action_id, decision=payload.decision, note=payload.note
+        )
+    )
+
+
+def agent_briefing_bulk_approve(
+    db: Session, auth: AuthContext, payload: BulkApproveIn
+) -> AgentBriefingOut:
+    return AgentBriefingOut.model_validate(
+        briefing_mod.bulk_approve_actions(db, auth, payload.action_ids)
+    )

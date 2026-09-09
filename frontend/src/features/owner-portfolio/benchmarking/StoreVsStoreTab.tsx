@@ -138,8 +138,8 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
-        Full portfolio leaderboard: look up any rooftop on readiness, ramp, and close rate. Sorted
-        worst-first by default. Click a row to open that store in Portfolio Health.
+        All stores ranked by readiness, ramp, and close rate, lowest first. Click a row to open
+        that store.
       </p>
 
       <PeoplePagedTableShell

@@ -125,8 +125,8 @@ export function OwnerBenchmarkingPage() {
             Benchmarking
           </h1>
           <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--t2)]">
-            Store leaderboard, anonymized peer gauges, and best-practice playbooks for{' '}
-            {model.groupName}: lookup and action, not duplicate charts.
+            Rank stores, compare to peers, and find what top performers do for{' '}
+            {model.groupName}.
           </p>
         </div>
         <button

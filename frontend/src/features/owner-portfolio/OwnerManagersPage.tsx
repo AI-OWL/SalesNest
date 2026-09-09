@@ -31,6 +31,7 @@ import { cn } from '@/lib/utils';
 import { listDealerships, selectDealership } from '@/features/owner-portfolio/api';
 import { DealershipSwitcher } from '@/features/owner-portfolio/branch';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { writeActiveUnitId } from '@/lib/auth/roles';
 import { sendInvitations } from '@/features/invitations/api';
 import { api } from '@/lib/api/authFetch';
@@ -171,18 +172,15 @@ function InviteManagerDialog({ open, onOpenChange, dealerships }: InviteManagerD
             <label className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Assign to dealership *
             </label>
-            <select
-              required
+            <OwnerSelect
               value={dealershipId}
-              onChange={(e) => setDealershipId(e.target.value)}
-              className={cn(SETTINGS_INPUT_CLASS, 'cursor-pointer')}
-            >
-              {dealerships.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}{d.brand ? ` (${d.brand})` : ''}
-                </option>
-              ))}
-            </select>
+              onValueChange={setDealershipId}
+              options={dealerships.map((d) => ({
+                value: d.id,
+                label: d.brand ? `${d.name} (${d.brand})` : d.name,
+              }))}
+              className="w-full"
+            />
           </div>
 
           <div className="mt-1 flex items-center gap-2 rounded-[8px] bg-[color:var(--bt)]/30 px-3 py-2">

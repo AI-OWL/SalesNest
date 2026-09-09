@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/animated-table';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { StoreSnapshotCard } from './StoreSnapshotCard';
 import {
   filterAndSortStores,
@@ -36,8 +37,6 @@ const SORTS: { key: StoreSortKey; label: string }[] = [
   { key: 'improved', label: 'Most Improved' },
   { key: 'declined', label: 'Most Declined' },
 ];
-
-const selectClass = cn(SETTINGS_INPUT_CLASS, 'w-full min-w-0 py-2 sm:w-auto sm:min-w-[9.5rem]');
 
 function SummaryStrip({
   stores,
@@ -338,18 +337,15 @@ export function StoresSnapshotTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <OwnerSelect
               value={sort}
-              onChange={(e) => setSort(e.target.value as StoreSortKey)}
-              className={selectClass}
-              aria-label="Sort by"
-            >
-              {SORTS.map((s) => (
-                <option key={s.key} value={s.key}>
-                  Sort: {s.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => setSort(v as StoreSortKey)}
+              options={SORTS.map((s) => ({ value: s.key, label: `Sort: ${s.label}` }))}
+              ariaLabel="Sort by"
+              size="sm"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
+              searchPlaceholder={false}
+            />
 
             <div
               className="inline-flex rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1"
@@ -393,80 +389,79 @@ export function StoresSnapshotTab({
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Region
             </span>
-            <select
+            <OwnerSelect
               value={region}
-              onChange={(e) => {
-                setRegion(e.target.value);
+              onValueChange={(v) => {
+                setRegion(v);
                 setCity('all');
               }}
-              className={selectClass}
-            >
-              <option value="all">All ({regions.length})</option>
-              {regions.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'all', label: `All (${regions.length})` },
+                ...regions.map((r) => ({ value: r, label: r })),
+              ]}
+              size="sm"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
+            />
           </label>
 
           <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               City
             </span>
-            <select
+            <OwnerSelect
               value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className={selectClass}
+              onValueChange={setCity}
+              options={[
+                {
+                  value: 'all',
+                  label: cities.length ? `All (${cities.length})` : 'No cities',
+                },
+                ...cities.map((c) => ({ value: c, label: c })),
+              ]}
+              size="sm"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
               disabled={cities.length === 0}
-            >
-              <option value="all">
-                {cities.length ? `All (${cities.length})` : 'No cities'}
-              </option>
-              {cities.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            />
           </label>
 
           <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Health
             </span>
-            <select
+            <OwnerSelect
               value={healthBand}
-              onChange={(e) => setHealthBand(e.target.value)}
-              className={selectClass}
-            >
-              <option value="all">All bands</option>
-              <option value="red">At risk (&lt;50)</option>
-              <option value="yellow">Watch (50–74)</option>
-              <option value="green">Good (75+)</option>
-              <option value="gathering">Gathering data</option>
-            </select>
+              onValueChange={setHealthBand}
+              options={[
+                { value: 'all', label: 'All bands' },
+                { value: 'red', label: 'At risk (<50)' },
+                { value: 'yellow', label: 'Watch (50–74)' },
+                { value: 'green', label: 'Good (75+)' },
+                { value: 'gathering', label: 'Gathering data' },
+              ]}
+              size="sm"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
+              searchPlaceholder={false}
+            />
           </label>
 
           <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Type
             </span>
-            <select
+            <OwnerSelect
               value={storeType}
-              onChange={(e) => setStoreType(e.target.value)}
-              className={selectClass}
+              onValueChange={setStoreType}
+              options={[
+                {
+                  value: 'all',
+                  label: storeTypes.length ? 'All types' : 'No types set',
+                },
+                ...storeTypes.map((t) => ({ value: t, label: t })),
+              ]}
+              size="sm"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
               disabled={storeTypes.length === 0}
-            >
-              <option value="all">
-                {storeTypes.length ? 'All types' : 'No types set'}
-              </option>
-              {storeTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+            />
           </label>
 
           <label className="mb-1.5 inline-flex cursor-pointer items-center gap-2 px-1 text-[12px] text-[color:var(--t2)]">

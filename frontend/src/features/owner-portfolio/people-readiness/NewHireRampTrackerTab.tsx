@@ -37,13 +37,7 @@ import {
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { cn } from '@/lib/utils';
 import {
   buildRampCurveForReps,
@@ -154,33 +148,31 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           Cohort ramp for the first 90 days vs historical benchmark, plus certification pace.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Select value={storeFilter} onValueChange={setStoreFilter}>
-            <SelectTrigger size="sm" className="min-w-[150px]">
-              <Filter className="size-3.5 opacity-60" aria-hidden />
-              <SelectValue placeholder="Store" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All stores</SelectItem>
-              {storeOptions.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={cohortFilter} onValueChange={setCohortFilter}>
-            <SelectTrigger size="sm" className="min-w-[150px]">
-              <SelectValue placeholder="Cohort" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All cohorts</SelectItem>
-              {cohortOptions.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <OwnerSelect
+            value={storeFilter}
+            onValueChange={setStoreFilter}
+            size="sm"
+            ariaLabel="Filter by store"
+            placeholder="Store"
+            className="min-w-[150px]"
+            leading={<Filter className="size-3.5 opacity-60" aria-hidden />}
+            options={[
+              { value: 'all', label: 'All stores' },
+              ...storeOptions.map((s) => ({ value: s, label: s })),
+            ]}
+          />
+          <OwnerSelect
+            value={cohortFilter}
+            onValueChange={setCohortFilter}
+            size="sm"
+            ariaLabel="Filter by cohort"
+            placeholder="Cohort"
+            className="min-w-[150px]"
+            options={[
+              { value: 'all', label: 'All cohorts' },
+              ...cohortOptions.map((c) => ({ value: c, label: c })),
+            ]}
+          />
         </div>
       </div>
 

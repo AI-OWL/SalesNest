@@ -30,13 +30,7 @@ import {
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { cn } from '@/lib/utils';
 import {
   formatMoneyShort,
@@ -110,20 +104,19 @@ export function GrossProfitPerDealTab({ model }: { model: RevenueFinancialsModel
           Gross profit per deal by store over time: declining GP often signals over-discounting to
           close (a negotiation / training gap), not a market problem.
         </p>
-        <Select value={drillStore} onValueChange={setDrillStore}>
-          <SelectTrigger size="sm" className="min-w-[180px]">
-            <Store className="size-3.5 opacity-60" aria-hidden />
-            <SelectValue placeholder="Store" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All stores (top 6)</SelectItem>
-            {model.stores.map((s) => (
-              <SelectItem key={s} value={s}>
-                {s}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <OwnerSelect
+          value={drillStore}
+          onValueChange={setDrillStore}
+          size="sm"
+          ariaLabel="Filter by store"
+          placeholder="Store"
+          className="min-w-[180px]"
+          leading={<Store className="size-3.5 opacity-60" aria-hidden />}
+          options={[
+            { value: 'all', label: 'All stores (top 6)' },
+            ...model.stores.map((s) => ({ value: s, label: s })),
+          ]}
+        />
       </div>
 
       <PeopleKpiRow

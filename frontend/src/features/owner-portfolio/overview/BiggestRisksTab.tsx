@@ -20,7 +20,6 @@ import {
   messageStoreManager,
   type PortfolioRisk,
 } from '@/features/owner-portfolio/api';
-import { A_META } from '@/components/analytics/analyticsUi';
 import { formatUsdCompact, formatUsdExact } from './storeSort';
 
 function riskIcon(type: string) {
@@ -95,7 +94,7 @@ function RiskRow({
           className="flex min-w-0 items-start gap-3 text-left"
           aria-expanded={open}
         >
-          <span className="mt-0.5 w-5 shrink-0 text-[12px] font-bold tabular-nums text-[color:var(--t3)]">
+          <span className="mt-0.5 w-5 shrink-0 text-[12px] font-bold tabular-nums text-[color:var(--t2)]">
             {rank}
           </span>
           <span
@@ -106,15 +105,15 @@ function RiskRow({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-bold text-[color:var(--t1)]">
-              {risk.store_name} — {risk.risk_type}
+              {risk.store_name} · {risk.risk_type}
             </span>
-            <span className="mt-1 block text-[13px] leading-snug text-[color:var(--t2)]">
+            <span className="mt-1 block text-[13px] leading-snug text-[color:var(--t1)]/80">
               {risk.root_cause}
             </span>
           </span>
           <ChevronDown
             className={cn(
-              'mt-1 size-4 shrink-0 text-[color:var(--t3)] transition-transform',
+              'mt-1 size-4 shrink-0 text-[color:var(--t2)] transition-transform',
               open && 'rotate-180',
             )}
             aria-hidden
@@ -125,7 +124,7 @@ function RiskRow({
           <p className="text-[20px] font-bold tabular-nums tracking-[-0.03em] text-[color:var(--r)]">
             {formatUsdExact(risk.impact_usd)}
           </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[color:var(--t3)]">at risk</p>
+          <p className="mt-0.5 text-[11px] font-medium text-[color:var(--t2)]">at risk</p>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -146,7 +145,7 @@ function RiskRow({
             type="button"
             onClick={() => dismiss.mutate()}
             disabled={dismiss.isPending}
-            className="inline-flex h-8 w-[5.5rem] shrink-0 items-center justify-center gap-1 rounded-lg text-[12px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            className="inline-flex h-8 w-[5.5rem] shrink-0 items-center justify-center gap-1 rounded-lg text-[12px] font-medium text-[color:var(--t1)]/75 hover:text-[color:var(--t1)]"
           >
             <X className="size-3.5 shrink-0" aria-hidden />
             Dismiss
@@ -155,7 +154,7 @@ function RiskRow({
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              className="flex size-8 items-center justify-center rounded-lg text-[color:var(--t3)] hover:bg-[color:var(--s1)] hover:text-[color:var(--t1)]"
+              className="flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] hover:bg-[color:var(--s1)] hover:text-[color:var(--t1)]"
               aria-label="More actions"
             >
               <MoreHorizontal className="size-4" aria-hidden />
@@ -188,14 +187,14 @@ function RiskRow({
             className="overflow-hidden border-t border-[color:var(--line2)]"
           >
             <div className="space-y-3 px-5 py-4 pl-[3.25rem] sm:pl-16">
-              <p className="text-[13px] text-[color:var(--t2)]">
+              <p className="text-[13px] text-[color:var(--t1)]/80">
                 {risk.timeline_note ||
                   (risk.detected_at
                     ? `First detected ${new Date(risk.detected_at).toLocaleDateString()}`
                     : 'Timeline unavailable')}
               </p>
               <div className="h-16 py-2">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
                   Related signal (30d)
                 </p>
                 <div className="mt-2 flex h-6 items-end gap-1">
@@ -261,13 +260,13 @@ export function BiggestRisksTab({
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+          <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
             Active exposure this week
           </p>
           <p className="mt-1.5 text-[32px] font-bold leading-none tracking-[-0.04em] text-[color:var(--r)] sm:text-[36px]">
             {formatUsdCompact(totalExposure)}
           </p>
-          <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+          <p className="mt-2 text-[13px] text-[color:var(--t1)]/80">
             {open.length} active risk{open.length !== 1 ? 's' : ''}
             {resolvedLastWeek > 0
               ? ` · ${resolvedLastWeek} resolved last week`
@@ -281,10 +280,10 @@ export function BiggestRisksTab({
             'self-start text-[13px] font-semibold transition-colors sm:self-auto',
             showResolved
               ? 'text-[color:var(--blue)]'
-              : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+              : 'text-[color:var(--t1)]/80 hover:text-[color:var(--t1)]',
           )}
         >
-          {showResolved ? 'Hide' : 'Show'} resolved ({resolved.length || '…'})
+          {showResolved ? 'Hide resolved' : 'Show resolved'}
         </button>
       </header>
 
@@ -292,9 +291,9 @@ export function BiggestRisksTab({
         <div className="px-1 py-8 text-center">
           <CheckCircle2 className="mx-auto size-8 text-[color:var(--g)]" aria-hidden />
           <p className="mt-3 text-[16px] font-semibold text-[color:var(--t1)]">
-            No active risks this week — nice work
+            No active risks this week. Nice work.
           </p>
-          <p className={cn('mt-1', A_META)}>
+          <p className={cn('mt-1 text-[color:var(--t1)]/80')}>
             {resolvedLastWeek > 0
               ? `${resolvedLastWeek} risk${resolvedLastWeek !== 1 ? 's' : ''} resolved last week`
               : 'Portfolio looks clear. Keep watching the pulse above.'}
@@ -315,11 +314,11 @@ export function BiggestRisksTab({
 
       {showResolved ? (
         <section className="pt-2" aria-label="Resolved risks">
-          <h3 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+          <h3 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t2)]">
             Closed tickets · last 30 days
           </h3>
           {resolved.length === 0 ? (
-            <p className={cn('mt-3', A_META)}>No resolved risks in the last 30 days yet.</p>
+            <p className="mt-3 text-[13px] text-[color:var(--t1)]/80">No resolved risks in the last 30 days yet.</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {resolved.map((r) => (
@@ -327,10 +326,10 @@ export function BiggestRisksTab({
                   key={r.id}
                   className="border-b border-[color:var(--line2)] pb-3 last:border-0 last:pb-0"
                 >
-                  <p className="text-[13px] font-semibold text-[color:var(--t2)]">
-                    {r.store_name} — {r.risk_type}
+                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+                    {r.store_name} · {r.risk_type}
                   </p>
-                  <p className="mt-1 text-[12px] text-[color:var(--t3)]">{r.root_cause}</p>
+                  <p className="mt-1 text-[12px] text-[color:var(--t1)]/75">{r.root_cause}</p>
                   <p className="mt-1.5 text-[12px] text-[color:var(--g)]">
                     {r.resolution_note ||
                       (r.days_to_resolution != null

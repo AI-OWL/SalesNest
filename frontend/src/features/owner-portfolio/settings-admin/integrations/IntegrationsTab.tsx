@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { AnimatedTableRow } from '@/components/ui/animated-table';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import {
   connectIntegration,
   disconnectIntegration,
@@ -236,16 +237,19 @@ function SyncLogDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap gap-2">
-          <select
+          <OwnerSelect
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className={cn(SETTINGS_INPUT_CLASS, 'w-auto')}
-          >
-            <option value="all">All statuses</option>
-            <option value="success">Success</option>
-            <option value="partial">Partial</option>
-            <option value="failed">Failed</option>
-          </select>
+            onValueChange={setStatus}
+            options={[
+              { value: 'all', label: 'All statuses' },
+              { value: 'success', label: 'Success' },
+              { value: 'partial', label: 'Partial' },
+              { value: 'failed', label: 'Failed' },
+            ]}
+            size="sm"
+            className="w-auto"
+            searchPlaceholder={false}
+          />
           <input
             type="date"
             value={start}

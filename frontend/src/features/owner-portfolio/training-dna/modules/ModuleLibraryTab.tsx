@@ -19,6 +19,7 @@ import {
   TableHeader,
 } from '@/components/ui/animated-table';
 import { cn } from '@/lib/utils';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import type { HatchModule, ModulesSummary } from '../api';
 import {
   DNA_CHIP,
@@ -268,9 +269,6 @@ export function ModuleLibraryTab({
   const filtersActive =
     status !== 'all' || objectionType || productLine || stage || query;
 
-  const selectClass =
-    'h-9 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[13px] text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)]';
-
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
@@ -328,45 +326,36 @@ export function ModuleLibraryTab({
               aria-label="Search modules"
             />
           </div>
-          <select
+          <OwnerSelect
             value={objectionType}
-            onChange={(e) => setObjectionType(e.target.value)}
-            className={selectClass}
-            aria-label="Filter by objection type"
-          >
-            <option value="">Objection type</option>
-            {filterOptions.objection_types.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-          <select
+            onValueChange={setObjectionType}
+            options={[
+              { value: '', label: 'Objection type' },
+              ...filterOptions.objection_types.map((t) => ({ value: t, label: t })),
+            ]}
+            ariaLabel="Filter by objection type"
+            size="sm"
+          />
+          <OwnerSelect
             value={productLine}
-            onChange={(e) => setProductLine(e.target.value)}
-            className={selectClass}
-            aria-label="Filter by product line"
-          >
-            <option value="">Product line</option>
-            {filterOptions.product_lines.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-          <select
+            onValueChange={setProductLine}
+            options={[
+              { value: '', label: 'Product line' },
+              ...filterOptions.product_lines.map((t) => ({ value: t, label: t })),
+            ]}
+            ariaLabel="Filter by product line"
+            size="sm"
+          />
+          <OwnerSelect
             value={stage}
-            onChange={(e) => setStage(e.target.value)}
-            className={selectClass}
-            aria-label="Filter by onboarding stage"
-          >
-            <option value="">Onboarding stage</option>
-            {filterOptions.onboarding_stages.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
+            onValueChange={setStage}
+            options={[
+              { value: '', label: 'Onboarding stage' },
+              ...filterOptions.onboarding_stages.map((t) => ({ value: t, label: t })),
+            ]}
+            ariaLabel="Filter by onboarding stage"
+            size="sm"
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

@@ -18,14 +18,8 @@ import {
 } from '@/components/ui/animated-table';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { cn } from '@/lib/utils';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import {
   formatMoneyShort,
   projectWhatIf,
@@ -199,18 +193,13 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
           <div>
             <label className="text-[12px] font-semibold text-[color:var(--t2)]">Store</label>
-            <Select value={activeStoreId} onValueChange={setStoreId}>
-              <SelectTrigger className="mt-1.5 h-10 w-full text-[13px] text-[color:var(--t1)]">
-                <SelectValue placeholder="Select store" />
-              </SelectTrigger>
-              <SelectContent>
-                {model.stores.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <OwnerSelect
+              value={activeStoreId}
+              onValueChange={setStoreId}
+              options={model.stores.map((s) => ({ value: s.id, label: s.name }))}
+              placeholder="Select store"
+              className="mt-1.5 w-full"
+            />
           </div>
 
           <div>

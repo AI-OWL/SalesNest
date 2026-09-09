@@ -5,7 +5,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Building2, LayoutGrid } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { FluidDropdown, type FluidDropdownItem } from '@/components/ui/fluid-dropdown';
+import AnimatedDropdown, {
+  type AnimatedDropdownItem,
+} from '@/components/ui/animated-dropdown';
 import { selectDealership } from '@/features/owner-portfolio/api';
 import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
 import { isOwnerRole, writeActiveUnitId } from '@/lib/auth/roles';
@@ -88,7 +90,7 @@ export function DealershipSwitcher({
     );
   }
 
-  const items: FluidDropdownItem[] = [
+  const items: AnimatedDropdownItem[] = [
     ...(showPortfolioAll
       ? [
           {
@@ -97,7 +99,7 @@ export function DealershipSwitcher({
             sublabel: 'Every branch',
             icon: LayoutGrid,
             color: 'var(--t2)',
-          } satisfies FluidDropdownItem,
+          } satisfies AnimatedDropdownItem,
         ]
       : []),
     ...locations.map((d) => ({
@@ -119,8 +121,8 @@ export function DealershipSwitcher({
         className,
       )}
     >
-      <FluidDropdown
-        items={items}
+      <AnimatedDropdown
+        options={items}
         value={value}
         onChange={(id) => {
           if (id === PORTFOLIO_ALL_ID) {

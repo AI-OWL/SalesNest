@@ -167,8 +167,6 @@ export function AgentBriefing() {
                   : 'Nothing open in digest',
               icon: Mail,
               iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-              onClick: () => setTab('digest'),
-              selected: tab === 'digest',
               valueClassName: data.unread_count > 0 ? 'text-[color:var(--blue)]' : undefined,
             },
             {
@@ -180,8 +178,6 @@ export function AgentBriefing() {
                   : 'Approval queue clear',
               icon: ClipboardCheck,
               iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-              onClick: () => setTab('actions'),
-              selected: tab === 'actions',
               valueClassName:
                 data.pending_approvals_count > 0 ? 'text-[color:var(--a)]' : undefined,
             },
@@ -193,8 +189,6 @@ export function AgentBriefing() {
                 `${data.alerts_history.summary.recurrence_rate}% recurrence`,
               icon: CheckCircle2,
               iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-              onClick: () => setTab('history'),
-              selected: tab === 'history',
             },
           ]}
         />

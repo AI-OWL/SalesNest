@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/animated-table';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import type {
   AlertHistoryRecord,
   AlertsHistorySummary,
@@ -39,7 +40,7 @@ const OUTCOME_STYLE: Record<string, string> = {
     'bg-[color:color-mix(in_oklab,var(--a)_12%,transparent)] text-[color:var(--a)]',
 };
 
-const SELECT =
+const DATE_INPUT =
   'h-8 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 text-[12.5px] text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)]';
 
 export function AlertsHistoryTab({
@@ -119,7 +120,7 @@ export function AlertsHistoryTab({
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className={SELECT}
+              className={DATE_INPUT}
             />
           </label>
           <label className="block min-w-0">
@@ -130,59 +131,57 @@ export function AlertsHistoryTab({
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              className={SELECT}
+              className={DATE_INPUT}
             />
           </label>
           <label className="block min-w-0">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Store
             </span>
-            <select
+            <OwnerSelect
               value={storeFilter}
-              onChange={(e) => setStoreFilter(e.target.value)}
-              className={SELECT}
-            >
-              <option value="all">All stores</option>
-              {stores.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setStoreFilter}
+              options={[
+                { value: 'all', label: 'All stores' },
+                ...stores.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+              size="sm"
+              className="w-full"
+            />
           </label>
           <label className="block min-w-0">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Type
             </span>
-            <select
+            <OwnerSelect
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className={SELECT}
-            >
-              <option value="all">All types</option>
-              {alertTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+              onValueChange={setTypeFilter}
+              options={[
+                { value: 'all', label: 'All types' },
+                ...alertTypes.map((t) => ({ value: t, label: t })),
+              ]}
+              size="sm"
+              className="w-full"
+            />
           </label>
           <label className="block min-w-0">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Outcome
             </span>
-            <select
+            <OwnerSelect
               value={outcomeFilter}
-              onChange={(e) => setOutcomeFilter(e.target.value)}
-              className={SELECT}
-            >
-              <option value="all">All outcomes</option>
-              {Object.entries(OUTCOME_LABEL).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              onValueChange={setOutcomeFilter}
+              options={[
+                { value: 'all', label: 'All outcomes' },
+                ...Object.entries(OUTCOME_LABEL).map(([id, label]) => ({
+                  value: id,
+                  label,
+                })),
+              ]}
+              size="sm"
+              className="w-full"
+              searchPlaceholder={false}
+            />
           </label>
         </div>
 

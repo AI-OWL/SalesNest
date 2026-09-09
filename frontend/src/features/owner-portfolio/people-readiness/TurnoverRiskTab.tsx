@@ -38,18 +38,12 @@ import {
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   PeopleComparisonStrip,
   PeopleEmptyState,
   PeopleHeadlineStat,
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import type {
@@ -412,20 +406,19 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className={cn('text-[12px] font-medium', PR.faint)}>Compare to</span>
-          <Select
+          <OwnerSelect
             value={compareTo}
             onValueChange={(v) => setCompareTo(v as CompareMode)}
-          >
-            <SelectTrigger size="sm" className="min-w-[168px]">
-              <Filter className="size-3.5 opacity-60" aria-hidden />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="region">Region average</SelectItem>
-              <SelectItem value="portfolio">Portfolio average</SelectItem>
-              <SelectItem value="none">None</SelectItem>
-            </SelectContent>
-          </Select>
+            size="sm"
+            ariaLabel="Compare to"
+            className="min-w-[168px]"
+            leading={<Filter className="size-3.5 opacity-60" aria-hidden />}
+            options={[
+              { value: 'region', label: 'Region average' },
+              { value: 'portfolio', label: 'Portfolio average' },
+              { value: 'none', label: 'None' },
+            ]}
+          />
         </div>
 
         {compareTo !== 'none' && compareExpected ? (

@@ -1,14 +1,14 @@
 'use client';
 
 /**
- * Owner branch gate — sidebar-styled filter rail + catalog for large portfolios.
+ * Owner stores / locations catalog — filter rail + grouped store list.
  */
 
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Filter, LogOut, Plus, Search, X } from 'lucide-react';
+import { Filter, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   fetchOwnerDashboard,
@@ -18,11 +18,14 @@ import {
   type OwnerManager,
 } from '@/features/owner-portfolio/api';
 import { writeActiveUnitId } from '@/lib/auth/roles';
-import { useAuthStore } from '@/store/authStore';
-import { ENTERPRISE_PAGE_TYPOGRAPHY } from '@/components/layout/enterprisePageChrome';
+import {
+  ENTERPRISE_PAGE_TYPOGRAPHY,
+} from '@/components/layout/enterprisePageChrome';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
-import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
-import { AddBranchDialog } from './AddBranchDialog';
+import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
+import {
+  OWNER_BRANCH_SCOPED_QUERY_PREFIXES,
+} from '@/features/owner-portfolio/branch/useOwnerBranch';
 import { BranchEmptyState } from './BranchEmptyState';
 import { BranchInsightPanel } from './BranchInsightPanel';
 import { BranchCatalogSection } from './BranchCatalogTable';
@@ -45,8 +48,6 @@ import {
 type SortMode = 'priority' | 'name' | 'completion';
 
 const LS_FILTERS_COLLAPSED = 'sn-branch-filters-collapsed';
-const RAIL_EXPANDED_PX = 248;
-const RAIL_COLLAPSED_PX = 72;
 
 function uniqueSorted(values: (string | null | undefined)[]): string[] {
   return Array.from(
@@ -61,10 +62,9 @@ function pickManager(
   return (byOrg.get(unitId) ?? [])[0] ?? null;
 }
 
-export function OwnerBranchGate() {
+export function OwnerStoreCatalog() {
   const router = useRouter();
   const qc = useQueryClient();
-  const signOut = useAuthStore((s) => s.signOut);
 
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<SortMode>('priority');
@@ -81,30 +81,29 @@ export function OwnerBranchGate() {
   const [addOpen, setAddOpen] = useState(false);
   const [inviteIntent, setInviteIntent] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [signingOut, setSigningOut] = useState(false);
 
   const dealerships = useQuery({
     queryKey: ['owner-dealerships'],
     queryFn: async () => {
       const res = await listDealerships();
-      if (res.error || !res.data) throw new Error(res.error ?? 'Could not load branches');
+      if (res.error || !res.data) throw new Error(res.error ?? 'Could not load stores');
       return res.data;
     },
   });
 
   const dashboard = useQuery({
-    queryKey: ['owner-dashboard'],
+    queryKey: ['owner-dashboard', 'portfolio'],
     queryFn: async () => {
-      const res = await fetchOwnerDashboard();
+      const res = await fetchOwnerDashboard({ portfolio: true });
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load portfolio');
       return res.data;
     },
   });
 
   const managers = useQuery({
-    queryKey: ['owner-managers'],
+    queryKey: ['owner-managers', 'portfolio'],
     queryFn: async () => {
-      const res = await listOwnerManagers();
+      const res = await listOwnerManagers({ portfolio: true });
       if (res.error || !res.data) return [] as OwnerManager[];
       return res.data;
     },
@@ -118,10 +117,11 @@ export function OwnerBranchGate() {
       return id;
     },
     onSuccess: async () => {
-      await Promise.all([
-        qc.invalidateQueries({ queryKey: ['owner-dashboard'] }),
-        qc.invalidateQueries({ queryKey: ['owner-dealerships'] }),
-      ]);
+      await Promise.all(
+        OWNER_BRANCH_SCOPED_QUERY_PREFIXES.map((key) =>
+          qc.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
       router.push('/owner');
       router.refresh();
     },
@@ -323,17 +323,7 @@ export function OwnerBranchGate() {
     router.push(path);
   }
 
-  async function handleLogout() {
-    setSigningOut(true);
-    try {
-      await signOut('/auth/login');
-    } finally {
-      setSigningOut(false);
-    }
-  }
-
   function handleFiltersChange(next: BranchFilters) {
-    // When regions cleared, also clear cities.
     if (next.regions.length === 0 && next.cities.length > 0) {
       setFilters({ ...next, cities: [] });
       return;
@@ -341,7 +331,7 @@ export function OwnerBranchGate() {
     setFilters(next);
   }
 
-  function renderFilterRail(opts?: { showLogout?: boolean; collapsible?: boolean }) {
+  function renderFilterRail(opts?: { collapsible?: boolean }) {
     const collapsible = opts?.collapsible !== false;
     return (
       <BranchFilterRail
@@ -353,257 +343,184 @@ export function OwnerBranchGate() {
         regionOptions={regionOptions}
         cityOptions={cityOptions}
         citiesDisabledReason="Select a state above to filter by city."
-        onLogout={opts?.showLogout === false ? undefined : () => void handleLogout()}
-        signingOut={signingOut}
         collapsed={collapsible ? railCollapsed : false}
         onToggleCollapsed={collapsible ? () => setRailCollapsed((c) => !c) : undefined}
-        className="h-full w-full max-w-none border-0"
+        className="h-full max-h-[min(100vh-8rem,52rem)]"
       />
     );
   }
 
   return (
-    <div
-      className={cn(
-        ENTERPRISE_PAGE_TYPOGRAPHY,
-        'sn-branch-picker relative flex min-h-0 flex-1 overflow-hidden bg-[var(--bg)] text-[color:var(--t1)]',
-      )}
-      style={
-        {
-          '--sn-branch-rail-width': `${railCollapsed ? RAIL_COLLAPSED_PX : RAIL_EXPANDED_PX}px`,
-        } as CSSProperties
-      }
-    >
+    <div className={cn(ENTERPRISE_PAGE_TYPOGRAPHY, 'relative px-5 pb-12 pt-7 sm:px-7 sm:pt-8')}>
       {loading ? (
-        <div className="flex min-h-0 flex-1">
-          <div className="relative z-[45] hidden shrink-0 lg:block">
-            <aside className="sn-sidebar h-full w-full border-0" aria-hidden>
-              <div className="sn-sidebar__logo-row">
-                <div className="sn-sidebar__logo-full min-w-0">
-                  <SalesNestLogo variant="full" className="text-base sm:text-lg max-w-[min(180px,100%)]" />
-                </div>
-              </div>
-            </aside>
-          </div>
-          <div className="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8">
-            <div className="mb-6 h-8 w-48 animate-pulse rounded bg-[color:var(--s3)]" />
-            <div className="mb-8 h-4 w-full max-w-xl animate-pulse rounded bg-[color:var(--s3)]" />
-            <AnimatedTableSkeleton columns={7} rows={8} />
-          </div>
+        <div className="max-w-5xl">
+          <div className="mb-6 h-8 w-48 animate-pulse rounded bg-[color:var(--s3)]" />
+          <div className="mb-8 h-4 w-full max-w-xl animate-pulse rounded bg-[color:var(--s3)]" />
+          <AnimatedTableSkeleton columns={7} rows={8} />
         </div>
       ) : isEmpty ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line2)] bg-[color:var(--sidebar-rail-bg)] px-4 py-3 sm:px-6">
-            <SalesNestLogo variant="full" className="text-base sm:text-lg" />
-            <button
-              type="button"
-              disabled={signingOut}
-              onClick={() => void handleLogout()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[9px] px-3 text-[14px] text-[color:var(--t2)] hover:bg-[color:var(--sn-nav-hover-bg)] hover:text-[color:var(--t1)]"
-            >
-              <LogOut className="size-4" aria-hidden />
-              {signingOut ? 'Signing out…' : 'Log out'}
-            </button>
-          </header>
-          <div className="sn-v3-scrollbar flex-1 overflow-y-auto">
-            <BranchEmptyState
-              onAddBranch={() => {
-                setInviteIntent(false);
-                setAddOpen(true);
-              }}
-              onInviteAdmin={() => {
-                setInviteIntent(true);
-                setAddOpen(true);
-              }}
-            />
-          </div>
-        </div>
+        <BranchEmptyState
+          onAddBranch={() => {
+            setInviteIntent(false);
+            setAddOpen(true);
+          }}
+          onInviteAdmin={() => {
+            setInviteIntent(true);
+            setAddOpen(true);
+          }}
+        />
       ) : (
-        <>
-          {/* Desktop: real sidebar chrome for filters */}
-          <div
-            className={cn(
-              'relative hidden shrink-0 lg:block',
-              selected ? 'sn-branch-catalog--frosted z-0' : 'z-[45]',
-            )}
-            aria-hidden={selected ? true : undefined}
-          >
-            {renderFilterRail()}
-          </div>
+        <div className="flex items-start gap-4">
+          <div className="sticky top-4 hidden shrink-0 lg:block">{renderFilterRail()}</div>
 
-          <main
-            className={cn(
-              'sn-v3-scrollbar relative min-w-0 flex-1 overflow-y-auto',
-              selected && 'sn-branch-catalog--frosted overflow-hidden',
-            )}
-            aria-hidden={selected ? true : undefined}
-          >
-            {/* Mobile top bar (logo lives in filter rail on desktop) */}
-            <div className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-[color:var(--line2)] bg-[color:var(--bg)]/95 px-4 py-3 backdrop-blur-sm lg:hidden">
-              <SalesNestLogo variant="full" className="text-base" />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0 max-w-2xl">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+                  Owner · Stores
+                </p>
+                <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
+                  Stores & locations
+                </h1>
+                <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
+                  Filter by status and onboarding, then open a store for insight before opening it
+                  as the active branch.
+                </p>
+                <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                    {allCards.length}
+                  </span>{' '}
+                  store{allCards.length !== 1 ? 's' : ''}
+                  {attentionCount > 0 ? (
+                    <>
+                      {' '}
+                      ·{' '}
+                      <span className="font-semibold text-[color:var(--a)]">
+                        {attentionCount} need attention
+                      </span>
+                    </>
+                  ) : null}
+                  {filteredCards.length !== allCards.length ? (
+                    <>
+                      {' '}
+                      · showing{' '}
+                      <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                        {filteredCards.length}
+                      </span>
+                    </>
+                  ) : null}
+                </p>
+              </div>
+
               <button
                 type="button"
-                disabled={signingOut}
-                onClick={() => void handleLogout()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[9px] px-2.5 text-[13px] text-[color:var(--t2)] hover:bg-[color:var(--s2)]"
+                onClick={() => {
+                  setInviteIntent(false);
+                  setAddOpen(true);
+                }}
+                className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex shrink-0 items-center gap-2')}
               >
-                <LogOut className="size-3.5" aria-hidden />
-                Log out
+                <Plus className="size-4" aria-hidden />
+                Add a store
               </button>
             </div>
 
-            <div className="px-4 pb-12 pt-6 sm:px-6 lg:px-8 lg:pt-8">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div className="min-w-0 max-w-2xl">
-                  <p className="text-[13px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)]/80">
-                    Owner · Branches
-                  </p>
-                  <h1 className="mt-2 text-[32px] font-semibold leading-[1.15] tracking-[-0.03em] text-[color:var(--t1)] sm:text-[36px]">
-                    Pick a branch
-                  </h1>
-                  <p className="mt-3 text-[16px] leading-relaxed text-[color:var(--t1)]/85">
-                    Filter by status and onboarding progress, then open a row for insight before
-                    continuing into that branch.
-                  </p>
-                  <p className="mt-3 text-[15px] text-[color:var(--t1)]/85">
-                    <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                      {allCards.length}
-                    </span>{' '}
-                    branches
-                    {attentionCount > 0 ? (
-                      <>
-                        {' '}
-                        ·{' '}
-                        <span className="font-semibold text-[color:var(--a)]">
-                          {attentionCount} need attention
-                        </span>
-                      </>
-                    ) : null}
-                    {filteredCards.length !== allCards.length ? (
-                      <>
-                        {' '}
-                        · showing{' '}
-                        <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                          {filteredCards.length}
-                        </span>
-                      </>
-                    ) : null}
-                  </p>
-                </div>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(true)}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-medium text-[color:var(--t1)] lg:hidden"
+              >
+                <Filter className="size-4 opacity-80" aria-hidden />
+                Filters
+                {activeFilterCount > 0 ? (
+                  <span className="rounded-[6px] bg-[color:var(--bt)] px-2 py-0.5 text-[12px] font-semibold text-[color:var(--blue)]">
+                    {activeFilterCount}
+                  </span>
+                ) : null}
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setInviteIntent(false);
-                    setAddOpen(true);
-                  }}
-                  className={cn(
-                    SETTINGS_PRIMARY_BUTTON,
-                    'inline-flex h-12 shrink-0 items-center gap-2 px-5 text-[15px]',
-                  )}
-                >
-                  <Plus className="size-5" aria-hidden />
-                  Add a branch
-                </button>
-              </div>
-
-              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <button
-                  type="button"
-                  onClick={() => setFiltersOpen(true)}
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[15px] font-medium text-[color:var(--t1)] lg:hidden"
-                >
-                  <Filter className="size-5 opacity-80" aria-hidden />
-                  Filters
-                  {activeFilterCount > 0 ? (
-                    <span className="rounded-[6px] bg-[color:var(--bt)] px-2 py-0.5 text-[13px] font-semibold text-[color:var(--blue)]">
-                      {activeFilterCount}
-                    </span>
-                  ) : null}
-                </button>
-
-                <label
-                  className={cn(
-                    'flex min-w-0 flex-1 items-center gap-3 rounded-[10px] border border-[color:var(--line2)]',
-                    'bg-[color:var(--s2)] px-4 py-3',
-                    'focus-within:border-[color:var(--blue)]/50',
-                  )}
-                >
-                  <Search className="size-5 shrink-0 text-[color:var(--t1)]/55" aria-hidden />
-                  <input
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder="Search branch, city, manager, or email…"
-                    className="w-full bg-transparent text-[16px] tracking-[-0.01em] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t1)]/45"
-                  />
-                  {q ? (
-                    <button
-                      type="button"
-                      onClick={() => setQ('')}
-                      className="text-[color:var(--t1)]/55 hover:text-[color:var(--t1)]"
-                    >
-                      <X className="size-5" aria-hidden />
-                    </button>
-                  ) : null}
-                </label>
-
-                <div className="flex shrink-0 gap-1 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1.5">
-                  {(
-                    [
-                      ['priority', 'Priority'],
-                      ['completion', 'Completion'],
-                      ['name', 'A–Z'],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setSort(id)}
-                      className={cn(
-                        'rounded-[8px] px-3.5 py-2 text-[14px] font-medium tracking-[-0.01em] transition-colors',
-                        sort === id
-                          ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
-                          : 'text-[color:var(--t1)]/80 hover:text-[color:var(--t1)]',
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {filteredCards.length === 0 ? (
-                <p className="mt-12 text-center text-[16px] text-[color:var(--t1)]/85">
-                  No branches match these filters.{' '}
+              <label
+                className={cn(
+                  'flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] border border-[color:var(--line2)]',
+                  'bg-[color:var(--s2)] px-3.5 py-2.5',
+                  'focus-within:border-[color:var(--blue)]/50',
+                )}
+              >
+                <Search className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder="Search store, city, manager, or email…"
+                  className="w-full bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+                />
+                {q ? (
                   <button
                     type="button"
-                    className="font-semibold text-[color:var(--blue)] hover:underline"
-                    onClick={() => {
-                      setFilters(EMPTY_FILTERS);
-                      setQ('');
-                    }}
+                    onClick={() => setQ('')}
+                    className="text-[color:var(--t3)] hover:text-[color:var(--t1)]"
                   >
-                    Clear filters
+                    <X className="size-4" aria-hidden />
                   </button>
-                </p>
-              ) : (
-                <div className="mt-8 space-y-10">
-                  {sections.map((section) => (
-                    <BranchCatalogSection
-                      key={section.band}
-                      band={section.band}
-                      title={bandSectionTitle(section.band)}
-                      hint={bandSectionHint(section.band)}
-                      items={section.items}
-                      selectedId={selectedId}
-                      onSelect={setSelectedId}
-                    />
-                  ))}
-                </div>
-              )}
+                ) : null}
+              </label>
+
+              <div className="flex shrink-0 gap-1 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
+                {(
+                  [
+                    ['priority', 'Priority'],
+                    ['completion', 'Completion'],
+                    ['name', 'A–Z'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setSort(id)}
+                    className={cn(
+                      'rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors',
+                      sort === id
+                        ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
+                        : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </main>
-        </>
+
+            {filteredCards.length === 0 ? (
+              <p className="mt-12 text-center text-[14px] text-[color:var(--t2)]">
+                No stores match these filters.{' '}
+                <button
+                  type="button"
+                  className="font-semibold text-[color:var(--blue)] hover:underline"
+                  onClick={() => {
+                    setFilters(EMPTY_FILTERS);
+                    setQ('');
+                  }}
+                >
+                  Clear filters
+                </button>
+              </p>
+            ) : (
+              <div className="mt-6 space-y-8">
+                {sections.map((section) => (
+                  <BranchCatalogSection
+                    key={section.band}
+                    band={section.band}
+                    title={bandSectionTitle(section.band)}
+                    hint={bandSectionHint(section.band)}
+                    items={section.items}
+                    selectedId={selectedId}
+                    onSelect={setSelectedId}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
       )}
 
       <AnimatePresence>
@@ -623,18 +540,16 @@ export function OwnerBranchGate() {
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: -20, opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-y-0 left-0 z-50 flex w-[min(100%,228px)] flex-col shadow-xl lg:hidden"
+              className="fixed inset-y-0 left-0 z-50 flex w-[min(100%,16rem)] flex-col bg-[color:var(--bg)] p-3 shadow-xl lg:hidden"
             >
-              {renderFilterRail({ showLogout: false, collapsible: false })}
-              <div className="border-t border-[color:var(--sidebar-rail-border)] bg-[color:var(--sidebar-rail-bg)] p-3">
-                <button
-                  type="button"
-                  onClick={() => setFiltersOpen(false)}
-                  className={cn(SETTINGS_PRIMARY_BUTTON, 'w-full')}
-                >
-                  Show {filteredCards.length} branches
-                </button>
-              </div>
+              {renderFilterRail({ collapsible: false })}
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className={cn(SETTINGS_PRIMARY_BUTTON, 'mt-3 w-full')}
+              >
+                Show {filteredCards.length} stores
+              </button>
             </motion.div>
           </>
         ) : null}

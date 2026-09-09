@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { listDealerships, selectDealership } from '@/features/owner-portfolio/api';
+import { DealershipSwitcher } from '@/features/owner-portfolio/branch';
 import { writeActiveUnitId } from '@/lib/auth/roles';
 import { sendInvitations } from '@/features/invitations/api';
 import { api } from '@/lib/api/authFetch';
@@ -337,15 +338,22 @@ export function OwnerManagersPage() {
             All store admins across your portfolio. Invite new managers and assign them to a dealership.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setInviteOpen(true)}
-          disabled={dealerships.length === 0}
-          className={cn(SETTINGS_PRIMARY_BUTTON, 'mt-1 flex shrink-0 items-center gap-2')}
-        >
-          <UserPlus className="size-4" aria-hidden />
-          Invite manager
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <DealershipSwitcher
+            placement="header"
+            showPortfolioAll={false}
+            className="w-[min(100%,14.5rem)] min-w-[11rem]"
+          />
+          <button
+            type="button"
+            onClick={() => setInviteOpen(true)}
+            disabled={dealerships.length === 0}
+            className={cn(SETTINGS_PRIMARY_BUTTON, 'flex shrink-0 items-center gap-2')}
+          >
+            <UserPlus className="size-4" aria-hidden />
+            Invite manager
+          </button>
+        </div>
       </header>
 
       {/* Role explainer */}

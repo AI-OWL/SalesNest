@@ -101,8 +101,9 @@ export function AddBranchDialog({
             Add a branch
           </DialogTitle>
           <DialogDescription className="text-[15px] leading-relaxed text-[color:var(--t1)]/80">
-            Create the rooftop, then either set it up yourself (Company DNA) or invite a branch
-            admin who will finish onboarding in the admin portal for this location only.
+            Create the rooftop, then either set it up yourself (Sense onboarding with
+            document upload) or invite a branch admin who will finish onboarding in the
+            admin portal for this location only.
           </DialogDescription>
         </DialogHeader>
 
@@ -180,7 +181,7 @@ export function AddBranchDialog({
                 I’ll set it up
               </span>
               <span className="text-[14px] leading-snug text-[color:var(--t1)]/80">
-                Continue to Company DNA and the same onboarding path admins use.
+                Continue to Sense onboarding (document upload and DNA) — the same path admins use.
               </span>
             </button>
             <button

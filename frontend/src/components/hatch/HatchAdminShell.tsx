@@ -6,6 +6,13 @@ import { cn } from '@/lib/utils';
 import { SnHatchPageCanvas } from './SnHatchPageCanvas';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens';
+import { isOwnerRole } from '@/lib/auth/roles';
+import { useAuthRole } from '@/lib/auth/useAuthRole';
+import {
+  OwnerBranchGate,
+  ownerPathAllowsWithoutBranch,
+} from '@/features/owner-portfolio/branch';
+
 /**
  * Program owner/admin layout: content beside the global SalesNest sidebar (navigation lives in Sidebar).
  */
@@ -16,10 +23,14 @@ const VIEWPORT_LOCKED_PATH = /^\/(dashboard|workspace)(\/|$)/;
 
 function HatchAdminShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';
+  const role = useAuthRole();
+  const isOwner = isOwnerRole(role);
   const isModuleEditor = /^\/hatch\/admin\/course\/modules\/[^/]+$/.test(pathname);
   const innerAppCanvas = INNER_APP_CANVAS_PATH.test(pathname);
   const lockViewport = isModuleEditor || VIEWPORT_LOCKED_PATH.test(pathname);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const gateOwnerContent =
+    isOwner && !ownerPathAllowsWithoutBranch(pathname) && !isModuleEditor;
 
   useEffect(() => {
     // Let Command Center claim DB connections first — DNA prefetch was racing it
@@ -48,6 +59,8 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const body = gateOwnerContent ? <OwnerBranchGate>{children}</OwnerBranchGate> : children;
+
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--bg)] font-sans text-[color:var(--t1)]">
       <div
@@ -60,7 +73,7 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
         )}
       >
         {isModuleEditor ? (
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{children}</div>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{body}</div>
         ) : (
           <SnHatchPageCanvas
             fullBleed={innerAppCanvas}
@@ -71,7 +84,7 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
               lockViewport && 'min-h-0 flex-1',
             )}
           >
-            {children}
+            {body}
           </SnHatchPageCanvas>
         )}
       </div>

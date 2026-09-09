@@ -14,8 +14,6 @@ import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormToken
 import {
   bandLabel,
   formatUsd,
-  onboardingLabel,
-  recommendedOwnerAction,
   type BranchCatalogCard,
   type BranchHighlight,
   type PriorityBand,
@@ -62,15 +60,6 @@ function pctTone(pct: number | null | undefined): 'default' | 'good' | 'warn' | 
   return 'bad';
 }
 
-function riskTone(risk: string | undefined): 'default' | 'good' | 'warn' | 'bad' {
-  if (!risk) return 'default';
-  const r = risk.toLowerCase();
-  if (r === 'high') return 'bad';
-  if (r === 'medium') return 'warn';
-  if (r === 'low') return 'good';
-  return 'default';
-}
-
 export function BranchInsightPanel({
   card,
   continuing,
@@ -84,17 +73,10 @@ export function BranchInsightPanel({
   onContinue: () => void;
   onSetup: () => void;
 }) {
-  const { dealership: d, metrics, band, reasons, highlights, managerName, managerEmail, onboarding } =
-    card;
+  const { dealership: d, metrics, band, reasons, highlights, managerName, managerEmail } = card;
   const place = [d.brand, d.location_city, d.location_region].filter(Boolean).join(', ');
   const dnaPct = metrics?.dna_completion_pct;
   const modulesPct = metrics?.module_completion_pct;
-  const stalled = metrics?.high_risk_dropoffs ?? 0;
-  const daysToReady = metrics?.avg_onboarding_days;
-  const quizAvg = metrics?.avg_quiz_score;
-  const leadToSale = metrics?.lead_to_sale_pct;
-  const recommendation = recommendedOwnerAction(card);
-
   const insightItems =
     highlights?.length > 0
       ? highlights
@@ -130,85 +112,31 @@ export function BranchInsightPanel({
     },
   ];
 
-  const pipeline = [
-    {
-      label: 'Onboarding',
-      value: onboardingLabel(onboarding),
-      tone:
-        onboarding === 'ready'
-          ? ('good' as const)
-          : onboarding === 'behind' || onboarding === 'not_started'
-            ? ('bad' as const)
-            : ('warn' as const),
-    },
-    {
-      label: 'Drop-off risk',
-      value: metrics?.risk || 'N/A',
-      tone: riskTone(metrics?.risk),
-    },
-    {
-      label: 'Days to ready',
-      value: daysToReady != null && daysToReady > 0 ? String(daysToReady) : 'N/A',
-      tone:
-        daysToReady == null
-          ? ('default' as const)
-          : daysToReady > 21
-            ? ('bad' as const)
-            : daysToReady > 14
-              ? ('warn' as const)
-              : ('good' as const),
-    },
-    {
-      label: 'Stalled hires',
-      value: String(stalled),
-      tone: stalled >= 3 ? ('bad' as const) : stalled > 0 ? ('warn' as const) : ('good' as const),
-    },
-  ];
-
-  const outcomes: { label: string; value: string; tone: 'default' | 'good' | 'warn' | 'bad' }[] = [];
-  if (quizAvg != null) {
-    outcomes.push({
-      label: 'Avg quiz',
-      value: `${Math.round(quizAvg)}%`,
-      tone: pctTone(quizAvg),
-    });
-  }
-  if (leadToSale != null) {
-    outcomes.push({
-      label: 'Lead → sale',
-      value: `${Math.round(leadToSale)}%`,
-      tone: pctTone(leadToSale),
-    });
-  }
-
   return (
     <motion.div
       className="pointer-events-none absolute inset-0 z-40"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      initial={false}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
     >
       <button
         type="button"
         aria-label="Close insight"
-        className="sn-branch-insight-backdrop pointer-events-auto absolute inset-0"
+        className="sn-branch-insight-backdrop pointer-events-auto absolute inset-0 lg:left-[var(--sn-branch-rail-width,248px)]"
         onClick={onClose}
       />
       <motion.aside
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Branch insight for ${d.name}`}
-        initial={{ x: 28, opacity: 0.96 }}
-        animate={{ x: 0, opacity: 1 }}
-        exit={{ x: 28, opacity: 0 }}
-        transition={{ duration: 0.22, ease: [0.25, 0.1, 0.25, 1] }}
+        initial={{ x: 24 }}
+        animate={{ x: 0 }}
+        exit={{ x: 24 }}
+        transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
         className={cn(
-          'pointer-events-auto absolute inset-y-0 right-0 z-50 flex w-full max-w-[440px] flex-col',
+          'pointer-events-auto absolute inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col',
           'border-l border-[color:var(--line2)] bg-[color:var(--s2)]',
-          'shadow-[-12px_0_40px_rgba(0,0,0,0.45)]',
+          'shadow-[-8px_0_32px_rgba(0,0,0,0.35)]',
         )}
       >
+        {/* Header */}
         <header className="px-6 pb-5 pt-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -232,6 +160,7 @@ export function BranchInsightPanel({
             </button>
           </div>
 
+          {/* Status line — no filled banner */}
           <div className="mt-4 flex items-center gap-2">
             <span className={cn('size-2 shrink-0 rounded-full', statusDotClass(band))} />
             <p className={cn('text-[14px] font-medium', statusTextClass(band))}>
@@ -245,6 +174,7 @@ export function BranchInsightPanel({
             </p>
           </div>
 
+          {/* Manager — inline, no card */}
           <div className="mt-5 border-t border-[color:var(--line2)] pt-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)]/50">
               Manager
@@ -268,6 +198,7 @@ export function BranchInsightPanel({
         </header>
 
         <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+          {/* Snapshot — open metric strip, no tiles */}
           <section>
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)]/50">
               Snapshot
@@ -289,50 +220,7 @@ export function BranchInsightPanel({
             </dl>
           </section>
 
-          <section className="mt-8 border-t border-[color:var(--line2)] pt-6">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)]/50">
-              Ramp & risk
-            </h3>
-            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5">
-              {pipeline.map((m) => (
-                <div key={m.label}>
-                  <dt className="text-[13px] text-[color:var(--t1)]/60">{m.label}</dt>
-                  <dd
-                    className={cn(
-                      'mt-1 text-[18px] font-semibold tracking-[-0.02em] leading-snug',
-                      metricValueClass(m.tone),
-                    )}
-                  >
-                    {m.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          {outcomes.length > 0 ? (
-            <section className="mt-8 border-t border-[color:var(--line2)] pt-6">
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)]/50">
-                Outcomes
-              </h3>
-              <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5">
-                {outcomes.map((m) => (
-                  <div key={m.label}>
-                    <dt className="text-[13px] text-[color:var(--t1)]/60">{m.label}</dt>
-                    <dd
-                      className={cn(
-                        'mt-1 text-[22px] font-semibold tabular-nums tracking-[-0.03em] leading-none',
-                        metricValueClass(m.tone),
-                      )}
-                    >
-                      {m.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ) : null}
-
+          {/* Highlights — open list, left accent only */}
           <section className="mt-8 border-t border-[color:var(--line2)] pt-6">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)]/50">
               {whyHeading(band)}
@@ -364,18 +252,6 @@ export function BranchInsightPanel({
                 </li>
               ))}
             </ul>
-          </section>
-
-          <section className="mt-8 border-t border-[color:var(--line2)] pt-6">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)]/50">
-              Recommended next step
-            </h3>
-            <p className="mt-3 text-[15px] font-semibold text-[color:var(--t1)]">
-              {recommendation.title}
-            </p>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-[color:var(--t1)]/70">
-              {recommendation.detail}
-            </p>
           </section>
         </div>
 

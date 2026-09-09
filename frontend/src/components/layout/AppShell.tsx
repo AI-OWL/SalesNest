@@ -56,10 +56,9 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const isModuleEditor = Boolean(
     pathname && /^\/hatch\/admin\/course\/modules\//.test(pathname),
   );
-  /** Owner branch gate: pick / add / set up a branch before the main shell chrome. */
+  /** Owner location setup: full-bleed before the main shell chrome. */
   const hideSidebarForBranchGate = Boolean(
-    pathname &&
-      (pathname === '/owner/locations' || pathname.startsWith('/owner/locations/')),
+    pathname && pathname.startsWith('/owner/locations/setup'),
   );
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const queryClient = useQueryClient();

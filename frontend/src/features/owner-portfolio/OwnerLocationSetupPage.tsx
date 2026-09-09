@@ -70,7 +70,9 @@ export function OwnerLocationSetupPage() {
   async function setupMyself() {
     if (!unitId) return;
     await activate.mutateAsync(unitId);
-    router.push('/companydna');
+    // Full Sense onboarding (upload → analyze → review). `resume=1` lets completed
+    // owners re-enter the flow for a new branch without being bounced home.
+    router.push('/onboarding/team?resume=1');
   }
 
   if (!unitId) {
@@ -80,9 +82,9 @@ export function OwnerLocationSetupPage() {
         <button
           type="button"
           className="mt-4 text-[14px] font-medium text-[color:var(--blue)]"
-          onClick={() => router.push('/owner/locations')}
+          onClick={() => router.push('/owner')}
         >
-          Back to branches
+          Back to portfolio
         </button>
       </div>
     );
@@ -114,8 +116,8 @@ export function OwnerLocationSetupPage() {
           ) : null}
           <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-[color:var(--t2)]">
             {inviteFirst
-              ? 'Invite a branch admin who will log into the admin panel and complete onboarding for this rooftop. You can still run Company DNA yourself later.'
-              : 'Complete Company DNA yourself (the same onboarding admins use), or invite a branch admin to finish setup for you.'}
+              ? 'Invite a branch admin who will log into the admin panel and complete onboarding for this rooftop. You can still run Sense onboarding yourself later.'
+              : 'Complete Sense onboarding yourself (document upload and Company DNA — the same steps admins use), or invite a branch admin to finish setup for you.'}
           </p>
         </header>
 
@@ -144,12 +146,12 @@ export function OwnerLocationSetupPage() {
                   I’ll set it up
                 </span>
                 <span className="mt-1.5 block text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  Open Company DNA for this branch and complete the onboarding steps as the owner —
-                  the same path store admins follow.
+                  Open Sense onboarding for this branch — upload documents, analyze, and review DNA
+                  the same way store admins do.
                 </span>
               </span>
               <span className={cn(SETTINGS_PRIMARY_BUTTON, 'mt-1')}>
-                {activate.isPending ? 'Opening…' : 'Start Company DNA'}
+                {activate.isPending ? 'Opening…' : 'Start onboarding'}
               </span>
             </button>
           ) : null}
@@ -174,10 +176,10 @@ export function OwnerLocationSetupPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => router.push('/owner/locations')}
+                  onClick={() => router.push('/owner')}
                   className={cn(SETTINGS_PRIMARY_BUTTON, 'w-full')}
                 >
-                  Back to branch list
+                  Back to portfolio
                 </button>
               </div>
             ) : (
@@ -225,7 +227,7 @@ export function OwnerLocationSetupPage() {
               disabled={activate.isPending}
               className="text-left text-[13px] font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--t1)] hover:underline"
             >
-              Prefer to onboard yourself? Start Company DNA instead
+              Prefer to onboard yourself? Start Sense onboarding instead
             </button>
           ) : null}
         </div>
@@ -233,18 +235,11 @@ export function OwnerLocationSetupPage() {
         <div className="mt-8 flex flex-wrap gap-4">
           <button
             type="button"
-            onClick={() => router.push('/owner/locations')}
-            className="text-[14px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
-          >
-            Back to branches
-          </button>
-          <button
-            type="button"
             onClick={() => router.push('/owner')}
             className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
           >
             <Building2 className="size-3.5" aria-hidden />
-            Skip for now — portfolio
+            Back to portfolio
           </button>
         </div>
       </div>

@@ -1,8 +1,8 @@
-export { OwnerBranchGate } from './OwnerBranchGate';
+export { OwnerStoreCatalog } from './OwnerBranchGate';
 export { BranchCard } from './BranchCard';
 export { BranchEmptyState } from './BranchEmptyState';
 export { BranchInsightPanel } from './BranchInsightPanel';
-export { AddBranchDialog } from './AddBranchDialog';
+export { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
 export { BranchFilterRail } from './BranchFilterRail';
 export {
   BranchCatalogSection,
@@ -12,7 +12,6 @@ export {
 export {
   scoreBranch,
   buildBranchHighlights,
-  recommendedOwnerAction,
   bandLabel,
   bandSectionTitle,
   bandAccentClass,

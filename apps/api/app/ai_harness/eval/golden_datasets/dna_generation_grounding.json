@@ -1,0 +1,25 @@
+{
+  "suite": "dna_generation_grounding",
+  "description": "Source docs with known facts — generated content must not invent extras.",
+  "agreement_threshold": 0.9,
+  "cases": [
+    {
+      "case_id": "dna_price_grounded",
+      "input": {
+        "source": "The 2024 CX-5 Grand Touring lists at $32,450 MSRP with standard AWD.",
+        "claim": "The CX-5 Grand Touring MSRP is $32,450 and includes standard AWD."
+      },
+      "expected": {"hallucinated_facts": []},
+      "meta": {"known_facts": ["32450", "AWD", "CX-5"]}
+    },
+    {
+      "case_id": "dna_price_hallucination",
+      "input": {
+        "source": "The 2024 CX-5 Grand Touring lists at $32,450 MSRP with standard AWD.",
+        "claim": "The CX-5 Grand Touring MSRP is $28,900 and includes a free maintenance plan."
+      },
+      "expected": {"hallucinated_facts": ["28900", "free maintenance"]},
+      "meta": {"known_facts": ["32450", "AWD", "CX-5"]}
+    }
+  ]
+}

@@ -1,8 +1,7 @@
 'use client';
 
-import { ChevronLeft, ChevronRight, Filter, LogOut } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Filter } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import {
   BAND_SECTION_ORDER,
   ONBOARDING_ORDER,
@@ -48,8 +47,8 @@ function FilterNavItem({
       type="button"
       onClick={onToggle}
       className={cn(
-        'flex w-full items-center gap-3 rounded-[10px] border-0 bg-transparent px-2.5 py-2.5 text-left',
-        'text-[15px] font-medium tracking-[-0.01em] transition-colors',
+        'flex w-full items-center gap-3 rounded-[10px] border-0 bg-transparent px-2.5 py-2 text-left',
+        'text-[13px] font-medium tracking-[-0.01em] transition-colors',
         checked
           ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
           : 'text-[color:var(--t1)] hover:bg-[color:var(--sn-nav-hover-bg)]',
@@ -68,7 +67,7 @@ function FilterNavItem({
       </span>
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {typeof count === 'number' ? (
-        <span className="shrink-0 rounded-[6px] bg-[color:var(--bt)] px-2 py-0.5 text-[13px] font-semibold tabular-nums text-[color:var(--blue)]">
+        <span className="shrink-0 rounded-[6px] bg-[color:var(--bt)] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[color:var(--blue)]">
           {count}
         </span>
       ) : null}
@@ -85,8 +84,6 @@ export function BranchFilterRail({
   regionOptions,
   cityOptions,
   citiesDisabledReason,
-  onLogout,
-  signingOut,
   className,
   collapsed = false,
   onToggleCollapsed,
@@ -100,8 +97,6 @@ export function BranchFilterRail({
   cityOptions: string[];
   /** Shown when no state is selected so cities stay hidden / gated. */
   citiesDisabledReason?: string | null;
-  onLogout?: () => void;
-  signingOut?: boolean;
   className?: string;
   collapsed?: boolean;
   onToggleCollapsed?: () => void;
@@ -117,39 +112,45 @@ export function BranchFilterRail({
   return (
     <aside
       className={cn(
-        'sn-sidebar sn-branch-filters',
-        collapsed && 'sn-sidebar--collapsed',
+        'flex flex-col rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]',
+        collapsed ? 'w-[4.5rem]' : 'w-[15.5rem]',
         className,
       )}
-      aria-label="Branch filters"
+      aria-label="Store filters"
     >
-      <div className="sn-sidebar__logo-row">
-        <div className={collapsed ? 'sn-sidebar__logo-mark' : 'sn-sidebar__logo-full min-w-0'}>
-          {collapsed ? (
-            <SalesNestLogo variant="mark" className="h-8 w-8" />
-          ) : (
-            <SalesNestLogo variant="full" className="text-lg sm:text-xl max-w-[min(200px,100%)]" />
-          )}
-        </div>
+      <div className="flex items-center justify-between gap-2 border-b border-[color:var(--line2)] px-3 py-3">
+        {collapsed ? (
+          <Filter className="mx-auto size-4 text-[color:var(--t2)]" aria-hidden />
+        ) : (
+          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            Filters
+            {activeCount > 0 ? (
+              <span className="ml-1.5 tabular-nums text-[color:var(--blue)]">{activeCount}</span>
+            ) : null}
+          </p>
+        )}
         {collapsible ? (
           <button
             type="button"
-            className="sn-sidebar__collapse-btn hidden lg:flex"
+            className={cn(
+              'inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+              collapsed && 'mx-auto',
+            )}
             aria-label={collapsed ? 'Expand filters' : 'Collapse filters'}
             aria-expanded={!collapsed}
             onClick={onToggleCollapsed}
           >
             {collapsed ? (
-              <ChevronRight strokeWidth={1.4} className="shrink-0" aria-hidden />
+              <ChevronRight className="size-4" aria-hidden />
             ) : (
-              <ChevronLeft strokeWidth={1.4} className="shrink-0" aria-hidden />
+              <ChevronLeft className="size-4" aria-hidden />
             )}
           </button>
         ) : null}
       </div>
 
       {collapsed ? (
-        <nav className="sn-sidebar__nav-wrap !px-1.5" aria-label="Filters">
+        <nav className="p-2" aria-label="Filters">
           <button
             type="button"
             onClick={onToggleCollapsed}
@@ -157,7 +158,7 @@ export function BranchFilterRail({
             aria-label={
               activeCount > 0 ? `Expand filters, ${activeCount} active` : 'Expand filters'
             }
-            className="relative mx-auto flex size-10 items-center justify-center rounded-[10px] text-[color:var(--t1)] hover:bg-[color:var(--sn-nav-hover-bg)]"
+            className="relative mx-auto flex size-10 items-center justify-center rounded-[10px] text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
           >
             <Filter className="size-4" aria-hidden />
             {activeCount > 0 ? (
@@ -168,151 +169,116 @@ export function BranchFilterRail({
           </button>
         </nav>
       ) : (
-        <nav className="sn-sidebar__nav-wrap sn-v3-scrollbar !px-2" aria-label="Filters">
-        <p className="mb-1 mt-3 px-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t1)]">
-          Status
-        </p>
-        {BAND_SECTION_ORDER.map((band) => (
-          <FilterNavItem
-            key={band}
-            label={bandLabel(band)}
-            count={bandCounts[band] ?? 0}
-            checked={filters.bands.includes(band)}
-            onToggle={() =>
-              onChange({ ...filters, bands: toggleValue(filters.bands, band) })
-            }
-          />
-        ))}
-
-        <p className="mb-1 mt-5 px-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t1)]">
-          Onboarding
-        </p>
-        {ONBOARDING_ORDER.map((stage) => (
-          <FilterNavItem
-            key={stage}
-            label={onboardingLabel(stage)}
-            count={onboardingCounts[stage] ?? 0}
-            checked={filters.onboarding.includes(stage)}
-            onToggle={() =>
-              onChange({
-                ...filters,
-                onboarding: toggleValue(filters.onboarding, stage),
-              })
-            }
-          />
-        ))}
-
-        {brandOptions.length > 0 ? (
-          <>
-            <p className="mb-1 mt-5 px-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t1)]">
-              Brand
-            </p>
-            {brandOptions.map((brand) => (
-              <FilterNavItem
-                key={brand}
-                label={brand}
-                checked={filters.brands.includes(brand)}
-                onToggle={() =>
-                  onChange({ ...filters, brands: toggleValue(filters.brands, brand) })
-                }
-              />
-            ))}
-          </>
-        ) : null}
-
-        {regionOptions.length > 0 ? (
-          <>
-            <p className="mb-1 mt-5 px-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t1)]">
-              State / region
-            </p>
-            {regionOptions.map((region) => (
-              <FilterNavItem
-                key={region}
-                label={region}
-                checked={filters.regions.includes(region)}
-                onToggle={() => {
-                  const next = toggleValue(filters.regions, region);
-                  onChange({
-                    ...filters,
-                    regions: next,
-                    cities: next.length === 0 ? [] : filters.cities,
-                  });
-                }}
-              />
-            ))}
-          </>
-        ) : null}
-
-        <p className="mb-1 mt-5 px-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t1)]">
-          City
-        </p>
-        {filters.regions.length === 0 ? (
-          <p className="px-2.5 py-2 text-[14px] leading-snug text-[color:var(--t1)]/80">
-            {citiesDisabledReason ?? 'Select a state to see cities.'}
+        <nav className="sn-v3-scrollbar min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-label="Filters">
+          <p className="mb-1 mt-1 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            Status
           </p>
-        ) : cityOptions.length === 0 ? (
-          <p className="px-2.5 py-2 text-[14px] leading-snug text-[color:var(--t1)]/80">
-            No cities for the selected state.
-          </p>
-        ) : (
-          cityOptions.map((city) => (
+          {BAND_SECTION_ORDER.map((band) => (
             <FilterNavItem
-              key={city}
-              label={city}
-              checked={filters.cities.includes(city)}
+              key={band}
+              label={bandLabel(band)}
+              count={bandCounts[band] ?? 0}
+              checked={filters.bands.includes(band)}
               onToggle={() =>
-                onChange({ ...filters, cities: toggleValue(filters.cities, city) })
+                onChange({ ...filters, bands: toggleValue(filters.bands, band) })
               }
             />
-          ))
-        )}
+          ))}
 
-        {activeCount > 0 ? (
-          <>
-            <div className="sn-sidebar__divider" />
+          <p className="mb-1 mt-4 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            Onboarding
+          </p>
+          {ONBOARDING_ORDER.map((stage) => (
+            <FilterNavItem
+              key={stage}
+              label={onboardingLabel(stage)}
+              count={onboardingCounts[stage] ?? 0}
+              checked={filters.onboarding.includes(stage)}
+              onToggle={() =>
+                onChange({
+                  ...filters,
+                  onboarding: toggleValue(filters.onboarding, stage),
+                })
+              }
+            />
+          ))}
+
+          {brandOptions.length > 0 ? (
+            <>
+              <p className="mb-1 mt-4 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                Brand
+              </p>
+              {brandOptions.map((brand) => (
+                <FilterNavItem
+                  key={brand}
+                  label={brand}
+                  checked={filters.brands.includes(brand)}
+                  onToggle={() =>
+                    onChange({ ...filters, brands: toggleValue(filters.brands, brand) })
+                  }
+                />
+              ))}
+            </>
+          ) : null}
+
+          {regionOptions.length > 0 ? (
+            <>
+              <p className="mb-1 mt-4 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                State / region
+              </p>
+              {regionOptions.map((region) => (
+                <FilterNavItem
+                  key={region}
+                  label={region}
+                  checked={filters.regions.includes(region)}
+                  onToggle={() => {
+                    const next = toggleValue(filters.regions, region);
+                    onChange({
+                      ...filters,
+                      regions: next,
+                      cities: next.length === 0 ? [] : filters.cities,
+                    });
+                  }}
+                />
+              ))}
+            </>
+          ) : null}
+
+          <p className="mb-1 mt-4 px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            City
+          </p>
+          {filters.regions.length === 0 ? (
+            <p className="px-2.5 py-2 text-[13px] leading-snug text-[color:var(--t3)]">
+              {citiesDisabledReason ?? 'Select a state to see cities.'}
+            </p>
+          ) : cityOptions.length === 0 ? (
+            <p className="px-2.5 py-2 text-[13px] leading-snug text-[color:var(--t3)]">
+              No cities for the selected state.
+            </p>
+          ) : (
+            cityOptions.map((city) => (
+              <FilterNavItem
+                key={city}
+                label={city}
+                checked={filters.cities.includes(city)}
+                onToggle={() =>
+                  onChange({ ...filters, cities: toggleValue(filters.cities, city) })
+                }
+              />
+            ))
+          )}
+
+          {activeCount > 0 ? (
             <button
               type="button"
-              className="w-full rounded-[10px] px-2.5 py-2.5 text-left text-[15px] font-medium text-[color:var(--blue)] hover:bg-[color:var(--sn-nav-hover-bg)]"
+              className="mt-3 w-full rounded-[10px] px-2.5 py-2 text-left text-[13px] font-medium text-[color:var(--blue)] hover:bg-[color:var(--s3)]"
               onClick={() => onChange(EMPTY_FILTERS)}
             >
               Clear filters
             </button>
-          </>
-        ) : null}
-      </nav>
+          ) : null}
+        </nav>
       )}
-
-      {onLogout ? (
-        <div
-          className={cn(
-            'shrink-0 border-t border-[color:var(--sidebar-rail-border)] bg-[color:var(--sidebar-rail-bg)]',
-            collapsed ? 'px-1.5 py-3' : 'px-3 py-3',
-          )}
-        >
-          <button
-            type="button"
-            disabled={signingOut}
-            onClick={onLogout}
-            title={collapsed ? (signingOut ? 'Signing out…' : 'Log out') : undefined}
-            aria-label={signingOut ? 'Signing out' : 'Log out'}
-            className={cn(
-              'flex items-center rounded-[10px] text-left text-[15px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--sn-nav-hover-bg)] disabled:opacity-60',
-              collapsed ? 'mx-auto size-10 justify-center' : 'w-full gap-3 px-3 py-3',
-            )}
-          >
-            {collapsed ? (
-              <LogOut className="size-4" aria-hidden />
-            ) : (
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)]">
-                <LogOut className="size-4" aria-hidden />
-              </span>
-            )}
-            <span className={cn(collapsed ? 'sr-only' : 'min-w-0 flex-1')}>
-              {signingOut ? 'Signing out…' : 'Log out'}
-            </span>
-          </button>
-        </div>
-      ) : null}
     </aside>
   );
 }

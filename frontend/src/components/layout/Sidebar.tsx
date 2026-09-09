@@ -19,7 +19,6 @@ import {
   Trophy,
   Plug,
   LayoutDashboard,
-  MapPin,
   TrendingUp,
   UserCog,
   Settings,
@@ -27,6 +26,8 @@ import {
   ShieldCheck,
   DollarSign,
   ClipboardList,
+  Inbox,
+  MapPin,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -51,7 +52,11 @@ import {
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { isOwnerRole, isStaffRole } from '@/lib/auth/roles';
-import { DealershipSwitcher } from '@/features/owner-portfolio/DealershipSwitcher';
+import {
+  fetchBriefingUnreadCount,
+  ownerBriefingUnreadQueryKey,
+} from '@/features/owner-portfolio/briefing';
+import { useAuthReadyForApi } from '@/lib/auth/useAuthReadyForApi';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
@@ -302,6 +307,20 @@ export function Sidebar() {
     window.addEventListener('library-courses-loaded', sync);
     return () => window.removeEventListener('library-courses-loaded', sync);
   }, []);
+  const authReady = useAuthReadyForApi();
+  const briefingUnread = useQuery({
+    queryKey: ownerBriefingUnreadQueryKey,
+    queryFn: async () => {
+      const res = await fetchBriefingUnreadCount();
+      if (res.error || !res.data) return 0;
+      return res.data.count;
+    },
+    enabled: authReady && isOwnerRole(role),
+    staleTime: 30_000,
+    refetchInterval: authReady && isOwnerRole(role) ? 60_000 : false,
+    refetchOnWindowFocus: true,
+  });
+  const briefingUnreadCount = briefingUnread.data ?? 0;
   const canCreateModules = isStaffRole(role);
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
@@ -323,6 +342,9 @@ export function Sidebar() {
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/settings') return pathname === '/settings';
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
+    if (href === '/owner') {
+      return pathname === '/owner';
+    }
     if (href === '/owner/locations') {
       return pathname === '/owner/locations' || pathname.startsWith('/owner/locations/');
     }
@@ -338,8 +360,14 @@ export function Sidebar() {
     if (href === '/owner/coaching') {
       return pathname === '/owner/coaching' || pathname.startsWith('/owner/coaching/');
     }
-    if (href === '/owner') {
-      return pathname === '/owner';
+    if (href === '/owner/briefing') {
+      return pathname === '/owner/briefing' || pathname.startsWith('/owner/briefing/');
+    }
+    if (href === '/owner/training-dna') {
+      return pathname === '/owner/training-dna' || pathname.startsWith('/owner/training-dna/');
+    }
+    if (href === '/owner/settings') {
+      return pathname === '/owner/settings' || pathname.startsWith('/owner/settings/');
     }
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
@@ -440,7 +468,15 @@ export function Sidebar() {
   );
 
   type NavItem =
-    | { kind?: 'link'; label: string; href: string; icon: NavIcon; badge?: number; variant?: 'default' | 'cta' }
+    | {
+        kind?: 'link';
+        label: string;
+        href: string;
+        icon: NavIcon;
+        badge?: number;
+        badgeVariant?: 'sessions' | 'alert';
+        variant?: 'default' | 'cta';
+      }
     | { kind: 'section'; label: string };
 
   const primaryMenu = useMemo((): NavItem[] => {
@@ -465,17 +501,24 @@ export function Sidebar() {
         { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
         { label: 'People & Readiness', href: '/owner/people', icon: ShieldCheck },
         { label: 'Revenue & Financials', href: '/owner/revenue', icon: DollarSign },
+        {
+          label: 'Agent Briefing',
+          href: '/owner/briefing',
+          icon: Inbox,
+          badge: briefingUnreadCount > 0 ? briefingUnreadCount : undefined,
+          badgeVariant: 'alert',
+        },
+        { label: 'Training & DNA', href: '/owner/training-dna', icon: BookOpen },
         { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
         { label: 'Coaching & Actions', href: '/owner/coaching', icon: ClipboardList },
         // Operations
         { kind: 'section', label: 'Operations' },
         { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
         { label: 'Content Library', href: '/library', icon: 'modulesLines' as const, badge: libraryCourseCount > 0 ? libraryCourseCount : undefined },
-        { label: 'Company DNA', href: '/companydna', icon: Dna },
+        { label: 'Company DNA Editor', href: '/companydna', icon: Dna },
         // System
         { kind: 'section', label: 'System' },
-        { label: 'Integrations', href: '/settings/integrations', icon: Plug },
-        { label: 'Group Settings', href: '/settings', icon: Settings },
+        { label: 'Settings & Admin', href: '/owner/settings', icon: Settings },
       ];
     }
 
@@ -500,7 +543,7 @@ export function Sidebar() {
       { label: 'Practice history', href: '/training/history', icon: History },
     );
     return items;
-  }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);
+  }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules, briefingUnreadCount]);
 
   const desktopWidth = effectiveCollapsed ? 72 : 240;
 
@@ -544,7 +587,7 @@ export function Sidebar() {
             <Menu className="h-5 w-5" />
           </button>
           {role != null ? (
-            <div className="ml-auto flex shrink-0 items-center pr-0.5">
+            <div className="ml-auto flex min-w-0 shrink items-center gap-2 pr-0.5">
               <GlobalChromeActions showAccountControls variant="floating" />
             </div>
           ) : null}
@@ -623,8 +666,6 @@ export function Sidebar() {
           </div>
         )}
 
-        {!effectiveCollapsed ? <DealershipSwitcher /> : null}
-
         <nav className="sn-sidebar__nav-wrap" aria-label="Main" aria-busy={roleNavLoading}>
           {roleNavLoading ? (
             <div className="space-y-1.5 px-2 py-1" aria-label="Loading navigation">
@@ -663,6 +704,9 @@ export function Sidebar() {
                   collapsed={effectiveCollapsed}
                   onNavigate={isMobile ? closeMobileMenu : undefined}
                   badge={'badge' in linkItem && typeof linkItem.badge === 'number' ? linkItem.badge : undefined}
+                  badgeVariant={
+                    'badgeVariant' in linkItem ? linkItem.badgeVariant : undefined
+                  }
                   variant={'variant' in linkItem ? linkItem.variant : undefined}
                   onPrefetch={() => navPrefetchForHref(linkItem.href)}
                   tourId={tourIdForNavItem(linkItem.href, linkItem.label)}

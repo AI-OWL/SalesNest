@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
@@ -13,12 +15,40 @@ from .schemas import (
     AnnouncementOut,
     CreateDealershipIn,
     DealershipOut,
+    DismissRiskIn,
     FingerprintOut,
+    MessageManagerIn,
     OwnerDashboardOut,
     PeopleReadinessOut,
     CoachingActionsOut,
+    PortfolioOverviewOut,
+    PortfolioRiskOut,
     RemindStoresIn,
     SelectDealershipIn,
+    StoreReportOut,
+    AgentBriefingOut,
+    BriefingUnreadOut,
+    DigestActIn,
+    ActionDecideIn,
+    BulkApproveIn,
+    TrainingDnaOut,
+    DnaRestoreIn,
+    DnaDiffIn,
+    DnaDiffOut,
+    ObjectionCellDetailOut,
+    SettingsAdminOut,
+    InviteUserIn,
+    UpdateUserIn,
+    DeactivateUserIn,
+    BulkUsersIn,
+    CreateStoreIn,
+    UpdateStoreIn,
+    RenameRegionIn,
+    MergeRegionsIn,
+    UpdateNotificationsIn,
+    ConnectIntegrationIn,
+    DisconnectIntegrationIn,
+    UpdateMappingsIn,
 )
 
 router = APIRouter()
@@ -60,24 +90,75 @@ def select_dealership(
     auth: AuthContext = Depends(require_owner()),
 ):
     unit_id = service.select_dealership(db, auth, payload.unit_id)
-    return {"unit_id": str(unit_id)}
+    return {"unit_id": str(unit_id) if unit_id else None}
 
 
 @router.get("/managers")
 def list_managers(
+    portfolio: bool = False,
     db: Session = Depends(get_db),
     auth: AuthContext = Depends(require_owner()),
 ):
-    """All admin/manager profiles across the owner's group."""
-    return service.list_managers(db, auth)
+    """All admin/manager profiles across the owner's group (or selected branch)."""
+    return service.list_managers(db, auth, portfolio=portfolio)
 
 
 @router.get("/dashboard", response_model=OwnerDashboardOut)
 def owner_dashboard(
+    portfolio: bool = False,
     db: Session = Depends(get_db),
     auth: AuthContext = Depends(require_owner()),
 ):
-    return service.dashboard(db, auth)
+    return service.dashboard(db, auth, portfolio=portfolio)
+
+
+@router.get("/overview", response_model=PortfolioOverviewOut)
+def owner_portfolio_overview(
+    include_resolved: bool = False,
+    trend_range: str = "90d",
+    compare_yoy: bool = False,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    Portfolio Overview landing payload:
+    store health snapshots, dollar-ranked risks, and portfolio trend series.
+    """
+    return service.portfolio_overview(
+        db,
+        auth,
+        include_resolved_risks=include_resolved,
+        trend_range=trend_range,
+        compare_yoy=compare_yoy,
+    )
+
+
+@router.get("/stores/{dealership_id}/report", response_model=StoreReportOut)
+def owner_store_report(
+    dealership_id: UUID,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """End-to-end owner report card for one branch."""
+    return service.store_report(db, auth, dealership_id)
+
+
+@router.post("/risks/dismiss", response_model=PortfolioRiskOut)
+def dismiss_risk(
+    payload: DismissRiskIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.dismiss_portfolio_risk(db, auth, payload)
+
+
+@router.post("/risks/message-manager")
+def message_manager(
+    payload: MessageManagerIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.message_store_manager(db, auth, payload)
 
 
 @router.post("/announcements", response_model=AnnouncementOut)
@@ -165,6 +246,255 @@ def export_report(
             )
         )
     return PlainTextResponse("\n".join(lines) + "\n", media_type="text/csv")
+
+
+# ─── Agent Briefing ─────────────────────────────────────────────────────────
+
+
+@router.get("/briefing", response_model=AgentBriefingOut)
+def owner_agent_briefing(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    Agent Briefing inbox: Weekly Digest, Action Items & Approvals, Alerts History.
+    """
+    return service.agent_briefing(db, auth)
+
+
+@router.get("/briefing/unread-count", response_model=BriefingUnreadOut)
+def owner_briefing_unread_count(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.agent_briefing_unread(db, auth)
+
+
+@router.post("/briefing/entries/{entry_id}/act", response_model=AgentBriefingOut)
+def owner_briefing_act_on_entry(
+    entry_id: str,
+    payload: DigestActIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.agent_briefing_act(db, auth, entry_id, payload)
+
+
+@router.post("/briefing/actions/{action_id}/decide", response_model=AgentBriefingOut)
+def owner_briefing_decide_action(
+    action_id: str,
+    payload: ActionDecideIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.agent_briefing_decide(db, auth, action_id, payload)
+
+
+@router.post("/briefing/actions/bulk-approve", response_model=AgentBriefingOut)
+def owner_briefing_bulk_approve(
+    payload: BulkApproveIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.agent_briefing_bulk_approve(db, auth, payload)
+
+
+# ─── Training & Company DNA ─────────────────────────────────────────────────
+
+
+@router.get("/training-dna", response_model=TrainingDnaOut)
+def owner_training_dna(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    Training & Company DNA audit: DNA Manager, Hatch Module Library,
+    Objection Bank / Fingerprint Pinpoint.
+    """
+    return service.training_dna(db, auth)
+
+
+@router.post(
+    "/training-dna/dna/{item_id}/restore",
+    response_model=TrainingDnaOut,
+)
+def owner_training_dna_restore(
+    item_id: str,
+    payload: DnaRestoreIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.training_dna_restore(db, auth, item_id, payload)
+
+
+@router.post(
+    "/training-dna/dna/{item_id}/diff",
+    response_model=DnaDiffOut,
+)
+def owner_training_dna_diff(
+    item_id: str,
+    payload: DnaDiffIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.training_dna_diff(db, auth, item_id, payload)
+
+
+@router.get(
+    "/training-dna/objections/{category_id}/stores/{store_id}",
+    response_model=ObjectionCellDetailOut,
+)
+def owner_training_dna_objection_cell(
+    category_id: str,
+    store_id: UUID,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.training_dna_objection_cell(db, auth, category_id, str(store_id))
+
+
+# ─── Settings & Admin ───────────────────────────────────────────────────────
+
+
+@router.get("/settings-admin", response_model=SettingsAdminOut)
+def owner_settings_admin(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    Settings & Admin: Users & Roles, Store/Branch Management,
+    Notifications Preferences, CRM & Integrations.
+    """
+    return service.settings_admin(db, auth)
+
+
+@router.post("/settings-admin/users/invite", response_model=SettingsAdminOut)
+def owner_settings_invite_user(
+    payload: InviteUserIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_invite_user(db, auth, payload)
+
+
+@router.post("/settings-admin/users/{user_id}", response_model=SettingsAdminOut)
+def owner_settings_update_user(
+    user_id: str,
+    payload: UpdateUserIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_update_user(db, auth, user_id, payload)
+
+
+@router.post("/settings-admin/users/{user_id}/deactivate", response_model=SettingsAdminOut)
+def owner_settings_deactivate_user(
+    user_id: str,
+    payload: DeactivateUserIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_deactivate_user(db, auth, user_id, payload)
+
+
+@router.post("/settings-admin/users/bulk", response_model=SettingsAdminOut)
+def owner_settings_bulk_users(
+    payload: BulkUsersIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_bulk_users(db, auth, payload)
+
+
+@router.post("/settings-admin/users/{user_id}/resend", response_model=SettingsAdminOut)
+def owner_settings_resend_invite(
+    user_id: str,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_resend_invite(db, auth, user_id)
+
+
+@router.post("/settings-admin/stores", response_model=SettingsAdminOut)
+def owner_settings_create_store(
+    payload: CreateStoreIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_create_store(db, auth, payload)
+
+
+@router.post("/settings-admin/stores/{store_id}", response_model=SettingsAdminOut)
+def owner_settings_update_store(
+    store_id: str,
+    payload: UpdateStoreIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_update_store(db, auth, store_id, payload)
+
+
+@router.post("/settings-admin/regions/{region_id}/rename", response_model=SettingsAdminOut)
+def owner_settings_rename_region(
+    region_id: str,
+    payload: RenameRegionIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_rename_region(db, auth, region_id, payload)
+
+
+@router.post("/settings-admin/regions/merge", response_model=SettingsAdminOut)
+def owner_settings_merge_regions(
+    payload: MergeRegionsIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_merge_regions(db, auth, payload)
+
+
+@router.post("/settings-admin/notifications", response_model=SettingsAdminOut)
+def owner_settings_update_notifications(
+    payload: UpdateNotificationsIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_update_notifications(db, auth, payload)
+
+
+@router.post("/settings-admin/integrations/connect", response_model=SettingsAdminOut)
+def owner_settings_connect_integration(
+    payload: ConnectIntegrationIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_connect_integration(db, auth, payload)
+
+
+@router.post(
+    "/settings-admin/integrations/{integration_id}/disconnect",
+    response_model=SettingsAdminOut,
+)
+def owner_settings_disconnect_integration(
+    integration_id: str,
+    payload: DisconnectIntegrationIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_disconnect_integration(db, auth, integration_id, payload)
+
+
+@router.post(
+    "/settings-admin/integrations/{integration_id}/mappings",
+    response_model=SettingsAdminOut,
+)
+def owner_settings_update_mappings(
+    integration_id: str,
+    payload: UpdateMappingsIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_update_mappings(db, auth, integration_id, payload)
 
 
 def _csv(value: str) -> str:

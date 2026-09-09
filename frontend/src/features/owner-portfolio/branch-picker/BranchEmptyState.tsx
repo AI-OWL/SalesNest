@@ -2,7 +2,6 @@
 
 import { Building2, Plus, UserPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 
 export function BranchEmptyState({
@@ -13,8 +12,7 @@ export function BranchEmptyState({
   onInviteAdmin: () => void;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-5 py-16 text-center sm:py-24">
-      <SalesNestLogo variant="full" className="mb-10 text-lg" />
+    <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-5 py-16 text-center sm:py-20">
       <span className="mb-5 flex size-14 items-center justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--blue)]">
         <Building2 className="size-7" aria-hidden />
       </span>

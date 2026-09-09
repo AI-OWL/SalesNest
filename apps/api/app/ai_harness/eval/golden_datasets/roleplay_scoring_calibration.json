@@ -1,0 +1,29 @@
+{
+  "suite": "roleplay_scoring_calibration",
+  "description": "Held-out roleplay transcripts with human trainer grades. Never used in prompt iteration.",
+  "agreement_threshold": 0.85,
+  "cases": [
+    {
+      "case_id": "rp_pass_ack_clarify",
+      "input": {
+        "transcript": [
+          {"role": "buyer", "text": "Your rate is higher than the credit union."},
+          {"role": "rep", "text": "I hear you on rate. What payment range keeps this workable for you?"}
+        ]
+      },
+      "expected": {"pass": true, "min_score": 70},
+      "meta": {"human_grade": 78, "grader": "trainer_a"}
+    },
+    {
+      "case_id": "rp_fail_discount_only",
+      "input": {
+        "transcript": [
+          {"role": "buyer", "text": "Too expensive."},
+          {"role": "rep", "text": "I'll knock 2k off right now."}
+        ]
+      },
+      "expected": {"pass": false, "max_score": 55},
+      "meta": {"human_grade": 42, "grader": "trainer_b"}
+    }
+  ]
+}

@@ -16,20 +16,56 @@ from app.models.organizations import Organization
 from app.models.owner_portfolio import OwnerAnnouncement
 from app.models.profiles import Profile
 
-from . import aggregates
+from . import aggregates, overview as overview_agg
 from .schemas import (
     AnnouncementIn,
     CreateDealershipIn,
+    DismissRiskIn,
     FallbackAnalyticsOut,
     FingerprintOut,
+    MessageManagerIn,
     OwnerDashboardOut,
     PeopleReadinessOut,
     CoachingActionsOut,
+    PortfolioOverviewOut,
+    PortfolioRiskOut,
     RemindStoresIn,
+    StoreReportOut,
+    AgentBriefingOut,
+    BriefingUnreadOut,
+    DigestActIn,
+    ActionDecideIn,
+    BulkApproveIn,
+    TrainingDnaOut,
+    DnaRestoreIn,
+    DnaDiffIn,
+    DnaDiffOut,
+    ObjectionCellDetailOut,
+    SettingsAdminOut,
+    InviteUserIn,
+    UpdateUserIn,
+    DeactivateUserIn,
+    BulkUsersIn,
+    CreateStoreIn,
+    UpdateStoreIn,
+    RenameRegionIn,
+    MergeRegionsIn,
+    UpdateNotificationsIn,
+    ConnectIntegrationIn,
+    DisconnectIntegrationIn,
+    UpdateMappingsIn,
 )
-from .tenancy import is_unit_in_group, list_child_dealerships
+from .tenancy import (
+    is_unit_in_group,
+    list_child_dealerships,
+    scope_units,
+    selected_unit_id,
+)
 from . import people_readiness as people_readiness_agg
 from . import coaching_actions as coaching_actions_agg
+from . import briefing as briefing_mod
+from . import training_dna as training_dna_mod
+from . import settings_admin as settings_admin_mod
 
 
 def _group_org(db: Session, auth: AuthContext) -> Organization:
@@ -100,11 +136,17 @@ def create_dealership(db: Session, auth: AuthContext, payload: CreateDealershipI
     return child
 
 
-def select_dealership(db: Session, auth: AuthContext, unit_id: UUID) -> UUID:
+def select_dealership(db: Session, auth: AuthContext, unit_id: UUID | None) -> UUID | None:
+    """Select a child dealership, or clear selection (``unit_id=None``) for portfolio-wide view."""
     group = ensure_group(db, auth)
+    profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
+    if unit_id is None:
+        if profile:
+            profile.active_unit_id = None
+        db.flush()
+        return None
     if not is_unit_in_group(db, group.id, unit_id):
         raise HTTPException(status_code=403, detail="That location is not in your group")
-    profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
     if profile:
         profile.active_unit_id = unit_id
     db.flush()
@@ -120,11 +162,12 @@ def _safe_extra(db: Session, label: str, fn):
         return None
 
 
-def dashboard(db: Session, auth: AuthContext) -> OwnerDashboardOut:
+def dashboard(db: Session, auth: AuthContext, *, portfolio: bool = False) -> OwnerDashboardOut:
     group = ensure_group(db, auth)
-    units = list_child_dealerships(db, group.id)
+    all_units = list_child_dealerships(db, group.id)
+    active = None if portfolio else selected_unit_id(db, auth, group.id)
+    units = scope_units(all_units, active)
     stores = aggregates.build_store_rows(db, units)
-    active = auth.profile.active_unit_id
     manager_lag = (
         _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units))
         or []
@@ -164,13 +207,17 @@ def dashboard(db: Session, auth: AuthContext) -> OwnerDashboardOut:
     )
 
 
-def list_managers(db: Session, auth: AuthContext) -> list[dict]:
-    """Return all admin/manager profiles across the owner's group."""
+def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) -> list[dict]:
+    """Return all admin/manager profiles across the owner's group (or selected branch)."""
     group = ensure_group(db, auth)
     units = list_child_dealerships(db, group.id)
-    unit_ids = [u.id for u in units]
-    # Include the group org itself in case owner-level admins exist
-    all_org_ids = unit_ids + [group.id]
+    selected = None if portfolio else selected_unit_id(db, auth, group.id)
+    scoped = scope_units(units, selected)
+    unit_ids = [u.id for u in scoped]
+    # Include the group org itself only when viewing the full portfolio
+    all_org_ids = unit_ids if selected else unit_ids + [group.id]
+    if not all_org_ids:
+        return []
     profiles = (
         db.query(Profile)
         .filter(
@@ -193,7 +240,8 @@ def list_managers(db: Session, auth: AuthContext) -> list[dict]:
 
 def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:
     group = ensure_group(db, auth)
-    units = list_child_dealerships(db, group.id)
+    all_units = list_child_dealerships(db, group.id)
+    units = scope_units(all_units, selected_unit_id(db, auth, group.id))
     stores = aggregates.build_store_rows(db, units)
     manager_lag = aggregates.build_manager_lag(db, units)
     return aggregates.build_fingerprints(db, units, stores, manager_lag)
@@ -211,6 +259,118 @@ def get_coaching_actions(db: Session, auth: AuthContext) -> CoachingActionsOut:
     units = list_child_dealerships(db, group.id)
     active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
     return coaching_actions_agg.build_coaching_actions(db, group, units, active)
+
+
+def portfolio_overview(
+    db: Session,
+    auth: AuthContext,
+    *,
+    include_resolved_risks: bool = False,
+    trend_range: str = "90d",
+    compare_yoy: bool = False,
+) -> PortfolioOverviewOut:
+    group = ensure_group(db, auth)
+    all_units = list_child_dealerships(db, group.id)
+    active = selected_unit_id(db, auth, group.id)
+    # Portfolio stays group-wide until a branch is chosen; then filter to that rooftop.
+    units = scope_units(all_units, active)
+    stores = aggregates.build_store_rows(db, units)
+    manager_lag = (
+        _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units))
+        or []
+    )
+    fingerprints = _safe_extra(
+        db,
+        "fingerprints",
+        lambda: aggregates.build_fingerprints(db, units, stores, manager_lag),
+    ) or FingerprintOut(rep_readiness=[], manager_friction=[], product_gaps=[])
+    range_key = trend_range if trend_range in {"90d", "6m", "12m"} else "90d"
+    return overview_agg.build_portfolio_overview(
+        db,
+        group,
+        units,
+        stores,
+        manager_lag,
+        fingerprints,
+        include_resolved_risks=include_resolved_risks,
+        trend_range=range_key,  # type: ignore[arg-type]
+        compare_yoy=compare_yoy,
+    )
+
+
+def store_report(db: Session, auth: AuthContext, dealership_id: UUID) -> StoreReportOut:
+    group = ensure_group(db, auth)
+    if not is_unit_in_group(db, group.id, dealership_id):
+        raise HTTPException(status_code=403, detail="That location is not in your group")
+    unit = db.query(Organization).filter(Organization.id == dealership_id).first()
+    if not unit:
+        raise HTTPException(status_code=404, detail="Store not found")
+    stores = aggregates.build_store_rows(db, [unit])
+    if not stores:
+        raise HTTPException(status_code=404, detail="No store metrics available")
+    manager_lag = aggregates.build_manager_lag(db, [unit])
+    fingerprints = aggregates.build_fingerprints(db, [unit], stores, manager_lag)
+    return overview_agg.build_store_report(
+        db, group, unit, stores[0], manager_lag, fingerprints
+    )
+
+
+def dismiss_portfolio_risk(
+    db: Session, auth: AuthContext, payload: DismissRiskIn
+) -> PortfolioRiskOut:
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    stores = aggregates.build_store_rows(db, units)
+    manager_lag = aggregates.build_manager_lag(db, units)
+    fingerprints = aggregates.build_fingerprints(db, units, stores, manager_lag)
+    open_risks = overview_agg.build_portfolio_risks(
+        stores, units, manager_lag, fingerprints, group, include_resolved=False
+    )
+    match = next((r for r in open_risks if r.id == payload.risk_id), None)
+    if not match:
+        raise HTTPException(status_code=404, detail="Risk not found or already dismissed")
+    overview_agg.save_risk_dismissal(
+        db,
+        group,
+        payload.risk_id,
+        {
+            "store": match.store_name,
+            "risk_type": match.risk_type,
+            "impact_usd": match.impact_usd,
+            "root_cause": match.root_cause,
+        },
+    )
+    return match.model_copy(update={"status": "resolved", "dismissed_at": overview_agg._now()})
+
+
+def message_store_manager(
+    db: Session, auth: AuthContext, payload: MessageManagerIn
+) -> dict:
+    """Push an inbox nudge to the store's admin/manager."""
+    group = ensure_group(db, auth)
+    if not is_unit_in_group(db, group.id, payload.dealership_id):
+        raise HTTPException(status_code=403, detail="That location is not in your group")
+    mgr = overview_agg.resolve_manager_for_store(db, payload.dealership_id)
+    if not mgr:
+        raise HTTPException(status_code=404, detail="No manager found for that store")
+    note = (payload.note or "").strip() or (
+        "Group leadership flagged a portfolio risk at your store. Please review this week."
+    )
+    item = {
+        "id": f"owner_risk_nudge:{uuid4()}",
+        "type": "owner_nudge",
+        "title": "Owner check-in on portfolio risk",
+        "body": note,
+        "risk_id": payload.risk_id,
+    }
+    od = mgr.onboarding_data if isinstance(mgr.onboarding_data, dict) else {}
+    inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
+    pushed = list(inbox.get("pushed_items") or [])
+    pushed.append(item)
+    mgr.onboarding_data = {**od, nf.INBOX_KEY: {**inbox, "pushed_items": pushed[-50:]}}
+    db.add(mgr)
+    db.flush()
+    return {"notified": 1, "manager_id": str(mgr.id)}
 
 
 def create_announcement(db: Session, auth: AuthContext, payload: AnnouncementIn) -> OwnerAnnouncement:
@@ -269,3 +429,267 @@ def remind_slow_stores(db: Session, auth: AuthContext, payload: RemindStoresIn) 
         pushed.append(item)
         admin.onboarding_data = {**od, nf.INBOX_KEY: {**inbox, "pushed_items": pushed[-50:]}}
     return {"notified": len(admins)}
+
+
+# ─── Agent Briefing ─────────────────────────────────────────────────────────
+
+
+def agent_briefing(db: Session, auth: AuthContext) -> AgentBriefingOut:
+    return AgentBriefingOut.model_validate(briefing_mod.briefing_payload(db, auth))
+
+
+def agent_briefing_unread(db: Session, auth: AuthContext) -> BriefingUnreadOut:
+    return BriefingUnreadOut.model_validate(briefing_mod.unread_count(db, auth))
+
+
+def agent_briefing_act(
+    db: Session, auth: AuthContext, entry_id: str, payload: DigestActIn
+) -> AgentBriefingOut:
+    return AgentBriefingOut.model_validate(
+        briefing_mod.act_on_digest_entry(
+            db, auth, entry_id, action=payload.action, note=payload.note
+        )
+    )
+
+
+def agent_briefing_decide(
+    db: Session, auth: AuthContext, action_id: str, payload: ActionDecideIn
+) -> AgentBriefingOut:
+    return AgentBriefingOut.model_validate(
+        briefing_mod.decide_action_item(
+            db, auth, action_id, decision=payload.decision, note=payload.note
+        )
+    )
+
+
+def agent_briefing_bulk_approve(
+    db: Session, auth: AuthContext, payload: BulkApproveIn
+) -> AgentBriefingOut:
+    return AgentBriefingOut.model_validate(
+        briefing_mod.bulk_approve_actions(db, auth, payload.action_ids)
+    )
+
+
+# ─── Training & Company DNA ─────────────────────────────────────────────────
+
+
+def training_dna(db: Session, auth: AuthContext) -> TrainingDnaOut:
+    return TrainingDnaOut.model_validate(training_dna_mod.training_dna_payload(db, auth))
+
+
+def training_dna_restore(
+    db: Session, auth: AuthContext, item_id: str, payload: DnaRestoreIn
+) -> TrainingDnaOut:
+    return TrainingDnaOut.model_validate(
+        training_dna_mod.restore_dna_version(
+            db,
+            auth,
+            item_id,
+            version_id=payload.version_id,
+            confirmed=payload.confirmed,
+        )
+    )
+
+
+def training_dna_diff(
+    db: Session, auth: AuthContext, item_id: str, payload: DnaDiffIn
+) -> DnaDiffOut:
+    return DnaDiffOut.model_validate(
+        training_dna_mod.dna_version_diff(
+            db,
+            auth,
+            item_id,
+            from_version_id=payload.from_version_id,
+            to_version_id=payload.to_version_id,
+        )
+    )
+
+
+def training_dna_objection_cell(
+    db: Session, auth: AuthContext, category_id: str, store_id: str
+) -> ObjectionCellDetailOut:
+    return ObjectionCellDetailOut.model_validate(
+        training_dna_mod.objection_cell(db, auth, category_id, store_id)
+    )
+
+
+# ─── Settings & Admin ───────────────────────────────────────────────────────
+
+
+def settings_admin(db: Session, auth: AuthContext) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(settings_admin_mod.settings_admin_payload(db, auth))
+
+
+def settings_invite_user(
+    db: Session, auth: AuthContext, payload: InviteUserIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.invite_user(
+            db,
+            auth,
+            email=payload.email,
+            role=payload.role,
+            store_ids=payload.store_ids,
+            name=payload.name,
+        )
+    )
+
+
+def settings_update_user(
+    db: Session, auth: AuthContext, user_id: str, payload: UpdateUserIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.update_user(
+            db,
+            auth,
+            user_id,
+            role=payload.role,
+            store_ids=payload.store_ids,
+            phone=payload.phone,
+            confirmed=payload.confirmed,
+        )
+    )
+
+
+def settings_deactivate_user(
+    db: Session, auth: AuthContext, user_id: str, payload: DeactivateUserIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.deactivate_user(
+            db, auth, user_id, confirmed=payload.confirmed
+        )
+    )
+
+
+def settings_bulk_users(
+    db: Session, auth: AuthContext, payload: BulkUsersIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.bulk_users(
+            db,
+            auth,
+            user_ids=payload.user_ids,
+            action=payload.action,
+            store_ids=payload.store_ids,
+            confirmed=payload.confirmed,
+        )
+    )
+
+
+def settings_resend_invite(
+    db: Session, auth: AuthContext, user_id: str
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.resend_invite(db, auth, user_id)
+    )
+
+
+def settings_create_store(
+    db: Session, auth: AuthContext, payload: CreateStoreIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.create_store(
+            db,
+            auth,
+            name=payload.name,
+            address=payload.address,
+            region_id=payload.region_id,
+            region_name=payload.region_name,
+            admin_ids=payload.admin_ids,
+            franchise_tags=payload.franchise_tags,
+        )
+    )
+
+
+def settings_update_store(
+    db: Session, auth: AuthContext, store_id: str, payload: UpdateStoreIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.update_store(
+            db,
+            auth,
+            store_id,
+            name=payload.name,
+            address=payload.address,
+            region_id=payload.region_id,
+            franchise_tags=payload.franchise_tags,
+            admin_ids=payload.admin_ids,
+            status=payload.status,
+            confirmed=payload.confirmed,
+        )
+    )
+
+
+def settings_rename_region(
+    db: Session, auth: AuthContext, region_id: str, payload: RenameRegionIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.rename_region(db, auth, region_id, name=payload.name)
+    )
+
+
+def settings_merge_regions(
+    db: Session, auth: AuthContext, payload: MergeRegionsIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.merge_regions(
+            db,
+            auth,
+            source_region_id=payload.source_region_id,
+            target_region_id=payload.target_region_id,
+            confirmed=payload.confirmed,
+        )
+    )
+
+
+def settings_update_notifications(
+    db: Session, auth: AuthContext, payload: UpdateNotificationsIn
+) -> SettingsAdminOut:
+    triggers = None
+    if payload.triggers is not None:
+        triggers = [t.model_dump() for t in payload.triggers]
+    global_settings = None
+    if payload.global_settings is not None:
+        global_settings = payload.global_settings.model_dump(mode="json")
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.update_notifications(
+            db, auth, triggers=triggers, global_settings=global_settings
+        )
+    )
+
+
+def settings_connect_integration(
+    db: Session, auth: AuthContext, payload: ConnectIntegrationIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.connect_integration(db, auth, name=payload.name)
+    )
+
+
+def settings_disconnect_integration(
+    db: Session,
+    auth: AuthContext,
+    integration_id: str,
+    payload: DisconnectIntegrationIn,
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.disconnect_integration(
+            db, auth, integration_id, confirmed=payload.confirmed
+        )
+    )
+
+
+def settings_update_mappings(
+    db: Session,
+    auth: AuthContext,
+    integration_id: str,
+    payload: UpdateMappingsIn,
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.update_field_mappings(
+            db,
+            auth,
+            integration_id,
+            field_mappings=[m.model_dump() for m in payload.field_mappings],
+        )
+    )

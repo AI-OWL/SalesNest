@@ -9,9 +9,7 @@ import { HATCH_ADMIN_CANVAS_CLASS } from '@/components/hatch/hatchUiTokens';
 import { isOwnerRole } from '@/lib/auth/roles';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import {
-  OwnerBranchChrome,
   OwnerBranchGate,
-  isOwnerBranchSetupPath,
   ownerPathAllowsWithoutBranch,
 } from '@/features/owner-portfolio/branch';
 
@@ -31,8 +29,6 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
   const innerAppCanvas = INNER_APP_CANVAS_PATH.test(pathname);
   const lockViewport = isModuleEditor || VIEWPORT_LOCKED_PATH.test(pathname);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const showOwnerBranchChrome =
-    isOwner && !isModuleEditor && !isOwnerBranchSetupPath(pathname);
   const gateOwnerContent =
     isOwner && !ownerPathAllowsWithoutBranch(pathname) && !isModuleEditor;
 
@@ -67,16 +63,6 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--bg)] font-sans text-[color:var(--t1)]">
-      {showOwnerBranchChrome ? (
-        <div
-          className={cn(
-            'sticky top-0 z-20 hidden shrink-0 items-center justify-end gap-3 border-b border-[color:var(--line2)]',
-            'bg-[color:var(--bg)]/95 px-4 py-2.5 backdrop-blur-md md:flex sm:px-6 lg:px-8',
-          )}
-        >
-          <OwnerBranchChrome />
-        </div>
-      ) : null}
       <div
         className={cn(
           'flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden',

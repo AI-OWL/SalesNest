@@ -8,7 +8,7 @@ import { useAuthRole } from '@/lib/auth/useAuthRole';
 
 /**
  * Company DNA is shared by admins and owners. Owners get HatchAdminShell so the
- * top-right branch switcher + selection gate apply (DNA stays unit-scoped).
+ * branch selection gate applies (DNA stays unit-scoped).
  */
 export default function CompanyDnaLayout({ children }: { children: ReactNode }) {
   const role = useAuthRole();

@@ -24,6 +24,7 @@ import {
   Settings,
   Zap,
   Inbox,
+  MapPin,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -48,7 +49,6 @@ import {
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { isOwnerRole, isStaffRole } from '@/lib/auth/roles';
-import { OwnerBranchChrome } from '@/features/owner-portfolio/branch';
 import {
   fetchBriefingUnreadCount,
   ownerBriefingUnreadQueryKey,
@@ -342,6 +342,9 @@ export function Sidebar() {
     if (href === '/owner') {
       return pathname === '/owner';
     }
+    if (href === '/owner/locations') {
+      return pathname === '/owner/locations' || pathname.startsWith('/owner/locations/');
+    }
     if (href === '/owner/briefing') {
       return pathname === '/owner/briefing' || pathname.startsWith('/owner/briefing/');
     }
@@ -491,6 +494,7 @@ export function Sidebar() {
         { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
         // Operations
         { kind: 'section', label: 'Operations' },
+        { label: 'Stores', href: '/owner/locations', icon: MapPin },
         { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
         { label: 'Content Library', href: '/library', icon: 'modulesLines' as const, badge: libraryCourseCount > 0 ? libraryCourseCount : undefined },
         { label: 'Company DNA Editor', href: '/companydna', icon: Dna },
@@ -566,7 +570,6 @@ export function Sidebar() {
           </button>
           {role != null ? (
             <div className="ml-auto flex min-w-0 shrink items-center gap-2 pr-0.5">
-              {isOwnerRole(role) ? <OwnerBranchChrome compact /> : null}
               <GlobalChromeActions showAccountControls variant="floating" />
             </div>
           ) : null}

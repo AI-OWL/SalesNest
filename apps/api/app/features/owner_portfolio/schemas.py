@@ -401,6 +401,10 @@ class ActionItemOut(BaseModel):
     decided_at: Optional[datetime] = None
     outcome_after_decision: Optional[str] = None
     alert_type: Optional[str] = None
+    # AI harness — confidence + blast-radius friction (app.ai_harness)
+    confidence: Optional[dict] = None
+    is_low_confidence: bool = False
+    requires_elevated_confirmation: bool = False
 
 
 class ActionQueueOut(BaseModel):
@@ -472,6 +476,7 @@ class AgentBriefingOut(BaseModel):
     actions: ActionQueueOut = Field(default_factory=ActionQueueOut)
     alerts_history: AlertsHistoryOut = Field(default_factory=AlertsHistoryOut)
     bulk_approved_count: Optional[int] = None
+    bulk_skipped_policy_count: Optional[int] = None
 
 
 class BriefingUnreadOut(BaseModel):

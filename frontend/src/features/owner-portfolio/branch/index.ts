@@ -18,6 +18,11 @@ export function isOwnerPortfolioHomePath(pathname: string | null | undefined): b
   return p === '/owner' || p === '/owner/';
 }
 
+export function isOwnerLocationsPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false;
+  return pathname.startsWith('/owner/locations');
+}
+
 export function isOwnerBranchSetupPath(pathname: string | null | undefined): boolean {
   if (!pathname) return false;
   return pathname.startsWith('/owner/locations/setup');
@@ -25,5 +30,5 @@ export function isOwnerBranchSetupPath(pathname: string | null | undefined): boo
 
 /** Routes that stay available without a selected branch. */
 export function ownerPathAllowsWithoutBranch(pathname: string | null | undefined): boolean {
-  return isOwnerPortfolioHomePath(pathname) || isOwnerBranchSetupPath(pathname);
+  return isOwnerPortfolioHomePath(pathname) || isOwnerLocationsPath(pathname);
 }

@@ -1,15 +1,19 @@
 'use client';
 
-import { useEffect } from 'react';
+import { OwnerStoreCatalog } from '@/features/owner-portfolio/branch-picker';
+import { useAuthRole } from '@/lib/auth/useAuthRole';
+import { isOwnerRole } from '@/lib/auth/roles';
 import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 
-/** Legacy branch catalog route — Portfolio Overview is the owner home. */
-export default function OwnerLocationsRedirect() {
+export default function OwnerLocationsPage() {
+  const role = useAuthRole();
   const router = useRouter();
 
   useEffect(() => {
-    router.replace('/owner');
-  }, [router]);
+    if (role && !isOwnerRole(role)) router.replace('/dashboard');
+  }, [role, router]);
 
-  return null;
+  if (role && !isOwnerRole(role)) return null;
+  return <OwnerStoreCatalog />;
 }

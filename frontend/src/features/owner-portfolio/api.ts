@@ -119,8 +119,9 @@ export async function listDealerships() {
   return api.get<Dealership[]>('/api/owner/dealerships');
 }
 
-export async function listOwnerManagers() {
-  return api.get<OwnerManager[]>('/api/owner/managers');
+export async function listOwnerManagers(opts?: { portfolio?: boolean }) {
+  const qs = opts?.portfolio ? '?portfolio=true' : '';
+  return api.get<OwnerManager[]>(`/api/owner/managers${qs}`);
 }
 
 export async function selectDealership(unitId: string | null) {
@@ -129,8 +130,9 @@ export async function selectDealership(unitId: string | null) {
   });
 }
 
-export async function fetchOwnerDashboard() {
-  return api.get<OwnerDashboard>('/api/owner/dashboard');
+export async function fetchOwnerDashboard(opts?: { portfolio?: boolean }) {
+  const qs = opts?.portfolio ? '?portfolio=true' : '';
+  return api.get<OwnerDashboard>(`/api/owner/dashboard${qs}`);
 }
 
 export async function createDealership(body: {

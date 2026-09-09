@@ -97,7 +97,7 @@ export function OwnerNoBranchesEmpty({ className }: { className?: string }) {
 
       <p className="mt-6 flex items-center gap-2 text-[13px] text-[color:var(--t3)]">
         <Building2 className="size-3.5" aria-hidden />
-        You can always add more branches from the switcher in the top-right.
+        You can always add more stores from Stores in the sidebar.
       </p>
 
       <AddBranchDialog

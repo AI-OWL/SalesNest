@@ -158,10 +158,10 @@ def _safe_extra(db: Session, label: str, fn):
         return None
 
 
-def dashboard(db: Session, auth: AuthContext) -> OwnerDashboardOut:
+def dashboard(db: Session, auth: AuthContext, *, portfolio: bool = False) -> OwnerDashboardOut:
     group = ensure_group(db, auth)
     all_units = list_child_dealerships(db, group.id)
-    active = selected_unit_id(db, auth, group.id)
+    active = None if portfolio else selected_unit_id(db, auth, group.id)
     units = scope_units(all_units, active)
     stores = aggregates.build_store_rows(db, units)
     manager_lag = (
@@ -203,11 +203,11 @@ def dashboard(db: Session, auth: AuthContext) -> OwnerDashboardOut:
     )
 
 
-def list_managers(db: Session, auth: AuthContext) -> list[dict]:
+def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) -> list[dict]:
     """Return all admin/manager profiles across the owner's group (or selected branch)."""
     group = ensure_group(db, auth)
     units = list_child_dealerships(db, group.id)
-    selected = selected_unit_id(db, auth, group.id)
+    selected = None if portfolio else selected_unit_id(db, auth, group.id)
     scoped = scope_units(units, selected)
     unit_ids = [u.id for u in scoped]
     # Include the group org itself only when viewing the full portfolio

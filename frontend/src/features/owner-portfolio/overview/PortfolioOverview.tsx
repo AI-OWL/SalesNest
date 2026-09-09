@@ -35,6 +35,7 @@ import { KpiBreakdownDrawer, type KpiDrawerKind } from './KpiBreakdownDrawer';
 import { formatUsdCompact } from './storeSort';
 import {
   OwnerNoBranchesEmpty,
+  DealershipSwitcher,
   useOwnerActiveBranch,
 } from '@/features/owner-portfolio/branch';
 
@@ -246,7 +247,11 @@ function PortfolioOverviewReady({
             ) : null}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          <DealershipSwitcher
+            placement="header"
+            className="w-[min(100%,14.5rem)] min-w-[11rem]"
+          />
           <Button variant="outline" className="rounded-xl" asChild>
             <Link href="/owner/managers">
               <UserPlus className="mr-1.5 size-3.5" aria-hidden />

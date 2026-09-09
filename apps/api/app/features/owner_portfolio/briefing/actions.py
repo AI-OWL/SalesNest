@@ -6,6 +6,7 @@ import hashlib
 from datetime import timedelta
 from typing import Any
 
+from app.ai_harness import apply_confidence_to_item, resolve_bulk_policy, score_suggestion_confidence
 from app.features.owner_portfolio.schemas import FingerprintOut, StoreRowOut
 from app.models.organizations import Organization
 
@@ -34,6 +35,25 @@ def _apply_action_state(raw: dict[str, Any], state: dict[str, Any]) -> dict[str,
         "decided_at": st.get("decided_at"),
         "outcome_after_decision": st.get("outcome_after_decision"),
     }
+
+
+def _with_harness_fields(item: dict[str, Any], *, signal_strength: float) -> dict[str, Any] | None:
+    """Attach confidence + enforce bulk policy at generation time."""
+    policy = resolve_bulk_policy(
+        request_type=str(item.get("request_type") or ""),
+        claimed_bulk_approvable=bool(item.get("is_bulk_approvable")),
+        item=item,
+    )
+    item = {**item, "is_bulk_approvable": policy.is_bulk_approvable}
+    if policy.requires_elevated_confirmation:
+        item["requires_elevated_confirmation"] = True
+
+    conf = score_suggestion_confidence(
+        retrieval_hit=True,  # rule-driven items are grounded in portfolio signals
+        signal_strength=signal_strength,
+        citation_count=1,
+    )
+    return apply_confidence_to_item(item, conf)
 
 
 def build_action_items(
@@ -196,7 +216,14 @@ def build_action_items(
             }
         )
 
-    applied = [_apply_action_state(i, state) for i in items]
+    harnessed: list[dict[str, Any]] = []
+    for raw in items:
+        strength = min(1.0, max(0.35, float(raw.get("impact_score") or 50) / 100.0))
+        enriched = _with_harness_fields(raw, signal_strength=strength)
+        if enriched is not None:
+            harnessed.append(enriched)
+
+    applied = [_apply_action_state(i, state) for i in harnessed]
 
     pending = [i for i in applied if i["status"] == ActionStatus.PENDING.value]
     decided = [i for i in applied if i["status"] != ActionStatus.PENDING.value]

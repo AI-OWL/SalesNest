@@ -8,8 +8,10 @@ Three-tier tenancy: **group owner → dealership admin → learner**.
 
 ## Branch selection
 
-- Top-right **DealershipSwitcher** (desktop sticky chrome + mobile header) sets
-  `profiles.active_unit_id` and `X-SalesNest-Unit-Id`.
+- **Stores** (`/owner/locations`) is the catalog of every rooftop: filters, category
+  sections, and a drill-down before opening a branch.
+- **DealershipSwitcher** sits next to **Invite manager** on Portfolio Overview (and
+  Team & Managers). It sets `profiles.active_unit_id` and `X-SalesNest-Unit-Id`.
 - **Portfolio Overview** (`/owner`) works without a branch (group-wide). Choosing a
   branch filters overview KPIs/stores to that rooftop; **All portfolio** clears scope.
 - Other owner surfaces (briefing, training DNA, settings, benchmarking, managers,
@@ -44,6 +46,8 @@ Persistence: owner decisions + append-only audit/history live on group org `sett
 Unread badge: `GET /api/owner/briefing/unread-count` (mirrored on sidenav).
 
 Pure algorithms (sort/pin/group/filter/resolution/recurrence) live under `briefing/algorithms.py` with unit tests in `tests/features/owner_portfolio/test_briefing.py`.
+
+AI guardrails: write decisions pass through `app.ai_harness` (approval gate, bulk/blast-radius policy, confidence scores, decision logging, human-review sampling). See `app/ai_harness/README.md`.
 
 ## Training & Company DNA (`GET /api/owner/training-dna`)
 

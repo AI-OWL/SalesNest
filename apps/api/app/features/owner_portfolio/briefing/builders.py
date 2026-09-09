@@ -9,6 +9,14 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.ai_harness import (
+    ApprovalGate,
+    DecisionLogStore,
+    HumanDecision,
+    HumanReviewSampler,
+    resolve_bulk_policy,
+)
+from app.ai_harness.approval.policy import capability_for_action
 from app.features.auth.context import AuthContext
 from app.features.client_compat import notification_feed as nf
 from app.features.owner_portfolio import aggregates, overview as overview_agg
@@ -43,6 +51,11 @@ from .state import (
     upsert_entry_state,
 )
 from .types import ActionStatus, DigestActionType, OwnerActionTaken, RequestType
+
+# Process-local harness services — decisions also persist on org settings audit log.
+_approval_gate = ApprovalGate()
+_decision_log = DecisionLogStore()
+_review_sampler = HumanReviewSampler()
 
 
 def _group(db: Session, auth: AuthContext) -> Organization:
@@ -306,10 +319,80 @@ def decide_action_item(
     if item.get("status") != ActionStatus.PENDING.value:
         raise HTTPException(status_code=409, detail="Action item already decided")
 
+    request_type = str(item.get("request_type") or RequestType.OTHER.value)
+    # Blast-radius / never-bulk policy is enforced even on single decisions for logging.
+    policy = resolve_bulk_policy(
+        request_type=request_type,
+        claimed_bulk_approvable=bool(item.get("is_bulk_approvable")),
+        item=item,
+    )
+
     now = utcnow()
     status = (
         ActionStatus.APPROVED.value if decision == "approved" else ActionStatus.DECLINED.value
     )
+
+    # Service-layer approval record + prior-state snapshot (reversibility).
+    prior = {
+        "diff": item.get("diff"),
+        "preview_data": item.get("preview_data"),
+        "impact_estimate": item.get("impact_estimate"),
+    }
+    try:
+        approval = _approval_gate.record_decision(
+            action_id=action_id,
+            tenant_id=str(group.id),
+            decided_by=str(auth.user_id),
+            decision=HumanDecision.APPROVED if decision == "approved" else HumanDecision.DECLINED,
+            request_type=request_type,
+            is_bulk=False,
+            note=note,
+            item=item,
+            prior_state=prior if decision == "approved" else None,
+            snapshot_kind=request_type,
+        )
+    except Exception as exc:  # ApprovalGateError
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    # Writes (DNA apply / module push) must call require_approval_before_write
+    # with this action_id before mutating ground-truth content.
+    if decision == "approved":
+        _approval_gate.require_approval_before_write(
+            action_id=action_id,
+            tenant_id=str(group.id),
+            request_type=request_type,
+            item=item,
+        )
+
+    capability = capability_for_action(request_type)
+    conf = float((item.get("confidence") or {}).get("score") or 0.7)
+    agent_log = _decision_log.record(
+        capability_id=capability,
+        tenant_id=str(group.id),
+        model="rule_engine",
+        prompt_version="briefing_actions_v1",
+        confidence=conf,
+        human_decision=HumanDecision.APPROVED if decision == "approved" else HumanDecision.DECLINED,
+        metadata={
+            "action_id": action_id,
+            "request_type": request_type,
+            "approval_id": approval.approval_id,
+            "requires_elevated_confirmation": policy.requires_elevated_confirmation,
+        },
+    )
+
+    decline_alert = _review_sampler.record_owner_decision(
+        capability_id=capability,
+        request_type=request_type,
+        decision=decision,
+    )
+    _review_sampler.enqueue_if_sampled(
+        capability_id=capability,
+        tenant_id=str(group.id),
+        content_ref=action_id,
+        original_decision=decision,
+    )
+
     upsert_action_state(
         state,
         action_id,
@@ -318,6 +401,9 @@ def decide_action_item(
             "decided_by": str(auth.user_id),
             "decided_at": now.isoformat(),
             "outcome_after_decision": note,
+            "approval_id": approval.approval_id,
+            "agent_decision_id": agent_log.decision_id,
+            "prior_state_snapshot_id": approval.prior_state_snapshot_id,
         },
     )
     append_audit(
@@ -326,13 +412,21 @@ def decide_action_item(
         kind="action_decision",
         action=decision,
         target_id=action_id,
-        payload={"note": note, "request_type": item.get("request_type")},
+        payload={
+            "note": note,
+            "request_type": request_type,
+            "approval_id": approval.approval_id,
+            "agent_decision_id": agent_log.decision_id,
+            "decline_alert": decline_alert.message if decline_alert else None,
+        },
     )
     record = build_history_record_from_action_decision(
         item=item,
         decision=decision,
         prior_history=list(state.get("history") or []),
     )
+    # Same lineage as Alerts History — attach agent decision id.
+    record["agent_decision_id"] = agent_log.decision_id
     append_history_record(state, record)
     save_state(db, group, state)
     return briefing_payload(db, auth)
@@ -356,15 +450,73 @@ def bulk_approve_actions(
     )
     by_id = {a["id"]: a for a in actions}
     approved = 0
+    skipped_policy = 0
     for aid in action_ids:
         item = by_id.get(aid)
         if not item or item.get("status") != ActionStatus.PENDING.value:
             continue
-        if item.get("request_type") == RequestType.BUDGET_SUGGESTION.value:
-            continue
-        if not item.get("is_bulk_approvable"):
+        request_type = str(item.get("request_type") or RequestType.OTHER.value)
+        # Hard service-layer policy: budget / multi-store never bulk-approvable.
+        policy = resolve_bulk_policy(
+            request_type=request_type,
+            claimed_bulk_approvable=bool(item.get("is_bulk_approvable")),
+            item=item,
+        )
+        if not policy.is_bulk_approvable:
+            skipped_policy += 1
             continue
         now = utcnow()
+        prior = {
+            "diff": item.get("diff"),
+            "preview_data": item.get("preview_data"),
+            "impact_estimate": item.get("impact_estimate"),
+        }
+        try:
+            approval = _approval_gate.record_decision(
+                action_id=aid,
+                tenant_id=str(group.id),
+                decided_by=str(auth.user_id),
+                decision=HumanDecision.APPROVED,
+                request_type=request_type,
+                is_bulk=True,
+                note="bulk_approved",
+                item=item,
+                prior_state=prior,
+                snapshot_kind=request_type,
+            )
+            _approval_gate.require_approval_before_write(
+                action_id=aid,
+                tenant_id=str(group.id),
+                request_type=request_type,
+                item=item,
+            )
+        except Exception:
+            skipped_policy += 1
+            continue
+
+        capability = capability_for_action(request_type)
+        conf = float((item.get("confidence") or {}).get("score") or 0.7)
+        agent_log = _decision_log.record(
+            capability_id=capability,
+            tenant_id=str(group.id),
+            model="rule_engine",
+            prompt_version="briefing_actions_v1",
+            confidence=conf,
+            human_decision=HumanDecision.APPROVED,
+            metadata={"action_id": aid, "bulk": True, "approval_id": approval.approval_id},
+        )
+        _review_sampler.record_owner_decision(
+            capability_id=capability,
+            request_type=request_type,
+            decision="approved",
+        )
+        _review_sampler.enqueue_if_sampled(
+            capability_id=capability,
+            tenant_id=str(group.id),
+            content_ref=aid,
+            original_decision="approved",
+        )
+
         upsert_action_state(
             state,
             aid,
@@ -373,6 +525,9 @@ def bulk_approve_actions(
                 "decided_by": str(auth.user_id),
                 "decided_at": now.isoformat(),
                 "outcome_after_decision": "bulk_approved",
+                "approval_id": approval.approval_id,
+                "agent_decision_id": agent_log.decision_id,
+                "prior_state_snapshot_id": approval.prior_state_snapshot_id,
             },
         )
         append_audit(
@@ -381,19 +536,25 @@ def bulk_approve_actions(
             kind="action_decision",
             action="approved",
             target_id=aid,
-            payload={"bulk": True},
+            payload={
+                "bulk": True,
+                "approval_id": approval.approval_id,
+                "agent_decision_id": agent_log.decision_id,
+            },
         )
         record = build_history_record_from_action_decision(
             item=item,
             decision="approved",
             prior_history=list(state.get("history") or []),
         )
+        record["agent_decision_id"] = agent_log.decision_id
         append_history_record(state, record)
         approved += 1
 
     save_state(db, group, state)
     payload = briefing_payload(db, auth)
     payload["bulk_approved_count"] = approved
+    payload["bulk_skipped_policy_count"] = skipped_policy
     return payload
 
 

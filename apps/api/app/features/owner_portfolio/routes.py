@@ -93,19 +93,21 @@ def select_dealership(
 
 @router.get("/managers")
 def list_managers(
+    portfolio: bool = False,
     db: Session = Depends(get_db),
     auth: AuthContext = Depends(require_owner()),
 ):
-    """All admin/manager profiles across the owner's group."""
-    return service.list_managers(db, auth)
+    """All admin/manager profiles across the owner's group (or selected branch)."""
+    return service.list_managers(db, auth, portfolio=portfolio)
 
 
 @router.get("/dashboard", response_model=OwnerDashboardOut)
 def owner_dashboard(
+    portfolio: bool = False,
     db: Session = Depends(get_db),
     auth: AuthContext = Depends(require_owner()),
 ):
-    return service.dashboard(db, auth)
+    return service.dashboard(db, auth, portfolio=portfolio)
 
 
 @router.get("/overview", response_model=PortfolioOverviewOut)

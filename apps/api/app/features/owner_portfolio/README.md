@@ -6,6 +6,18 @@ Three-tier tenancy: **group owner → dealership admin → learner**.
 - Dealership admin stays on one `organization_id`. They cannot call `/api/owner/*`.
 - Apply `migrations/owner_multi_dealership.sql`.
 
+## Branch selection
+
+- Top-right **DealershipSwitcher** (desktop sticky chrome + mobile header) sets
+  `profiles.active_unit_id` and `X-SalesNest-Unit-Id`.
+- **Portfolio Overview** (`/owner`) works without a branch (group-wide). Choosing a
+  branch filters overview KPIs/stores to that rooftop; **All portfolio** clears scope.
+- Other owner surfaces (briefing, training DNA, settings, benchmarking, managers,
+  dashboard, Company DNA, library) **require** an explicit branch — the UI shows a
+  clear select/add CTA until one is chosen.
+- Owner with **zero branches** sees an empty portfolio with self-onboard (Sense /
+  `/onboarding/team?resume=1`) or invite-branch-admin paths.
+
 ## Portfolio Overview (`GET /api/owner/overview`)
 
 Default owner landing (`/owner`) answers “is anything on fire?” via three tabs:

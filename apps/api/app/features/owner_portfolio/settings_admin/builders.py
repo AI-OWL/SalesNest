@@ -10,7 +10,11 @@ from sqlalchemy.orm import Session
 
 from app.features.auth.context import AuthContext
 from app.features.owner_portfolio import aggregates
-from app.features.owner_portfolio.tenancy import list_child_dealerships
+from app.features.owner_portfolio.tenancy import (
+    list_child_dealerships,
+    scope_units,
+    selected_unit_id,
+)
 from app.models.organizations import Organization
 
 from .algorithms import (
@@ -41,7 +45,8 @@ def _group(db: Session, auth: AuthContext) -> Organization:
 def settings_admin_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
-    units = list_child_dealerships(db, group.id)
+    all_units = list_child_dealerships(db, group.id)
+    units = scope_units(all_units, selected_unit_id(db, auth, group.id))
     store_rows = aggregates.build_store_rows(db, units)
 
     users_tab = users_tab_payload(db, group=group, units=units, state=state)

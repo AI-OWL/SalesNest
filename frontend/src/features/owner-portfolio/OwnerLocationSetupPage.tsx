@@ -70,7 +70,9 @@ export function OwnerLocationSetupPage() {
   async function setupMyself() {
     if (!unitId) return;
     await activate.mutateAsync(unitId);
-    router.push('/companydna');
+    // Full Sense onboarding (upload → analyze → review). `resume=1` lets completed
+    // owners re-enter the flow for a new branch without being bounced home.
+    router.push('/onboarding/team?resume=1');
   }
 
   if (!unitId) {
@@ -114,8 +116,8 @@ export function OwnerLocationSetupPage() {
           ) : null}
           <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-[color:var(--t2)]">
             {inviteFirst
-              ? 'Invite a branch admin who will log into the admin panel and complete onboarding for this rooftop. You can still run Company DNA yourself later.'
-              : 'Complete Company DNA yourself (the same onboarding admins use), or invite a branch admin to finish setup for you.'}
+              ? 'Invite a branch admin who will log into the admin panel and complete onboarding for this rooftop. You can still run Sense onboarding yourself later.'
+              : 'Complete Sense onboarding yourself (document upload and Company DNA — the same steps admins use), or invite a branch admin to finish setup for you.'}
           </p>
         </header>
 
@@ -144,12 +146,12 @@ export function OwnerLocationSetupPage() {
                   I’ll set it up
                 </span>
                 <span className="mt-1.5 block text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  Open Company DNA for this branch and complete the onboarding steps as the owner —
-                  the same path store admins follow.
+                  Open Sense onboarding for this branch — upload documents, analyze, and review DNA
+                  the same way store admins do.
                 </span>
               </span>
               <span className={cn(SETTINGS_PRIMARY_BUTTON, 'mt-1')}>
-                {activate.isPending ? 'Opening…' : 'Start Company DNA'}
+                {activate.isPending ? 'Opening…' : 'Start onboarding'}
               </span>
             </button>
           ) : null}
@@ -225,7 +227,7 @@ export function OwnerLocationSetupPage() {
               disabled={activate.isPending}
               className="text-left text-[13px] font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--t1)] hover:underline"
             >
-              Prefer to onboard yourself? Start Company DNA instead
+              Prefer to onboard yourself? Start Sense onboarding instead
             </button>
           ) : null}
         </div>

@@ -48,7 +48,7 @@ import {
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { isOwnerRole, isStaffRole } from '@/lib/auth/roles';
-import { DealershipSwitcher } from '@/features/owner-portfolio/DealershipSwitcher';
+import { OwnerBranchChrome } from '@/features/owner-portfolio/branch';
 import {
   fetchBriefingUnreadCount,
   ownerBriefingUnreadQueryKey,
@@ -565,7 +565,8 @@ export function Sidebar() {
             <Menu className="h-5 w-5" />
           </button>
           {role != null ? (
-            <div className="ml-auto flex shrink-0 items-center pr-0.5">
+            <div className="ml-auto flex min-w-0 shrink items-center gap-2 pr-0.5">
+              {isOwnerRole(role) ? <OwnerBranchChrome compact /> : null}
               <GlobalChromeActions showAccountControls variant="floating" />
             </div>
           ) : null}
@@ -643,8 +644,6 @@ export function Sidebar() {
             ) : null}
           </div>
         )}
-
-        {!effectiveCollapsed ? <DealershipSwitcher /> : null}
 
         <nav className="sn-sidebar__nav-wrap" aria-label="Main" aria-busy={roleNavLoading}>
           {roleNavLoading ? (

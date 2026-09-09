@@ -123,8 +123,10 @@ export async function listOwnerManagers() {
   return api.get<OwnerManager[]>('/api/owner/managers');
 }
 
-export async function selectDealership(unitId: string) {
-  return api.post<{ unit_id: string }>('/api/owner/active-dealership', { unit_id: unitId });
+export async function selectDealership(unitId: string | null) {
+  return api.post<{ unit_id: string | null }>('/api/owner/active-dealership', {
+    unit_id: unitId,
+  });
 }
 
 export async function fetchOwnerDashboard() {

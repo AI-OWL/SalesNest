@@ -88,7 +88,7 @@ def select_dealership(
     auth: AuthContext = Depends(require_owner()),
 ):
     unit_id = service.select_dealership(db, auth, payload.unit_id)
-    return {"unit_id": str(unit_id)}
+    return {"unit_id": str(unit_id) if unit_id else None}
 
 
 @router.get("/managers")

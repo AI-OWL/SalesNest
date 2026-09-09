@@ -10,6 +10,7 @@ import {
   restoreDnaVersion,
   type DnaDiff,
 } from './api';
+import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import {
   A_BODY,
   ViewMotion,
@@ -58,9 +59,11 @@ export function TrainingDna() {
   const [tab, setTab] = useState<TabId>('dna');
   const [diff, setDiff] = useState<DnaDiff | null>(null);
   const qc = useQueryClient();
+  const { activeId } = useOwnerActiveBranch();
+  const trainingKey = [...ownerTrainingDnaQueryKey, activeId ?? 'none'] as const;
 
   const training = useQuery({
-    queryKey: ownerTrainingDnaQueryKey,
+    queryKey: trainingKey,
     queryFn: async () => {
       const res = await fetchTrainingDna();
       if (res.error || !res.data) throw new Error(res.error || 'Could not load Training & DNA');
@@ -75,7 +78,7 @@ export function TrainingDna() {
       return res.data;
     },
     onSuccess: (data) => {
-      qc.setQueryData(ownerTrainingDnaQueryKey, data);
+      qc.setQueryData(trainingKey, data);
     },
   });
 

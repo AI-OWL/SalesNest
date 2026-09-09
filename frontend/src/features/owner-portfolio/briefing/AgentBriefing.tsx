@@ -12,6 +12,7 @@ import {
   ownerBriefingUnreadQueryKey,
   type DigestAction,
 } from './api';
+import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import {
   A_BODY,
   ViewMotion,
@@ -59,9 +60,11 @@ export function AgentBriefing() {
   const [tab, setTab] = useState<TabId>('digest');
   const [actingId, setActingId] = useState<string | null>(null);
   const qc = useQueryClient();
+  const { activeId } = useOwnerActiveBranch();
+  const briefingKey = [...ownerBriefingQueryKey, activeId ?? 'none'] as const;
 
   const briefing = useQuery({
-    queryKey: ownerBriefingQueryKey,
+    queryKey: briefingKey,
     queryFn: async () => {
       const res = await fetchAgentBriefing();
       if (res.error || !res.data) throw new Error(res.error || 'Could not load Agent Briefing');
@@ -84,7 +87,7 @@ export function AgentBriefing() {
       return res.data;
     },
     onSuccess: (data) => {
-      qc.setQueryData(ownerBriefingQueryKey, data);
+      qc.setQueryData(briefingKey, data);
       void qc.invalidateQueries({ queryKey: ownerBriefingUnreadQueryKey });
     },
     onSettled: () => setActingId(null),
@@ -104,7 +107,7 @@ export function AgentBriefing() {
       return res.data;
     },
     onSuccess: (data) => {
-      qc.setQueryData(ownerBriefingQueryKey, data);
+      qc.setQueryData(briefingKey, data);
       void invalidate();
     },
     onSettled: () => setActingId(null),
@@ -117,7 +120,7 @@ export function AgentBriefing() {
       return res.data;
     },
     onSuccess: (data) => {
-      qc.setQueryData(ownerBriefingQueryKey, data);
+      qc.setQueryData(briefingKey, data);
       void invalidate();
     },
   });

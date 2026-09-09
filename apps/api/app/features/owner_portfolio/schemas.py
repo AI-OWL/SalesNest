@@ -29,7 +29,9 @@ class CreateDealershipIn(BaseModel):
 
 
 class SelectDealershipIn(BaseModel):
-    unit_id: UUID
+    """Pass ``unit_id`` to select a branch; omit / null to clear (portfolio-wide)."""
+
+    unit_id: Optional[UUID] = None
 
 
 class MacroHealthOut(BaseModel):

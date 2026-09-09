@@ -12,7 +12,12 @@ from sqlalchemy.orm import Session
 from app.features.auth.context import AuthContext
 from app.features.client_compat import notification_feed as nf
 from app.features.owner_portfolio import aggregates, overview as overview_agg
-from app.features.owner_portfolio.tenancy import is_unit_in_group, list_child_dealerships
+from app.features.owner_portfolio.tenancy import (
+    is_unit_in_group,
+    list_child_dealerships,
+    scope_units,
+    selected_unit_id,
+)
 from app.models.organizations import Organization
 
 from .actions import build_action_items
@@ -46,8 +51,10 @@ def _group(db: Session, auth: AuthContext) -> Organization:
     return ensure_group(db, auth)
 
 
-def _signal_bundle(db: Session, group: Organization):
-    units = list_child_dealerships(db, group.id)
+def _signal_bundle(db: Session, group: Organization, auth: AuthContext | None = None):
+    all_units = list_child_dealerships(db, group.id)
+    selected = selected_unit_id(db, auth, group.id) if auth else None
+    units = scope_units(all_units, selected)
     stores = aggregates.build_store_rows(db, units)
     manager_lag = aggregates.build_manager_lag(db, units)
     fingerprints = aggregates.build_fingerprints(db, units, stores, manager_lag)
@@ -91,7 +98,7 @@ def _feed_from_state(
 def briefing_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
-    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group)
+    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group, auth)
     digest, actions, history, highlight = _feed_from_state(
         stores=stores,
         units=units,
@@ -190,7 +197,7 @@ def act_on_digest_entry(
 ) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
-    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group)
+    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group, auth)
     digest, _, _, _ = _feed_from_state(
         stores=stores,
         units=units,
@@ -284,7 +291,7 @@ def decide_action_item(
 
     group = _group(db, auth)
     state = load_state(group)
-    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group)
+    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group, auth)
     _, actions, _, _ = _feed_from_state(
         stores=stores,
         units=units,
@@ -338,7 +345,7 @@ def bulk_approve_actions(
 ) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
-    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group)
+    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group, auth)
     _, actions, _, _ = _feed_from_state(
         stores=stores,
         units=units,

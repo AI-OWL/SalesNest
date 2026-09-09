@@ -33,6 +33,10 @@ import { PortfolioTrendTab } from './PortfolioTrendTab';
 import { StoreReportDialog } from './StoreReportDialog';
 import { KpiBreakdownDrawer, type KpiDrawerKind } from './KpiBreakdownDrawer';
 import { formatUsdCompact } from './storeSort';
+import {
+  OwnerNoBranchesEmpty,
+  useOwnerActiveBranch,
+} from '@/features/owner-portfolio/branch';
 
 type TabId = 'stores' | 'risks' | 'trends';
 type RangeKey = '90d' | '6m' | '12m';
@@ -86,9 +90,11 @@ export function PortfolioOverview() {
   const [compareYoy, setCompareYoy] = useState(false);
   const [reportStoreId, setReportStoreId] = useState<string | null>(null);
   const [kpiDrawer, setKpiDrawer] = useState<KpiDrawerKind>(null);
+  const { activeId, hasBranches, isLoading: branchesLoading } = useOwnerActiveBranch();
 
   const overview = useQuery({
-    queryKey: ['owner-overview', showResolved, trendRange, compareYoy],
+    queryKey: ['owner-overview', activeId ?? 'all', showResolved, trendRange, compareYoy],
+    enabled: hasBranches,
     queryFn: async () => {
       const res = await fetchPortfolioOverview({
         includeResolved: showResolved,
@@ -107,6 +113,12 @@ export function PortfolioOverview() {
     setReportStoreId(dealershipId);
   };
 
+  if (branchesLoading) return <OverviewSkeleton />;
+
+  if (!hasBranches) {
+    return <OwnerNoBranchesEmpty />;
+  }
+
   if (overview.isLoading) return <OverviewSkeleton />;
 
   if (overview.error || !data) {
@@ -124,6 +136,7 @@ export function PortfolioOverview() {
     <>
       <PortfolioOverviewReady
         data={data}
+        branchScoped={Boolean(activeId)}
         tab={tab}
         setTab={setTab}
         showResolved={showResolved}
@@ -156,6 +169,7 @@ export function PortfolioOverview() {
 
 function PortfolioOverviewReady({
   data,
+  branchScoped,
   tab,
   setTab,
   showResolved,
@@ -169,6 +183,7 @@ function PortfolioOverviewReady({
   kpiDrawer,
 }: {
   data: OverviewData;
+  branchScoped: boolean;
   tab: TabId;
   setTab: (t: TabId) => void;
   showResolved: boolean;
@@ -194,14 +209,19 @@ function PortfolioOverviewReady({
       <header className="flex w-full min-w-0 items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Owner · Portfolio Overview
+            Owner · {branchScoped ? 'Branch Overview' : 'Portfolio Overview'}
           </p>
           <h1 className="text-[28px] font-bold leading-[1.06] tracking-[-0.04em] text-[color:var(--t1)]">
             Good {greeting()},{' '}
-            <span className="font-normal text-[color:var(--t2)]">{data.group_name}</span>
+            <span className="font-normal text-[color:var(--t2)]">
+              {branchScoped && data.stores[0]
+                ? data.stores[0].dealership_name
+                : data.group_name}
+            </span>
           </h1>
           <p className="mt-1 text-[13px] text-[color:var(--t2)]">
             {data.stores.length} store{data.stores.length !== 1 ? 's' : ''}
+            {branchScoped ? ' · scoped to selected branch' : null}
             {data.on_fire_count > 0 ? (
               <>
                 {' '}
@@ -216,7 +236,7 @@ function PortfolioOverviewReady({
                 · <span className="font-semibold text-[color:var(--g)]">Nothing on fire</span>
               </>
             )}
-            {worst ? (
+            {worst && !branchScoped ? (
               <>
                 {' '}
                 · Weakest:{' '}

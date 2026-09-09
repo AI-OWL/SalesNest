@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { TrendingUp, Building2, Download, BarChart3 } from 'lucide-react';
 import { fetchOwnerDashboard, ownerReportUrl } from '@/features/owner-portfolio/api';
+import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { getAuthToken } from '@/lib/api/authFetch';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
@@ -39,8 +40,9 @@ function scoreTone(v: number | null): AnalyticsTone {
 }
 
 export function OwnerBenchmarkingPage() {
+  const { activeId } = useOwnerActiveBranch();
   const dash = useQuery({
-    queryKey: ['owner-dashboard'],
+    queryKey: ['owner-dashboard', activeId ?? 'all'],
     queryFn: async () => {
       const res = await fetchOwnerDashboard();
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load portfolio');

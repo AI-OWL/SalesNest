@@ -17,6 +17,7 @@ import {
   ownerSettingsAdminQueryKey,
   type SettingsAdminPayload,
 } from './api';
+import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { SettingsToast, useSettingsToast } from './shared';
 import { UsersRolesTab } from './users/UsersRolesTab';
 import { StoresTab } from './stores/StoresTab';
@@ -52,9 +53,11 @@ export function SettingsAdmin() {
   const [tab, setTab] = useState<TabId>('users');
   const qc = useQueryClient();
   const { toast, show } = useSettingsToast();
+  const { activeId } = useOwnerActiveBranch();
+  const settingsKey = [...ownerSettingsAdminQueryKey, activeId ?? 'none'] as const;
 
   const query = useQuery({
-    queryKey: ownerSettingsAdminQueryKey,
+    queryKey: settingsKey,
     queryFn: async () => {
       const res = await fetchSettingsAdmin();
       if (res.error || !res.data) throw new Error(res.error || 'Could not load Settings & Admin');
@@ -63,7 +66,7 @@ export function SettingsAdmin() {
   });
 
   const applyPayload = (data: SettingsAdminPayload, message: string) => {
-    qc.setQueryData(ownerSettingsAdminQueryKey, data);
+    qc.setQueryData(settingsKey, data);
     show(message);
   };
 

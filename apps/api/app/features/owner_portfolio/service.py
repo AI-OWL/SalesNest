@@ -53,7 +53,12 @@ from .schemas import (
     DisconnectIntegrationIn,
     UpdateMappingsIn,
 )
-from .tenancy import is_unit_in_group, list_child_dealerships
+from .tenancy import (
+    is_unit_in_group,
+    list_child_dealerships,
+    scope_units,
+    selected_unit_id,
+)
 from . import briefing as briefing_mod
 from . import training_dna as training_dna_mod
 from . import settings_admin as settings_admin_mod
@@ -127,11 +132,17 @@ def create_dealership(db: Session, auth: AuthContext, payload: CreateDealershipI
     return child
 
 
-def select_dealership(db: Session, auth: AuthContext, unit_id: UUID) -> UUID:
+def select_dealership(db: Session, auth: AuthContext, unit_id: UUID | None) -> UUID | None:
+    """Select a child dealership, or clear selection (``unit_id=None``) for portfolio-wide view."""
     group = ensure_group(db, auth)
+    profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
+    if unit_id is None:
+        if profile:
+            profile.active_unit_id = None
+        db.flush()
+        return None
     if not is_unit_in_group(db, group.id, unit_id):
         raise HTTPException(status_code=403, detail="That location is not in your group")
-    profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
     if profile:
         profile.active_unit_id = unit_id
     db.flush()
@@ -149,9 +160,10 @@ def _safe_extra(db: Session, label: str, fn):
 
 def dashboard(db: Session, auth: AuthContext) -> OwnerDashboardOut:
     group = ensure_group(db, auth)
-    units = list_child_dealerships(db, group.id)
+    all_units = list_child_dealerships(db, group.id)
+    active = selected_unit_id(db, auth, group.id)
+    units = scope_units(all_units, active)
     stores = aggregates.build_store_rows(db, units)
-    active = auth.profile.active_unit_id
     manager_lag = (
         _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units))
         or []
@@ -192,12 +204,16 @@ def dashboard(db: Session, auth: AuthContext) -> OwnerDashboardOut:
 
 
 def list_managers(db: Session, auth: AuthContext) -> list[dict]:
-    """Return all admin/manager profiles across the owner's group."""
+    """Return all admin/manager profiles across the owner's group (or selected branch)."""
     group = ensure_group(db, auth)
     units = list_child_dealerships(db, group.id)
-    unit_ids = [u.id for u in units]
-    # Include the group org itself in case owner-level admins exist
-    all_org_ids = unit_ids + [group.id]
+    selected = selected_unit_id(db, auth, group.id)
+    scoped = scope_units(units, selected)
+    unit_ids = [u.id for u in scoped]
+    # Include the group org itself only when viewing the full portfolio
+    all_org_ids = unit_ids if selected else unit_ids + [group.id]
+    if not all_org_ids:
+        return []
     profiles = (
         db.query(Profile)
         .filter(
@@ -220,7 +236,8 @@ def list_managers(db: Session, auth: AuthContext) -> list[dict]:
 
 def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:
     group = ensure_group(db, auth)
-    units = list_child_dealerships(db, group.id)
+    all_units = list_child_dealerships(db, group.id)
+    units = scope_units(all_units, selected_unit_id(db, auth, group.id))
     stores = aggregates.build_store_rows(db, units)
     manager_lag = aggregates.build_manager_lag(db, units)
     return aggregates.build_fingerprints(db, units, stores, manager_lag)
@@ -235,7 +252,10 @@ def portfolio_overview(
     compare_yoy: bool = False,
 ) -> PortfolioOverviewOut:
     group = ensure_group(db, auth)
-    units = list_child_dealerships(db, group.id)
+    all_units = list_child_dealerships(db, group.id)
+    active = selected_unit_id(db, auth, group.id)
+    # Portfolio stays group-wide until a branch is chosen; then filter to that rooftop.
+    units = scope_units(all_units, active)
     stores = aggregates.build_store_rows(db, units)
     manager_lag = (
         _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units))

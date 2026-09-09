@@ -22,7 +22,6 @@ from app.features.auth.role_model import (
 )
 from app.models import Profile, TeamInvitation
 
-
 # Staff roles for org roster SQL (owners + dealership admins, including legacy labels).
 _ORG_STAFF_ROLES = frozenset(LEGACY_OWNER_ROLES | LEGACY_ADMIN_ROLES)
 

@@ -348,6 +348,9 @@ export function Sidebar() {
     if (href === '/owner/training-dna') {
       return pathname === '/owner/training-dna' || pathname.startsWith('/owner/training-dna/');
     }
+    if (href === '/owner/settings') {
+      return pathname === '/owner/settings' || pathname.startsWith('/owner/settings/');
+    }
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
@@ -493,8 +496,7 @@ export function Sidebar() {
         { label: 'Company DNA Editor', href: '/companydna', icon: Dna },
         // System
         { kind: 'section', label: 'System' },
-        { label: 'Integrations', href: '/settings/integrations', icon: Plug },
-        { label: 'Group Settings', href: '/settings', icon: Settings },
+        { label: 'Settings & Admin', href: '/owner/settings', icon: Settings },
       ];
     }
 

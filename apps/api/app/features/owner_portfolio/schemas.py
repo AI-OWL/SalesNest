@@ -794,3 +794,252 @@ class ObjectionCellDetailOut(BaseModel):
     related_module_title: Optional[str] = None
     weak_store_count: int = 0
     suggested_action: ObjectionSuggestedActionOut
+
+
+# ─── Settings & Admin ───────────────────────────────────────────────────────
+
+
+class UserActivityOut(BaseModel):
+    timestamp: datetime
+    action: str
+    detail: str = ""
+
+
+class PermissionSummaryOut(BaseModel):
+    can: list[str] = Field(default_factory=list)
+    cannot: list[str] = Field(default_factory=list)
+
+
+class SettingsUserOut(BaseModel):
+    id: str
+    name: str
+    email: str
+    phone: Optional[str] = None
+    role: str
+    assigned_store_ids: list[str] = Field(default_factory=list)
+    assigned_store_names: list[str] = Field(default_factory=list)
+    status: str
+    last_login_at: Optional[datetime] = None
+    activity_log: list[UserActivityOut] = Field(default_factory=list)
+    permission_summary: PermissionSummaryOut = Field(default_factory=PermissionSummaryOut)
+    missing_store_assignment: bool = False
+    is_inactive_30d: bool = False
+    source: str = "profile"
+    invite_id: Optional[str] = None
+
+
+class UsersSummaryOut(BaseModel):
+    total: int = 0
+    by_role: dict[str, int] = Field(default_factory=dict)
+    pending_invitations: int = 0
+    inactive_30d: int = 0
+    headline: str = ""
+
+
+class SettingsStoreRefOut(BaseModel):
+    id: str
+    name: str
+
+
+class UsersTabOut(BaseModel):
+    summary: UsersSummaryOut = Field(default_factory=UsersSummaryOut)
+    users: list[SettingsUserOut] = Field(default_factory=list)
+    stores: list[SettingsStoreRefOut] = Field(default_factory=list)
+
+
+class SettingsStoreOut(BaseModel):
+    id: str
+    name: str
+    address: Optional[str] = None
+    region_id: Optional[str] = None
+    region_name: Optional[str] = None
+    status: str
+    assigned_admin_ids: list[str] = Field(default_factory=list)
+    assigned_admin_names: list[str] = Field(default_factory=list)
+    franchise_tags: list[str] = Field(default_factory=list)
+    created_at: datetime
+    archived_at: Optional[datetime] = None
+    brand: Optional[str] = None
+    city: Optional[str] = None
+
+
+class SettingsRegionOut(BaseModel):
+    id: str
+    name: str
+    store_count: int = 0
+    store_ids: list[str] = Field(default_factory=list)
+
+
+class SettingsAdminRefOut(BaseModel):
+    id: str
+    name: str
+    email: str
+    role: str = "admin"
+
+
+class StoresTabOut(BaseModel):
+    stores: list[SettingsStoreOut] = Field(default_factory=list)
+    regions: list[SettingsRegionOut] = Field(default_factory=list)
+    available_admins: list[SettingsAdminRefOut] = Field(default_factory=list)
+
+
+class NotificationChannelsOut(BaseModel):
+    email: bool = True
+    in_app: bool = True
+    sms: bool = False
+
+
+class NotificationTriggerOut(BaseModel):
+    trigger_category: str
+    label: str
+    enabled: bool = True
+    channels: NotificationChannelsOut = Field(default_factory=NotificationChannelsOut)
+    frequency: Optional[str] = None
+
+
+class QuietHoursOut(BaseModel):
+    start: str = "21:00"
+    end: str = "07:00"
+    exempt_high_severity: bool = True
+
+
+class NotificationGlobalOut(BaseModel):
+    digest_frequency: str = "weekly"
+    quiet_hours: QuietHoursOut = Field(default_factory=QuietHoursOut)
+    master_mute_until: Optional[datetime] = None
+    phone_number: Optional[str] = None
+
+
+class ChannelAvailabilityOut(BaseModel):
+    email: bool = True
+    in_app: bool = True
+    sms: bool = False
+
+
+class NotificationsTabOut(BaseModel):
+    triggers: list[NotificationTriggerOut] = Field(default_factory=list)
+    global_settings: NotificationGlobalOut = Field(default_factory=NotificationGlobalOut)
+    channel_availability: ChannelAvailabilityOut = Field(default_factory=ChannelAvailabilityOut)
+
+
+class SyncHealthDetailOut(BaseModel):
+    records_processed: int = 0
+    records_failed: int = 0
+    failure_reasons: list[str] = Field(default_factory=list)
+
+
+class FieldMappingOut(BaseModel):
+    sales_nest_field: str
+    crm_field: str
+    is_valid: bool = True
+
+
+class SyncLogEventOut(BaseModel):
+    id: str
+    timestamp: datetime
+    records_processed: int = 0
+    records_failed: int = 0
+    status: str
+    duration_ms: int = 0
+    failure_reasons: list[str] = Field(default_factory=list)
+    detail: Optional[str] = None
+
+
+class IntegrationOut(BaseModel):
+    id: str
+    name: str
+    display_name: str
+    connection_status: str
+    last_sync_at: Optional[datetime] = None
+    last_sync_label: str = "Never synced"
+    sync_health_detail: Optional[SyncHealthDetailOut] = None
+    sync_health_line: Optional[str] = None
+    mapping_summary: str = ""
+    field_mappings: list[FieldMappingOut] = Field(default_factory=list)
+    sync_log: list[SyncLogEventOut] = Field(default_factory=list)
+
+
+class IntegrationsTabOut(BaseModel):
+    integrations: list[IntegrationOut] = Field(default_factory=list)
+    has_any_connected: bool = False
+    empty_cta: str = ""
+
+
+class SettingsAdminOut(BaseModel):
+    group_name: str
+    as_of: datetime
+    users: UsersTabOut = Field(default_factory=UsersTabOut)
+    stores: StoresTabOut = Field(default_factory=StoresTabOut)
+    notifications: NotificationsTabOut = Field(default_factory=NotificationsTabOut)
+    integrations: IntegrationsTabOut = Field(default_factory=IntegrationsTabOut)
+
+
+class InviteUserIn(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+    role: str = Field(min_length=2, max_length=40)
+    store_ids: list[str] = Field(default_factory=list)
+    name: Optional[str] = Field(default=None, max_length=120)
+
+
+class UpdateUserIn(BaseModel):
+    role: Optional[str] = None
+    store_ids: Optional[list[str]] = None
+    phone: Optional[str] = None
+    confirmed: bool = False
+
+
+class DeactivateUserIn(BaseModel):
+    confirmed: bool = False
+
+
+class BulkUsersIn(BaseModel):
+    user_ids: list[str] = Field(min_length=1)
+    action: str  # deactivate | reassign_store
+    store_ids: list[str] = Field(default_factory=list)
+    confirmed: bool = False
+
+
+class CreateStoreIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    address: Optional[str] = Field(default=None, max_length=255)
+    region_id: Optional[str] = None
+    region_name: Optional[str] = Field(default=None, max_length=120)
+    admin_ids: list[str] = Field(default_factory=list)
+    franchise_tags: list[str] = Field(default_factory=list)
+
+
+class UpdateStoreIn(BaseModel):
+    name: Optional[str] = Field(default=None, max_length=120)
+    address: Optional[str] = None
+    region_id: Optional[str] = None
+    franchise_tags: Optional[list[str]] = None
+    admin_ids: Optional[list[str]] = None
+    status: Optional[str] = None
+    confirmed: bool = False
+
+
+class RenameRegionIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
+class MergeRegionsIn(BaseModel):
+    source_region_id: str
+    target_region_id: str
+    confirmed: bool = False
+
+
+class UpdateNotificationsIn(BaseModel):
+    triggers: Optional[list[NotificationTriggerOut]] = None
+    global_settings: Optional[NotificationGlobalOut] = None
+
+
+class ConnectIntegrationIn(BaseModel):
+    name: str = Field(min_length=2, max_length=40)
+
+
+class DisconnectIntegrationIn(BaseModel):
+    confirmed: bool = False
+
+
+class UpdateMappingsIn(BaseModel):
+    field_mappings: list[FieldMappingOut] = Field(default_factory=list)

@@ -39,10 +39,24 @@ from .schemas import (
     DnaDiffIn,
     DnaDiffOut,
     ObjectionCellDetailOut,
+    SettingsAdminOut,
+    InviteUserIn,
+    UpdateUserIn,
+    DeactivateUserIn,
+    BulkUsersIn,
+    CreateStoreIn,
+    UpdateStoreIn,
+    RenameRegionIn,
+    MergeRegionsIn,
+    UpdateNotificationsIn,
+    ConnectIntegrationIn,
+    DisconnectIntegrationIn,
+    UpdateMappingsIn,
 )
 from .tenancy import is_unit_in_group, list_child_dealerships
 from . import briefing as briefing_mod
 from . import training_dna as training_dna_mod
+from . import settings_admin as settings_admin_mod
 
 
 def _group_org(db: Session, auth: AuthContext) -> Organization:
@@ -458,4 +472,186 @@ def training_dna_objection_cell(
 ) -> ObjectionCellDetailOut:
     return ObjectionCellDetailOut.model_validate(
         training_dna_mod.objection_cell(db, auth, category_id, store_id)
+    )
+
+
+# ─── Settings & Admin ───────────────────────────────────────────────────────
+
+
+def settings_admin(db: Session, auth: AuthContext) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(settings_admin_mod.settings_admin_payload(db, auth))
+
+
+def settings_invite_user(
+    db: Session, auth: AuthContext, payload: InviteUserIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.invite_user(
+            db,
+            auth,
+            email=payload.email,
+            role=payload.role,
+            store_ids=payload.store_ids,
+            name=payload.name,
+        )
+    )
+
+
+def settings_update_user(
+    db: Session, auth: AuthContext, user_id: str, payload: UpdateUserIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.update_user(
+            db,
+            auth,
+            user_id,
+            role=payload.role,
+            store_ids=payload.store_ids,
+            phone=payload.phone,
+            confirmed=payload.confirmed,
+        )
+    )
+
+
+def settings_deactivate_user(
+    db: Session, auth: AuthContext, user_id: str, payload: DeactivateUserIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.deactivate_user(
+            db, auth, user_id, confirmed=payload.confirmed
+        )
+    )
+
+
+def settings_bulk_users(
+    db: Session, auth: AuthContext, payload: BulkUsersIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.bulk_users(
+            db,
+            auth,
+            user_ids=payload.user_ids,
+            action=payload.action,
+            store_ids=payload.store_ids,
+            confirmed=payload.confirmed,
+        )
+    )
+
+
+def settings_resend_invite(
+    db: Session, auth: AuthContext, user_id: str
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.resend_invite(db, auth, user_id)
+    )
+
+
+def settings_create_store(
+    db: Session, auth: AuthContext, payload: CreateStoreIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.create_store(
+            db,
+            auth,
+            name=payload.name,
+            address=payload.address,
+            region_id=payload.region_id,
+            region_name=payload.region_name,
+            admin_ids=payload.admin_ids,
+            franchise_tags=payload.franchise_tags,
+        )
+    )
+
+
+def settings_update_store(
+    db: Session, auth: AuthContext, store_id: str, payload: UpdateStoreIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.update_store(
+            db,
+            auth,
+            store_id,
+            name=payload.name,
+            address=payload.address,
+            region_id=payload.region_id,
+            franchise_tags=payload.franchise_tags,
+            admin_ids=payload.admin_ids,
+            status=payload.status,
+            confirmed=payload.confirmed,
+        )
+    )
+
+
+def settings_rename_region(
+    db: Session, auth: AuthContext, region_id: str, payload: RenameRegionIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.rename_region(db, auth, region_id, name=payload.name)
+    )
+
+
+def settings_merge_regions(
+    db: Session, auth: AuthContext, payload: MergeRegionsIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.merge_regions(
+            db,
+            auth,
+            source_region_id=payload.source_region_id,
+            target_region_id=payload.target_region_id,
+            confirmed=payload.confirmed,
+        )
+    )
+
+
+def settings_update_notifications(
+    db: Session, auth: AuthContext, payload: UpdateNotificationsIn
+) -> SettingsAdminOut:
+    triggers = None
+    if payload.triggers is not None:
+        triggers = [t.model_dump() for t in payload.triggers]
+    global_settings = None
+    if payload.global_settings is not None:
+        global_settings = payload.global_settings.model_dump(mode="json")
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.update_notifications(
+            db, auth, triggers=triggers, global_settings=global_settings
+        )
+    )
+
+
+def settings_connect_integration(
+    db: Session, auth: AuthContext, payload: ConnectIntegrationIn
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.connect_integration(db, auth, name=payload.name)
+    )
+
+
+def settings_disconnect_integration(
+    db: Session,
+    auth: AuthContext,
+    integration_id: str,
+    payload: DisconnectIntegrationIn,
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.disconnect_integration(
+            db, auth, integration_id, confirmed=payload.confirmed
+        )
+    )
+
+
+def settings_update_mappings(
+    db: Session,
+    auth: AuthContext,
+    integration_id: str,
+    payload: UpdateMappingsIn,
+) -> SettingsAdminOut:
+    return SettingsAdminOut.model_validate(
+        settings_admin_mod.update_field_mappings(
+            db,
+            auth,
+            integration_id,
+            field_mappings=[m.model_dump() for m in payload.field_mappings],
+        )
     )

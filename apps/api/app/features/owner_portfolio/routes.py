@@ -34,6 +34,19 @@ from .schemas import (
     DnaDiffIn,
     DnaDiffOut,
     ObjectionCellDetailOut,
+    SettingsAdminOut,
+    InviteUserIn,
+    UpdateUserIn,
+    DeactivateUserIn,
+    BulkUsersIn,
+    CreateStoreIn,
+    UpdateStoreIn,
+    RenameRegionIn,
+    MergeRegionsIn,
+    UpdateNotificationsIn,
+    ConnectIntegrationIn,
+    DisconnectIntegrationIn,
+    UpdateMappingsIn,
 )
 
 router = APIRouter()
@@ -307,6 +320,150 @@ def owner_training_dna_objection_cell(
     auth: AuthContext = Depends(require_owner()),
 ):
     return service.training_dna_objection_cell(db, auth, category_id, str(store_id))
+
+
+# ─── Settings & Admin ───────────────────────────────────────────────────────
+
+
+@router.get("/settings-admin", response_model=SettingsAdminOut)
+def owner_settings_admin(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    Settings & Admin: Users & Roles, Store/Branch Management,
+    Notifications Preferences, CRM & Integrations.
+    """
+    return service.settings_admin(db, auth)
+
+
+@router.post("/settings-admin/users/invite", response_model=SettingsAdminOut)
+def owner_settings_invite_user(
+    payload: InviteUserIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_invite_user(db, auth, payload)
+
+
+@router.post("/settings-admin/users/{user_id}", response_model=SettingsAdminOut)
+def owner_settings_update_user(
+    user_id: str,
+    payload: UpdateUserIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_update_user(db, auth, user_id, payload)
+
+
+@router.post("/settings-admin/users/{user_id}/deactivate", response_model=SettingsAdminOut)
+def owner_settings_deactivate_user(
+    user_id: str,
+    payload: DeactivateUserIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_deactivate_user(db, auth, user_id, payload)
+
+
+@router.post("/settings-admin/users/bulk", response_model=SettingsAdminOut)
+def owner_settings_bulk_users(
+    payload: BulkUsersIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_bulk_users(db, auth, payload)
+
+
+@router.post("/settings-admin/users/{user_id}/resend", response_model=SettingsAdminOut)
+def owner_settings_resend_invite(
+    user_id: str,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_resend_invite(db, auth, user_id)
+
+
+@router.post("/settings-admin/stores", response_model=SettingsAdminOut)
+def owner_settings_create_store(
+    payload: CreateStoreIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_create_store(db, auth, payload)
+
+
+@router.post("/settings-admin/stores/{store_id}", response_model=SettingsAdminOut)
+def owner_settings_update_store(
+    store_id: str,
+    payload: UpdateStoreIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_update_store(db, auth, store_id, payload)
+
+
+@router.post("/settings-admin/regions/{region_id}/rename", response_model=SettingsAdminOut)
+def owner_settings_rename_region(
+    region_id: str,
+    payload: RenameRegionIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_rename_region(db, auth, region_id, payload)
+
+
+@router.post("/settings-admin/regions/merge", response_model=SettingsAdminOut)
+def owner_settings_merge_regions(
+    payload: MergeRegionsIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_merge_regions(db, auth, payload)
+
+
+@router.post("/settings-admin/notifications", response_model=SettingsAdminOut)
+def owner_settings_update_notifications(
+    payload: UpdateNotificationsIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_update_notifications(db, auth, payload)
+
+
+@router.post("/settings-admin/integrations/connect", response_model=SettingsAdminOut)
+def owner_settings_connect_integration(
+    payload: ConnectIntegrationIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_connect_integration(db, auth, payload)
+
+
+@router.post(
+    "/settings-admin/integrations/{integration_id}/disconnect",
+    response_model=SettingsAdminOut,
+)
+def owner_settings_disconnect_integration(
+    integration_id: str,
+    payload: DisconnectIntegrationIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_disconnect_integration(db, auth, integration_id, payload)
+
+
+@router.post(
+    "/settings-admin/integrations/{integration_id}/mappings",
+    response_model=SettingsAdminOut,
+)
+def owner_settings_update_mappings(
+    integration_id: str,
+    payload: UpdateMappingsIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.settings_update_mappings(db, auth, integration_id, payload)
 
 
 def _csv(value: str) -> str:

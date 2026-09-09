@@ -44,6 +44,24 @@ Owner content-audit surface at `/owner/training-dna` — framed as “is the mat
 Persistence: version restores + audit live on group org `settings.training_dna`.
 Pure algorithms live under `training_dna/algorithms.py` with unit tests in `tests/features/owner_portfolio/test_training_dna.py`.
 
+## Settings & Admin (`GET /api/owner/settings-admin`)
+
+Owner configuration at `/owner/settings` — deliberately conventional and confirmation-driven
+(no charts, heatmaps, or agentic suggestion language):
+
+1. **Users & Roles** — summary strip, sortable/filterable table, invite (Manager → Admin alias),
+   role change with confirmation, plain-language permission summary, deactivate danger zone
+2. **Store / Branch Management** — store table, onboarding status (powers Portfolio Overview
+   “gathering data”), archive with confirmation, optional region rename/merge
+3. **Notifications Preferences** — organized by trigger category; digest / quiet hours /
+   master mute with visible resume date; SMS grayed until phone is on file
+4. **CRM & Integrations** — connection health cards, sync log, field mapping, OAuth-style connect
+   with initial sync health check
+
+Persistence: overrides + prefs live on group org `settings.settings_admin`.
+Pure algorithms live under `settings_admin/algorithms.py` with unit tests in
+`tests/features/owner_portfolio/test_settings_admin.py`.
+
 ## Store report (`GET /api/owner/stores/{dealership_id}/report`)
 
 Owner drill-down: money (revenue, profit proxy, risk cost, deals), people/manager roster,

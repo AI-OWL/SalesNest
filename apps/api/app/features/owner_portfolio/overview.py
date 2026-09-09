@@ -181,6 +181,12 @@ def _is_new_store(unit: Organization) -> bool:
 
 def _data_insufficient(store: StoreRowOut, unit: Organization) -> tuple[bool, int | None]:
     """New rooftops without enough signal — don't show health 0 as 'failing'."""
+    settings = unit.settings if isinstance(unit.settings, dict) else {}
+    # Settings & Admin "Onboarding" status drives the same gathering-data card treatment.
+    if settings.get("portfolio_onboarding") is True and not settings.get(
+        "settings_admin_force_active"
+    ):
+        return True, 14
     created = getattr(unit, "created_at", None)
     age_days = 21
     if created is not None:

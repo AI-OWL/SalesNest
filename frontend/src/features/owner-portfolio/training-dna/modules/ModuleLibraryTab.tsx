@@ -1,12 +1,27 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { LayoutGrid, List, Search } from 'lucide-react';
+import { BookOpen, LayoutGrid, List, Search } from 'lucide-react';
 import Link from 'next/link';
+import { Input } from '@/components/ui/input';
+import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import {
+  TeamTableCell,
+  TeamTableHeadCell,
+  teamTableDataRowClass,
+} from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { cn } from '@/lib/utils';
-import { SETTINGS_INPUT_CLASS } from '@/components/settings/settingsFormTokens';
 import type { HatchModule, ModulesSummary } from '../api';
-import { MiniSpark, formatPct, formatRelativeDate, trendArrow } from '../shared';
+import {
+  DNA_CHIP,
+  DNA_CHIP_OFF,
+  DNA_CHIP_ON,
+  MiniSpark,
+  formatPct,
+  formatRelativeDate,
+  trendArrow,
+} from '../shared';
 
 function ModuleCard({
   module,
@@ -24,83 +39,93 @@ function ModuleCard({
     module.tags.onboarding_stage,
   ].filter(Boolean);
 
+  const callout =
+    module.flagged_for_review && module.flag_reason
+      ? {
+          text: module.flag_reason,
+          className: 'bg-[color:var(--r)]/10 text-[color:var(--t2)]',
+        }
+      : module.unadopted && module.unadopted_reason
+        ? {
+            text: module.unadopted_reason,
+            className: 'bg-[color:var(--a)]/10 text-[color:var(--t2)]',
+          }
+        : null;
+
+  const gatheringLine = module.gathering_data ? module.gathering_reason : null;
+
   return (
-    <article className="flex h-full flex-col rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3.5">
-      <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">{module.title}</h3>
-      <div className="mt-1.5 flex flex-wrap gap-1">
+    <article className="flex h-full flex-col rounded-[11px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 transition-colors hover:bg-[color:var(--s2)]/25">
+      <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+        {module.title}
+      </h3>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
         {tags.map((t) => (
           <span
             key={String(t)}
-            className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t3)]"
+            className="rounded-full bg-[color:var(--s2)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)]"
           >
             {t}
           </span>
         ))}
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+      <div className="mt-4 grid grid-cols-3 gap-2">
         <div>
-          <p className="text-[11px] text-[color:var(--t3)]">Completion</p>
-          <p className="text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+          <p className="text-[11px] text-[color:var(--t2)]">Completion</p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
             {formatPct(module.completion_rate)}
-            <span className={cn('ml-1 text-[11px]', trend.className)}>
-              {trend.symbol}
-            </span>
+            <span className={cn('ml-1 text-[11px]', trend.className)}>{trend.symbol}</span>
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-[color:var(--t3)]">Quiz</p>
-          <p className="text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+          <p className="text-[11px] text-[color:var(--t2)]">Quiz</p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
             {formatPct(module.avg_quiz_score)}
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-[color:var(--t3)]">Roleplay</p>
-          <p className="text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+          <p className="text-[11px] text-[color:var(--t2)]">Roleplay</p>
+          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
             {formatPct(module.avg_roleplay_pass_rate)}
           </p>
         </div>
       </div>
 
-      <p className="mt-2 text-[12px] text-[color:var(--t3)]">
+      <p className="mt-3 text-[12.5px] text-[color:var(--t2)]">
         Used by {module.adoption_count} of {module.store_count} stores
         {module.recently_updated ? ' · Recently updated' : ''}
       </p>
 
-      {module.flagged_for_review && module.flag_reason ? (
-        <p className="mt-2 rounded-[6px] border border-[color:var(--r)]/25 bg-[color:var(--r)]/5 px-3 py-2 text-[12px] leading-relaxed text-[color:var(--t2)]">
-          {module.flag_reason}
+      {callout ? (
+        <p className={cn('mt-2.5 text-[12.5px] leading-relaxed', callout.className)}>
+          {callout.text}
         </p>
       ) : null}
-      {module.unadopted && module.unadopted_reason ? (
-        <p className="mt-2 rounded-[6px] border border-[color:var(--a)]/25 bg-[color:var(--a)]/5 px-3 py-2 text-[12px] leading-relaxed text-[color:var(--t2)]">
-          {module.unadopted_reason}
-        </p>
-      ) : null}
-      {module.gathering_data && module.gathering_reason ? (
-        <p className="mt-2 text-[12px] text-[color:var(--t3)]">{module.gathering_reason}</p>
+      {gatheringLine ? (
+        <p className="mt-2 text-[12.5px] text-[color:var(--t3)]">{gatheringLine}</p>
       ) : null}
 
-      <div className="mt-auto flex flex-wrap gap-2 pt-3">
+      <div className="mt-auto flex flex-wrap gap-x-4 gap-y-2 pt-4">
         <button
           type="button"
           onClick={onDetail}
-          className="rounded-[6px] border border-[color:var(--line2)] px-2.5 py-1.5 text-[12px] font-medium"
+          className="text-[12.5px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
         >
-          View Module Detail
+          View detail
         </button>
         <Link
           href="/library"
-          className="rounded-[6px] border border-[color:var(--line2)] px-2.5 py-1.5 text-[12px] font-medium text-[color:var(--t2)]"
+          className="text-[12.5px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
         >
-          Edit Content
+          Edit content
         </Link>
         <button
           type="button"
           onClick={onCompare}
-          className="rounded-[6px] border border-[color:var(--line2)] px-2.5 py-1.5 text-[12px] font-medium"
+          className="text-[12.5px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
         >
-          Compare Store Performance
+          Compare stores
         </button>
       </div>
     </article>
@@ -212,7 +237,7 @@ export function ModuleLibraryTab({
   };
   onJumpObjection?: (id: string) => void;
 }) {
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  const [view, setView] = useState<'grid' | 'list'>('list');
   const [status, setStatus] = useState<'all' | 'flagged' | 'recently_updated'>('all');
   const [objectionType, setObjectionType] = useState('');
   const [productLine, setProductLine] = useState('');
@@ -233,110 +258,160 @@ export function ModuleLibraryTab({
     });
   }, [items, status, objectionType, productLine, stage, query]);
 
-  const selectClass = cn(SETTINGS_INPUT_CLASS, 'w-full min-w-0 py-2 sm:w-auto sm:min-w-[9rem]');
+  const filtersActive =
+    status !== 'all' || objectionType || productLine || stage || query;
+
+  const selectClass =
+    'h-9 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[13px] text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)]';
 
   return (
-    <div className="space-y-4">
-      <div
-        className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[13px] text-[color:var(--t2)]"
-        role="status"
-      >
-        <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-          {summary.total_modules} modules
-        </span>
-        <span>
-          Flagged{' '}
-          <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-            {summary.flagged_count}
-          </span>
-        </span>
-        <span>
-          Avg completion{' '}
-          <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-            {formatPct(summary.avg_completion_rate)}
-          </span>
-        </span>
-        <span>
-          Avg roleplay pass{' '}
-          <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-            {formatPct(summary.avg_roleplay_pass_rate)}
-          </span>
-        </span>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-3">
-        <div className="relative min-w-[160px] flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search modules"
-            className={cn(SETTINGS_INPUT_CLASS, 'w-full py-2 pl-8')}
-          />
-        </div>
-        <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)} className={selectClass}>
-          <option value="all">All statuses</option>
-          <option value="flagged">Flagged for review</option>
-          <option value="recently_updated">Recently updated</option>
-        </select>
-        <select value={objectionType} onChange={(e) => setObjectionType(e.target.value)} className={selectClass}>
-          <option value="">Objection type</option>
-          {filterOptions.objection_types.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-        <select value={productLine} onChange={(e) => setProductLine(e.target.value)} className={selectClass}>
-          <option value="">Product line</option>
-          {filterOptions.product_lines.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-        <select value={stage} onChange={(e) => setStage(e.target.value)} className={selectClass}>
-          <option value="">Onboarding stage</option>
-          {filterOptions.onboarding_stages.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t1)]/80">
+          {summary.total_modules} modules · {summary.flagged_count} flagged · avg completion{' '}
+          {formatPct(summary.avg_completion_rate)} · avg roleplay pass{' '}
+          {formatPct(summary.avg_roleplay_pass_rate)}
+        </p>
         <div
           role="group"
           aria-label="View mode"
-          className="inline-flex rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] p-0.5"
+          className="inline-flex rounded-full bg-[color:var(--s2)] p-1 ring-1 ring-[color:var(--line2)]"
         >
-          <button
-            type="button"
-            aria-pressed={view === 'grid'}
-            onClick={() => setView('grid')}
-            className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[12px] font-semibold',
-              view === 'grid' ? 'bg-[color:var(--s1)] shadow-sm' : 'text-[color:var(--t2)]',
-            )}
-          >
-            <LayoutGrid className="size-3.5" /> Grid
-          </button>
           <button
             type="button"
             aria-pressed={view === 'list'}
             onClick={() => setView('list')}
             className={cn(
-              'inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-[12px] font-semibold',
-              view === 'list' ? 'bg-[color:var(--s1)] shadow-sm' : 'text-[color:var(--t2)]',
+              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold',
+              view === 'list'
+                ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
+                : 'text-[color:var(--t2)]',
             )}
           >
             <List className="size-3.5" /> List
           </button>
+          <button
+            type="button"
+            aria-pressed={view === 'grid'}
+            onClick={() => setView('grid')}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold',
+              view === 'grid'
+                ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
+                : 'text-[color:var(--t2)]',
+            )}
+          >
+            <LayoutGrid className="size-3.5" /> Grid
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative w-full min-w-[180px] sm:max-w-[240px]">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
+              aria-hidden
+            />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search modules"
+              className="h-9 rounded-xl border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[13px] shadow-none"
+              aria-label="Search modules"
+            />
+          </div>
+          <select
+            value={objectionType}
+            onChange={(e) => setObjectionType(e.target.value)}
+            className={selectClass}
+            aria-label="Filter by objection type"
+          >
+            <option value="">Objection type</option>
+            {filterOptions.objection_types.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <select
+            value={productLine}
+            onChange={(e) => setProductLine(e.target.value)}
+            className={selectClass}
+            aria-label="Filter by product line"
+          >
+            <option value="">Product line</option>
+            {filterOptions.product_lines.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <select
+            value={stage}
+            onChange={(e) => setStage(e.target.value)}
+            className={selectClass}
+            aria-label="Filter by onboarding stage"
+          >
+            <option value="">Onboarding stage</option>
+            {filterOptions.onboarding_stages.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'all', label: 'All' },
+              { id: 'flagged', label: 'Flagged' },
+              { id: 'recently_updated', label: 'Recently updated' },
+            ] as const
+          ).map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => setStatus(s.id)}
+              className={cn(DNA_CHIP, status === s.id ? DNA_CHIP_ON : DNA_CHIP_OFF)}
+            >
+              {s.label}
+            </button>
+          ))}
+          {filtersActive ? (
+            <button
+              type="button"
+              className="ml-auto text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+              onClick={() => {
+                setStatus('all');
+                setObjectionType('');
+                setProductLine('');
+                setStage('');
+                setQuery('');
+              }}
+            >
+              Clear filters
+            </button>
+          ) : (
+            <p className="ml-auto text-[12.5px] text-[color:var(--t2)]">
+              <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                {filtered.length}
+              </span>{' '}
+              showing
+            </p>
+          )}
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <p className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-8 text-center text-[13px] text-[color:var(--t3)]">
-          No modules match these filters.
-        </p>
+        <PeoplePanel>
+          <PeopleEmptyState
+            icon={BookOpen}
+            title="No modules match"
+            detail="Try another filter or clear search."
+          />
+        </PeoplePanel>
       ) : view === 'grid' ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((m) => (
@@ -349,46 +424,56 @@ export function ModuleLibraryTab({
           ))}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
-          <table className="w-full min-w-[720px] text-left text-[13px]">
-            <thead>
-              <tr className="border-b border-[color:var(--line2)] text-[11px] uppercase tracking-[0.06em] text-[color:var(--t3)]">
-                <th className="px-4 py-3">Module</th>
-                <th className="px-3 py-3">Completion</th>
-                <th className="px-3 py-3">Quiz</th>
-                <th className="px-3 py-3">Roleplay</th>
-                <th className="px-3 py-3">Adoption</th>
-                <th className="px-4 py-3">Flag</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((m) => (
-                <tr
-                  key={m.id}
-                  className="cursor-pointer border-b border-[color:var(--line2)] last:border-0 hover:bg-[color:var(--s1)]"
-                  onClick={() => setDetail(m)}
-                >
-                  <td className="px-4 py-3 font-medium text-[color:var(--t1)]">{m.title}</td>
-                  <td className="px-3 py-3 tabular-nums">{formatPct(m.completion_rate)}</td>
-                  <td className="px-3 py-3 tabular-nums">{formatPct(m.avg_quiz_score)}</td>
-                  <td className="px-3 py-3 tabular-nums">{formatPct(m.avg_roleplay_pass_rate)}</td>
-                  <td className="px-3 py-3 tabular-nums">
-                    {m.adoption_count}/{m.store_count}
-                  </td>
-                  <td className="px-4 py-3 text-[12px] text-[color:var(--t2)]">
-                    {m.flagged_for_review
-                      ? 'Content issue'
-                      : m.unadopted
-                        ? 'Unused'
-                        : m.gathering_data
-                          ? 'Gathering'
-                          : '—'}
-                  </td>
+        <PeoplePanel padded={false} className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[color:var(--line2)]">
+                  <TeamTableHeadCell>Module</TeamTableHeadCell>
+                  <TeamTableHeadCell>Completion</TeamTableHeadCell>
+                  <TeamTableHeadCell>Quiz</TeamTableHeadCell>
+                  <TeamTableHeadCell>Roleplay</TeamTableHeadCell>
+                  <TeamTableHeadCell>Adoption</TeamTableHeadCell>
+                  <TeamTableHeadCell>Flag</TeamTableHeadCell>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filtered.map((m) => (
+                  <tr
+                    key={m.id}
+                    className={cn(teamTableDataRowClass(), 'cursor-pointer')}
+                    onClick={() => setDetail(m)}
+                  >
+                    <TeamTableCell className="font-medium text-[color:var(--t1)]">
+                      {m.title}
+                    </TeamTableCell>
+                    <TeamTableCell className="tabular-nums">
+                      {formatPct(m.completion_rate)}
+                    </TeamTableCell>
+                    <TeamTableCell className="tabular-nums">
+                      {formatPct(m.avg_quiz_score)}
+                    </TeamTableCell>
+                    <TeamTableCell className="tabular-nums">
+                      {formatPct(m.avg_roleplay_pass_rate)}
+                    </TeamTableCell>
+                    <TeamTableCell className="tabular-nums">
+                      {m.adoption_count}/{m.store_count}
+                    </TeamTableCell>
+                    <TeamTableCell className="text-[12.5px] text-[color:var(--t2)]">
+                      {m.flagged_for_review
+                        ? 'Content issue'
+                        : m.unadopted
+                          ? 'Unused'
+                          : m.gathering_data
+                            ? 'Gathering'
+                            : '—'}
+                    </TeamTableCell>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </PeoplePanel>
       )}
 
       {detail ? (

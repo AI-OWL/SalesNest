@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, ClipboardCheck, Dna } from 'lucide-react';
 import {
   fetchDnaDiff,
   fetchTrainingDna,
@@ -12,13 +12,12 @@ import {
 } from './api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import {
-  A_BODY,
-  ViewMotion,
-} from '@/components/analytics/analyticsUi';
-import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
+  ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
+import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
@@ -26,34 +25,14 @@ import { ObjectionBankTab } from './objections/ObjectionBankTab';
 
 type TabId = 'dna' | 'modules' | 'objections';
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: 'dna', label: 'Company DNA Manager' },
-  { id: 'modules', label: 'Hatch Module Library' },
-  { id: 'objections', label: 'Objection Bank' },
+const SECTION_TABS = [
+  { id: 'dna' as const, label: 'Company DNA Manager', icon: Dna },
+  { id: 'modules' as const, label: 'Hatch Module Library', icon: BookOpen },
+  { id: 'objections' as const, label: 'Objection Bank', icon: ClipboardCheck },
 ];
 
-function TrainingDnaSkeleton() {
-  return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <div className="mb-2 h-3 w-52 animate-pulse rounded bg-[color:var(--s3)]" />
-      <div className="mb-6 h-8 w-72 animate-pulse rounded bg-[color:var(--s3)]" />
-      <div className="h-11 animate-pulse rounded-xl bg-[color:var(--s3)]" />
-      <div className="mt-4 h-14 animate-pulse rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]" />
-      <div className="mt-4 space-y-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-[110px] animate-pulse rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s3)]"
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
- * Owner Training & Company DNA — audit for decay, systemic module weakness,
- * and portfolio objection fingerprints.
+ * Owner Training & Company DNA — same chrome as Benchmarking / Agent Briefing.
  */
 export function TrainingDna() {
   const [tab, setTab] = useState<TabId>('dna');
@@ -88,15 +67,25 @@ export function TrainingDna() {
     setDiff(res.data);
   };
 
-  if (training.isLoading) return <TrainingDnaSkeleton />;
+  if (training.isLoading) {
+    return (
+      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+        <RouteMorphLoading label="Loading training & DNA" variant="embedded" />
+      </div>
+    );
+  }
 
   if (training.error || !training.data) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <p className={A_BODY}>
-          Could not load Training & Company DNA. Refresh once — if it stays blank, the API is still
-          failing.
-        </p>
+        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
+          <p className="text-[15px] font-semibold text-[color:var(--t1)]">
+            Could not load Training & Company DNA
+          </p>
+          <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+            {(training.error as Error)?.message ?? 'Please try again.'}
+          </p>
+        </div>
       </div>
     );
   }
@@ -105,102 +94,58 @@ export function TrainingDna() {
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <ViewMotion>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-          Owner · Training & Company DNA
+      <header>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+          Owner · Executive Suite
         </p>
-        <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-[28px] font-semibold tracking-[-0.03em] text-[color:var(--t1)] sm:text-[32px]">
-              Is the material healthy?
-            </h1>
-            <p className="mt-1 max-w-2xl text-[14px] text-[color:var(--t2)]">
-              {data.group_name} — audit for silent DNA decay, multi-store module failures, and
-              objection weakness before coaching individuals.
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] text-[color:var(--t2)]">
-            <BookOpen className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-              {data.flagged_stale_count}
-            </span>
-            DNA flagged
-            <span className="text-[color:var(--t3)]">·</span>
-            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-              {data.modules_flagged_count}
-            </span>
-            modules flagged
-          </div>
-        </div>
+        <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
+          Training & Company DNA
+        </h1>
+        <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)]">
+          Audit DNA freshness, module health, and objection weakness for {data.group_name}.
+        </p>
+      </header>
 
-        <div
-          role="tablist"
-          aria-label="Training & Company DNA sections"
-          className="mt-5 flex flex-wrap gap-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-1"
-        >
-          {TABS.map((t) => {
-            const badge =
-              t.id === 'dna'
-                ? data.flagged_stale_count
-                : t.id === 'modules'
-                  ? data.modules_flagged_count
-                  : data.objections.summary.market_signal_count;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-                className={cn(
-                  'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors',
-                  tab === t.id
-                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                )}
-              >
-                {t.label}
-                {badge > 0 ? (
-                  <span className="rounded-full bg-[color:var(--blue)] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
-                    {badge > 99 ? '99+' : badge}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
+      <div className="mt-5 border-b border-[color:var(--line2)]">
+        <PageSectionTabBar
+          tabs={SECTION_TABS}
+          active={tab}
+          onChange={setTab}
+          ariaLabel="Training & Company DNA sections"
+          className="overflow-x-auto"
+        />
+      </div>
 
-        <div className="mt-4" role="tabpanel">
-          {tab === 'dna' ? (
-            <DnaManagerTab
-              summary={data.dna.summary}
-              items={data.dna.items}
-              restoring={restore.isPending}
-              diff={diff}
-              onRestore={(itemId, versionId) => restore.mutate({ itemId, versionId })}
-              onDiff={(itemId, fromId, toId) => {
-                void loadDiff(itemId, fromId, toId);
-              }}
-            />
-          ) : null}
-          {tab === 'modules' ? (
-            <ModuleLibraryTab
-              summary={data.modules.summary}
-              items={data.modules.items}
-              filterOptions={data.modules.filter_options}
-              onJumpObjection={() => setTab('objections')}
-            />
-          ) : null}
-          {tab === 'objections' ? (
-            <ObjectionBankTab
-              summary={data.objections.summary}
-              categories={data.objections.categories}
-              heatmap={data.objections.heatmap}
-              onJumpModule={() => setTab('modules')}
-            />
-          ) : null}
-        </div>
-      </ViewMotion>
+      <div className="mt-5 space-y-5 sm:space-y-6" role="tabpanel">
+        {tab === 'dna' ? (
+          <DnaManagerTab
+            summary={data.dna.summary}
+            items={data.dna.items}
+            restoring={restore.isPending}
+            diff={diff}
+            onRestore={(itemId, versionId) => restore.mutate({ itemId, versionId })}
+            onDiff={(itemId, fromId, toId) => {
+              void loadDiff(itemId, fromId, toId);
+            }}
+          />
+        ) : null}
+        {tab === 'modules' ? (
+          <ModuleLibraryTab
+            summary={data.modules.summary}
+            items={data.modules.items}
+            filterOptions={data.modules.filter_options}
+            onJumpObjection={() => setTab('objections')}
+          />
+        ) : null}
+        {tab === 'objections' ? (
+          <ObjectionBankTab
+            summary={data.objections.summary}
+            categories={data.objections.categories}
+            heatmap={data.objections.heatmap}
+            onJumpModule={() => setTab('modules')}
+          />
+        ) : null}
+      </div>
     </div>
   );
 }

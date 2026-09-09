@@ -281,12 +281,16 @@ export function OwnerManagersPage() {
     enabled: !!dealershipQuery.data,
   });
 
-  const managers = managersQuery.data ?? [];
-  const dealerships = (dealershipQuery.data ?? []).map((d) => ({
-    id: d.id,
-    name: d.name,
-    brand: d.brand,
-  }));
+  const managers = useMemo(() => managersQuery.data ?? [], [managersQuery.data]);
+  const dealerships = useMemo(
+    () =>
+      (dealershipQuery.data ?? []).map((d) => ({
+        id: d.id,
+        name: d.name,
+        brand: d.brand,
+      })),
+    [dealershipQuery.data],
+  );
 
   const coveredStoreIds = useMemo(() => {
     const ids = new Set<string>();

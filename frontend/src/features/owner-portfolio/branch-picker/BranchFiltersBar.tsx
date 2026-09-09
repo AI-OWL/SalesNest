@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useMemo, useRef, useState } from 'react'
+import { Fragment, useId, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   AlertTriangle,
@@ -355,6 +355,7 @@ export function BranchFiltersBar({
   const [selectedView, setSelectedView] = useState<BranchFilterType | null>(null)
   const [commandInput, setCommandInput] = useState('')
   const commandInputRef = useRef<HTMLInputElement>(null)
+  const filtersListId = useId()
 
   const active = useMemo(() => filtersToActive(filters), [filters])
   const activeCount = countActiveBranchFilters(filters)
@@ -515,6 +516,7 @@ export function BranchFiltersBar({
             type="button"
             role="combobox"
             aria-expanded={open}
+            aria-controls={filtersListId}
             className={cn(
               'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold transition-colors',
               activeCount > 0
@@ -532,8 +534,12 @@ export function BranchFiltersBar({
             ) : null}
           </button>
         </PopoverTrigger>
-        <PopoverContent align="start" sideOffset={8} className={POPOVER_SHELL}>
-          <AnimateChangeInHeight>
+        <PopoverContent
+          align="start"
+          sideOffset={8}
+          id={filtersListId}
+          className={POPOVER_SHELL}
+        >          <AnimateChangeInHeight>
             <Command className="bg-transparent">
               <CommandInput
                 placeholder={

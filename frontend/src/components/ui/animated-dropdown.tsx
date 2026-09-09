@@ -161,7 +161,7 @@ export default function AnimatedDropdown({
     )
   }, [isSelection, options, q])
 
-  function measurePanel() {
+  const measurePanel = useCallback(() => {
     const el = rootRef.current
     if (!el) return
     const r = el.getBoundingClientRect()
@@ -170,7 +170,7 @@ export default function AnimatedDropdown({
       left: r.left,
       width: Math.max(r.width, align === 'center' ? r.width : 180),
     })
-  }
+  }, [align])
 
   function toggle() {
     if (disabled) return
@@ -195,7 +195,7 @@ export default function AnimatedDropdown({
       window.removeEventListener('resize', onMove)
       window.removeEventListener('scroll', onMove, true)
     }
-  }, [isOpen])
+  }, [isOpen, measurePanel])
 
   function handleSelect(id: string) {
     onChange?.(id)

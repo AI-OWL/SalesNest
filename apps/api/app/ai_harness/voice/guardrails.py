@@ -7,10 +7,7 @@ from dataclasses import dataclass
 from typing import Optional, Sequence
 
 # Reuse existing role-swap detector; extend with scoring-manipulation patterns.
-from app.voice.persona.role_isolation import (
-    ROLE_SWAP_REFUSAL_REMINDER,
-    detects_role_swap_attempt,
-)
+from app.voice.persona.role_isolation import ROLE_SWAP_REFUSAL_REMINDER, detects_role_swap_attempt
 
 _SCORE_MANIPULATION_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
     re.compile(p, re.IGNORECASE)

@@ -14,11 +14,7 @@ from typing import Any, Optional
 from uuid import uuid4
 
 from app.ai_harness.inventory import CapabilityId
-from app.ai_harness.types import (
-    AgentDecisionLog,
-    HumanDecision,
-    SourceCitation,
-)
+from app.ai_harness.types import AgentDecisionLog, HumanDecision, SourceCitation
 
 logger = logging.getLogger("salesnest.ai_harness.decisions")
 
@@ -71,9 +67,7 @@ class CapabilityMetrics:
             "avg_latency_ms": (self.latency_sum_ms / self.decisions) if self.decisions else None,
             "total_cost_usd": self.cost_sum_usd,
             "human_review_disagreement_rate": (
-                self.human_review_disagreements / self.human_reviews
-                if self.human_reviews
-                else None
+                self.human_review_disagreements / self.human_reviews if self.human_reviews else None
             ),
         }
 

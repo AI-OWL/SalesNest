@@ -67,9 +67,7 @@ class ApprovalGate:
         prior_state: Optional[dict[str, Any]] = None,
         snapshot_kind: str = "content",
     ) -> ApprovalRecord:
-        decision_enum = (
-            decision if isinstance(decision, HumanDecision) else HumanDecision(decision)
-        )
+        decision_enum = decision if isinstance(decision, HumanDecision) else HumanDecision(decision)
         action = parse_action_type(request_type)
         policy = resolve_bulk_policy(
             request_type=action,

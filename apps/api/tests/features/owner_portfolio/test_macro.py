@@ -1,6 +1,7 @@
+from uuid import uuid4
+
 from app.features.owner_portfolio.aggregates import _risk, build_macro
 from app.features.owner_portfolio.schemas import StoreRowOut
-from uuid import uuid4
 
 
 def test_risk_bands():

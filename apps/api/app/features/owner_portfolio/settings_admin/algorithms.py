@@ -49,7 +49,9 @@ def role_display_label(role: str) -> str:
 
 def permission_summary(role: str) -> dict[str, list[str]]:
     normalized = normalize_role(role)
-    return dict(ROLE_PERMISSION_SUMMARY.get(normalized) or ROLE_PERMISSION_SUMMARY[UserRole.SALESREP.value])
+    return dict(
+        ROLE_PERMISSION_SUMMARY.get(normalized) or ROLE_PERMISSION_SUMMARY[UserRole.SALESREP.value]
+    )
 
 
 def is_inactive(
@@ -67,7 +69,9 @@ def is_inactive(
     return (clock - last_login_at) >= timedelta(days=threshold_days)
 
 
-def summarize_users(users: list[dict[str, Any]], *, now: Optional[datetime] = None) -> dict[str, Any]:
+def summarize_users(
+    users: list[dict[str, Any]], *, now: Optional[datetime] = None
+) -> dict[str, Any]:
     clock = now or utcnow()
     by_role = {UserRole.OWNER.value: 0, UserRole.ADMIN.value: 0, UserRole.SALESREP.value: 0}
     pending = 0
@@ -79,7 +83,11 @@ def summarize_users(users: list[dict[str, Any]], *, now: Optional[datetime] = No
         if status == UserStatus.INVITED.value:
             pending += 1
         last = u.get("last_login_at")
-        last_dt = last if isinstance(last, datetime) else parse_iso(last if isinstance(last, str) else None)
+        last_dt = (
+            last
+            if isinstance(last, datetime)
+            else parse_iso(last if isinstance(last, str) else None)
+        )
         if is_inactive(last_dt, status=status, now=clock):
             inactive += 1
     total = len(users)
@@ -222,7 +230,9 @@ def merge_region_warning(source_name: str, target_name: str, store_count: int) -
     )
 
 
-def relative_sync_phrase(last_sync_at: Optional[datetime], *, now: Optional[datetime] = None) -> str:
+def relative_sync_phrase(
+    last_sync_at: Optional[datetime], *, now: Optional[datetime] = None
+) -> str:
     if last_sync_at is None:
         return "Never synced"
     clock = now or utcnow()

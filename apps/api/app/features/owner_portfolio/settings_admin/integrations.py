@@ -58,11 +58,7 @@ def _from_crm_rows(
 
     org_ids = [group.id] + [u.id for u in units]
     try:
-        rows = (
-            db.query(CRMConnection)
-            .filter(CRMConnection.organization_id.in_(org_ids))
-            .all()
-        )
+        rows = db.query(CRMConnection).filter(CRMConnection.organization_id.in_(org_ids)).all()
     except Exception:
         return []
 
@@ -70,7 +66,9 @@ def _from_crm_rows(
     overrides: dict[str, Any] = state.get("integrations") or {}
     out: list[dict[str, Any]] = []
     for row in rows:
-        provider = (getattr(row, "provider", None) or getattr(row, "crm_type", None) or "other").lower()
+        provider = (
+            getattr(row, "provider", None) or getattr(row, "crm_type", None) or "other"
+        ).lower()
         if "hubspot" in provider:
             name = IntegrationName.HUBSPOT.value
         elif "salesforce" in provider:
@@ -108,13 +106,15 @@ def _from_crm_rows(
                 "connection_status": status,
                 "last_sync_at": last,
                 "last_sync_label": relative_sync_phrase(last_dt, now=now),
-                "sync_health_detail": {
-                    "records_processed": processed,
-                    "records_failed": failed,
-                    "failure_reasons": reasons,
-                }
-                if failed or status == ConnectionStatus.CONNECTED_ISSUES.value
-                else None,
+                "sync_health_detail": (
+                    {
+                        "records_processed": processed,
+                        "records_failed": failed,
+                        "failure_reasons": reasons,
+                    }
+                    if failed or status == ConnectionStatus.CONNECTED_ISSUES.value
+                    else None
+                ),
                 "sync_health_line": sync_health_line(
                     processed=processed, failed=failed, failure_reasons=reasons
                 ),
@@ -173,13 +173,15 @@ def _catalog_cards(state: dict[str, Any], existing_names: set[str]) -> list[dict
                 "connection_status": status,
                 "last_sync_at": last,
                 "last_sync_label": relative_sync_phrase(last_dt, now=now),
-                "sync_health_detail": {
-                    "records_processed": processed,
-                    "records_failed": failed,
-                    "failure_reasons": reasons,
-                }
-                if failed or status == ConnectionStatus.CONNECTED_ISSUES.value
-                else None,
+                "sync_health_detail": (
+                    {
+                        "records_processed": processed,
+                        "records_failed": failed,
+                        "failure_reasons": reasons,
+                    }
+                    if failed or status == ConnectionStatus.CONNECTED_ISSUES.value
+                    else None
+                ),
                 "sync_health_line": sync_health_line(
                     processed=processed, failed=failed, failure_reasons=reasons
                 ),
@@ -187,8 +189,7 @@ def _catalog_cards(state: dict[str, Any], existing_names: set[str]) -> list[dict
                     f"Mapping: {INTEGRATION_DISPLAY.get(name, name)} deal stages → "
                     "SalesNest readiness context"
                 ),
-                "field_mappings": ov.get("field_mappings")
-                or DEFAULT_FIELD_MAPPINGS.get(name, []),
+                "field_mappings": ov.get("field_mappings") or DEFAULT_FIELD_MAPPINGS.get(name, []),
                 "sync_log": log,
             }
         )
@@ -207,9 +208,7 @@ def integrations_tab_payload(
     catalog = _catalog_cards(state, names)
     integrations = live + catalog
     connected = [
-        i
-        for i in integrations
-        if i["connection_status"] != ConnectionStatus.DISCONNECTED.value
+        i for i in integrations if i["connection_status"] != ConnectionStatus.DISCONNECTED.value
     ]
     return {
         "integrations": integrations,

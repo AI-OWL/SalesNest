@@ -212,20 +212,24 @@ def build_modules(
                 quiz_scores.append(quiz)
                 completions_list.append(store_completion)
 
-            store_perf.append({
-                "store_id": str(unit.id),
-                "store_name": unit.name,
-                "completion_rate": round(store_completion, 1) if is_active else 0.0,
-                "quiz_score": round(quiz, 1) if is_active else 0.0,
-                "roleplay_pass_rate": round(pass_rate, 1) if is_active else 0.0,
-                "completions": completions,
-                "is_active": is_active,
-            })
-            adoption.append({
-                "store_id": str(unit.id),
-                "store_name": unit.name,
-                "is_active": is_active,
-            })
+            store_perf.append(
+                {
+                    "store_id": str(unit.id),
+                    "store_name": unit.name,
+                    "completion_rate": round(store_completion, 1) if is_active else 0.0,
+                    "quiz_score": round(quiz, 1) if is_active else 0.0,
+                    "roleplay_pass_rate": round(pass_rate, 1) if is_active else 0.0,
+                    "completions": completions,
+                    "is_active": is_active,
+                }
+            )
+            adoption.append(
+                {
+                    "store_id": str(unit.id),
+                    "store_name": unit.name,
+                    "is_active": is_active,
+                }
+            )
 
         adoption_count = sum(1 for a in adoption if a["is_active"])
         avg_completion = portfolio_avg(completions_list) if completions_list else 0.0
@@ -233,51 +237,49 @@ def build_modules(
         avg_pass = portfolio_avg(pass_rates) if pass_rates else 0.0
 
         hist = spark_series(h, avg_pass or base_pass, n=10)
-        completion_trend = trend_delta(
-            spark_series(h ^ 0xABCDEF, avg_completion or 50.0, n=8)
-        )
+        completion_trend = trend_delta(spark_series(h ^ 0xABCDEF, avg_completion or 50.0, n=8))
 
         flagged, flag_reason = evaluate_module_flag(store_performance=store_perf)
-        gathering, gathering_reason = evaluate_module_gathering(
-            total_completions=total_completions
-        )
+        gathering, gathering_reason = evaluate_module_gathering(total_completions=total_completions)
         unadopted_flag, unadopted_reason = evaluate_module_unadopted(
             published_at=published_at,
             adoption_count=adoption_count,
             now=now,
         )
 
-        modules.append({
-            "id": mid,
-            "title": seed["title"],
-            "tags": seed["tags"],
-            "content_preview": seed["content_preview"],
-            "completion_rate": avg_completion,
-            "completion_trend": completion_trend,
-            "avg_quiz_score": avg_quiz,
-            "avg_roleplay_pass_rate": avg_pass,
-            "pass_rate_history": hist,
-            "store_adoption": adoption,
-            "adoption_count": adoption_count,
-            "store_count": len(units),
-            "store_performance": store_perf,
-            "flagged_for_review": flagged,
-            "flag_reason": flag_reason,
-            "gathering_data": gathering and not unadopted_flag,
-            "gathering_reason": gathering_reason if gathering and not unadopted_flag else None,
-            "unadopted": unadopted_flag,
-            "unadopted_reason": unadopted_reason,
-            "related_objection_category_id": (
-                _stable_id("obj", seed["related_objection"])
-                if seed.get("related_objection")
-                else None
-            ),
-            "related_objection_name": seed.get("related_objection"),
-            "published_at": published_at.isoformat(),
-            "last_updated_at": last_updated_at.isoformat(),
-            "recently_updated": is_recently_updated(last_updated_at, now=now),
-            "total_completions": total_completions,
-        })
+        modules.append(
+            {
+                "id": mid,
+                "title": seed["title"],
+                "tags": seed["tags"],
+                "content_preview": seed["content_preview"],
+                "completion_rate": avg_completion,
+                "completion_trend": completion_trend,
+                "avg_quiz_score": avg_quiz,
+                "avg_roleplay_pass_rate": avg_pass,
+                "pass_rate_history": hist,
+                "store_adoption": adoption,
+                "adoption_count": adoption_count,
+                "store_count": len(units),
+                "store_performance": store_perf,
+                "flagged_for_review": flagged,
+                "flag_reason": flag_reason,
+                "gathering_data": gathering and not unadopted_flag,
+                "gathering_reason": gathering_reason if gathering and not unadopted_flag else None,
+                "unadopted": unadopted_flag,
+                "unadopted_reason": unadopted_reason,
+                "related_objection_category_id": (
+                    _stable_id("obj", seed["related_objection"])
+                    if seed.get("related_objection")
+                    else None
+                ),
+                "related_objection_name": seed.get("related_objection"),
+                "published_at": published_at.isoformat(),
+                "last_updated_at": last_updated_at.isoformat(),
+                "recently_updated": is_recently_updated(last_updated_at, now=now),
+                "total_completions": total_completions,
+            }
+        )
 
     return modules
 

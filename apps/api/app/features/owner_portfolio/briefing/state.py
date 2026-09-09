@@ -31,7 +31,9 @@ def load_state(group: Organization) -> dict[str, Any]:
     return {
         "entries": dict(raw.get("entries") or {}) if isinstance(raw.get("entries"), dict) else {},
         "actions": dict(raw.get("actions") or {}) if isinstance(raw.get("actions"), dict) else {},
-        "audit_log": list(raw.get("audit_log") or []) if isinstance(raw.get("audit_log"), list) else [],
+        "audit_log": (
+            list(raw.get("audit_log") or []) if isinstance(raw.get("audit_log"), list) else []
+        ),
         "history": list(raw.get("history") or []) if isinstance(raw.get("history"), list) else [],
     }
 
@@ -127,7 +129,8 @@ def append_history_record(state: dict[str, Any], record: dict[str, Any]) -> None
 
 
 def snooze_active(entry_row: dict[str, Any], *, now=None) -> bool:
-    from .algorithms import ensure_aware, utcnow as _now
+    from .algorithms import ensure_aware
+    from .algorithms import utcnow as _now
 
     now = ensure_aware(now or _now())
     until = parse_iso(entry_row.get("snooze_until"))

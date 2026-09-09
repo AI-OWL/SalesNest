@@ -11,13 +11,7 @@ from app.models.organizations import Organization
 from app.models.profiles import Profile
 from app.models.team_invitations import TeamInvitation
 
-from .algorithms import (
-    is_inactive,
-    normalize_role,
-    permission_summary,
-    summarize_users,
-    utcnow,
-)
+from .algorithms import is_inactive, normalize_role, permission_summary, summarize_users, utcnow
 from .types import UserRole, UserStatus
 
 
@@ -78,11 +72,7 @@ def build_users(
     suspended = {str(x) for x in (state.get("suspended_user_ids") or [])}
     overrides: dict[str, Any] = state.get("user_overrides") or {}
 
-    profiles = (
-        db.query(Profile)
-        .filter(Profile.organization_id.in_(all_org_ids))
-        .all()
-    )
+    profiles = db.query(Profile).filter(Profile.organization_id.in_(all_org_ids)).all()
 
     users: list[dict[str, Any]] = []
     seen_emails: set[str] = set()
@@ -105,7 +95,9 @@ def build_users(
         else:
             store_ids = []
 
-        if pid in suspended or (isinstance(ov.get("status"), str) and ov["status"] == UserStatus.SUSPENDED.value):
+        if pid in suspended or (
+            isinstance(ov.get("status"), str) and ov["status"] == UserStatus.SUSPENDED.value
+        ):
             status = UserStatus.SUSPENDED.value
         else:
             status = UserStatus.ACTIVE.value
@@ -117,7 +109,9 @@ def build_users(
             # profiles lack last_login; use updated_at as a weak proxy for activity
             last_login = p.updated_at.isoformat() if hasattr(p.updated_at, "isoformat") else None
 
-        activity = _activity_from_override(ov) or _seed_activity(role, p.full_name or email or "User", now)
+        activity = _activity_from_override(ov) or _seed_activity(
+            role, p.full_name or email or "User", now
+        )
         missing_store = role in {UserRole.ADMIN.value, UserRole.SALESREP.value} and not store_ids
 
         users.append(
@@ -179,9 +173,11 @@ def build_users(
                 "last_login_at": None,
                 "activity_log": [
                     {
-                        "timestamp": inv.created_at.isoformat()
-                        if inv.created_at and hasattr(inv.created_at, "isoformat")
-                        else now.isoformat(),
+                        "timestamp": (
+                            inv.created_at.isoformat()
+                            if inv.created_at and hasattr(inv.created_at, "isoformat")
+                            else now.isoformat()
+                        ),
                         "action": "Invitation sent",
                         "detail": f"Pending invite as {role}",
                     }

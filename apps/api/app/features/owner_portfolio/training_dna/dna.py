@@ -8,12 +8,7 @@ from typing import Any, Optional
 
 from app.models.organizations import Organization
 
-from .algorithms import (
-    compute_freshness,
-    customization_summary,
-    stores_behind_master,
-    utcnow,
-)
+from .algorithms import compute_freshness, customization_summary, stores_behind_master, utcnow
 from .types import DnaCategory, SuggestedActionRoute
 
 
@@ -190,17 +185,21 @@ def _store_customizations(
             else:
                 customized_at = master_edited_at + timedelta(days=min(lag_days, 10))
             customized_by = editors[h % len(editors)]
-        rows.append({
-            "store_id": str(unit.id),
-            "store_name": unit.name,
-            "is_customized": is_custom,
-            "customized_at": customized_at.isoformat() if customized_at else None,
-            "customized_by": customized_by,
-            "behind_master": False,
-            "drift_reason": None,
-        })
+        rows.append(
+            {
+                "store_id": str(unit.id),
+                "store_name": unit.name,
+                "is_customized": is_custom,
+                "customized_at": customized_at.isoformat() if customized_at else None,
+                "customized_by": customized_by,
+                "behind_master": False,
+                "drift_reason": None,
+            }
+        )
     if master_edited_at is not None:
-        drifted = {d["store_id"]: d for d in stores_behind_master(rows, master_edited_at=master_edited_at)}
+        drifted = {
+            d["store_id"]: d for d in stores_behind_master(rows, master_edited_at=master_edited_at)
+        }
         for row in rows:
             d = drifted.get(row["store_id"])
             if d:
@@ -309,9 +308,7 @@ def build_dna_items(
                 ),
             }
 
-        customs = _store_customizations(
-            units, item_id=item_id, master_edited_at=last_edited_at
-        )
+        customs = _store_customizations(units, item_id=item_id, master_edited_at=last_edited_at)
         cust_sum = customization_summary(customs)
         versions = _version_history(
             item_id=item_id,
@@ -332,23 +329,25 @@ def build_dna_items(
                 "reason": "Agent drafted a DNA update — approve in Agent Briefing, not here.",
             }
 
-        items.append({
-            "id": item_id,
-            "category": seed["category"],
-            "title": seed["title"],
-            "content": content,
-            "freshness_status": status,
-            "freshness_reason": reason,
-            "last_edited_at": last_edited_at.isoformat() if last_edited_at else None,
-            "last_edited_by": editor if not is_gap else None,
-            "store_customizations": customs,
-            "customization_summary": cust_sum,
-            "version_history": versions,
-            "is_gap": is_gap,
-            "modules_referencing": 0 if is_gap else 2 + (_seed(item_id) % 5),
-            "pending_approval": pending_approval,
-            "behind_master_count": sum(1 for c in customs if c.get("behind_master")),
-        })
+        items.append(
+            {
+                "id": item_id,
+                "category": seed["category"],
+                "title": seed["title"],
+                "content": content,
+                "freshness_status": status,
+                "freshness_reason": reason,
+                "last_edited_at": last_edited_at.isoformat() if last_edited_at else None,
+                "last_edited_by": editor if not is_gap else None,
+                "store_customizations": customs,
+                "customization_summary": cust_sum,
+                "version_history": versions,
+                "is_gap": is_gap,
+                "modules_referencing": 0 if is_gap else 2 + (_seed(item_id) % 5),
+                "pending_approval": pending_approval,
+                "behind_master_count": sum(1 for c in customs if c.get("behind_master")),
+            }
+        )
 
     return items
 

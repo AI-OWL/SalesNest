@@ -65,9 +65,7 @@ def _plan_from_flags(flags: list[str], pinpointer: str) -> str:
     return "Schedule a coaching check-in on the flagged LMS signals."
 
 
-def _managers_by_store(
-    db: Session, units: list[Organization]
-) -> dict[str, list[tuple[str, str]]]:
+def _managers_by_store(db: Session, units: list[Organization]) -> dict[str, list[tuple[str, str]]]:
     """store name -> [(profile_id, display_name), ...]"""
     if not units:
         return {}
@@ -118,9 +116,7 @@ def build_coaching_actions(
     bottlenecks = aggregates.build_bottlenecks(db, units)
     mgr_map = _managers_by_store(db, units)
 
-    store_outs = [
-        CoachingStoreOut(id=str(s.dealership_id), name=s.dealership_name) for s in stores
-    ]
+    store_outs = [CoachingStoreOut(id=str(s.dealership_id), name=s.dealership_name) for s in stores]
 
     manager_outs: list[CoachingManagerOut] = []
     for store_name, people in mgr_map.items():
@@ -130,9 +126,7 @@ def build_coaching_actions(
                     id=pid,
                     name=label,
                     store=store_name,
-                    organizationId=next(
-                        (str(u.id) for u in units if u.name == store_name), None
-                    ),
+                    organizationId=next((str(u.id) for u in units if u.name == store_name), None),
                 )
             )
 
@@ -177,9 +171,7 @@ def build_coaching_actions(
         )
 
     flagged_reps = list(flagged_map.values())
-    flagged_reps.sort(
-        key=lambda r: (0 if r.urgency == "high" else 1, r.store, r.name)
-    )
+    flagged_reps.sort(key=lambda r: (0 if r.urgency == "high" else 1, r.store, r.name))
 
     # Manager engagement: lag rows + friction overlays; no invented scores
     friction_by_store = {f.store: f for f in friction}
@@ -188,8 +180,14 @@ def build_coaching_actions(
 
     for lag in manager_lag:
         fr = friction_by_store.get(lag.dealership_name)
-        mgr_name = fr.manager_name if fr else (
-            (mgr_map.get(lag.dealership_name) or [(None, f"Manager · {lag.dealership_name}")])[0][1]
+        mgr_name = (
+            fr.manager_name
+            if fr
+            else (
+                (mgr_map.get(lag.dealership_name) or [(None, f"Manager · {lag.dealership_name}")])[
+                    0
+                ][1]
+            )
         )
         key = (mgr_name, lag.dealership_name)
         if key in seen_mgr:
@@ -281,7 +279,7 @@ def build_coaching_actions(
                 store=b.slowest_store,
                 recommendation=(
                     f"{b.slowest_store} is {b.extra_days_vs_peers}d behind peers on "
-                    f"\"{b.module_title}\". A focused coaching huddle would close the curriculum "
+                    f'"{b.module_title}". A focused coaching huddle would close the curriculum '
                     f"gap faster than more content."
                 ),
                 category="Curriculum bottleneck",

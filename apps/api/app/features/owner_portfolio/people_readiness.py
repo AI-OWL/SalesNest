@@ -111,8 +111,10 @@ def _band_from(
 ) -> str:
     if flag_tier == "high_risk" or idle_days >= IDLE_DROPOFF_DAYS * 2:
         return "red"
-    if flag_tier == "watch" or idle_days >= IDLE_DROPOFF_DAYS or (
-        status in ACTIVE_ENROLL_STATUSES and completion_pct < 40
+    if (
+        flag_tier == "watch"
+        or idle_days >= IDLE_DROPOFF_DAYS
+        or (status in ACTIVE_ENROLL_STATUSES and completion_pct < 40)
     ):
         return "yellow"
     if status in DONE_ENROLL_STATUSES or completion_pct >= 70:
@@ -154,9 +156,7 @@ def _pct_parts(g: int, y: int, r: int) -> tuple[float, float, float]:
     )
 
 
-def _bucketize(
-    reps: list[RepReadinessRowOut], key_fn
-) -> list[DistributionBucketOut]:
+def _bucketize(reps: list[RepReadinessRowOut], key_fn) -> list[DistributionBucketOut]:
     groups: dict[str, list[RepReadinessRowOut]] = defaultdict(list)
     for r in reps:
         groups[key_fn(r)].append(r)
@@ -213,7 +213,15 @@ def build_people_readiness(
         reps=[],
         distributionByStore=[],
         distributionByRegion=[],
-        portfolioMix={"green": 0, "yellow": 0, "red": 0, "total": 0, "greenPct": 0, "yellowPct": 0, "redPct": 0},
+        portfolioMix={
+            "green": 0,
+            "yellow": 0,
+            "red": 0,
+            "total": 0,
+            "greenPct": 0,
+            "yellowPct": 0,
+            "redPct": 0,
+        },
         bench=[],
         rampCurve=[],
         rampReps=[],
@@ -317,7 +325,11 @@ def build_people_readiness(
         pin = (
             f"{'At risk' if band == 'red' else 'Watch' if band == 'yellow' else 'Ready'}: "
             f"{name} at {unit.name}"
-            + (f" — {', '.join(flags[:2])}." if flags else f" — {completion_pct:.0f}% modules complete.")
+            + (
+                f" — {', '.join(flags[:2])}."
+                if flags
+                else f" — {completion_pct:.0f}% modules complete."
+            )
         )
         reps.append(
             RepReadinessRowOut(
@@ -384,21 +396,17 @@ def build_people_readiness(
         graduated_n = sum(
             1
             for rid, m in learner_meta.items()
-            if m["unit"].id == unit.id
-            and (m["enroll"].status or "") in DONE_ENROLL_STATUSES
+            if m["unit"].id == unit.id and (m["enroll"].status or "") in DONE_ENROLL_STATUSES
         )
         near_ready_n = sum(
             1
             for m in learner_meta.values()
-            if m["unit"].id == unit.id
-            and m["band"] != "red"
-            and m["completion_pct"] >= 70
+            if m["unit"].id == unit.id and m["band"] != "red" and m["completion_pct"] >= 70
         )
         active_n = sum(
             1
             for m in learner_meta.values()
-            if m["unit"].id == unit.id
-            and (m["enroll"].status or "") in ACTIVE_ENROLL_STATUSES
+            if m["unit"].id == unit.id and (m["enroll"].status or "") in ACTIVE_ENROLL_STATUSES
         )
         role_coverage = [
             BenchRoleCoverageOut(role="Certified / graduated", backupCount=_depth_cap(graduated_n)),
@@ -427,14 +435,9 @@ def build_people_readiness(
             severity = "ok"
             readiness_label = "Good"
             risk_flag = "Covered"
-        key_reps = [
-            BenchKeyRepOut(name=r.name, role="At-risk learner")
-            for r in red_reps[:3]
-        ]
+        key_reps = [BenchKeyRepOut(name=r.name, role="At-risk learner") for r in red_reps[:3]]
         if not key_reps and yellow_reps:
-            key_reps = [
-                BenchKeyRepOut(name=yellow_reps[0].name, role="Watch-band learner")
-            ]
+            key_reps = [BenchKeyRepOut(name=yellow_reps[0].name, role="Watch-band learner")]
         bench.append(
             BenchStrengthRowOut(
                 store=unit.name,
@@ -478,7 +481,10 @@ def build_people_readiness(
                 store=m["unit"].name,
                 startDate=start.date().isoformat(),
                 cohortMonth=start.strftime("%b %Y"),
-                currentModule=min(m["completed_modules"] + (1 if m["completion_pct"] < 100 else 0), m["total_modules"]),
+                currentModule=min(
+                    m["completed_modules"] + (1 if m["completion_pct"] < 100 else 0),
+                    m["total_modules"],
+                ),
                 totalModules=m["total_modules"],
                 projectedDaysToCert=projected,
                 actualDaysToCert=None,
@@ -526,8 +532,7 @@ def build_people_readiness(
     active_ramp_meta = [
         m
         for m in learner_meta.values()
-        if (m["enroll"].status or "") in ACTIVE_ENROLL_STATUSES
-        and m["tenure"] <= RAMP_WINDOW_DAYS
+        if (m["enroll"].status or "") in ACTIVE_ENROLL_STATUSES and m["tenure"] <= RAMP_WINDOW_DAYS
     ]
     for day in RAMP_CURVE_DAYS:
         # Learners who have reached this day: estimated readiness at that day

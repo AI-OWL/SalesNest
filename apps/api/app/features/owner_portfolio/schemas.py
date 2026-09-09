@@ -101,37 +101,41 @@ class RemindStoresIn(BaseModel):
 
 # ─── 2029 Fingerprint Pinpointer signals ────────────────────────────────────
 
+
 class RepReadinessSignalOut(BaseModel):
     """Rote Compliance vs. Operational Readiness per rep/store."""
+
     store: str
     rep_name: str
-    signal_type: str          # "high_risk" | "watch" | "ready"
+    signal_type: str  # "high_risk" | "watch" | "ready"
     quiz_score: Optional[float]
     time_spent_minutes: float
     quiz_attempts: int
-    flags: list[str]          # human-readable reasons e.g. ["Fast completion", "Low CRM activity"]
-    pinpointer: str           # headline sentence shown in the UI card
+    flags: list[str]  # human-readable reasons e.g. ["Fast completion", "Low CRM activity"]
+    pinpointer: str  # headline sentence shown in the UI card
 
 
 class ManagerFrictionSignalOut(BaseModel):
     """Manager Enablement Friction Index per store."""
+
     store: str
     manager_name: str
-    signal_type: str          # "bottleneck" | "watch" | "ok"
+    signal_type: str  # "bottleneck" | "watch" | "ok"
     pending_tasks: int
     oldest_pending_hours: Optional[float]
-    ramp_delay_days: float    # estimated extra days added to new-hire ramp
+    ramp_delay_days: float  # estimated extra days added to new-hire ramp
     pinpointer: str
 
 
 class ProductGapSignalOut(BaseModel):
     """Product Line Execution Gap — inventory coverage vs. training completion."""
+
     store: str
     brand: str
-    signal_type: str          # "critical" | "watch" | "aligned"
-    inventory_change_pct: float   # synthetic proxy: module_completion delta vs baseline
+    signal_type: str  # "critical" | "watch" | "aligned"
+    inventory_change_pct: float  # synthetic proxy: module_completion delta vs baseline
     training_completion_pct: float
-    gap_score: float          # abs(inventory_change_pct - training_completion_pct)
+    gap_score: float  # abs(inventory_change_pct - training_completion_pct)
     pinpointer: str
 
 
@@ -688,9 +692,7 @@ class BriefingUnreadOut(BaseModel):
 
 
 class DigestActIn(BaseModel):
-    action: str = Field(
-        description="mark_read | snooze | mark_reviewed | dismiss | primary"
-    )
+    action: str = Field(description="mark_read | snooze | mark_reviewed | dismiss | primary")
     note: Optional[str] = Field(default=None, max_length=500)
 
 

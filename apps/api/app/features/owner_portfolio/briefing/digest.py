@@ -103,7 +103,9 @@ def build_digest_entries(
                     f"Flagged because estimated impact crossed the portfolio risk threshold "
                     f"(${risk.impact_usd:,.0f} at stake)."
                 ),
-                "timestamp": detected.isoformat() if hasattr(detected, "isoformat") else str(detected),
+                "timestamp": (
+                    detected.isoformat() if hasattr(detected, "isoformat") else str(detected)
+                ),
                 "suggested_actions": [
                     {"label": primary, "action_type": "primary"},
                     {"label": "Snooze 7 days", "action_type": "snooze"},
@@ -158,7 +160,9 @@ def build_digest_entries(
                     "Flagged because pending manager coaching reviews exceeded 3 items "
                     "or sat unresolved for 72+ hours."
                 ),
-                "timestamp": (now - timedelta(hours=min(lag.oldest_pending_hours or 48, 240))).isoformat(),
+                "timestamp": (
+                    now - timedelta(hours=min(lag.oldest_pending_hours or 48, 240))
+                ).isoformat(),
                 "suggested_actions": [
                     {"label": "Message Manager", "action_type": "primary"},
                     {"label": "Snooze 7 days", "action_type": "snooze"},
@@ -293,9 +297,7 @@ def build_digest_entries(
                 "store_name": gap.store,
                 "topic_category": topic,
                 "severity": 3 if gap.signal_type == "critical" else 2,
-                "headline": (
-                    f"{gap.store} — {gap.brand} training lagging inventory mix"
-                ),
+                "headline": (f"{gap.store} — {gap.brand} training lagging inventory mix"),
                 "detail_line": gap.pinpointer,
                 "supporting_metric": {
                     "type": "percentage",

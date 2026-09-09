@@ -113,10 +113,10 @@ function issueFromFlags(flags: string[], signalType: string, seed: string): stri
     return 'Quiz attempts elevated with declining score trend';
   }
   if (lower.some((f) => f.includes('skip') || f.includes('placement'))) {
-    return 'Skipped core modules via placement — floor gaps likely';
+    return 'Skipped core modules via placement: floor gaps likely';
   }
   if (lower.some((f) => f.includes('fast') || f.includes('sub-3'))) {
-    return 'Sub-3 minute roleplays — shallow practice, not mastery';
+    return 'Sub-3 minute roleplays: shallow practice, not mastery';
   }
   if (signalType === 'high_risk') {
     const catalog = [
@@ -130,7 +130,7 @@ function issueFromFlags(flags: string[], signalType: string, seed: string): stri
   const watch = [
     'Weak on payment calculator walkthrough (2 coaching flags)',
     'CSI recovery script incomplete after failed roleplay',
-    'Objection bank outdated vs store DNA — manager not looping in',
+    'Objection bank outdated vs store DNA: manager not looping in',
   ] as const;
   return watch[hashSeed(seed) % watch.length]!;
 }
@@ -465,7 +465,7 @@ export function buildCoachingActionsModel(
     interventions.push({
       id: `int-${store.dealership_id}`,
       store: store.dealership_name,
-      recommendation: `${store.dealership_name} would benefit most from a ${effortHours}-hour group session on ${category} — ${flaggedCount} of ${headcount} reps flagged in this category.`,
+      recommendation: `${store.dealership_name} would benefit most from a ${effortHours}-hour group session on ${category}: ${flaggedCount} of ${headcount} reps flagged in this category.`,
       category,
       flaggedCount,
       totalReps: headcount,
@@ -487,7 +487,7 @@ export function buildCoachingActionsModel(
     interventions.push({
       id: `bot-${b.module_title}`,
       store: b.slowest_store,
-      recommendation: `${b.slowest_store} is ${b.extra_days_vs_peers}d behind peers on "${b.module_title}" — a focused coaching huddle would close the curriculum gap faster than more content.`,
+      recommendation: `${b.slowest_store} is ${b.extra_days_vs_peers}d behind peers on "${b.module_title}": a focused coaching huddle would close the curriculum gap faster than more content.`,
       category: `module · ${b.module_title}`,
       flaggedCount: Math.max(2, Math.round(2 + u * 2)),
       totalReps: 6,

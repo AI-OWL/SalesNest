@@ -512,7 +512,7 @@ function StoreDistributionTable({
       icon={Users}
       iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
       title={`${entity} readiness`}
-      subtitle="Worst-first by at-risk %, then watch % — scan for outliers."
+      subtitle="Worst first by at risk %, then watch %: scan for outliers."
       columns={
         <>
           <TeamTableHeadCell className="w-10">#</TeamTableHeadCell>
@@ -567,7 +567,7 @@ function StoreDistributionTable({
               selected && 'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s3))]',
             )}
           >
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t3)]">
+            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
               {rank}
             </TeamTableCell>
             <TeamTableCell compact className="font-medium">
@@ -701,7 +701,7 @@ export function RepReadinessDistributionTab({ model }: { model: PeopleReadinessM
             Rep readiness distribution
           </h2>
           <p className={cn('mt-0.5 text-[12.5px]', PR.dim)}>
-            {focusSubtitle} — then store outliers worst-first.
+            {focusSubtitle}: then store outliers worst-first.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

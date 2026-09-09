@@ -1,26 +1,7 @@
 'use client';
 
-import { useMemo } from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { GraduationCap, PiggyBank, Timer, TrendingDown } from 'lucide-react';
-import {
-  CardHeading,
-  CHART_AXIS,
-  CHART_GRID,
-  CHART_H,
-  ChartTooltip,
-  ToneChip,
-} from '@/components/analytics/analyticsUi';
-import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
+import { GraduationCap, PiggyBank, Timer } from 'lucide-react';
+import { ToneChip } from '@/components/analytics/analyticsUi';
 import {
   PeopleKpiRow,
   PeoplePagedTableShell,
@@ -38,28 +19,12 @@ import {
 export function CostToRampTab({ model }: { model: RevenueFinancialsModel }) {
   const paged = usePeoplePagedRows(model.costToRamp);
   const { currentAvg, historicalAvg, savingsPct } = model.costToRampPortfolio;
-
-  const chartData = useMemo(
-    () =>
-      [...model.costToRamp]
-        .sort((a, b) => b.totalCost - a.totalCost)
-        .map((r) => ({
-          store: r.store.length > 14 ? `${r.store.slice(0, 12)}…` : r.store,
-          full: r.store,
-          training: r.trainingHoursCost,
-          manager: r.managerTimeCost,
-          productivity: r.lostProductivityCost,
-          historical: r.historicalAvg,
-        })),
-    [model.costToRamp],
-  );
-
   const improving = model.costToRamp.filter((r) => r.deltaPct < 0).length;
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
-        Full cost to ramp a new rep — training hours, manager time, and lost productivity — compared
+        Full cost to ramp a new rep: training hours, manager time, and lost productivity: compared
         to historical average. Lower cost vs history is platform ROI proof.
       </p>
 
@@ -68,7 +33,7 @@ export function CostToRampTab({ model }: { model: RevenueFinancialsModel }) {
           {
             title: 'Current cohort avg',
             value: formatMoneyShort(currentAvg),
-            caption: 'Cost-to-ramp per new hire',
+            caption: 'Cost to ramp per new hire',
             icon: GraduationCap,
             iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
           },
@@ -90,71 +55,11 @@ export function CostToRampTab({ model }: { model: RevenueFinancialsModel }) {
         ]}
       />
 
-      <PeoplePanel>
-        <CardHeading
-          icon={TrendingDown}
-          iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
-          title="Cost-to-ramp breakdown by store"
-          subtitle="Stacked: training hours + manager time + lost productivity. Markers show historical avg."
-        />
-        {chartData.length === 0 ? (
-          <p className="mt-8 py-10 text-center text-[13px] text-[color:var(--t2)]">
-            No ramp-cost estimates for this portfolio yet.
-          </p>
-        ) : (
-          <div className={`mt-4 w-full ${CHART_H.lg}`}>
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 8, right: 8, left: 4, bottom: 4 }}>
-                <CartesianGrid {...CHART_GRID} />
-                <XAxis
-                  dataKey="store"
-                  {...CHART_AXIS}
-                  interval={0}
-                  angle={-28}
-                  textAnchor="end"
-                  height={58}
-                />
-                <YAxis {...CHART_AXIS} tickFormatter={(v) => formatMoneyShort(Number(v))} width={56} />
-                <Tooltip content={<ChartTooltip titleKey="full" />} />
-                <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar
-                  dataKey="training"
-                  name="Training hours"
-                  stackId="cost"
-                  fill="var(--blue)"
-                />
-                <Bar
-                  dataKey="manager"
-                  name="Manager time"
-                  stackId="cost"
-                  fill="#7c6af0"
-                />
-                <Bar
-                  dataKey="productivity"
-                  name="Lost productivity"
-                  stackId="cost"
-                  fill="var(--a)"
-                  radius={[4, 4, 0, 0]}
-                />
-                <Bar
-                  dataKey="historical"
-                  name="Historical avg"
-                  fill="transparent"
-                  stroke="var(--t3)"
-                  strokeWidth={1.5}
-                  strokeDasharray="4 3"
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </PeoplePanel>
-
       <PeoplePagedTableShell
         icon={GraduationCap}
         iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
-        title="Store cost-to-ramp detail"
-        subtitle="This cohort vs historical average — negative delta is improvement."
+        title="Cost to ramp by store"
+        subtitle="This cohort vs historical average: negative delta is improvement."
         columns={
           <>
             <TeamTableHeadCell>Store</TeamTableHeadCell>
@@ -167,7 +72,7 @@ export function CostToRampTab({ model }: { model: RevenueFinancialsModel }) {
           </>
         }
         colSpan={7}
-        empty="No cost-to-ramp rows."
+        empty="No cost to ramp rows."
         page={paged.page}
         totalPages={paged.totalPages}
         totalItems={paged.totalItems}
@@ -192,7 +97,7 @@ export function CostToRampTab({ model }: { model: RevenueFinancialsModel }) {
             <TeamTableCell compact className="tabular-nums font-medium">
               {formatMoneyShort(row.totalCost)}
             </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t3)]">
+            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
               {formatMoneyShort(row.historicalAvg)}
             </TeamTableCell>
             <TeamTableCell compact>

@@ -26,7 +26,7 @@ const SECTION_TABS = [
   { id: 'flagged' as const, label: 'Flagged Reps' },
   { id: 'managers' as const, label: 'Manager Engagement' },
   { id: 'interventions' as const, label: 'Suggested Interventions' },
-  { id: 'what-if' as const, label: 'What-If Simulator' },
+  { id: 'what-if' as const, label: 'What If Simulator' },
 ] as const;
 
 type SectionId = (typeof SECTION_TABS)[number]['id'];
@@ -128,8 +128,8 @@ export function OwnerCoachingActionsPage() {
             Coaching & Actions
           </h1>
           <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--t2)]">
-            Where insight becomes work for {model.groupName} — flagged coaching queues, manager
-            engagement, store interventions, and what-if scenarios before you spend the hours.
+            Where insight becomes work for {model.groupName}: flagged coaching queues, manager
+            engagement, store interventions, and what if scenarios before you spend the hours.
           </p>
         </div>
       </header>

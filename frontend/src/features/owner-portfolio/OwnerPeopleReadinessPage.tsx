@@ -111,7 +111,7 @@ export function OwnerPeopleReadinessPage() {
             People & Readiness
           </h1>
           <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--t2)]">
-            Portfolio readiness from live Hatch enrollments across {model.groupName} — who is
+            Portfolio readiness from live Hatch enrollments across {model.groupName}: who is
             floor-ready, where coverage is thin, and which reps need intervention before
             performance or attrition risk rises.
           </p>

@@ -16,7 +16,7 @@ export const PR = {
   hairline: 'border-[color:color-mix(in_oklab,var(--t1)_6%,transparent)]',
   text: 'text-[color:var(--t1)]',
   dim: 'text-[color:var(--t2)]',
-  faint: 'text-[color:var(--t3)]',
+  faint: 'text-[color:var(--t2)]',
   radius: 'rounded-[11px]',
   radiusSm: 'rounded-[6px]',
   radiusLg: 'rounded-[14px]',
@@ -319,7 +319,7 @@ export function PeopleEmptyState({
   return (
     <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
       <Icon
-        className="size-9 stroke-[1.4] text-[color:var(--t3)] opacity-45"
+        className="size-9 stroke-[1.4] text-[color:var(--t2)] opacity-45"
         aria-hidden
       />
       <p className={cn('mt-4 text-[14px] font-semibold', PR.text)}>{title}</p>
@@ -418,7 +418,7 @@ export function PeopleHeadlineStat({
 }: {
   value: string;
   label: string;
-  /** Quieter inline callout — use above charts that already carry the story. */
+  /** Quieter inline callout: use above charts that already carry the story. */
   compact?: boolean;
   valueClassName?: string;
 }) {

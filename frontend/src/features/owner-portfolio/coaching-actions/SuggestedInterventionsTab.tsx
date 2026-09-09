@@ -58,7 +58,7 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
       const row = model.interventions.find((r) => r.id === id);
       setToast(
         row
-          ? `Scheduled for ${row.store} — managers will get a calendar/notification prompt.`
+          ? `Scheduled for ${row.store}: managers will get a calendar/notification prompt.`
           : 'Intervention scheduled.',
       );
     },
@@ -75,7 +75,7 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
-        Agent-generated, store-specific recommendations — estimated effort and impact, with one-click
+        Agent-generated, store-specific recommendations: estimated effort and impact, with one-click
         Schedule into the notification / calendar queue.
       </p>
 

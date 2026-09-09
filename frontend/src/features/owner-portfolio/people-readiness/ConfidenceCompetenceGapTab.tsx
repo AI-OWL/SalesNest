@@ -187,7 +187,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
             Confidence / competence gap
           </h2>
           <p className={cn('mt-0.5 max-w-2xl text-[12.5px]', PR.dim)}>
-            Quiz knowledge score vs. demonstrated call / roleplay competence. High quiz score with
+            Quiz knowledge score vs demonstrated call / roleplay competence. High quiz score with
             low call competence is auto-flagged as a dangerous blind spot.
           </p>
         </div>
@@ -258,7 +258,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
             <CardHeading
               icon={Eye}
               iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
-              title="Quiz knowledge vs. call competence"
+              title="Quiz knowledge vs call competence"
               subtitle="X = avg quiz score · Y = avg call / milestone score · Shaded zone = blind spot"
             />
           </div>
@@ -274,7 +274,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
               {flagged.length > 0 ? (
                 <PeopleHeadlineStat
                   value={String(flagged.length)}
-                  label={`blind spot${flagged.length === 1 ? '' : 's'} — high quiz score, low call competence (top-left zone)`}
+                  label={`blind spot${flagged.length === 1 ? '' : 's'}: high quiz score, low call competence (top left zone)`}
                   valueClassName="text-[color:var(--r)]"
                 />
               ) : (
@@ -289,7 +289,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
                     </p>
                     <p className={cn('mt-0.5 text-[13px] leading-snug', PR.dim)}>
                       Confidence and competence are aligned across all {rows.length} scored
-                      reps — no one sits in the dangerous high-quiz / low-call zone.
+                      reps: no one sits in the dangerous high-quiz / low-call zone.
                     </p>
                   </div>
                 </div>
@@ -339,7 +339,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
                         value: 'Quiz knowledge →',
                         position: 'insideBottom',
                         offset: -16,
-                        fill: 'var(--t3)',
+                        fill: 'var(--t2)',
                         fontSize: 11,
                         fontWeight: 500,
                       }}
@@ -360,7 +360,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
                         angle: -90,
                         position: 'insideLeft',
                         offset: 4,
-                        fill: 'var(--t3)',
+                        fill: 'var(--t2)',
                         fontSize: 11,
                         fontWeight: 500,
                       }}
@@ -470,7 +470,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
             }
             detail={
               flagFilter === 'blind'
-                ? `Nothing needs intervention right now — confidence and competence are aligned across all ${rows.length} scored reps.`
+                ? `Nothing needs intervention right now: confidence and competence are aligned across all ${rows.length} scored reps.`
                 : 'Pairs appear once survey and roleplay scores are available.'
             }
           />
@@ -479,7 +479,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
         <PeoplePagedTableShell
           icon={Table2}
           iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
-          title="Quiz vs. call competence"
+          title="Quiz vs call competence"
           subtitle="Sorted blind spots first · Gap = quiz score − call score"
           scrollBody={false}
           minWidthClass="min-w-[720px]"

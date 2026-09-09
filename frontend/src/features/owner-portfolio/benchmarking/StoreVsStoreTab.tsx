@@ -1,37 +1,41 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Medal, Trophy } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useMutation } from '@tanstack/react-query';
+import { ArrowDown, ArrowUp, Building2, Search } from 'lucide-react';
 import { ToneChip } from '@/components/analytics/analyticsUi';
+import { Input } from '@/components/ui/input';
 import {
-  PeopleKpiRow,
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
   teamTableDataRowClass,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { selectDealership } from '@/features/owner-portfolio/api';
 import { cn } from '@/lib/utils';
 import {
   formatMoneyShort,
+  readinessTone,
   type BenchmarkingModel,
   type StoreLeaderboardRow,
 } from '@/features/owner-portfolio/benchmarking/model';
 
 type SortKey =
-  | 'rank'
   | 'store'
-  | 'ramp'
-  | 'completion'
-  | 'quiz'
   | 'readiness'
-  | 'close'
-  | 'rpr'
+  | 'ramp'
   | 'turnover'
-  | 'composite';
+  | 'rpr'
+  | 'close';
 
 type SortDir = 'asc' | 'desc';
+
+/** Lower-is-better columns open ascending on first click. */
+const LOWER_BETTER: SortKey[] = ['ramp', 'turnover'];
 
 function SortableHead({
   label,
@@ -50,7 +54,7 @@ function SortableHead({
         type="button"
         onClick={onClick}
         className={cn(
-          'inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)]',
+          'inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]',
           active && 'text-[color:var(--t1)]',
         )}
       >
@@ -67,46 +71,27 @@ function SortableHead({
   );
 }
 
-function compare(
-  a: StoreLeaderboardRow,
-  b: StoreLeaderboardRow,
-  key: SortKey,
-  dir: SortDir,
-  rankOf: (id: string) => number,
-) {
+function compare(a: StoreLeaderboardRow, b: StoreLeaderboardRow, key: SortKey, dir: SortDir) {
   const mul = dir === 'asc' ? 1 : -1;
   let cmp = 0;
   switch (key) {
     case 'store':
       cmp = a.store.localeCompare(b.store);
       break;
+    case 'readiness':
+      cmp = (a.readinessAvg ?? -1) - (b.readinessAvg ?? -1);
+      break;
     case 'ramp':
       cmp = (a.rampDays ?? 999) - (b.rampDays ?? 999);
       break;
-    case 'completion':
-      cmp = a.moduleCompletionPct - b.moduleCompletionPct;
+    case 'turnover':
+      cmp = (a.turnoverRate ?? 999) - (b.turnoverRate ?? 999);
       break;
-    case 'quiz':
-      cmp = (a.quizAvg ?? -1) - (b.quizAvg ?? -1);
-      break;
-    case 'readiness':
-      cmp = a.readinessAvg - b.readinessAvg;
+    case 'rpr':
+      cmp = (a.revenuePerRep ?? -1) - (b.revenuePerRep ?? -1);
       break;
     case 'close':
       cmp = (a.closeRate ?? -1) - (b.closeRate ?? -1);
-      break;
-    case 'rpr':
-      cmp = a.revenuePerRep - b.revenuePerRep;
-      break;
-    case 'turnover':
-      cmp = a.turnoverRiskPct - b.turnoverRiskPct;
-      break;
-    case 'rank':
-      cmp = rankOf(a.id) - rankOf(b.id);
-      break;
-    case 'composite':
-    default:
-      cmp = a.compositeScore - b.compositeScore;
       break;
   }
   if (cmp === 0) cmp = a.store.localeCompare(b.store);
@@ -114,24 +99,32 @@ function compare(
 }
 
 export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
-  const [sortKey, setSortKey] = useState<SortKey>('composite');
-  const [sortDir, setSortDir] = useState<SortDir>('desc');
+  const router = useRouter();
+  const [search, setSearch] = useState('');
+  // Default worst-first: readiness ascending
+  const [sortKey, setSortKey] = useState<SortKey>('readiness');
+  const [sortDir, setSortDir] = useState<SortDir>('asc');
 
-  const defaultRank = useMemo(() => {
-    const map = new Map<string, number>();
-    [...model.leaderboard]
-      .sort((a, b) => b.compositeScore - a.compositeScore)
-      .forEach((r, i) => map.set(r.id, i + 1));
-    return map;
-  }, [model.leaderboard]);
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const rows = q
+      ? model.leaderboard.filter((r) => r.store.toLowerCase().includes(q))
+      : model.leaderboard;
+    return [...rows].sort((a, b) => compare(a, b, sortKey, sortDir));
+  }, [model.leaderboard, search, sortKey, sortDir]);
 
-  const sorted = useMemo(() => {
-    return [...model.leaderboard].sort((a, b) =>
-      compare(a, b, sortKey, sortDir, (id) => defaultRank.get(id) ?? 999),
-    );
-  }, [model.leaderboard, sortKey, sortDir, defaultRank]);
+  const paged = usePeoplePagedRows(filtered);
 
-  const paged = usePeoplePagedRows(sorted, 12);
+  const openStore = useMutation({
+    mutationFn: async (dealershipId: string) => {
+      const res = await selectDealership(dealershipId);
+      if (res.error) throw new Error(res.error);
+      return dealershipId;
+    },
+    onSuccess: () => {
+      router.push('/owner');
+    },
+  });
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) {
@@ -139,209 +132,152 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
       return;
     }
     setSortKey(key);
-    // Lower-is-better columns default ascending
-    setSortDir(key === 'ramp' || key === 'turnover' || key === 'rank' ? 'asc' : 'desc');
+    setSortDir(LOWER_BETTER.includes(key) ? 'asc' : 'desc');
   };
-
-  const top = model.leaderboard[0];
-  const bottom = model.leaderboard[model.leaderboard.length - 1];
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
-        Internal leaderboard across the whole portfolio — same rooftop metrics as Portfolio Health,
-        ranked and sortable so you can see who is pulling ahead or falling behind.
+        Full portfolio leaderboard: look up any rooftop on readiness, ramp, and close rate. Sorted
+        worst-first by default. Click a row to open that store in Portfolio Health.
       </p>
 
-      <PeopleKpiRow
-        metrics={[
-          {
-            title: 'Stores ranked',
-            value: String(model.storeCount),
-            caption: model.groupName,
-            icon: Trophy,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-          },
-          {
-            title: 'Leader',
-            value: top ? String(top.compositeScore) : '—',
-            caption: top?.store ?? '—',
-            icon: Medal,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-          },
-          {
-            title: 'Spread',
-            value:
-              top && bottom
-                ? `${top.compositeScore - bottom.compositeScore} pts`
-                : '—',
-            caption: 'Composite score gap · first vs last',
-            icon: Trophy,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-          },
-        ]}
-      />
-
       <PeoplePagedTableShell
-        icon={Trophy}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
-        title="Store vs store leaderboard"
-        subtitle="All stores · all core metrics. Click a column header to sort."
+        icon={Building2}
+        iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
+        title="Store vs store"
+        subtitle={
+          sortKey === 'readiness' && sortDir === 'asc'
+            ? 'Sorted worst first by readiness · click a column to change'
+            : `Sorted by ${sortKey} · ${sortDir === 'asc' ? 'ascending' : 'descending'}`
+        }
+        toolbar={
+          <div className="relative w-full min-w-[180px] sm:ml-auto sm:w-[240px]">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
+              aria-hidden
+            />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search store"
+              className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[12.5px] shadow-none"
+              aria-label="Filter stores by name"
+            />
+          </div>
+        }
         columns={
           <>
-            <SortableHead
-              label="#"
-              active={sortKey === 'composite' || sortKey === 'rank'}
-              dir={sortDir}
-              onClick={() => toggleSort('composite')}
-            />
             <SortableHead
               label="Store"
               active={sortKey === 'store'}
               dir={sortDir}
               onClick={() => toggleSort('store')}
             />
-            <TeamTableHeadCell>Brand</TeamTableHeadCell>
             <SortableHead
-              label="Ramp"
-              active={sortKey === 'ramp'}
-              dir={sortDir}
-              onClick={() => toggleSort('ramp')}
-            />
-            <SortableHead
-              label="Modules"
-              active={sortKey === 'completion'}
-              dir={sortDir}
-              onClick={() => toggleSort('completion')}
-            />
-            <SortableHead
-              label="Quiz"
-              active={sortKey === 'quiz'}
-              dir={sortDir}
-              onClick={() => toggleSort('quiz')}
-            />
-            <SortableHead
-              label="Readiness"
+              label="Readiness avg"
               active={sortKey === 'readiness'}
               dir={sortDir}
               onClick={() => toggleSort('readiness')}
             />
             <SortableHead
-              label="Close"
-              active={sortKey === 'close'}
+              label="Ramp time"
+              active={sortKey === 'ramp'}
               dir={sortDir}
-              onClick={() => toggleSort('close')}
+              onClick={() => toggleSort('ramp')}
             />
             <SortableHead
-              label="Rev / rep"
-              active={sortKey === 'rpr'}
-              dir={sortDir}
-              onClick={() => toggleSort('rpr')}
-            />
-            <SortableHead
-              label="Turnover"
+              label="Turnover rate"
               active={sortKey === 'turnover'}
               dir={sortDir}
               onClick={() => toggleSort('turnover')}
             />
             <SortableHead
-              label="Score"
-              active={sortKey === 'composite'}
+              label="Revenue / rep"
+              active={sortKey === 'rpr'}
               dir={sortDir}
-              onClick={() => toggleSort('composite')}
+              onClick={() => toggleSort('rpr')}
+            />
+            <SortableHead
+              label="Close rate"
+              active={sortKey === 'close'}
+              dir={sortDir}
+              onClick={() => toggleSort('close')}
             />
           </>
         }
-        colSpan={11}
-        empty="No stores in this portfolio yet."
+        colSpan={6}
+        empty="No stores match this search."
+        emptyContent={
+          model.leaderboard.length === 0 ? (
+            <PeopleEmptyState
+              icon={Building2}
+              title="No stores in this portfolio yet"
+              detail="Add rooftops under Locations, then return here to compare readiness and ramp."
+            />
+          ) : (
+            <PeopleEmptyState
+              icon={Search}
+              title="No stores match this search"
+              detail="Try a different store name, or clear the filter."
+            />
+          )
+        }
         page={paged.page}
         totalPages={paged.totalPages}
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
-        minWidthClass="min-w-[1100px]"
+        minWidthClass="min-w-[820px]"
       >
         {paged.slice.map((row) => {
-          const rank = defaultRank.get(row.id) ?? 0;
+          const tone = readinessTone(row.readinessAvg);
           return (
-            <tr key={row.id} className={teamTableDataRowClass()}>
-              <TeamTableCell compact className="tabular-nums text-[color:var(--t3)]">
-                {rank <= 3 ? (
-                  <span
-                    className={cn(
-                      'inline-flex size-6 items-center justify-center rounded-full text-[11px] font-bold',
-                      rank === 1 && 'bg-[color:color-mix(in_oklab,var(--g)_18%,var(--s4))] text-[color:var(--g)]',
-                      rank === 2 && 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s4))] text-[color:var(--blue)]',
-                      rank === 3 && 'bg-[color:color-mix(in_oklab,var(--a)_16%,var(--s4))] text-[color:var(--a)]',
-                    )}
-                  >
-                    {rank}
-                  </span>
+            <tr
+              key={row.id}
+              className={cn(
+                teamTableDataRowClass(),
+                'cursor-pointer',
+                openStore.isPending && 'opacity-70',
+              )}
+              onClick={() => {
+                if (openStore.isPending) return;
+                openStore.mutate(row.id);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  if (!openStore.isPending) openStore.mutate(row.id);
+                }
+              }}
+              tabIndex={0}
+              role="link"
+              aria-label={`Open ${row.store} in Portfolio Health`}
+            >
+              <TeamTableCell compact className="font-medium">
+                <span className="block">{row.store}</span>
+                <span className="mt-0.5 block text-[11.5px] font-normal text-[color:var(--t2)]">
+                  {row.brand}
+                </span>
+              </TeamTableCell>
+              <TeamTableCell compact>
+                {row.readinessAvg == null ? (
+                  <span className="text-[color:var(--t2)]">—</span>
                 ) : (
-                  rank
+                  <ToneChip tone={tone}>{row.readinessAvg}</ToneChip>
                 )}
               </TeamTableCell>
-              <TeamTableCell compact className="font-medium">
-                {row.store}
-              </TeamTableCell>
-              <TeamTableCell compact className="text-[color:var(--t2)]">
-                {row.brand}
-              </TeamTableCell>
-              <TeamTableCell compact>
-                <ToneChip
-                  tone={
-                    row.rampDays == null
-                      ? 'neutral'
-                      : row.rampDays <= 14
-                        ? 'green'
-                        : row.rampDays <= 21
-                          ? 'amber'
-                          : 'red'
-                  }
-                >
-                  {row.rampDays == null ? '—' : `${row.rampDays}d`}
-                </ToneChip>
-              </TeamTableCell>
-              <TeamTableCell compact>
-                <ToneChip
-                  tone={
-                    row.moduleCompletionPct >= 70
-                      ? 'green'
-                      : row.moduleCompletionPct >= 50
-                        ? 'amber'
-                        : 'red'
-                  }
-                >
-                  {row.moduleCompletionPct}%
-                </ToneChip>
+              <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+                {row.rampDays == null ? '—' : `${row.rampDays}d`}
               </TeamTableCell>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                {row.quizAvg != null ? `${row.quizAvg}%` : '—'}
-              </TeamTableCell>
-              <TeamTableCell compact className="tabular-nums font-medium">
-                {row.readinessAvg}
+                {row.turnoverRate == null ? '—' : `${row.turnoverRate}%`}
               </TeamTableCell>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                {row.closeRate != null ? `${row.closeRate}%` : '—'}
+                {row.revenuePerRep == null ? '—' : formatMoneyShort(row.revenuePerRep)}
               </TeamTableCell>
-              <TeamTableCell compact className="tabular-nums">
-                {formatMoneyShort(row.revenuePerRep)}
-              </TeamTableCell>
-              <TeamTableCell compact>
-                <ToneChip
-                  tone={
-                    row.turnoverRiskPct >= 18
-                      ? 'red'
-                      : row.turnoverRiskPct >= 12
-                        ? 'amber'
-                        : 'green'
-                  }
-                >
-                  {row.turnoverRiskPct}%
-                </ToneChip>
-              </TeamTableCell>
-              <TeamTableCell compact className="tabular-nums font-semibold">
-                {row.compositeScore}
+              <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+                {row.closeRate == null ? '—' : `${row.closeRate}%`}
               </TeamTableCell>
             </tr>
           );

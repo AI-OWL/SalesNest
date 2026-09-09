@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 /**
  * Static panel for People & Readiness.
  * Avoids AnalyticsCard's Framer `variants` (opacity 0 until a ViewMotion ancestor
- * fires `show`) — tab switches were leaving content invisible.
+ * fires `show`): tab switches were leaving content invisible.
  */
 export function PeoplePanel({
   className,

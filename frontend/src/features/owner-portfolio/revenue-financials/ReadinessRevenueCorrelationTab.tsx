@@ -3,7 +3,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   CartesianGrid,
-  Cell,
   ResponsiveContainer,
   Scatter,
   ScatterChart,
@@ -11,7 +10,6 @@ import {
   XAxis,
   YAxis,
   ZAxis,
-  ReferenceLine,
 } from 'recharts';
 import { Download, Link2, Sparkles, TrendingUp } from 'lucide-react';
 import {
@@ -71,17 +69,17 @@ function CorrTooltip({
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
       <p className="text-[12.5px] font-semibold text-[color:var(--t1)]">{row.name}</p>
-      <p className="mt-0.5 text-[11.5px] text-[color:var(--t3)]">{row.store}</p>
+      <p className="mt-0.5 text-[11.5px] text-[color:var(--t2)]">{row.store}</p>
       <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-[12px]">
-        <span className="text-[color:var(--t3)]">Readiness</span>
+        <span className="text-[color:var(--t2)]">Readiness</span>
         <span className="text-right font-semibold tabular-nums text-[color:var(--t1)]">
           {row.readinessScore}
         </span>
-        <span className="text-[color:var(--t3)]">Close rate</span>
+        <span className="text-[color:var(--t2)]">Close rate</span>
         <span className="text-right font-semibold tabular-nums text-[color:var(--t1)]">
           {row.closeRate}%
         </span>
-        <span className="text-[color:var(--t3)]">Rev / rep</span>
+        <span className="text-[color:var(--t2)]">Rev / rep</span>
         <span className="text-right font-semibold tabular-nums text-[color:var(--t1)]">
           {formatMoneyShort(row.revenuePerRep)}
         </span>
@@ -203,7 +201,6 @@ export function ReadinessRevenueCorrelationTab({ model }: { model: RevenueFinanc
   }, [points, slope, intercept]);
 
   const callout = model.correlationCallout;
-  const calloutText = `Reps scoring 80+ in Hatch/Voice close ${callout.liftPct}% more deals than reps scoring below 60 (${callout.highCloseRate}% vs ${callout.lowCloseRate}% close rate).`;
 
   const handleExport = useCallback(async () => {
     if (!exportRef.current) return;
@@ -222,7 +219,7 @@ export function ReadinessRevenueCorrelationTab({ model }: { model: RevenueFinanc
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="max-w-2xl text-[12.5px] text-[color:var(--t2)]">
-          Flagship proof chart — readiness score vs close rate (or revenue per rep). Export as a
+          Flagship proof chart: readiness score vs close rate (or revenue per rep). Export as a
           standalone image for board decks.
         </p>
         <div className="flex flex-wrap items-center gap-2">
@@ -273,22 +270,21 @@ export function ReadinessRevenueCorrelationTab({ model }: { model: RevenueFinanc
             value: callout.liftPct ? `+${callout.liftPct}%` : '—',
             caption: 'More deals closed at high readiness',
             icon: Sparkles,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-            valueClassName: 'text-[color:var(--g)]',
+            iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
           },
           {
             title: 'High readiness close',
             value: callout.highCloseRate ? `${callout.highCloseRate}%` : '—',
             caption: 'Reps scoring 80+',
             icon: TrendingUp,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+            iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
           },
           {
             title: 'Correlation R²',
             value: r2 ? r2.toFixed(2) : '—',
             caption: 'Trend-line fit on this snapshot',
             icon: Link2,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+            iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
           },
         ]}
       />
@@ -325,9 +321,23 @@ export function ReadinessRevenueCorrelationTab({ model }: { model: RevenueFinanc
 
           <div
             data-export-callout
-            className="mt-4 rounded-[10px] border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_8%,var(--s2))] px-4 py-3 text-[13.5px] font-medium leading-snug text-[color:var(--t1)]"
+            className="mt-4 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-4 py-3 text-[13.5px] leading-snug text-[color:var(--t2)]"
           >
-            {calloutText}
+            Reps scoring{' '}
+            <span className="font-semibold tabular-nums text-[color:var(--t1)]">80+</span> in
+            Hatch/Voice close{' '}
+            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+              {callout.liftPct}%
+            </span>{' '}
+            more deals than reps scoring below 60 (
+            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+              {callout.highCloseRate}%
+            </span>{' '}
+            vs{' '}
+            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+              {callout.lowCloseRate}%
+            </span>{' '}
+            close rate).
           </div>
 
           {points.length === 0 ? (
@@ -349,7 +359,7 @@ export function ReadinessRevenueCorrelationTab({ model }: { model: RevenueFinanc
                       value: 'Readiness score',
                       position: 'insideBottom',
                       offset: -2,
-                      style: { fill: 'var(--t3)', fontSize: 11 },
+                      style: { fill: 'var(--t2)', fontSize: 11 },
                     }}
                   />
                   <YAxis
@@ -365,13 +375,11 @@ export function ReadinessRevenueCorrelationTab({ model }: { model: RevenueFinanc
                       value: yMetric === 'close' ? 'Close rate %' : 'Revenue / rep',
                       angle: -90,
                       position: 'insideLeft',
-                      style: { fill: 'var(--t3)', fontSize: 11 },
+                      style: { fill: 'var(--t2)', fontSize: 11 },
                     }}
                   />
                   <ZAxis range={[60, 60]} />
                   <Tooltip content={<CorrTooltip />} cursor={{ strokeDasharray: '4 4' }} />
-                  <ReferenceLine x={60} stroke="var(--a)" strokeDasharray="4 4" />
-                  <ReferenceLine x={80} stroke="var(--g)" strokeDasharray="4 4" />
                   <Scatter
                     name="Trend"
                     data={trendLine}
@@ -379,34 +387,20 @@ export function ReadinessRevenueCorrelationTab({ model }: { model: RevenueFinanc
                     shape={() => <g />}
                     legendType="line"
                   />
-                  <Scatter name="Reps" data={points} fill="var(--blue)">
-                    {points.map((p) => (
-                      <Cell
-                        key={p.id}
-                        fill={
-                          p.readinessScore >= 80
-                            ? 'var(--g)'
-                            : p.readinessScore < 60
-                              ? 'var(--a)'
-                              : 'var(--blue)'
-                        }
-                      />
-                    ))}
-                  </Scatter>
+                  <Scatter
+                    name="Reps"
+                    data={points}
+                    fill="var(--blue)"
+                    fillOpacity={0.85}
+                  />
                 </ScatterChart>
               </ResponsiveContainer>
             </div>
           )}
 
-          <div className="mt-3 flex flex-wrap gap-4 text-[11.5px] text-[color:var(--t3)]">
+          <div className="mt-3 flex flex-wrap gap-4 text-[11.5px] text-[color:var(--t2)]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-[color:var(--g)]" /> 80+ readiness
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-[color:var(--blue)]" /> Mid band
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full bg-[color:var(--a)]" /> Below 60
+              <span className="size-2 rounded-full bg-[color:var(--blue)]" /> Reps
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-px w-4 bg-[color:var(--blue)]" /> Trend line

@@ -37,7 +37,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
-        Leading indicator of store decline — disengaged managers show up here before revenue drops.
+        Leading indicator of store decline: disengaged managers show up here before revenue drops.
         Login cadence, coaching logged, DNA edits, and response time to flagged issues.
       </p>
 
@@ -139,7 +139,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
               {row.disengaged ? (
                 <ToneChip tone="amber">Disengaged</ToneChip>
               ) : (
-                <span className="text-[12px] text-[color:var(--t3)]">—</span>
+                <span className="text-[12px] text-[color:var(--t2)]">—</span>
               )}
             </TeamTableCell>
           </tr>

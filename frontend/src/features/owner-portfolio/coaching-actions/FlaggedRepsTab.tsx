@@ -89,7 +89,7 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
-        Queue of reps needing coaching intervention — ranked by urgency and impact, with a specific
+        Queue of reps needing coaching intervention: ranked by urgency and impact, with a specific
         issue, suggested plan, and one-click assign to manager.
       </p>
 
@@ -193,7 +193,8 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
                     disabled={assignMutation.isPending}
                     onClick={() => assignMutation.mutate(row)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)] disabled:opacity-60',
+                      'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-semibold text-white transition-colors',
+                      'bg-[color:var(--blue)] hover:brightness-110 disabled:opacity-60',
                     )}
                     title={`Assign to ${row.suggestedManager}`}
                   >

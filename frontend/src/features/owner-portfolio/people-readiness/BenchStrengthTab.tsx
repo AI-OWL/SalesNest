@@ -167,7 +167,7 @@ function SortableHead({
         type="button"
         onClick={onClick}
         className={cn(
-          'inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)]',
+          'inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]',
           align === 'right' && 'w-full justify-end',
           active && 'text-[color:var(--t1)]',
         )}
@@ -209,7 +209,7 @@ function BackupMeter({ count }: { count: number }) {
           />
         ))}
       </div>
-      <span className="text-[12px] text-[color:var(--t3)]">
+      <span className="text-[12px] text-[color:var(--t2)]">
         {count <= 0 ? 'None' : count === 1 ? 'Marginal' : 'Good'}
       </span>
     </div>
@@ -358,7 +358,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
         icon={ShieldAlert}
         iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
         title="Coverage & bench strength"
-        subtitle={`${model.bench.length} stores · Worst-first by severity, then coverage gap`}
+        subtitle={`${model.bench.length} stores · Worst first by severity, then coverage gap`}
         toolbar={
           <>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -376,7 +376,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
 
             <div className="relative ml-auto w-full min-w-[180px] sm:w-[220px]">
               <Search
-                className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
+                className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
                 aria-hidden
               />
               <Input
@@ -457,7 +457,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
           const rank = rankByStore.get(row.store) ?? '—';
           return (
             <tr key={row.store} className={teamTableDataRowClass()}>
-              <TeamTableCell compact className="tabular-nums text-[color:var(--t3)]">
+              <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
                 {rank}
               </TeamTableCell>
               <TeamTableCell compact>
@@ -471,14 +471,14 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
                   />
                   <div className="min-w-0">
                     <p className="truncate font-medium text-[color:var(--t1)]">{row.store}</p>
-                    <p className="mt-0.5 truncate text-[12px] text-[color:var(--t3)]">{place}</p>
+                    <p className="mt-0.5 truncate text-[12px] text-[color:var(--t2)]">{place}</p>
                   </div>
                 </div>
               </TeamTableCell>
               <TeamTableCell compact>
                 <p className="truncate text-[color:var(--t1)]">{reps.primary}</p>
                 {reps.more ? (
-                  <p className="mt-0.5 truncate text-[12px] text-[color:var(--t3)]">{reps.more}</p>
+                  <p className="mt-0.5 truncate text-[12px] text-[color:var(--t2)]">{reps.more}</p>
                 ) : null}
               </TeamTableCell>
               <TeamTableCell compact>

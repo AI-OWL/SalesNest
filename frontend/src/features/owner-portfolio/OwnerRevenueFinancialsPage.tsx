@@ -115,7 +115,7 @@ export function OwnerRevenueFinancialsPage() {
             Revenue & Financials
           </h1>
           <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--t2)]">
-            Translate training and readiness into money for {model.groupName} — targets, efficiency,
+            Translate training and readiness into money for {model.groupName}: targets, efficiency,
             discounting risk, ramp cost, and the readiness-to-revenue proof that justifies platform
             spend.
           </p>

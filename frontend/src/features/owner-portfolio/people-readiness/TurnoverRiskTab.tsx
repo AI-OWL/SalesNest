@@ -129,9 +129,9 @@ function TenureTooltip({
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">
             {row.avgTenureMonths.toFixed(1)} mo
           </span>
-          <span className="mx-1.5 text-[color:var(--t3)]">·</span>
+          <span className="mx-1.5 text-[color:var(--t2)]">·</span>
           {row.inferred ? (
-            <span className="italic text-[color:var(--t3)]">modeled (no live sample)</span>
+            <span className="italic text-[color:var(--t2)]">modeled (no live sample)</span>
           ) : (
             <>n={row.sampleSize}</>
           )}
@@ -285,7 +285,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
   const selected = selectedId ? sorted.find((r) => r.id === selectedId) ?? null : null;
 
   const chartData = useMemo<TenurePoint[]>(() => {
-    // Only bands returned by the API with a live sample — never invent tenure.
+    // Only bands returned by the API with a live sample: never invent tenure.
     return BAND_CHART.flatMap((meta) => {
       const row = model.retentionCorrelation.find((r) => r.band === meta.key);
       if (!row || row.sampleSize <= 0) return [];
@@ -372,8 +372,8 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
           Turnover risk / retention signals
         </h2>
         <p className={cn('mt-0.5 max-w-3xl text-[12.5px]', PR.dim)}>
-          Early-warning list for {branchName} — declining engagement and readiness before
-          resignation — plus org-wide retention correlation.
+          Early-warning list for {branchName}: declining engagement and readiness before
+          resignation: plus org-wide retention correlation.
         </p>
       </div>
 
@@ -402,7 +402,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             {
               title: 'Tenure lift',
               value: tenureRatio != null ? `${tenureRatio}×` : '—',
-              caption: 'Ready vs at-risk avg tenure',
+              caption: 'Ready vs at risk avg tenure',
               icon: TrendingUp,
               iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
               valueClassName: tenureRatio != null ? 'text-[color:var(--g)]' : undefined,
@@ -437,7 +437,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             <span className="font-semibold tabular-nums text-[color:var(--t1)]">
               {branchReps.length}
             </span>{' '}
-            reps flagged here — the{' '}
+            reps flagged here: the{' '}
             {compareExpected.scope === 'region' ? (
               <>
                 <span className="font-medium text-[color:var(--t1)]">{compareExpected.label}</span>{' '}
@@ -459,7 +459,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
         ) : null}
       </div>
 
-      {/* Single component: populated table OR empty — never both */}
+      {/* Single component: populated table OR empty: never both */}
       {sorted.length === 0 ? (
         <PeoplePanel className={cn(PR.radiusLg)}>
           <CardHeading
@@ -470,14 +470,14 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
           />
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
             <CheckCircle2
-              className="size-10 stroke-[1.4] text-[color:var(--t3)] opacity-50"
+              className="size-10 stroke-[1.4] text-[color:var(--t2)] opacity-50"
               aria-hidden
             />
             <p className={cn('mt-4 text-[15px] font-semibold', PR.text)}>
               No reps currently flagged
             </p>
             <p className={cn('mt-1.5 max-w-md text-[13px] leading-relaxed', PR.faint)}>
-              Nothing needs intervention at this branch right now — engagement and readiness
+              Nothing needs intervention at this branch right now: engagement and readiness
               trends are stable across all {branchReps.length} reps.
             </p>
           </div>
@@ -488,7 +488,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             icon={ShieldAlert}
             iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
             title="Turnover risk signals"
-            subtitle={`${branchName} · Sorted worst-first by risk score · Click a row for detail`}
+            subtitle={`${branchName} · Sorted worst first by risk score · Click a row for detail`}
             scrollBody={false}
             minWidthClass="min-w-[720px]"
             columns={
@@ -563,7 +563,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
                       </li>
                     ))}
                     {row.contributingFactors.length > 2 ? (
-                      <li className="pl-3 text-[11.5px] font-medium text-[color:var(--t3)]">
+                      <li className="pl-3 text-[11.5px] font-medium text-[color:var(--t2)]">
                         +{row.contributingFactors.length - 2} more
                       </li>
                     ) : null}
@@ -600,7 +600,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
                   <button
                     type="button"
                     onClick={() => setSelectedId(null)}
-                    className="rounded-md p-1.5 text-[color:var(--t3)] hover:bg-[color:color-mix(in_oklab,var(--t1)_6%,transparent)] hover:text-[color:var(--t1)]"
+                    className="rounded-md p-1.5 text-[color:var(--t2)] hover:bg-[color:color-mix(in_oklab,var(--t1)_6%,transparent)] hover:text-[color:var(--t1)]"
                     aria-label="Close detail"
                   >
                     <X className="size-4" aria-hidden />
@@ -643,10 +643,10 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             icon={TrendingUp}
             iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
             title="Retention correlation"
-            subtitle="Readiness score band vs average tenure — training reduces turnover."
+            subtitle="Readiness score band vs average tenure: training reduces turnover."
           />
           <p className={cn('mt-3 text-[12.5px] leading-relaxed', PR.dim)}>
-            Based on organization-wide LMS program tenure (days since enrollment) — this
+            Based on organization-wide LMS program tenure (days since enrollment): this
             branch&apos;s sample size ({branchReps.length} reps) is too small on its own to show a
             reliable trend.
           </p>
@@ -731,7 +731,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
                       position: 'insideLeft',
                       offset: 2,
                       style: {
-                        fill: 'var(--t3)',
+                        fill: 'var(--t2)',
                         fontSize: 10.5,
                         fontWeight: 500,
                       },

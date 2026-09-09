@@ -27,14 +27,14 @@ export function RevenueAtRiskTab({ model }: { model: RevenueFinancialsModel }) {
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
-        Pipeline exposure if flagged reps leave — money language for turnover risk that owners can
+        Pipeline exposure if flagged reps leave: money language for turnover risk that owners can
         take to the board.
       </p>
 
       <PeopleKpiRow
         metrics={[
           {
-            title: 'At-risk reps',
+            title: 'At risk reps',
             value: String(totalReps),
             caption: `Across ${model.revenueAtRisk.length} stores`,
             icon: ShieldAlert,
@@ -65,7 +65,7 @@ export function RevenueAtRiskTab({ model }: { model: RevenueFinancialsModel }) {
             icon={AlertOctagon}
             iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
             title="Headline exposure"
-            subtitle="Plain-language calculation for the highest-risk store."
+            subtitle="Plain language calculation for the highest risk store."
           />
           <blockquote className="mt-4 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-4 py-4 sm:px-5">
             <p className="text-[15px] leading-relaxed text-[color:var(--t1)]">
@@ -82,7 +82,7 @@ export function RevenueAtRiskTab({ model }: { model: RevenueFinancialsModel }) {
               </span>
               .
             </p>
-            <p className="mt-2 text-[12px] text-[color:var(--t3)]">
+            <p className="mt-2 text-[12px] text-[color:var(--t2)]">
               At risk: {top.atRiskReps.join(', ')}
             </p>
           </blockquote>
@@ -92,8 +92,8 @@ export function RevenueAtRiskTab({ model }: { model: RevenueFinancialsModel }) {
       <PeoplePagedTableShell
         icon={Clock3}
         iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
-        title="Revenue-at-risk by store"
-        subtitle="Store, at-risk reps, pipeline exposed, backfill time, net revenue risk."
+        title="Revenue at risk by store"
+        subtitle="Store, at risk reps, pipeline exposed, backfill time, net revenue risk."
         columns={
           <>
             <TeamTableHeadCell>Store</TeamTableHeadCell>

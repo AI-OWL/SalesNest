@@ -151,7 +151,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
     <div className={PR.gapCards}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className={cn('text-[12.5px]', PR.dim)}>
-          Cohort ramp for the first 90 days vs. historical benchmark, plus certification pace.
+          Cohort ramp for the first 90 days vs historical benchmark, plus certification pace.
         </p>
         <div className="flex flex-wrap gap-2">
           <Select value={storeFilter} onValueChange={setStoreFilter}>
@@ -223,7 +223,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           subtitle={
             rows.length === 0
               ? 'No new hires match the current store / cohort filters.'
-              : `Readiness trajectory for ${filterLabel.toLowerCase()} vs. historical benchmark.`
+              : `Readiness trajectory for ${filterLabel.toLowerCase()} vs historical benchmark.`
           }
         />
         {rows.length === 0 ? (
@@ -302,7 +302,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                 <span className="font-semibold tabular-nums text-[color:var(--t1)]">
                   {latest.benchmarkScore}
                 </span>
-                {' — '}
+                {': '}
                 <span
                   className={cn(
                     'font-semibold tabular-nums',
@@ -366,7 +366,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
             delta == null ? 'In progress' : delta <= 0 ? 'On pace' : `${delta}d behind`;
           const paceClass =
             delta == null
-              ? 'text-[color:var(--t3)]'
+              ? 'text-[color:var(--t2)]'
               : delta <= 0
                 ? 'text-[color:var(--g)]'
                 : 'text-[color:var(--a)]';
@@ -389,7 +389,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                 <div className="flex items-center gap-3">
                   <span className="w-12 shrink-0 tabular-nums text-[13px] text-[color:var(--t1)]">
                     {r.currentModule}
-                    <span className="text-[color:var(--t3)]">/{r.totalModules}</span>
+                    <span className="text-[color:var(--t2)]">/{r.totalModules}</span>
                   </span>
                   <div
                     className="h-1.5 min-w-[72px] flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]"
@@ -404,7 +404,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                       style={{ width: `${modulePct}%` }}
                     />
                   </div>
-                  <span className="w-9 shrink-0 text-right text-[12px] tabular-nums text-[color:var(--t3)]">
+                  <span className="w-9 shrink-0 text-right text-[12px] tabular-nums text-[color:var(--t2)]">
                     {modulePct}%
                   </span>
                 </div>
@@ -412,9 +412,9 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
               <TeamTableCell compact className="text-right">
                 <p className="tabular-nums text-[13px] font-medium text-[color:var(--t1)]">
                   {r.projectedDaysToCert}
-                  <span className="font-normal text-[color:var(--t3)]">d</span>
+                  <span className="font-normal text-[color:var(--t2)]">d</span>
                   {r.actualDaysToCert != null ? (
-                    <span className="font-normal text-[color:var(--t3)]">
+                    <span className="font-normal text-[color:var(--t2)]">
                       {' '}
                       → {r.actualDaysToCert}d
                     </span>

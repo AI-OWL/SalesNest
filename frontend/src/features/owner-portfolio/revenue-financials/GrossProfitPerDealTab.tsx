@@ -107,7 +107,7 @@ export function GrossProfitPerDealTab({ model }: { model: RevenueFinancialsModel
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="max-w-2xl text-[12.5px] text-[color:var(--t2)]">
-          Gross profit per deal by store over time — declining GP often signals over-discounting to
+          Gross profit per deal by store over time: declining GP often signals over-discounting to
           close (a negotiation / training gap), not a market problem.
         </p>
         <Select value={drillStore} onValueChange={setDrillStore}>
@@ -160,7 +160,7 @@ export function GrossProfitPerDealTab({ model }: { model: RevenueFinancialsModel
           title="Gross profit per deal"
           subtitle={
             drillStore === 'all'
-              ? 'Trend by store — select a store to isolate the line and drill into reps.'
+              ? 'Trend by store: select a store to isolate the line and drill into reps.'
               : `Trend for ${drillStore}`
           }
         />
@@ -209,8 +209,8 @@ export function GrossProfitPerDealTab({ model }: { model: RevenueFinancialsModel
       <PeoplePagedTableShell
         icon={UserRound}
         iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
-        title="Rep drill-down"
-        subtitle="Who is discounting heavily — negotiation skill gap, not market softness."
+        title="Rep drill down"
+        subtitle="Who is discounting heavily: negotiation skill gap, not market softness."
         columns={
           <>
             <TeamTableHeadCell>Rep</TeamTableHeadCell>
@@ -257,7 +257,7 @@ export function GrossProfitPerDealTab({ model }: { model: RevenueFinancialsModel
               {row.flagged ? (
                 <ToneChip tone="amber">Over-discounting</ToneChip>
               ) : (
-                <span className="text-[12px] text-[color:var(--t3)]">—</span>
+                <span className="text-[12px] text-[color:var(--t2)]">—</span>
               )}
             </TeamTableCell>
           </tr>

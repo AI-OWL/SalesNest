@@ -80,9 +80,9 @@ export function OwnerLocationSetupPage() {
         <button
           type="button"
           className="mt-4 text-[14px] font-medium text-[color:var(--blue)]"
-          onClick={() => router.push('/owner/locations')}
+          onClick={() => router.push('/owner')}
         >
-          Back to branches
+          Back to portfolio
         </button>
       </div>
     );
@@ -174,10 +174,10 @@ export function OwnerLocationSetupPage() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => router.push('/owner/locations')}
+                  onClick={() => router.push('/owner')}
                   className={cn(SETTINGS_PRIMARY_BUTTON, 'w-full')}
                 >
-                  Back to branch list
+                  Back to portfolio
                 </button>
               </div>
             ) : (
@@ -233,18 +233,11 @@ export function OwnerLocationSetupPage() {
         <div className="mt-8 flex flex-wrap gap-4">
           <button
             type="button"
-            onClick={() => router.push('/owner/locations')}
-            className="text-[14px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
-          >
-            Back to branches
-          </button>
-          <button
-            type="button"
             onClick={() => router.push('/owner')}
             className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
           >
             <Building2 className="size-3.5" aria-hidden />
-            Skip for now — portfolio
+            Back to portfolio
           </button>
         </div>
       </div>

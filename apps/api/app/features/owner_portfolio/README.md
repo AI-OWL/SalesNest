@@ -5,3 +5,24 @@ Three-tier tenancy: **group owner → dealership admin → learner**.
 - Owner `profiles.role = owner` on the group org. `X-SalesNest-Unit-Id` (and `active_unit_id`) selects a child dealership so existing admin APIs stay store-scoped.
 - Dealership admin stays on one `organization_id`. They cannot call `/api/owner/*`.
 - Apply `migrations/owner_multi_dealership.sql`.
+
+## Portfolio Overview (`GET /api/owner/overview`)
+
+Default owner landing (`/owner`) answers “is anything on fire?” via three tabs:
+
+1. **All Stores Snapshot** — health score (0–100), 7-day trend, revenue vs target, flagged reps
+2. **Biggest Risks This Week** — ranked by estimated `$` impact; dismiss + message manager
+3. **Portfolio Trend** — revenue / readiness / turnover series with event annotations
+
+Store card click → opens full branch report dialog (`GET /api/owner/stores/{id}/report`).
+
+Health bands: red <50, yellow 50–74, green 75+.
+New / thin-data stores return `data_insufficient` instead of a misleading health of 0.
+Overview payload includes `as_of`, band counts, `revenue_vs_target_pct`, trend insights, and readiness min/max bands.
+
+## Store report (`GET /api/owner/stores/{dealership_id}/report`)
+
+Owner drill-down: money (revenue, profit proxy, risk cost, deals), people/manager roster,
+training pipeline, open risks, and plain-language analysis notes.
+
+Risk dismissals persist on the group org `settings.portfolio_risks.dismissed`.

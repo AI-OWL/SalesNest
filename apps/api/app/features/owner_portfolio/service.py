@@ -16,14 +16,19 @@ from app.models.organizations import Organization
 from app.models.owner_portfolio import OwnerAnnouncement
 from app.models.profiles import Profile
 
-from . import aggregates
+from . import aggregates, overview as overview_agg
 from .schemas import (
     AnnouncementIn,
     CreateDealershipIn,
+    DismissRiskIn,
     FallbackAnalyticsOut,
     FingerprintOut,
+    MessageManagerIn,
     OwnerDashboardOut,
+    PortfolioOverviewOut,
+    PortfolioRiskOut,
     RemindStoresIn,
+    StoreReportOut,
 )
 from .tenancy import is_unit_in_group, list_child_dealerships
 
@@ -193,6 +198,115 @@ def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:
     stores = aggregates.build_store_rows(db, units)
     manager_lag = aggregates.build_manager_lag(db, units)
     return aggregates.build_fingerprints(db, units, stores, manager_lag)
+
+
+def portfolio_overview(
+    db: Session,
+    auth: AuthContext,
+    *,
+    include_resolved_risks: bool = False,
+    trend_range: str = "90d",
+    compare_yoy: bool = False,
+) -> PortfolioOverviewOut:
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    stores = aggregates.build_store_rows(db, units)
+    manager_lag = (
+        _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units))
+        or []
+    )
+    fingerprints = _safe_extra(
+        db,
+        "fingerprints",
+        lambda: aggregates.build_fingerprints(db, units, stores, manager_lag),
+    ) or FingerprintOut(rep_readiness=[], manager_friction=[], product_gaps=[])
+    range_key = trend_range if trend_range in {"90d", "6m", "12m"} else "90d"
+    return overview_agg.build_portfolio_overview(
+        db,
+        group,
+        units,
+        stores,
+        manager_lag,
+        fingerprints,
+        include_resolved_risks=include_resolved_risks,
+        trend_range=range_key,  # type: ignore[arg-type]
+        compare_yoy=compare_yoy,
+    )
+
+
+def store_report(db: Session, auth: AuthContext, dealership_id: UUID) -> StoreReportOut:
+    group = ensure_group(db, auth)
+    if not is_unit_in_group(db, group.id, dealership_id):
+        raise HTTPException(status_code=403, detail="That location is not in your group")
+    unit = db.query(Organization).filter(Organization.id == dealership_id).first()
+    if not unit:
+        raise HTTPException(status_code=404, detail="Store not found")
+    stores = aggregates.build_store_rows(db, [unit])
+    if not stores:
+        raise HTTPException(status_code=404, detail="No store metrics available")
+    manager_lag = aggregates.build_manager_lag(db, [unit])
+    fingerprints = aggregates.build_fingerprints(db, [unit], stores, manager_lag)
+    return overview_agg.build_store_report(
+        db, group, unit, stores[0], manager_lag, fingerprints
+    )
+
+
+def dismiss_portfolio_risk(
+    db: Session, auth: AuthContext, payload: DismissRiskIn
+) -> PortfolioRiskOut:
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    stores = aggregates.build_store_rows(db, units)
+    manager_lag = aggregates.build_manager_lag(db, units)
+    fingerprints = aggregates.build_fingerprints(db, units, stores, manager_lag)
+    open_risks = overview_agg.build_portfolio_risks(
+        stores, units, manager_lag, fingerprints, group, include_resolved=False
+    )
+    match = next((r for r in open_risks if r.id == payload.risk_id), None)
+    if not match:
+        raise HTTPException(status_code=404, detail="Risk not found or already dismissed")
+    overview_agg.save_risk_dismissal(
+        db,
+        group,
+        payload.risk_id,
+        {
+            "store": match.store_name,
+            "risk_type": match.risk_type,
+            "impact_usd": match.impact_usd,
+            "root_cause": match.root_cause,
+        },
+    )
+    return match.model_copy(update={"status": "resolved", "dismissed_at": overview_agg._now()})
+
+
+def message_store_manager(
+    db: Session, auth: AuthContext, payload: MessageManagerIn
+) -> dict:
+    """Push an inbox nudge to the store's admin/manager."""
+    group = ensure_group(db, auth)
+    if not is_unit_in_group(db, group.id, payload.dealership_id):
+        raise HTTPException(status_code=403, detail="That location is not in your group")
+    mgr = overview_agg.resolve_manager_for_store(db, payload.dealership_id)
+    if not mgr:
+        raise HTTPException(status_code=404, detail="No manager found for that store")
+    note = (payload.note or "").strip() or (
+        "Group leadership flagged a portfolio risk at your store. Please review this week."
+    )
+    item = {
+        "id": f"owner_risk_nudge:{uuid4()}",
+        "type": "owner_nudge",
+        "title": "Owner check-in on portfolio risk",
+        "body": note,
+        "risk_id": payload.risk_id,
+    }
+    od = mgr.onboarding_data if isinstance(mgr.onboarding_data, dict) else {}
+    inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
+    pushed = list(inbox.get("pushed_items") or [])
+    pushed.append(item)
+    mgr.onboarding_data = {**od, nf.INBOX_KEY: {**inbox, "pushed_items": pushed[-50:]}}
+    db.add(mgr)
+    db.flush()
+    return {"notified": 1, "manager_id": str(mgr.id)}
 
 
 def create_announcement(db: Session, auth: AuthContext, payload: AnnouncementIn) -> OwnerAnnouncement:

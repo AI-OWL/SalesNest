@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from uuid import UUID
+
 from fastapi import APIRouter, Depends
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
@@ -13,10 +15,15 @@ from .schemas import (
     AnnouncementOut,
     CreateDealershipIn,
     DealershipOut,
+    DismissRiskIn,
     FingerprintOut,
+    MessageManagerIn,
     OwnerDashboardOut,
+    PortfolioOverviewOut,
+    PortfolioRiskOut,
     RemindStoresIn,
     SelectDealershipIn,
+    StoreReportOut,
 )
 
 router = APIRouter()
@@ -76,6 +83,55 @@ def owner_dashboard(
     auth: AuthContext = Depends(require_owner()),
 ):
     return service.dashboard(db, auth)
+
+
+@router.get("/overview", response_model=PortfolioOverviewOut)
+def owner_portfolio_overview(
+    include_resolved: bool = False,
+    trend_range: str = "90d",
+    compare_yoy: bool = False,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    Portfolio Overview landing payload:
+    store health snapshots, dollar-ranked risks, and portfolio trend series.
+    """
+    return service.portfolio_overview(
+        db,
+        auth,
+        include_resolved_risks=include_resolved,
+        trend_range=trend_range,
+        compare_yoy=compare_yoy,
+    )
+
+
+@router.get("/stores/{dealership_id}/report", response_model=StoreReportOut)
+def owner_store_report(
+    dealership_id: UUID,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """End-to-end owner report card for one branch."""
+    return service.store_report(db, auth, dealership_id)
+
+
+@router.post("/risks/dismiss", response_model=PortfolioRiskOut)
+def dismiss_risk(
+    payload: DismissRiskIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.dismiss_portfolio_risk(db, auth, payload)
+
+
+@router.post("/risks/message-manager")
+def message_manager(
+    payload: MessageManagerIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.message_store_manager(db, auth, payload)
 
 
 @router.post("/announcements", response_model=AnnouncementOut)

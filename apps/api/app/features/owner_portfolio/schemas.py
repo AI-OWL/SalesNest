@@ -157,3 +157,160 @@ class OwnerDashboardOut(BaseModel):
             product_gaps=[],
         )
     )
+
+
+# ─── Portfolio Overview (owner landing) ─────────────────────────────────────
+
+
+class StoreSnapshotOut(BaseModel):
+    dealership_id: UUID
+    dealership_name: str
+    brand: str
+    region: str
+    city: Optional[str] = None
+    store_type: Optional[str] = None
+    health_score: int
+    health_band: str  # red | yellow | green
+    trend_7d: int  # signed delta vs ~7 days ago
+    revenue_mtd: float
+    revenue_target: float
+    revenue_vs_target_pct: float
+    flagged_reps: int
+    risk: str
+    module_completion_pct: float
+    manager_name: Optional[str] = None
+    dna_days_ago: Optional[int] = None
+    data_insufficient: bool = False
+    days_until_ready: Optional[int] = None
+    is_new: bool = False
+
+
+class PortfolioRiskOut(BaseModel):
+    id: str
+    dealership_id: UUID
+    store_name: str
+    risk_type: str
+    impact_usd: float
+    root_cause: str
+    primary_action: str  # Message Manager | View Detail | Approve Fix
+    status: str = "open"  # open | resolved
+    dismissed_at: Optional[datetime] = None
+    detected_at: Optional[datetime] = None
+    timeline_note: Optional[str] = None
+    resolution_note: Optional[str] = None
+    days_to_resolution: Optional[int] = None
+
+
+class PortfolioTrendPointOut(BaseModel):
+    date: str
+    revenue: float
+    revenue_target: float
+    readiness: float
+    readiness_min: Optional[float] = None
+    readiness_max: Optional[float] = None
+    turnover_rate: float
+
+
+class PortfolioAnnotationOut(BaseModel):
+    date: str
+    label: str
+    kind: str = "event"
+    description: Optional[str] = None
+
+
+class PortfolioInsightOut(BaseModel):
+    text: str
+
+
+class PortfolioTrendsOut(BaseModel):
+    range: str = "90d"
+    compare_yoy: bool = False
+    series: list[PortfolioTrendPointOut] = Field(default_factory=list)
+    prior_year_series: list[PortfolioTrendPointOut] = Field(default_factory=list)
+    annotations: list[PortfolioAnnotationOut] = Field(default_factory=list)
+    peer_turnover_benchmark: float = 12.0
+    insights: list[PortfolioInsightOut] = Field(default_factory=list)
+
+
+class PortfolioOverviewOut(BaseModel):
+    group_name: str
+    as_of: datetime
+    on_fire_count: int = 0
+    watch_count: int = 0
+    healthy_count: int = 0
+    revenue_vs_target_pct: float = 0
+    open_risk_impact_usd: float = 0
+    resolved_last_week: int = 0
+    stores: list[StoreSnapshotOut] = Field(default_factory=list)
+    risks: list[PortfolioRiskOut] = Field(default_factory=list)
+    trends: PortfolioTrendsOut = Field(default_factory=PortfolioTrendsOut)
+    regions: list[str] = Field(default_factory=list)
+    store_types: list[str] = Field(default_factory=list)
+
+
+class DismissRiskIn(BaseModel):
+    risk_id: str = Field(min_length=3, max_length=120)
+
+
+class MessageManagerIn(BaseModel):
+    dealership_id: UUID
+    risk_id: Optional[str] = None
+    note: Optional[str] = Field(default=None, max_length=500)
+
+
+# ─── Store Report Card (owner drill-down) ───────────────────────────────────
+
+
+class StorePersonOut(BaseModel):
+    id: UUID
+    full_name: Optional[str] = None
+    email: str
+    role: str
+    training_status: Optional[str] = None  # enrolled | in_progress | completed | none
+
+
+class StoreTraineeOut(BaseModel):
+    name: str
+    email: Optional[str] = None
+    status: str
+    modules_done: int = 0
+    modules_total: int = 0
+    progress_pct: float = 0
+    days_in_ramp: Optional[int] = None
+
+
+class StoreReportOut(BaseModel):
+    dealership_id: UUID
+    dealership_name: str
+    brand: str
+    region: str
+    city: Optional[str] = None
+    health_score: int
+    health_band: str
+    trend_7d: int = 0
+    manager: Optional[StorePersonOut] = None
+    team: list[StorePersonOut] = Field(default_factory=list)
+    headcount: int = 0
+    admins_count: int = 0
+    reps_count: int = 0
+    new_hires_active: int = 0
+    people_in_training: int = 0
+    people_completed: int = 0
+    module_completion_pct: float = 0
+    avg_quiz_score: Optional[float] = None
+    avg_onboarding_days: Optional[float] = None
+    flagged_reps: int = 0
+    revenue_mtd: float = 0
+    revenue_target: float = 0
+    revenue_vs_target_pct: float = 0
+    estimated_gross_profit_mtd: float = 0
+    cost_of_open_risk_usd: float = 0
+    deals_closed_mtd: int = 0
+    lead_to_sale_pct: Optional[float] = None
+    csi_score: Optional[float] = None
+    dna_completion_pct: Optional[float] = None
+    dna_days_ago: Optional[int] = None
+    open_risks: list[PortfolioRiskOut] = Field(default_factory=list)
+    trainees: list[StoreTraineeOut] = Field(default_factory=list)
+    analysis: list[str] = Field(default_factory=list)
+    as_of: datetime

@@ -1,20 +1,15 @@
 'use client';
 
-import { OwnerBranchGate } from '@/features/owner-portfolio/branch-picker/OwnerBranchGate';
-import { useAuthRole } from '@/lib/auth/useAuthRole';
-import { isOwnerRole } from '@/lib/auth/roles';
-import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 
-/** Owner-only full-bleed branch gate (no sidenav). */
-export default function OwnerLocationsPage() {
-  const role = useAuthRole();
+/** Legacy branch catalog route — Portfolio Overview is the owner home. */
+export default function OwnerLocationsRedirect() {
   const router = useRouter();
 
   useEffect(() => {
-    if (role && !isOwnerRole(role)) router.replace('/dashboard');
-  }, [role, router]);
+    router.replace('/owner');
+  }, [router]);
 
-  if (role && !isOwnerRole(role)) return null;
-  return <OwnerBranchGate />;
+  return null;
 }

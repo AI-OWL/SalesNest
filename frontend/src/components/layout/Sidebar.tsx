@@ -19,7 +19,6 @@ import {
   Trophy,
   Plug,
   LayoutDashboard,
-  MapPin,
   TrendingUp,
   UserCog,
   Settings,
@@ -320,9 +319,6 @@ export function Sidebar() {
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
     if (href === '/settings') return pathname === '/settings';
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
-    if (href === '/owner/locations') {
-      return pathname === '/owner/locations' || pathname.startsWith('/owner/locations/');
-    }
     if (href === '/owner') {
       return pathname === '/owner';
     }
@@ -446,8 +442,7 @@ export function Sidebar() {
         { label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' as const },
         // Executive Suite
         { kind: 'section', label: 'Executive Suite' },
-        { label: 'Branches', href: '/owner/locations', icon: MapPin },
-        { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
+        { label: 'Portfolio Overview', href: '/owner', icon: LayoutDashboard },
         { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
         // Operations
         { kind: 'section', label: 'Operations' },

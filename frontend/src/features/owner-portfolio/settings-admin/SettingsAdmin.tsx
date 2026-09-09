@@ -112,7 +112,7 @@ export function SettingsAdmin({ embedded = false }: { embedded?: boolean }) {
         <OwnerPageHeader
           eyebrow="Settings & Admin"
           title="Settings & Admin"
-          subtitle={`${data.group_name} — manage access, stores, notifications, and CRM connections. Changes save with a clear confirmation.`}
+          subtitle={`Users, stores, alerts, and CRM for ${data.group_name}.`}
           action={
             <div className="inline-flex items-center gap-2 rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] text-[color:var(--t2)]">
               <Settings className="size-3.5 text-[color:var(--blue)]" aria-hidden />

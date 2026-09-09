@@ -108,7 +108,7 @@ export function OwnerRevenueFinancialsPage() {
       <OwnerPageHeader
         eyebrow="Executive Suite"
         title="Revenue & Financials"
-        subtitle={`Translate training and readiness into money for ${model.groupName}: targets, efficiency, discounting risk, ramp cost, and the readiness-to-revenue proof that justifies platform spend.`}
+        subtitle={`See how training turns into revenue for ${model.groupName}.`}
       />
 
       <div className="mt-5 border-b border-[color:var(--line2)]">

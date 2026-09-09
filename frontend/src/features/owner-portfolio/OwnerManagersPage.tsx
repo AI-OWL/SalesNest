@@ -319,7 +319,7 @@ export function OwnerManagersPage() {
       <OwnerPageHeader
         eyebrow="Operations"
         title="Team & Managers"
-        subtitle="Store admins across your portfolio. Invite a manager and assign them to a dealership — they run that rooftop; you keep group visibility."
+        subtitle="Invite store admins and assign them to a dealership."
         meta={
           !loading && managersQuery.isSuccess ? (
             <>

@@ -3,6 +3,7 @@ export { BranchCard } from './BranchCard';
 export { BranchEmptyState } from './BranchEmptyState';
 export { BranchInsightPanel } from './BranchInsightPanel';
 export { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
+export { BranchFiltersBar } from './BranchFiltersBar';
 export {
   BranchFilterRail,
   BranchFiltersPanel,

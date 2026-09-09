@@ -112,8 +112,8 @@ export function OwnerLocationSetupPage() {
             <>
               {place ? <span className="mb-2 block">{place}</span> : null}
               {inviteFirst
-                ? 'Invite a branch admin who will log into the admin panel and complete onboarding for this rooftop. You can still run Sense onboarding yourself later.'
-                : 'Complete Sense onboarding yourself (document upload and Company DNA — the same steps admins use), or invite a branch admin to finish setup for you.'}
+                ? 'Invite a manager to finish onboarding for this store.'
+                : 'Run onboarding yourself, or invite a manager to finish it.'}
             </>
           }
         />

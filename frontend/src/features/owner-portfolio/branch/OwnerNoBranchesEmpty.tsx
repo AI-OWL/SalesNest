@@ -32,7 +32,7 @@ export function OwnerNoBranchesEmpty({ className }: { className?: string }) {
         className="mb-6"
         eyebrow="Get started"
         title="Add your first branch"
-        subtitle="Portfolio Overview will light up once you have at least one rooftop. You can run the same onboarding admins use (file upload → DNA), or invite a branch admin to finish it for you."
+        subtitle="Add your first store to unlock the portfolio."
       />
 
       <div className="grid gap-4 sm:grid-cols-2">

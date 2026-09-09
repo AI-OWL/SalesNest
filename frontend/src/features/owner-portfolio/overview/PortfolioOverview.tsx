@@ -217,8 +217,8 @@ function PortfolioOverviewReady({
         title="Portfolio Health"
         subtitle={
           branchScoped && data.stores[0]
-            ? `Pulse for ${data.stores[0].dealership_name}. Open a metric for the breakdown.`
-            : `Group pulse for ${data.group_name}. Spot issues in seconds, then drill into a store.`
+            ? `Health snapshot for ${data.stores[0].dealership_name}.`
+            : `Health snapshot for ${data.group_name}.`
         }
         meta={statusMeta}
         action={

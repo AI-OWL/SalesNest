@@ -104,7 +104,7 @@ export function OwnerCoachingActionsPage() {
       <OwnerPageHeader
         eyebrow="Executive Suite"
         title="Coaching & Actions"
-        subtitle={`Where insight becomes work for ${model.groupName}: flagged coaching queues, manager engagement, store interventions, and what if scenarios before you spend the hours.`}
+        subtitle={`Flagged reps, manager follow-through, and what-if scenarios for ${model.groupName}.`}
       />
 
       <div className="mt-5 border-b border-[color:var(--line2)]">

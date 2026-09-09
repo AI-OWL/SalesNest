@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
-import { Filter, Plus, Search, X } from 'lucide-react';
+import { Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   fetchOwnerDashboard,
@@ -22,7 +22,6 @@ import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
@@ -32,11 +31,9 @@ import { BranchEmptyState } from './BranchEmptyState';
 import { BranchInsightPanel } from './BranchInsightPanel';
 import { BranchCatalogSection } from './BranchCatalogTable';
 import { AnimatedTableSkeleton } from '@/components/ui/animated-table';
+import { BranchFiltersBar } from './BranchFiltersBar';
 import {
-  BranchFilterChips,
-  BranchFiltersPanel,
   EMPTY_FILTERS,
-  countActiveBranchFilters,
   type BranchFilters,
 } from './BranchFilterRail';
 import {
@@ -71,7 +68,6 @@ export function OwnerStoreCatalog() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<SortMode>('priority');
   const [filters, setFilters] = useState<BranchFilters>(EMPTY_FILTERS);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [inviteIntent, setInviteIntent] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -289,7 +285,6 @@ export function OwnerStoreCatalog() {
   ).length;
   const loading = dealerships.isLoading || dashboard.isLoading;
   const isEmpty = !loading && (dealerships.data?.length ?? 0) === 0;
-  const activeFilterCount = countActiveBranchFilters(filters);
 
   function handleCreated(id: string, opts?: { invited?: boolean }) {
     if (opts?.invited) {
@@ -336,7 +331,7 @@ export function OwnerStoreCatalog() {
           <OwnerPageHeader
             eyebrow="Stores"
             title="Stores & locations"
-            subtitle="Filter by status and onboarding, then open a store for insight before opening it as the active branch."
+            subtitle="Find stores by status, then open one to dig in."
             meta={
               <>
                 <span className="font-semibold tabular-nums text-[color:var(--t1)]">
@@ -379,57 +374,16 @@ export function OwnerStoreCatalog() {
           />
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Popover open={filtersOpen} onOpenChange={setFiltersOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className={cn(
-                    'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold transition-colors',
-                    activeFilterCount > 0
-                      ? 'bg-[color:var(--blue)] text-white'
-                      : 'border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:bg-[color:var(--s3)]',
-                  )}
-                >
-                  <Filter className="size-4 opacity-90" aria-hidden />
-                  Filters
-                  {activeFilterCount > 0 ? (
-                    <span className="rounded-[6px] bg-white/20 px-2 py-0.5 text-[12px] font-semibold text-white">
-                      {activeFilterCount}
-                    </span>
-                  ) : null}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={8}
-                className={cn(
-                  'w-[min(calc(100vw-2rem),22rem)] gap-0 border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 shadow-[0_12px_40px_color-mix(in_oklab,var(--t1)_12%,transparent)]',
-                  'text-[color:var(--t1)] ring-0',
-                )}
-              >
-                <div className="sn-v3-scrollbar max-h-[min(70vh,28rem)] overflow-y-auto p-4">
-                  <BranchFiltersPanel
-                    filters={filters}
-                    onChange={handleFiltersChange}
-                    bandCounts={bandCounts}
-                    onboardingCounts={onboardingCounts}
-                    brandOptions={brandOptions}
-                    regionOptions={regionOptions}
-                    cityOptions={cityOptions}
-                    citiesDisabledReason="Select a state to filter by city."
-                  />
-                </div>
-                <div className="border-t border-[color:var(--line2)] p-3">
-                  <button
-                    type="button"
-                    onClick={() => setFiltersOpen(false)}
-                    className={cn(SETTINGS_PRIMARY_BUTTON, 'w-full')}
-                  >
-                    Show {filteredCards.length} store{filteredCards.length === 1 ? '' : 's'}
-                  </button>
-                </div>
-              </PopoverContent>
-            </Popover>
+            <BranchFiltersBar
+              filters={filters}
+              onChange={handleFiltersChange}
+              bandCounts={bandCounts}
+              onboardingCounts={onboardingCounts}
+              brandOptions={brandOptions}
+              regionOptions={regionOptions}
+              cityOptions={cityOptions}
+              className="min-w-0 shrink-0"
+            />
 
             <label
               className={cn(
@@ -480,12 +434,6 @@ export function OwnerStoreCatalog() {
               ))}
             </div>
           </div>
-
-          <BranchFilterChips
-            filters={filters}
-            onChange={handleFiltersChange}
-            className="mt-3"
-          />
 
           {filteredCards.length === 0 ? (
             <p className="mt-12 text-center text-[14px] text-[color:var(--t2)]">

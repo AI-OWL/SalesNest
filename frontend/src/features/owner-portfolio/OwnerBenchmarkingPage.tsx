@@ -119,7 +119,7 @@ export function OwnerBenchmarkingPage() {
       <OwnerPageHeader
         eyebrow="Executive Suite"
         title="Benchmarking"
-        subtitle={`Rank stores, compare to peers, and find what top performers do for ${model.groupName}.`}
+        subtitle={`Compare stores and borrow what top performers do in ${model.groupName}.`}
         action={
           <button
             type="button"

@@ -98,7 +98,7 @@ export function TrainingDna() {
       <OwnerPageHeader
         eyebrow="Executive Suite"
         title="Training & Company DNA"
-        subtitle={`Audit DNA freshness, module health, and objection weakness for ${data.group_name}.`}
+        subtitle={`DNA, modules, and objections for ${data.group_name}.`}
       />
 
       <div className="mt-5 border-b border-[color:var(--line2)]">

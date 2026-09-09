@@ -244,7 +244,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
           className="border-0 bg-transparent px-0 pb-0 pt-0"
           overline="Library"
           title="Training Library"
-          description="Courses for your team — create, assign, and track progress in one library."
+          description="Create courses, assign them, and track progress."
           backHref="/workspace"
           backLabel="Back to workspace"
           actions={

@@ -142,7 +142,7 @@ export function AgentBriefing() {
       <OwnerPageHeader
         eyebrow="Executive Suite"
         title="Agent Briefing"
-        subtitle={`Flags, approvals, and history for ${data.group_name}.`}
+        subtitle={`Flags and approvals for ${data.group_name}.`}
       />
 
       <div className="mt-5 border-b border-[color:var(--line2)]">

@@ -104,7 +104,7 @@ export function OwnerPeopleReadinessPage() {
       <OwnerPageHeader
         eyebrow="Executive Suite"
         title="People Readiness"
-        subtitle={`Portfolio readiness from live Hatch enrollments across ${model.groupName}: who is floor-ready, where coverage is thin, and which reps need intervention before performance or attrition risk rises.`}
+        subtitle={`Who is ready, who needs help, and where coverage is thin across ${model.groupName}.`}
       />
 
       <div className="mt-5 border-b border-[color:var(--line2)]">

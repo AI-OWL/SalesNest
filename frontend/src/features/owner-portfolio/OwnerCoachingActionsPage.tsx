@@ -4,11 +4,8 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ClipboardList } from 'lucide-react';
-import {
-  fetchOwnerDashboard,
-  listOwnerManagers,
-} from '@/features/owner-portfolio/api';
-import { buildCoachingActionsModel } from '@/features/owner-portfolio/coaching-actions/model';
+import { fetchCoachingActions } from '@/features/owner-portfolio/api';
+import { mapCoachingActions } from '@/features/owner-portfolio/coaching-actions/model';
 import { FlaggedRepsTab } from '@/features/owner-portfolio/coaching-actions/FlaggedRepsTab';
 import { ManagerEngagementTab } from '@/features/owner-portfolio/coaching-actions/ManagerEngagementTab';
 import { SuggestedInterventionsTab } from '@/features/owner-portfolio/coaching-actions/SuggestedInterventionsTab';
@@ -41,35 +38,21 @@ export function OwnerCoachingActionsPage() {
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
 
-  const dash = useQuery({
-    queryKey: ['owner-dashboard'],
+  const coaching = useQuery({
+    queryKey: ['owner-coaching-actions'],
     queryFn: async () => {
-      const res = await fetchOwnerDashboard();
-      if (res.error || !res.data) throw new Error(res.error ?? 'Could not load portfolio');
+      const res = await fetchCoachingActions();
+      if (res.error || !res.data) throw new Error(res.error ?? 'Could not load coaching actions');
       return res.data;
     },
     staleTime: 60_000,
     placeholderData: keepPreviousData,
   });
 
-  const managers = useQuery({
-    queryKey: ['owner-managers'],
-    queryFn: async () => {
-      const res = await listOwnerManagers();
-      if (res.error) return [];
-      return res.data ?? [];
-    },
-    staleTime: 60_000,
-  });
-
   const model = useMemo(() => {
-    if (!dash.data) return null;
-    return buildCoachingActionsModel(
-      dash.data,
-      managers.data ?? [],
-      dash.data.fingerprints,
-    );
-  }, [dash.data, managers.data]);
+    if (!coaching.data) return null;
+    return mapCoachingActions(coaching.data);
+  }, [coaching.data]);
 
   useEffect(() => {
     const param = searchParams.get('section');
@@ -91,15 +74,15 @@ export function OwnerCoachingActionsPage() {
     [router, searchParams],
   );
 
-  if (dash.isLoading && !dash.data) {
+  if (coaching.isLoading && !coaching.data) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <RouteMorphLoading label="Loading coaching & actions" variant="embedded" />
+        <RouteMorphLoading label="Loading coaching and actions" variant="embedded" />
       </div>
     );
   }
 
-  if (dash.isError) {
+  if (coaching.isError) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
@@ -107,7 +90,7 @@ export function OwnerCoachingActionsPage() {
             Could not load Coaching & Actions
           </p>
           <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
-            {(dash.error as Error)?.message ?? 'Please try again.'}
+            {(coaching.error as Error)?.message ?? 'Please try again.'}
           </p>
         </div>
       </div>

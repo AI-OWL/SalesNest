@@ -261,6 +261,87 @@ class PeopleReadinessOut(BaseModel):
     confidenceGap: list[ConfidenceCompetenceRowOut]
 
 
+# ─── Coaching & Actions (LMS-backed; no invented lift / revenue / calendars) ─
+
+
+class CoachingStoreOut(BaseModel):
+    id: str
+    name: str
+
+
+class CoachingManagerOut(BaseModel):
+    id: str
+    name: str
+    store: str
+    organizationId: Optional[str] = None
+
+
+class CoachingFlaggedRepOut(BaseModel):
+    id: str
+    name: str
+    store: str
+    issue: str
+    coachingPlan: Optional[str] = None
+    urgency: str  # high | medium (from signal_type only)
+    signalType: str  # high_risk | watch
+    impactScore: Optional[int] = None
+    suggestedManager: Optional[str] = None
+    dueDate: Optional[str] = None
+    assigned: bool = False
+    quizScore: Optional[float] = None
+    flags: list[str] = Field(default_factory=list)
+    pinpointer: str = ""
+
+
+class CoachingManagerEngagementOut(BaseModel):
+    id: str
+    manager: str
+    store: str
+    loginFrequencyPerWeek: Optional[float] = None
+    coachingSessionsLogged: Optional[int] = None
+    dnaEditsMade: Optional[int] = None
+    responseHours: Optional[float] = None
+    engagementScore: Optional[int] = None
+    disengaged: bool = False
+    pendingReviews: int = 0
+    lagLabel: Optional[str] = None
+    frictionSignalType: Optional[str] = None
+
+
+class CoachingInterventionOut(BaseModel):
+    id: str
+    store: str
+    recommendation: str
+    category: str
+    flaggedCount: int
+    totalReps: Optional[int] = None
+    effortHours: Optional[float] = None
+    impactLabel: Optional[str] = None
+    impactScore: Optional[int] = None
+    scheduled: bool = False
+
+
+class CoachingStoreBaselineOut(BaseModel):
+    storeId: str
+    storeName: str
+    readiness: Optional[int] = None
+    revenuePerMonth: Optional[int] = None
+    headcount: Optional[int] = None
+    moduleCompletionPct: Optional[float] = None
+    avgQuizScore: Optional[float] = None
+    risk: Optional[str] = None
+
+
+class CoachingActionsOut(BaseModel):
+    groupName: str
+    stores: list[CoachingStoreOut]
+    managers: list[CoachingManagerOut]
+    flaggedReps: list[CoachingFlaggedRepOut]
+    managerEngagement: list[CoachingManagerEngagementOut]
+    interventions: list[CoachingInterventionOut]
+    storeBaselines: list[CoachingStoreBaselineOut]
+
+
 class OwnerDashboardOut(BaseModel):
     group_name: str
     active_unit_id: Optional[UUID]

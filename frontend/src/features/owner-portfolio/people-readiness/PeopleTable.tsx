@@ -30,6 +30,8 @@ export type PeopleKpi = {
   onClick?: () => void;
   selected?: boolean;
   valueClassName?: string;
+  /** When false, caption uses stronger primary text (default muted). */
+  priorMuted?: boolean;
 };
 
 export function PeopleKpiRow({ metrics }: { metrics: PeopleKpi[] }) {
@@ -50,7 +52,7 @@ export function PeopleKpiRow({ metrics }: { metrics: PeopleKpi[] }) {
             valueDisplay={m.value}
             comparisonLead=""
             priorDisplay={m.caption}
-            priorMuted
+            priorMuted={m.priorMuted ?? true}
             headerIcon={m.icon}
             headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
             motionDelayMs={i * 40}

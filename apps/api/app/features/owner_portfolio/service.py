@@ -24,10 +24,12 @@ from .schemas import (
     FingerprintOut,
     OwnerDashboardOut,
     PeopleReadinessOut,
+    CoachingActionsOut,
     RemindStoresIn,
 )
 from .tenancy import is_unit_in_group, list_child_dealerships
 from . import people_readiness as people_readiness_agg
+from . import coaching_actions as coaching_actions_agg
 
 
 def _group_org(db: Session, auth: AuthContext) -> Organization:
@@ -202,6 +204,13 @@ def get_people_readiness(db: Session, auth: AuthContext) -> PeopleReadinessOut:
     units = list_child_dealerships(db, group.id)
     active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
     return people_readiness_agg.build_people_readiness(db, group, units, active)
+
+
+def get_coaching_actions(db: Session, auth: AuthContext) -> CoachingActionsOut:
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
+    return coaching_actions_agg.build_coaching_actions(db, group, units, active)
 
 
 def create_announcement(db: Session, auth: AuthContext, payload: AnnouncementIn) -> OwnerAnnouncement:

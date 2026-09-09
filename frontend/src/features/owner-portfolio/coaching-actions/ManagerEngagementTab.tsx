@@ -23,13 +23,13 @@ function formatHours(h: number | null) {
 export function ManagerEngagementTab({ model }: { model: CoachingActionsModel }) {
   const paged = usePeoplePagedRows(model.managerEngagement, 10);
   const disengaged = model.managerEngagement.filter((m) => m.disengaged);
+  const scored = model.managerEngagement.filter((m) => m.engagementScore != null);
   const avgScore =
-    model.managerEngagement.length > 0
+    scored.length > 0
       ? Math.round(
-          model.managerEngagement.reduce((s, m) => s + m.engagementScore, 0) /
-            model.managerEngagement.length,
+          scored.reduce((s, m) => s + (m.engagementScore ?? 0), 0) / scored.length,
         )
-      : 0;
+      : null;
   const slowResponse = model.managerEngagement.filter(
     (m) => m.responseHours != null && m.responseHours >= 24,
   ).length;
@@ -37,8 +37,8 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
-        Leading indicator of store decline: disengaged managers show up here before revenue drops.
-        Login cadence, coaching logged, DNA edits, and response time to flagged issues.
+        Manager response lag from pending coaching alerts. Login cadence, coaching session counts,
+        and DNA edits stay blank until those feeds exist.
       </p>
 
       <PeopleKpiRow
@@ -46,14 +46,15 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
           {
             title: 'Managers tracked',
             value: String(model.managerEngagement.length),
-            caption: `Avg engagement ${avgScore || '—'}`,
+            caption:
+              avgScore != null ? `Avg engagement ${avgScore}` : 'Engagement score not wired yet',
             icon: UserCog,
             iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
           },
           {
             title: 'Disengaged',
             value: String(disengaged.length),
-            caption: 'Below engagement threshold',
+            caption: 'Slow review or bottleneck signals',
             icon: WifiOff,
             iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
             valueClassName: disengaged.length > 0 ? 'text-[color:var(--a)]' : undefined,
@@ -61,7 +62,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
           {
             title: 'Slow to respond',
             value: String(slowResponse),
-            caption: '≥24h on flagged issues',
+            caption: '≥24h on pending reviews',
             icon: Clock3,
             iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
           },
@@ -71,28 +72,30 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
       <PeoplePagedTableShell
         icon={Activity}
         iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
-        title="Manager engagement score"
-        subtitle="Login frequency · coaching sessions · DNA edits · response time."
+        title="Manager engagement"
+        subtitle="Pending reviews · response time · lag flag. Other columns await source feeds."
         columns={
           <>
             <TeamTableHeadCell>Manager</TeamTableHeadCell>
             <TeamTableHeadCell>Store</TeamTableHeadCell>
+            <TeamTableHeadCell>Pending</TeamTableHeadCell>
+            <TeamTableHeadCell>Response time</TeamTableHeadCell>
+            <TeamTableHeadCell>Lag</TeamTableHeadCell>
             <TeamTableHeadCell>Logins / wk</TeamTableHeadCell>
             <TeamTableHeadCell>Coaching logged</TeamTableHeadCell>
             <TeamTableHeadCell>DNA edits</TeamTableHeadCell>
-            <TeamTableHeadCell>Response time</TeamTableHeadCell>
             <TeamTableHeadCell>Score</TeamTableHeadCell>
             <TeamTableHeadCell>Flag</TeamTableHeadCell>
           </>
         }
-        colSpan={8}
-        empty="No manager engagement signals in this portfolio yet."
+        colSpan={10}
+        empty="No manager lag or friction signals in this portfolio yet."
         page={paged.page}
         totalPages={paged.totalPages}
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
-        minWidthClass="min-w-[980px]"
+        minWidthClass="min-w-[1100px]"
       >
         {paged.slice.map((row) => (
           <tr key={row.id} className={teamTableDataRowClass()}>
@@ -103,13 +106,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
               {row.store}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums">
-              {row.loginFrequencyPerWeek}
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums">
-              {row.coachingSessionsLogged}
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums">
-              {row.dnaEditsMade}
+              {row.pendingReviews}
             </TeamTableCell>
             <TeamTableCell
               compact
@@ -122,22 +119,38 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
             >
               {formatHours(row.responseHours)}
             </TeamTableCell>
+            <TeamTableCell compact className="text-[color:var(--t2)]">
+              {row.lagLabel ?? '—'}
+            </TeamTableCell>
+            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+              {row.loginFrequencyPerWeek ?? '—'}
+            </TeamTableCell>
+            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+              {row.coachingSessionsLogged ?? '—'}
+            </TeamTableCell>
+            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+              {row.dnaEditsMade ?? '—'}
+            </TeamTableCell>
             <TeamTableCell compact>
-              <ToneChip
-                tone={
-                  row.engagementScore >= 70
-                    ? 'green'
-                    : row.engagementScore >= 45
-                      ? 'amber'
-                      : 'red'
-                }
-              >
-                {row.engagementScore}
-              </ToneChip>
+              {row.engagementScore == null ? (
+                <span className="text-[12px] text-[color:var(--t2)]">—</span>
+              ) : (
+                <ToneChip
+                  tone={
+                    row.engagementScore >= 70
+                      ? 'green'
+                      : row.engagementScore >= 45
+                        ? 'amber'
+                        : 'red'
+                  }
+                >
+                  {row.engagementScore}
+                </ToneChip>
+              )}
             </TeamTableCell>
             <TeamTableCell compact>
               {row.disengaged ? (
-                <ToneChip tone="amber">Disengaged</ToneChip>
+                <ToneChip tone="amber">Needs attention</ToneChip>
               ) : (
                 <span className="text-[12px] text-[color:var(--t2)]">—</span>
               )}

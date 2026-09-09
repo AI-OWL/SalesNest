@@ -237,6 +237,12 @@ export async function fetchPeopleReadiness() {
   return api.get<PeopleReadinessApi>('/api/owner/people-readiness');
 }
 
+export type CoachingActionsApi = import('@/features/owner-portfolio/coaching-actions/model').CoachingActionsApi;
+
+export async function fetchCoachingActions() {
+  return api.get<CoachingActionsApi>('/api/owner/coaching-actions');
+}
+
 export async function createDealership(body: {
   name: string;
   brand?: string;

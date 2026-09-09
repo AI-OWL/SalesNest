@@ -42,12 +42,20 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
       const body = [
         row.recommendation,
         '',
-        `Estimated effort: ${row.effortHours}h`,
-        `Estimated impact: ${row.impactLabel} (score ${row.impactScore})`,
-        `Flagged: ${row.flaggedCount} of ${row.totalReps} reps`,
+        row.effortHours != null ? `Estimated effort: ${row.effortHours}h` : null,
+        row.impactLabel != null
+          ? `Estimated impact: ${row.impactLabel}${
+              row.impactScore != null ? ` (score ${row.impactScore})` : ''
+            }`
+          : null,
+        `Flagged: ${row.flaggedCount}${
+          row.totalReps != null ? ` of ${row.totalReps} active learners` : ' learners'
+        }`,
         '',
-        'Queued into calendar / notification system for manager confirmation.',
-      ].join('\n');
+        'Queued into the Action Items / notification queue for manager confirmation.',
+      ]
+        .filter(Boolean)
+        .join('\n');
       const res = await postOwnerAnnouncement(title, body);
       if (res.error) throw new Error(res.error);
       return row.id;
@@ -58,7 +66,7 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
       const row = model.interventions.find((r) => r.id === id);
       setToast(
         row
-          ? `Scheduled for ${row.store}: managers will get a calendar/notification prompt.`
+          ? `Scheduled for ${row.store}: managers will get a notification prompt.`
           : 'Intervention scheduled.',
       );
     },
@@ -67,16 +75,19 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
     },
   });
 
+  const effortVals = open
+    .map((r) => r.effortHours)
+    .filter((h): h is number => h != null);
   const avgEffort =
-    open.length > 0
-      ? Math.round((open.reduce((s, r) => s + r.effortHours, 0) / open.length) * 10) / 10
-      : 0;
+    effortVals.length > 0
+      ? Math.round((effortVals.reduce((s, h) => s + h, 0) / effortVals.length) * 10) / 10
+      : null;
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
-        Agent-generated, store-specific recommendations: estimated effort and impact, with one-click
-        Schedule into the notification / calendar queue.
+        Store recommendations from live flagged learners and curriculum bottlenecks. Effort and
+        impact scores stay blank until measured.
       </p>
 
       <PeopleKpiRow
@@ -90,15 +101,18 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
           },
           {
             title: 'Avg effort',
-            value: avgEffort ? `${avgEffort}h` : '—',
+            value: avgEffort != null ? `${avgEffort}h` : '—',
             caption: 'Per suggested session',
             icon: Target,
             iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
           },
           {
-            title: 'Top impact',
-            value: open[0] ? String(open[0].impactScore) : '—',
-            caption: open[0]?.store ?? 'Queue clear',
+            title: 'Top store',
+            value: open[0]?.store ?? '—',
+            caption:
+              open[0] != null
+                ? `${open[0].flaggedCount} flagged · ${open[0].category}`
+                : 'Queue clear',
             icon: Sparkles,
             iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
           },
@@ -134,19 +148,25 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
                   icon={Lightbulb}
                   iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
                   title={row.store}
-                  subtitle={`${row.flaggedCount} of ${row.totalReps} reps · ${row.category}`}
+                  subtitle={`${row.flaggedCount}${
+                    row.totalReps != null ? ` of ${row.totalReps}` : ''
+                  } learners · ${row.category}`}
                   action={
-                    <ToneChip
-                      tone={
-                        row.impactScore >= 80
-                          ? 'green'
-                          : row.impactScore >= 60
-                            ? 'amber'
-                            : 'neutral'
-                      }
-                    >
-                      {row.impactLabel}
-                    </ToneChip>
+                    row.impactLabel ? (
+                      <ToneChip
+                        tone={
+                          (row.impactScore ?? 0) >= 80
+                            ? 'green'
+                            : (row.impactScore ?? 0) >= 60
+                              ? 'amber'
+                              : 'neutral'
+                        }
+                      >
+                        {row.impactLabel}
+                      </ToneChip>
+                    ) : (
+                      <ToneChip tone="neutral">Needs review</ToneChip>
+                    )
                   }
                 />
                 <p className="mt-3 text-[13.5px] leading-relaxed text-[color:var(--t1)]">
@@ -156,13 +176,13 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
                   <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-2.5 py-1 text-[12px] text-[color:var(--t2)]">
                     Effort{' '}
                     <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                      {row.effortHours}h
+                      {row.effortHours != null ? `${row.effortHours}h` : '—'}
                     </span>
                   </span>
                   <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-2.5 py-1 text-[12px] text-[color:var(--t2)]">
                     Impact score{' '}
                     <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                      {row.impactScore}
+                      {row.impactScore ?? '—'}
                     </span>
                   </span>
                   {row.scheduled ? (

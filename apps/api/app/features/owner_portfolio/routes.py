@@ -16,6 +16,7 @@ from .schemas import (
     FingerprintOut,
     OwnerDashboardOut,
     PeopleReadinessOut,
+    CoachingActionsOut,
     RemindStoresIn,
     SelectDealershipIn,
 )
@@ -123,6 +124,20 @@ def get_people_readiness(
     ramp from enroll progress; confidence gap = quiz vs call scores.
     """
     return service.get_people_readiness(db, auth)
+
+
+@router.get("/coaching-actions", response_model=CoachingActionsOut)
+def get_coaching_actions(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    Coaching & Actions executive suite — LMS-backed only.
+    Flagged reps from quiz/time/attempt signals; manager lag from pending
+    coaching alerts; interventions grouped from those signals. No invented
+    revenue lift, due dates, login cadence, or DNA edit counts.
+    """
+    return service.get_coaching_actions(db, auth)
 
 
 @router.get("/report.csv")

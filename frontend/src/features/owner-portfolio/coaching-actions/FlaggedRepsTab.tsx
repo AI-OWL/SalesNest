@@ -57,14 +57,17 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
     mutationFn: async (row: FlaggedRepRow) => {
       const title = `Coaching assignment: ${row.name} @ ${row.store}`;
       const body = [
-        `Assign to: ${row.suggestedManager}`,
-        `Due: ${row.dueDate}`,
-        `Urgency: ${row.urgency} · impact ${row.impactScore}`,
+        `Assign to: ${row.suggestedManager ?? 'Store manager'}`,
+        row.dueDate ? `Due: ${row.dueDate}` : null,
+        `Urgency: ${row.urgency}`,
+        row.impactScore != null ? `Impact score: ${row.impactScore}` : null,
         `Issue: ${row.issue}`,
         '',
-        `Suggested coaching plan:`,
-        row.coachingPlan,
-      ].join('\n');
+        'Suggested coaching plan:',
+        row.coachingPlan ?? 'Follow up on the flagged LMS signals.',
+      ]
+        .filter(Boolean)
+        .join('\n');
       const res = await postOwnerAnnouncement(title, body);
       if (res.error) throw new Error(res.error);
       return row.id;
@@ -75,7 +78,9 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
       const row = model.flaggedReps.find((r) => r.id === id);
       setToast(
         row
-          ? `Assigned ${row.name} to ${row.suggestedManager} · due ${row.dueDate}`
+          ? `Assigned ${row.name} to ${row.suggestedManager ?? 'manager'}${
+              row.dueDate ? ` · due ${row.dueDate}` : ''
+            }`
           : 'Coaching assigned to manager.',
       );
     },
@@ -84,13 +89,30 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
     },
   });
 
-  const critical = open.filter((r) => r.urgency === 'critical').length;
+  const highCount = open.filter((r) => r.urgency === 'high' || r.urgency === 'critical').length;
+
+  const nextDue = useMemo(() => {
+    const withDue = open.filter((r) => r.dueDate);
+    if (withDue.length === 0) return open[0] ?? null;
+    return [...withDue].sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))[0] ?? null;
+  }, [open]);
+
+  const nextDueLabel = useMemo(() => {
+    if (!nextDue?.dueDate) return '—';
+    const d = new Date(`${nextDue.dueDate}T12:00:00`);
+    if (Number.isNaN(d.getTime())) return nextDue.dueDate;
+    return d.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  }, [nextDue]);
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
-        Queue of reps needing coaching intervention: ranked by urgency and impact, with a specific
-        issue, suggested plan, and one-click assign to manager.
+        Queue of reps needing coaching intervention from live LMS signals: issue, suggested plan,
+        and assign to manager.
       </p>
 
       <PeopleKpiRow
@@ -103,19 +125,24 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
             iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
           },
           {
-            title: 'Critical',
-            value: String(critical),
-            caption: 'Need action within ~48h',
+            title: 'High urgency',
+            value: String(highCount),
+            caption: 'From high risk LMS signals',
             icon: AlertTriangle,
             iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-            valueClassName: critical > 0 ? 'text-[color:var(--r)]' : undefined,
+            valueClassName: highCount > 0 ? 'text-[color:var(--r)]' : undefined,
           },
           {
-            title: 'Next due',
-            value: open[0]?.dueDate ?? '—',
-            caption: open[0] ? open[0].name : 'Queue clear',
+            title: 'Next due date',
+            value: nextDueLabel,
+            caption: nextDue?.dueDate
+              ? `For ${nextDue.name} · ${nextDue.store}`
+              : nextDue
+                ? 'No due dates on file yet'
+                : 'Queue is clear',
             icon: CalendarClock,
             iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+            valueClassName: 'text-[clamp(1.35rem,2.8vw,1.85rem)] tracking-[-0.03em]',
           },
         ]}
       />
@@ -136,7 +163,7 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
         icon={AlertTriangle}
         iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
         title="Flagged reps queue"
-        subtitle="Specific issues · coaching scripts · assign + due date."
+        subtitle="LMS signal issues · coaching plan · assign to manager."
         columns={
           <>
             <TeamTableHeadCell>Rep</TeamTableHeadCell>
@@ -149,7 +176,7 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
           </>
         }
         colSpan={7}
-        empty="No flagged reps in the current portfolio snapshot."
+        empty="No flagged LMS signals in this portfolio yet."
         page={paged.page}
         totalPages={paged.totalPages}
         totalItems={paged.totalItems}
@@ -173,18 +200,24 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
                 {row.issue}
               </TeamTableCell>
               <TeamTableCell compact className="max-w-[280px] text-[12.5px] text-[color:var(--t2)]">
-                {row.coachingPlan}
+                {row.coachingPlan ?? '—'}
               </TeamTableCell>
               <TeamTableCell compact>
                 <ToneChip tone={meta.tone}>{meta.label}</ToneChip>
               </TeamTableCell>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                {row.dueDate}
+                {row.dueDate ?? '—'}
               </TeamTableCell>
               <TeamTableCell compact>
                 {row.assigned ? (
-                  <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[color:var(--g)]">
-                    <CheckCircle2 className="size-3.5" aria-hidden />
+                  <span
+                    className={cn(
+                      'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5',
+                      'bg-[color:color-mix(in_oklab,var(--g)_12%,transparent)]',
+                      'text-[12px] font-semibold text-[color:var(--g)]',
+                    )}
+                  >
+                    <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
                     Assigned
                   </span>
                 ) : (
@@ -193,15 +226,21 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
                     disabled={assignMutation.isPending}
                     onClick={() => assignMutation.mutate(row)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-semibold text-white transition-colors',
-                      'bg-[color:var(--blue)] hover:brightness-110 disabled:opacity-60',
+                      'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3',
+                      'bg-[color:var(--blue)] text-[12.5px] font-semibold text-white',
+                      'shadow-[0_1px_2px_rgba(15,23,42,0.12)]',
+                      'transition-[filter,transform,box-shadow] duration-150',
+                      'hover:brightness-110 hover:shadow-[0_2px_8px_color-mix(in_oklab,var(--blue)_35%,transparent)]',
+                      'active:translate-y-px',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s3)]',
+                      'disabled:pointer-events-none disabled:opacity-55',
                     )}
-                    title={`Assign to ${row.suggestedManager}`}
+                    title={`Assign ${row.name} to ${row.suggestedManager ?? 'store manager'}`}
                   >
                     {assigning ? (
-                      <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                      <Loader2 className="size-3.5 shrink-0 animate-spin opacity-90" aria-hidden />
                     ) : (
-                      <UserPlus className="size-3.5" aria-hidden />
+                      <UserPlus className="size-3.5 shrink-0 opacity-95" aria-hidden />
                     )}
                     Assign to manager
                   </button>

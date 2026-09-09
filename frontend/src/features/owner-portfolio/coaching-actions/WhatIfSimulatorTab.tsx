@@ -237,23 +237,42 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
           <ResultTile
             icon={TrendingUp}
             label="Readiness improvement"
-            value={`+${projection.readinessLiftPct}%`}
+            value={
+              projection.readinessLiftPct != null
+                ? `+${projection.readinessLiftPct}%`
+                : '—'
+            }
             note="Projected lift from added coaching hours"
             emphasize
           />
           <ResultTile
             icon={Sparkles}
             label="Revenue impact"
-            value={formatMoneyShort(projection.revenueImpact)}
-            note="Projected monthly: not a guarantee"
+            value={
+              projection.revenueImpact != null
+                ? formatMoneyShort(projection.revenueImpact)
+                : '—'
+            }
+            note={
+              projection.revenueImpact != null
+                ? 'Projected monthly: not a guarantee'
+                : 'Needs a connected revenue feed'
+            }
           />
           <ResultTile
             icon={Clock3}
             label="Timeframe"
-            value={`~${projection.timeframeWeeks} weeks`}
+            value={
+              projection.timeframeWeeks != null
+                ? `~${projection.timeframeWeeks} weeks`
+                : '—'
+            }
             note="Estimate to realize most of the lift"
           />
         </div>
+        <p className="mt-4 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          {projection.narrative}
+        </p>
       </PeoplePanel>
 
       <PeoplePanel padded={false} className="overflow-hidden">
@@ -307,13 +326,19 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                       {sc.label}
                     </TeamTableCell>
                     <TeamTableCell compact className="tabular-nums font-semibold text-[color:var(--blue)]">
-                      +{sc.projection.readinessLiftPct}%
+                      {sc.projection.readinessLiftPct != null
+                        ? `+${sc.projection.readinessLiftPct}%`
+                        : '—'}
                     </TeamTableCell>
                     <TeamTableCell compact className="tabular-nums font-medium text-[color:var(--t1)]">
-                      {formatMoneyShort(sc.projection.revenueImpact)}
+                      {sc.projection.revenueImpact != null
+                        ? formatMoneyShort(sc.projection.revenueImpact)
+                        : '—'}
                     </TeamTableCell>
                     <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                      ~{sc.projection.timeframeWeeks}w
+                      {sc.projection.timeframeWeeks != null
+                        ? `~${sc.projection.timeframeWeeks}w`
+                        : '—'}
                     </TeamTableCell>
                     <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
                       {sc.savedAt}

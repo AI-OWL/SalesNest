@@ -7,7 +7,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -97,8 +97,8 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
         onPageChange={paged.setPage}
         minWidthClass="min-w-[1100px]"
       >
-        {paged.slice.map((row) => (
-          <tr key={row.id} className={teamTableDataRowClass()}>
+        {paged.slice.map((row, i) => (
+          <TeamTableDataRow key={row.id} index={i}>
             <TeamTableCell compact className="font-medium">
               {row.manager}
             </TeamTableCell>
@@ -155,7 +155,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
                 <span className="text-[12px] text-[color:var(--t2)]">—</span>
               )}
             </TeamTableCell>
-          </tr>
+          </TeamTableDataRow>
         ))}
       </PeoplePagedTableShell>
     </div>

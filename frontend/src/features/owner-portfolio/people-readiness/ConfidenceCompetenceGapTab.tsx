@@ -33,7 +33,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
@@ -520,8 +520,8 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
           pageSize={paged.pageSize}
           onPageChange={paged.setPage}
         >
-          {paged.slice.map((row) => (
-            <tr key={row.id} className={teamTableDataRowClass()}>
+          {paged.slice.map((row, i) => (
+            <TeamTableDataRow key={row.id} index={i}>
               <TeamTableCell compact>
                 <div className="flex items-center gap-2">
                   {row.flagged ? (
@@ -572,7 +572,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
                   <ToneChip tone="neutral">Calibrated</ToneChip>
                 )}
               </TeamTableCell>
-            </tr>
+            </TeamTableDataRow>
           ))}
         </PeoplePagedTableShell>
       )}

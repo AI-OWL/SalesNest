@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { AnimatedTableRow } from '@/components/ui/animated-table';
 import {
   bulkUsers,
   deactivateUser,
@@ -301,12 +302,13 @@ export function UsersRolesTab({
             </tr>
           </thead>
           <tbody>
-            {rows.map((u) => {
+            {rows.map((u, index) => {
               const meta = STATUS_META[u.status] || STATUS_META.active;
               const open = expandedId === u.id;
               return (
                 <UserRow
                   key={u.id}
+                  index={index}
                   user={u}
                   meta={meta}
                   open={open}
@@ -350,6 +352,7 @@ export function UsersRolesTab({
 }
 
 function UserRow({
+  index,
   user,
   meta,
   open,
@@ -359,6 +362,7 @@ function UserRow({
   onToggleExpand,
   onApplied,
 }: {
+  index: number;
   user: SettingsUser;
   meta: { label: string; className: string };
   open: boolean;
@@ -420,13 +424,11 @@ function UserRow({
 
   return (
     <>
-      <tr
-        className={cn(
-          'border-b border-[color:var(--line2)] hover:bg-[color:var(--s2)]/60',
-          open && 'bg-[color:var(--s2)]/80',
-        )}
+      <AnimatedTableRow
+        index={index}
+        className={cn(open && 'bg-[color:var(--s2)]/80')}
       >
-        <td className="px-3 py-2.5">
+        <td className="px-4 py-3.5">
           <input
             type="checkbox"
             checked={selected}
@@ -458,7 +460,7 @@ function UserRow({
         <td className={cn(TD, 'text-[color:var(--t2)]')}>
           {formatRelativeLogin(user.last_login_at)}
         </td>
-      </tr>
+      </AnimatedTableRow>
       {open ? (
         <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40">
           <td colSpan={7} className="px-4 py-4">

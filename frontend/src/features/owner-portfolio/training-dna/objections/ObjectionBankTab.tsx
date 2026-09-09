@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
+import { OWNER_TABLE_SHELL_CLASS } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { AnimatedTableRow } from '@/components/ui/animated-table';
 import { cn } from '@/lib/utils';
 import {
   fetchObjectionCell,
@@ -208,34 +210,34 @@ function Heatmap({
   }
 
   return (
-    <PeoplePanel padded={false} className="overflow-hidden">
+    <div className={OWNER_TABLE_SHELL_CLASS}>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] border-collapse text-left text-[12.5px]">
           <thead>
-            <tr className="border-b border-[color:var(--line2)]">
-              <th className="sticky left-0 z-10 bg-[color:var(--s1)] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] sm:px-6">
+            <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/55">
+              <th className="sticky left-0 z-10 h-12 bg-[color:var(--s2)] px-4 text-[13px] font-semibold normal-case tracking-normal text-[color:var(--t1)]">
                 Objection
               </th>
               {heatmap.stores.map((s) => (
                 <th
                   key={s.id}
-                  className="px-2 py-3 text-center text-[11px] font-semibold text-[color:var(--t2)]"
+                  className="h-12 px-2 text-center text-[13px] font-semibold text-[color:var(--t1)]"
                   title={s.name}
                 >
                   <span className="line-clamp-2 max-w-[72px]">{s.name}</span>
                 </th>
               ))}
-              <th className="px-4 py-3 text-center text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+              <th className="h-12 px-4 text-center text-[13px] font-semibold normal-case tracking-normal text-[color:var(--t1)]">
                 Portfolio
               </th>
             </tr>
           </thead>
           <tbody>
-            {heatmap.rows.map((row) => {
+            {heatmap.rows.map((row, index) => {
               const trend = trendArrow(row.portfolio_trend_delta);
               return (
-                <tr key={row.objection_category_id} className="border-b border-[color:var(--line2)]">
-                  <td className="sticky left-0 z-10 bg-[color:var(--s1)] px-5 py-2.5 sm:px-6">
+                <AnimatedTableRow key={row.objection_category_id} index={index}>
+                  <td className="sticky left-0 z-10 bg-[color:var(--s2)] px-4 py-3.5">
                     <div className="flex items-center gap-2">
                       <span className="font-medium text-[color:var(--t1)]">{row.name}</span>
                       <span className={cn('text-[11px]', trend.className)} title="90d portfolio trend">
@@ -277,16 +279,16 @@ function Heatmap({
                       </td>
                     );
                   })}
-                  <td className="px-4 py-2.5 text-center">
+                  <td className="px-4 py-3.5 text-center">
                     <span className="font-semibold tabular-nums text-[color:var(--t1)]">
                       {formatPct(row.portfolio_avg_pass_rate)}
                     </span>
                   </td>
-                </tr>
+                </AnimatedTableRow>
               );
             })}
-            <tr>
-              <td className="sticky left-0 z-10 bg-[color:var(--s1)] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] sm:px-6">
+            <tr className="border-b-0 bg-[color:var(--s2)]/40">
+              <td className="sticky left-0 z-10 bg-[color:var(--s2)] px-4 py-3 text-[13px] font-semibold text-[color:var(--t1)]">
                 Store avg
               </td>
               {heatmap.stores.map((s) => {
@@ -294,7 +296,7 @@ function Heatmap({
                 return (
                   <td
                     key={s.id}
-                    className="px-2 py-3 text-center text-[11.5px] font-semibold tabular-nums text-[color:var(--t2)]"
+                    className="px-2 py-3 text-center text-[13px] font-semibold tabular-nums text-[color:var(--t1)]"
                   >
                     {avg == null ? '—' : formatPct(avg)}
                   </td>
@@ -305,7 +307,7 @@ function Heatmap({
           </tbody>
         </table>
       </div>
-    </PeoplePanel>
+    </div>
   );
 }
 

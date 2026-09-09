@@ -26,7 +26,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -300,7 +300,7 @@ export function RevenuePerRepTab({ model }: { model: RevenueFinancialsModel }) {
         {paged.slice.map((row, i) => {
           const rank = (paged.page - 1) * paged.pageSize + i + 1;
           return (
-            <tr key={row.id} className={teamTableDataRowClass()}>
+            <TeamTableDataRow key={row.id} index={i}>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
                 {rank}
               </TeamTableCell>
@@ -335,7 +335,7 @@ export function RevenuePerRepTab({ model }: { model: RevenueFinancialsModel }) {
                   <span className="text-[12px] text-[color:var(--t2)]">—</span>
                 )}
               </TeamTableCell>
-            </tr>
+            </TeamTableDataRow>
           );
         })}
       </PeoplePagedTableShell>

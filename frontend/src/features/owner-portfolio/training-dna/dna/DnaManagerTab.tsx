@@ -7,7 +7,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
@@ -160,11 +160,11 @@ export function DnaManagerTab({
         minWidthClass="min-w-[860px]"
         scrollBody={false}
       >
-        {paged.slice.map((item) => {
+        {paged.slice.map((item, i) => {
           const meta = FRESHNESS_META[item.freshness_status] ?? FRESHNESS_META.current;
           const { customized, total } = item.customization_summary;
           return (
-            <tr key={item.id} className={teamTableDataRowClass()}>
+            <TeamTableDataRow key={item.id} index={i}>
               <TeamTableCell>
                 <span className="block font-medium text-[color:var(--t1)]">{item.title}</span>
                 {item.freshness_reason ? (
@@ -231,7 +231,7 @@ export function DnaManagerTab({
                   ) : null}
                 </div>
               </TeamTableCell>
-            </tr>
+            </TeamTableDataRow>
           );
         })}
       </PeoplePagedTableShell>

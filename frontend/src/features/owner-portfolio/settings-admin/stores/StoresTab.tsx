@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { AnimatedTableRow } from '@/components/ui/animated-table';
 import {
   createStore,
   mergeRegions,
@@ -164,12 +165,13 @@ export function StoresTab({
             </tr>
           </thead>
           <tbody>
-            {rows.map((s) => {
+            {rows.map((s, index) => {
               const meta = STORE_STATUS_META[s.status] || STORE_STATUS_META.active;
               const open = expandedId === s.id;
               return (
                 <StoreRow
                   key={s.id}
+                  index={index}
                   store={s}
                   meta={meta}
                   open={open}
@@ -209,6 +211,7 @@ export function StoresTab({
 }
 
 function StoreRow({
+  index,
   store,
   meta,
   open,
@@ -217,6 +220,7 @@ function StoreRow({
   onToggle,
   onApplied,
 }: {
+  index: number;
   store: SettingsStore;
   meta: { label: string; className: string };
   open: boolean;
@@ -264,7 +268,7 @@ function StoreRow({
 
   return (
     <>
-      <tr className="border-b border-[color:var(--line2)] hover:bg-[color:var(--s2)]/60">
+      <AnimatedTableRow index={index}>
         <td className={TD}>
           <button
             type="button"
@@ -285,7 +289,7 @@ function StoreRow({
         <td className={cn(TD, 'text-[color:var(--t2)]')}>
           {formatExactDate(store.created_at)}
         </td>
-      </tr>
+      </AnimatedTableRow>
       {open ? (
         <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40">
           <td colSpan={6} className="px-4 py-4">

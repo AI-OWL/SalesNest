@@ -4,10 +4,17 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
+  OWNER_TABLE_SHELL_CLASS,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
+  TeamTableHeadRow,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import {
+  Table,
+  TableBody,
+  TableHeader,
+} from '@/components/ui/animated-table';
 import { cn } from '@/lib/utils';
 import type { DnaContentItem, DnaDiff, DnaVersion } from '../api';
 import { CATEGORY_LABELS, DNA_ROW, FRESHNESS_META, formatRelativeDate } from '../shared';
@@ -244,19 +251,19 @@ export function StoreCustomizationsPanel({
 }) {
   return (
     <DrawerShell eyebrow="Store customizations" title={item.title} onClose={onClose} wide>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-[color:var(--line2)]">
+      <div className={OWNER_TABLE_SHELL_CLASS}>
+        <Table className="min-w-[420px] text-left" containerClassName="overflow-visible">
+          <TableHeader>
+            <TeamTableHeadRow>
               <TeamTableHeadCell>Store</TeamTableHeadCell>
               <TeamTableHeadCell>Uses master</TeamTableHeadCell>
               <TeamTableHeadCell>Last customized</TeamTableHeadCell>
               <TeamTableHeadCell>By</TeamTableHeadCell>
-            </tr>
-          </thead>
-          <tbody>
-            {item.store_customizations.map((row) => (
-              <tr key={row.store_id} className={teamTableDataRowClass()}>
+            </TeamTableHeadRow>
+          </TableHeader>
+          <TableBody>
+            {item.store_customizations.map((row, i) => (
+              <TeamTableDataRow key={row.store_id} index={i}>
                 <TeamTableCell>
                   <span className="font-medium text-[color:var(--t1)]">{row.store_name}</span>
                   {row.behind_master ? (
@@ -272,10 +279,10 @@ export function StoreCustomizationsPanel({
                 <TeamTableCell className="text-[color:var(--t2)]">
                   {row.customized_by || '—'}
                 </TeamTableCell>
-              </tr>
+              </TeamTableDataRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </DrawerShell>
   );

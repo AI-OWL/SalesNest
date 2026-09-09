@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { AnimatedTableRow } from '@/components/ui/animated-table';
 import {
   connectIntegration,
   disconnectIntegration,
@@ -270,8 +271,8 @@ function SyncLogDialog({
               </tr>
             </thead>
             <tbody>
-              {events.map((e) => (
-                <tr key={e.id} className="border-b border-[color:var(--line2)]">
+              {events.map((e, index) => (
+                <AnimatedTableRow key={e.id} index={index}>
                   <td className={TD}>{formatExactDate(e.timestamp)}</td>
                   <td className={TD}>{e.records_processed}</td>
                   <td className={TD}>
@@ -284,7 +285,7 @@ function SyncLogDialog({
                   </td>
                   <td className={TD}>{e.status}</td>
                   <td className={TD}>{Math.round(e.duration_ms / 100) / 10}s</td>
-                </tr>
+                </AnimatedTableRow>
               ))}
               {events.length === 0 ? (
                 <tr>
@@ -354,7 +355,7 @@ function MappingDialog({
             </thead>
             <tbody>
               {rows.map((m, idx) => (
-                <tr key={`${m.sales_nest_field}-${idx}`} className="border-b border-[color:var(--line2)]">
+                <AnimatedTableRow key={`${m.sales_nest_field}-${idx}`} index={idx}>
                   <td className={TD}>{m.sales_nest_field}</td>
                   <td className={TD}>
                     <input
@@ -379,7 +380,7 @@ function MappingDialog({
                       <span className="text-[color:var(--r)]">Invalid</span>
                     )}
                   </td>
-                </tr>
+                </AnimatedTableRow>
               ))}
             </tbody>
           </table>

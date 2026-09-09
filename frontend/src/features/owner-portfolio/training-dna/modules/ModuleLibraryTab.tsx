@@ -7,10 +7,17 @@ import { Input } from '@/components/ui/input';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import {
+  OWNER_TABLE_SHELL_CLASS,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
+  TeamTableHeadRow,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import {
+  Table,
+  TableBody,
+  TableHeader,
+} from '@/components/ui/animated-table';
 import { cn } from '@/lib/utils';
 import type { HatchModule, ModulesSummary } from '../api';
 import {
@@ -424,56 +431,55 @@ export function ModuleLibraryTab({
           ))}
         </div>
       ) : (
-        <PeoplePanel padded={false} className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-[color:var(--line2)]">
-                  <TeamTableHeadCell>Module</TeamTableHeadCell>
-                  <TeamTableHeadCell>Completion</TeamTableHeadCell>
-                  <TeamTableHeadCell>Quiz</TeamTableHeadCell>
-                  <TeamTableHeadCell>Roleplay</TeamTableHeadCell>
-                  <TeamTableHeadCell>Adoption</TeamTableHeadCell>
-                  <TeamTableHeadCell>Flag</TeamTableHeadCell>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((m) => (
-                  <tr
-                    key={m.id}
-                    className={cn(teamTableDataRowClass(), 'cursor-pointer')}
-                    onClick={() => setDetail(m)}
-                  >
-                    <TeamTableCell className="font-medium text-[color:var(--t1)]">
-                      {m.title}
-                    </TeamTableCell>
-                    <TeamTableCell className="tabular-nums">
-                      {formatPct(m.completion_rate)}
-                    </TeamTableCell>
-                    <TeamTableCell className="tabular-nums">
-                      {formatPct(m.avg_quiz_score)}
-                    </TeamTableCell>
-                    <TeamTableCell className="tabular-nums">
-                      {formatPct(m.avg_roleplay_pass_rate)}
-                    </TeamTableCell>
-                    <TeamTableCell className="tabular-nums">
-                      {m.adoption_count}/{m.store_count}
-                    </TeamTableCell>
-                    <TeamTableCell className="text-[12.5px] text-[color:var(--t2)]">
-                      {m.flagged_for_review
-                        ? 'Content issue'
-                        : m.unadopted
-                          ? 'Unused'
-                          : m.gathering_data
-                            ? 'Gathering'
-                            : '—'}
-                    </TeamTableCell>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </PeoplePanel>
+        <div className={OWNER_TABLE_SHELL_CLASS}>
+          <Table className="min-w-[720px] text-left" containerClassName="overflow-visible">
+            <TableHeader>
+              <TeamTableHeadRow>
+                <TeamTableHeadCell>Module</TeamTableHeadCell>
+                <TeamTableHeadCell>Completion</TeamTableHeadCell>
+                <TeamTableHeadCell>Quiz</TeamTableHeadCell>
+                <TeamTableHeadCell>Roleplay</TeamTableHeadCell>
+                <TeamTableHeadCell>Adoption</TeamTableHeadCell>
+                <TeamTableHeadCell>Flag</TeamTableHeadCell>
+              </TeamTableHeadRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((m, i) => (
+                <TeamTableDataRow
+                  key={m.id}
+                  index={i}
+                  className={cn('cursor-pointer')}
+                  onClick={() => setDetail(m)}
+                >
+                  <TeamTableCell className="font-medium text-[color:var(--t1)]">
+                    {m.title}
+                  </TeamTableCell>
+                  <TeamTableCell className="tabular-nums">
+                    {formatPct(m.completion_rate)}
+                  </TeamTableCell>
+                  <TeamTableCell className="tabular-nums">
+                    {formatPct(m.avg_quiz_score)}
+                  </TeamTableCell>
+                  <TeamTableCell className="tabular-nums">
+                    {formatPct(m.avg_roleplay_pass_rate)}
+                  </TeamTableCell>
+                  <TeamTableCell className="tabular-nums">
+                    {m.adoption_count}/{m.store_count}
+                  </TeamTableCell>
+                  <TeamTableCell className="text-[12.5px] text-[color:var(--t2)]">
+                    {m.flagged_for_review
+                      ? 'Content issue'
+                      : m.unadopted
+                        ? 'Unused'
+                        : m.gathering_data
+                          ? 'Gathering'
+                          : '—'}
+                  </TeamTableCell>
+                </TeamTableDataRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
 
       {detail ? (

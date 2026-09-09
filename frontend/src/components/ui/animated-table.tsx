@@ -146,7 +146,8 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      'px-4 py-3.5 align-middle text-[13px] tracking-[-0.01em] [&:has([role=checkbox])]:pr-0',
+      // Branches body baseline
+      'px-4 py-3.5 align-middle text-[15px] tracking-[-0.01em] [&:has([role=checkbox])]:pr-0',
       className,
     )}
     {...props}

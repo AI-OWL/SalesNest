@@ -27,7 +27,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
@@ -358,7 +358,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
       >
-        {paged.slice.map((r) => {
+        {paged.slice.map((r, i) => {
           const delta =
             r.actualDaysToCert != null ? r.actualDaysToCert - r.projectedDaysToCert : null;
           const modulePct = Math.round((r.currentModule / Math.max(r.totalModules, 1)) * 100);
@@ -372,7 +372,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                 : 'text-[color:var(--a)]';
 
           return (
-            <tr key={r.id} className={teamTableDataRowClass()}>
+            <TeamTableDataRow key={r.id} index={i}>
               <TeamTableCell compact className="font-medium text-[color:var(--t1)]">
                 {r.name}
               </TeamTableCell>
@@ -422,7 +422,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                 </p>
                 <p className={cn('mt-0.5 text-[11.5px] font-medium', paceClass)}>{paceLabel}</p>
               </TeamTableCell>
-            </tr>
+            </TeamTableDataRow>
           );
         })}
       </PeoplePagedTableShell>

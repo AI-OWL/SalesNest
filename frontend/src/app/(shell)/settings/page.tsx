@@ -25,6 +25,8 @@ import { SettingsTeamInvitesSection } from '@/components/settings/SettingsTeamIn
 import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
 import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
+import { SettingsAdmin } from '@/features/owner-portfolio/settings-admin';
+import { isOwnerRole } from '@/lib/auth/roles';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -1043,10 +1045,13 @@ function SettingsContent() {
   const { signOut, role } = useAuthStore();
   const { toast, show: showToast } = useToast();
   const isSalesRep = role === 'salesrep';
-  const settingsEyebrow = isSalesRep ? 'Learner' : 'Account';
+  const isOwner = isOwnerRole(role);
+  const settingsEyebrow = isSalesRep ? 'Learner' : isOwner ? 'Owner' : 'Account';
   const settingsSubtitle = isSalesRep
     ? 'Manage your profile and connected apps'
-    : 'Manage your account, team, and preferences';
+    : isOwner
+      ? 'Manage your account settings and portfolio admin'
+      : 'Manage your account, team, and preferences';
   const visibleTabs = useMemo(() => getVisibleSettingsTabs(role), [role]);
   const visibleMobileTabs = useMemo(() => getVisibleMobileSettingsTabs(role), [role]);
 
@@ -1109,6 +1114,7 @@ function SettingsContent() {
           </SectionLayout>
         );
       case 'help':          return <HelpCenterContent embedded />;
+      case 'admin':         return <SettingsAdmin embedded />;
       case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
       case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
       case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;

@@ -16,7 +16,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
@@ -451,12 +451,12 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
         onPageChange={paged.setPage}
         minWidthClass="min-w-[980px]"
       >
-        {paged.slice.map((row) => {
+        {paged.slice.map((row, i) => {
           const reps = formatKeyReps(row);
           const place = [row.city, row.state].filter((x) => x && x !== '—').join(', ') || '—';
           const rank = rankByStore.get(row.store) ?? '—';
           return (
-            <tr key={row.store} className={teamTableDataRowClass()}>
+            <TeamTableDataRow key={row.store} index={i}>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
                 {rank}
               </TeamTableCell>
@@ -503,7 +503,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
               <TeamTableCell compact>
                 <SeverityChip severity={row.severity} />
               </TeamTableCell>
-            </tr>
+            </TeamTableDataRow>
           );
         })}
       </PeoplePagedTableShell>

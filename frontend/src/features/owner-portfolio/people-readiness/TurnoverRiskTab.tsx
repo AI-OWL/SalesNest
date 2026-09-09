@@ -34,7 +34,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
@@ -522,14 +522,14 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             pageSize={paged.pageSize}
             onPageChange={paged.setPage}
           >
-            {paged.slice.map((row) => (
-              <tr
+            {paged.slice.map((row, i) => (
+              <TeamTableDataRow
                 key={row.id}
+                index={i}
                 onClick={() =>
                   setSelectedId((cur) => (cur === row.id ? null : row.id))
                 }
                 className={cn(
-                  teamTableDataRowClass(),
                   'cursor-pointer',
                   selectedId === row.id &&
                     'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s3))]',
@@ -572,7 +572,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
                 <TeamTableCell compact className="max-w-[280px] text-[12.5px] text-[color:var(--t1)]">
                   {row.suggestedAction}
                 </TeamTableCell>
-              </tr>
+              </TeamTableDataRow>
             ))}
           </PeoplePagedTableShell>
 

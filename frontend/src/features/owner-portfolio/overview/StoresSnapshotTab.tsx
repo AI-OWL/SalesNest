@@ -7,6 +7,15 @@ import type { StoreSnapshot } from '@/features/owner-portfolio/api';
 import { A_META } from '@/components/analytics/analyticsUi';
 import { SETTINGS_INPUT_CLASS } from '@/components/settings/settingsFormTokens';
 import { Switch } from '@/components/ui/switch';
+import {
+  AnimatedTableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/animated-table';
 import { StoreSnapshotCard } from './StoreSnapshotCard';
 import {
   filterAndSortStores,
@@ -86,66 +95,85 @@ function StoresTable({
   onOpenStore: (id: string) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
-      <table className="w-full min-w-[720px] border-collapse text-left text-[13px]">
-        <thead>
-          <tr className="border-b border-[color:var(--line2)] text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-            <th className="px-4 py-3">Store</th>
-            <th className="px-3 py-3">Health</th>
-            <th className="px-3 py-3">7-day</th>
-            <th className="px-3 py-3">vs target</th>
-            <th className="px-3 py-3">Flagged</th>
-            <th className="px-3 py-3">Manager</th>
-            <th className="px-4 py-3 text-right">MTD</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => (
-            <tr
+    <div className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]">
+      <Table containerClassName="overflow-visible">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-12 min-w-[150px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              Store
+            </TableHead>
+            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              Health
+            </TableHead>
+            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              7-day
+            </TableHead>
+            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              vs target
+            </TableHead>
+            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              Flagged
+            </TableHead>
+            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              Manager
+            </TableHead>
+            <TableHead className="h-12 px-4 text-right text-[13px] font-semibold text-[color:var(--t1)]">
+              MTD
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((s, index) => (
+            <AnimatedTableRow
               key={s.dealership_id}
-              className="cursor-pointer border-b border-[color:var(--line2)] transition-colors hover:bg-[color:var(--s3)]"
+              index={index}
+              className="cursor-pointer"
               onClick={() => onOpenStore(s.dealership_id)}
             >
-              <td className="px-4 py-3">
+              <TableCell className="px-4 py-3.5">
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-[color:var(--t1)]">{s.dealership_name}</p>
-                  <p className="truncate text-[11px] text-[color:var(--t3)]">
+                  <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+                    {s.dealership_name}
+                  </p>
+                  <p className="mt-0.5 truncate text-[13px] text-[color:var(--t1)]/75">
                     {[s.city, s.region].filter(Boolean).join(', ') || s.region}
                   </p>
                 </div>
-              </td>
-              <td className="px-3 py-3">
+              </TableCell>
+              <TableCell className="px-4 py-3.5">
                 {s.data_insufficient ? (
                   <span className="text-[color:var(--t3)]">—</span>
                 ) : (
                   <span
                     className={cn(
-                      'font-semibold tabular-nums',
+                      'text-[15px] font-semibold tabular-nums',
                       s.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
                     )}
                   >
                     {s.health_score}
                   </span>
                 )}
-              </td>
-              <td className="px-3 py-3 tabular-nums text-[color:var(--t2)]">
+              </TableCell>
+              <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
                 {s.trend_7d > 0 ? '+' : ''}
                 {s.trend_7d}
-              </td>
-              <td className="px-3 py-3 tabular-nums text-[color:var(--t1)]">
+              </TableCell>
+              <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
                 {Math.round(s.revenue_vs_target_pct)}%
-              </td>
-              <td className="px-3 py-3 tabular-nums text-[color:var(--t2)]">{s.flagged_reps}</td>
-              <td className="max-w-[10rem] truncate px-3 py-3 text-[color:var(--t2)]">
+              </TableCell>
+              <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
+                {s.flagged_reps}
+              </TableCell>
+              <TableCell className="max-w-[10rem] truncate px-4 py-3.5 text-[15px] text-[color:var(--t1)]">
                 {s.manager_name || '—'}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums text-[color:var(--t1)]">
+              </TableCell>
+              <TableCell className="px-4 py-3.5 text-right text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
                 {formatUsdCompact(s.revenue_mtd)}
-              </td>
-            </tr>
+              </TableCell>
+            </AnimatedTableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

@@ -10,7 +10,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
@@ -230,16 +230,13 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
         onPageChange={paged.setPage}
         minWidthClass="min-w-[820px]"
       >
-        {paged.slice.map((row) => {
+        {paged.slice.map((row, i) => {
           const tone = readinessTone(row.readinessAvg);
           return (
-            <tr
+            <TeamTableDataRow
               key={row.id}
-              className={cn(
-                teamTableDataRowClass(),
-                'cursor-pointer',
-                openStore.isPending && 'opacity-70',
-              )}
+              index={i}
+              className={cn('cursor-pointer', openStore.isPending && 'opacity-70')}
               onClick={() => {
                 if (openStore.isPending) return;
                 openStore.mutate(row.id);
@@ -279,7 +276,7 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
                 {row.closeRate == null ? '—' : `${row.closeRate}%`}
               </TeamTableCell>
-            </tr>
+            </TeamTableDataRow>
           );
         })}
       </PeoplePagedTableShell>

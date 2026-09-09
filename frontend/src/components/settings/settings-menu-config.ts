@@ -6,7 +6,9 @@ import {
   HelpCircle,
   Plug,
   Bell,
+  Building2,
 } from 'lucide-react';
+import { isOwnerRole } from '@/lib/auth/roles';
 
 export type TabId =
   | 'profile'
@@ -16,7 +18,8 @@ export type TabId =
   | 'help'
   | 'appearance'
   | 'assistant'
-  | 'privacy';
+  | 'privacy'
+  | 'admin';
 
 export type SettingsMenuRow =
   | { kind: 'tab'; id: TabId; label: string; icon: LucideIcon; badge?: string | null }
@@ -32,6 +35,7 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
       { kind: 'tab', id: 'profile', label: 'My profile', icon: User },
       { kind: 'tab', id: 'security', label: 'Account & security', icon: Shield },
       { kind: 'tab', id: 'team', label: 'Team & invites', icon: Users, badge: 'NEW' },
+      { kind: 'tab', id: 'admin', label: 'Admin', icon: Building2 },
     ],
   },
   {
@@ -68,13 +72,14 @@ export const SALES_REP_SETTINGS_LINKS: SettingsMenuRow[] = [
 export const HIDDEN_SETTINGS_TABS: readonly TabId[] = ['appearance', 'assistant', 'privacy'];
 
 /** Settings tabs hidden for sales reps (team-only or admin-style preferences). */
-export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = ['team'];
+export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = ['team', 'admin'];
 
 export function isSettingsTabVisibleForRole(
   tabId: TabId,
   role: string | null | undefined,
 ): boolean {
   if (HIDDEN_SETTINGS_TABS.includes(tabId)) return false;
+  if (tabId === 'admin') return isOwnerRole(role);
   if (role === 'salesrep') {
     return !SALES_REP_HIDDEN_SETTINGS_TABS.includes(tabId);
   }
@@ -118,6 +123,7 @@ const VALID_SETTINGS_TAB_QUERY: TabId[] = [
   'appearance',
   'assistant',
   'privacy',
+  'admin',
 ];
 
 const REMOVED_SETTINGS_TAB_QUERY = new Set([

@@ -5,10 +5,17 @@ import { Clock3, FlaskConical, Save, Sparkles, Trash2, TrendingUp } from 'lucide
 import { CardHeading } from '@/components/analytics/analyticsUi';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import {
+  OWNER_TABLE_SHELL_CLASS,
   TeamTableCell,
+  TeamTableDataRow,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableHeadRow,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import {
+  Table,
+  TableBody,
+  TableHeader,
+} from '@/components/ui/animated-table';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
@@ -275,15 +282,13 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
         </p>
       </PeoplePanel>
 
-      <PeoplePanel padded={false} className="overflow-hidden">
-        <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
-          <CardHeading
-            icon={Save}
-            iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
-            title="Saved scenarios"
-            subtitle="Compare side by side. Click a row to reload it into the simulator."
-          />
-        </div>
+      <div className="space-y-3">
+        <CardHeading
+          icon={Save}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
+          title="Saved scenarios"
+          subtitle="Compare side by side. Click a row to reload it into the simulator."
+        />
 
         {saved.length === 0 ? (
           <PeopleEmptyState
@@ -292,10 +297,10 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
             detail="Save the current what if to compare it with others."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-left text-[13px]">
-              <thead className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]">
-                <tr>
+          <div className={OWNER_TABLE_SHELL_CLASS}>
+            <Table className="min-w-[720px] text-left" containerClassName="overflow-visible">
+              <TableHeader>
+                <TeamTableHeadRow>
                   <TeamTableHeadCell>Hypothetical</TeamTableHeadCell>
                   <TeamTableHeadCell>Readiness</TeamTableHeadCell>
                   <TeamTableHeadCell>Revenue</TeamTableHeadCell>
@@ -304,13 +309,14 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                   <TeamTableHeadCell>
                     <span className="sr-only">Remove</span>
                   </TeamTableHeadCell>
-                </tr>
-              </thead>
-              <tbody>
-                {saved.map((sc) => (
-                  <tr
+                </TeamTableHeadRow>
+              </TableHeader>
+              <TableBody>
+                {saved.map((sc, i) => (
+                  <TeamTableDataRow
                     key={sc.id}
-                    className={cn(teamTableDataRowClass(), 'cursor-pointer')}
+                    index={i}
+                    className={cn('cursor-pointer')}
                     onClick={() => loadScenario(sc)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
@@ -322,7 +328,7 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                     role="button"
                     aria-label={`Load ${sc.label}`}
                   >
-                    <TeamTableCell compact className="max-w-[300px] font-medium text-[color:var(--t1)]">
+                    <TeamTableCell compact className="max-w-[300px] font-semibold text-[color:var(--t1)]">
                       {sc.label}
                     </TeamTableCell>
                     <TeamTableCell compact className="tabular-nums font-semibold text-[color:var(--blue)]">
@@ -330,17 +336,17 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                         ? `+${sc.projection.readinessLiftPct}%`
                         : '—'}
                     </TeamTableCell>
-                    <TeamTableCell compact className="tabular-nums font-medium text-[color:var(--t1)]">
+                    <TeamTableCell compact className="tabular-nums font-semibold text-[color:var(--t1)]">
                       {sc.projection.revenueImpact != null
                         ? formatMoneyShort(sc.projection.revenueImpact)
                         : '—'}
                     </TeamTableCell>
-                    <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+                    <TeamTableCell compact className="tabular-nums text-[color:var(--t1)]/75">
                       {sc.projection.timeframeWeeks != null
                         ? `~${sc.projection.timeframeWeeks}w`
                         : '—'}
                     </TeamTableCell>
-                    <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+                    <TeamTableCell compact className="tabular-nums text-[color:var(--t1)]/75">
                       {sc.savedAt}
                     </TeamTableCell>
                     <TeamTableCell compact>
@@ -356,13 +362,13 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                         <Trash2 className="size-3.5" aria-hidden />
                       </button>
                     </TeamTableCell>
-                  </tr>
+                  </TeamTableDataRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
-      </PeoplePanel>
+      </div>
     </div>
   );
 }

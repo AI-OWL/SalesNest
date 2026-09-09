@@ -27,7 +27,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
@@ -553,16 +553,16 @@ function StoreDistributionTable({
       onPageChange={paged.setPage}
       minWidthClass="min-w-[560px]"
     >
-      {paged.slice.map((b) => {
+      {paged.slice.map((b, i) => {
         const rank = sorted.indexOf(b) + 1;
         const { segments, status, dominantNonGreen } = rowMetrics(b);
         const selected = selectedKey === b.key;
         return (
-          <tr
+          <TeamTableDataRow
             key={b.key}
+            index={i}
             onClick={() => onRowActivate(b)}
             className={cn(
-              teamTableDataRowClass(),
               'cursor-pointer',
               selected && 'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s3))]',
             )}
@@ -601,7 +601,7 @@ function StoreDistributionTable({
             <TeamTableCell compact>
               <StatusChip status={status} />
             </TeamTableCell>
-          </tr>
+          </TeamTableDataRow>
         );
       })}
     </PeoplePagedTableShell>

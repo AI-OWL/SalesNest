@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Download, TrendingUp } from 'lucide-react';
+import { Download } from 'lucide-react';
 import { fetchOwnerDashboard, ownerReportUrl } from '@/features/owner-portfolio/api';
 import { getAuthToken } from '@/lib/api/authFetch';
 import { buildBenchmarkingModel } from '@/features/owner-portfolio/benchmarking/model';
@@ -120,8 +120,7 @@ export function OwnerBenchmarkingPage() {
           <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
             Owner · Executive Suite
           </p>
-          <h1 className="mt-1 flex items-center gap-2.5 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-            <TrendingUp className="size-7 text-[color:var(--blue)]" aria-hidden />
+          <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
             Benchmarking
           </h1>
           <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--t2)]">

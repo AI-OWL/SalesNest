@@ -116,9 +116,12 @@ function InviteAdminInline({
           setOpen(true);
           setSent(false);
         }}
-        className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] px-2.5 py-1.5 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+        className={cn(
+          SETTINGS_PRIMARY_BUTTON,
+          'inline-flex h-9 items-center gap-1.5 px-3 py-0 text-[13px]',
+        )}
       >
-        <Mail className="size-3.5 opacity-70" aria-hidden />
+        <Mail className="size-3.5 shrink-0" aria-hidden />
         Invite admin
       </button>
     );

@@ -34,22 +34,16 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   PeopleComparisonStrip,
   PeopleEmptyState,
   PeopleHeadlineStat,
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import type {
@@ -388,7 +382,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
               iconShell:
                 flaggedHere > 0
                   ? WORKSPACE_KPI_ICON_SHELL.amber
-                  : WORKSPACE_KPI_ICON_SHELL.neutral,
+                  : WORKSPACE_KPI_ICON_SHELL.sky,
               valueClassName: flaggedHere > 0 ? 'text-[color:var(--a)]' : undefined,
             },
             {
@@ -412,20 +406,19 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className={cn('text-[12px] font-medium', PR.faint)}>Compare to</span>
-          <Select
+          <OwnerSelect
             value={compareTo}
             onValueChange={(v) => setCompareTo(v as CompareMode)}
-          >
-            <SelectTrigger size="sm" className="min-w-[168px]">
-              <Filter className="size-3.5 opacity-60" aria-hidden />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="region">Region average</SelectItem>
-              <SelectItem value="portfolio">Portfolio average</SelectItem>
-              <SelectItem value="none">None</SelectItem>
-            </SelectContent>
-          </Select>
+            size="sm"
+            ariaLabel="Compare to"
+            className="min-w-[168px]"
+            leading={<Filter className="size-3.5 opacity-60" aria-hidden />}
+            options={[
+              { value: 'region', label: 'Region average' },
+              { value: 'portfolio', label: 'Portfolio average' },
+              { value: 'none', label: 'None' },
+            ]}
+          />
         </div>
 
         {compareTo !== 'none' && compareExpected ? (
@@ -522,14 +515,14 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             pageSize={paged.pageSize}
             onPageChange={paged.setPage}
           >
-            {paged.slice.map((row) => (
-              <tr
+            {paged.slice.map((row, i) => (
+              <TeamTableDataRow
                 key={row.id}
+                index={i}
                 onClick={() =>
                   setSelectedId((cur) => (cur === row.id ? null : row.id))
                 }
                 className={cn(
-                  teamTableDataRowClass(),
                   'cursor-pointer',
                   selectedId === row.id &&
                     'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s3))]',
@@ -572,7 +565,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
                 <TeamTableCell compact className="max-w-[280px] text-[12.5px] text-[color:var(--t1)]">
                   {row.suggestedAction}
                 </TeamTableCell>
-              </tr>
+              </TeamTableDataRow>
             ))}
           </PeoplePagedTableShell>
 

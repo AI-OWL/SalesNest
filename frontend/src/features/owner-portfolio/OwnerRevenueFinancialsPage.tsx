@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { DollarSign } from 'lucide-react';
 import { fetchOwnerDashboard } from '@/features/owner-portfolio/api';
 import { buildRevenueFinancialsModel } from '@/features/owner-portfolio/revenue-financials/model';
 import { RevenueVsTargetTab } from '@/features/owner-portfolio/revenue-financials/RevenueVsTargetTab';
@@ -12,6 +11,7 @@ import { GrossProfitPerDealTab } from '@/features/owner-portfolio/revenue-financ
 import { CostToRampTab } from '@/features/owner-portfolio/revenue-financials/CostToRampTab';
 import { RevenueAtRiskTab } from '@/features/owner-portfolio/revenue-financials/RevenueAtRiskTab';
 import { ReadinessRevenueCorrelationTab } from '@/features/owner-portfolio/revenue-financials/ReadinessRevenueCorrelationTab';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -105,22 +105,11 @@ export function OwnerRevenueFinancialsPage() {
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Owner · Executive Suite
-          </p>
-          <h1 className="mt-1 flex items-center gap-2.5 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-            <DollarSign className="size-7 text-[color:var(--blue)]" aria-hidden />
-            Revenue & Financials
-          </h1>
-          <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--t2)]">
-            Translate training and readiness into money for {model.groupName}: targets, efficiency,
-            discounting risk, ramp cost, and the readiness-to-revenue proof that justifies platform
-            spend.
-          </p>
-        </div>
-      </header>
+      <OwnerPageHeader
+        eyebrow="Executive Suite"
+        title="Revenue & Financials"
+        subtitle={`See how training turns into revenue for ${model.groupName}.`}
+      />
 
       <div className="mt-5 border-b border-[color:var(--line2)]">
         <PageSectionTabBar

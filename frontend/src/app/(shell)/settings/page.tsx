@@ -25,6 +25,13 @@ import { SettingsTeamInvitesSection } from '@/components/settings/SettingsTeamIn
 import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
 import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
+import { SettingsAdmin } from '@/features/owner-portfolio/settings-admin';
+import { isOwnerRole } from '@/lib/auth/roles';
+import {
+  OWNER_PAGE_EYEBROW_CLASS,
+  OWNER_PAGE_SUBTITLE_CLASS,
+  OWNER_PAGE_TITLE_CLASS,
+} from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -1043,10 +1050,13 @@ function SettingsContent() {
   const { signOut, role } = useAuthStore();
   const { toast, show: showToast } = useToast();
   const isSalesRep = role === 'salesrep';
-  const settingsEyebrow = isSalesRep ? 'Learner' : 'Account';
+  const isOwner = isOwnerRole(role);
+  const settingsEyebrow = isSalesRep ? 'Learner' : isOwner ? 'Settings' : 'Account';
   const settingsSubtitle = isSalesRep
     ? 'Manage your profile and connected apps'
-    : 'Manage your account, team, and preferences';
+    : isOwner
+      ? 'Manage your account settings and portfolio admin'
+      : 'Manage your account, team, and preferences';
   const visibleTabs = useMemo(() => getVisibleSettingsTabs(role), [role]);
   const visibleMobileTabs = useMemo(() => getVisibleMobileSettingsTabs(role), [role]);
 
@@ -1109,6 +1119,7 @@ function SettingsContent() {
           </SectionLayout>
         );
       case 'help':          return <HelpCenterContent embedded />;
+      case 'admin':         return <SettingsAdmin embedded />;
       case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
       case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
       case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;
@@ -1122,15 +1133,25 @@ function SettingsContent() {
         <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-                {settingsEyebrow}
-              </p>
-              <h1 className="mt-1 text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
-                Settings
-              </h1>
-              <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                {settingsSubtitle}
-              </p>
+              {isOwner ? (
+                <>
+                  <p className={OWNER_PAGE_EYEBROW_CLASS}>Owner · {settingsEyebrow}</p>
+                  <h1 className={OWNER_PAGE_TITLE_CLASS}>Settings</h1>
+                  <p className={OWNER_PAGE_SUBTITLE_CLASS}>{settingsSubtitle}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                    {settingsEyebrow}
+                  </p>
+                  <h1 className="mt-1 text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
+                    Settings
+                  </h1>
+                  <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+                    {settingsSubtitle}
+                  </p>
+                </>
+              )}
             </div>
             <button
               type="button"

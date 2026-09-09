@@ -370,8 +370,8 @@ export function LibraryCoursesSection({
   return (
     <div
       className={cn(
-        'flex flex-col gap-4 px-8 pt-3',
-        selectedIds.size > 0 ? 'pb-28' : 'pb-14',
+        'flex flex-col gap-4',
+        selectedIds.size > 0 ? 'pb-16' : 'pb-2',
       )}
     >
 

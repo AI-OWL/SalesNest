@@ -33,7 +33,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
@@ -215,7 +215,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
             iconShell:
               flagged.length > 0
                 ? WORKSPACE_KPI_ICON_SHELL.orange
-                : WORKSPACE_KPI_ICON_SHELL.neutral,
+                : WORKSPACE_KPI_ICON_SHELL.emerald,
             valueClassName: flagged.length > 0 ? 'text-[color:var(--r)]' : undefined,
             onClick: () => {
               setView('table');
@@ -228,7 +228,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
             value: avgConfidence ? String(avgConfidence) : '—',
             caption: 'Knowledge from assessments',
             icon: Gauge,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
+            iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
           },
           {
             title: 'Avg call score',
@@ -246,7 +246,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
             iconShell:
               avgGap >= 15
                 ? WORKSPACE_KPI_ICON_SHELL.amber
-                : WORKSPACE_KPI_ICON_SHELL.neutral,
+                : WORKSPACE_KPI_ICON_SHELL.sky,
             valueClassName: avgGap >= 15 ? 'text-[color:var(--a)]' : undefined,
           },
         ]}
@@ -520,8 +520,8 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
           pageSize={paged.pageSize}
           onPageChange={paged.setPage}
         >
-          {paged.slice.map((row) => (
-            <tr key={row.id} className={teamTableDataRowClass()}>
+          {paged.slice.map((row, i) => (
+            <TeamTableDataRow key={row.id} index={i}>
               <TeamTableCell compact>
                 <div className="flex items-center gap-2">
                   {row.flagged ? (
@@ -572,7 +572,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
                   <ToneChip tone="neutral">Calibrated</ToneChip>
                 )}
               </TeamTableCell>
-            </tr>
+            </TeamTableDataRow>
           ))}
         </PeoplePagedTableShell>
       )}

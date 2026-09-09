@@ -61,7 +61,7 @@ export function BranchEmptyState({
             'hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s4)]',
           )}
         >
-          <span className="flex size-10 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-[color:var(--blue)] text-white">
             <UserPlus className="size-5" aria-hidden />
           </span>
           <span>
@@ -73,7 +73,7 @@ export function BranchEmptyState({
               onboarding for that rooftop.
             </span>
           </span>
-          <span className="mt-2 inline-flex h-10 w-full items-center justify-center rounded-xl border border-[color:var(--line2)] text-[13px] font-semibold text-[color:var(--t1)]">
+          <span className={cn(SETTINGS_PRIMARY_BUTTON, 'mt-2 w-full text-center')}>
             Invite manager
           </span>
         </button>

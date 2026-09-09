@@ -16,8 +16,13 @@ import {
 /**
  * Program owner/admin layout: content beside the global SalesNest sidebar (navigation lives in Sidebar).
  */
-/** Routes rendered inside this shell with command-center chrome (no canvas padding). */
-const INNER_APP_CANVAS_PATH = /^\/(dashboard|workspace|owner)(\/|$)/;
+/**
+ * Routes rendered inside this shell with command-center chrome (no canvas padding).
+ * Includes library + company DNA so owners match the wide owner-portfolio layout
+ * instead of the nested Hatch max-width gutters.
+ */
+const INNER_APP_CANVAS_PATH =
+  /^\/(dashboard|workspace|owner|library|companydna|company-dna)(\/|$)/;
 /** Command-center pages own their own inner scroll. Owner pages scroll in this shell. */
 const VIEWPORT_LOCKED_PATH = /^\/(dashboard|workspace)(\/|$)/;
 

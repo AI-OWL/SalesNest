@@ -2,6 +2,8 @@
 
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { cn } from '@/lib/utils';
 
 /**
@@ -27,27 +29,12 @@ export const PR = {
 
 export type PrTone = 'neutral' | 'blue' | 'green' | 'amber' | 'red';
 
-const TONE_ICON: Record<PrTone, { shell: string; icon: string }> = {
-  neutral: {
-    shell: 'bg-[color:color-mix(in_oklab,var(--t1)_6%,transparent)]',
-    icon: 'text-[color:var(--t2)]',
-  },
-  blue: {
-    shell: 'bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)]',
-    icon: 'text-[color:var(--blue)]',
-  },
-  green: {
-    shell: 'bg-[color:color-mix(in_oklab,var(--g)_10%,transparent)]',
-    icon: 'text-[color:var(--g)]',
-  },
-  amber: {
-    shell: 'bg-[color:color-mix(in_oklab,var(--a)_10%,transparent)]',
-    icon: 'text-[color:var(--a)]',
-  },
-  red: {
-    shell: 'bg-[color:color-mix(in_oklab,var(--r)_10%,transparent)]',
-    icon: 'text-[color:var(--r)]',
-  },
+const KPI_SHELL_BY_TONE: Record<PrTone, string> = {
+  neutral: WORKSPACE_KPI_ICON_SHELL.blue,
+  blue: WORKSPACE_KPI_ICON_SHELL.blue,
+  green: WORKSPACE_KPI_ICON_SHELL.emerald,
+  amber: WORKSPACE_KPI_ICON_SHELL.amber,
+  red: WORKSPACE_KPI_ICON_SHELL.orange,
 };
 
 const TONE_VALUE: Record<PrTone, string> = {
@@ -68,65 +55,35 @@ export type PeopleKpiTile = {
   selected?: boolean;
 };
 
+/** Same Workspace KPI chrome as PeopleKpiRow / owner portfolio cards. */
 export function PeopleKpiTiles({ tiles }: { tiles: PeopleKpiTile[] }) {
   const cols =
     tiles.length <= 3
       ? 'sm:grid-cols-3'
-      : 'sm:grid-cols-2 xl:grid-cols-4';
+      : tiles.length === 4
+        ? 'sm:grid-cols-2 xl:grid-cols-4'
+        : 'sm:grid-cols-2 xl:grid-cols-3';
 
   return (
-    <section
-      aria-label="Key metrics"
-      className={cn('grid grid-cols-1 gap-3.5', cols)}
-    >
-      {tiles.map((t) => {
-        const tone = t.tone ?? 'neutral';
-        const Icon = t.icon;
-        const shell = TONE_ICON[tone];
-        const Comp = t.onClick ? 'button' : 'div';
-        return (
-          <Comp
+    <section aria-label="Key metrics" className="shrink-0">
+      <div className={cn('grid grid-cols-1 gap-3 sm:gap-4', cols)}>
+        {tiles.map((t, i) => (
+          <WorkspaceKpiStatisticCard
             key={t.label}
-            type={t.onClick ? 'button' : undefined}
+            title={t.label}
+            valueDisplay={t.value}
+            comparisonLead=""
+            priorDisplay={t.sub}
+            priorMuted
+            headerIcon={t.icon}
+            headerIconShellClassName={KPI_SHELL_BY_TONE[t.tone ?? 'neutral']}
+            motionDelayMs={i * 40}
             onClick={t.onClick}
-            aria-pressed={t.onClick ? t.selected : undefined}
-            className={cn(
-              'group text-left',
-              PR.panel2,
-              'border',
-              PR.hairline,
-              PR.radius,
-              'p-[18px]',
-              PR.ease,
-              t.onClick && 'cursor-pointer hover:-translate-y-px hover:border-[color:color-mix(in_oklab,var(--t1)_12%,transparent)]',
-              t.selected && 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s4))]',
-            )}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p
-                  className={cn(
-                    'text-[25px] font-bold leading-none tracking-[-0.02em] tabular-nums',
-                    TONE_VALUE[tone],
-                  )}
-                >
-                  {t.value}
-                </p>
-                <p className={cn('mt-2 text-[13px] font-semibold', PR.text)}>{t.label}</p>
-                <p className={cn('mt-0.5 text-[11.5px]', PR.faint)}>{t.sub}</p>
-              </div>
-              <span
-                className={cn(
-                  'flex size-[38px] shrink-0 items-center justify-center rounded-[10px]',
-                  shell.shell,
-                )}
-              >
-                <Icon className={cn('size-[17px] stroke-[1.6]', shell.icon)} aria-hidden />
-              </span>
-            </div>
-          </Comp>
-        );
-      })}
+            selected={t.selected}
+            ariaLabel={t.onClick ? `Filter by ${t.label}` : undefined}
+          />
+        ))}
+      </div>
     </section>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from '@/components/layout/enterprisePageChrome';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 
 /**
  * Portfolio empty state when the owner group has no child dealerships yet.
@@ -27,18 +28,12 @@ export function OwnerNoBranchesEmpty({ className }: { className?: string }) {
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY, className)}>
-      <header className="mb-6">
-        <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-          Owner · Get started
-        </p>
-        <h1 className="text-[28px] font-bold leading-[1.06] tracking-[-0.04em] text-[color:var(--t1)]">
-          Add your first branch
-        </h1>
-        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[color:var(--t2)]">
-          Portfolio Overview will light up once you have at least one rooftop. You can run the same
-          onboarding admins use (file upload → DNA), or invite a branch admin to finish it for you.
-        </p>
-      </header>
+      <OwnerPageHeader
+        className="mb-6"
+        eyebrow="Get started"
+        title="Add your first branch"
+        subtitle="Add your first store to unlock the portfolio."
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <button

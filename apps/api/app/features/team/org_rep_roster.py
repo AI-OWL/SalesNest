@@ -15,11 +15,15 @@ from sqlalchemy.orm import Query, Session
 
 from app.features.auth.role_model import (
     LEGACY_ADMIN_ROLES,
+    LEGACY_OWNER_ROLES,
     LEGACY_REP_ROLES,
     is_admin_role,
     normalize_role,
 )
 from app.models import Profile, TeamInvitation
+
+# Staff roles for org roster SQL (owners + dealership admins, including legacy labels).
+_ORG_STAFF_ROLES = frozenset(LEGACY_OWNER_ROLES | LEGACY_ADMIN_ROLES)
 
 
 def invited_accepted_rep_clause(org_id: UUID):
@@ -47,7 +51,7 @@ def org_team_roster_clause(org_id: UUID):
     return and_(
         Profile.organization_id == org_id,
         or_(
-            func.lower(Profile.role).in_(LEGACY_ADMIN_ROLES),
+            func.lower(Profile.role).in_(_ORG_STAFF_ROLES),
             func.lower(Profile.role).in_(LEGACY_REP_ROLES),
         ),
     )

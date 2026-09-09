@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, ClipboardCheck, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { cn } from '@/lib/utils';
@@ -149,19 +150,17 @@ export function ActionItemsTab({
             })}
           </div>
 
-          <select
+          <OwnerSelect
             value={storeFilter}
-            onChange={(e) => setStoreFilter(e.target.value)}
-            className="h-9 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[13px] text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)] sm:w-auto sm:min-w-[180px]"
-            aria-label="Filter by store"
-          >
-            <option value="all">All stores</option>
-            {stores.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+            onValueChange={setStoreFilter}
+            size="sm"
+            ariaLabel="Filter by store"
+            className="w-full sm:w-auto sm:min-w-[180px]"
+            options={[
+              { value: 'all', label: 'All stores' },
+              ...stores.map((s) => ({ value: s.id, label: s.name })),
+            ]}
+          />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">

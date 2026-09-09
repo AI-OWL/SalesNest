@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ClipboardList } from 'lucide-react';
 import { fetchCoachingActions } from '@/features/owner-portfolio/api';
 import { mapCoachingActions } from '@/features/owner-portfolio/coaching-actions/model';
 import { FlaggedRepsTab } from '@/features/owner-portfolio/coaching-actions/FlaggedRepsTab';
 import { ManagerEngagementTab } from '@/features/owner-portfolio/coaching-actions/ManagerEngagementTab';
 import { SuggestedInterventionsTab } from '@/features/owner-portfolio/coaching-actions/SuggestedInterventionsTab';
 import { WhatIfSimulatorTab } from '@/features/owner-portfolio/coaching-actions/WhatIfSimulatorTab';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -101,21 +101,11 @@ export function OwnerCoachingActionsPage() {
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Owner · Executive Suite
-          </p>
-          <h1 className="mt-1 flex items-center gap-2.5 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-            <ClipboardList className="size-7 text-[color:var(--blue)]" aria-hidden />
-            Coaching & Actions
-          </h1>
-          <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--t2)]">
-            Where insight becomes work for {model.groupName}: flagged coaching queues, manager
-            engagement, store interventions, and what if scenarios before you spend the hours.
-          </p>
-        </div>
-      </header>
+      <OwnerPageHeader
+        eyebrow="Executive Suite"
+        title="Coaching & Actions"
+        subtitle={`Flagged reps, manager follow-through, and what-if scenarios for ${model.groupName}.`}
+      />
 
       <div className="mt-5 border-b border-[color:var(--line2)]">
         <PageSectionTabBar

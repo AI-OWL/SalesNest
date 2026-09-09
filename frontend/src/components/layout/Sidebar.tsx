@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback, Fragment, type CSSProperties
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Dna,
@@ -21,7 +22,6 @@ import {
   LayoutDashboard,
   TrendingUp,
   UserCog,
-  Settings,
   Zap,
   ShieldCheck,
   DollarSign,
@@ -69,6 +69,14 @@ import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
+const LS_OWNER_NAV_GROUPS = 'sb-owner-nav-groups';
+
+type OwnerNavGroupId = 'analysis' | 'operations';
+
+const OWNER_NAV_GROUP_DEFAULTS: Record<OwnerNavGroupId, boolean> = {
+  analysis: true,
+  operations: true,
+};
 
 function IconWorkspaceGrid({ className }: { className?: string }) {
   return (
@@ -144,6 +152,35 @@ function SidebarNavSection({
 }) {
   if (collapsed) return <div className="mx-auto my-1.5 h-px w-8 bg-[color:var(--line2)]" />;
   return <p className="sn-sidebar__section-label">{label}</p>;
+}
+
+function SidebarNavGroupHeader({
+  label,
+  open,
+  onToggle,
+  collapsed,
+}: {
+  label: string;
+  open: boolean;
+  onToggle: () => void;
+  collapsed: boolean;
+}) {
+  if (collapsed) return <div className="mx-auto my-1.5 h-px w-8 bg-[color:var(--line2)]" />;
+  return (
+    <button
+      type="button"
+      className="sn-sidebar__section-toggle"
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      <span className="sn-sidebar__section-label sn-sidebar__section-label--toggle">{label}</span>
+      <ChevronDown
+        className={cn('sn-sidebar__section-chevron', open && 'sn-sidebar__section-chevron--open')}
+        strokeWidth={2}
+        aria-hidden
+      />
+    </button>
+  );
 }
 
 function SidebarNavLink({
@@ -229,6 +266,68 @@ export function Sidebar() {
       /* ignore */
     }
   }, [collapsed]);
+
+  const [ownerNavGroups, setOwnerNavGroups] = useState<Record<OwnerNavGroupId, boolean>>(() => {
+    if (typeof window === 'undefined') return { ...OWNER_NAV_GROUP_DEFAULTS };
+    try {
+      const raw = localStorage.getItem(LS_OWNER_NAV_GROUPS);
+      if (!raw) return { ...OWNER_NAV_GROUP_DEFAULTS };
+      const parsed = JSON.parse(raw) as Partial<Record<OwnerNavGroupId, boolean>>;
+      return {
+        analysis: parsed.analysis ?? OWNER_NAV_GROUP_DEFAULTS.analysis,
+        operations: parsed.operations ?? OWNER_NAV_GROUP_DEFAULTS.operations,
+      };
+    } catch {
+      return { ...OWNER_NAV_GROUP_DEFAULTS };
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_OWNER_NAV_GROUPS, JSON.stringify(ownerNavGroups));
+    } catch {
+      /* ignore */
+    }
+  }, [ownerNavGroups]);
+
+  const toggleOwnerNavGroup = useCallback((id: OwnerNavGroupId) => {
+    setOwnerNavGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  }, []);
+
+  /** Keep the active route's group open so deep links don't land in a hidden section. */
+  useEffect(() => {
+    if (!pathname) return;
+    const analysisActive =
+      pathname === '/owner/people' ||
+      pathname.startsWith('/owner/people/') ||
+      pathname === '/owner/revenue' ||
+      pathname.startsWith('/owner/revenue/') ||
+      pathname === '/owner/benchmarking' ||
+      pathname.startsWith('/owner/benchmarking/') ||
+      pathname === '/owner/coaching' ||
+      pathname.startsWith('/owner/coaching/');
+    const operationsActive =
+      pathname === '/owner/managers' ||
+      pathname.startsWith('/owner/managers/') ||
+      pathname === '/library' ||
+      pathname.startsWith('/library/') ||
+      pathname === '/companydna' ||
+      pathname.startsWith('/companydna/');
+    if (!analysisActive && !operationsActive) return;
+    setOwnerNavGroups((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      if (analysisActive && !next.analysis) {
+        next.analysis = true;
+        changed = true;
+      }
+      if (operationsActive && !next.operations) {
+        next.operations = true;
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [pathname]);
 
   const isMobile = useIsMobile();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -366,9 +465,6 @@ export function Sidebar() {
     if (href === '/owner/training-dna') {
       return pathname === '/owner/training-dna' || pathname.startsWith('/owner/training-dna/');
     }
-    if (href === '/owner/settings') {
-      return pathname === '/owner/settings' || pathname.startsWith('/owner/settings/');
-    }
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
@@ -467,17 +563,25 @@ export function Sidebar() {
     [queryClient, user?.id],
   );
 
+  type NavLinkItem = {
+    kind?: 'link';
+    label: string;
+    href: string;
+    icon: NavIcon;
+    badge?: number;
+    badgeVariant?: 'sessions' | 'alert';
+    variant?: 'default' | 'cta';
+  };
+
   type NavItem =
+    | NavLinkItem
+    | { kind: 'section'; label: string }
     | {
-        kind?: 'link';
+        kind: 'group';
+        id: OwnerNavGroupId;
         label: string;
-        href: string;
-        icon: NavIcon;
-        badge?: number;
-        badgeVariant?: 'sessions' | 'alert';
-        variant?: 'default' | 'cta';
-      }
-    | { kind: 'section'; label: string };
+        items: NavLinkItem[];
+      };
 
   const primaryMenu = useMemo((): NavItem[] => {
     if (role == null) return [];
@@ -499,8 +603,6 @@ export function Sidebar() {
         { kind: 'section', label: 'Executive Suite' },
         { label: 'Branches', href: '/owner/locations', icon: MapPin },
         { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
-        { label: 'People & Readiness', href: '/owner/people', icon: ShieldCheck },
-        { label: 'Revenue & Financials', href: '/owner/revenue', icon: DollarSign },
         {
           label: 'Agent Briefing',
           href: '/owner/briefing',
@@ -509,16 +611,34 @@ export function Sidebar() {
           badgeVariant: 'alert',
         },
         { label: 'Training & DNA', href: '/owner/training-dna', icon: BookOpen },
-        { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
-        { label: 'Coaching & Actions', href: '/owner/coaching', icon: ClipboardList },
+        // Analysis
+        {
+          kind: 'group',
+          id: 'analysis',
+          label: 'Analysis',
+          items: [
+            { label: 'People Readiness', href: '/owner/people', icon: ShieldCheck },
+            { label: 'Revenue & Financials', href: '/owner/revenue', icon: DollarSign },
+            { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
+            { label: 'Coaching & Actions', href: '/owner/coaching', icon: ClipboardList },
+          ],
+        },
         // Operations
-        { kind: 'section', label: 'Operations' },
-        { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
-        { label: 'Content Library', href: '/library', icon: 'modulesLines' as const, badge: libraryCourseCount > 0 ? libraryCourseCount : undefined },
-        { label: 'Company DNA Editor', href: '/companydna', icon: Dna },
-        // System
-        { kind: 'section', label: 'System' },
-        { label: 'Settings & Admin', href: '/owner/settings', icon: Settings },
+        {
+          kind: 'group',
+          id: 'operations',
+          label: 'Operations',
+          items: [
+            { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
+            {
+              label: 'Content Library',
+              href: '/library',
+              icon: 'modulesLines' as const,
+              badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
+            },
+            { label: 'Company DNA Editor', href: '/companydna', icon: Dna },
+          ],
+        },
       ];
     }
 
@@ -693,6 +813,45 @@ export function Sidebar() {
                   />
                 );
               }
+
+              if (item.kind === 'group') {
+                const open = effectiveCollapsed || ownerNavGroups[item.id];
+                return (
+                  <Fragment key={`group-${item.id}`}>
+                    <SidebarNavGroupHeader
+                      label={item.label}
+                      open={open}
+                      collapsed={effectiveCollapsed}
+                      onToggle={() => toggleOwnerNavGroup(item.id)}
+                    />
+                    {open
+                      ? item.items.map((linkItem) => (
+                          <SidebarNavLink
+                            key={linkItem.href}
+                            href={linkItem.href}
+                            label={linkItem.label}
+                            icon={linkItem.icon}
+                            active={isActiveHref(linkItem.href)}
+                            collapsed={effectiveCollapsed}
+                            onNavigate={isMobile ? closeMobileMenu : undefined}
+                            badge={
+                              'badge' in linkItem && typeof linkItem.badge === 'number'
+                                ? linkItem.badge
+                                : undefined
+                            }
+                            badgeVariant={
+                              'badgeVariant' in linkItem ? linkItem.badgeVariant : undefined
+                            }
+                            variant={'variant' in linkItem ? linkItem.variant : undefined}
+                            onPrefetch={() => navPrefetchForHref(linkItem.href)}
+                            tourId={tourIdForNavItem(linkItem.href, linkItem.label)}
+                          />
+                        ))
+                      : null}
+                  </Fragment>
+                );
+              }
+
               const linkItem = item as Extract<typeof item, { href: string }>;
               return (
                 <SidebarNavLink

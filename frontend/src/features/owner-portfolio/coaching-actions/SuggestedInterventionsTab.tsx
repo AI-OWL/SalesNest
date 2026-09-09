@@ -3,11 +3,11 @@
 import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
+  Building2,
   CalendarPlus,
   CheckCircle2,
   Lightbulb,
   Loader2,
-  Sparkles,
   Target,
 } from 'lucide-react';
 import { CardHeading, ToneChip } from '@/components/analytics/analyticsUi';
@@ -113,7 +113,7 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
               open[0] != null
                 ? `${open[0].flaggedCount} flagged · ${open[0].category}`
                 : 'Queue clear',
-            icon: Sparkles,
+            icon: Building2,
             iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
           },
         ]}

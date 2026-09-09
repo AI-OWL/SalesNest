@@ -160,6 +160,50 @@
   margin-top: 10px;
 }
 
+.sn-sidebar__section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px;
+  margin: 10px 0 2px;
+  padding: 0 4px 0 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--t2);
+  border-radius: 6px;
+}
+
+.sn-sidebar__section-toggle:hover {
+  color: var(--t1);
+}
+
+.sn-sidebar__section-toggle:hover .sn-sidebar__section-chevron {
+  color: var(--t2);
+}
+
+.sn-sidebar__section-label--toggle {
+  margin: 0;
+  padding: 4px 6px 4px 10px;
+  flex: 1;
+  text-align: left;
+}
+
+.sn-sidebar__section-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  margin-right: 6px;
+  color: var(--t3);
+  transition: transform 160ms ease;
+  transform: rotate(-90deg);
+}
+
+.sn-sidebar__section-chevron--open {
+  transform: rotate(0deg);
+}
+
 .sn-sidebar__nav-wrap {
   padding: 10px 7px 0;
   flex: 1;

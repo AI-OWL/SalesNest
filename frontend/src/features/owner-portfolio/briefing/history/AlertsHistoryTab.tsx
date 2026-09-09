@@ -4,14 +4,23 @@ import { Fragment, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, History } from 'lucide-react';
 import { CardHeading } from '@/components/analytics/analyticsUi';
-import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import {
+  OWNER_TABLE_SHELL_CLASS,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
+  TeamTableHeadRow,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/animated-table';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import type {
   AlertHistoryRecord,
   AlertsHistorySummary,
@@ -31,7 +40,7 @@ const OUTCOME_STYLE: Record<string, string> = {
     'bg-[color:color-mix(in_oklab,var(--a)_12%,transparent)] text-[color:var(--a)]',
 };
 
-const SELECT =
+const DATE_INPUT =
   'h-8 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 text-[12.5px] text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)]';
 
 export function AlertsHistoryTab({
@@ -94,17 +103,15 @@ export function AlertsHistoryTab({
         </p>
       </div>
 
-      <PeoplePanel padded={false} className="overflow-hidden">
-        <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
-          <CardHeading
-            icon={History}
-            iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
-            title="Alerts history"
-            subtitle="Click a row for the full timeline"
-          />
-        </div>
+      <div className="space-y-3">
+        <CardHeading
+          icon={History}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
+          title="Alerts history"
+          subtitle="Click a row for the full timeline"
+        />
 
-        <div className="grid grid-cols-2 gap-3 border-b border-[color:var(--line2)] px-5 py-3.5 sm:px-6 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <label className="block min-w-0">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               From
@@ -113,7 +120,7 @@ export function AlertsHistoryTab({
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className={SELECT}
+              className={DATE_INPUT}
             />
           </label>
           <label className="block min-w-0">
@@ -124,64 +131,62 @@ export function AlertsHistoryTab({
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              className={SELECT}
+              className={DATE_INPUT}
             />
           </label>
           <label className="block min-w-0">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Store
             </span>
-            <select
+            <OwnerSelect
               value={storeFilter}
-              onChange={(e) => setStoreFilter(e.target.value)}
-              className={SELECT}
-            >
-              <option value="all">All stores</option>
-              {stores.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setStoreFilter}
+              options={[
+                { value: 'all', label: 'All stores' },
+                ...stores.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+              size="sm"
+              className="w-full"
+            />
           </label>
           <label className="block min-w-0">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Type
             </span>
-            <select
+            <OwnerSelect
               value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              className={SELECT}
-            >
-              <option value="all">All types</option>
-              {alertTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+              onValueChange={setTypeFilter}
+              options={[
+                { value: 'all', label: 'All types' },
+                ...alertTypes.map((t) => ({ value: t, label: t })),
+              ]}
+              size="sm"
+              className="w-full"
+            />
           </label>
           <label className="block min-w-0">
             <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Outcome
             </span>
-            <select
+            <OwnerSelect
               value={outcomeFilter}
-              onChange={(e) => setOutcomeFilter(e.target.value)}
-              className={SELECT}
-            >
-              <option value="all">All outcomes</option>
-              {Object.entries(OUTCOME_LABEL).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              onValueChange={setOutcomeFilter}
+              options={[
+                { value: 'all', label: 'All outcomes' },
+                ...Object.entries(OUTCOME_LABEL).map(([id, label]) => ({
+                  value: id,
+                  label,
+                })),
+              ]}
+              size="sm"
+              className="w-full"
+              searchPlaceholder={false}
+            />
           </label>
         </div>
 
         {filtersActive ? (
-          <div className="flex items-center justify-end border-b border-[color:var(--line2)] px-5 py-2 sm:px-6">
+          <div className="flex items-center justify-end">
             <button
               type="button"
               className="text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
@@ -198,10 +203,10 @@ export function AlertsHistoryTab({
           </div>
         ) : null}
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left">
-            <thead>
-              <tr className="border-b border-[color:var(--line2)]">
+        <div className={OWNER_TABLE_SHELL_CLASS}>
+          <Table className="min-w-[760px] text-left" containerClassName="overflow-visible">
+            <TableHeader>
+              <TeamTableHeadRow>
                 <TeamTableHeadCell>Date</TeamTableHeadCell>
                 <TeamTableHeadCell>Store</TeamTableHeadCell>
                 <TeamTableHeadCell>Type</TeamTableHeadCell>
@@ -211,28 +216,28 @@ export function AlertsHistoryTab({
                 <TeamTableHeadCell className="w-8">
                   <span className="sr-only">Expand</span>
                 </TeamTableHeadCell>
-              </tr>
-            </thead>
-            <tbody>
+              </TeamTableHeadRow>
+            </TableHeader>
+            <TableBody>
               {filtered.length === 0 ? (
-                <tr>
-                  <td
+                <TableRow className="hover:bg-transparent">
+                  <TableCell
                     colSpan={7}
                     className="px-5 py-14 text-center text-[13px] text-[color:var(--t3)] sm:px-6"
                   >
                     No alert history matches these filters.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ) : (
-                filtered.map((row) => {
+                filtered.map((row, i) => {
                   const open = expandedId === row.id;
                   const outcomeStyle =
                     OUTCOME_STYLE[row.outcome] ?? OUTCOME_STYLE.expired_no_action;
                   return (
                     <Fragment key={row.id}>
-                      <tr
+                      <TeamTableDataRow
+                        index={i}
                         className={cn(
-                          teamTableDataRowClass(),
                           'cursor-pointer select-none',
                           open && 'bg-[color:var(--s2)]/40',
                         )}
@@ -274,9 +279,9 @@ export function AlertsHistoryTab({
                             aria-hidden
                           />
                         </TeamTableCell>
-                      </tr>
-                      <tr>
-                        <td colSpan={7} className="p-0">
+                      </TeamTableDataRow>
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell colSpan={7} className="p-0">
                           <AnimatePresence initial={false}>
                             {open ? (
                               <motion.div
@@ -312,16 +317,16 @@ export function AlertsHistoryTab({
                               </motion.div>
                             ) : null}
                           </AnimatePresence>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     </Fragment>
                   );
                 })
               )}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
-      </PeoplePanel>
+      </div>
     </div>
   );
 }

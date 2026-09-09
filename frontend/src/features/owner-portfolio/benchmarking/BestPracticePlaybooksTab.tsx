@@ -15,7 +15,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
@@ -210,11 +210,11 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
         onPageChange={paged.setPage}
         minWidthClass="min-w-[780px]"
       >
-        {paged.slice.map((row) => {
+        {paged.slice.map((row, i) => {
           const pushed = row.pushedToCount ?? row.targetStores.length;
           const adopted = row.adoptedCount;
           return (
-            <tr key={row.id} className={teamTableDataRowClass()}>
+            <TeamTableDataRow key={row.id} index={i}>
               <TeamTableCell compact className="max-w-[280px] font-medium">
                 {row.strengthMetric}
                 <span className="mt-0.5 block text-[11.5px] font-normal text-[color:var(--t2)]">
@@ -237,7 +237,7 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
                   <span className="text-[color:var(--t2)]">Too early to tell</span>
                 )}
               </TeamTableCell>
-            </tr>
+            </TeamTableDataRow>
           );
         })}
       </PeoplePagedTableShell>

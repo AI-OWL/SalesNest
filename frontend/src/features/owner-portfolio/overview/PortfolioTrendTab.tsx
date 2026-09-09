@@ -18,7 +18,6 @@ import { cn } from '@/lib/utils';
 import type { PortfolioAnnotation, PortfolioTrends } from '@/features/owner-portfolio/api';
 import {
   A_META,
-  AnalyticsCard,
   CardHeading,
   CHART_AREA_ACTIVE_DOT,
   CHART_AREA_DOT,
@@ -57,10 +56,10 @@ function ChartBlock({
   children: ReactNode;
 }) {
   return (
-    <AnalyticsCard>
+    <section className="border-b border-[color:var(--line2)] pb-6 last:border-b-0 last:pb-0">
       <CardHeading icon={icon} iconShell={iconShell} title={title} subtitle={subtitle} />
       <div className="mt-4 h-[220px] w-full">{children}</div>
-    </AnalyticsCard>
+    </section>
   );
 }
 
@@ -181,7 +180,7 @@ export function PortfolioTrendTab({
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-1">
+        <div className="inline-flex gap-1">
           {(
             [
               ['90d', '90 days'],
@@ -194,10 +193,10 @@ export function PortfolioTrendTab({
               type="button"
               onClick={() => onRangeChange(key)}
               className={cn(
-                'rounded-lg px-3 py-1.5 text-[12px] font-semibold transition-colors',
+                'border-b-2 px-3 py-1.5 text-[12px] font-semibold transition-colors',
                 range === key
-                  ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
-                  : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
+                  : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
               )}
             >
               {label}
@@ -551,7 +550,7 @@ export function PortfolioTrendTab({
       </div>
 
       {insights.length > 0 ? (
-        <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3">
+        <div className="pt-1">
           <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
             <Lightbulb className="size-3.5 text-[color:var(--a)]" aria-hidden />
             What this means

@@ -10,6 +10,7 @@ import { writeActiveUnitId } from '@/lib/auth/roles';
 import { sendInvitations } from '@/features/invitations/api';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { ENTERPRISE_PAGE_TYPOGRAPHY, ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   SETTINGS_INPUT_CLASS,
   SETTINGS_PRIMARY_BUTTON,
@@ -104,22 +105,18 @@ export function OwnerLocationSetupPage() {
       <div className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8 sm:py-14">
         <SalesNestLogo variant="full" className="mb-8 text-base sm:text-lg" />
 
-        <header>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Owner · New branch
-          </p>
-          <h1 className="mt-1 text-[28px] font-bold tracking-[-0.04em] text-[color:var(--t1)] sm:text-[32px]">
-            Set up {store?.name ?? 'this branch'}
-          </h1>
-          {place ? (
-            <p className="mt-1.5 text-[14px] text-[color:var(--t2)]">{place}</p>
-          ) : null}
-          <p className="mt-3 max-w-2xl text-[14px] leading-relaxed text-[color:var(--t2)]">
-            {inviteFirst
-              ? 'Invite a branch admin who will log into the admin panel and complete onboarding for this rooftop. You can still run Sense onboarding yourself later.'
-              : 'Complete Sense onboarding yourself (document upload and Company DNA — the same steps admins use), or invite a branch admin to finish setup for you.'}
-          </p>
-        </header>
+        <OwnerPageHeader
+          eyebrow="New branch"
+          title={`Set up ${store?.name ?? 'this branch'}`}
+          subtitle={
+            <>
+              {place ? <span className="mb-2 block">{place}</span> : null}
+              {inviteFirst
+                ? 'Invite a manager to finish onboarding for this store.'
+                : 'Run onboarding yourself, or invite a manager to finish it.'}
+            </>
+          }
+        />
 
         <div
           className={cn(

@@ -27,16 +27,10 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   PeopleAvatarStack,
@@ -553,16 +547,16 @@ function StoreDistributionTable({
       onPageChange={paged.setPage}
       minWidthClass="min-w-[560px]"
     >
-      {paged.slice.map((b) => {
+      {paged.slice.map((b, i) => {
         const rank = sorted.indexOf(b) + 1;
         const { segments, status, dominantNonGreen } = rowMetrics(b);
         const selected = selectedKey === b.key;
         return (
-          <tr
+          <TeamTableDataRow
             key={b.key}
+            index={i}
             onClick={() => onRowActivate(b)}
             className={cn(
-              teamTableDataRowClass(),
               'cursor-pointer',
               selected && 'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s3))]',
             )}
@@ -601,7 +595,7 @@ function StoreDistributionTable({
             <TeamTableCell compact>
               <StatusChip status={status} />
             </TeamTableCell>
-          </tr>
+          </TeamTableDataRow>
         );
       })}
     </PeoplePagedTableShell>
@@ -736,25 +730,21 @@ export function RepReadinessDistributionTab({ model }: { model: PeopleReadinessM
               </button>
             ))}
           </div>
-          <Select
+          <OwnerSelect
             value={storeFilter}
             onValueChange={(v) => {
               setStoreFilter(v);
               setDrill(null);
             }}
-          >
-            <SelectTrigger size="sm" className="min-w-[168px]">
-              <SelectValue placeholder="All stores" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All stores</SelectItem>
-              {model.stores.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            size="sm"
+            ariaLabel="Filter by store"
+            placeholder="All stores"
+            className="min-w-[168px]"
+            options={[
+              { value: 'all', label: 'All stores' },
+              ...model.stores.map((s) => ({ value: s, label: s })),
+            ]}
+          />
         </div>
       </div>
 

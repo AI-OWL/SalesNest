@@ -149,12 +149,12 @@ export const FILTER_CHIP =
   'rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] data-[active=true]:border-[color:var(--blue)] data-[active=true]:bg-[color:var(--blue)]/10 data-[active=true]:text-[color:var(--blue)]';
 
 export const TABLE_WRAP =
-  'overflow-x-auto rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s1)]';
+  'overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]';
 
 export const TH =
-  'cursor-pointer select-none whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)] hover:text-[color:var(--t1)]';
+  'h-12 cursor-pointer select-none whitespace-nowrap px-4 text-left text-[13px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)] hover:text-[color:var(--t1)]';
 
-export const TD = 'px-3 py-2.5 text-[13px] text-[color:var(--t1)] align-middle';
+export const TD = 'px-4 py-3.5 text-[15px] text-[color:var(--t1)] align-middle tracking-[-0.01em]';
 
 export const DANGER_ZONE =
   'mt-6 rounded-[6px] border border-[color:var(--r)]/35 bg-[color:var(--r)]/5 p-4';

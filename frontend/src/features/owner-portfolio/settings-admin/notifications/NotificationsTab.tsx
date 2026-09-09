@@ -8,6 +8,7 @@ import {
   SETTINGS_INPUT_CLASS,
   SETTINGS_PRIMARY_BUTTON,
 } from '@/components/settings/settingsFormTokens';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { cn } from '@/lib/utils';
 import {
   updateNotifications,
@@ -135,15 +136,17 @@ export function NotificationsTab({
             <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
               Digest frequency
             </label>
-            <select
+            <OwnerSelect
               value={digestFrequency}
-              onChange={(e) => setDigestFrequency(e.target.value)}
-              className={SETTINGS_INPUT_CLASS}
-            >
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="biweekly">Bi-weekly</option>
-            </select>
+              onValueChange={setDigestFrequency}
+              ariaLabel="Digest frequency"
+              className="w-full"
+              options={[
+                { value: 'daily', label: 'Daily' },
+                { value: 'weekly', label: 'Weekly' },
+                { value: 'biweekly', label: 'Bi-weekly' },
+              ]}
+            />
           </div>
           <div>
             <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
@@ -288,19 +291,18 @@ export function NotificationsTab({
                       <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
                         Frequency
                       </label>
-                      <select
-                        value={t.frequency || freqs[0]?.value}
-                        onChange={(e) =>
-                          patchTrigger(t.trigger_category, { frequency: e.target.value })
+                      <OwnerSelect
+                        value={t.frequency || freqs[0]?.value || ''}
+                        onValueChange={(v) =>
+                          patchTrigger(t.trigger_category, { frequency: v })
                         }
-                        className={SETTINGS_INPUT_CLASS}
-                      >
-                        {freqs.map((f) => (
-                          <option key={f.value} value={f.value}>
-                            {f.label}
-                          </option>
-                        ))}
-                      </select>
+                        ariaLabel="Frequency"
+                        className="w-full"
+                        options={freqs.map((f) => ({
+                          value: f.value,
+                          label: f.label,
+                        }))}
+                      />
                     </div>
                   ) : null}
                 </div>

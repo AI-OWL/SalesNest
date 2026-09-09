@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Search, Sparkles } from 'lucide-react';
+import { CheckCircle2, Search, ThumbsUp } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { cn } from '@/lib/utils';
@@ -121,7 +122,7 @@ export function WeeklyDigestTab({
 
       {positiveHighlight?.text ? (
         <div className="flex items-start gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--g)_6%,transparent)] px-5 py-4 ring-1 ring-[color:color-mix(in_oklab,var(--g)_20%,var(--line2))]">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
+          <ThumbsUp className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
           <div className="min-w-0">
             <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--g)]">
               Bright spot
@@ -150,19 +151,17 @@ export function WeeklyDigestTab({
                 aria-label="Search digest entries"
               />
             </div>
-            <select
+            <OwnerSelect
               value={storeFilter}
-              onChange={(e) => setStoreFilter(e.target.value)}
-              className="h-9 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[13px] text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)]"
-              aria-label="Filter by store"
-            >
-              <option value="all">All stores</option>
-              {stores.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setStoreFilter}
+              size="sm"
+              ariaLabel="Filter by store"
+              className="w-auto min-w-[140px]"
+              options={[
+                { value: 'all', label: 'All stores' },
+                ...stores.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Status">

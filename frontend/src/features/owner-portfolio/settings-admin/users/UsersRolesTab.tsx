@@ -17,6 +17,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { AnimatedTableRow } from '@/components/ui/animated-table';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import {
   bulkUsers,
   deactivateUser,
@@ -217,28 +219,29 @@ export function UsersRolesTab({
             {label}
           </button>
         ))}
-        <select
+        <OwnerSelect
           value={storeFilter}
-          onChange={(e) => setStoreFilter(e.target.value)}
-          className={cn(SETTINGS_INPUT_CLASS, 'w-auto min-w-[9rem]')}
-        >
-          <option value="all">All stores</option>
-          {data.stores.map((st) => (
-            <option key={st.id} value={st.id}>
-              {st.name}
-            </option>
-          ))}
-        </select>
-        <select
+          onValueChange={setStoreFilter}
+          options={[
+            { value: 'all', label: 'All stores' },
+            ...data.stores.map((st) => ({ value: st.id, label: st.name })),
+          ]}
+          size="sm"
+          className="w-auto min-w-[9rem]"
+        />
+        <OwnerSelect
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className={cn(SETTINGS_INPUT_CLASS, 'w-auto min-w-[8rem]')}
-        >
-          <option value="all">All statuses</option>
-          <option value="active">Active</option>
-          <option value="invited">Invited</option>
-          <option value="suspended">Suspended</option>
-        </select>
+          onValueChange={setStatusFilter}
+          options={[
+            { value: 'all', label: 'All statuses' },
+            { value: 'active', label: 'Active' },
+            { value: 'invited', label: 'Invited' },
+            { value: 'suspended', label: 'Suspended' },
+          ]}
+          size="sm"
+          className="w-auto min-w-[8rem]"
+          searchPlaceholder={false}
+        />
       </div>
 
       {selected.size > 0 ? (
@@ -246,18 +249,16 @@ export function UsersRolesTab({
           <span className="text-[12px] font-semibold text-[color:var(--t1)]">
             {selected.size} selected
           </span>
-          <select
+          <OwnerSelect
             value={bulkStoreId}
-            onChange={(e) => setBulkStoreId(e.target.value)}
-            className={cn(SETTINGS_INPUT_CLASS, 'w-auto min-w-[10rem]')}
-          >
-            <option value="">Reassign store…</option>
-            {data.stores.map((st) => (
-              <option key={st.id} value={st.id}>
-                {st.name}
-              </option>
-            ))}
-          </select>
+            onValueChange={setBulkStoreId}
+            options={[
+              { value: '', label: 'Reassign store…' },
+              ...data.stores.map((st) => ({ value: st.id, label: st.name })),
+            ]}
+            size="sm"
+            className="w-auto min-w-[10rem]"
+          />
           <button
             type="button"
             disabled={!bulkStoreId || bulkReassign.isPending}
@@ -301,12 +302,13 @@ export function UsersRolesTab({
             </tr>
           </thead>
           <tbody>
-            {rows.map((u) => {
+            {rows.map((u, index) => {
               const meta = STATUS_META[u.status] || STATUS_META.active;
               const open = expandedId === u.id;
               return (
                 <UserRow
                   key={u.id}
+                  index={index}
                   user={u}
                   meta={meta}
                   open={open}
@@ -350,6 +352,7 @@ export function UsersRolesTab({
 }
 
 function UserRow({
+  index,
   user,
   meta,
   open,
@@ -359,6 +362,7 @@ function UserRow({
   onToggleExpand,
   onApplied,
 }: {
+  index: number;
   user: SettingsUser;
   meta: { label: string; className: string };
   open: boolean;
@@ -420,13 +424,11 @@ function UserRow({
 
   return (
     <>
-      <tr
-        className={cn(
-          'border-b border-[color:var(--line2)] hover:bg-[color:var(--s2)]/60',
-          open && 'bg-[color:var(--s2)]/80',
-        )}
+      <AnimatedTableRow
+        index={index}
+        className={cn(open && 'bg-[color:var(--s2)]/80')}
       >
-        <td className="px-3 py-2.5">
+        <td className="px-4 py-3.5">
           <input
             type="checkbox"
             checked={selected}
@@ -458,7 +460,7 @@ function UserRow({
         <td className={cn(TD, 'text-[color:var(--t2)]')}>
           {formatRelativeLogin(user.last_login_at)}
         </td>
-      </tr>
+      </AnimatedTableRow>
       {open ? (
         <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40">
           <td colSpan={7} className="px-4 py-4">
@@ -512,16 +514,18 @@ function UserRow({
                         Role
                       </label>
                       <div className="flex flex-wrap gap-2">
-                        <select
+                        <OwnerSelect
                           value={roleDraft}
-                          onChange={(e) => setRoleDraft(e.target.value)}
-                          className={cn(SETTINGS_INPUT_CLASS, 'w-auto min-w-[10rem]')}
+                          onValueChange={setRoleDraft}
+                          options={[
+                            { value: 'owner', label: 'Owner' },
+                            { value: 'admin', label: 'Admin' },
+                            { value: 'salesrep', label: 'Salesrep' },
+                          ]}
+                          className="w-auto min-w-[10rem]"
                           disabled={user.role === 'owner'}
-                        >
-                          <option value="owner">Owner</option>
-                          <option value="admin">Admin</option>
-                          <option value="salesrep">Salesrep</option>
-                        </select>
+                          searchPlaceholder={false}
+                        />
                         <button
                           type="button"
                           disabled={roleDraft === user.role || user.role === 'owner'}
@@ -544,18 +548,15 @@ function UserRow({
                         </p>
                       ) : (
                         <div className="flex flex-wrap gap-2">
-                          <select
+                          <OwnerSelect
                             value={storeDraft}
-                            onChange={(e) => setStoreDraft(e.target.value)}
-                            className={cn(SETTINGS_INPUT_CLASS, 'w-auto min-w-[12rem]')}
-                          >
-                            <option value="">Select store…</option>
-                            {stores.map((st) => (
-                              <option key={st.id} value={st.id}>
-                                {st.name}
-                              </option>
-                            ))}
-                          </select>
+                            onValueChange={setStoreDraft}
+                            options={[
+                              { value: '', label: 'Select store…' },
+                              ...stores.map((st) => ({ value: st.id, label: st.name })),
+                            ]}
+                            className="w-auto min-w-[12rem]"
+                          />
                           <button
                             type="button"
                             className={SETTINGS_PRIMARY_BUTTON}
@@ -719,17 +720,16 @@ function InviteUserDialog({
             <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
               Role
             </label>
-            <select
+            <OwnerSelect
               value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className={SETTINGS_INPUT_CLASS}
-            >
-              {ROLE_INVITE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={setRole}
+              options={ROLE_INVITE_OPTIONS.map((o) => ({
+                value: o.value,
+                label: o.label,
+              }))}
+              className="w-full"
+              searchPlaceholder={false}
+            />
             {role === 'admin' ? (
               <p className="mt-1.5 text-[11px] text-[color:var(--t3)]">
                 Manager and Admin are the same role in SalesNest — invites labeled Manager
@@ -741,17 +741,12 @@ function InviteUserDialog({
             <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
               Store assignment
             </label>
-            <select
+            <OwnerSelect
               value={storeId}
-              onChange={(e) => setStoreId(e.target.value)}
-              className={SETTINGS_INPUT_CLASS}
-            >
-              {stores.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setStoreId}
+              options={stores.map((st) => ({ value: st.id, label: st.name }))}
+              className="w-full"
+            />
           </div>
           {invite.isError ? (
             <p className="text-[12px] text-[color:var(--r)]">

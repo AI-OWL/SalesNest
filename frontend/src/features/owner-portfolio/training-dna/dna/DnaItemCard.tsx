@@ -4,11 +4,19 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import {
+  OWNER_TABLE_SHELL_CLASS,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
+  TeamTableHeadRow,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import {
+  Table,
+  TableBody,
+  TableHeader,
+} from '@/components/ui/animated-table';
 import { cn } from '@/lib/utils';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import type { DnaContentItem, DnaDiff, DnaVersion } from '../api';
 import { CATEGORY_LABELS, DNA_ROW, FRESHNESS_META, formatRelativeDate } from '../shared';
 
@@ -121,9 +129,6 @@ export function VersionHistoryPanel({
   const [left, setLeft] = useState(versions[1]?.version_id ?? versions[0]?.version_id ?? '');
   const [right, setRight] = useState(versions[0]?.version_id ?? '');
 
-  const selectClass =
-    'h-8 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 text-[12.5px] text-[color:var(--t1)] outline-none';
-
   return (
     <DrawerShell eyebrow="Version history" title={item.title} onClose={onClose}>
       <div className="space-y-5">
@@ -181,30 +186,26 @@ export function VersionHistoryPanel({
           <div className="border-t border-[color:var(--line2)] pt-4">
             <p className="text-[13px] font-semibold text-[color:var(--t1)]">Compare versions</p>
             <div className="mt-2.5 flex flex-wrap gap-2">
-              <select
+              <OwnerSelect
                 value={left}
-                onChange={(e) => setLeft(e.target.value)}
-                className={selectClass}
-                aria-label="From version"
-              >
-                {versions.map((v) => (
-                  <option key={v.version_id} value={v.version_id}>
-                    {v.change_summary}
-                  </option>
-                ))}
-              </select>
-              <select
+                onValueChange={setLeft}
+                options={versions.map((v) => ({
+                  value: v.version_id,
+                  label: v.change_summary,
+                }))}
+                ariaLabel="From version"
+                size="sm"
+              />
+              <OwnerSelect
                 value={right}
-                onChange={(e) => setRight(e.target.value)}
-                className={selectClass}
-                aria-label="To version"
-              >
-                {versions.map((v) => (
-                  <option key={v.version_id} value={v.version_id}>
-                    {v.change_summary}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setRight}
+                options={versions.map((v) => ({
+                  value: v.version_id,
+                  label: v.change_summary,
+                }))}
+                ariaLabel="To version"
+                size="sm"
+              />
               <Button
                 type="button"
                 size="sm"
@@ -244,19 +245,19 @@ export function StoreCustomizationsPanel({
 }) {
   return (
     <DrawerShell eyebrow="Store customizations" title={item.title} onClose={onClose} wide>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[420px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-[color:var(--line2)]">
+      <div className={OWNER_TABLE_SHELL_CLASS}>
+        <Table className="min-w-[420px] text-left" containerClassName="overflow-visible">
+          <TableHeader>
+            <TeamTableHeadRow>
               <TeamTableHeadCell>Store</TeamTableHeadCell>
               <TeamTableHeadCell>Uses master</TeamTableHeadCell>
               <TeamTableHeadCell>Last customized</TeamTableHeadCell>
               <TeamTableHeadCell>By</TeamTableHeadCell>
-            </tr>
-          </thead>
-          <tbody>
-            {item.store_customizations.map((row) => (
-              <tr key={row.store_id} className={teamTableDataRowClass()}>
+            </TeamTableHeadRow>
+          </TableHeader>
+          <TableBody>
+            {item.store_customizations.map((row, i) => (
+              <TeamTableDataRow key={row.store_id} index={i}>
                 <TeamTableCell>
                   <span className="font-medium text-[color:var(--t1)]">{row.store_name}</span>
                   {row.behind_master ? (
@@ -272,10 +273,10 @@ export function StoreCustomizationsPanel({
                 <TeamTableCell className="text-[color:var(--t2)]">
                   {row.customized_by || '—'}
                 </TeamTableCell>
-              </tr>
+              </TeamTableDataRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
     </DrawerShell>
   );

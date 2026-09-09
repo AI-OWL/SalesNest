@@ -7,6 +7,16 @@ import type { StoreSnapshot } from '@/features/owner-portfolio/api';
 import { A_META } from '@/components/analytics/analyticsUi';
 import { SETTINGS_INPUT_CLASS } from '@/components/settings/settingsFormTokens';
 import { Switch } from '@/components/ui/switch';
+import {
+  AnimatedTableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/animated-table';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { StoreSnapshotCard } from './StoreSnapshotCard';
 import {
   filterAndSortStores,
@@ -28,8 +38,6 @@ const SORTS: { key: StoreSortKey; label: string }[] = [
   { key: 'declined', label: 'Most Declined' },
 ];
 
-const selectClass = cn(SETTINGS_INPUT_CLASS, 'w-full min-w-0 py-2 sm:w-auto sm:min-w-[9.5rem]');
-
 function SummaryStrip({
   stores,
   revenueVsTargetPct,
@@ -45,26 +53,32 @@ function SummaryStrip({
 
   return (
     <div
-      className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[13px] text-[color:var(--t2)]"
+      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px] text-[color:var(--t2)]"
       role="status"
       aria-label="Portfolio summary"
     >
       <span className="font-semibold tabular-nums text-[color:var(--t1)]">
         {stores.length} store{stores.length !== 1 ? 's' : ''}
       </span>
-      <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
-        <span>
-          <span className="text-[color:var(--t3)]">Good </span>
-          <span className="font-medium text-[color:var(--t1)]">{green}</span>
+      <span className="text-[color:var(--line2)]" aria-hidden>
+        ·
+      </span>
+      <span className="tabular-nums">
+        <span className="text-[color:var(--t3)]">Good </span>
+        <span className="font-medium text-[color:var(--t1)]">{green}</span>
+        <span className="mx-2 text-[color:var(--line2)]" aria-hidden>
+          ·
         </span>
-        <span>
-          <span className="text-[color:var(--t3)]">Watch </span>
-          <span className="font-medium text-[color:var(--t1)]">{yellow}</span>
+        <span className="text-[color:var(--t3)]">Watch </span>
+        <span className="font-medium text-[color:var(--t1)]">{yellow}</span>
+        <span className="mx-2 text-[color:var(--line2)]" aria-hidden>
+          ·
         </span>
-        <span>
-          <span className="text-[color:var(--t3)]">At risk </span>
-          <span className="font-medium text-[color:var(--t1)]">{red}</span>
-        </span>
+        <span className="text-[color:var(--t3)]">At risk </span>
+        <span className="font-medium text-[color:var(--t1)]">{red}</span>
+      </span>
+      <span className="text-[color:var(--line2)]" aria-hidden>
+        ·
       </span>
       <span>
         Revenue{' '}
@@ -86,66 +100,85 @@ function StoresTable({
   onOpenStore: (id: string) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
-      <table className="w-full min-w-[720px] border-collapse text-left text-[13px]">
-        <thead>
-          <tr className="border-b border-[color:var(--line2)] text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-            <th className="px-4 py-3">Store</th>
-            <th className="px-3 py-3">Health</th>
-            <th className="px-3 py-3">7-day</th>
-            <th className="px-3 py-3">vs target</th>
-            <th className="px-3 py-3">Flagged</th>
-            <th className="px-3 py-3">Manager</th>
-            <th className="px-4 py-3 text-right">MTD</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => (
-            <tr
+    <div className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]">
+      <Table containerClassName="overflow-visible">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className="h-12 min-w-[150px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              Store
+            </TableHead>
+            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              Health
+            </TableHead>
+            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              7-day
+            </TableHead>
+            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              vs target
+            </TableHead>
+            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              Flagged
+            </TableHead>
+            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              Manager
+            </TableHead>
+            <TableHead className="h-12 px-4 text-right text-[13px] font-semibold text-[color:var(--t1)]">
+              MTD
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((s, index) => (
+            <AnimatedTableRow
               key={s.dealership_id}
-              className="cursor-pointer border-b border-[color:var(--line2)] transition-colors hover:bg-[color:var(--s3)]"
+              index={index}
+              className="cursor-pointer"
               onClick={() => onOpenStore(s.dealership_id)}
             >
-              <td className="px-4 py-3">
+              <TableCell className="px-4 py-3.5">
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-[color:var(--t1)]">{s.dealership_name}</p>
-                  <p className="truncate text-[11px] text-[color:var(--t3)]">
+                  <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+                    {s.dealership_name}
+                  </p>
+                  <p className="mt-0.5 truncate text-[13px] text-[color:var(--t1)]/75">
                     {[s.city, s.region].filter(Boolean).join(', ') || s.region}
                   </p>
                 </div>
-              </td>
-              <td className="px-3 py-3">
+              </TableCell>
+              <TableCell className="px-4 py-3.5">
                 {s.data_insufficient ? (
                   <span className="text-[color:var(--t3)]">—</span>
                 ) : (
                   <span
                     className={cn(
-                      'font-semibold tabular-nums',
+                      'text-[15px] font-semibold tabular-nums',
                       s.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
                     )}
                   >
                     {s.health_score}
                   </span>
                 )}
-              </td>
-              <td className="px-3 py-3 tabular-nums text-[color:var(--t2)]">
+              </TableCell>
+              <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
                 {s.trend_7d > 0 ? '+' : ''}
                 {s.trend_7d}
-              </td>
-              <td className="px-3 py-3 tabular-nums text-[color:var(--t1)]">
+              </TableCell>
+              <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
                 {Math.round(s.revenue_vs_target_pct)}%
-              </td>
-              <td className="px-3 py-3 tabular-nums text-[color:var(--t2)]">{s.flagged_reps}</td>
-              <td className="max-w-[10rem] truncate px-3 py-3 text-[color:var(--t2)]">
+              </TableCell>
+              <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
+                {s.flagged_reps}
+              </TableCell>
+              <TableCell className="max-w-[10rem] truncate px-4 py-3.5 text-[15px] text-[color:var(--t1)]">
                 {s.manager_name || '—'}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums text-[color:var(--t1)]">
+              </TableCell>
+              <TableCell className="px-4 py-3.5 text-right text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
                 {formatUsdCompact(s.revenue_mtd)}
-              </td>
-            </tr>
+              </TableCell>
+            </AnimatedTableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }
@@ -220,7 +253,7 @@ export function StoresSnapshotTab({
   const [healthBand, setHealthBand] = useState<string | 'all'>('all');
   const [query, setQuery] = useState('');
   const [flaggedOnly, setFlaggedOnly] = useState(false);
-  const [view, setView] = useState<StoreViewMode>('grid');
+  const [view, setView] = useState<StoreViewMode>('table');
   const [page, setPage] = useState(0);
 
   const cities = useMemo(() => {
@@ -280,15 +313,14 @@ export function StoresSnapshotTab({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <SummaryStrip
         stores={stores}
         revenueVsTargetPct={revenueVsTargetPct}
         asOf={asOf}
       />
 
-      {/* Toolbar sits in normal flow — never sticky over cards */}
-      <div className="space-y-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-3 sm:px-4">
+      <div className="space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">
             <Search
@@ -305,154 +337,150 @@ export function StoresSnapshotTab({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <OwnerSelect
               value={sort}
-              onChange={(e) => setSort(e.target.value as StoreSortKey)}
-              className={selectClass}
-              aria-label="Sort by"
-            >
-              {SORTS.map((s) => (
-                <option key={s.key} value={s.key}>
-                  Sort: {s.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => setSort(v as StoreSortKey)}
+              options={SORTS.map((s) => ({ value: s.key, label: `Sort: ${s.label}` }))}
+              ariaLabel="Sort by"
+              size="sm"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
+              searchPlaceholder={false}
+            />
 
             <div
-              className="inline-flex rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] p-0.5"
+              className="inline-flex rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1"
               role="group"
               aria-label="View mode"
             >
               <button
                 type="button"
-                onClick={() => setView('grid')}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium',
-                  view === 'grid'
-                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
-                    : 'text-[color:var(--t2)]',
-                )}
-                aria-pressed={view === 'grid'}
-              >
-                <LayoutGrid className="size-3.5" aria-hidden />
-                Grid
-              </button>
-              <button
-                type="button"
                 onClick={() => setView('table')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium',
+                  'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
                   view === 'table'
-                    ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
-                    : 'text-[color:var(--t2)]',
+                    ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
+                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
                 )}
                 aria-pressed={view === 'table'}
               >
                 <List className="size-3.5" aria-hidden />
                 Table
               </button>
+              <button
+                type="button"
+                onClick={() => setView('grid')}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+                  view === 'grid'
+                    ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
+                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                )}
+                aria-pressed={view === 'grid'}
+              >
+                <LayoutGrid className="size-3.5" aria-hidden />
+                Grid
+              </button>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="flex min-w-0 flex-col gap-1">
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              State / region
+              Region
             </span>
-            <select
+            <OwnerSelect
               value={region}
-              onChange={(e) => {
-                setRegion(e.target.value);
+              onValueChange={(v) => {
+                setRegion(v);
                 setCity('all');
               }}
-              className={selectClass}
-            >
-              <option value="all">All regions ({regions.length})</option>
-              {regions.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'all', label: `All (${regions.length})` },
+                ...regions.map((r) => ({ value: r, label: r })),
+              ]}
+              size="sm"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
+            />
           </label>
 
-          <label className="flex min-w-0 flex-col gap-1">
+          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               City
             </span>
-            <select
+            <OwnerSelect
               value={city}
-              onChange={(e) => setCity(e.target.value)}
-              className={selectClass}
+              onValueChange={setCity}
+              options={[
+                {
+                  value: 'all',
+                  label: cities.length ? `All (${cities.length})` : 'No cities',
+                },
+                ...cities.map((c) => ({ value: c, label: c })),
+              ]}
+              size="sm"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
               disabled={cities.length === 0}
-            >
-              <option value="all">
-                {cities.length ? `All cities (${cities.length})` : 'No cities'}
-              </option>
-              {cities.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </select>
+            />
           </label>
 
-          <label className="flex min-w-0 flex-col gap-1">
+          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              Health band
+              Health
             </span>
-            <select
+            <OwnerSelect
               value={healthBand}
-              onChange={(e) => setHealthBand(e.target.value)}
-              className={selectClass}
-            >
-              <option value="all">All bands</option>
-              <option value="red">At risk (&lt;50)</option>
-              <option value="yellow">Watch (50–74)</option>
-              <option value="green">Good (75+)</option>
-              <option value="gathering">Gathering data</option>
-            </select>
+              onValueChange={setHealthBand}
+              options={[
+                { value: 'all', label: 'All bands' },
+                { value: 'red', label: 'At risk (<50)' },
+                { value: 'yellow', label: 'Watch (50–74)' },
+                { value: 'green', label: 'Good (75+)' },
+                { value: 'gathering', label: 'Gathering data' },
+              ]}
+              size="sm"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
+              searchPlaceholder={false}
+            />
           </label>
 
-          <label className="flex min-w-0 flex-col gap-1">
+          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
             <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              Store type
+              Type
             </span>
-            <select
+            <OwnerSelect
               value={storeType}
-              onChange={(e) => setStoreType(e.target.value)}
-              className={selectClass}
+              onValueChange={setStoreType}
+              options={[
+                {
+                  value: 'all',
+                  label: storeTypes.length ? 'All types' : 'No types set',
+                },
+                ...storeTypes.map((t) => ({ value: t, label: t })),
+              ]}
+              size="sm"
+              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
               disabled={storeTypes.length === 0}
-            >
-              <option value="all">
-                {storeTypes.length ? 'All types' : 'No types set'}
-              </option>
-              {storeTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+            />
           </label>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-3 border-t border-[color:var(--line2)] pt-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] text-[color:var(--t2)]">
+          <label className="mb-1.5 inline-flex cursor-pointer items-center gap-2 px-1 text-[12px] text-[color:var(--t2)]">
             <Switch checked={flaggedOnly} onCheckedChange={setFlaggedOnly} />
-            Flagged stores only
+            Flagged only
           </label>
+
           {activeFilters > 0 ? (
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+              className="mb-1.5 inline-flex items-center gap-1 px-1 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
             >
               <X className="size-3.5" aria-hidden />
-              Clear {activeFilters} filter{activeFilters !== 1 ? 's' : ''}
+              Clear
             </button>
           ) : null}
-          <p className="ml-auto text-[12px] text-[color:var(--t3)]">
+
+          <p className="mb-2 ml-auto text-[12px] text-[color:var(--t3)]">
             {rows.length} match{rows.length !== 1 ? 'es' : ''}
           </p>
         </div>

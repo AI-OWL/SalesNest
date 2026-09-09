@@ -152,8 +152,16 @@ export function TeamTableHeadCell({
   style?: CSSProperties
   title?: string
 }) {
+  // Match Branches table headers: keep TableHead uppercase + tracking, bright --t1.
   return (
-    <TableHead style={style} title={title} className={cn('px-5 py-2.5', className)}>
+    <TableHead
+      style={style}
+      title={title}
+      className={cn(
+        'h-12 px-4 py-0 text-[13px] font-semibold text-[color:var(--t1)]',
+        className,
+      )}
+    >
       {children}
     </TableHead>
   )
@@ -161,7 +169,7 @@ export function TeamTableHeadCell({
 
 export function teamTableDataRowClass(opts?: { emphasis?: boolean }) {
   return cn(
-    'group last:border-b-0',
+    'group',
     opts?.emphasis && 'bg-[color:var(--blue)]/10 hover:bg-[color:var(--blue)]/14',
   )
 }
@@ -201,7 +209,12 @@ export function TeamTableCell({
   return (
     <TableCell
       colSpan={colSpan}
-      className={cn('px-5', compact ? 'py-2.5' : 'py-3.5', className)}
+      className={cn(
+        // Branches body cells: px-4 py-3.5, ~15px type
+        'px-4 text-[15px] tracking-[-0.01em]',
+        compact ? 'py-3' : 'py-3.5',
+        className,
+      )}
     >
       {children}
     </TableCell>

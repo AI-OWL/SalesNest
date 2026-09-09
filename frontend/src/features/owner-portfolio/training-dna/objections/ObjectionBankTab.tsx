@@ -4,6 +4,19 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
+import { OWNER_TABLE_SHELL_CLASS } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import {
+  AnimatedTableRow,
+  Table,
+  TableBody,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/animated-table';
+import {
+  TeamTableCell,
+  TeamTableHeadCell,
+  TeamTableHeadRow,
+} from '@/features/team/TeamTablePanel';
 import { cn } from '@/lib/utils';
 import {
   fetchObjectionCell,
@@ -208,56 +221,74 @@ function Heatmap({
   }
 
   return (
-    <PeoplePanel padded={false} className="overflow-hidden">
+    <div className={OWNER_TABLE_SHELL_CLASS}>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] border-collapse text-left text-[12.5px]">
-          <thead>
-            <tr className="border-b border-[color:var(--line2)]">
-              <th className="sticky left-0 z-10 bg-[color:var(--s1)] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] sm:px-6">
+        <Table
+          className="min-w-[640px] table-fixed text-left"
+          containerClassName="overflow-visible"
+        >
+          <colgroup>
+            <col className="w-[14rem]" />
+            {heatmap.stores.map((s) => (
+              <col key={s.id} className="w-[5rem]" />
+            ))}
+            <col className="w-[6.5rem]" />
+          </colgroup>
+          <TableHeader>
+            <TeamTableHeadRow>
+              <TeamTableHeadCell className="sticky left-0 z-10 bg-[color:var(--s2)]">
                 Objection
-              </th>
+              </TeamTableHeadCell>
               {heatmap.stores.map((s) => (
-                <th
+                <TeamTableHeadCell
                   key={s.id}
-                  className="px-2 py-3 text-center text-[11px] font-semibold text-[color:var(--t2)]"
                   title={s.name}
+                  className="px-2 text-center text-[12px] leading-tight"
                 >
-                  <span className="line-clamp-2 max-w-[72px]">{s.name}</span>
-                </th>
+                  <span className="mx-auto block w-full truncate">{s.name}</span>
+                </TeamTableHeadCell>
               ))}
-              <th className="px-4 py-3 text-center text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
-                Portfolio
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {heatmap.rows.map((row) => {
+              <TeamTableHeadCell className="text-center">Portfolio</TeamTableHeadCell>
+            </TeamTableHeadRow>
+          </TableHeader>
+          <TableBody>
+            {heatmap.rows.map((row, index) => {
               const trend = trendArrow(row.portfolio_trend_delta);
               return (
-                <tr key={row.objection_category_id} className="border-b border-[color:var(--line2)]">
-                  <td className="sticky left-0 z-10 bg-[color:var(--s1)] px-5 py-2.5 sm:px-6">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-[color:var(--t1)]">{row.name}</span>
-                      <span className={cn('text-[11px]', trend.className)} title="90d portfolio trend">
+                <AnimatedTableRow key={row.objection_category_id} index={index}>
+                  <TeamTableCell
+                    compact
+                    className="sticky left-0 z-10 bg-[color:var(--s2)] font-medium text-[color:var(--t1)]"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="truncate">{row.name}</span>
+                      <span
+                        className={cn('shrink-0 text-[12px]', trend.className)}
+                        title="90d portfolio trend"
+                      >
                         {trend.symbol}
                       </span>
                       <MiniSpark
                         values={row.portfolio_trend_90d}
-                        className="hidden text-[color:var(--t3)] sm:inline"
+                        className="hidden shrink-0 text-[color:var(--t3)] sm:inline"
                       />
                     </div>
-                  </td>
+                  </TeamTableCell>
                   {row.cells.map((cell) => {
                     const meta = HEAT_META[cell.level] ?? HEAT_META.insufficient;
                     return (
-                      <td key={cell.store_id} className="p-1.5">
+                      <TeamTableCell
+                        key={cell.store_id}
+                        compact
+                        className="px-2 text-center align-middle"
+                      >
                         <button
                           type="button"
                           onClick={() =>
                             onCellClick(cell.objection_category_id, cell.store_id)
                           }
                           className={cn(
-                            'flex h-10 w-full min-w-[56px] flex-col items-center justify-center rounded-lg transition-colors',
+                            'mx-auto flex h-10 w-full max-w-[3.75rem] flex-col items-center justify-center rounded-[8px] transition-colors',
                             meta.bg,
                           )}
                           title={
@@ -267,45 +298,55 @@ function Heatmap({
                           }
                         >
                           {cell.level === 'insufficient' ? (
-                            <span className="text-[9px] text-[color:var(--t3)]">n/a</span>
+                            <span className="text-[11px] text-[color:var(--t1)]/65">n/a</span>
                           ) : (
-                            <span className={cn('text-[12px] font-semibold tabular-nums', meta.text)}>
+                            <span
+                              className={cn(
+                                'text-[14px] font-semibold tabular-nums',
+                                meta.text,
+                              )}
+                            >
                               {Math.round(cell.pass_rate ?? 0)}
                             </span>
                           )}
                         </button>
-                      </td>
+                      </TeamTableCell>
                     );
                   })}
-                  <td className="px-4 py-2.5 text-center">
-                    <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                      {formatPct(row.portfolio_avg_pass_rate)}
-                    </span>
-                  </td>
-                </tr>
+                  <TeamTableCell
+                    compact
+                    className="text-center font-semibold tabular-nums text-[color:var(--t1)]"
+                  >
+                    {formatPct(row.portfolio_avg_pass_rate)}
+                  </TeamTableCell>
+                </AnimatedTableRow>
               );
             })}
-            <tr>
-              <td className="sticky left-0 z-10 bg-[color:var(--s1)] px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] sm:px-6">
+            <TableRow className="border-b-0 bg-[color:var(--s2)]/40 hover:bg-[color:var(--s2)]/40">
+              <TeamTableCell
+                compact
+                className="sticky left-0 z-10 bg-[color:var(--s2)] text-[15px] font-semibold text-[color:var(--t1)]"
+              >
                 Store avg
-              </td>
+              </TeamTableCell>
               {heatmap.stores.map((s) => {
                 const avg = colAvg.get(s.id);
                 return (
-                  <td
+                  <TeamTableCell
                     key={s.id}
-                    className="px-2 py-3 text-center text-[11.5px] font-semibold tabular-nums text-[color:var(--t2)]"
+                    compact
+                    className="px-2 text-center font-semibold tabular-nums text-[color:var(--t1)]"
                   >
-                    {avg == null ? '—' : formatPct(avg)}
-                  </td>
+                    {avg == null ? '—' : Math.round(avg)}
+                  </TeamTableCell>
                 );
               })}
-              <td />
-            </tr>
-          </tbody>
-        </table>
+              <TeamTableCell compact>{null}</TeamTableCell>
+            </TableRow>
+          </TableBody>
+        </Table>
       </div>
-    </PeoplePanel>
+    </div>
   );
 }
 

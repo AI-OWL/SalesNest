@@ -16,7 +16,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -184,12 +184,12 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
         onPageChange={paged.setPage}
         minWidthClass="min-w-[1100px]"
       >
-        {paged.slice.map((row) => {
+        {paged.slice.map((row, i) => {
           const meta = URGENCY_META[row.urgency];
           const assigning =
             assignMutation.isPending && assignMutation.variables?.id === row.id;
           return (
-            <tr key={row.id} className={teamTableDataRowClass()}>
+            <TeamTableDataRow key={row.id} index={i}>
               <TeamTableCell compact className="font-medium">
                 {row.name}
               </TeamTableCell>
@@ -246,7 +246,7 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
                   </button>
                 )}
               </TeamTableCell>
-            </tr>
+            </TeamTableDataRow>
           );
         })}
       </PeoplePagedTableShell>

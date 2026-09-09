@@ -16,6 +16,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { AnimatedTableRow } from '@/components/ui/animated-table';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import {
   connectIntegration,
   disconnectIntegration,
@@ -235,16 +237,19 @@ function SyncLogDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap gap-2">
-          <select
+          <OwnerSelect
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className={cn(SETTINGS_INPUT_CLASS, 'w-auto')}
-          >
-            <option value="all">All statuses</option>
-            <option value="success">Success</option>
-            <option value="partial">Partial</option>
-            <option value="failed">Failed</option>
-          </select>
+            onValueChange={setStatus}
+            options={[
+              { value: 'all', label: 'All statuses' },
+              { value: 'success', label: 'Success' },
+              { value: 'partial', label: 'Partial' },
+              { value: 'failed', label: 'Failed' },
+            ]}
+            size="sm"
+            className="w-auto"
+            searchPlaceholder={false}
+          />
           <input
             type="date"
             value={start}
@@ -270,8 +275,8 @@ function SyncLogDialog({
               </tr>
             </thead>
             <tbody>
-              {events.map((e) => (
-                <tr key={e.id} className="border-b border-[color:var(--line2)]">
+              {events.map((e, index) => (
+                <AnimatedTableRow key={e.id} index={index}>
                   <td className={TD}>{formatExactDate(e.timestamp)}</td>
                   <td className={TD}>{e.records_processed}</td>
                   <td className={TD}>
@@ -284,7 +289,7 @@ function SyncLogDialog({
                   </td>
                   <td className={TD}>{e.status}</td>
                   <td className={TD}>{Math.round(e.duration_ms / 100) / 10}s</td>
-                </tr>
+                </AnimatedTableRow>
               ))}
               {events.length === 0 ? (
                 <tr>
@@ -354,7 +359,7 @@ function MappingDialog({
             </thead>
             <tbody>
               {rows.map((m, idx) => (
-                <tr key={`${m.sales_nest_field}-${idx}`} className="border-b border-[color:var(--line2)]">
+                <AnimatedTableRow key={`${m.sales_nest_field}-${idx}`} index={idx}>
                   <td className={TD}>{m.sales_nest_field}</td>
                   <td className={TD}>
                     <input
@@ -379,7 +384,7 @@ function MappingDialog({
                       <span className="text-[color:var(--r)]">Invalid</span>
                     )}
                   </td>
-                </tr>
+                </AnimatedTableRow>
               ))}
             </tbody>
           </table>

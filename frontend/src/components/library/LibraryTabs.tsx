@@ -19,7 +19,7 @@ const TABS: { key: LibraryMainTab; label: string }[] = [
 
 export function LibraryTabs({ counts, activeTab, onTabChange }: LibraryTabsProps) {
   return (
-    <div className="border-b border-[color:var(--line)] px-7" role="tablist" aria-label="Library views">
+    <div className="border-b border-[color:var(--line2)]" role="tablist" aria-label="Library views">
       <div className="-mb-px flex min-h-[48px] flex-wrap gap-1 sm:gap-2">
         {TABS.map((t) => {
           const active = activeTab === t.key

@@ -7,8 +7,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'framer-motion';
-import { Filter, Plus, Search, X } from 'lucide-react';
+import { AnimatePresence } from 'framer-motion';
+import { Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   fetchOwnerDashboard,
@@ -23,6 +23,7 @@ import {
 } from '@/components/layout/enterprisePageChrome';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   OWNER_BRANCH_SCOPED_QUERY_PREFIXES,
 } from '@/features/owner-portfolio/branch/useOwnerBranch';
@@ -30,8 +31,8 @@ import { BranchEmptyState } from './BranchEmptyState';
 import { BranchInsightPanel } from './BranchInsightPanel';
 import { BranchCatalogSection } from './BranchCatalogTable';
 import { AnimatedTableSkeleton } from '@/components/ui/animated-table';
+import { BranchFiltersBar } from './BranchFiltersBar';
 import {
-  BranchFilterRail,
   EMPTY_FILTERS,
   type BranchFilters,
 } from './BranchFilterRail';
@@ -46,8 +47,6 @@ import {
 } from './priority';
 
 type SortMode = 'priority' | 'name' | 'completion';
-
-const LS_FILTERS_COLLAPSED = 'sn-branch-filters-collapsed';
 
 function uniqueSorted(values: (string | null | undefined)[]): string[] {
   return Array.from(
@@ -69,15 +68,6 @@ export function OwnerStoreCatalog() {
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<SortMode>('priority');
   const [filters, setFilters] = useState<BranchFilters>(EMPTY_FILTERS);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [railCollapsed, setRailCollapsed] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      return localStorage.getItem(LS_FILTERS_COLLAPSED) === 'true';
-    } catch {
-      return false;
-    }
-  });
   const [addOpen, setAddOpen] = useState(false);
   const [inviteIntent, setInviteIntent] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -200,14 +190,6 @@ export function OwnerStoreCatalog() {
   }, [allCards, filters.regions]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(LS_FILTERS_COLLAPSED, String(railCollapsed));
-    } catch {
-      /* ignore */
-    }
-  }, [railCollapsed]);
-
-  useEffect(() => {
     if (!selectedId) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelectedId(null);
@@ -303,12 +285,6 @@ export function OwnerStoreCatalog() {
   ).length;
   const loading = dealerships.isLoading || dashboard.isLoading;
   const isEmpty = !loading && (dealerships.data?.length ?? 0) === 0;
-  const activeFilterCount =
-    filters.bands.length +
-    filters.onboarding.length +
-    filters.brands.length +
-    filters.regions.length +
-    filters.cities.length;
 
   function handleCreated(id: string, opts?: { invited?: boolean }) {
     if (opts?.invited) {
@@ -331,25 +307,6 @@ export function OwnerStoreCatalog() {
     setFilters(next);
   }
 
-  function renderFilterRail(opts?: { collapsible?: boolean }) {
-    const collapsible = opts?.collapsible !== false;
-    return (
-      <BranchFilterRail
-        filters={filters}
-        onChange={handleFiltersChange}
-        bandCounts={bandCounts}
-        onboardingCounts={onboardingCounts}
-        brandOptions={brandOptions}
-        regionOptions={regionOptions}
-        cityOptions={cityOptions}
-        citiesDisabledReason="Select a state above to filter by city."
-        collapsed={collapsible ? railCollapsed : false}
-        onToggleCollapsed={collapsible ? () => setRailCollapsed((c) => !c) : undefined}
-        className="h-full max-h-[min(100vh-8rem,52rem)]"
-      />
-    );
-  }
-
   return (
     <div className={cn(ENTERPRISE_PAGE_TYPOGRAPHY, 'relative px-5 pb-12 pt-7 sm:px-7 sm:pt-8')}>
       {loading ? (
@@ -370,48 +327,38 @@ export function OwnerStoreCatalog() {
           }}
         />
       ) : (
-        <div className="flex items-start gap-4">
-          <div className="sticky top-4 hidden shrink-0 lg:block">{renderFilterRail()}</div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="min-w-0 max-w-2xl">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-                  Owner · Stores
-                </p>
-                <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-                  Stores & locations
-                </h1>
-                <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
-                  Filter by status and onboarding, then open a store for insight before opening it
-                  as the active branch.
-                </p>
-                <p className="mt-2 text-[13px] text-[color:var(--t2)]">
-                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {allCards.length}
-                  </span>{' '}
-                  store{allCards.length !== 1 ? 's' : ''}
-                  {attentionCount > 0 ? (
-                    <>
-                      {' '}
-                      ·{' '}
-                      <span className="font-semibold text-[color:var(--a)]">
-                        {attentionCount} need attention
-                      </span>
-                    </>
-                  ) : null}
-                  {filteredCards.length !== allCards.length ? (
-                    <>
-                      {' '}
-                      · showing{' '}
-                      <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                        {filteredCards.length}
-                      </span>
-                    </>
-                  ) : null}
-                </p>
-              </div>
-
+        <div className="min-w-0">
+          <OwnerPageHeader
+            eyebrow="Stores"
+            title="Stores & locations"
+            subtitle="Find stores by status, then open one to dig in."
+            meta={
+              <>
+                <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                  {allCards.length}
+                </span>{' '}
+                store{allCards.length !== 1 ? 's' : ''}
+                {attentionCount > 0 ? (
+                  <>
+                    {' '}
+                    ·{' '}
+                    <span className="font-semibold text-[color:var(--a)]">
+                      {attentionCount} need attention
+                    </span>
+                  </>
+                ) : null}
+                {filteredCards.length !== allCards.length ? (
+                  <>
+                    {' '}
+                    · showing{' '}
+                    <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                      {filteredCards.length}
+                    </span>
+                  </>
+                ) : null}
+              </>
+            }
+            action={
               <button
                 type="button"
                 onClick={() => {
@@ -423,137 +370,102 @@ export function OwnerStoreCatalog() {
                 <Plus className="size-4" aria-hidden />
                 Add a store
               </button>
-            </div>
+            }
+          />
 
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <button
-                type="button"
-                onClick={() => setFiltersOpen(true)}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-medium text-[color:var(--t1)] lg:hidden"
-              >
-                <Filter className="size-4 opacity-80" aria-hidden />
-                Filters
-                {activeFilterCount > 0 ? (
-                  <span className="rounded-[6px] bg-[color:var(--bt)] px-2 py-0.5 text-[12px] font-semibold text-[color:var(--blue)]">
-                    {activeFilterCount}
-                  </span>
-                ) : null}
-              </button>
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <BranchFiltersBar
+              filters={filters}
+              onChange={handleFiltersChange}
+              bandCounts={bandCounts}
+              onboardingCounts={onboardingCounts}
+              brandOptions={brandOptions}
+              regionOptions={regionOptions}
+              cityOptions={cityOptions}
+              className="min-w-0 shrink-0"
+            />
 
-              <label
-                className={cn(
-                  'flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] border border-[color:var(--line2)]',
-                  'bg-[color:var(--s2)] px-3.5 py-2.5',
-                  'focus-within:border-[color:var(--blue)]/50',
-                )}
-              >
-                <Search className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search store, city, manager, or email…"
-                  className="w-full bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
-                />
-                {q ? (
-                  <button
-                    type="button"
-                    onClick={() => setQ('')}
-                    className="text-[color:var(--t3)] hover:text-[color:var(--t1)]"
-                  >
-                    <X className="size-4" aria-hidden />
-                  </button>
-                ) : null}
-              </label>
-
-              <div className="flex shrink-0 gap-1 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
-                {(
-                  [
-                    ['priority', 'Priority'],
-                    ['completion', 'Completion'],
-                    ['name', 'A–Z'],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setSort(id)}
-                    className={cn(
-                      'rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors',
-                      sort === id
-                        ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
-                        : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {filteredCards.length === 0 ? (
-              <p className="mt-12 text-center text-[14px] text-[color:var(--t2)]">
-                No stores match these filters.{' '}
+            <label
+              className={cn(
+                'flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] border border-[color:var(--line2)]',
+                'bg-[color:var(--s2)] px-3.5 py-2.5',
+                'focus-within:border-[color:var(--blue)]/50',
+              )}
+            >
+              <Search className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search store, city, manager, or email…"
+                className="w-full bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+              />
+              {q ? (
                 <button
                   type="button"
-                  className="font-semibold text-[color:var(--blue)] hover:underline"
-                  onClick={() => {
-                    setFilters(EMPTY_FILTERS);
-                    setQ('');
-                  }}
+                  onClick={() => setQ('')}
+                  className="text-[color:var(--t3)] hover:text-[color:var(--t1)]"
                 >
-                  Clear filters
+                  <X className="size-4" aria-hidden />
                 </button>
-              </p>
-            ) : (
-              <div className="mt-6 space-y-8">
-                {sections.map((section) => (
-                  <BranchCatalogSection
-                    key={section.band}
-                    band={section.band}
-                    title={bandSectionTitle(section.band)}
-                    hint={bandSectionHint(section.band)}
-                    items={section.items}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+              ) : null}
+            </label>
 
-      <AnimatePresence>
-        {filtersOpen ? (
-          <>
-            <motion.button
-              type="button"
-              aria-label="Close filters"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-              onClick={() => setFiltersOpen(false)}
-            />
-            <motion.div
-              initial={{ x: -20, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -20, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-y-0 left-0 z-50 flex w-[min(100%,16rem)] flex-col bg-[color:var(--bg)] p-3 shadow-xl lg:hidden"
-            >
-              {renderFilterRail({ collapsible: false })}
+            <div className="flex shrink-0 gap-1 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
+              {(
+                [
+                  ['priority', 'Priority'],
+                  ['completion', 'Completion'],
+                  ['name', 'A–Z'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setSort(id)}
+                  className={cn(
+                    'rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors',
+                    sort === id
+                      ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
+                      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredCards.length === 0 ? (
+            <p className="mt-12 text-center text-[14px] text-[color:var(--t2)]">
+              No stores match these filters.{' '}
               <button
                 type="button"
-                onClick={() => setFiltersOpen(false)}
-                className={cn(SETTINGS_PRIMARY_BUTTON, 'mt-3 w-full')}
+                className="font-semibold text-[color:var(--blue)] hover:underline"
+                onClick={() => {
+                  setFilters(EMPTY_FILTERS);
+                  setQ('');
+                }}
               >
-                Show {filteredCards.length} stores
+                Clear filters
               </button>
-            </motion.div>
-          </>
-        ) : null}
-      </AnimatePresence>
+            </p>
+          ) : (
+            <div className="mt-6 space-y-8">
+              {sections.map((section) => (
+                <BranchCatalogSection
+                  key={section.band}
+                  band={section.band}
+                  title={bandSectionTitle(section.band)}
+                  hint={bandSectionHint(section.band)}
+                  items={section.items}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <AnimatePresence>
         {selected ? (

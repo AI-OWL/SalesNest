@@ -6,12 +6,19 @@ import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/animated-table';
+import {
   TeamTableCell,
+  TeamTableDataRow,
   TeamTableHeadCell,
   TeamTableHeadRow,
   teamTableDataRowClass,
 } from '@/features/team/TeamTablePanel';
-import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import { CardHeading } from '@/components/analytics/analyticsUi';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +27,17 @@ export const PEOPLE_TABLE_PAGE_SIZE = 8;
 /** Fixed body height ≈ 8 compact rows so tables don’t grow with the dataset. */
 export const PEOPLE_TABLE_BODY_CLASS =
   'h-[min(360px,52vh)] min-h-[360px] overflow-y-auto overflow-x-auto';
+
+/**
+ * Exact Branches catalog table chrome:
+ * rounded-[12px] · border line2 · bg --s2 · no inner card heading.
+ */
+export const OWNER_TABLE_SHELL_CLASS =
+  'overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]';
+
+/** Same pagination strip as BranchCatalogSection. */
+export const OWNER_TABLE_PAGINATION_CLASS =
+  'rounded-none border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[14px] sm:px-5 [&_button]:h-10 [&_button]:text-[14px] [&_p]:text-[14px]';
 
 export type PeopleKpi = {
   title: string;
@@ -54,7 +72,7 @@ export function PeopleKpiRow({ metrics }: { metrics: PeopleKpi[] }) {
             priorDisplay={m.caption}
             priorMuted={m.priorMuted ?? true}
             headerIcon={m.icon}
-            headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
+            headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.blue}
             motionDelayMs={i * 40}
             onClick={m.onClick}
             selected={m.selected}
@@ -92,6 +110,10 @@ export function usePeoplePagedRows<T>(rows: T[], pageSize = PEOPLE_TABLE_PAGE_SI
   };
 }
 
+/**
+ * Owner analytics table — same visual language as Branches `BranchCatalogSection`:
+ * title/toolbar sit above the bordered table; rows use AnimatedTableRow stagger.
+ */
 export function PeoplePagedTableShell({
   icon,
   iconShell,
@@ -110,8 +132,11 @@ export function PeoplePagedTableShell({
   onPageChange,
   minWidthClass = 'min-w-[760px]',
   bodyClassName,
-  /** When false, table height follows rows (no inner scroll). Default true. */
-  scrollBody = true,
+  /**
+   * Branches table does not use an inner scroll viewport.
+   * Keep false by default so owner tables match Branches height/feel.
+   */
+  scrollBody = false,
   children,
 }: {
   icon: LucideIcon;
@@ -137,8 +162,9 @@ export function PeoplePagedTableShell({
   children: ReactNode;
 }) {
   return (
-    <PeoplePanel padded={false} className="overflow-hidden">
-      <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
+    <div className="space-y-3">
+      {/* Section chrome outside the table — same pattern as Branches band title */}
+      <div className="flex flex-col gap-3">
         <CardHeading
           icon={icon}
           iconShell={iconShell}
@@ -146,43 +172,43 @@ export function PeoplePagedTableShell({
           subtitle={subtitle}
           action={action}
         />
+        {toolbar ? (
+          <div className="flex flex-wrap items-center gap-2.5">{toolbar}</div>
+        ) : null}
       </div>
-      {toolbar ? (
-        <div className="flex flex-wrap items-center gap-2.5 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-3 sm:px-6">
-          {toolbar}
-        </div>
-      ) : null}
-      <div
-        className={cn(
-          scrollBody
-            ? PEOPLE_TABLE_BODY_CLASS
-            : 'overflow-x-auto',
-          bodyClassName,
-        )}
-      >
-        <table className={cn('w-full border-collapse text-left text-[13px]', minWidthClass)}>
-          <thead
-            className={cn(
-              'border-b border-[color:var(--line2)] bg-[color:var(--s2)]',
-              scrollBody && 'sticky top-0 z-10',
-            )}
+
+      <section className={OWNER_TABLE_SHELL_CLASS}>
+        <div
+          className={cn(
+            scrollBody ? PEOPLE_TABLE_BODY_CLASS : 'overflow-x-auto',
+            bodyClassName,
+          )}
+        >
+          <Table
+            className={cn('text-left', minWidthClass)}
+            containerClassName="overflow-visible"
           >
-            <TeamTableHeadRow>{columns}</TeamTableHeadRow>
-          </thead>
-          <tbody>
-            {totalItems === 0 ? (
-              <tr>
-                <td colSpan={colSpan} className="px-2 py-2 text-[13px] text-[color:var(--t2)]">
-                  {emptyContent ?? <p className="px-3 py-12 text-center">{empty}</p>}
-                </td>
-              </tr>
-            ) : (
-              children
-            )}
-          </tbody>
-        </table>
-      </div>
-      <div className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/55">
+            <TableHeader>
+              <TeamTableHeadRow>{columns}</TeamTableHeadRow>
+            </TableHeader>
+            {/* key=page remounts rows so Branches stagger replays on page change */}
+            <TableBody key={page}>
+              {totalItems === 0 ? (
+                <TableRow className="hover:bg-transparent">
+                  <TableCell
+                    colSpan={colSpan}
+                    className="px-4 py-12 text-center text-[15px] text-[color:var(--t1)]/75"
+                  >
+                    {emptyContent ?? empty}
+                  </TableCell>
+                </TableRow>
+              ) : (
+                children
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
         {totalPages > 1 || totalItems === 0 ? (
           <DataTablePagination
             currentPage={page}
@@ -191,18 +217,24 @@ export function PeoplePagedTableShell({
             itemsPerPage={pageSize}
             onPageChange={onPageChange}
             showWhenEmpty
-            className="rounded-none border-0 bg-transparent px-4 py-3 text-[13px] sm:px-5 [&_button]:h-9 [&_button]:text-[13px] [&_p]:text-[13px]"
+            className={OWNER_TABLE_PAGINATION_CLASS}
           />
-        ) : (
-          <p className="px-4 py-3.5 text-[13px] text-muted-foreground sm:px-5">
+        ) : totalItems > 0 ? (
+          <p className="border-t border-[color:var(--line2)] px-4 py-3.5 text-[14px] text-muted-foreground sm:px-5">
             Showing{' '}
             <span className="font-medium tabular-nums text-foreground">{totalItems}</span> of{' '}
             <span className="font-medium tabular-nums text-foreground">{totalItems}</span>
           </p>
-        )}
-      </div>
-    </PeoplePanel>
+        ) : null}
+      </section>
+    </div>
   );
 }
 
-export { TeamTableCell, TeamTableHeadCell, teamTableDataRowClass };
+export {
+  TeamTableCell,
+  TeamTableDataRow,
+  TeamTableHeadCell,
+  TeamTableHeadRow,
+  teamTableDataRowClass,
+};

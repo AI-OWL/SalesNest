@@ -49,10 +49,6 @@ export function DigestEntryCard({
         unread ? 'bg-[color:var(--blue)]/[0.03]' : 'hover:bg-[color:var(--s2)]/30',
       )}
     >
-      {unread ? (
-        <span className="absolute inset-y-0 left-0 w-[2px] bg-[color:var(--blue)]" aria-hidden />
-      ) : null}
-
       <div className="flex items-start gap-3.5">
         <div
           className={cn(

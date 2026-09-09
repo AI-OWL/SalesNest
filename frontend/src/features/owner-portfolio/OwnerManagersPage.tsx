@@ -6,39 +6,40 @@
  * Owners can:
  *  - See all managers (admins) across every dealership in their group
  *  - Invite a manager to a specific dealership (role = admin)
- *  - Remove / flag a manager
  *
  * Admins can also invite managers from /team/invite (standard flow).
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Building2,
-  Check,
   Loader2,
   Mail,
-  MoreHorizontal,
-  Plus,
   Search,
   Shield,
-  UserCog,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { listDealerships, selectDealership } from '@/features/owner-portfolio/api';
 import { DealershipSwitcher } from '@/features/owner-portfolio/branch';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
+import {
+  OWNER_TABLE_SHELL_CLASS,
+  PeopleKpiRow,
+} from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { writeActiveUnitId } from '@/lib/auth/roles';
 import { sendInvitations } from '@/features/invitations/api';
 import { api } from '@/lib/api/authFetch';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
-  ENTERPRISE_SURFACE_PANEL,
-  ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   SETTINGS_INPUT_CLASS,
   SETTINGS_PRIMARY_BUTTON,
@@ -52,9 +53,14 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import {
-  A_META,
-  ToneChip,
-} from '@/components/analytics/analyticsUi';
+  AnimatedTableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/animated-table';
 
 /* ─── Types ─────────────────────────────────────────────────── */
 
@@ -128,7 +134,8 @@ function InviteManagerDialog({ open, onOpenChange, dealerships }: InviteManagerD
             Invite a manager
           </DialogTitle>
           <DialogDescription className="text-[13px] text-[color:var(--t3)]">
-            The person will receive an email with a set-up link. They'll be assigned the <strong>Admin</strong> role for the selected store.
+            They receive a set-up email and get the <strong>Admin</strong> role for the selected
+            store.
           </DialogDescription>
         </DialogHeader>
 
@@ -170,24 +177,21 @@ function InviteManagerDialog({ open, onOpenChange, dealerships }: InviteManagerD
             <label className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Assign to dealership *
             </label>
-            <select
-              required
+            <OwnerSelect
               value={dealershipId}
-              onChange={(e) => setDealershipId(e.target.value)}
-              className={cn(SETTINGS_INPUT_CLASS, 'cursor-pointer')}
-            >
-              {dealerships.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}{d.brand ? ` (${d.brand})` : ''}
-                </option>
-              ))}
-            </select>
+              onValueChange={setDealershipId}
+              options={dealerships.map((d) => ({
+                value: d.id,
+                label: d.brand ? `${d.name} (${d.brand})` : d.name,
+              }))}
+              className="w-full"
+            />
           </div>
 
           <div className="mt-1 flex items-center gap-2 rounded-[8px] bg-[color:var(--bt)]/30 px-3 py-2">
             <Shield className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
             <p className="text-[12px] text-[color:var(--t2)]">
-              This person gets <strong>Admin</strong> access to the selected store only. Owners retain cross-store visibility.
+              Admin access is scoped to that store. You keep cross-store visibility as Owner.
             </p>
           </div>
 
@@ -212,9 +216,13 @@ function InviteManagerDialog({ open, onOpenChange, dealerships }: InviteManagerD
               className={cn(SETTINGS_PRIMARY_BUTTON, 'flex items-center gap-2')}
             >
               {invite.isPending ? (
-                <><Loader2 className="size-3.5 animate-spin" aria-hidden /> Sending…</>
+                <>
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden /> Sending…
+                </>
               ) : (
-                <><Mail className="size-3.5" aria-hidden /> Send invite</>
+                <>
+                  <Mail className="size-3.5" aria-hidden /> Send invite
+                </>
               )}
             </button>
           </DialogFooter>
@@ -224,61 +232,28 @@ function InviteManagerDialog({ open, onOpenChange, dealerships }: InviteManagerD
   );
 }
 
-/* ─── Manager card ──────────────────────────────────────────── */
-
-function ManagerCard({ manager }: { manager: ManagerRow }) {
-  const initials = (manager.full_name ?? manager.email)
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? '')
-    .join('') || '?';
-
+function initialsFor(manager: ManagerRow) {
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -4 }}
-      transition={{ duration: 0.2 }}
-      className={cn(
-        ENTERPRISE_SURFACE_PANEL,
-        'flex items-center gap-4 px-4 py-3.5',
-      )}
-    >
-      {/* Avatar */}
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[color:var(--blue)]/15 text-[12px] font-bold text-[color:var(--blue)]">
-        {initials}
-      </span>
-
-      {/* Info */}
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[14px] font-semibold text-[color:var(--t1)]">
-          {manager.full_name ?? '—'}
-        </p>
-        <p className="truncate text-[12px] text-[color:var(--t3)]">{manager.email}</p>
-      </div>
-
-      {/* Store badge */}
-      {manager.dealership_name && (
-        <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-[color:var(--line2)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t2)] sm:flex">
-          <Building2 className="size-3 shrink-0" aria-hidden />
-          {manager.dealership_name}
-        </span>
-      )}
-
-      {/* Role chip */}
-      <ToneChip tone="info">
-        {manager.role === 'admin' ? 'Store Admin' : manager.role}
-      </ToneChip>
-    </motion.div>
+    (manager.full_name ?? manager.email)
+      .split(/[\s@]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('') || '?'
   );
+}
+
+function roleLabel(role: string) {
+  if (role === 'admin') return 'Store Admin';
+  if (role === 'owner') return 'Owner';
+  return role;
 }
 
 /* ─── Main page ─────────────────────────────────────────────── */
 
 export function OwnerManagersPage() {
   const [q, setQ] = useState('');
+  const [storeFilter, setStoreFilter] = useState('all');
   const [inviteOpen, setInviteOpen] = useState(false);
   const qc = useQueryClient();
 
@@ -296,7 +271,6 @@ export function OwnerManagersPage() {
     queryFn: async () => {
       const res = await api.get<ManagerRow[]>('/api/owner/managers');
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load managers');
-      // Enrich with dealership name
       const dealerships = dealershipQuery.data ?? [];
       return (res.data ?? []).map((m) => ({
         ...m,
@@ -307,156 +281,281 @@ export function OwnerManagersPage() {
     enabled: !!dealershipQuery.data,
   });
 
-  const filtered = (managersQuery.data ?? []).filter((m) => {
-    const needle = q.trim().toLowerCase();
-    if (!needle) return true;
-    return [m.full_name, m.email, m.dealership_name]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase()
-      .includes(needle);
-  });
+  const managers = useMemo(() => managersQuery.data ?? [], [managersQuery.data]);
+  const dealerships = useMemo(
+    () =>
+      (dealershipQuery.data ?? []).map((d) => ({
+        id: d.id,
+        name: d.name,
+        brand: d.brand,
+      })),
+    [dealershipQuery.data],
+  );
 
-  const dealerships = (dealershipQuery.data ?? []).map((d) => ({
-    id: d.id,
-    name: d.name,
-    brand: d.brand,
-  }));
+  const coveredStoreIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const m of managers) {
+      if (m.organization_id) ids.add(m.organization_id);
+    }
+    return ids;
+  }, [managers]);
+
+  const storesCovered = coveredStoreIds.size;
+  const storesNeedingManager = Math.max(0, dealerships.length - storesCovered);
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    return managers.filter((m) => {
+      if (storeFilter !== 'all' && m.organization_id !== storeFilter) return false;
+      if (!needle) return true;
+      return [m.full_name, m.email, m.dealership_name]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(needle);
+    });
+  }, [managers, q, storeFilter]);
+
+  const loading = managersQuery.isLoading || dealershipQuery.isLoading;
 
   return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY, 'max-w-3xl')}>
-      {/* Header */}
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Owner · Operations
-          </p>
-          <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-            Team & Managers
-          </h1>
-          <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-            All store admins across your portfolio. Invite new managers and assign them to a dealership.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-          <DealershipSwitcher
-            placement="header"
-            showPortfolioAll={false}
-            className="w-[min(100%,14.5rem)] min-w-[11rem]"
-          />
-          <button
-            type="button"
-            onClick={() => setInviteOpen(true)}
-            disabled={dealerships.length === 0}
-            className={cn(SETTINGS_PRIMARY_BUTTON, 'flex shrink-0 items-center gap-2')}
-          >
-            <UserPlus className="size-4" aria-hidden />
-            Invite manager
-          </button>
-        </div>
-      </header>
-
-      {/* Role explainer */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex items-start gap-3 p-4')}>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[color:var(--bt)] text-[color:var(--blue)]">
-            <Shield className="size-4" aria-hidden />
-          </span>
-          <div>
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">Owner (you)</p>
-            <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
-              Global access across all dealerships. Can manage managers and set group strategy.
-            </p>
-          </div>
-        </div>
-        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex items-start gap-3 p-4')}>
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[color:var(--s4)] text-[color:var(--t2)]">
-            <UserCog className="size-4" aria-hidden />
-          </span>
-          <div>
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">Store Admin (manager)</p>
-            <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
-              Scoped to their assigned dealership. Can invite reps, manage training, and review coaching.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Search */}
-      <label className="flex items-center gap-2.5 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-3 transition-colors focus-within:border-[color:var(--blue)]/60 focus-within:ring-1 focus-within:ring-[color:var(--blue)]/20">
-        <Search className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
-        <input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Search by name, email, or store…"
-          className="w-full bg-transparent text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
-        />
-        <AnimatePresence>
-          {q && (
-            <motion.button
+    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
+      <OwnerPageHeader
+        eyebrow="Operations"
+        title="Team & Managers"
+        subtitle="Invite store admins and assign them to a dealership."
+        meta={
+          !loading && managersQuery.isSuccess ? (
+            <>
+              <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                {managers.length}
+              </span>{' '}
+              manager{managers.length !== 1 ? 's' : ''}
+              {dealerships.length > 0 ? (
+                <>
+                  {' '}
+                  ·{' '}
+                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                    {storesCovered}
+                  </span>{' '}
+                  of{' '}
+                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                    {dealerships.length}
+                  </span>{' '}
+                  stores covered
+                </>
+              ) : null}
+              {filtered.length !== managers.length ? (
+                <>
+                  {' '}
+                  · showing{' '}
+                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                    {filtered.length}
+                  </span>
+                </>
+              ) : null}
+            </>
+          ) : null
+        }
+        action={
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <DealershipSwitcher
+              placement="header"
+              showPortfolioAll={false}
+              className="w-[min(100%,14.5rem)] min-w-[11rem]"
+            />
+            <button
               type="button"
-              initial={{ opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.7 }}
-              transition={{ duration: 0.15 }}
-              onClick={() => setQ('')}
-              className="text-[color:var(--t3)] hover:text-[color:var(--t1)]"
+              onClick={() => setInviteOpen(true)}
+              disabled={dealerships.length === 0}
+              className={cn(SETTINGS_PRIMARY_BUTTON, 'flex shrink-0 items-center gap-2')}
             >
-              <X className="size-4" aria-hidden />
-            </motion.button>
-          )}
-        </AnimatePresence>
-      </label>
+              <UserPlus className="size-4" aria-hidden />
+              Invite manager
+            </button>
+          </div>
+        }
+      />
 
-      {/* Manager list */}
-      <div className="flex flex-col gap-2">
-        {managersQuery.isLoading || dealershipQuery.isLoading ? (
-          <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex items-center gap-3 px-5 py-5')}>
+      <div className="mt-5 space-y-5">
+        <PeopleKpiRow
+          metrics={[
+            {
+              title: 'Managers',
+              value: loading ? '—' : String(managers.length),
+              caption: 'Store admins in your group',
+              icon: Users,
+              iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+            },
+            {
+              title: 'Stores covered',
+              value: loading ? '—' : String(storesCovered),
+              caption:
+                dealerships.length > 0
+                  ? `of ${dealerships.length} dealerships`
+                  : 'No dealerships yet',
+              icon: Building2,
+              iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+            },
+            {
+              title: 'Need a manager',
+              value: loading ? '—' : String(storesNeedingManager),
+              caption:
+                storesNeedingManager > 0
+                  ? 'Invite an admin for each open store'
+                  : 'Every store has coverage',
+              icon: Shield,
+              iconShell:
+                storesNeedingManager > 0
+                  ? WORKSPACE_KPI_ICON_SHELL.amber
+                  : WORKSPACE_KPI_ICON_SHELL.emerald,
+            },
+          ]}
+        />
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <label className="relative min-w-0 flex-1">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[color:var(--t3)]"
+              aria-hidden
+            />
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search by name, email, or store…"
+              className="h-11 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] pl-10 pr-10 text-[13px] text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]/50"
+            />
+            {q ? (
+              <button
+                type="button"
+                onClick={() => setQ('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[color:var(--t3)] hover:text-[color:var(--t1)]"
+                aria-label="Clear search"
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            ) : null}
+          </label>
+          <OwnerSelect
+            value={storeFilter}
+            onValueChange={setStoreFilter}
+            options={[
+              { value: 'all', label: 'All stores' },
+              ...dealerships.map((d) => ({
+                value: d.id,
+                label: d.brand ? `${d.name} (${d.brand})` : d.name,
+              })),
+            ]}
+            className="w-full sm:w-[min(100%,16rem)]"
+            ariaLabel="Filter by store"
+          />
+        </div>
+
+        {loading ? (
+          <div className={cn(OWNER_TABLE_SHELL_CLASS, 'flex items-center gap-3 px-5 py-8')}>
             <Loader2 className="size-4 animate-spin text-[color:var(--t3)]" aria-hidden />
             <span className="text-[13px] text-[color:var(--t3)]">Loading managers…</span>
           </div>
         ) : managersQuery.isError ? (
-          <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-5 py-5')}>
+          <div className={cn(OWNER_TABLE_SHELL_CLASS, 'px-5 py-8')}>
             <p className="text-[13px] text-[color:var(--t3)]">
-              Could not load managers. The API endpoint may not be set up yet —{' '}
+              Could not load managers.{' '}
               <button
                 type="button"
                 onClick={() => qc.invalidateQueries({ queryKey: ['owner-managers'] })}
                 className="font-medium text-[color:var(--blue)] hover:underline"
               >
-                retry
+                Retry
               </button>
-              .
             </p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col items-center gap-3 px-5 py-12 text-center')}>
-            <UserPlus className="size-8 text-[color:var(--t3)]" aria-hidden />
-            <p className="text-[13px] font-medium text-[color:var(--t2)]">
-              {q ? 'No managers match that search.' : 'No managers yet.'}
-            </p>
-            {!q && (
-              <button
-                type="button"
-                onClick={() => setInviteOpen(true)}
-                disabled={dealerships.length === 0}
-                className={cn(SETTINGS_PRIMARY_BUTTON, 'flex items-center gap-2')}
-              >
-                <Plus className="size-4" aria-hidden />
-                Invite your first manager
-              </button>
-            )}
-          </div>
+          <PeopleEmptyState
+            icon={UserPlus}
+            title={q || storeFilter !== 'all' ? 'No managers match' : 'No managers yet'}
+            detail={
+              q || storeFilter !== 'all'
+                ? 'Try a different search or store filter.'
+                : 'Invite a store admin and assign them to a dealership to get started.'
+            }
+            action={
+              !q && storeFilter === 'all' ? (
+                <button
+                  type="button"
+                  onClick={() => setInviteOpen(true)}
+                  disabled={dealerships.length === 0}
+                  className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex items-center gap-2')}
+                >
+                  <UserPlus className="size-4" aria-hidden />
+                  Invite your first manager
+                </button>
+              ) : undefined
+            }
+          />
         ) : (
-          <AnimatePresence>
-            {filtered.map((m) => (
-              <ManagerCard key={m.id} manager={m} />
-            ))}
-          </AnimatePresence>
+          <div className={OWNER_TABLE_SHELL_CLASS}>
+            <div className="overflow-x-auto">
+              <Table className="min-w-[720px] text-left" containerClassName="overflow-visible">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className="h-12 min-w-[220px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                      Manager
+                    </TableHead>
+                    <TableHead className="h-12 min-w-[200px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                      Email
+                    </TableHead>
+                    <TableHead className="h-12 min-w-[160px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                      Store
+                    </TableHead>
+                    <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                      Role
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody key={`${storeFilter}:${q}:${filtered.length}`}>
+                  {filtered.map((m, i) => (
+                    <AnimatedTableRow key={m.id} index={i}>
+                      <TableCell className="px-4 py-3.5">
+                        <div className="flex items-center gap-3">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">
+                            {initialsFor(m)}
+                          </span>
+                          <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+                            {m.full_name?.trim() || '—'}
+                          </p>
+                        </div>
+                      </TableCell>
+                      <TableCell className="px-4 py-3.5 text-[14px] text-[color:var(--t1)]/80">
+                        {m.email}
+                      </TableCell>
+                      <TableCell className="px-4 py-3.5">
+                        <span className="inline-flex max-w-[220px] items-center gap-1.5 truncate text-[14px] text-[color:var(--t1)]">
+                          <Building2
+                            className="size-3.5 shrink-0 text-[color:var(--t3)]"
+                            aria-hidden
+                          />
+                          <span className="truncate">{m.dealership_name ?? '—'}</span>
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-4 py-3.5">
+                        <span className="inline-flex whitespace-nowrap rounded-[6px] bg-[color:var(--bt)] px-2.5 py-1 text-[13px] font-semibold text-[color:var(--blue)]">
+                          {roleLabel(m.role)}
+                        </span>
+                      </TableCell>
+                    </AnimatedTableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <p className="border-t border-[color:var(--line2)] px-4 py-3.5 text-[14px] text-muted-foreground sm:px-5">
+              Showing{' '}
+              <span className="font-medium tabular-nums text-foreground">{filtered.length}</span> of{' '}
+              <span className="font-medium tabular-nums text-foreground">{managers.length}</span>
+            </p>
+          </div>
         )}
       </div>
 
-      {/* Invite dialog */}
       <InviteManagerDialog
         open={inviteOpen}
         onOpenChange={setInviteOpen}

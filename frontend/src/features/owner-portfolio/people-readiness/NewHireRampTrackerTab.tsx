@@ -27,7 +27,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
@@ -37,13 +37,7 @@ import {
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { cn } from '@/lib/utils';
 import {
   buildRampCurveForReps,
@@ -154,33 +148,31 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           Cohort ramp for the first 90 days vs historical benchmark, plus certification pace.
         </p>
         <div className="flex flex-wrap gap-2">
-          <Select value={storeFilter} onValueChange={setStoreFilter}>
-            <SelectTrigger size="sm" className="min-w-[150px]">
-              <Filter className="size-3.5 opacity-60" aria-hidden />
-              <SelectValue placeholder="Store" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All stores</SelectItem>
-              {storeOptions.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={cohortFilter} onValueChange={setCohortFilter}>
-            <SelectTrigger size="sm" className="min-w-[150px]">
-              <SelectValue placeholder="Cohort" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All cohorts</SelectItem>
-              {cohortOptions.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <OwnerSelect
+            value={storeFilter}
+            onValueChange={setStoreFilter}
+            size="sm"
+            ariaLabel="Filter by store"
+            placeholder="Store"
+            className="min-w-[150px]"
+            leading={<Filter className="size-3.5 opacity-60" aria-hidden />}
+            options={[
+              { value: 'all', label: 'All stores' },
+              ...storeOptions.map((s) => ({ value: s, label: s })),
+            ]}
+          />
+          <OwnerSelect
+            value={cohortFilter}
+            onValueChange={setCohortFilter}
+            size="sm"
+            ariaLabel="Filter by cohort"
+            placeholder="Cohort"
+            className="min-w-[150px]"
+            options={[
+              { value: 'all', label: 'All cohorts' },
+              ...cohortOptions.map((c) => ({ value: c, label: c })),
+            ]}
+          />
         </div>
       </div>
 
@@ -191,14 +183,14 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
             value: String(rows.length),
             sub: filterLabel,
             icon: Users,
-            tone: 'neutral',
+            tone: 'blue',
           },
           {
             label: 'Avg module',
             value: rows.length ? `${avgModule} / 13` : '—',
             sub: 'Current curriculum position',
             icon: GraduationCap,
-            tone: 'blue',
+            tone: 'green',
           },
           {
             label: 'Avg days to cert',
@@ -210,7 +202,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                   ? `${latestGap} pts behind benchmark at day 90`
                   : 'On or ahead of historical pace',
             icon: Timer,
-            tone: latestGap > 0 ? 'amber' : 'neutral',
+            tone: latestGap > 0 ? 'amber' : 'green',
           },
         ]}
       />
@@ -358,7 +350,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
       >
-        {paged.slice.map((r) => {
+        {paged.slice.map((r, i) => {
           const delta =
             r.actualDaysToCert != null ? r.actualDaysToCert - r.projectedDaysToCert : null;
           const modulePct = Math.round((r.currentModule / Math.max(r.totalModules, 1)) * 100);
@@ -372,7 +364,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                 : 'text-[color:var(--a)]';
 
           return (
-            <tr key={r.id} className={teamTableDataRowClass()}>
+            <TeamTableDataRow key={r.id} index={i}>
               <TeamTableCell compact className="font-medium text-[color:var(--t1)]">
                 {r.name}
               </TeamTableCell>
@@ -422,7 +414,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                 </p>
                 <p className={cn('mt-0.5 text-[11.5px] font-medium', paceClass)}>{paceLabel}</p>
               </TeamTableCell>
-            </tr>
+            </TeamTableDataRow>
           );
         })}
       </PeoplePagedTableShell>

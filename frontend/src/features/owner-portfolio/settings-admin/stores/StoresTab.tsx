@@ -17,6 +17,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
+import { AnimatedTableRow } from '@/components/ui/animated-table';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import {
   createStore,
   mergeRegions,
@@ -111,18 +113,16 @@ export function StoresTab({
             className={cn(SETTINGS_INPUT_CLASS, 'pl-8')}
           />
         </div>
-        <select
+        <OwnerSelect
           value={regionFilter}
-          onChange={(e) => setRegionFilter(e.target.value)}
-          className={cn(SETTINGS_INPUT_CLASS, 'w-auto min-w-[9rem]')}
-        >
-          <option value="all">All regions</option>
-          {data.regions.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
-        </select>
+          onValueChange={setRegionFilter}
+          options={[
+            { value: 'all', label: 'All regions' },
+            ...data.regions.map((r) => ({ value: r.id, label: r.name })),
+          ]}
+          size="sm"
+          className="w-auto min-w-[9rem]"
+        />
         {(
           [
             ['all', 'All statuses'],
@@ -164,12 +164,13 @@ export function StoresTab({
             </tr>
           </thead>
           <tbody>
-            {rows.map((s) => {
+            {rows.map((s, index) => {
               const meta = STORE_STATUS_META[s.status] || STORE_STATUS_META.active;
               const open = expandedId === s.id;
               return (
                 <StoreRow
                   key={s.id}
+                  index={index}
                   store={s}
                   meta={meta}
                   open={open}
@@ -209,6 +210,7 @@ export function StoresTab({
 }
 
 function StoreRow({
+  index,
   store,
   meta,
   open,
@@ -217,6 +219,7 @@ function StoreRow({
   onToggle,
   onApplied,
 }: {
+  index: number;
   store: SettingsStore;
   meta: { label: string; className: string };
   open: boolean;
@@ -264,7 +267,7 @@ function StoreRow({
 
   return (
     <>
-      <tr className="border-b border-[color:var(--line2)] hover:bg-[color:var(--s2)]/60">
+      <AnimatedTableRow index={index}>
         <td className={TD}>
           <button
             type="button"
@@ -285,7 +288,7 @@ function StoreRow({
         <td className={cn(TD, 'text-[color:var(--t2)]')}>
           {formatExactDate(store.created_at)}
         </td>
-      </tr>
+      </AnimatedTableRow>
       {open ? (
         <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40">
           <td colSpan={6} className="px-4 py-4">
@@ -314,21 +317,18 @@ function StoreRow({
                 <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
                   Region
                 </label>
-                <select
+                <OwnerSelect
                   value={regionId}
-                  onChange={(e) => {
-                    setRegionId(e.target.value);
+                  onValueChange={(v) => {
+                    setRegionId(v);
                     setRegionNote(true);
                   }}
-                  className={SETTINGS_INPUT_CLASS}
-                >
-                  <option value="">No region (optional)</option>
-                  {regions.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '', label: 'No region (optional)' },
+                    ...regions.map((r) => ({ value: r.id, label: r.name })),
+                  ]}
+                  className="w-full"
+                />
                 {regionNote ? (
                   <p className="mt-1 text-[11px] text-[color:var(--a)]">
                     This will regroup {store.name} under the selected region in all benchmarking
@@ -351,32 +351,31 @@ function StoreRow({
                 <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
                   Status
                 </label>
-                <select
+                <OwnerSelect
                   value={status}
-                  onChange={(e) => setStatus(e.target.value)}
-                  className={SETTINGS_INPUT_CLASS}
-                >
-                  <option value="active">Active</option>
-                  <option value="onboarding">Onboarding (gathering data)</option>
-                  <option value="archived">Archived</option>
-                </select>
+                  onValueChange={setStatus}
+                  options={[
+                    { value: 'active', label: 'Active' },
+                    { value: 'onboarding', label: 'Onboarding (gathering data)' },
+                    { value: 'archived', label: 'Archived' },
+                  ]}
+                  className="w-full"
+                  searchPlaceholder={false}
+                />
               </div>
               <div>
                 <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
                   Assigned admin
                 </label>
-                <select
+                <OwnerSelect
                   value={adminId}
-                  onChange={(e) => setAdminId(e.target.value)}
-                  className={SETTINGS_INPUT_CLASS}
-                >
-                  <option value="">None yet</option>
-                  {admins.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={setAdminId}
+                  options={[
+                    { value: '', label: 'None yet' },
+                    ...admins.map((a) => ({ value: a.id, label: a.name })),
+                  ]}
+                  className="w-full"
+                />
                 <p className="mt-1 text-[11px] text-[color:var(--t3)]">
                   Full user management lives in Users & Roles.
                 </p>
@@ -506,18 +505,15 @@ function AddStoreDialog({
             <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
               Region (optional)
             </label>
-            <select
+            <OwnerSelect
               value={regionId}
-              onChange={(e) => setRegionId(e.target.value)}
-              className={SETTINGS_INPUT_CLASS}
-            >
-              <option value="">Select existing…</option>
-              {regions.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setRegionId}
+              options={[
+                { value: '', label: 'Select existing…' },
+                ...regions.map((r) => ({ value: r.id, label: r.name })),
+              ]}
+              className="w-full"
+            />
             {!regionId ? (
               <input
                 value={newRegion}
@@ -531,18 +527,15 @@ function AddStoreDialog({
             <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
               Initial admin (optional)
             </label>
-            <select
+            <OwnerSelect
               value={adminId}
-              onChange={(e) => setAdminId(e.target.value)}
-              className={SETTINGS_INPUT_CLASS}
-            >
-              <option value="">Assign later</option>
-              {admins.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </select>
+              onValueChange={setAdminId}
+              options={[
+                { value: '', label: 'Assign later' },
+                ...admins.map((a) => ({ value: a.id, label: a.name })),
+              ]}
+              className="w-full"
+            />
           </div>
           <DialogFooter>
             <button
@@ -682,32 +675,26 @@ function RegionsDialog({
             <div className="mt-4 space-y-2 border-t border-[color:var(--line2)] pt-4">
               <p className="text-[12px] font-semibold text-[color:var(--t1)]">Merge regions</p>
               <div className="flex flex-wrap gap-2">
-                <select
+                <OwnerSelect
                   value={mergeSource}
-                  onChange={(e) => setMergeSource(e.target.value)}
-                  className={cn(SETTINGS_INPUT_CLASS, 'w-auto min-w-[8rem]')}
-                >
-                  <option value="">Source…</option>
-                  {regions.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-                <select
+                  onValueChange={setMergeSource}
+                  options={[
+                    { value: '', label: 'Source…' },
+                    ...regions.map((r) => ({ value: r.id, label: r.name })),
+                  ]}
+                  className="w-auto min-w-[8rem]"
+                />
+                <OwnerSelect
                   value={mergeTarget}
-                  onChange={(e) => setMergeTarget(e.target.value)}
-                  className={cn(SETTINGS_INPUT_CLASS, 'w-auto min-w-[8rem]')}
-                >
-                  <option value="">Into…</option>
-                  {regions
-                    .filter((r) => r.id !== mergeSource)
-                    .map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.name}
-                      </option>
-                    ))}
-                </select>
+                  onValueChange={setMergeTarget}
+                  options={[
+                    { value: '', label: 'Into…' },
+                    ...regions
+                      .filter((r) => r.id !== mergeSource)
+                      .map((r) => ({ value: r.id, label: r.name })),
+                  ]}
+                  className="w-auto min-w-[8rem]"
+                />
                 <button
                   type="button"
                   disabled={!mergeSource || !mergeTarget}

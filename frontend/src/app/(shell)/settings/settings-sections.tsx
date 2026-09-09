@@ -16,6 +16,7 @@ import { useAuthStore, isLocalMode } from '@/store/authStore';
 import { api } from '@/lib/api/authFetch';
 import { looksLikeEmail } from '@/lib/utils/display';
 import { SettingsTeamInvitesSection } from '@/components/settings/SettingsTeamInvitesSection';
+import { SettingsAdmin } from '@/features/owner-portfolio/settings-admin';
 import { NOTIFICATION_PREFS_UPDATED_EVENT } from '@/lib/notifications/inboxEvents';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -862,6 +863,7 @@ export function SettingsSectionView({
       );
     case "pricing":       return <PricingPlansContent />;
     case "help":          return <HelpCenterContent embedded />;
+    case "admin":         return <SettingsAdmin embedded />;
     default:              return <ProfileSection {...sectionProps} />;
   }
 }

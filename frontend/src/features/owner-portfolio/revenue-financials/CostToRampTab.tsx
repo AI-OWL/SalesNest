@@ -7,7 +7,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -42,7 +42,7 @@ export function CostToRampTab({ model }: { model: RevenueFinancialsModel }) {
             value: formatMoneyShort(historicalAvg),
             caption: 'Pre / early platform baseline',
             icon: Timer,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
+            iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
           },
           {
             title: 'Savings vs history',
@@ -80,8 +80,8 @@ export function CostToRampTab({ model }: { model: RevenueFinancialsModel }) {
         onPageChange={paged.setPage}
         minWidthClass="min-w-[920px]"
       >
-        {paged.slice.map((row) => (
-          <tr key={row.store} className={teamTableDataRowClass()}>
+        {paged.slice.map((row, i) => (
+          <TeamTableDataRow key={row.store} index={i}>
             <TeamTableCell compact className="font-medium">
               {row.store}
             </TeamTableCell>
@@ -106,7 +106,7 @@ export function CostToRampTab({ model }: { model: RevenueFinancialsModel }) {
                 {row.deltaPct}%
               </ToneChip>
             </TeamTableCell>
-          </tr>
+          </TeamTableDataRow>
         ))}
       </PeoplePagedTableShell>
     </div>

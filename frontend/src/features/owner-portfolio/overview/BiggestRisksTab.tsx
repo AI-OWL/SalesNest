@@ -20,7 +20,6 @@ import {
   messageStoreManager,
   type PortfolioRisk,
 } from '@/features/owner-portfolio/api';
-import { A_META } from '@/components/analytics/analyticsUi';
 import { formatUsdCompact, formatUsdExact } from './storeSort';
 
 function riskIcon(type: string) {
@@ -86,76 +85,76 @@ function RiskRow({
       layout
       initial={{ opacity: 0, x: -8 }}
       animate={{ opacity: 1, x: 0 }}
-      className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)]"
+      className="border-b border-[color:var(--line2)]"
     >
-      <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+      <div className="grid grid-cols-1 gap-3 px-0 py-4 lg:grid-cols-[minmax(0,1fr)_8.25rem_auto] lg:items-center lg:gap-5">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex min-w-0 flex-1 items-start gap-3 text-left"
+          className="flex min-w-0 items-start gap-3 text-left"
           aria-expanded={open}
         >
-          <span className="mt-0.5 w-5 shrink-0 text-[12px] font-bold tabular-nums text-[color:var(--t3)]">
+          <span className="mt-0.5 w-5 shrink-0 text-[12px] font-bold tabular-nums text-[color:var(--t2)]">
             {rank}
           </span>
           <span
-            className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--a)]"
+            className="mt-0.5 flex size-8 shrink-0 items-center justify-center text-[color:var(--a)]"
             aria-hidden
           >
             <Icon className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-bold text-[color:var(--t1)]">
-              {risk.store_name} — {risk.risk_type}
+              {risk.store_name} · {risk.risk_type}
             </span>
-            <span className="mt-1 block text-[13px] leading-snug text-[color:var(--t2)]">
+            <span className="mt-1 block text-[13px] leading-snug text-[color:var(--t1)]/80">
               {risk.root_cause}
             </span>
           </span>
           <ChevronDown
             className={cn(
-              'mt-1 size-4 shrink-0 text-[color:var(--t3)] transition-transform',
+              'mt-1 size-4 shrink-0 text-[color:var(--t2)] transition-transform',
               open && 'rotate-180',
             )}
             aria-hidden
           />
         </button>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-1.5">
-          <p className="text-[18px] font-bold tabular-nums tracking-[-0.03em] text-[color:var(--r)] sm:text-[20px]">
+        <div className="flex w-full shrink-0 flex-col lg:w-[8.25rem] lg:items-end lg:text-right">
+          <p className="text-[20px] font-bold tabular-nums tracking-[-0.03em] text-[color:var(--r)]">
             {formatUsdExact(risk.impact_usd)}
           </p>
-          <p className="text-[11px] font-medium text-[color:var(--t3)]">at risk</p>
+          <p className="mt-0.5 text-[11px] font-medium text-[color:var(--t2)]">at risk</p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:pl-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={runPrimary}
             disabled={message.isPending}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="inline-flex h-8 w-[9.75rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {verb === 'Message Manager' ? (
-              <MessageSquare className="size-3.5" aria-hidden />
+              <MessageSquare className="size-3.5 shrink-0" aria-hidden />
             ) : (
-              <Eye className="size-3.5" aria-hidden />
+              <Eye className="size-3.5 shrink-0" aria-hidden />
             )}
-            {message.isPending ? 'Sending…' : verb}
+            <span className="truncate">{message.isPending ? 'Sending…' : verb}</span>
           </button>
           <button
             type="button"
             onClick={() => dismiss.mutate()}
             disabled={dismiss.isPending}
-            className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[12px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            className="inline-flex h-8 w-[5.5rem] shrink-0 items-center justify-center gap-1 rounded-lg text-[12px] font-medium text-[color:var(--t1)]/75 hover:text-[color:var(--t1)]"
           >
-            <X className="size-3.5" aria-hidden />
+            <X className="size-3.5 shrink-0" aria-hidden />
             Dismiss
           </button>
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              className="rounded-lg p-1.5 text-[color:var(--t3)] hover:bg-[color:var(--s1)] hover:text-[color:var(--t1)]"
+              className="flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] hover:bg-[color:var(--s1)] hover:text-[color:var(--t1)]"
               aria-label="More actions"
             >
               <MoreHorizontal className="size-4" aria-hidden />
@@ -188,14 +187,14 @@ function RiskRow({
             className="overflow-hidden border-t border-[color:var(--line2)]"
           >
             <div className="space-y-3 px-5 py-4 pl-[3.25rem] sm:pl-16">
-              <p className="text-[13px] text-[color:var(--t2)]">
+              <p className="text-[13px] text-[color:var(--t1)]/80">
                 {risk.timeline_note ||
                   (risk.detected_at
                     ? `First detected ${new Date(risk.detected_at).toLocaleDateString()}`
                     : 'Timeline unavailable')}
               </p>
-              <div className="h-16 rounded-lg border border-dashed border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+              <div className="h-16 py-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
                   Related signal (30d)
                 </p>
                 <div className="mt-2 flex h-6 items-end gap-1">
@@ -258,45 +257,50 @@ export function BiggestRisksTab({
   const totalExposure = open.reduce((sum, r) => sum + r.impact_usd, 0);
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-6">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[13px] font-medium text-[color:var(--t2)]">
-            {open.length} active risk{open.length !== 1 ? 's' : ''} ·{' '}
-            <span className="text-[color:var(--t3)]">total exposure this week</span>
+          <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            Active exposure this week
           </p>
-          <p className="mt-1 text-[36px] font-bold leading-none tracking-[-0.04em] text-[color:var(--r)] sm:text-[42px]">
+          <p className="mt-1.5 text-[32px] font-bold leading-none tracking-[-0.04em] text-[color:var(--r)] sm:text-[36px]">
             {formatUsdCompact(totalExposure)}
+          </p>
+          <p className="mt-2 text-[13px] text-[color:var(--t1)]/80">
+            {open.length} active risk{open.length !== 1 ? 's' : ''}
+            {resolvedLastWeek > 0
+              ? ` · ${resolvedLastWeek} resolved last week`
+              : null}
           </p>
         </div>
         <button
           type="button"
           onClick={() => onToggleResolved(!showResolved)}
           className={cn(
-            'self-start rounded-xl border px-3 py-2 text-[12px] font-semibold transition-colors sm:self-auto',
+            'self-start text-[13px] font-semibold transition-colors sm:self-auto',
             showResolved
-              ? 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)]'
-              : 'border-[color:var(--line2)] text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+              ? 'text-[color:var(--blue)]'
+              : 'text-[color:var(--t1)]/80 hover:text-[color:var(--t1)]',
           )}
         >
-          {showResolved ? 'Hide' : 'Show'} resolved ({resolved.length || '…'})
+          {showResolved ? 'Hide resolved' : 'Show resolved'}
         </button>
       </header>
 
       {open.length === 0 ? (
-        <div className="rounded-2xl border border-[color:var(--g)]/25 bg-[color:var(--gt)]/30 px-5 py-10 text-center">
+        <div className="px-1 py-8 text-center">
           <CheckCircle2 className="mx-auto size-8 text-[color:var(--g)]" aria-hidden />
           <p className="mt-3 text-[16px] font-semibold text-[color:var(--t1)]">
-            No active risks this week — nice work
+            No active risks this week. Nice work.
           </p>
-          <p className={cn('mt-1', A_META)}>
+          <p className={cn('mt-1 text-[color:var(--t1)]/80')}>
             {resolvedLastWeek > 0
               ? `${resolvedLastWeek} risk${resolvedLastWeek !== 1 ? 's' : ''} resolved last week`
               : 'Portfolio looks clear. Keep watching the pulse above.'}
           </p>
         </div>
       ) : (
-        <ol className="space-y-2.5">
+        <ol className="space-y-0">
           {open.map((risk, index) => (
             <RiskRow
               key={risk.id}
@@ -309,15 +313,12 @@ export function BiggestRisksTab({
       )}
 
       {showResolved ? (
-        <section
-          className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]/60 px-4 py-4 opacity-90 sm:px-5"
-          aria-label="Resolved risks"
-        >
-          <h3 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+        <section className="pt-2" aria-label="Resolved risks">
+          <h3 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t2)]">
             Closed tickets · last 30 days
           </h3>
           {resolved.length === 0 ? (
-            <p className={cn('mt-3', A_META)}>No resolved risks in the last 30 days yet.</p>
+            <p className="mt-3 text-[13px] text-[color:var(--t1)]/80">No resolved risks in the last 30 days yet.</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {resolved.map((r) => (
@@ -325,10 +326,10 @@ export function BiggestRisksTab({
                   key={r.id}
                   className="border-b border-[color:var(--line2)] pb-3 last:border-0 last:pb-0"
                 >
-                  <p className="text-[13px] font-semibold text-[color:var(--t2)]">
-                    {r.store_name} — {r.risk_type}
+                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+                    {r.store_name} · {r.risk_type}
                   </p>
-                  <p className="mt-1 text-[12px] text-[color:var(--t3)]">{r.root_cause}</p>
+                  <p className="mt-1 text-[12px] text-[color:var(--t1)]/75">{r.root_cause}</p>
                   <p className="mt-1.5 text-[12px] text-[color:var(--g)]">
                     {r.resolution_note ||
                       (r.days_to_resolution != null

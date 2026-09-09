@@ -26,7 +26,7 @@ import {
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
-  teamTableDataRowClass,
+  TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -357,8 +357,8 @@ export function RevenueVsTargetTab({ model }: { model: RevenueFinancialsModel })
         onPageChange={paged.setPage}
         minWidthClass="min-w-[720px]"
       >
-        {paged.slice.map((row) => (
-          <tr key={row.store} className={teamTableDataRowClass()}>
+        {paged.slice.map((row, i) => (
+          <TeamTableDataRow key={row.store} index={i}>
             <TeamTableCell compact className="font-medium">
               {row.store}
             </TeamTableCell>
@@ -377,7 +377,7 @@ export function RevenueVsTargetTab({ model }: { model: RevenueFinancialsModel })
             <TeamTableCell compact>
               <TrendArrow trend={row.trend} />
             </TeamTableCell>
-          </tr>
+          </TeamTableDataRow>
         ))}
       </PeoplePagedTableShell>
     </div>

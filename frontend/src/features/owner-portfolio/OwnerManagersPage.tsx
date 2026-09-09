@@ -30,6 +30,7 @@ import {
 import { cn } from '@/lib/utils';
 import { listDealerships, selectDealership } from '@/features/owner-portfolio/api';
 import { DealershipSwitcher } from '@/features/owner-portfolio/branch';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import { writeActiveUnitId } from '@/lib/auth/roles';
 import { sendInvitations } from '@/features/invitations/api';
 import { api } from '@/lib/api/authFetch';
@@ -325,36 +326,29 @@ export function OwnerManagersPage() {
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY, 'max-w-3xl')}>
-      {/* Header */}
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Owner · Operations
-          </p>
-          <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-            Team & Managers
-          </h1>
-          <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-            All store admins across your portfolio. Invite new managers and assign them to a dealership.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-          <DealershipSwitcher
-            placement="header"
-            showPortfolioAll={false}
-            className="w-[min(100%,14.5rem)] min-w-[11rem]"
-          />
-          <button
-            type="button"
-            onClick={() => setInviteOpen(true)}
-            disabled={dealerships.length === 0}
-            className={cn(SETTINGS_PRIMARY_BUTTON, 'flex shrink-0 items-center gap-2')}
-          >
-            <UserPlus className="size-4" aria-hidden />
-            Invite manager
-          </button>
-        </div>
-      </header>
+      <OwnerPageHeader
+        eyebrow="Operations"
+        title="Team & Managers"
+        subtitle="All store admins across your portfolio. Invite new managers and assign them to a dealership."
+        action={
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <DealershipSwitcher
+              placement="header"
+              showPortfolioAll={false}
+              className="w-[min(100%,14.5rem)] min-w-[11rem]"
+            />
+            <button
+              type="button"
+              onClick={() => setInviteOpen(true)}
+              disabled={dealerships.length === 0}
+              className={cn(SETTINGS_PRIMARY_BUTTON, 'flex shrink-0 items-center gap-2')}
+            >
+              <UserPlus className="size-4" aria-hidden />
+              Invite manager
+            </button>
+          </div>
+        }
+      />
 
       {/* Role explainer */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

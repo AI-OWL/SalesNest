@@ -10,6 +10,7 @@ import { buildBenchmarkingModel } from '@/features/owner-portfolio/benchmarking/
 import { StoreVsStoreTab } from '@/features/owner-portfolio/benchmarking/StoreVsStoreTab';
 import { PeerBenchmarkTab } from '@/features/owner-portfolio/benchmarking/PeerBenchmarkTab';
 import { BestPracticePlaybooksTab } from '@/features/owner-portfolio/benchmarking/BestPracticePlaybooksTab';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -115,28 +116,21 @@ export function OwnerBenchmarkingPage() {
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Owner · Executive Suite
-          </p>
-          <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-            Benchmarking
-          </h1>
-          <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--t2)]">
-            Rank stores, compare to peers, and find what top performers do for{' '}
-            {model.groupName}.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void downloadReport()}
-          className={cn(SETTINGS_PRIMARY_BUTTON, 'mt-1 flex shrink-0 items-center gap-2')}
-        >
-          <Download className="size-4" aria-hidden />
-          Export CSV
-        </button>
-      </header>
+      <OwnerPageHeader
+        eyebrow="Executive Suite"
+        title="Benchmarking"
+        subtitle={`Rank stores, compare to peers, and find what top performers do for ${model.groupName}.`}
+        action={
+          <button
+            type="button"
+            onClick={() => void downloadReport()}
+            className={cn(SETTINGS_PRIMARY_BUTTON, 'flex shrink-0 items-center gap-2')}
+          >
+            <Download className="size-4" aria-hidden />
+            Export CSV
+          </button>
+        }
+      />
 
       <div className="mt-5 border-b border-[color:var(--line2)]">
         <PageSectionTabBar

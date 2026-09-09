@@ -14,6 +14,7 @@ import {
   fetchPortfolioOverview,
   type PortfolioOverview as OverviewData,
 } from '@/features/owner-portfolio/api';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
@@ -207,20 +208,20 @@ function PortfolioOverviewReady({
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <header className="flex w-full min-w-0 items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Owner · {branchScoped ? 'Branch Overview' : 'Portfolio Overview'}
-          </p>
-          <h1 className="text-[28px] font-bold leading-[1.06] tracking-[-0.04em] text-[color:var(--t1)]">
+      <OwnerPageHeader
+        eyebrow={branchScoped ? 'Branch Overview' : 'Portfolio Overview'}
+        title={
+          <>
             Good {greeting()},{' '}
             <span className="font-normal text-[color:var(--t2)]">
               {branchScoped && data.stores[0]
                 ? data.stores[0].dealership_name
                 : data.group_name}
             </span>
-          </h1>
-          <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+          </>
+        }
+        meta={
+          <>
             {data.stores.length} store{data.stores.length !== 1 ? 's' : ''}
             {branchScoped ? ' · scoped to selected branch' : null}
             {data.on_fire_count > 0 ? (
@@ -245,21 +246,23 @@ function PortfolioOverviewReady({
                 {worst.health_score})
               </>
             ) : null}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-          <DealershipSwitcher
-            placement="header"
-            className="w-[min(100%,14.5rem)] min-w-[11rem]"
-          />
-          <Button variant="outline" className="rounded-xl" asChild>
-            <Link href="/owner/managers">
-              <UserPlus className="mr-1.5 size-3.5" aria-hidden />
-              Invite manager
-            </Link>
-          </Button>
-        </div>
-      </header>
+          </>
+        }
+        action={
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            <DealershipSwitcher
+              placement="header"
+              className="w-[min(100%,14.5rem)] min-w-[11rem]"
+            />
+            <Button variant="outline" className="rounded-xl" asChild>
+              <Link href="/owner/managers">
+                <UserPlus className="mr-1.5 size-3.5" aria-hidden />
+                Invite manager
+              </Link>
+            </Button>
+          </div>
+        }
+      />
 
       <ViewMotion>
         <section aria-label="Five-second pulse">

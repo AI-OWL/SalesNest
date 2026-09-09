@@ -13,6 +13,7 @@ import {
   type DigestAction,
 } from './api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -138,17 +139,11 @@ export function AgentBriefing() {
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <header>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-          Owner · Executive Suite
-        </p>
-        <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-          Agent Briefing
-        </h1>
-        <p className="mt-1.5 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-          Flags, approvals, and history for {data.group_name}.
-        </p>
-      </header>
+      <OwnerPageHeader
+        eyebrow="Executive Suite"
+        title="Agent Briefing"
+        subtitle={`Flags, approvals, and history for ${data.group_name}.`}
+      />
 
       <div className="mt-5 border-b border-[color:var(--line2)]">
         <PageSectionTabBar

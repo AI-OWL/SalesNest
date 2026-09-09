@@ -18,6 +18,7 @@ import {
   type SettingsAdminPayload,
 } from './api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import { SettingsToast, useSettingsToast } from './shared';
 import { UsersRolesTab } from './users/UsersRolesTab';
 import { StoresTab } from './stores/StoresTab';
@@ -108,26 +109,17 @@ export function SettingsAdmin({ embedded = false }: { embedded?: boolean }) {
   const body = (
     <ViewMotion>
       {!embedded ? (
-        <>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-            Owner · Settings & Admin
-          </p>
-          <div className="mt-1 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="text-[28px] font-semibold tracking-[-0.03em] text-[color:var(--t1)] sm:text-[32px]">
-                Settings & Admin
-              </h1>
-              <p className="mt-1 max-w-2xl text-[14px] text-[color:var(--t2)]">
-                {data.group_name} — manage access, stores, notifications, and CRM connections.
-                Changes save with a clear confirmation.
-              </p>
-            </div>
+        <OwnerPageHeader
+          eyebrow="Settings & Admin"
+          title="Settings & Admin"
+          subtitle={`${data.group_name} — manage access, stores, notifications, and CRM connections. Changes save with a clear confirmation.`}
+          action={
             <div className="inline-flex items-center gap-2 rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] text-[color:var(--t2)]">
               <Settings className="size-3.5 text-[color:var(--blue)]" aria-hidden />
               Configuration
             </div>
-          </div>
-        </>
+          }
+        />
       ) : (
         <div className="mb-1">
           <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">

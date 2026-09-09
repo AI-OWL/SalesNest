@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ShieldCheck } from 'lucide-react';
 import { fetchPeopleReadiness } from '@/features/owner-portfolio/api';
 import { mapPeopleReadiness } from '@/features/owner-portfolio/people-readiness/model';
 import { RepReadinessDistributionTab } from '@/features/owner-portfolio/people-readiness/RepReadinessDistributionTab';
@@ -11,6 +10,7 @@ import { BenchStrengthTab } from '@/features/owner-portfolio/people-readiness/Be
 import { NewHireRampTrackerTab } from '@/features/owner-portfolio/people-readiness/NewHireRampTrackerTab';
 import { TurnoverRiskTab } from '@/features/owner-portfolio/people-readiness/TurnoverRiskTab';
 import { ConfidenceCompetenceGapTab } from '@/features/owner-portfolio/people-readiness/ConfidenceCompetenceGapTab';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -101,22 +101,11 @@ export function OwnerPeopleReadinessPage() {
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-            Owner · Executive Suite
-          </p>
-          <h1 className="mt-1 flex items-center gap-2.5 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-            <ShieldCheck className="size-7 text-[color:var(--blue)]" aria-hidden />
-            People & Readiness
-          </h1>
-          <p className="mt-1 max-w-2xl text-[13px] text-[color:var(--t2)]">
-            Portfolio readiness from live Hatch enrollments across {model.groupName}: who is
-            floor-ready, where coverage is thin, and which reps need intervention before
-            performance or attrition risk rises.
-          </p>
-        </div>
-      </header>
+      <OwnerPageHeader
+        eyebrow="Executive Suite"
+        title="People Readiness"
+        subtitle={`Portfolio readiness from live Hatch enrollments across ${model.groupName}: who is floor-ready, where coverage is thin, and which reps need intervention before performance or attrition risk rises.`}
+      />
 
       <div className="mt-5 border-b border-[color:var(--line2)]">
         <PageSectionTabBar

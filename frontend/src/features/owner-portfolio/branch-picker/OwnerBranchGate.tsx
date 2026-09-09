@@ -23,6 +23,7 @@ import {
 } from '@/components/layout/enterprisePageChrome';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
+import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   OWNER_BRANCH_SCOPED_QUERY_PREFIXES,
 } from '@/features/owner-portfolio/branch/useOwnerBranch';
@@ -374,19 +375,12 @@ export function OwnerStoreCatalog() {
           <div className="sticky top-4 hidden shrink-0 lg:block">{renderFilterRail()}</div>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="min-w-0 max-w-2xl">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
-                  Owner · Stores
-                </p>
-                <h1 className="mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
-                  Stores & locations
-                </h1>
-                <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
-                  Filter by status and onboarding, then open a store for insight before opening it
-                  as the active branch.
-                </p>
-                <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+            <OwnerPageHeader
+              eyebrow="Stores"
+              title="Stores & locations"
+              subtitle="Filter by status and onboarding, then open a store for insight before opening it as the active branch."
+              meta={
+                <>
                   <span className="font-semibold tabular-nums text-[color:var(--t1)]">
                     {allCards.length}
                   </span>{' '}
@@ -409,21 +403,22 @@ export function OwnerStoreCatalog() {
                       </span>
                     </>
                   ) : null}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setInviteIntent(false);
-                  setAddOpen(true);
-                }}
-                className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex shrink-0 items-center gap-2')}
-              >
-                <Plus className="size-4" aria-hidden />
-                Add a store
-              </button>
-            </div>
+                </>
+              }
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInviteIntent(false);
+                    setAddOpen(true);
+                  }}
+                  className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex shrink-0 items-center gap-2')}
+                >
+                  <Plus className="size-4" aria-hidden />
+                  Add a store
+                </button>
+              }
+            />
 
             <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
               <button

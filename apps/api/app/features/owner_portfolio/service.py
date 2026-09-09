@@ -34,9 +34,15 @@ from .schemas import (
     DigestActIn,
     ActionDecideIn,
     BulkApproveIn,
+    TrainingDnaOut,
+    DnaRestoreIn,
+    DnaDiffIn,
+    DnaDiffOut,
+    ObjectionCellDetailOut,
 )
 from .tenancy import is_unit_in_group, list_child_dealerships
 from . import briefing as briefing_mod
+from . import training_dna as training_dna_mod
 
 
 def _group_org(db: Session, auth: AuthContext) -> Organization:
@@ -409,4 +415,47 @@ def agent_briefing_bulk_approve(
 ) -> AgentBriefingOut:
     return AgentBriefingOut.model_validate(
         briefing_mod.bulk_approve_actions(db, auth, payload.action_ids)
+    )
+
+
+# ─── Training & Company DNA ─────────────────────────────────────────────────
+
+
+def training_dna(db: Session, auth: AuthContext) -> TrainingDnaOut:
+    return TrainingDnaOut.model_validate(training_dna_mod.training_dna_payload(db, auth))
+
+
+def training_dna_restore(
+    db: Session, auth: AuthContext, item_id: str, payload: DnaRestoreIn
+) -> TrainingDnaOut:
+    return TrainingDnaOut.model_validate(
+        training_dna_mod.restore_dna_version(
+            db,
+            auth,
+            item_id,
+            version_id=payload.version_id,
+            confirmed=payload.confirmed,
+        )
+    )
+
+
+def training_dna_diff(
+    db: Session, auth: AuthContext, item_id: str, payload: DnaDiffIn
+) -> DnaDiffOut:
+    return DnaDiffOut.model_validate(
+        training_dna_mod.dna_version_diff(
+            db,
+            auth,
+            item_id,
+            from_version_id=payload.from_version_id,
+            to_version_id=payload.to_version_id,
+        )
+    )
+
+
+def training_dna_objection_cell(
+    db: Session, auth: AuthContext, category_id: str, store_id: str
+) -> ObjectionCellDetailOut:
+    return ObjectionCellDetailOut.model_validate(
+        training_dna_mod.objection_cell(db, auth, category_id, store_id)
     )

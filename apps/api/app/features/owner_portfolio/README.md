@@ -33,6 +33,17 @@ Unread badge: `GET /api/owner/briefing/unread-count` (mirrored on sidenav).
 
 Pure algorithms (sort/pin/group/filter/resolution/recurrence) live under `briefing/algorithms.py` with unit tests in `tests/features/owner_portfolio/test_briefing.py`.
 
+## Training & Company DNA (`GET /api/owner/training-dna`)
+
+Owner content-audit surface at `/owner/training-dna` — framed as “is the material healthy?”, not a content editor:
+
+1. **Company DNA Manager** — freshness health strip, Products / Personas / Objections / Competitive categories, reasoning lines for time- vs signal-based staleness, version history + inline LCS diff, per-store customization drift; approvals deep-link to Agent Briefing
+2. **Hatch Module Library** — grid/list catalog with multi-store low pass-rate flags (content problem vs single-store people problem), gathering/unadopted edge states, module detail with per-store breakdown
+3. **Objection Bank / Fingerprint Pinpoint** — store × objection heatmap (insufficient volume = gray), ranked list companion, cell drill-down with weak reps + suggested coaching vs module routing
+
+Persistence: version restores + audit live on group org `settings.training_dna`.
+Pure algorithms live under `training_dna/algorithms.py` with unit tests in `tests/features/owner_portfolio/test_training_dna.py`.
+
 ## Store report (`GET /api/owner/stores/{dealership_id}/report`)
 
 Owner drill-down: money (revenue, profit proxy, risk cost, deals), people/manager roster,

@@ -491,3 +491,306 @@ class ActionDecideIn(BaseModel):
 
 class BulkApproveIn(BaseModel):
     action_ids: list[str] = Field(min_length=1, max_length=50)
+
+
+# ─── Training & Company DNA ─────────────────────────────────────────────────
+
+
+class FreshnessReasonOut(BaseModel):
+    type: str  # time_based | signal_based
+    detail: str
+
+
+class DnaStoreCustomizationOut(BaseModel):
+    store_id: UUID
+    store_name: str
+    is_customized: bool = False
+    customized_at: Optional[datetime] = None
+    customized_by: Optional[str] = None
+    behind_master: bool = False
+    drift_reason: Optional[str] = None
+
+
+class DnaCustomizationSummaryOut(BaseModel):
+    customized: int = 0
+    total: int = 0
+
+
+class DnaVersionOut(BaseModel):
+    version_id: str
+    edited_at: datetime
+    edited_by: str
+    change_summary: str
+    content_snapshot: str
+
+
+class DnaPendingApprovalOut(BaseModel):
+    route: str
+    href: str
+    label: str
+    reason: str
+
+
+class DnaContentItemOut(BaseModel):
+    id: str
+    category: str
+    title: str
+    content: str = ""
+    freshness_status: str
+    freshness_reason: Optional[FreshnessReasonOut] = None
+    last_edited_at: Optional[datetime] = None
+    last_edited_by: Optional[str] = None
+    store_customizations: list[DnaStoreCustomizationOut] = Field(default_factory=list)
+    customization_summary: DnaCustomizationSummaryOut = Field(
+        default_factory=DnaCustomizationSummaryOut
+    )
+    version_history: list[DnaVersionOut] = Field(default_factory=list)
+    is_gap: bool = False
+    modules_referencing: int = 0
+    pending_approval: Optional[DnaPendingApprovalOut] = None
+    behind_master_count: int = 0
+
+
+class DnaSummaryOut(BaseModel):
+    counts_by_category: dict[str, int] = Field(default_factory=dict)
+    freshness_pct: int = 100
+    current_count: int = 0
+    aging_count: int = 0
+    stale_count: int = 0
+    gap_count: int = 0
+    tracked_count: int = 0
+    total_count: int = 0
+    headline: str = ""
+
+
+class DnaTabOut(BaseModel):
+    summary: DnaSummaryOut = Field(default_factory=DnaSummaryOut)
+    items: list[DnaContentItemOut] = Field(default_factory=list)
+
+
+class ModuleTagsOut(BaseModel):
+    objection_type: Optional[str] = None
+    product_line: Optional[str] = None
+    onboarding_stage: Optional[str] = None
+
+
+class ModuleStoreAdoptionOut(BaseModel):
+    store_id: UUID
+    store_name: str
+    is_active: bool = False
+
+
+class ModuleStorePerformanceOut(BaseModel):
+    store_id: UUID
+    store_name: str
+    completion_rate: float = 0
+    quiz_score: float = 0
+    roleplay_pass_rate: float = 0
+    completions: int = 0
+    is_active: bool = False
+
+
+class HatchModuleOut(BaseModel):
+    id: str
+    title: str
+    tags: ModuleTagsOut = Field(default_factory=ModuleTagsOut)
+    content_preview: str = ""
+    completion_rate: float = 0
+    completion_trend: float = 0
+    avg_quiz_score: float = 0
+    avg_roleplay_pass_rate: float = 0
+    pass_rate_history: list[float] = Field(default_factory=list)
+    store_adoption: list[ModuleStoreAdoptionOut] = Field(default_factory=list)
+    adoption_count: int = 0
+    store_count: int = 0
+    store_performance: list[ModuleStorePerformanceOut] = Field(default_factory=list)
+    flagged_for_review: bool = False
+    flag_reason: Optional[str] = None
+    gathering_data: bool = False
+    gathering_reason: Optional[str] = None
+    unadopted: bool = False
+    unadopted_reason: Optional[str] = None
+    related_objection_category_id: Optional[str] = None
+    related_objection_name: Optional[str] = None
+    published_at: datetime
+    last_updated_at: datetime
+    recently_updated: bool = False
+    total_completions: int = 0
+
+
+class ModulesSummaryOut(BaseModel):
+    total_modules: int = 0
+    flagged_count: int = 0
+    avg_completion_rate: float = 0
+    avg_roleplay_pass_rate: float = 0
+
+
+class ModuleFilterOptionsOut(BaseModel):
+    objection_types: list[str] = Field(default_factory=list)
+    product_lines: list[str] = Field(default_factory=list)
+    onboarding_stages: list[str] = Field(default_factory=list)
+
+
+class ModulesTabOut(BaseModel):
+    summary: ModulesSummaryOut = Field(default_factory=ModulesSummaryOut)
+    items: list[HatchModuleOut] = Field(default_factory=list)
+    filter_options: ModuleFilterOptionsOut = Field(default_factory=ModuleFilterOptionsOut)
+
+
+class ObjectionStorePerfOut(BaseModel):
+    store_id: UUID
+    store_name: str
+    pass_rate: Optional[float] = None
+    attempt_volume: int = 0
+    level: str = "insufficient"
+    trend_90d: list[float] = Field(default_factory=list)
+    trend_delta: float = 0
+    trend_direction: str = "stable"
+
+
+class WeakRepOut(BaseModel):
+    store_id: UUID
+    store_name: str
+    rep_id: str
+    rep_name: str
+    pass_rate: float
+    attempts: int
+
+
+class ObjectionCategoryOut(BaseModel):
+    id: str
+    name: str
+    store_performance: list[ObjectionStorePerfOut] = Field(default_factory=list)
+    portfolio_avg_pass_rate: float = 0
+    portfolio_trend_90d: list[float] = Field(default_factory=list)
+    portfolio_trend_delta: float = 0
+    portfolio_trend_direction: str = "stable"
+    frequency_trend: str = "stable"
+    frequency_data_90d: list[float] = Field(default_factory=list)
+    weak_store_count: int = 0
+    weak_reps_per_store: list[WeakRepOut] = Field(default_factory=list)
+    related_module_ids: list[str] = Field(default_factory=list)
+    related_module_title: Optional[str] = None
+    is_new: bool = False
+
+
+class HeatmapStoreOut(BaseModel):
+    id: UUID
+    name: str
+    brand: Optional[str] = None
+    region: Optional[str] = None
+
+
+class HeatmapCellOut(BaseModel):
+    store_id: UUID
+    objection_category_id: str
+    pass_rate: Optional[float] = None
+    attempt_volume: int = 0
+    level: str = "insufficient"
+    trend_delta: float = 0
+    trend_direction: str = "stable"
+
+
+class HeatmapRowOut(BaseModel):
+    objection_category_id: str
+    name: str
+    cells: list[HeatmapCellOut] = Field(default_factory=list)
+    portfolio_avg_pass_rate: float = 0
+    portfolio_trend_direction: str = "stable"
+    portfolio_trend_delta: float = 0
+    portfolio_trend_90d: list[float] = Field(default_factory=list)
+    frequency_trend: str = "stable"
+    weak_store_count: int = 0
+
+
+class HeatmapColumnSummaryOut(BaseModel):
+    store_id: UUID
+    avg_pass_rate: Optional[float] = None
+
+
+class ObjectionHeatmapOut(BaseModel):
+    stores: list[HeatmapStoreOut] = Field(default_factory=list)
+    rows: list[HeatmapRowOut] = Field(default_factory=list)
+    column_summary: list[HeatmapColumnSummaryOut] = Field(default_factory=list)
+
+
+class ObjectionsSummaryOut(BaseModel):
+    category_count: int = 0
+    weakest_name: Optional[str] = None
+    weakest_avg: float = 0
+    market_signal_count: int = 0
+    market_signal_names: list[str] = Field(default_factory=list)
+
+
+class ObjectionsTabOut(BaseModel):
+    summary: ObjectionsSummaryOut = Field(default_factory=ObjectionsSummaryOut)
+    categories: list[ObjectionCategoryOut] = Field(default_factory=list)
+    heatmap: ObjectionHeatmapOut = Field(default_factory=ObjectionHeatmapOut)
+
+
+class TrainingDnaStoreOut(BaseModel):
+    id: UUID
+    name: str
+    brand: Optional[str] = None
+    region: Optional[str] = None
+    city: Optional[str] = None
+
+
+class TrainingDnaOut(BaseModel):
+    group_name: str
+    as_of: datetime
+    stores: list[TrainingDnaStoreOut] = Field(default_factory=list)
+    dna: DnaTabOut = Field(default_factory=DnaTabOut)
+    modules: ModulesTabOut = Field(default_factory=ModulesTabOut)
+    objections: ObjectionsTabOut = Field(default_factory=ObjectionsTabOut)
+    flagged_stale_count: int = 0
+    modules_flagged_count: int = 0
+
+
+class DnaRestoreIn(BaseModel):
+    version_id: str
+    confirmed: bool = False
+
+
+class DnaDiffIn(BaseModel):
+    from_version_id: str
+    to_version_id: str
+
+
+class DiffTokenOut(BaseModel):
+    op: str  # equal | delete | insert
+    text: str
+
+
+class DnaDiffOut(BaseModel):
+    item_id: str
+    from_version_id: str
+    to_version_id: str
+    before: str
+    after: str
+    tokens: list[DiffTokenOut] = Field(default_factory=list)
+
+
+class ObjectionSuggestedActionOut(BaseModel):
+    route: str
+    label: str
+
+
+class ObjectionCellDetailOut(BaseModel):
+    objection_category_id: str
+    objection_name: str
+    store_id: UUID
+    store_name: Optional[str] = None
+    pass_rate: Optional[float] = None
+    attempt_volume: int = 0
+    level: str = "insufficient"
+    cell_trend_90d: list[float] = Field(default_factory=list)
+    cell_trend_delta: float = 0
+    cell_trend_direction: str = "stable"
+    frequency_trend: str = "stable"
+    frequency_data_90d: list[float] = Field(default_factory=list)
+    weak_reps: list[WeakRepOut] = Field(default_factory=list)
+    related_module_ids: list[str] = Field(default_factory=list)
+    related_module_title: Optional[str] = None
+    weak_store_count: int = 0
+    suggested_action: ObjectionSuggestedActionOut

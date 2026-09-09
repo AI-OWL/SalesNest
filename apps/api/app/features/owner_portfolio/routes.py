@@ -29,6 +29,11 @@ from .schemas import (
     DigestActIn,
     ActionDecideIn,
     BulkApproveIn,
+    TrainingDnaOut,
+    DnaRestoreIn,
+    DnaDiffIn,
+    DnaDiffOut,
+    ObjectionCellDetailOut,
 )
 
 router = APIRouter()
@@ -248,6 +253,60 @@ def owner_briefing_bulk_approve(
     auth: AuthContext = Depends(require_owner()),
 ):
     return service.agent_briefing_bulk_approve(db, auth, payload)
+
+
+# ─── Training & Company DNA ─────────────────────────────────────────────────
+
+
+@router.get("/training-dna", response_model=TrainingDnaOut)
+def owner_training_dna(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """
+    Training & Company DNA audit: DNA Manager, Hatch Module Library,
+    Objection Bank / Fingerprint Pinpoint.
+    """
+    return service.training_dna(db, auth)
+
+
+@router.post(
+    "/training-dna/dna/{item_id}/restore",
+    response_model=TrainingDnaOut,
+)
+def owner_training_dna_restore(
+    item_id: str,
+    payload: DnaRestoreIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.training_dna_restore(db, auth, item_id, payload)
+
+
+@router.post(
+    "/training-dna/dna/{item_id}/diff",
+    response_model=DnaDiffOut,
+)
+def owner_training_dna_diff(
+    item_id: str,
+    payload: DnaDiffIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.training_dna_diff(db, auth, item_id, payload)
+
+
+@router.get(
+    "/training-dna/objections/{category_id}/stores/{store_id}",
+    response_model=ObjectionCellDetailOut,
+)
+def owner_training_dna_objection_cell(
+    category_id: str,
+    store_id: UUID,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.training_dna_objection_cell(db, auth, category_id, str(store_id))
 
 
 def _csv(value: str) -> str:

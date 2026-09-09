@@ -345,6 +345,9 @@ export function Sidebar() {
     if (href === '/owner/briefing') {
       return pathname === '/owner/briefing' || pathname.startsWith('/owner/briefing/');
     }
+    if (href === '/owner/training-dna') {
+      return pathname === '/owner/training-dna' || pathname.startsWith('/owner/training-dna/');
+    }
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
@@ -481,12 +484,13 @@ export function Sidebar() {
           badge: briefingUnreadCount > 0 ? briefingUnreadCount : undefined,
           badgeVariant: 'alert',
         },
+        { label: 'Training & DNA', href: '/owner/training-dna', icon: BookOpen },
         { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
         // Operations
         { kind: 'section', label: 'Operations' },
         { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
         { label: 'Content Library', href: '/library', icon: 'modulesLines' as const, badge: libraryCourseCount > 0 ? libraryCourseCount : undefined },
-        { label: 'Company DNA', href: '/companydna', icon: Dna },
+        { label: 'Company DNA Editor', href: '/companydna', icon: Dna },
         // System
         { kind: 'section', label: 'System' },
         { label: 'Integrations', href: '/settings/integrations', icon: Plug },

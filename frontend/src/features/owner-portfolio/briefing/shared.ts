@@ -121,8 +121,8 @@ export const REQUEST_TYPE_META: Record<
   other: {
     label: 'Other',
     icon: ClipboardCheck,
-    iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
-    tone: 'neutral',
+    iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+    tone: 'amber',
   },
 };
 

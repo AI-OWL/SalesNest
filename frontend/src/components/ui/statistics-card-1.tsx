@@ -139,7 +139,7 @@ export function WorkspaceKpiStatisticCard({
   className,
   motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
-  headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
+  headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.blue,
   onClick,
   selected = false,
   ariaLabel,

@@ -183,14 +183,14 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
             value: String(rows.length),
             sub: filterLabel,
             icon: Users,
-            tone: 'neutral',
+            tone: 'blue',
           },
           {
             label: 'Avg module',
             value: rows.length ? `${avgModule} / 13` : '—',
             sub: 'Current curriculum position',
             icon: GraduationCap,
-            tone: 'blue',
+            tone: 'green',
           },
           {
             label: 'Avg days to cert',
@@ -202,7 +202,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                   ? `${latestGap} pts behind benchmark at day 90`
                   : 'On or ahead of historical pace',
             icon: Timer,
-            tone: latestGap > 0 ? 'amber' : 'neutral',
+            tone: latestGap > 0 ? 'amber' : 'green',
           },
         ]}
       />

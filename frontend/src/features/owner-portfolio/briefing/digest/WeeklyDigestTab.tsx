@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Search, Sparkles } from 'lucide-react';
+import { CheckCircle2, Search, ThumbsUp } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
@@ -122,7 +122,7 @@ export function WeeklyDigestTab({
 
       {positiveHighlight?.text ? (
         <div className="flex items-start gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--g)_6%,transparent)] px-5 py-4 ring-1 ring-[color:color-mix(in_oklab,var(--g)_20%,var(--line2))]">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
+          <ThumbsUp className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
           <div className="min-w-0">
             <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--g)]">
               Bright spot

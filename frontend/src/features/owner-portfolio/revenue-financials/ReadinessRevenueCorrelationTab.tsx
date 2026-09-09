@@ -11,7 +11,7 @@ import {
   YAxis,
   ZAxis,
 } from 'recharts';
-import { Download, Link2, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowUpRight, Download, Link2, TrendingUp } from 'lucide-react';
 import {
   CardHeading,
   CHART_AXIS,
@@ -269,22 +269,22 @@ export function ReadinessRevenueCorrelationTab({ model }: { model: RevenueFinanc
             title: 'Lift (80+ vs <60)',
             value: callout.liftPct ? `+${callout.liftPct}%` : '—',
             caption: 'More deals closed at high readiness',
-            icon: Sparkles,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
+            icon: ArrowUpRight,
+            iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
           },
           {
             title: 'High readiness close',
             value: callout.highCloseRate ? `${callout.highCloseRate}%` : '—',
             caption: 'Reps scoring 80+',
             icon: TrendingUp,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
+            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
           },
           {
             title: 'Correlation R²',
             value: r2 ? r2.toFixed(2) : '—',
             caption: 'Trend-line fit on this snapshot',
             icon: Link2,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
+            iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
           },
         ]}
       />

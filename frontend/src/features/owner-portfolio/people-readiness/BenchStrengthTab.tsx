@@ -320,7 +320,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
             value: String(model.bench.length),
             caption: 'Active rooftops in coverage map',
             icon: MapIcon,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
+            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
           },
           {
             title: 'Red exposure',

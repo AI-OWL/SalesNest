@@ -72,7 +72,7 @@ export function PeopleKpiRow({ metrics }: { metrics: PeopleKpi[] }) {
             priorDisplay={m.caption}
             priorMuted={m.priorMuted ?? true}
             headerIcon={m.icon}
-            headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
+            headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.blue}
             motionDelayMs={i * 40}
             onClick={m.onClick}
             selected={m.selected}

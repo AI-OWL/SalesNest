@@ -42,7 +42,7 @@ export function CostToRampTab({ model }: { model: RevenueFinancialsModel }) {
             value: formatMoneyShort(historicalAvg),
             caption: 'Pre / early platform baseline',
             icon: Timer,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.neutral,
+            iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
           },
           {
             title: 'Savings vs history',

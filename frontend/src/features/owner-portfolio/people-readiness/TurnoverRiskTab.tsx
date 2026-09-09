@@ -382,7 +382,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
               iconShell:
                 flaggedHere > 0
                   ? WORKSPACE_KPI_ICON_SHELL.amber
-                  : WORKSPACE_KPI_ICON_SHELL.neutral,
+                  : WORKSPACE_KPI_ICON_SHELL.sky,
               valueClassName: flaggedHere > 0 ? 'text-[color:var(--a)]' : undefined,
             },
             {

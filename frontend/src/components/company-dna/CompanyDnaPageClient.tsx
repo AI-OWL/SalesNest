@@ -160,7 +160,7 @@ function DnaPageHeader({
   const barPct = Math.min(100, Math.max(0, score))
 
   return (
-    <header className="flex flex-col gap-4 border-b border-[color:var(--line2)] pb-6">
+    <header className="flex flex-col gap-3">
       <p className={DNA_LABEL_UPPER}>Workspace</p>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -1070,7 +1070,7 @@ export function CompanyDnaPageClient() {
     return (
       <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-          <header className="flex flex-col gap-4 border-b border-[color:var(--line2)] pb-6">
+          <header className="flex flex-col gap-3">
             <p className={DNA_LABEL_UPPER}>Workspace</p>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -1125,48 +1125,50 @@ export function CompanyDnaPageClient() {
           onBack={() => router.push(workspaceBackHref)}
         />
 
-        <section className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <DnaMetricCard
-            title="Profile strength"
-            value={`${score}%`}
-            subtitle={canBuildModules ? 'Ready to generate modules.' : `Need ${MODULE_SCORE_MIN}% to build modules.`}
-            icon={TrendingUp}
-            iconTone="sky"
-            onClick={() => openMetricDrawer('profile-strength')}
-          />
-          <DnaMetricCard
-            title="Sources saved"
-            value={String(sourceInventory?.counts.total ?? 0)}
-            subtitle="From onboarding and your DNA library."
-            icon={Database}
-            iconTone="blue"
-            onClick={() => openMetricDrawer('sources')}
-          />
-          <DnaMetricCard
-            title="Web & URLs"
-            value={String(sourceInventory?.counts.urls ?? 0)}
-            subtitle="Sites scraped during setup."
-            icon={Link2}
-            iconTone="violet"
-            onClick={() => openMetricDrawer('urls')}
-          />
-          <DnaMetricCard
-            title="Documents"
-            value={String(sourceInventory?.counts.docs ?? 0)}
-            subtitle="PDFs and decks you uploaded."
-            icon={FileText}
-            iconTone="amber"
-            onClick={() => openMetricDrawer('documents')}
-          />
-        </section>
+        <div className="space-y-3">
+          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+            <DnaMetricCard
+              title="Profile strength"
+              value={`${score}%`}
+              subtitle={canBuildModules ? 'Ready to generate modules.' : `Need ${MODULE_SCORE_MIN}% to build modules.`}
+              icon={TrendingUp}
+              iconTone="sky"
+              onClick={() => openMetricDrawer('profile-strength')}
+            />
+            <DnaMetricCard
+              title="Sources saved"
+              value={String(sourceInventory?.counts.total ?? 0)}
+              subtitle="From onboarding and your DNA library."
+              icon={Database}
+              iconTone="blue"
+              onClick={() => openMetricDrawer('sources')}
+            />
+            <DnaMetricCard
+              title="Web & URLs"
+              value={String(sourceInventory?.counts.urls ?? 0)}
+              subtitle="Sites scraped during setup."
+              icon={Link2}
+              iconTone="violet"
+              onClick={() => openMetricDrawer('urls')}
+            />
+            <DnaMetricCard
+              title="Documents"
+              value={String(sourceInventory?.counts.docs ?? 0)}
+              subtitle="PDFs and decks you uploaded."
+              icon={FileText}
+              iconTone="amber"
+              onClick={() => openMetricDrawer('documents')}
+            />
+          </section>
 
-        <p className="mt-2.5 flex items-start gap-1.5 text-[12px] leading-snug text-[color:var(--t3)]">
-          <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden="true" />
-          <span>
-            Profile strength rises when you add sources and answer gap questions. Sources
-            feed the AI; questions fill the remaining profile gaps.
-          </span>
-        </p>
+          <p className="flex items-start gap-1.5 text-[12px] leading-snug text-[color:var(--t3)]">
+            <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden="true" />
+            <span>
+              Profile strength rises when you add sources and answer gap questions. Sources
+              feed the AI; questions fill the remaining profile gaps.
+            </span>
+          </p>
+        </div>
 
         <DnaOnboardingSteps
           profile={profile as Record<string, unknown> | null | undefined}

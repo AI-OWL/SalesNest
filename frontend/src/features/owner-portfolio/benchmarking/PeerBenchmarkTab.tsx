@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo, type LucideIcon } from 'react';
+import { useMemo } from 'react';
 import {
   Banknote,
   GraduationCap,
   Timer,
   UserMinus,
   Users,
+  type LucideIcon,
 } from 'lucide-react';
 import { CardHeading } from '@/components/analytics/analyticsUi';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';

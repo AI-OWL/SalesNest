@@ -208,7 +208,9 @@ export function AlertsHistoryTab({
                 <TeamTableHeadCell>Action</TeamTableHeadCell>
                 <TeamTableHeadCell>Outcome</TeamTableHeadCell>
                 <TeamTableHeadCell className="text-right">Days</TeamTableHeadCell>
-                <TeamTableHeadCell className="w-8" />
+                <TeamTableHeadCell className="w-8">
+                  <span className="sr-only">Expand</span>
+                </TeamTableHeadCell>
               </tr>
             </thead>
             <tbody>

@@ -245,7 +245,7 @@ export function projectWhatIf(
   const hours = Math.max(0, Math.min(20, levers.coachingHoursPerWeek));
   const readiness = baseline?.readiness;
 
-  if (readiness == null || !store) {
+  if (!baseline || readiness == null || !store) {
     return {
       readinessLiftPct: null,
       revenueImpact: null,

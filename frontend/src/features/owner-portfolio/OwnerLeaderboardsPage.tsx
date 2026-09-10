@@ -279,21 +279,79 @@ export function OwnerLeaderboardsPage() {
         onClose={kpi.clear}
         title={
           kpi.kind === 'rooftops'
-            ? 'Rooftops'
+            ? 'Rooftops by rank'
             : kpi.kind === 'salesreps'
-              ? 'Sales reps'
+              ? 'Sales reps by rank'
               : kpi.kind === 'managers'
-                ? 'Managers'
-                : 'Users by score'
+                ? 'Managers by rank'
+                : 'Users by composite score'
         }
-        subtitle={`Across ${model.groupName}`}
+        subtitle={`${model.groupName} · tap a row for the full report`}
+        why={
+          kpi.kind === 'rooftops'
+            ? 'Rank uses live LMS readiness, not invented close rate. Click a rooftop for the same report you get from the table.'
+            : kpi.kind === 'salesreps'
+              ? 'Rank follows quiz and band. Weak skills and pinpointer tell you what to coach before you open the report.'
+              : kpi.kind === 'managers'
+                ? 'Engagement rank is review lag and pending queue, not a personality score. Disengaged managers are the ones blocking coaching hours.'
+                : 'Score is the Hatch composite when both role and activity exist. Missing scores mean that person is not ranked on training yet.'
+        }
+        stats={
+          kpi.kind === 'rooftops'
+            ? [
+                { label: 'Rooftops', value: String(model.rooftops.length) },
+                {
+                  label: 'Top readiness',
+                  value:
+                    model.rooftops[0]?.readinessAvg != null
+                      ? String(model.rooftops[0].readinessAvg)
+                      : '—',
+                },
+                {
+                  label: 'Below 40',
+                  value: String(
+                    model.rooftops.filter((r) => r.readinessAvg != null && r.readinessAvg < 40)
+                      .length,
+                  ),
+                },
+              ]
+            : kpi.kind === 'salesreps'
+              ? [
+                  { label: 'Reps', value: String(model.salesReps.length) },
+                  { label: 'Ready', value: String(model.salesReps.filter((r) => r.band === 'green').length) },
+                  { label: 'At risk', value: String(model.salesReps.filter((r) => r.band === 'red').length) },
+                ]
+              : kpi.kind === 'managers'
+                ? [
+                    { label: 'Managers', value: String(model.managers.length) },
+                    {
+                      label: 'Disengaged',
+                      value: String(model.managers.filter((m) => m.disengaged).length),
+                    },
+                    {
+                      label: 'Pending reviews',
+                      value: String(model.managers.reduce((n, m) => n + m.pendingReviews, 0)),
+                    },
+                  ]
+                : [
+                    { label: 'Users', value: String(model.users.length) },
+                    {
+                      label: 'With score',
+                      value: String(model.users.filter((u) => u.score != null).length),
+                    },
+                    {
+                      label: 'Top score',
+                      value: model.users[0]?.score != null ? String(model.users[0].score) : '—',
+                    },
+                  ]
+        }
         items={
           kpi.kind === 'rooftops'
             ? model.rooftops.map((r) => ({
                 id: r.id,
                 title: r.store,
-                detail: r.brand,
-                trailing: r.readinessAvg != null ? String(r.readinessAvg) : `#${r.rank}`,
+                detail: [r.brand, r.risk].filter(Boolean).join(' · '),
+                trailing: r.readinessAvg != null ? `#${r.rank} · ${r.readinessAvg}` : `#${r.rank}`,
                 onSelect: () => {
                   setSelection({ kind: 'rooftop', row: r });
                   kpi.clear();
@@ -303,8 +361,8 @@ export function OwnerLeaderboardsPage() {
               ? model.salesReps.map((r) => ({
                   id: r.id,
                   title: r.name,
-                  detail: r.store,
-                  trailing: `#${r.rank}`,
+                  detail: [r.store, r.pinpointer || r.weakSkills.slice(0, 2).join(', ')].filter(Boolean).join(' · '),
+                  trailing: r.quizScore != null ? `#${r.rank} · ${r.quizScore}` : `#${r.rank}`,
                   onSelect: () => {
                     setSelection({ kind: 'salesrep', row: r });
                     kpi.clear();
@@ -314,8 +372,10 @@ export function OwnerLeaderboardsPage() {
                 ? model.managers.map((r) => ({
                     id: r.id,
                     title: r.name,
-                    detail: r.store,
-                    trailing: `#${r.rank}`,
+                    detail: [r.store, r.lagLabel, r.disengaged ? 'Disengaged' : null]
+                      .filter(Boolean)
+                      .join(' · '),
+                    trailing: `${r.pendingReviews} pending`,
                     onSelect: () => {
                       setSelection({ kind: 'manager', row: r });
                       kpi.clear();
@@ -324,14 +384,16 @@ export function OwnerLeaderboardsPage() {
                 : model.users.map((r) => ({
                     id: r.id,
                     title: r.name,
-                    detail: `${r.store} · ${r.role}`,
-                    trailing: r.score != null ? String(r.score) : `#${r.rank}`,
+                    detail: `${r.store} · ${r.role}${r.detail ? ` · ${r.detail}` : ''}`,
+                    trailing: r.score != null ? `#${r.rank} · ${r.score}` : `#${r.rank}`,
                     onSelect: () => {
                       setSelection({ kind: 'user', row: r });
                       kpi.clear();
                     },
                   }))
         }
+        empty="No ranked rows yet. Hatch needs quizzes or reviews before a board can sort."
+        footer="Next: tap a name to open the report, then assign coaching from that rooftop."
       />
 
       <LeaderboardReportDrawer selection={selection} onClose={() => setSelection(null)} />

@@ -37,6 +37,7 @@ from .schemas import (
     MessageManagerIn,
     ObjectionCellDetailOut,
     OwnerDashboardOut,
+    OwnerInvitationsOut,
     PeopleReadinessOut,
     PortfolioOverviewOut,
     PortfolioRiskOut,
@@ -115,6 +116,24 @@ def list_managers(
 ):
     """All admin/manager profiles across the owner's group (or selected branch)."""
     return service.list_managers(db, auth, portfolio=portfolio)
+
+
+@router.get("/invitations", response_model=OwnerInvitationsOut)
+def list_owner_invitations(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """Pending, accepted, expired, and revoked email invites across the group."""
+    return service.list_owner_invitations(db, auth)
+
+
+@router.post("/invitations/{invitation_id}/revoke", response_model=OwnerInvitationsOut)
+def revoke_owner_invitation(
+    invitation_id: UUID,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.revoke_owner_invitation(db, auth, invitation_id)
 
 
 @router.get("/dashboard", response_model=OwnerDashboardOut)

@@ -46,6 +46,7 @@ import {
   bandLabel,
   bandSectionHint,
   bandSectionTitle,
+  onboardingLabel,
   scoreBranch,
   type BranchCatalogCard,
   type OnboardingStage,
@@ -551,28 +552,107 @@ export function OwnerStoreCatalog() {
         }}
         title={
           kpi.kind === 'attention'
-            ? 'Stores that need attention'
+            ? 'Stores that need you this week'
             : kpi.kind === 'ready'
-              ? 'Ready stores'
-              : 'All stores'
+              ? 'Onboarding complete'
+              : 'Portfolio of stores'
         }
-        items={(kpi.kind === 'attention'
-          ? allCards.filter((c) => c.band === 'critical' || c.band === 'watch')
-          : kpi.kind === 'ready'
-            ? allCards.filter((c) => c.onboarding === 'ready')
-            : allCards
-        ).map((c) => ({
-          id: c.dealership.id,
-          title: c.dealership.name,
-          detail: [c.dealership.brand, c.dealership.location_city, c.dealership.location_region]
-            .filter(Boolean)
-            .join(' · '),
-          trailing: bandLabel(c.band),
-          onSelect: () => {
-            setSelectedId(c.dealership.id);
-            kpi.clear();
-          },
-        }))}
+        why={
+          kpi.kind === 'attention'
+            ? 'Critical and watch bands come from training telemetry: stalled hires, low completion, or a manager backlog. Tap a store to open its report.'
+            : kpi.kind === 'ready'
+              ? 'Ready means Hatch onboarding finished. These rooftops can take traffic on the current DNA and modules.'
+              : 'Every rooftop you own. Band is live health; onboarding is setup progress. Tap a store to inspect it.'
+        }
+        stats={
+          kpi.kind === 'attention'
+            ? [
+                {
+                  label: 'Needs attention',
+                  value: String(allCards.filter((c) => c.band === 'critical').length),
+                },
+                {
+                  label: 'Warning',
+                  value: String(allCards.filter((c) => c.band === 'watch').length),
+                },
+                { label: 'All stores', value: String(allCards.length) },
+              ]
+            : kpi.kind === 'ready'
+              ? [
+                  { label: 'Ready', value: String(onboardingCounts.ready) },
+                  { label: 'In progress', value: String(onboardingCounts.in_progress) },
+                  { label: 'Behind', value: String(onboardingCounts.behind) },
+                ]
+              : BAND_SECTION_ORDER.slice(0, 3).map((band) => ({
+                  label: bandLabel(band),
+                  value: String(allCards.filter((c) => c.band === band).length),
+                }))
+        }
+        groups={
+          kpi.kind === 'stores'
+            ? BAND_SECTION_ORDER.map((band) => {
+                const rows = allCards.filter((c) => c.band === band);
+                return {
+                  title: bandSectionTitle(band),
+                  count: rows.length,
+                  hint: bandSectionHint(band),
+                  items: rows.map((c) => ({
+                    id: c.dealership.id,
+                    title: c.dealership.name,
+                    detail: [
+                      c.dealership.brand,
+                      onboardingLabel(c.onboarding),
+                      c.highlights[0]?.label,
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                    trailing: bandLabel(c.band),
+                    onSelect: () => {
+                      setSelectedId(c.dealership.id);
+                      kpi.clear();
+                    },
+                  })),
+                };
+              })
+            : undefined
+        }
+        items={
+          kpi.kind === 'attention' || kpi.kind === 'ready'
+            ? (kpi.kind === 'attention'
+                ? allCards.filter((c) => c.band === 'critical' || c.band === 'watch')
+                : allCards.filter((c) => c.onboarding === 'ready')
+              ).map((c) => ({
+                id: c.dealership.id,
+                title: c.dealership.name,
+                detail: [
+                  c.dealership.brand,
+                  c.dealership.location_city,
+                  c.highlights[0]?.detail || c.reasons[0],
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+                trailing: kpi.kind === 'ready' ? onboardingLabel(c.onboarding) : bandLabel(c.band),
+                onSelect: () => {
+                  setSelectedId(c.dealership.id);
+                  kpi.clear();
+                },
+              }))
+            : undefined
+        }
+        empty={
+          kpi.kind === 'attention'
+            ? 'No critical or watch stores. The catalog is healthy or still gathering data.'
+            : kpi.kind === 'ready'
+              ? 'No store has finished Hatch onboarding yet.'
+              : 'No stores in this catalog.'
+        }
+        footer={
+          kpi.kind === 'attention'
+            ? 'Next: open the store and finish DNA, invite a manager, or clear the coaching backlog.'
+            : kpi.kind === 'ready'
+              ? 'Next: compare these rooftops on Benchmarking. They are the ones ready to copy playbooks from.'
+              : 'Next: start with Needs attention, then Needs setup stores that have no telemetry yet.'
+        }
       />
 
       <AddBranchDialog

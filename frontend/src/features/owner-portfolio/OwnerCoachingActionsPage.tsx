@@ -101,31 +101,26 @@ export function OwnerCoachingActionsPage() {
   const flaggedOpenRows = model.flaggedReps.filter((r) => !r.assigned);
   const disengagedRows = model.managerEngagement.filter((m) => m.disengaged);
   const openInterventionRows = model.interventions.filter((i) => !i.scheduled);
+  const criticalFlags = flaggedOpenRows.filter((r) => r.urgency === 'critical');
+  const highFlags = flaggedOpenRows.filter((r) => r.urgency === 'high');
+  const mediumFlags = flaggedOpenRows.filter((r) => r.urgency === 'medium');
   const openKpi = (kind: 'flagged' | 'disengaged' | 'suggestions', tab: SectionId) => {
     if (kpi.kind !== kind) handleSectionChange(tab);
     kpi.toggle(kind);
   };
-  const drawerItems =
-    kpi.kind === 'flagged'
-      ? flaggedOpenRows.map((r) => ({
-          id: r.id,
-          title: r.name,
-          detail: `${r.store} · ${r.issue}`,
-          trailing: r.urgency,
-        }))
-      : kpi.kind === 'disengaged'
-        ? disengagedRows.map((m) => ({
-            id: m.id,
-            title: m.manager,
-            detail: m.store,
-            trailing: m.lagLabel ?? `${m.pendingReviews} pending`,
-          }))
-        : openInterventionRows.map((i) => ({
-            id: i.id,
-            title: i.store,
-            detail: i.recommendation,
-            trailing: `${i.flaggedCount} flagged`,
-          }));
+  const flagItem = (r: (typeof flaggedOpenRows)[number]) => ({
+    id: r.id,
+    title: r.name,
+    detail: [r.store, r.issue, r.suggestedManager ? `Ask ${r.suggestedManager}` : null]
+      .filter(Boolean)
+      .join(' · '),
+    trailing: r.dueDate ?? r.urgency,
+  });
+  const flaggedGroups = [
+    { title: 'Critical', count: criticalFlags.length, hint: 'Owner today', items: criticalFlags.map(flagItem) },
+    { title: 'High', count: highFlags.length, hint: 'This week', items: highFlags.map(flagItem) },
+    { title: 'Medium', count: mediumFlags.length, items: mediumFlags.map(flagItem) },
+  ];
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -191,19 +186,79 @@ export function OwnerCoachingActionsPage() {
         onClose={kpi.clear}
         title={
           kpi.kind === 'flagged'
-            ? 'Open coaching queue'
+            ? 'Unassigned coaching flags'
             : kpi.kind === 'disengaged'
-              ? 'Disengaged managers'
-              : 'Open suggestions'
+              ? 'Managers falling behind'
+              : 'Suggestions not scheduled'
         }
-        subtitle={
+        subtitle={model.groupName}
+        why={
           kpi.kind === 'flagged'
-            ? 'Unassigned LMS flags waiting on a manager.'
+            ? 'These LMS flags have no owner. Until a manager is assigned, the rep stays in the queue and the store keeps the same skill gap.'
             : kpi.kind === 'disengaged'
-              ? 'Slow review or bottleneck signals.'
-              : 'Store recommendations not yet scheduled.'
+              ? 'These managers are slow on reviews or showing a friction signal. Coaching hours sit in their queue instead of reaching the floor.'
+              : 'These store recommendations are still unscheduled. They stay suggestions until someone books the hours.'
         }
-        items={drawerItems}
+        stats={
+          kpi.kind === 'flagged'
+            ? [
+                { label: 'Unassigned', value: String(flaggedOpenRows.length) },
+                { label: 'Critical', value: String(criticalFlags.length) },
+                { label: 'In queue', value: String(model.flaggedReps.length), hint: 'Includes assigned' },
+              ]
+            : kpi.kind === 'disengaged'
+              ? [
+                  { label: 'Disengaged', value: String(disengagedRows.length) },
+                  {
+                    label: 'Pending reviews',
+                    value: String(disengagedRows.reduce((n, m) => n + m.pendingReviews, 0)),
+                  },
+                  { label: 'Managers', value: String(model.managerEngagement.length) },
+                ]
+              : [
+                  { label: 'Open', value: String(openInterventionRows.length) },
+                  {
+                    label: 'Scheduled',
+                    value: String(model.interventions.length - openInterventionRows.length),
+                  },
+                  {
+                    label: 'Flagged reps',
+                    value: String(openInterventionRows.reduce((n, i) => n + i.flaggedCount, 0)),
+                  },
+                ]
+        }
+        groups={kpi.kind === 'flagged' ? flaggedGroups : undefined}
+        items={
+          kpi.kind === 'disengaged'
+            ? disengagedRows.map((m) => ({
+                id: m.id,
+                title: m.manager,
+                detail: [m.store, m.frictionSignalType, m.lagLabel].filter(Boolean).join(' · '),
+                trailing: `${m.pendingReviews} pending`,
+              }))
+            : kpi.kind === 'suggestions'
+              ? openInterventionRows.map((i) => ({
+                  id: i.id,
+                  title: i.store,
+                  detail: [i.recommendation, i.impactLabel].filter(Boolean).join(' · '),
+                  trailing: `${i.flaggedCount} flagged`,
+                }))
+              : undefined
+        }
+        empty={
+          kpi.kind === 'flagged'
+            ? 'Every LMS flag already has a manager. Watch engagement so reviews do not stall.'
+            : kpi.kind === 'disengaged'
+              ? 'No disengagement signals. Managers are clearing reviews on time.'
+              : 'Every suggestion is scheduled. Track follow-through on Flagged Reps.'
+        }
+        footer={
+          kpi.kind === 'flagged'
+            ? 'Next: assign each critical flag on the Flagged Reps tab before the next quiz window.'
+            : kpi.kind === 'disengaged'
+              ? 'Next: open Manager Engagement and clear the oldest pending reviews first.'
+              : 'Next: schedule the highest flagged-count store on Suggested Interventions.'
+        }
       />
     </div>
   );

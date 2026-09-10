@@ -1345,6 +1345,25 @@ class UpdateNotificationsIn(BaseModel):
     global_settings: Optional[NotificationGlobalOut] = None
 
 
+class OwnerInvitationOut(BaseModel):
+    id: UUID
+    email: str
+    role: str
+    status: str
+    organization_id: UUID
+    dealership_name: str
+    inviter_name: Optional[str] = None
+    created_at: datetime
+    expires_at: datetime
+    accepted_at: Optional[datetime] = None
+
+
+class OwnerInvitationsOut(BaseModel):
+    invitations: list[OwnerInvitationOut]
+    pending_count: int
+    accepted_count: int
+
+
 class ConnectIntegrationIn(BaseModel):
     name: str = Field(min_length=2, max_length=40)
 

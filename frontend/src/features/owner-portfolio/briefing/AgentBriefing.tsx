@@ -140,29 +140,32 @@ export function AgentBriefing() {
     if (kpi.kind !== kind) setTab(nextTab);
     kpi.toggle(kind);
   };
-  const drawerItems =
-    kpi.kind === 'unread'
-      ? data.digest.entries
-          .filter((e) => e.read_status === 'unread' && !e.is_snoozed)
-          .map((e) => ({
-            id: e.id,
-            title: e.headline,
-            detail: `${e.store_name} · ${e.detail_line}`,
-          }))
-      : kpi.kind === 'pending'
-        ? data.actions.pending.map((a) => ({
-            id: a.id,
-            title: a.headline,
-            detail: `${a.store_name} · ${a.reason_line}`,
-          }))
-        : data.alerts_history.records
-            .filter((r) => r.outcome === 'resolved')
-            .map((r) => ({
-              id: r.id,
-              title: r.detail?.headline || r.alert_type,
-              detail: r.store_name ?? r.store_id,
-              trailing: `${r.days_open}d`,
-            }));
+  const unreadEntries = data.digest.entries.filter(
+    (e) => e.read_status === 'unread' && !e.is_snoozed,
+  );
+  const topicLabel = (cat: string) =>
+    cat === 'people' ? 'People' : cat === 'training' ? 'Training' : cat === 'turnover' ? 'Turnover' : cat;
+  const unreadGroups = ['people', 'training', 'turnover'].map((cat) => {
+    const rows = unreadEntries.filter((e) => e.topic_category === cat);
+    return {
+      title: topicLabel(cat),
+      count: rows.length,
+      items: rows
+        .slice()
+        .sort((a, b) => b.severity - a.severity)
+        .map((e) => ({
+          id: e.id,
+          title: e.headline,
+          detail: `${e.store_name} · ${e.detail_line}`,
+          trailing: `Sev ${e.severity}`,
+        })),
+    };
+  });
+  const resolvedRows = data.alerts_history.records
+    .filter((r) => r.outcome === 'resolved')
+    .slice()
+    .sort((a, b) => b.days_open - a.days_open)
+    .slice(0, 12);
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -260,19 +263,92 @@ export function AgentBriefing() {
         onClose={kpi.clear}
         title={
           kpi.kind === 'unread'
-            ? 'Unread digest'
+            ? 'Unread digest flags'
             : kpi.kind === 'pending'
-              ? 'Pending approvals'
-              : 'Resolved in 14 days'
+              ? 'Waiting on your decision'
+              : 'Closed in the last 14 days'
         }
-        subtitle={
+        subtitle={data.group_name}
+        why={
           kpi.kind === 'unread'
-            ? 'Open flags still waiting to be reviewed.'
+            ? 'Unread flags are still sitting in Weekly Digest. Severity is the Hatch ranking — higher means a store is asking for an owner decision, not just a FYI.'
             : kpi.kind === 'pending'
-              ? 'DNA and module requests in your queue.'
-              : 'Alerts closed in the current window.'
+              ? 'DNA updates and module pushes do not go live until you approve or decline. Pending items block training from matching what the store actually sells.'
+              : 'Resolution rate is closed alerts in this 14-day window. Recurrence means the same store came back — those need a different coaching move, not another dismiss.'
         }
-        items={drawerItems}
+        stats={
+          kpi.kind === 'unread'
+            ? [
+                { label: 'Unread', value: String(unreadEntries.length) },
+                { label: 'Stores', value: String(storesFlagged) },
+                {
+                  label: 'Highest sev',
+                  value: unreadEntries.length
+                    ? String(Math.max(...unreadEntries.map((e) => e.severity)))
+                    : '—',
+                },
+              ]
+            : kpi.kind === 'pending'
+              ? [
+                  { label: 'Pending', value: String(data.actions.pending.length) },
+                  {
+                    label: 'DNA',
+                    value: String(
+                      data.actions.pending.filter((a) => a.request_type === 'dna_update').length,
+                    ),
+                  },
+                  {
+                    label: 'Modules',
+                    value: String(
+                      data.actions.pending.filter((a) => a.request_type === 'module_push').length,
+                    ),
+                  },
+                ]
+              : [
+                  { label: 'Resolved', value: `${resolvedRate}%` },
+                  {
+                    label: 'Avg days',
+                    value: String(data.alerts_history.summary.avg_days_to_resolution),
+                  },
+                  {
+                    label: 'Recurrence',
+                    value: `${data.alerts_history.summary.recurrence_rate}%`,
+                  },
+                ]
+        }
+        groups={kpi.kind === 'unread' ? unreadGroups : undefined}
+        items={
+          kpi.kind === 'pending'
+            ? data.actions.pending.map((a) => ({
+                id: a.id,
+                title: a.headline,
+                detail: `${a.store_name} · ${a.reason_line}`,
+                trailing: String(a.request_type).replace('_', ' '),
+              }))
+            : kpi.kind === 'resolved'
+              ? resolvedRows.map((r) => ({
+                  id: r.id,
+                  title: r.detail?.headline || r.alert_type,
+                  detail: r.store_name ?? r.store_id,
+                  trailing: `${r.days_open}d open`,
+                }))
+              : undefined
+        }
+        empty={
+          kpi.kind === 'unread'
+            ? 'Digest is clear. Nothing unread is waiting on you.'
+            : kpi.kind === 'pending'
+              ? 'Approval queue is clear. Stores are not blocked on DNA or module pushes.'
+              : 'No resolved alerts in this window yet.'
+        }
+        footer={
+          kpi.kind === 'unread'
+            ? 'Next: open Weekly Digest and act on the highest-severity store first.'
+            : kpi.kind === 'pending'
+              ? 'Next: approve or decline on Action Items so training can ship.'
+              : data.alerts_history.summary.recurrence_headline ||
+                'Next: if recurrence is high, send the store back to Coaching instead of closing the same alert again.'
+        }
       />
     </div>
   );

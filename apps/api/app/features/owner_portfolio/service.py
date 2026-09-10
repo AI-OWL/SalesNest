@@ -51,6 +51,8 @@ from .schemas import (
     MessageManagerIn,
     ObjectionCellDetailOut,
     OwnerDashboardOut,
+    OwnerInvitationOut,
+    OwnerInvitationsOut,
     PeopleReadinessOut,
     PortfolioOverviewOut,
     PortfolioRiskOut,
@@ -356,6 +358,95 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
         )
     out.sort(key=lambda row: (-row["pending_reviews"], -row["courses_this_week"], row["email"]))
     return out
+
+
+def list_owner_invitations(db: Session, auth: AuthContext) -> OwnerInvitationsOut:
+    """Email invites across every rooftop in the owner's group, newest first."""
+    from app.features.invitations.service import is_invite_pending, sync_expired_invitations
+    from app.models.team_invitations import TeamInvitation
+
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    if not units:
+        units = [group]
+    org_ids = [u.id for u in units]
+    name_by_org = {u.id: u.name for u in units}
+
+    expired_n = 0
+    for oid in org_ids:
+        expired_n += sync_expired_invitations(db, org_id=oid)
+    if expired_n:
+        db.commit()
+
+    rows = (
+        db.query(TeamInvitation)
+        .filter(TeamInvitation.organization_id.in_(org_ids))
+        .order_by(TeamInvitation.created_at.desc())
+        .all()
+    )
+    inviter_ids = {r.invited_by_id for r in rows if r.invited_by_id}
+    inviters = (
+        {p.id: p.full_name for p in db.query(Profile).filter(Profile.id.in_(inviter_ids)).all()}
+        if inviter_ids
+        else {}
+    )
+
+    invitations: list[OwnerInvitationOut] = []
+    pending_count = 0
+    accepted_count = 0
+    for row in rows:
+        pending = is_invite_pending(row)
+        if pending:
+            status = "pending"
+            pending_count += 1
+        elif row.status == "pending":
+            status = "expired"
+        else:
+            status = row.status or "pending"
+        if status == "accepted":
+            accepted_count += 1
+        invitations.append(
+            OwnerInvitationOut(
+                id=row.id,
+                email=row.email,
+                role=row.role,
+                status=status,
+                organization_id=row.organization_id,
+                dealership_name=name_by_org.get(row.organization_id) or "Unknown store",
+                inviter_name=inviters.get(row.invited_by_id),
+                created_at=row.created_at,
+                expires_at=row.expires_at,
+                accepted_at=row.accepted_at,
+            )
+        )
+    return OwnerInvitationsOut(
+        invitations=invitations,
+        pending_count=pending_count,
+        accepted_count=accepted_count,
+    )
+
+
+def revoke_owner_invitation(db: Session, auth: AuthContext, invitation_id: UUID) -> OwnerInvitationsOut:
+    from app.models.team_invitations import TeamInvitation
+
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    org_ids = [u.id for u in units] or [group.id]
+    invitation = (
+        db.query(TeamInvitation)
+        .filter(
+            TeamInvitation.id == invitation_id,
+            TeamInvitation.organization_id.in_(org_ids),
+        )
+        .first()
+    )
+    if not invitation:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    if invitation.status != "pending":
+        raise HTTPException(status_code=400, detail="Only pending invitations can be revoked")
+    invitation.status = "cancelled"
+    db.commit()
+    return list_owner_invitations(db, auth)
 
 
 def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:

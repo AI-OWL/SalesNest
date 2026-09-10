@@ -25,7 +25,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
-import { formatPct } from './shared';
+import { FRESHNESS_META, formatPct } from './shared';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
 import { ObjectionBankTab } from './objections/ObjectionBankTab';
@@ -99,31 +99,22 @@ export function TrainingDna() {
     if (kpi.kind !== kind) setTab(kind);
     kpi.toggle(kind);
   };
-  const drawerItems =
-    kpi.kind === 'dna'
-      ? data.dna.items
-          .filter((i) => i.freshness_status !== 'current')
-          .map((i) => ({
-            id: i.id,
-            title: i.title,
-            detail: String(i.freshness_status),
-            trailing: `${i.modules_referencing} modules`,
-          }))
-      : kpi.kind === 'modules'
-        ? data.modules.items
-            .filter((m) => m.flagged_for_review)
-            .map((m) => ({
-              id: m.id,
-              title: m.title,
-              detail: m.flag_reason ?? 'Flagged for review',
-              trailing: formatPct(m.completion_rate),
-            }))
-        : data.objections.categories.map((c) => ({
-            id: c.id,
-            title: c.name,
-            detail: `${c.weak_store_count} weak stores`,
-            trailing: formatPct(c.portfolio_avg_pass_rate),
-          }));
+  const dnaByStatus = (status: string) =>
+    data.dna.items
+      .filter((i) => i.freshness_status === status)
+      .map((i) => ({
+        id: i.id,
+        title: i.title,
+        detail: `${i.modules_referencing} modules still reference this`,
+        trailing: FRESHNESS_META[i.freshness_status]?.label ?? String(i.freshness_status),
+      }));
+  const flaggedModules = data.modules.items
+    .filter((m) => m.flagged_for_review)
+    .slice()
+    .sort((a, b) => (a.completion_rate ?? 101) - (b.completion_rate ?? 101));
+  const objectionCats = [...data.objections.categories].sort(
+    (a, b) => a.portfolio_avg_pass_rate - b.portfolio_avg_pass_rate,
+  );
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -213,19 +204,89 @@ export function TrainingDna() {
         onClose={kpi.clear}
         title={
           kpi.kind === 'dna'
-            ? 'Aging or stale DNA'
+            ? 'DNA that is not current'
             : kpi.kind === 'modules'
-              ? 'Flagged modules'
-              : 'Objection categories'
+              ? 'Modules flagged for review'
+              : 'Objections, weakest first'
         }
-        subtitle={
+        subtitle={data.group_name}
+        why={
           kpi.kind === 'dna'
-            ? 'Sections that are aging, stale, or gapped.'
+            ? 'Stale or empty DNA is what Hatch trains against. Modules that still reference it will keep teaching last year’s inventory and talk tracks.'
             : kpi.kind === 'modules'
-              ? 'Hatch modules marked for review.'
-              : 'Pass rate by objection category, weakest first.'
+              ? 'Flagged modules are the ones Hatch marked because completion is low or content is out of date. Lowest completion is listed first.'
+              : 'Pass rate is portfolio quiz performance on that objection. Weak stores are rooftops below the bank threshold. Fix talk tracks there first.'
         }
-        items={drawerItems}
+        stats={
+          kpi.kind === 'dna'
+            ? [
+                { label: 'Current', value: `${data.dna.summary.freshness_pct}%` },
+                { label: 'Stale', value: String(data.dna.summary.stale_count) },
+                { label: 'Gaps', value: String(data.dna.summary.gap_count) },
+              ]
+            : kpi.kind === 'modules'
+              ? [
+                  { label: 'Flagged', value: String(flaggedModules.length) },
+                  { label: 'In library', value: String(data.modules.items.length) },
+                  {
+                    label: 'Lowest completion',
+                    value: flaggedModules[0] ? formatPct(flaggedModules[0].completion_rate) : '—',
+                  },
+                ]
+              : [
+                  { label: 'Categories', value: String(data.objections.summary.category_count) },
+                  {
+                    label: 'Weakest',
+                    value: data.objections.summary.weakest_name ?? '—',
+                  },
+                  {
+                    label: 'Pass rate',
+                    value: data.objections.summary.weakest_name
+                      ? formatPct(data.objections.summary.weakest_avg)
+                      : '—',
+                  },
+                ]
+        }
+        groups={
+          kpi.kind === 'dna'
+            ? [
+                { title: 'Stale', count: dnaByStatus('stale').length, items: dnaByStatus('stale') },
+                { title: 'Aging', count: dnaByStatus('aging').length, items: dnaByStatus('aging') },
+                { title: 'No content', count: dnaByStatus('gap').length, items: dnaByStatus('gap') },
+              ]
+            : undefined
+        }
+        items={
+          kpi.kind === 'modules'
+            ? flaggedModules.map((m) => ({
+                id: m.id,
+                title: m.title,
+                detail: m.flag_reason ?? 'Flagged for review',
+                trailing: formatPct(m.completion_rate),
+              }))
+            : kpi.kind === 'objections'
+              ? objectionCats.map((c) => ({
+                  id: c.id,
+                  title: c.name,
+                  detail: `${c.weak_store_count} weak store${c.weak_store_count === 1 ? '' : 's'}`,
+                  trailing: formatPct(c.portfolio_avg_pass_rate),
+                }))
+              : undefined
+        }
+        empty={
+          kpi.kind === 'dna'
+            ? 'Every DNA section is current. Modules can keep referencing this bank.'
+            : kpi.kind === 'modules'
+              ? 'No modules are flagged. Completion and content look healthy.'
+              : 'No objection categories yet. Hatch will fill this after quizzes land.'
+        }
+        footer={
+          kpi.kind === 'dna'
+            ? 'Next: restore or rewrite stale sections on Company DNA Manager so modules stop teaching outdated copy.'
+            : kpi.kind === 'modules'
+              ? 'Next: open the flagged module in Hatch Module Library and either refresh content or push a cleaner version.'
+              : 'Next: jump to the weakest category in Objection Bank and update the talk track for those weak stores.'
+        }
       />
     </div>
   );

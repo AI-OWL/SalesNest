@@ -200,28 +200,72 @@ export function OwnerBenchmarkingPage() {
         onClose={kpi.clear}
         title={
           kpi.kind === 'rooftops'
-            ? 'Rooftops'
+            ? 'Every rooftop in this group'
             : kpi.kind === 'readiness'
-              ? 'Readiness by store'
-              : 'Playbooks'
+              ? 'Readiness, weakest first'
+              : 'Practices you can copy'
         }
         subtitle={model.groupName}
+        why={
+          kpi.kind === 'rooftops'
+            ? 'This is the set that feeds every other owner KPI. Risk is the live dashboard label, not a CRM guess.'
+            : kpi.kind === 'readiness'
+              ? 'Readiness is LMS completion plus quiz when Hatch has enough attempts. Stores without a score are still gathering data, not “average.”'
+              : 'Playbooks are mechanisms that already work at a source store. Adoption and resulting lift stay blank until Hatch measures a push. We never invent those.'
+        }
+        stats={
+          kpi.kind === 'playbooks'
+            ? [
+                { label: 'Playbooks', value: String(model.playbooks.length) },
+                {
+                  label: 'Suggested',
+                  value: String(model.playbooks.filter((p) => p.status === 'suggested').length),
+                },
+                {
+                  label: 'Measured',
+                  value: String(model.playbooks.filter((p) => p.status === 'measured').length),
+                },
+              ]
+            : [
+                { label: 'Rooftops', value: String(model.storeCount) },
+                { label: 'Avg readiness', value: avgReadiness != null ? String(avgReadiness) : '—' },
+                {
+                  label: 'Below 40',
+                  value: String(
+                    model.leaderboard.filter((s) => s.readinessAvg != null && s.readinessAvg < 40)
+                      .length,
+                  ),
+                },
+              ]
+        }
         items={
           kpi.kind === 'playbooks'
             ? model.playbooks.map((p) => ({
                 id: p.id,
                 title: p.headline,
-                detail: p.detail,
-                trailing: p.category,
+                detail: `${p.sourceStore} · ${p.detail}`,
+                trailing: p.resultingImprovement ?? p.status,
               }))
             : [...model.leaderboard]
-                .sort((a, b) => (b.readinessAvg ?? -1) - (a.readinessAvg ?? -1))
+                .sort((a, b) => (a.readinessAvg ?? 101) - (b.readinessAvg ?? 101))
                 .map((s) => ({
                   id: s.id,
                   title: s.store,
-                  detail: [s.brand, s.risk].filter(Boolean).join(' · '),
-                  trailing: s.readinessAvg != null ? String(s.readinessAvg) : '—',
+                  detail: [s.brand, s.risk, s.activeHires ? `${s.activeHires} ramping` : null]
+                    .filter(Boolean)
+                    .join(' · '),
+                  trailing: s.readinessAvg != null ? String(s.readinessAvg) : 'Gathering',
                 }))
+        }
+        empty={
+          kpi.kind === 'playbooks'
+            ? 'No playbooks yet. They appear when a store’s training setup is strong enough to copy.'
+            : 'No rooftops in this group yet.'
+        }
+        footer={
+          kpi.kind === 'playbooks'
+            ? 'Next: push a suggested playbook to target stores that share the same objection gap.'
+            : 'Next: open Store vs Store and start with the lowest readiness rooftop that still has a score.'
         }
       />
     </div>

@@ -107,6 +107,33 @@ export function OwnerPeopleReadinessPage() {
     kpi.toggle(band);
   };
   const bandReps = kpi.kind ? model.reps.filter((r) => r.band === kpi.kind) : [];
+  const storeGroups = (() => {
+    const map = new Map<string, typeof bandReps>();
+    for (const r of bandReps) {
+      const key = r.store || 'Unassigned store';
+      const list = map.get(key);
+      if (list) list.push(r);
+      else map.set(key, [r]);
+    }
+    return [...map.entries()]
+      .sort((a, b) => b[1].length - a[1].length)
+      .map(([store, rows]) => ({
+        title: store,
+        count: rows.length,
+        items: rows.map((r) => ({
+          id: r.id,
+          title: r.name,
+          detail: [
+            r.pinpointer,
+            r.weakObjectionCategories.slice(0, 2).join(', ') || null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          trailing: r.quizScore != null ? `Quiz ${r.quizScore}` : undefined,
+        })),
+      }));
+  })();
+  const storesTouched = storeGroups.length;
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -175,24 +202,46 @@ export function OwnerPeopleReadinessPage() {
         onClose={kpi.clear}
         title={
           kpi.kind === 'green'
-            ? 'Ready reps'
+            ? 'Ready to take traffic'
             : kpi.kind === 'yellow'
-              ? 'Watch reps'
-              : 'At-risk reps'
+              ? 'Watch this week'
+              : 'At-risk: coach now'
         }
-        subtitle={
+        subtitle={`${model.groupName} · LMS readiness bands`}
+        why={
           kpi.kind === 'green'
-            ? 'Green-band learners across the portfolio.'
+            ? 'These reps are green-band on Hatch: quiz and module progress are strong enough to cover the floor. Use them where Watch or At-risk stores are thin.'
             : kpi.kind === 'yellow'
-              ? 'Yellow-band learners who need a closer look.'
-              : 'Red-band learners who need coaching now.'
+              ? 'Yellow-band reps are enrolled but not floor-ready. A manager should pick a pinpointer this week before they slip into red.'
+              : 'Red-band reps are failing quizzes or stalling on modules. They should not take unassisted traffic until a coaching plan is assigned.'
         }
-        items={bandReps.map((r) => ({
-          id: r.id,
-          title: r.name,
-          detail: [r.store, r.pinpointer].filter(Boolean).join(' · '),
-          trailing: r.quizScore != null ? String(r.quizScore) : undefined,
-        }))}
+        stats={[
+          { label: 'Reps', value: String(bandReps.length), hint: `${mixPct(bandReps.length)}% of ${mix.total}` },
+          { label: 'Stores', value: String(storesTouched) },
+          {
+            label: kpi.kind === 'red' ? 'Weak objections' : 'With quiz',
+            value: String(
+              kpi.kind === 'red'
+                ? bandReps.filter((r) => r.weakObjectionCategories.length > 0).length
+                : bandReps.filter((r) => r.quizScore != null).length,
+            ),
+          },
+        ]}
+        groups={storeGroups}
+        empty={
+          kpi.kind === 'green'
+            ? 'No green-band reps yet. Ramp and quiz scores will land here once Hatch has enough attempts.'
+            : kpi.kind === 'yellow'
+              ? 'No yellow-band reps. The mix is either ready or already at risk.'
+              : 'No red-band reps. Keep Watch from sliding here with weekly coaching.'
+        }
+        footer={
+          kpi.kind === 'green'
+            ? 'Next: check Bench Strength for stores that still have coverage gaps.'
+            : kpi.kind === 'yellow'
+              ? 'Next: open Coaching & Actions and assign the Watch pinpointer to a manager.'
+              : 'Next: assign coaching from Flagged Reps. Do not wait on another quiz cycle.'
+        }
       />
     </div>
   );

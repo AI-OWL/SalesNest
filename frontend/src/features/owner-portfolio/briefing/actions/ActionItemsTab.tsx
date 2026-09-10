@@ -27,7 +27,6 @@ const TYPE_OPTS: { id: RequestType | 'all'; label: string }[] = [
   { id: 'all', label: 'All types' },
   { id: 'dna_update', label: REQUEST_TYPE_META.dna_update.label },
   { id: 'module_push', label: REQUEST_TYPE_META.module_push.label },
-  { id: 'budget_suggestion', label: REQUEST_TYPE_META.budget_suggestion.label },
   { id: 'other', label: REQUEST_TYPE_META.other.label },
 ];
 
@@ -230,7 +229,7 @@ export function ActionItemsTab({
                     : `${bulkable.length} low-risk ready`}
                 </p>
                 <p className="mt-0.5 text-[12.5px] text-[color:var(--t2)]">
-                  Safe to approve together — no high-impact budget or DNA changes.
+                  Safe to approve together — no high-impact DNA changes.
                 </p>
               </div>
             </div>

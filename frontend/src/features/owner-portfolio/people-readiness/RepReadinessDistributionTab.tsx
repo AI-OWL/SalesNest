@@ -30,7 +30,10 @@ import {
   TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
-import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
+import {
+  CompareWithOtherBranches,
+  OwnerSelectBranchEmpty,
+} from '@/features/owner-portfolio/branch';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   PeopleAvatarStack,
@@ -604,16 +607,14 @@ function StoreDistributionTable({
 
 export function RepReadinessDistributionTab({ model }: { model: PeopleReadinessModel }) {
   const [groupBy, setGroupBy] = useState<GroupByMode>('store');
-  const [storeFilter, setStoreFilter] = useState('all');
   const [drill, setDrill] = useState<Drill | null>(null);
 
-  const buckets = groupBy === 'store' ? model.distributionByStore : model.distributionByRegion;
-  const singleStore = storeFilter !== 'all';
-
   const activeBranchName = model.activeBranch?.name ?? null;
+  const storeFilter = activeBranchName ?? 'all';
+  const buckets = groupBy === 'store' ? model.distributionByStore : model.distributionByRegion;
 
-  /** Store filter wins; otherwise the checked-out branch. */
-  const focusStoreName = singleStore ? storeFilter : activeBranchName;
+  /** Locked to the checked-out branch. */
+  const focusStoreName = activeBranchName;
   const focusBucket = useMemo(() => {
     if (!focusStoreName) return null;
     return (
@@ -681,11 +682,13 @@ export function RepReadinessDistributionTab({ model }: { model: PeopleReadinessM
     openBand(band, b.key);
   }
 
-  const focusSubtitle = singleStore
-    ? `Filtered to ${storeFilter}`
-    : activeBranchName
-      ? `Checked-out branch · ${activeBranchName}`
-      : 'Portfolio-wide';
+  const focusSubtitle = activeBranchName
+    ? `Checked-out branch · ${activeBranchName}`
+    : 'Select a branch';
+
+  if (!activeBranchName) {
+    return <OwnerSelectBranchEmpty tabName="Rep Readiness" />;
+  }
 
   return (
     <div className={cn('relative', PR.gapCards)}>
@@ -695,56 +698,8 @@ export function RepReadinessDistributionTab({ model }: { model: PeopleReadinessM
             Rep readiness distribution
           </h2>
           <p className={cn('mt-0.5 text-[12.5px]', PR.dim)}>
-            {focusSubtitle}: then store outliers worst-first.
+            {focusSubtitle}.
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div
-            role="tablist"
-            aria-label="Group by"
-            className={cn('inline-flex gap-0.5 border p-0.5', PR.panel2, PR.hairline, PR.radiusSm)}
-          >
-            {(
-              [
-                { id: 'store' as const, label: 'By store' },
-                { id: 'region' as const, label: 'By region' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                role="tab"
-                aria-selected={groupBy === opt.id}
-                onClick={() => {
-                  setGroupBy(opt.id);
-                  setDrill(null);
-                }}
-                className={cn(
-                  'rounded-[5px] px-3 py-1.5 text-[12px] font-semibold',
-                  groupBy === opt.id
-                    ? 'bg-[color:var(--blue)] text-white shadow-[0_2px_8px_color-mix(in_oklab,var(--blue)_30%,transparent)]'
-                    : cn(PR.dim, 'hover:text-[color:var(--t1)]'),
-                )}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          <OwnerSelect
-            value={storeFilter}
-            onValueChange={(v) => {
-              setStoreFilter(v);
-              setDrill(null);
-            }}
-            size="sm"
-            ariaLabel="Filter by store"
-            placeholder="All stores"
-            className="min-w-[168px]"
-            options={[
-              { value: 'all', label: 'All stores' },
-              ...model.stores.map((s) => ({ value: s, label: s })),
-            ]}
-          />
         </div>
       </div>
 
@@ -798,12 +753,47 @@ export function RepReadinessDistributionTab({ model }: { model: PeopleReadinessM
         />
       ) : null}
 
+      <CompareWithOtherBranches>
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="Group comparison by"
+            className={cn('inline-flex gap-0.5 border p-0.5', PR.panel2, PR.hairline, PR.radiusSm)}
+          >
+            {(
+              [
+                { id: 'store' as const, label: 'By store' },
+                { id: 'region' as const, label: 'By region' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="tab"
+                aria-selected={groupBy === opt.id}
+                onClick={() => {
+                  setGroupBy(opt.id);
+                  setDrill(null);
+                }}
+                className={cn(
+                  'rounded-[5px] px-3 py-1.5 text-[12px] font-semibold',
+                  groupBy === opt.id
+                    ? 'bg-[color:var(--blue)] text-white shadow-[0_2px_8px_color-mix(in_oklab,var(--blue)_30%,transparent)]'
+                    : cn(PR.dim, 'hover:text-[color:var(--t1)]'),
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
       <StoreDistributionTable
         rows={rankedBuckets}
         groupBy={groupBy}
         selectedKey={drill?.bucket ?? null}
         onRowActivate={activateStoreRow}
       />
+      </CompareWithOtherBranches>
 
       {drill ? (
         <div className="drilldown overflow-hidden rounded-[11px] border border-[color:var(--line2)] bg-[color:var(--s3)]">

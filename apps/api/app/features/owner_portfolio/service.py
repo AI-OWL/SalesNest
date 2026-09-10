@@ -18,6 +18,7 @@ from app.models.profiles import Profile
 from . import aggregates
 from . import briefing as briefing_mod
 from . import coaching_actions as coaching_actions_agg
+from . import cost_analysis as cost_analysis_agg
 from . import overview as overview_agg
 from . import people_readiness as people_readiness_agg
 from . import settings_admin as settings_admin_mod
@@ -31,6 +32,7 @@ from .schemas import (
     BulkUsersIn,
     CoachingActionsOut,
     ConnectIntegrationIn,
+    CostAnalysisOut,
     CreateDealershipIn,
     CreateStoreIn,
     DeactivateUserIn,
@@ -253,6 +255,10 @@ def get_coaching_actions(db: Session, auth: AuthContext) -> CoachingActionsOut:
     return coaching_actions_agg.build_coaching_actions(db, group, units, active)
 
 
+def cost_analysis(db: Session, auth: AuthContext) -> CostAnalysisOut:
+    return cost_analysis_agg.build_cost_analysis(db, auth)
+
+
 def portfolio_overview(
     db: Session,
     auth: AuthContext,
@@ -325,7 +331,7 @@ def dismiss_portfolio_risk(
         {
             "store": match.store_name,
             "risk_type": match.risk_type,
-            "impact_usd": match.impact_usd,
+            "priority_score": match.priority_score,
             "root_cause": match.root_cause,
         },
     )

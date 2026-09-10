@@ -2,7 +2,6 @@
 
 import { useMemo } from 'react';
 import {
-  Banknote,
   GraduationCap,
   Timer,
   UserMinus,
@@ -15,7 +14,10 @@ import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/pe
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import {
-  formatMoneyShort,
+  OwnerSelectBranchEmpty,
+  useOwnerActiveBranch,
+} from '@/features/owner-portfolio/branch';
+import {
   type BenchmarkingModel,
   type PeerBenchmarkMetric,
   type PeerMetricId,
@@ -23,7 +25,6 @@ import {
 
 function formatMetricValue(m: PeerBenchmarkMetric, value: number) {
   if (m.unit === 'days') return `${Math.round(value)}d`;
-  if (m.unit === 'money') return formatMoneyShort(value);
   if (m.unit === 'pct') return `${Math.round(value * 10) / 10}%`;
   return String(Math.round(value));
 }
@@ -59,7 +60,6 @@ const METRIC_META: Record<
   ramp: { icon: Timer, iconShell: WORKSPACE_KPI_ICON_SHELL.sky },
   readiness: { icon: GraduationCap, iconShell: WORKSPACE_KPI_ICON_SHELL.emerald },
   turnover: { icon: UserMinus, iconShell: WORKSPACE_KPI_ICON_SHELL.orange },
-  revenuePerRep: { icon: Banknote, iconShell: WORKSPACE_KPI_ICON_SHELL.violet },
 };
 
 /**
@@ -224,31 +224,55 @@ function PeerMetricCard({ metric }: { metric: PeerBenchmarkMetric }) {
 }
 
 export function PeerBenchmarkTab({ model }: { model: BenchmarkingModel }) {
+  const { active } = useOwnerActiveBranch();
+  const current = active
+    ? model.leaderboard.find((r) => r.id === active.id || r.store === active.name) ?? null
+    : null;
+
+  const peerMetrics = useMemo(
+    () =>
+      model.peerMetrics.map((m) => {
+        if (!current) return m;
+        const you =
+          m.id === 'ramp'
+            ? current.rampDays
+            : m.id === 'readiness'
+              ? current.readinessAvg
+              : current.turnoverRate;
+        return { ...m, you };
+      }),
+    [model.peerMetrics, current],
+  );
+
   const anyPeer = useMemo(
-    () => model.peerMetrics.some((m) => m.peerAvailable),
-    [model.peerMetrics],
+    () => peerMetrics.some((m) => m.peerAvailable),
+    [peerMetrics],
   );
   const anyYou = useMemo(
-    () => model.peerMetrics.some((m) => m.you != null),
-    [model.peerMetrics],
+    () => peerMetrics.some((m) => m.you != null),
+    [peerMetrics],
   );
 
   const ordered = useMemo(() => {
-    return [...model.peerMetrics].sort((a, b) => {
+    return [...peerMetrics].sort((a, b) => {
       const score = (m: PeerBenchmarkMetric) =>
         m.peerAvailable ? 0 : m.you != null ? 1 : 2;
       return score(a) - score(b);
     });
-  }, [model.peerMetrics]);
+  }, [peerMetrics]);
 
   const liveCount = ordered.filter((m) => m.peerAvailable).length;
   const behindCount = ordered.filter((m) => aheadOfMedian(m) === false).length;
+
+  if (!active) {
+    return <OwnerSelectBranchEmpty tabName="Peer Benchmark" />;
+  }
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <p className="max-w-2xl text-[12.5px] leading-relaxed text-[color:var(--t2)]">
-          Where you sit vs group median and top quartile: aggregated only, never named competitors.
+          Where {active.name} sits vs group median and top quartile: aggregated only, never named competitors.
           {anyPeer
             ? ' Platform peer cohorts aren’t wired yet; ticks use your own rooftops for now.'
             : null}

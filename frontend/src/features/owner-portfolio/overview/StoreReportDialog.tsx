@@ -4,7 +4,6 @@ import { type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Building2,
-  DollarSign,
   GraduationCap,
   TrendingUp,
   UserPlus,
@@ -12,7 +11,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { fetchStoreReport, type StoreReport } from '@/features/owner-portfolio/api';
-import { formatAsOf, formatUsdCompact, formatUsdExact } from './storeSort';
+import { formatAsOf } from './storeSort';
 import { OwnerSideDrawer } from './OwnerSideDrawer';
 
 function Stat({
@@ -59,7 +58,6 @@ function Section({
 
 function ReportBody({ report }: { report: StoreReport }) {
   const place = [report.city, report.region].filter(Boolean).join(', ') || report.region;
-  const net = report.estimated_gross_profit_mtd - report.cost_of_open_risk_usd;
 
   return (
     <div className="space-y-6">
@@ -90,22 +88,18 @@ function ReportBody({ report }: { report: StoreReport }) {
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Revenue MTD" value={formatUsdCompact(report.revenue_mtd)} hint={`${Math.round(report.revenue_vs_target_pct)}% of target`} />
-        <Stat label="Est. gross profit" value={formatUsdCompact(report.estimated_gross_profit_mtd)} hint="~22% margin proxy" />
-        <Stat label="Open risk cost" value={formatUsdCompact(report.cost_of_open_risk_usd)} hint="This week exposure" />
-        <Stat
-          label="Net after risk"
-          value={formatUsdCompact(net)}
-          hint={`${report.deals_closed_mtd} deals est.`}
-        />
+        <Stat label="Headcount" value={String(report.headcount)} />
+        <Stat label="New hires" value={String(report.new_hires_active)} />
+        <Stat label="Flagged reps" value={String(report.flagged_reps)} />
+        <Stat label="Modules complete" value={`${Math.round(report.module_completion_pct)}%`} />
       </div>
 
-      <Section title="Money & performance" icon={DollarSign}>
+      <Section title="Performance" icon={TrendingUp}>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-[13px]">
           <div>
-            <p className="text-[color:var(--t3)]">Target</p>
+            <p className="text-[color:var(--t3)]">Avg quiz</p>
             <p className="font-medium tabular-nums text-[color:var(--t1)]">
-              {formatUsdExact(report.revenue_target)}
+              {report.avg_quiz_score != null ? Math.round(report.avg_quiz_score) : '—'}
             </p>
           </div>
           <div>
@@ -121,9 +115,9 @@ function ReportBody({ report }: { report: StoreReport }) {
             </p>
           </div>
           <div>
-            <p className="text-[color:var(--t3)]">Deals cracked (est.)</p>
+            <p className="text-[color:var(--t3)]">DNA completion</p>
             <p className="font-medium tabular-nums text-[color:var(--t1)]">
-              {report.deals_closed_mtd}
+              {report.dna_completion_pct != null ? `${Math.round(report.dna_completion_pct)}%` : '—'}
             </p>
           </div>
         </div>
@@ -231,9 +225,6 @@ function ReportBody({ report }: { report: StoreReport }) {
                     <p className="text-[13px] font-medium text-[color:var(--t1)]">{r.risk_type}</p>
                     <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">{r.root_cause}</p>
                   </div>
-                  <p className="shrink-0 text-[14px] font-semibold tabular-nums text-[color:var(--t1)]">
-                    {formatUsdCompact(r.impact_usd)}
-                  </p>
                 </div>
               </li>
             ))}
@@ -290,7 +281,7 @@ export function StoreReportDialog({
 
   const place = report.data
     ? [report.data.brand, report.data.city, report.data.region].filter(Boolean).join(' · ')
-    : 'Full owner view — money, people, training, risks, and analysis.';
+    : 'Full owner view — people, training, risks, and analysis.';
 
   return (
     <OwnerSideDrawer

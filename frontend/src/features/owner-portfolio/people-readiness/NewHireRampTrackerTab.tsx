@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Filter, GraduationCap, Timer, Users } from 'lucide-react';
+import { GraduationCap, Timer, Users } from 'lucide-react';
 import {
   CardHeading,
   CHART_AXIS,
@@ -38,6 +38,7 @@ import {
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
+import { OwnerSelectBranchEmpty } from '@/features/owner-portfolio/branch';
 import { cn } from '@/lib/utils';
 import {
   buildRampCurveForReps,
@@ -83,13 +84,13 @@ function CohortScoreLabel(props: Record<string, unknown>) {
 }
 
 export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }) {
-  const [storeFilter, setStoreFilter] = useState('all');
+  const branchName = model.activeBranch?.name ?? null;
+  const [storeFilter, setStoreFilter] = useState(branchName ?? 'all');
   const [cohortFilter, setCohortFilter] = useState('all');
 
-  const storeOptions = useMemo(
-    () => [...new Set(model.rampReps.map((r) => r.store))].sort((a, b) => a.localeCompare(b)),
-    [model.rampReps],
-  );
+  useEffect(() => {
+    if (branchName) setStoreFilter(branchName);
+  }, [branchName]);
 
   const cohortOptions = useMemo(() => {
     const pool =
@@ -113,7 +114,10 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
     });
   }, [model.rampReps, storeFilter, cohortFilter]);
 
-  const rampCurve = useMemo(() => buildRampCurveForReps(rows), [rows]);
+  const rampCurve = useMemo(
+    () => buildRampCurveForReps(rows, model.historicalAvgDaysToCert),
+    [rows, model.historicalAvgDaysToCert],
+  );
 
   const paged = usePeoplePagedRows(rows, 10);
   const avgModule =
@@ -124,6 +128,9 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
     rows.length > 0
       ? Math.round(rows.reduce((s, r) => s + r.projectedDaysToCert, 0) / rows.length)
       : 0;
+  const historicalAvg = model.historicalAvgDaysToCert;
+  const rampDaysDelta =
+    avgProjected > 0 && historicalAvg != null ? avgProjected - historicalAvg : null;
   const latest = rampCurve[rampCurve.length - 1];
   const latestGap = latest ? latest.benchmarkScore - latest.cohortScore : 0;
 
@@ -141,6 +148,10 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
         ? 'Store cohort'
         : 'Current cohorts';
 
+  if (!branchName) {
+    return <OwnerSelectBranchEmpty tabName="New Hire Ramp" />;
+  }
+
   return (
     <div className={PR.gapCards}>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -148,19 +159,6 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           Cohort ramp for the first 90 days vs historical benchmark, plus certification pace.
         </p>
         <div className="flex flex-wrap gap-2">
-          <OwnerSelect
-            value={storeFilter}
-            onValueChange={setStoreFilter}
-            size="sm"
-            ariaLabel="Filter by store"
-            placeholder="Store"
-            className="min-w-[150px]"
-            leading={<Filter className="size-3.5 opacity-60" aria-hidden />}
-            options={[
-              { value: 'all', label: 'All stores' },
-              ...storeOptions.map((s) => ({ value: s, label: s })),
-            ]}
-          />
           <OwnerSelect
             value={cohortFilter}
             onValueChange={setCohortFilter}
@@ -193,16 +191,27 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
             tone: 'green',
           },
           {
-            label: 'Avg days to cert',
+            label: 'This cohort',
             value: avgProjected ? `${avgProjected}d` : '—',
             sub:
               rows.length === 0
                 ? 'No hires in this filter'
-                : latestGap > 0
-                  ? `${latestGap} pts behind benchmark at day 90`
-                  : 'On or ahead of historical pace',
+                : rampDaysDelta == null
+                  ? 'Projected days to certification'
+                  : rampDaysDelta > 0
+                    ? `${rampDaysDelta}d slower than history`
+                    : rampDaysDelta < 0
+                      ? `${Math.abs(rampDaysDelta)}d faster than history`
+                      : 'Matches historical pace',
             icon: Timer,
-            tone: latestGap > 0 ? 'amber' : 'green',
+            tone: rampDaysDelta != null && rampDaysDelta > 0 ? 'amber' : 'green',
+          },
+          {
+            label: 'Historical cohort',
+            value: historicalAvg != null ? `${historicalAvg}d` : '—',
+            sub: 'Completed hires · average days to cert',
+            icon: Timer,
+            tone: 'blue',
           },
         ]}
       />

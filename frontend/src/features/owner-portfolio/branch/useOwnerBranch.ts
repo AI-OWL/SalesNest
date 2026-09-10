@@ -63,4 +63,7 @@ export const OWNER_BRANCH_SCOPED_QUERY_PREFIXES = [
   'owner-briefing',
   'owner-training-dna',
   'owner-settings-admin',
+  'owner-people-readiness',
+  'owner-coaching-actions',
+  'owner-cost-analysis',
 ] as const;

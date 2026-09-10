@@ -21,6 +21,11 @@ import {
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { postOwnerAnnouncement } from '@/features/owner-portfolio/api';
+import {
+  CompareWithOtherBranches,
+  OwnerSelectBranchEmpty,
+  useOwnerActiveBranch,
+} from '@/features/owner-portfolio/branch';
 import { cn } from '@/lib/utils';
 import type {
   CoachingActionsModel,
@@ -38,16 +43,32 @@ const URGENCY_META: Record<
 };
 
 export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
+  const { active } = useOwnerActiveBranch();
   const [assignedIds, setAssignedIds] = useState<Record<string, true>>({});
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const branchRows = useMemo(
+    () =>
+      active
+        ? model.flaggedReps.filter((r) => r.store === active.name)
+        : [],
+    [model.flaggedReps, active],
+  );
+  const otherRows = useMemo(
+    () =>
+      active
+        ? model.flaggedReps.filter((r) => r.store !== active.name)
+        : model.flaggedReps,
+    [model.flaggedReps, active],
+  );
+
   const rows = useMemo(
     () =>
-      model.flaggedReps.map((r) =>
+      branchRows.map((r) =>
         assignedIds[r.id] ? { ...r, assigned: true } : r,
       ),
-    [model.flaggedReps, assignedIds],
+    [branchRows, assignedIds],
   );
 
   const open = rows.filter((r) => !r.assigned);
@@ -107,6 +128,10 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
       year: 'numeric',
     });
   }, [nextDue]);
+
+  if (!active) {
+    return <OwnerSelectBranchEmpty tabName="Flagged Reps" />;
+  }
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -250,6 +275,15 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
           );
         })}
       </PeoplePagedTableShell>
+      {otherRows.length > 0 ? (
+        <CompareWithOtherBranches>
+          <p className="text-[13px] text-[color:var(--t2)]">
+            {otherRows.length} flagged rep{otherRows.length === 1 ? '' : 's'} at other rooftops
+            {' · '}
+            {[...new Set(otherRows.map((r) => r.store))].join(', ')}
+          </p>
+        </CompareWithOtherBranches>
+      ) : null}
     </div>
   );
 }

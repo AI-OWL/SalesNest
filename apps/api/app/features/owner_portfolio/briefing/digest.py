@@ -78,7 +78,7 @@ def build_digest_entries(
             continue
         topic = topic_for_risk_type(risk.risk_type)
         severity = TOPIC_SEVERITY.get(topic, 2)
-        if risk.impact_usd >= 25000:
+        if risk.priority_score >= 75:
             severity = max(severity, 4)
         eid = _stable_id("risk", risk.id)
         detected = risk.detected_at or (now - timedelta(days=2))
@@ -94,14 +94,14 @@ def build_digest_entries(
                 "detail_line": risk.root_cause,
                 "supporting_metric": {
                     "type": "number",
-                    "label": "At risk",
-                    "value": round(risk.impact_usd),
-                    "format": "usd",
+                    "label": "Priority",
+                    "value": risk.priority_score,
+                    "format": "int",
                     "sparkline": None,
                 },
                 "trigger_explanation": (
-                    f"Flagged because estimated impact crossed the portfolio risk threshold "
-                    f"(${risk.impact_usd:,.0f} at stake)."
+                    f"Flagged because the operational priority score reached "
+                    f"{risk.priority_score}/100."
                 ),
                 "timestamp": (
                     detected.isoformat() if hasattr(detected, "isoformat") else str(detected)
@@ -117,7 +117,7 @@ def build_digest_entries(
                     "id": risk.id,
                     "risk_type": risk.risk_type,
                     "timeline_note": risk.timeline_note,
-                    "impact_usd": risk.impact_usd,
+                    "priority_score": risk.priority_score,
                 },
                 "alert_type": risk.risk_type,
             }

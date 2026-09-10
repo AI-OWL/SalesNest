@@ -2,7 +2,6 @@
 
 import { useMemo, type ReactNode } from 'react';
 import type { PortfolioRisk, StoreSnapshot } from '@/features/owner-portfolio/api';
-import { formatUsdCompact, formatUsdExact } from './storeSort';
 import { OwnerSideDrawer } from './OwnerSideDrawer';
 import { cn } from '@/lib/utils';
 
@@ -10,16 +9,11 @@ export type KpiDrawerKind = 'on_fire' | 'risk_impact' | 'rooftops' | null;
 
 function bucketStores(stores: StoreSnapshot[]) {
   const ready = stores.filter((s) => !s.data_insufficient);
-  const profitMaking = ready.filter((s) => s.revenue_vs_target_pct >= 100);
-  const nearTarget = ready.filter(
-    (s) => s.revenue_vs_target_pct >= 85 && s.revenue_vs_target_pct < 100,
-  );
-  const lossMaking = ready.filter((s) => s.revenue_vs_target_pct < 85);
   const onFire = ready.filter((s) => s.health_band === 'red');
   const watch = ready.filter((s) => s.health_band === 'yellow');
   const healthy = ready.filter((s) => s.health_band === 'green');
   const gathering = stores.filter((s) => s.data_insufficient);
-  return { profitMaking, nearTarget, lossMaking, onFire, watch, healthy, gathering, ready };
+  return { onFire, watch, healthy, gathering, ready };
 }
 
 function StoreMiniRow({
@@ -99,7 +93,7 @@ export function KpiBreakdownDrawer({
 }) {
   const buckets = useMemo(() => bucketStores(stores), [stores]);
   const openRisks = useMemo(
-    () => risks.filter((r) => r.status !== 'resolved').sort((a, b) => b.impact_usd - a.impact_usd),
+    () => risks.filter((r) => r.status !== 'resolved'),
     [risks],
   );
 
@@ -107,17 +101,17 @@ export function KpiBreakdownDrawer({
     kind === 'on_fire'
       ? {
           title: 'Stores on fire',
-          subtitle: 'Health under 50 — breakdown by severity and revenue pressure.',
+          subtitle: 'Health under 50 — breakdown by readiness and active signals.',
         }
       : kind === 'risk_impact'
         ? {
-            title: 'Open risk $ impact',
-            subtitle: 'Where estimated dollars are exposed this week, by store and risk type.',
+            title: 'Open risks',
+            subtitle: 'Active intervention signals by store and risk type.',
           }
         : kind === 'rooftops'
           ? {
               title: 'Rooftops tracked',
-              subtitle: 'Profit-making vs loss-making vs watch — full portfolio division.',
+              subtitle: 'Health and data readiness across the full portfolio.',
             }
           : { title: '', subtitle: '' };
 
@@ -153,7 +147,7 @@ export function KpiBreakdownDrawer({
               <StoreMiniRow
                 key={s.dealership_id}
                 store={s}
-                trailing={`${Math.round(s.revenue_vs_target_pct)}% tgt`}
+                trailing={`${s.flagged_reps} flagged`}
                 onOpen={onOpenStore}
               />
             ))}
@@ -163,7 +157,7 @@ export function KpiBreakdownDrawer({
               <StoreMiniRow
                 key={s.dealership_id}
                 store={s}
-                trailing={`${Math.round(s.revenue_vs_target_pct)}% tgt`}
+                trailing={`${s.flagged_reps} flagged`}
                 onOpen={onOpenStore}
               />
             ))}
@@ -174,9 +168,9 @@ export function KpiBreakdownDrawer({
       {kind === 'risk_impact' ? (
         <div className="space-y-6">
           <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
-            <p className="text-[11px] text-[color:var(--t3)]">Total open exposure</p>
+            <p className="text-[11px] text-[color:var(--t3)]">Active intervention signals</p>
             <p className="mt-1 text-[28px] font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
-              {formatUsdExact(openRisks.reduce((s, r) => s + r.impact_usd, 0))}
+              {openRisks.length}
             </p>
           </div>
           <Group title="By risk" count={openRisks.length}>
@@ -193,9 +187,6 @@ export function KpiBreakdownDrawer({
                   </p>
                   <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">{r.root_cause}</p>
                 </div>
-                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
-                  {formatUsdCompact(r.impact_usd)}
-                </span>
               </button>
             ))}
           </Group>
@@ -207,19 +198,19 @@ export function KpiBreakdownDrawer({
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               {
-                label: 'Profit-making',
-                n: buckets.profitMaking.length,
-                hint: '≥100% target',
+                label: 'On fire',
+                n: buckets.onFire.length,
+                hint: 'Health <50',
               },
               {
-                label: 'Near target',
-                n: buckets.nearTarget.length,
-                hint: '85–99%',
+                label: 'Watch',
+                n: buckets.watch.length,
+                hint: 'Health 50–74',
               },
               {
-                label: 'Loss-making',
-                n: buckets.lossMaking.length,
-                hint: '<85% target',
+                label: 'Healthy',
+                n: buckets.healthy.length,
+                hint: 'Health 75+',
               },
               {
                 label: 'Gathering data',
@@ -241,41 +232,41 @@ export function KpiBreakdownDrawer({
           </div>
 
           <Group
-            title="Profit-making"
-            count={buckets.profitMaking.length}
-            hint="At or above revenue target"
+            title="Healthy"
+            count={buckets.healthy.length}
+            hint="Health 75+"
           >
-            {buckets.profitMaking.map((s) => (
+            {buckets.healthy.map((s) => (
               <StoreMiniRow
                 key={s.dealership_id}
                 store={s}
-                trailing={formatUsdCompact(s.revenue_mtd)}
+                trailing={`${s.flagged_reps} flagged`}
                 onOpen={onOpenStore}
               />
             ))}
           </Group>
 
-          <Group title="Near target" count={buckets.nearTarget.length}>
-            {buckets.nearTarget.map((s) => (
+          <Group title="Watch" count={buckets.watch.length}>
+            {buckets.watch.map((s) => (
               <StoreMiniRow
                 key={s.dealership_id}
                 store={s}
-                trailing={`${Math.round(s.revenue_vs_target_pct)}%`}
+                trailing={`${s.flagged_reps} flagged`}
                 onOpen={onOpenStore}
               />
             ))}
           </Group>
 
           <Group
-            title="Loss-making / behind"
-            count={buckets.lossMaking.length}
-            hint="Under 85% of target"
+            title="On fire"
+            count={buckets.onFire.length}
+            hint="Health under 50"
           >
-            {buckets.lossMaking.map((s) => (
+            {buckets.onFire.map((s) => (
               <StoreMiniRow
                 key={s.dealership_id}
                 store={s}
-                trailing={`${Math.round(s.revenue_vs_target_pct)}%`}
+                trailing={`${s.flagged_reps} flagged`}
                 onOpen={onOpenStore}
               />
             ))}

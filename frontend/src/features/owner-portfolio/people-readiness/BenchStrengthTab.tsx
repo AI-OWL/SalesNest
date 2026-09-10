@@ -26,6 +26,10 @@ import {
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { CoverageMapPanel } from '@/features/owner-portfolio/people-readiness/CoverageMapPanel';
+import {
+  CompareWithOtherBranches,
+  OwnerSelectBranchEmpty,
+} from '@/features/owner-portfolio/branch';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import type {
@@ -249,11 +253,10 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
   const [sortKey, setSortKey] = useState<SortKey>('severity');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
 
-  const redExposure = model.bench.filter((b) => b.exposure).length;
-  const highRisk = model.bench.filter(
-    (b) => b.backupReadyCount === 1 && b.coverageGapDays >= 14 && b.coverageGapDays <= 21,
-  ).length;
-  const covered = model.bench.filter((b) => b.backupReadyCount >= 2).length;
+  const branchName = model.activeBranch?.name ?? null;
+  const current = branchName
+    ? model.bench.find((b) => b.store === branchName) ?? null
+    : null;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -311,44 +314,53 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
     { id: 'ok', label: 'Covered', count: filterCounts.ok },
   ];
 
+  if (!branchName) {
+    return <OwnerSelectBranchEmpty tabName="Bench Strength" />;
+  }
+
+  const currentReps = current ? formatKeyReps(current) : { primary: '—', more: null };
+
   return (
     <div className={PR.gapCards}>
       <PeopleKpiRow
         metrics={[
           {
-            title: 'Stores mapped',
-            value: String(model.bench.length),
-            caption: 'Active rooftops in coverage map',
-            icon: MapIcon,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-          },
-          {
-            title: 'Red exposure',
-            value: String(redExposure),
-            caption: 'Stores with 0–1 backup-ready reps',
-            icon: AlertTriangle,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-            valueClassName: redExposure > 0 ? 'text-[color:var(--r)]' : undefined,
-          },
-          {
-            title: 'High risk',
-            value: String(highRisk),
-            caption: '1 backup · coverage gap 14–21d',
-            icon: AlertTriangle,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-            valueClassName: highRisk > 0 ? 'text-[color:var(--a)]' : undefined,
-          },
-          {
-            title: 'Covered',
-            value: String(covered),
-            caption: 'Stores with 2+ backup-ready reps',
+            title: 'Backup ready',
+            value: String(current?.backupReadyCount ?? 0),
+            caption: current ? `${current.store} · coverage bench` : 'This rooftop',
             icon: CheckCircle2,
             iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-            valueClassName: 'text-[color:var(--g)]',
+            valueClassName:
+              (current?.backupReadyCount ?? 0) >= 2
+                ? 'text-[color:var(--g)]'
+                : (current?.backupReadyCount ?? 0) === 1
+                  ? 'text-[color:var(--a)]'
+                  : 'text-[color:var(--r)]',
+          },
+          {
+            title: 'Coverage gap',
+            value: current ? `${current.coverageGapDays}d` : '—',
+            caption: currentReps.primary,
+            icon: AlertTriangle,
+            iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+            valueClassName: current ? gapToneClass(current.coverageGapDays) : undefined,
+          },
+          {
+            title: 'Status',
+            value: current ? SEVERITY_META[current.severity].badge : '—',
+            caption: current?.region ?? 'Checked-out branch',
+            icon: ShieldAlert,
+            iconShell:
+              current?.severity === 'critical'
+                ? WORKSPACE_KPI_ICON_SHELL.orange
+                : current?.severity === 'high'
+                  ? WORKSPACE_KPI_ICON_SHELL.amber
+                  : WORKSPACE_KPI_ICON_SHELL.emerald,
           },
         ]}
       />
 
+      <CompareWithOtherBranches>
       <CoverageMapPanel
         bench={model.bench}
         activeStoreName={model.activeBranch?.name ?? null}
@@ -507,6 +519,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
           );
         })}
       </PeoplePagedTableShell>
+      </CompareWithOtherBranches>
     </div>
   );
 }

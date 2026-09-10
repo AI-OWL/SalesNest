@@ -231,4 +231,3 @@ def test_topic_for_risk_type():
     assert topic_for_risk_type("Turnover exposure") == "turnover"
     assert topic_for_risk_type("Manager disengagement") == "people"
     assert topic_for_risk_type("Ramp delay") == "training"
-    assert topic_for_risk_type("Revenue miss") == "revenue"

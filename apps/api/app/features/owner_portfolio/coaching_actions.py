@@ -6,7 +6,7 @@ Honesty rules (same bar as people_readiness):
 - Manager engagement uses pending coaching alert lag / friction — no invented
   login cadence, coaching session counts, DNA edit counts, or engagement scores.
 - Interventions are factual groupings of those signals (+ curriculum bottlenecks).
-- Store baselines expose LMS completion/quiz/active learners only — no revenue.
+- Store baselines expose LMS completion/quiz/active learners only.
 - Empty lists when nothing qualifies; never pad synthetic people.
 """
 
@@ -305,7 +305,6 @@ def build_coaching_actions(
                 storeId=str(s.dealership_id),
                 storeName=s.dealership_name,
                 readiness=readiness,
-                revenuePerMonth=None,
                 headcount=s.active_new_hires if s.active_new_hires > 0 else None,
                 moduleCompletionPct=s.module_completion_pct,
                 avgQuizScore=s.avg_quiz_score,

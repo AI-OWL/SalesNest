@@ -24,22 +24,22 @@ Three-tier tenancy: **group owner → dealership admin → learner**.
 
 Default owner landing (`/owner`) answers “is anything on fire?” via three tabs:
 
-1. **All Stores Snapshot** — health score (0–100), 7-day trend, revenue vs target, flagged reps
-2. **Biggest Risks This Week** — ranked by estimated `$` impact; dismiss + message manager
-3. **Portfolio Trend** — revenue / readiness / turnover series with event annotations
+1. **All Stores Snapshot** — health score (0–100), 7-day trend, module completion, flagged reps
+2. **Biggest Risks This Week** — ranked by operational priority; dismiss + message manager
+3. **Portfolio Trend** — readiness / turnover series with event annotations
 
 Store card click → opens full branch report dialog (`GET /api/owner/stores/{id}/report`).
 
 Health bands: red <50, yellow 50–74, green 75+.
 New / thin-data stores return `data_insufficient` instead of a misleading health of 0.
-Overview payload includes `as_of`, band counts, `revenue_vs_target_pct`, trend insights, and readiness min/max bands.
+Overview payload includes `as_of`, band counts, trend insights, and readiness min/max bands.
 
 ## Agent Briefing (`GET /api/owner/briefing`)
 
 Owner inbox at `/owner/briefing` — three tabs that invert “go dig for problems” into “decide what to do”:
 
 1. **Weekly Digest** — reverse-chronological feed with sticky-pin of high-severity unread items, day grouping, topic/store/status filters, expand-for-why + action row (primary / snooze / mark reviewed / dismiss)
-2. **Action Items & Approvals** — urgency-sorted queue with DNA diffs, module-push previews, budget before/after tables; bulk-approve only when `is_bulk_approvable` (never budget)
+2. **Action Items & Approvals** — urgency-sorted queue with DNA diffs and module-push previews
 3. **Alerts History** — immutable trust ledger with resolution-rate / avg days-to-resolution / recurrence summary strip + expandable timeline
 
 Persistence: owner decisions + append-only audit/history live on group org `settings.agent_briefing`.
@@ -80,7 +80,7 @@ Pure algorithms live under `settings_admin/algorithms.py` with unit tests in
 
 ## Store report (`GET /api/owner/stores/{dealership_id}/report`)
 
-Owner drill-down: money (revenue, profit proxy, risk cost, deals), people/manager roster,
+Owner drill-down: people/manager roster,
 training pipeline, open risks, and plain-language analysis notes.
 
 Risk dismissals persist on the group org `settings.portfolio_risks.dismissed`.

@@ -213,6 +213,7 @@ export type PeopleReadinessApi = {
     actualDaysToCert: number | null;
     readinessScore: number;
   }>;
+  historicalAvgDaysToCert: number | null;
   turnover: Array<{
     id: string;
     name: string;
@@ -235,6 +236,22 @@ export type PeopleReadinessApi = {
     gapSize: number;
     flagged: boolean;
   }>;
+  performanceTrends: Array<{
+    id: string;
+    name: string;
+    store: string;
+    direction: 'improving' | 'declining' | 'stable';
+    change: number;
+    points: Array<{
+      date: string;
+      readinessScore: number;
+      performanceScore: number;
+      quizScore: number | null;
+      callScore: number | null;
+      completionPace: number;
+      roleplayPassRate: number | null;
+    }>;
+  }>;
 };
 
 export async function fetchPeopleReadiness() {
@@ -245,6 +262,93 @@ export type CoachingActionsApi = import('@/features/owner-portfolio/coaching-act
 
 export async function fetchCoachingActions() {
   return api.get<CoachingActionsApi>('/api/owner/coaching-actions');
+}
+
+export type UsageAllowanceApi = {
+  used: number;
+  limit: number | null;
+  remaining: number | null;
+};
+
+export type CostTrendPointApi = {
+  month: string;
+  label: string;
+  minutes: number;
+  sessions: number;
+  calls: number;
+};
+
+export type CostRepUsageApi = {
+  id: string;
+  name: string;
+  sessions: number;
+  minutes: number;
+  learningMinutes: number;
+  enrollments: number;
+  modulesCompleted: number;
+  quizAttempts: number;
+  callAttempts: number;
+};
+
+export type CostCourseUsageApi = {
+  id: string;
+  title: string;
+  status: string;
+  modules: number;
+  readyModules: number;
+  enrollments: number;
+  completions: number;
+  completionPct: number | null;
+  createdAt: string | null;
+};
+
+export type CostAnalysisApi = {
+  branchId: string | null;
+  branchName: string | null;
+  planType: string;
+  planLabel: string;
+  subscriptionStatus: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  periodLabel: string;
+  periodSource: string;
+  assumedMonthlyCost: number | null;
+  pricingConfigured: boolean;
+  seats: {
+    members: number;
+    pendingInvites: number;
+    used: number;
+    limit: number;
+    remaining: number;
+    planLimit: number;
+    workspaceCap: number | null;
+  };
+  minutes: UsageAllowanceApi;
+  courses: UsageAllowanceApi;
+  practiceMinutes: number;
+  callMinutes: number;
+  learningMinutes: number;
+  voiceSessions: number;
+  textSessions: number;
+  avgSessionMinutes: number;
+  publishedCourses: number;
+  draftCourses: number;
+  archivedCourses: number;
+  modulesCreated: number;
+  modulesReady: number;
+  trainingSessions: number;
+  activeLearners: number;
+  enrollments: number;
+  quizAttempts: number;
+  callAttempts: number;
+  funnel: { enrolled: number; inProgress: number; completed: number; graduated: number };
+  trend: CostTrendPointApi[];
+  repUsage: CostRepUsageApi[];
+  courseUsage: CostCourseUsageApi[];
+};
+
+export async function fetchCostAnalysis() {
+  return api.get<CostAnalysisApi>('/api/owner/cost-analysis');
 }
 
 export async function createDealership(body: {
@@ -286,9 +390,6 @@ export type StoreSnapshot = {
   health_score: number;
   health_band: 'red' | 'yellow' | 'green' | string;
   trend_7d: number;
-  revenue_mtd: number;
-  revenue_target: number;
-  revenue_vs_target_pct: number;
   flagged_reps: number;
   risk: string;
   module_completion_pct: number;
@@ -304,7 +405,7 @@ export type PortfolioRisk = {
   dealership_id: string;
   store_name: string;
   risk_type: string;
-  impact_usd: number;
+  priority_score: number;
   root_cause: string;
   primary_action: string;
   status: 'open' | 'resolved' | string;
@@ -317,8 +418,6 @@ export type PortfolioRisk = {
 
 export type PortfolioTrendPoint = {
   date: string;
-  revenue: number;
-  revenue_target: number;
   readiness: number;
   readiness_min?: number | null;
   readiness_max?: number | null;
@@ -352,8 +451,6 @@ export type PortfolioOverview = {
   on_fire_count: number;
   watch_count: number;
   healthy_count: number;
-  revenue_vs_target_pct: number;
-  open_risk_impact_usd: number;
   resolved_last_week: number;
   stores: StoreSnapshot[];
   risks: PortfolioRisk[];
@@ -416,12 +513,6 @@ export type StoreReport = {
   avg_quiz_score?: number | null;
   avg_onboarding_days?: number | null;
   flagged_reps: number;
-  revenue_mtd: number;
-  revenue_target: number;
-  revenue_vs_target_pct: number;
-  estimated_gross_profit_mtd: number;
-  cost_of_open_risk_usd: number;
-  deals_closed_mtd: number;
   lead_to_sale_pct?: number | null;
   csi_score?: number | null;
   dna_completion_pct?: number | null;

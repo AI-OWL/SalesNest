@@ -23,7 +23,6 @@ import { BiggestRisksTab } from './BiggestRisksTab';
 import { PortfolioTrendTab } from './PortfolioTrendTab';
 import { StoreReportDialog } from './StoreReportDialog';
 import { KpiBreakdownDrawer, type KpiDrawerKind } from './KpiBreakdownDrawer';
-import { formatUsdCompact } from './storeSort';
 import {
   OwnerNoBranchesEmpty,
   DealershipSwitcher,
@@ -262,10 +261,10 @@ function PortfolioOverviewReady({
               }
             />
             <WorkspaceKpiStatisticCard
-              title="Open risk $ impact"
-              valueDisplay={formatUsdCompact(data.open_risk_impact_usd)}
+              title="Open risks"
+              valueDisplay={String(data.risks.filter((risk) => risk.status !== 'resolved').length)}
               comparisonLead=""
-              priorDisplay="Estimated this week"
+              priorDisplay="Needs intervention"
               priorMuted
               headerIcon={AlertTriangle}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.amber}
@@ -273,9 +272,7 @@ function PortfolioOverviewReady({
               onClick={() => onOpenKpi('risk_impact')}
               selected={kpiDrawer === 'risk_impact'}
               ariaLabel="Open risk impact breakdown"
-              valueClassName={
-                data.open_risk_impact_usd > 0 ? 'text-[color:var(--a)]' : undefined
-              }
+              valueClassName={data.risks.some((risk) => risk.status !== 'resolved') ? 'text-[color:var(--a)]' : undefined}
             />
             <WorkspaceKpiStatisticCard
               title="Rooftops tracked"
@@ -292,7 +289,7 @@ function PortfolioOverviewReady({
               motionDelayMs={80}
               onClick={() => onOpenKpi('rooftops')}
               selected={kpiDrawer === 'rooftops'}
-              ariaLabel="Open rooftops profit and loss breakdown"
+              ariaLabel="Open rooftops health breakdown"
             />
           </div>
         </section>
@@ -327,7 +324,6 @@ function PortfolioOverviewReady({
               stores={data.stores}
               regions={data.regions}
               storeTypes={data.store_types ?? []}
-              revenueVsTargetPct={data.revenue_vs_target_pct ?? 0}
               asOf={data.as_of}
               onOpenStore={onOpenStore}
             />

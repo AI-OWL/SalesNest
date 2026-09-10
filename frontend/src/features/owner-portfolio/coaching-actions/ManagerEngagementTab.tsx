@@ -11,6 +11,10 @@ import {
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import {
+  OwnerSelectBranchEmpty,
+  useOwnerActiveBranch,
+} from '@/features/owner-portfolio/branch';
 import { cn } from '@/lib/utils';
 import type { CoachingActionsModel } from '@/features/owner-portfolio/coaching-actions/model';
 
@@ -21,18 +25,26 @@ function formatHours(h: number | null) {
 }
 
 export function ManagerEngagementTab({ model }: { model: CoachingActionsModel }) {
-  const paged = usePeoplePagedRows(model.managerEngagement, 10);
-  const disengaged = model.managerEngagement.filter((m) => m.disengaged);
-  const scored = model.managerEngagement.filter((m) => m.engagementScore != null);
+  const { active } = useOwnerActiveBranch();
+  const scoped = active
+    ? model.managerEngagement.filter((m) => m.store === active.name)
+    : [];
+  const paged = usePeoplePagedRows(scoped, 10);
+  const disengaged = scoped.filter((m) => m.disengaged);
+  const scored = scoped.filter((m) => m.engagementScore != null);
   const avgScore =
     scored.length > 0
       ? Math.round(
           scored.reduce((s, m) => s + (m.engagementScore ?? 0), 0) / scored.length,
         )
       : null;
-  const slowResponse = model.managerEngagement.filter(
+  const slowResponse = scoped.filter(
     (m) => m.responseHours != null && m.responseHours >= 24,
   ).length;
+
+  if (!active) {
+    return <OwnerSelectBranchEmpty tabName="Manager Engagement" />;
+  }
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -45,7 +57,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
         metrics={[
           {
             title: 'Managers tracked',
-            value: String(model.managerEngagement.length),
+            value: String(scoped.length),
             caption:
               avgScore != null ? `Avg engagement ${avgScore}` : 'Engagement score not wired yet',
             icon: UserCog,

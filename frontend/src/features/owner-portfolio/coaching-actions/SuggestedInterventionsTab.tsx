@@ -15,6 +15,11 @@ import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeopleP
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { postOwnerAnnouncement } from '@/features/owner-portfolio/api';
+import {
+  CompareWithOtherBranches,
+  OwnerSelectBranchEmpty,
+  useOwnerActiveBranch,
+} from '@/features/owner-portfolio/branch';
 import { cn } from '@/lib/utils';
 import type {
   CoachingActionsModel,
@@ -22,16 +27,28 @@ import type {
 } from '@/features/owner-portfolio/coaching-actions/model';
 
 export function SuggestedInterventionsTab({ model }: { model: CoachingActionsModel }) {
+  const { active } = useOwnerActiveBranch();
   const [scheduledIds, setScheduledIds] = useState<Record<string, true>>({});
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const branchRows = useMemo(
+    () =>
+      active ? model.interventions.filter((r) => r.store === active.name) : [],
+    [model.interventions, active],
+  );
+  const otherRows = useMemo(
+    () =>
+      active ? model.interventions.filter((r) => r.store !== active.name) : [],
+    [model.interventions, active],
+  );
+
   const rows = useMemo(
     () =>
-      model.interventions.map((r) =>
+      branchRows.map((r) =>
         scheduledIds[r.id] ? { ...r, scheduled: true } : r,
       ),
-    [model.interventions, scheduledIds],
+    [branchRows, scheduledIds],
   );
 
   const open = rows.filter((r) => !r.scheduled);
@@ -83,6 +100,10 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
       ? Math.round((effortVals.reduce((s, h) => s + h, 0) / effortVals.length) * 10) / 10
       : null;
 
+  if (!active) {
+    return <OwnerSelectBranchEmpty tabName="Suggested Interventions" />;
+  }
+
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
@@ -107,8 +128,8 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
             iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
           },
           {
-            title: 'Top store',
-            value: open[0]?.store ?? '—',
+            title: 'This rooftop',
+            value: active.name,
             caption:
               open[0] != null
                 ? `${open[0].flaggedCount} flagged · ${open[0].category}`
@@ -214,6 +235,15 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
           })}
         </div>
       )}
+      {otherRows.length > 0 ? (
+        <CompareWithOtherBranches>
+          <p className="text-[13px] text-[color:var(--t2)]">
+            {otherRows.length} suggestion{otherRows.length === 1 ? '' : 's'} at other rooftops
+            {' · '}
+            {[...new Set(otherRows.map((r) => r.store))].join(', ')}
+          </p>
+        </CompareWithOtherBranches>
+      ) : null}
     </div>
   );
 }

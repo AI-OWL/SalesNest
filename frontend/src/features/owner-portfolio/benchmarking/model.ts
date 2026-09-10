@@ -38,8 +38,6 @@ export type StoreLeaderboardRow = {
   rampDays: number | null;
   /** Not available until HR turnover feed exists. */
   turnoverRate: number | null;
-  /** Not available until revenue feed exists. */
-  revenuePerRep: number | null;
   closeRate: number | null;
   moduleCompletionPct: number;
   quizAvg: number | null;
@@ -48,14 +46,14 @@ export type StoreLeaderboardRow = {
   activeHires: number;
 };
 
-export type PeerMetricId = 'ramp' | 'readiness' | 'turnover' | 'revenuePerRep';
+export type PeerMetricId = 'ramp' | 'readiness' | 'turnover';
 
 export type PeerBenchmarkMetric = {
   id: PeerMetricId;
   label: string;
   /** Shown muted next to the name. */
   directionHint: string;
-  unit: 'days' | 'score' | 'pct' | 'money';
+  unit: 'days' | 'score' | 'pct';
   lowerIsBetter: boolean;
   you: number | null;
   peerMedian: number | null;
@@ -107,15 +105,6 @@ export type BenchmarkingModel = {
   peerMetrics: PeerBenchmarkMetric[];
   playbooks: PlaybookRow[];
 };
-
-function formatMoneyShort(n: number): string {
-  const abs = Math.abs(n);
-  if (abs >= 1_000_000) return `$${(abs / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1_000) return `$${Math.round(abs / 1_000)}K`;
-  return `$${Math.round(abs)}`;
-}
-
-export { formatMoneyShort };
 
 function avg(nums: number[]): number | null {
   if (nums.length === 0) return null;
@@ -182,7 +171,6 @@ function readinessForStore(
 
 function formatPeerValue(unit: PeerBenchmarkMetric['unit'], value: number): string {
   if (unit === 'days') return `${Math.round(value)}d`;
-  if (unit === 'money') return formatMoneyShort(value);
   if (unit === 'pct') return `${Math.round(value * 10) / 10}%`;
   return String(Math.round(value));
 }
@@ -208,7 +196,6 @@ function buildGapSentence(
 
 function roundMetric(unit: PeerBenchmarkMetric['unit'], value: number): number {
   if (unit === 'pct') return Math.round(value * 10) / 10;
-  if (unit === 'money') return Math.round(value);
   return Math.round(value);
 }
 
@@ -233,7 +220,6 @@ export function buildBenchmarkingModel(
       readinessAvg: readinessForStore(store, signals),
       rampDays: store.avg_onboarding_days,
       turnoverRate: null,
-      revenuePerRep: null,
       closeRate: corr?.lead_to_sale_pct ?? store.lead_to_sale_pct,
       moduleCompletionPct: store.module_completion_pct,
       quizAvg: store.avg_quiz_score,
@@ -263,14 +249,9 @@ export function buildBenchmarkingModel(
   const turnoverVals = leaderboard
     .map((r) => r.turnoverRate)
     .filter((d): d is number => d != null);
-  const rprVals = leaderboard
-    .map((r) => r.revenuePerRep)
-    .filter((d): d is number => d != null);
-
   const groupRamp = avg(rampVals);
   const groupReadiness = avg(readyVals);
   const groupTurnover = avg(turnoverVals);
-  const groupRpr = avg(rprVals);
 
   // Platform peer API not wired: never invent cross-dealer figures.
   const platformPeersReady = false;
@@ -375,17 +356,6 @@ export function buildBenchmarkingModel(
       sample: turnoverVals,
       scaleMin: 0,
       scaleMax: 40,
-    }),
-    buildMetric({
-      id: 'revenuePerRep',
-      label: 'Revenue per rep',
-      directionHint: 'higher is better',
-      unit: 'money',
-      lowerIsBetter: false,
-      you: groupRpr != null ? Math.round(groupRpr) : null,
-      sample: rprVals,
-      scaleMin: 0,
-      scaleMax: 120_000,
     }),
   ];
 

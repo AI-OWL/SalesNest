@@ -8,7 +8,7 @@ Confidence = avg quiz score; competence = avg call/milestone score.
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from statistics import mean, median
 from uuid import UUID
 
@@ -28,6 +28,8 @@ from .schemas import (
     BenchStrengthRowOut,
     ConfidenceCompetenceRowOut,
     DistributionBucketOut,
+    PerformanceTrendPointOut,
+    PerformanceTrendRepOut,
     PeopleReadinessOut,
     RampCohortPointOut,
     RampRepRowOut,
@@ -41,6 +43,8 @@ ACTIVE_ENROLL_STATUSES = {"enrolled", "in_progress"}
 DONE_ENROLL_STATUSES = {"completed", "graduated"}
 IDLE_DROPOFF_DAYS = 7
 RAMP_WINDOW_DAYS = 90
+TREND_STEP_DAYS = 15
+TREND_DIRECTION_THRESHOLD = 3
 
 
 def _now() -> datetime:
@@ -53,6 +57,102 @@ def _aware(dt: datetime | None) -> datetime | None:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=timezone.utc)
     return dt
+
+
+def _build_performance_trend(
+    rid: str,
+    meta: dict,
+    call_attempts_by_progress: dict[UUID, list[HatchCallAttempt]],
+) -> PerformanceTrendRepOut | None:
+    """Build cumulative 90-day LMS snapshots without filling synthetic scores."""
+    now = _now()
+    start = now - timedelta(days=RAMP_WINDOW_DAYS)
+    rows: list[HatchModuleProgress] = meta["progress_rows"]
+    total_modules = max(int(meta["total_modules"]), 1)
+    points: list[PerformanceTrendPointOut] = []
+
+    for elapsed in range(0, RAMP_WINDOW_DAYS + 1, TREND_STEP_DAYS):
+        endpoint = start + timedelta(days=elapsed)
+        completed = 0
+        quiz_scores: list[float] = []
+        call_scores: list[float] = []
+        roleplay_results: list[bool] = []
+        has_activity = False
+
+        for progress in rows:
+            progress_at = _aware(progress.completed_at or progress.updated_at or progress.created_at)
+            if progress_at and progress_at <= endpoint:
+                has_activity = True
+                if progress.status == "completed":
+                    completed += 1
+                if progress.assessment_quiz_score is not None:
+                    quiz_scores.append(float(progress.assessment_quiz_score))
+                if progress.milestone_call_score is not None:
+                    call_scores.append(float(progress.milestone_call_score))
+                if progress.milestone_call_passed is not None:
+                    roleplay_results.append(bool(progress.milestone_call_passed))
+
+            for attempt in call_attempts_by_progress.get(progress.id, []):
+                attempt_at = _aware(attempt.created_at)
+                if not attempt_at or attempt_at > endpoint:
+                    continue
+                has_activity = True
+                if attempt.score is not None:
+                    call_scores.append(float(attempt.score))
+                if attempt.passed is not None:
+                    roleplay_results.append(bool(attempt.passed))
+
+        if not has_activity:
+            continue
+
+        completion_pace = int(round(100 * completed / total_modules))
+        quiz = int(round(mean(quiz_scores))) if quiz_scores else None
+        call = int(round(mean(call_scores))) if call_scores else None
+        roleplay = (
+            int(round(100 * sum(roleplay_results) / len(roleplay_results)))
+            if roleplay_results
+            else None
+        )
+        performance_inputs = [v for v in (quiz, call, roleplay) if v is not None]
+        performance = (
+            int(round(mean(performance_inputs))) if performance_inputs else completion_pace
+        )
+        readiness_inputs = [completion_pace]
+        if quiz is not None:
+            readiness_inputs.extend([quiz, quiz])
+        if call is not None:
+            readiness_inputs.append(call)
+        readiness = int(round(mean(readiness_inputs)))
+        points.append(
+            PerformanceTrendPointOut(
+                date=endpoint.date().isoformat(),
+                readinessScore=max(0, min(100, readiness)),
+                performanceScore=max(0, min(100, performance)),
+                quizScore=quiz,
+                callScore=call,
+                completionPace=completion_pace,
+                roleplayPassRate=roleplay,
+            )
+        )
+
+    if len(points) < 2:
+        return None
+    change = points[-1].performanceScore - points[0].performanceScore
+    direction = (
+        "improving"
+        if change >= TREND_DIRECTION_THRESHOLD
+        else "declining"
+        if change <= -TREND_DIRECTION_THRESHOLD
+        else "stable"
+    )
+    return PerformanceTrendRepOut(
+        id=rid,
+        name=meta["name"],
+        store=meta["unit"].name,
+        direction=direction,
+        change=change,
+        points=points,
+    )
 
 
 def _days_since(dt: datetime | None) -> int:
@@ -225,9 +325,11 @@ def build_people_readiness(
         bench=[],
         rampCurve=[],
         rampReps=[],
+        historicalAvgDaysToCert=None,
         turnover=[],
         retentionCorrelation=[],
         confidenceGap=[],
+        performanceTrends=[],
     )
     if not org_ids:
         return empty
@@ -265,16 +367,17 @@ def build_people_readiness(
     # Call scores for competence
     progress_ids = [p.id for p in progress_all]
     call_scores_by_progress: dict[UUID, list[float]] = defaultdict(list)
+    call_attempts_by_progress: dict[UUID, list[HatchCallAttempt]] = defaultdict(list)
     if progress_ids:
-        for pid, score in (
-            db.query(HatchCallAttempt.module_progress_id, HatchCallAttempt.score)
-            .filter(
-                HatchCallAttempt.module_progress_id.in_(progress_ids),
-                HatchCallAttempt.score.isnot(None),
-            )
+        call_attempts = (
+            db.query(HatchCallAttempt)
+            .filter(HatchCallAttempt.module_progress_id.in_(progress_ids))
             .all()
-        ):
-            call_scores_by_progress[pid].append(float(score))
+        )
+        for attempt in call_attempts:
+            call_attempts_by_progress[attempt.module_progress_id].append(attempt)
+            if attempt.score is not None:
+                call_scores_by_progress[attempt.module_progress_id].append(float(attempt.score))
 
     # One row per user+store: prefer active enrollment, else most recent
     best_by_user_store: dict[tuple[UUID, UUID], tuple[HatchEnrollment, Profile]] = {}
@@ -360,6 +463,7 @@ def build_people_readiness(
             "tenure": tenure,
             "band": band,
             "name": name,
+            "progress_rows": rows,
         }
 
     g = sum(1 for r in reps if r.band == "green")
@@ -386,6 +490,9 @@ def build_people_readiness(
                 if d >= 0:
                     graduated_days.append(d)
     median_cert = median(graduated_days) if graduated_days else None
+    historical_avg_days_to_cert = (
+        int(round(mean(graduated_days))) if graduated_days else None
+    )
 
     bench: list[BenchStrengthRowOut] = []
     for unit in units:
@@ -555,14 +662,31 @@ def build_people_readiness(
             )
         )
 
-    # ── Turnover risk (idle + high-risk LMS signals only) ──
+    # ── 90-day performance trends from dated Hatch progress + roleplays ──
+    performance_trends: list[PerformanceTrendRepOut] = []
+    for rid, meta in learner_meta.items():
+        trend = _build_performance_trend(rid, meta, call_attempts_by_progress)
+        if trend is not None:
+            performance_trends.append(trend)
+    performance_trends.sort(
+        key=lambda t: (
+            {"declining": 0, "improving": 1, "stable": 2}.get(t.direction, 3),
+            t.change,
+            t.name,
+        )
+    )
+    trend_by_id = {trend.id: trend for trend in performance_trends}
+
+    # ── Turnover risk (decline trend + idle/current-state LMS signals) ──
     turnover: list[TurnoverRiskRowOut] = []
     for rid, m in learner_meta.items():
-        if m["band"] == "green" and m["idle_days"] < IDLE_DROPOFF_DAYS:
-            continue
-        if m["band"] == "green":
+        trend = trend_by_id.get(rid)
+        is_declining = trend is not None and trend.direction == "declining"
+        if m["band"] == "green" and not is_declining:
             continue
         factors = list(m["flags"][:2])
+        if is_declining:
+            factors.insert(0, f"Performance down {abs(trend.change)} pts over 90 days")
         if m["idle_days"] >= IDLE_DROPOFF_DAYS:
             factors.append(f"No learning activity for {m['idle_days']} days")
         if m["completion_pct"] < 40 and (m["enroll"].status or "") in ACTIVE_ENROLL_STATUSES:
@@ -578,6 +702,8 @@ def build_people_readiness(
         score += min(25, m["idle_days"] * 2)
         if m["completion_pct"] < 40:
             score += 10
+        if is_declining:
+            score += min(25, abs(trend.change) * 2)
         score = min(99, score)
         action = (
             "Schedule a retention 1:1 this week and assign a peer buddy coach."
@@ -644,7 +770,9 @@ def build_people_readiness(
         bench=bench,
         rampCurve=ramp_curve,
         rampReps=ramp_reps,
+        historicalAvgDaysToCert=historical_avg_days_to_cert,
         turnover=turnover,
         retentionCorrelation=retention,
         confidenceGap=confidence_gap,
+        performanceTrends=performance_trends,
     )

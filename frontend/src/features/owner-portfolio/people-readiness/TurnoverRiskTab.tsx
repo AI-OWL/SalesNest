@@ -44,6 +44,10 @@ import {
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
+import {
+  CompareWithOtherBranches,
+  OwnerSelectBranchEmpty,
+} from '@/features/owner-portfolio/branch';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import type {
@@ -243,11 +247,11 @@ function repsCountForStores(
 }
 
 export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
-  const [compareTo, setCompareTo] = useState<CompareMode>('region');
+  const [compareTo, setCompareTo] = useState<CompareMode>('none');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const branchName = model.activeBranch?.name ?? model.stores[0] ?? null;
+  const branchName = model.activeBranch?.name ?? null;
   const branchMeta = useMemo(
     () => (branchName ? model.bench.find((b) => b.store === branchName) ?? null : null),
     [model.bench, branchName],
@@ -348,15 +352,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
   ]);
 
   if (!branchName) {
-    return (
-      <PeoplePanel>
-        <PeopleEmptyState
-          icon={ShieldAlert}
-          title="No branch selected"
-          detail="Check out a branch to see turnover risk signals for that rooftop."
-        />
-      </PeoplePanel>
-    );
+    return <OwnerSelectBranchEmpty tabName="Turnover Risk" />;
   }
 
   return (
@@ -404,6 +400,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
           ]}
         />
 
+        <CompareWithOtherBranches>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className={cn('text-[12px] font-medium', PR.faint)}>Compare to</span>
           <OwnerSelect
@@ -414,9 +411,9 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             className="min-w-[168px]"
             leading={<Filter className="size-3.5 opacity-60" aria-hidden />}
             options={[
+              { value: 'none', label: 'None' },
               { value: 'region', label: 'Region average' },
               { value: 'portfolio', label: 'Portfolio average' },
-              { value: 'none', label: 'None' },
             ]}
           />
         </div>
@@ -450,6 +447,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             .
           </PeopleComparisonStrip>
         ) : null}
+        </CompareWithOtherBranches>
       </div>
 
       {/* Single component: populated table OR empty: never both */}

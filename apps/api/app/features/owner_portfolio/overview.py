@@ -1,9 +1,4 @@
-"""Portfolio Overview — store snapshots, ranked risks, and trend series.
-
-Purpose: answer "is anything on fire?" in under five seconds for group owners.
-All dollar figures are operational estimates derived from training + KPI overlays
-until a real DMS/P&L feed is wired.
-"""
+"""Portfolio Overview — store snapshots, ranked risks, and trend series."""
 
 from __future__ import annotations
 
@@ -34,16 +29,6 @@ from .schemas import (
     StoreSnapshotOut,
     StoreTraineeOut,
 )
-
-# Monthly contribution proxies (training readiness → revenue at risk / on target).
-_REV_PER_ACTIVE_HIRE = 38_000
-_REV_PER_LEAD_POINT = 9_500
-_REV_PER_CSI_POINT = 1_200
-_COST_PER_STALLED_HIRE = 12_500
-_COST_PER_RAMP_DAY = 850
-_COST_PER_PENDING_REVIEW = 2_400
-_TARGET_READINESS = 0.82  # 82% of estimated capacity is the default target
-
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -91,40 +76,6 @@ def health_band(score: int) -> Literal["red", "yellow", "green"]:
     if score < 75:
         return "yellow"
     return "green"
-
-
-def estimate_monthly_revenue(store: StoreRowOut, kpi: OwnerStoreKpi | None) -> float:
-    if kpi is not None:
-        for attr in ("revenue_mtd", "monthly_revenue"):
-            val = getattr(kpi, attr, None)
-            if val is not None:
-                try:
-                    return float(val)
-                except (TypeError, ValueError):
-                    pass
-
-    hires = max(int(store.active_new_hires or 0), 1)
-    base = hires * _REV_PER_ACTIVE_HIRE * (store.module_completion_pct or 40) / 100.0
-    lead = (store.lead_to_sale_pct or 12.0) * _REV_PER_LEAD_POINT
-    csi = ((store.csi_score or 80.0) - 70.0) * _REV_PER_CSI_POINT
-    # Stable per-store jitter so peers don't look identical
-    jitter = 0.92 + 0.16 * _stable_unit(f"rev:{store.dealership_id}")
-    return round(max(0.0, (base + lead + csi) * jitter), 0)
-
-
-def estimate_revenue_target(store: StoreRowOut, revenue: float, kpi: OwnerStoreKpi | None) -> float:
-    if kpi is not None:
-        for attr in ("revenue_target_mtd", "monthly_target"):
-            val = getattr(kpi, attr, None)
-            if val is not None:
-                try:
-                    return float(val)
-                except (TypeError, ValueError):
-                    pass
-    hires = max(int(store.active_new_hires or 0), 1)
-    capacity = hires * _REV_PER_ACTIVE_HIRE + 15 * _REV_PER_LEAD_POINT
-    target = max(capacity * _TARGET_READINESS, revenue * 1.05)
-    return round(target, 0)
 
 
 def estimate_turnover_rate(store: StoreRowOut, kpi: OwnerStoreKpi | None) -> float:
@@ -218,9 +169,6 @@ def build_store_snapshots(
         insufficient, days_ready = _data_insufficient(s, unit) if unit else (False, None)
         health = 0 if insufficient else compute_health_score(s)
         band = "yellow" if insufficient else health_band(health)
-        revenue = estimate_monthly_revenue(s, kpi)
-        target = estimate_revenue_target(s, revenue, kpi)
-        vs_target = round(100.0 * revenue / target, 1) if target else 0.0
         region = "—"
         city = None
         store_type = None
@@ -241,9 +189,6 @@ def build_store_snapshots(
                 health_score=health,
                 health_band=band,
                 trend_7d=0 if insufficient else _trend_delta(s, health),
-                revenue_mtd=revenue,
-                revenue_target=target,
-                revenue_vs_target_pct=vs_target,
                 flagged_reps=int(s.high_risk_dropoffs or 0),
                 risk=s.risk,
                 module_completion_pct=s.module_completion_pct,
@@ -316,7 +261,7 @@ def save_risk_dismissal(
         {
             "id": risk_id,
             "dismissed_at": _now().isoformat(),
-            **{k: risk_payload.get(k) for k in ("store", "risk_type", "impact_usd", "root_cause")},
+            **{k: risk_payload.get(k) for k in ("store", "risk_type", "priority_score", "root_cause")},
         }
     )
     # Keep last 60 dismissals
@@ -337,7 +282,7 @@ def build_portfolio_risks(
     *,
     include_resolved: bool = False,
 ) -> list[PortfolioRiskOut]:
-    """Rank open risks by estimated dollar impact (not severity labels)."""
+    """Rank open risks by operational urgency."""
     dismissed = _dismissed_map(group)
     cutoff = _now() - timedelta(days=30)
     lag_by_name = {m.dealership_name: m for m in manager_lag}
@@ -353,9 +298,7 @@ def build_portfolio_risks(
 
         # Turnover exposure — stalled / high-risk dropoffs
         if s.high_risk_dropoffs >= 2 or s.risk == "High":
-            impact = s.high_risk_dropoffs * _COST_PER_STALLED_HIRE
-            if s.risk == "High":
-                impact += 8_000
+            priority = min(99, 45 + s.high_risk_dropoffs * 12 + (15 if s.risk == "High" else 0))
             rid = f"turnover:{store_id}"
             risks.append(
                 PortfolioRiskOut(
@@ -363,7 +306,7 @@ def build_portfolio_risks(
                     dealership_id=s.dealership_id,
                     store_name=s.dealership_name,
                     risk_type="Turnover exposure",
-                    impact_usd=round(impact, 0),
+                    priority_score=priority,
                     root_cause=(
                         f"{s.high_risk_dropoffs} flagged/stalled hire"
                         f"{'' if s.high_risk_dropoffs == 1 else 's'} with incomplete ramp"
@@ -378,7 +321,7 @@ def build_portfolio_risks(
         # Ramp delay — slow onboarding
         if s.avg_onboarding_days is not None and s.avg_onboarding_days > 16:
             extra = s.avg_onboarding_days - 14
-            impact = extra * max(s.active_new_hires, 1) * _COST_PER_RAMP_DAY
+            priority = min(99, int(round(40 + extra * 3 + s.active_new_hires * 2)))
             rid = f"ramp:{store_id}"
             risks.append(
                 PortfolioRiskOut(
@@ -386,7 +329,7 @@ def build_portfolio_risks(
                     dealership_id=s.dealership_id,
                     store_name=s.dealership_name,
                     risk_type="Ramp delay",
-                    impact_usd=round(impact, 0),
+                    priority_score=priority,
                     root_cause=(
                         f"Avg time-to-ready is {s.avg_onboarding_days}d "
                         f"({extra:.0f}d over the 14-day target)"
@@ -401,9 +344,10 @@ def build_portfolio_risks(
         # Manager disengagement — lagging reviews
         lag = lag_by_name.get(s.dealership_name)
         if lag and lag.lag_label in {"Slow to review", "Watch"} and lag.pending_reviews > 0:
-            impact = lag.pending_reviews * _COST_PER_PENDING_REVIEW
-            if lag.lag_label == "Slow to review":
-                impact *= 1.6
+            priority = min(
+                99,
+                40 + lag.pending_reviews * 10 + (15 if lag.lag_label == "Slow to review" else 0),
+            )
             rid = f"manager:{store_id}"
             hours = lag.oldest_pending_hours or 0
             risks.append(
@@ -412,7 +356,7 @@ def build_portfolio_risks(
                     dealership_id=s.dealership_id,
                     store_name=s.dealership_name,
                     risk_type="Manager disengagement",
-                    impact_usd=round(impact, 0),
+                    priority_score=priority,
                     root_cause=(
                         f"{lag.pending_reviews} coaching review"
                         f"{'' if lag.pending_reviews == 1 else 's'} pending"
@@ -428,7 +372,7 @@ def build_portfolio_risks(
         # Low completion — readiness gap
         if s.module_completion_pct < 50 and s.active_new_hires > 0:
             gap = 70 - s.module_completion_pct
-            impact = gap * s.active_new_hires * 180
+            priority = min(99, int(round(35 + gap + s.active_new_hires * 2)))
             rid = f"readiness:{store_id}"
             risks.append(
                 PortfolioRiskOut(
@@ -436,7 +380,7 @@ def build_portfolio_risks(
                     dealership_id=s.dealership_id,
                     store_name=s.dealership_name,
                     risk_type="Readiness gap",
-                    impact_usd=round(impact, 0),
+                    priority_score=priority,
                     root_cause=(
                         f"Module completion at {s.module_completion_pct:.0f}% "
                         f"with {s.active_new_hires} active hire"
@@ -465,7 +409,7 @@ def build_portfolio_risks(
         if rid in existing_manager:
             continue
         delay = float(getattr(sig, "ramp_delay_days", 0) or 0)
-        impact = max(4_000.0, delay * _COST_PER_RAMP_DAY * 3)
+        priority = min(99, int(round(50 + delay * 2)))
         seed_days = int(5 + _stable_unit(f"riskday:{rid}") * 12)
         risks.append(
             PortfolioRiskOut(
@@ -473,7 +417,7 @@ def build_portfolio_risks(
                 dealership_id=unit.id,
                 store_name=store_name,
                 risk_type="Manager disengagement",
-                impact_usd=round(impact, 0),
+                priority_score=priority,
                 root_cause=(getattr(sig, "pinpointer", None) or "Manager reviews delaying ramp")[
                     :160
                 ],
@@ -505,7 +449,7 @@ def build_portfolio_risks(
                         update={
                             "status": "resolved",
                             "dismissed_at": ts,
-                            "impact_usd": float(d.get("impact_usd") or r.impact_usd),
+                            "priority_score": int(d.get("priority_score") or r.priority_score),
                             "root_cause": str(d.get("root_cause") or r.root_cause),
                             "resolution_note": (
                                 f"Owner dismissed · risk cleared after {days_to}d"
@@ -519,7 +463,7 @@ def build_portfolio_risks(
             continue
         open_risks.append(r)
 
-    open_risks.sort(key=lambda x: x.impact_usd, reverse=True)
+    open_risks.sort(key=lambda x: x.priority_score, reverse=True)
     ranked = open_risks[:10]
     if include_resolved:
         resolved.sort(key=lambda x: x.dismissed_at or _now(), reverse=True)
@@ -563,17 +507,10 @@ def _build_series(
         return []
 
     healths = [compute_health_score(s) for s in stores]
-    revs = [estimate_monthly_revenue(s, kpi_map.get(s.dealership_id)) for s in stores]
-    targets = [
-        estimate_revenue_target(s, revs[i], kpi_map.get(s.dealership_id))
-        for i, s in enumerate(stores)
-    ]
     turns = [estimate_turnover_rate(s, kpi_map.get(s.dealership_id)) for s in stores]
     health_now = mean(healths)
     health_min = min(healths)
     health_max = max(healths)
-    rev_now = sum(revs)
-    target_now = sum(targets)
     turn_now = mean(turns)
 
     # Seed from group identity for stable curves
@@ -590,16 +527,11 @@ def _build_series(
         progress = 1.0 - (i / max(days, 1))  # 0 → past, 1 → present
         wave = 0.04 * (0.5 - _stable_unit(f"{seed_key}:{d.isoformat()}"))
         # Gentle climb toward current with seasonal wobble
-        factor = 0.78 + 0.22 * progress + wave
-        if yoy:
-            factor *= 0.91  # prior year slightly softer
         spread = (health_max - health_min) * (0.7 + 0.3 * progress)
         ready = _clamp(health_now * (0.85 + 0.15 * progress) + wave * 40)
         points.append(
             PortfolioTrendPointOut(
                 date=d.isoformat(),
-                revenue=round(rev_now * factor, 0),
-                revenue_target=round(target_now * (0.95 + 0.05 * progress), 0),
                 readiness=round(ready, 1),
                 readiness_min=round(_clamp(ready - spread / 2), 1),
                 readiness_max=round(_clamp(ready + spread / 2), 1),
@@ -620,27 +552,14 @@ def _build_insights(
         return []
     insights: list[PortfolioInsightOut] = []
     first, last = series[0], series[-1]
-    if first.readiness and last.revenue and first.revenue:
-        ready_growth = (last.readiness - first.readiness) / max(first.readiness, 1) * 100
-        rev_growth = (last.revenue - first.revenue) / max(first.revenue, 1) * 100
-        if ready_growth > rev_growth + 3:
-            insights.append(
-                PortfolioInsightOut(
-                    text=(
-                        f"Readiness score has grown {ready_growth - rev_growth:.0f}% faster than revenue "
-                        "this period — training investment is outpacing top-line growth"
-                    )
-                )
+    readiness_change = last.readiness - first.readiness
+    if abs(readiness_change) >= 3:
+        direction = "improved" if readiness_change > 0 else "declined"
+        insights.append(
+            PortfolioInsightOut(
+                text=f"Portfolio readiness {direction} {abs(readiness_change):.0f} points this period."
             )
-        elif rev_growth > ready_growth + 5:
-            insights.append(
-                PortfolioInsightOut(
-                    text=(
-                        f"Revenue is outrunning readiness by {rev_growth - ready_growth:.0f} pts — "
-                        "watch ramp quality before the next hiring wave"
-                    )
-                )
-            )
+        )
 
     # Peak turnover callout
     peak = max(series, key=lambda p: p.turnover_rate)
@@ -667,8 +586,8 @@ def _build_insights(
         insights.append(
             PortfolioInsightOut(
                 text=(
-                    f"Largest open exposure: {top.store_name} — {top.risk_type.lower()} "
-                    f"(~${int(top.impact_usd):,})"
+                    f"Highest-priority open signal: {top.store_name} — "
+                    f"{top.risk_type.lower()} (priority {top.priority_score})."
                 )
             )
         )
@@ -819,10 +738,6 @@ def build_portfolio_overview(
     on_fire = sum(1 for s in snapshots if s.health_band == "red" and not s.data_insufficient)
     watch = sum(1 for s in snapshots if s.health_band == "yellow" and not s.data_insufficient)
     healthy = sum(1 for s in snapshots if s.health_band == "green" and not s.data_insufficient)
-    total_impact = sum(r.impact_usd for r in risks if r.status == "open")
-    rev = sum(s.revenue_mtd for s in snapshots)
-    tgt = sum(s.revenue_target for s in snapshots)
-    vs = round(100.0 * rev / tgt, 1) if tgt else 0.0
     store_types = sorted({s.store_type for s in snapshots if s.store_type})
     return PortfolioOverviewOut(
         group_name=group.name,
@@ -830,8 +745,6 @@ def build_portfolio_overview(
         on_fire_count=on_fire,
         watch_count=watch,
         healthy_count=healthy,
-        revenue_vs_target_pct=vs,
-        open_risk_impact_usd=round(total_impact, 0),
         resolved_last_week=count_resolved_last_week(group),
         stores=snapshots,
         risks=risks,
@@ -886,8 +799,6 @@ def build_store_report(
         )
         if r.status == "open"
     ]
-    cost_risk = round(sum(r.impact_usd for r in risks), 0)
-
     profiles = (
         db.query(Profile)
         .filter(Profile.organization_id == unit.id)
@@ -966,17 +877,6 @@ def build_store_report(
         )
     trainees.sort(key=lambda t: (0 if t.status in {"enrolled", "in_progress"} else 1, t.name))
 
-    # Financial proxies for owner view
-    revenue = snap.revenue_mtd
-    target = snap.revenue_target
-    # Gross profit estimate ~22% of revenue for auto retail demo; subtract risk cost
-    gross = round(revenue * 0.22, 0)
-    lead = store.lead_to_sale_pct
-    # Deals closed proxy from lead conversion × active headcount
-    deals = int(round(max(store.active_new_hires, 1) * ((lead or 12.0) / 100.0) * 18))
-    if deals < 1 and revenue > 0:
-        deals = max(1, int(revenue / 28_000))
-
     admins_count = sum(1 for p in team if p.role in {"admin", "manager"})
     reps_count = sum(1 for p in team if p.role not in {"admin", "manager", "owner"})
 
@@ -992,18 +892,6 @@ def build_store_report(
     else:
         analysis.append(
             f"Health is solid at {snap.health_score}. Protect the ramp cadence and keep DNA current."
-        )
-
-    if snap.revenue_vs_target_pct < 85:
-        analysis.append(
-            f"Revenue is at {snap.revenue_vs_target_pct:.0f}% of target "
-            f"(${int(revenue):,} vs ${int(target):,}). "
-            "Focus on conversion and ready-to-sell coverage."
-        )
-    elif snap.revenue_vs_target_pct >= 100:
-        analysis.append(
-            f"Revenue is ahead of target ({snap.revenue_vs_target_pct:.0f}%). "
-            f"Estimated gross profit ~${int(gross):,} MTD before open-risk drag."
         )
 
     if people_in_training:
@@ -1024,7 +912,8 @@ def build_store_report(
     if risks:
         top = risks[0]
         analysis.append(
-            f"Largest open exposure: {top.risk_type} (~${int(top.impact_usd):,}) — {top.root_cause}."
+            f"Highest-priority open signal: {top.risk_type} "
+            f"(priority {top.priority_score}) — {top.root_cause}."
         )
     if manager_person is None:
         analysis.append("No manager assigned — invite a branch admin to own daily coaching.")
@@ -1054,12 +943,6 @@ def build_store_report(
         avg_quiz_score=store.avg_quiz_score,
         avg_onboarding_days=store.avg_onboarding_days,
         flagged_reps=int(store.high_risk_dropoffs or 0),
-        revenue_mtd=revenue,
-        revenue_target=target,
-        revenue_vs_target_pct=snap.revenue_vs_target_pct,
-        estimated_gross_profit_mtd=gross,
-        cost_of_open_risk_usd=cost_risk,
-        deals_closed_mtd=deals,
         lead_to_sale_pct=store.lead_to_sale_pct,
         csi_score=store.csi_score,
         dna_completion_pct=store.dna_completion_pct,

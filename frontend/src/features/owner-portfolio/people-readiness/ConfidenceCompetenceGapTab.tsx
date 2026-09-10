@@ -44,6 +44,7 @@ import {
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { OwnerSelectBranchEmpty } from '@/features/owner-portfolio/branch';
 import { cn } from '@/lib/utils';
 import type {
   ConfidenceCompetenceRow,
@@ -135,7 +136,14 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
   const [view, setView] = useState<'scatter' | 'table'>('scatter');
   const [flagFilter, setFlagFilter] = useState<'all' | 'blind'>('all');
 
-  const rows = model.confidenceGap;
+  const branchName = model.activeBranch?.name ?? null;
+  const rows = useMemo(
+    () =>
+      branchName
+        ? model.confidenceGap.filter((r) => r.store === branchName)
+        : [],
+    [model.confidenceGap, branchName],
+  );
   const flagged = useMemo(() => rows.filter((r) => r.flagged), [rows]);
 
   const sorted = useMemo(
@@ -178,6 +186,10 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
 
   const blindPct =
     rows.length > 0 ? Math.round((flagged.length / rows.length) * 100) : 0;
+
+  if (!branchName) {
+    return <OwnerSelectBranchEmpty tabName="Confidence Gap" />;
+  }
 
   return (
     <div className={PR.gapCards}>

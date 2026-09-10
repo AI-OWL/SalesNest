@@ -4,29 +4,12 @@ import type { StoreSnapshot } from '@/features/owner-portfolio/api';
 
 export type StoreSortKey =
   | 'health'
-  | 'revenue'
   | 'region'
   | 'name'
   | 'improved'
   | 'declined';
 
 export type StoreViewMode = 'grid' | 'table';
-
-export function formatUsdCompact(n: number): string {
-  if (!Number.isFinite(n)) return '—';
-  if (Math.abs(n) >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(n) >= 1_000) return `$${Math.round(n / 1000)}k`;
-  return `$${Math.round(n)}`;
-}
-
-export function formatUsdExact(n: number): string {
-  if (!Number.isFinite(n)) return '—';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(n);
-}
 
 export function healthTone(band: string): 'red' | 'amber' | 'green' {
   if (band === 'red') return 'red';
@@ -99,9 +82,6 @@ export function filterAndSortStores(
 
   rows = [...rows];
   switch (sort) {
-    case 'revenue':
-      rows.sort((a, b) => b.revenue_vs_target_pct - a.revenue_vs_target_pct);
-      break;
     case 'region':
       rows.sort(
         (a, b) =>

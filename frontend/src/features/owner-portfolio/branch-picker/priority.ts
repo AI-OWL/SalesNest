@@ -27,8 +27,6 @@ export type BranchCatalogCard = {
   highlights: BranchHighlight[];
   managerName: string | null;
   managerEmail: string | null;
-  /** Estimated training / ramp cost avoided vs slow peers (owner-friendly KPI). */
-  revenueSavedUsd: number | null;
 };
 
 export const BAND_SECTION_ORDER: PriorityBand[] = ['critical', 'watch', 'new', 'healthy'];
@@ -77,28 +75,6 @@ export function onboardingLabel(stage: OnboardingStage): string {
   if (stage === 'behind') return 'Behind onboarding';
   if (stage === 'in_progress') return 'Onboarding in progress';
   return 'Ready';
-}
-
-export function formatUsd(amount: number | null): string {
-  if (amount == null || Number.isNaN(amount)) return 'N/A';
-  if (amount >= 1000) {
-    const k = Math.round(amount / 100) / 10;
-    return `$${k}k`;
-  }
-  return `$${Math.round(amount)}`;
-}
-
-/** Owner-facing estimate: ramp cost avoided when DNA + modules are healthy. */
-export function estimateRevenueSaved(metrics: StoreRow | null): number | null {
-  if (!metrics) return null;
-  const dna = metrics.dna_completion_pct ?? 0;
-  const modules = metrics.module_completion_pct ?? 0;
-  const hires = Math.max(metrics.active_new_hires ?? 0, 1);
-  const readiness = (dna * 0.45 + modules * 0.55) / 100;
-  const base = readiness * hires * 2800;
-  const leadBoost =
-    metrics.lead_to_sale_pct != null ? metrics.lead_to_sale_pct * 120 : 0;
-  return Math.round(base + leadBoost);
 }
 
 function deriveOnboarding(
@@ -284,7 +260,6 @@ export function scoreBranch(
     d.contact_name?.trim() || manager?.full_name?.trim() || null;
   const managerEmail =
     d.contact_email?.trim() || manager?.email?.trim() || null;
-  const revenueSavedUsd = estimateRevenueSaved(metrics);
   const highlights = buildBranchHighlights(metrics, managerLagLabel);
   const analysis = highlights.map((h) => `${h.label}. ${h.detail}`);
 
@@ -300,7 +275,6 @@ export function scoreBranch(
       highlights,
       managerName,
       managerEmail,
-      revenueSavedUsd: null,
     };
   }
 
@@ -375,6 +349,5 @@ export function scoreBranch(
     highlights,
     managerName,
     managerEmail,
-    revenueSavedUsd,
   };
 }

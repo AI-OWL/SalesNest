@@ -14,11 +14,15 @@ import {
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import {
+  CompareWithOtherBranches,
+  OwnerSelectBranchEmpty,
+  useOwnerActiveBranch,
+} from '@/features/owner-portfolio/branch';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { selectDealership } from '@/features/owner-portfolio/api';
 import { cn } from '@/lib/utils';
 import {
-  formatMoneyShort,
   readinessTone,
   type BenchmarkingModel,
   type StoreLeaderboardRow,
@@ -29,7 +33,6 @@ type SortKey =
   | 'readiness'
   | 'ramp'
   | 'turnover'
-  | 'rpr'
   | 'close';
 
 type SortDir = 'asc' | 'desc';
@@ -87,9 +90,6 @@ function compare(a: StoreLeaderboardRow, b: StoreLeaderboardRow, key: SortKey, d
     case 'turnover':
       cmp = (a.turnoverRate ?? 999) - (b.turnoverRate ?? 999);
       break;
-    case 'rpr':
-      cmp = (a.revenuePerRep ?? -1) - (b.revenuePerRep ?? -1);
-      break;
     case 'close':
       cmp = (a.closeRate ?? -1) - (b.closeRate ?? -1);
       break;
@@ -100,10 +100,15 @@ function compare(a: StoreLeaderboardRow, b: StoreLeaderboardRow, key: SortKey, d
 
 export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
   const router = useRouter();
+  const { active } = useOwnerActiveBranch();
   const [search, setSearch] = useState('');
   // Default worst-first: readiness ascending
   const [sortKey, setSortKey] = useState<SortKey>('readiness');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
+
+  const current = active
+    ? model.leaderboard.find((r) => r.id === active.id || r.store === active.name) ?? null
+    : null;
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -135,11 +140,49 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
     setSortDir(LOWER_BETTER.includes(key) ? 'asc' : 'desc');
   };
 
+  if (!active) {
+    return <OwnerSelectBranchEmpty tabName="Store vs Store" />;
+  }
+
+  const currentTone = readinessTone(current?.readinessAvg);
+
   return (
     <div className="space-y-5 sm:space-y-6">
       <p className="text-[12.5px] text-[color:var(--t2)]">
+        {active.name} readiness, ramp, and close rate. Compare other rooftops only when you expand
+        the comparison.
+      </p>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {(
+          [
+            ['Readiness', current?.readinessAvg != null ? String(current.readinessAvg) : '—'],
+            ['Ramp', current?.rampDays != null ? `${current.rampDays}d` : '—'],
+            ['Turnover', current?.turnoverRate != null ? `${current.turnoverRate}%` : '—'],
+            ['Close rate', current?.closeRate != null ? `${current.closeRate}%` : '—'],
+          ] as const
+        ).map(([label, value]) => (
+          <div
+            key={label}
+            className="rounded-[11px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3"
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+              {label}
+            </p>
+            <p
+              className="mt-1 text-[20px] font-bold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]"
+              style={label === 'Readiness' && current?.readinessAvg != null ? { color: currentTone === 'green' ? 'var(--g)' : currentTone === 'amber' ? 'var(--a)' : currentTone === 'red' ? 'var(--r)' : undefined } : undefined}
+            >
+              {value}
+            </p>
+          </div>
+        ))}
+      </div>
+
+      <CompareWithOtherBranches>
+      <p className="text-[12.5px] text-[color:var(--t2)]">
         All stores ranked by readiness, ramp, and close rate, lowest first. Click a row to open
-        that store.
+        that store in Portfolio Health.
       </p>
 
       <PeoplePagedTableShell
@@ -193,12 +236,6 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
               onClick={() => toggleSort('turnover')}
             />
             <SortableHead
-              label="Revenue / rep"
-              active={sortKey === 'rpr'}
-              dir={sortDir}
-              onClick={() => toggleSort('rpr')}
-            />
-            <SortableHead
               label="Close rate"
               active={sortKey === 'close'}
               dir={sortDir}
@@ -206,7 +243,7 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
             />
           </>
         }
-        colSpan={6}
+        colSpan={5}
         empty="No stores match this search."
         emptyContent={
           model.leaderboard.length === 0 ? (
@@ -236,7 +273,11 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
             <TeamTableDataRow
               key={row.id}
               index={i}
-              className={cn('cursor-pointer', openStore.isPending && 'opacity-70')}
+              className={cn(
+                'cursor-pointer',
+                openStore.isPending && 'opacity-70',
+                row.id === active.id && 'bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)]',
+              )}
               onClick={() => {
                 if (openStore.isPending) return;
                 openStore.mutate(row.id);
@@ -271,15 +312,13 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
                 {row.turnoverRate == null ? '—' : `${row.turnoverRate}%`}
               </TeamTableCell>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                {row.revenuePerRep == null ? '—' : formatMoneyShort(row.revenuePerRep)}
-              </TeamTableCell>
-              <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
                 {row.closeRate == null ? '—' : `${row.closeRate}%`}
               </TeamTableCell>
             </TeamTableDataRow>
           );
         })}
       </PeoplePagedTableShell>
+      </CompareWithOtherBranches>
     </div>
   );
 }

@@ -447,7 +447,7 @@ def bulk_approve_actions(
         if not item or item.get("status") != ActionStatus.PENDING.value:
             continue
         request_type = str(item.get("request_type") or RequestType.OTHER.value)
-        # Hard service-layer policy: budget / multi-store never bulk-approvable.
+        # Hard service-layer policy: multi-store actions are never bulk-approvable.
         policy = resolve_bulk_policy(
             request_type=request_type,
             claimed_bulk_approvable=bool(item.get("is_bulk_approvable")),

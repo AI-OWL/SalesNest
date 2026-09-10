@@ -21,7 +21,6 @@ import { StoreSnapshotCard } from './StoreSnapshotCard';
 import {
   filterAndSortStores,
   formatAsOf,
-  formatUsdCompact,
   type StoreSortKey,
   type StoreViewMode,
 } from './storeSort';
@@ -31,7 +30,6 @@ const PAGE_SIZE = 12;
 
 const SORTS: { key: StoreSortKey; label: string }[] = [
   { key: 'health', label: 'Health Score' },
-  { key: 'revenue', label: 'Revenue' },
   { key: 'region', label: 'Region' },
   { key: 'name', label: 'Alphabetical' },
   { key: 'improved', label: 'Most Improved' },
@@ -40,11 +38,9 @@ const SORTS: { key: StoreSortKey; label: string }[] = [
 
 function SummaryStrip({
   stores,
-  revenueVsTargetPct,
   asOf,
 }: {
   stores: StoreSnapshot[];
-  revenueVsTargetPct: number;
   asOf: string;
 }) {
   const green = stores.filter((s) => s.health_band === 'green' && !s.data_insufficient).length;
@@ -77,16 +73,6 @@ function SummaryStrip({
         <span className="text-[color:var(--t3)]">At risk </span>
         <span className="font-medium text-[color:var(--t1)]">{red}</span>
       </span>
-      <span className="text-[color:var(--line2)]" aria-hidden>
-        ·
-      </span>
-      <span>
-        Revenue{' '}
-        <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-          {Math.round(revenueVsTargetPct)}%
-        </span>{' '}
-        of target
-      </span>
       <span className="ml-auto text-[12px] text-[color:var(--t3)]">{formatAsOf(asOf)}</span>
     </div>
   );
@@ -114,16 +100,13 @@ function StoresTable({
               7-day
             </TableHead>
             <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
-              vs target
+              Modules
             </TableHead>
             <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
               Flagged
             </TableHead>
             <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
               Manager
-            </TableHead>
-            <TableHead className="h-12 px-4 text-right text-[13px] font-semibold text-[color:var(--t1)]">
-              MTD
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -164,16 +147,13 @@ function StoresTable({
                 {s.trend_7d}
               </TableCell>
               <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
-                {Math.round(s.revenue_vs_target_pct)}%
+                {Math.round(s.module_completion_pct)}%
               </TableCell>
               <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
                 {s.flagged_reps}
               </TableCell>
               <TableCell className="max-w-[10rem] truncate px-4 py-3.5 text-[15px] text-[color:var(--t1)]">
                 {s.manager_name || '—'}
-              </TableCell>
-              <TableCell className="px-4 py-3.5 text-right text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
-                {formatUsdCompact(s.revenue_mtd)}
               </TableCell>
             </AnimatedTableRow>
           ))}
@@ -235,14 +215,12 @@ export function StoresSnapshotTab({
   stores,
   regions,
   storeTypes,
-  revenueVsTargetPct,
   asOf,
   onOpenStore,
 }: {
   stores: StoreSnapshot[];
   regions: string[];
   storeTypes: string[];
-  revenueVsTargetPct: number;
   asOf: string;
   onOpenStore: (dealershipId: string) => void;
 }) {
@@ -314,11 +292,7 @@ export function StoresSnapshotTab({
 
   return (
     <div className="space-y-5">
-      <SummaryStrip
-        stores={stores}
-        revenueVsTargetPct={revenueVsTargetPct}
-        asOf={asOf}
-      />
+      <SummaryStrip stores={stores} asOf={asOf} />
 
       <div className="space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

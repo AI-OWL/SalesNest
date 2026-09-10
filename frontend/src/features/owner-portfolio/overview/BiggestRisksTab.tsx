@@ -20,7 +20,6 @@ import {
   messageStoreManager,
   type PortfolioRisk,
 } from '@/features/owner-portfolio/api';
-import { formatUsdCompact, formatUsdExact } from './storeSort';
 
 function riskIcon(type: string) {
   const t = type.toLowerCase();
@@ -119,13 +118,6 @@ function RiskRow({
             aria-hidden
           />
         </button>
-
-        <div className="flex w-full shrink-0 flex-col lg:w-[8.25rem] lg:items-end lg:text-right">
-          <p className="text-[20px] font-bold tabular-nums tracking-[-0.03em] text-[color:var(--r)]">
-            {formatUsdExact(risk.impact_usd)}
-          </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[color:var(--t2)]">at risk</p>
-        </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <button
@@ -254,20 +246,19 @@ export function BiggestRisksTab({
 }) {
   const open = risks.filter((r) => r.status !== 'resolved');
   const resolved = risks.filter((r) => r.status === 'resolved');
-  const totalExposure = open.reduce((sum, r) => sum + r.impact_usd, 0);
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-            Active exposure this week
+            Active intervention signals
           </p>
           <p className="mt-1.5 text-[32px] font-bold leading-none tracking-[-0.04em] text-[color:var(--r)] sm:text-[36px]">
-            {formatUsdCompact(totalExposure)}
+            {open.length}
           </p>
           <p className="mt-2 text-[13px] text-[color:var(--t1)]/80">
-            {open.length} active risk{open.length !== 1 ? 's' : ''}
+            active risk{open.length !== 1 ? 's' : ''}
             {resolvedLastWeek > 0
               ? ` · ${resolvedLastWeek} resolved last week`
               : null}

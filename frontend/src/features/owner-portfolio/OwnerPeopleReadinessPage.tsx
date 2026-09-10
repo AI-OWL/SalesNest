@@ -10,6 +10,7 @@ import { BenchStrengthTab } from '@/features/owner-portfolio/people-readiness/Be
 import { NewHireRampTrackerTab } from '@/features/owner-portfolio/people-readiness/NewHireRampTrackerTab';
 import { TurnoverRiskTab } from '@/features/owner-portfolio/people-readiness/TurnoverRiskTab';
 import { ConfidenceCompetenceGapTab } from '@/features/owner-portfolio/people-readiness/ConfidenceCompetenceGapTab';
+import { PerformanceTrendsTab } from '@/features/owner-portfolio/people-readiness/PerformanceTrendsTab';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
@@ -26,6 +27,7 @@ const SECTION_TABS = [
   { id: 'ramp' as const, label: 'New Hire Ramp' },
   { id: 'turnover' as const, label: 'Turnover Risk' },
   { id: 'confidence' as const, label: 'Confidence Gap' },
+  { id: 'performance' as const, label: 'Performance Trends' },
 ] as const;
 
 type SectionId = (typeof SECTION_TABS)[number]['id'];
@@ -123,6 +125,7 @@ export function OwnerPeopleReadinessPage() {
         {section === 'ramp' ? <NewHireRampTrackerTab model={model} /> : null}
         {section === 'turnover' ? <TurnoverRiskTab model={model} /> : null}
         {section === 'confidence' ? <ConfidenceCompetenceGapTab model={model} /> : null}
+        {section === 'performance' ? <PerformanceTrendsTab model={model} /> : null}
       </div>
     </div>
   );

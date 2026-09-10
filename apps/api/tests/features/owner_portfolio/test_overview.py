@@ -71,4 +71,4 @@ def test_snapshots_sorted_worst_first():
     assert snaps[0].dealership_name == "Bad"
     assert snaps[0].health_score <= snaps[1].health_score
     assert snaps[0].flagged_reps == 5
-    assert snaps[0].revenue_vs_target_pct > 0
+    assert snaps[0].module_completion_pct == 20

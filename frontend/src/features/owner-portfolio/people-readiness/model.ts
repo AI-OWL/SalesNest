@@ -164,18 +164,16 @@ function daysSinceIso(isoDate: string): number {
  * Rebuilds the 0–90d ramp curve for a filtered hire set using LMS readiness scores.
  * Benchmark pace ≈ median projected/actual cert days in the filtered set.
  */
-export function buildRampCurveForReps(reps: RampRepRow[]): RampCohortPoint[] {
-  const certDays = reps
-    .map((r) => r.actualDaysToCert ?? r.projectedDaysToCert)
-    .filter((d) => d > 0)
-    .sort((a, b) => a - b);
-  const medianCert =
-    certDays.length === 0
-      ? 60
-      : certDays[Math.floor(certDays.length / 2)]!;
+export function buildRampCurveForReps(
+  reps: RampRepRow[],
+  historicalDaysToCert: number | null = null,
+): RampCohortPoint[] {
+  const benchmarkDays = historicalDaysToCert && historicalDaysToCert > 0
+    ? historicalDaysToCert
+    : 60;
 
   const benchmark = (day: number) =>
-    Math.min(96, Math.round((100 * day) / Math.max(medianCert, 1)));
+    Math.min(96, Math.round((100 * day) / benchmarkDays));
 
   if (reps.length === 0) {
     return RAMP_CURVE_DAYS.map((day) => ({
@@ -228,6 +226,25 @@ export type ConfidenceCompetenceRow = {
   flagged: boolean;
 };
 
+export type PerformanceTrendPoint = {
+  date: string;
+  readinessScore: number;
+  performanceScore: number;
+  quizScore: number | null;
+  callScore: number | null;
+  completionPace: number;
+  roleplayPassRate: number | null;
+};
+
+export type PerformanceTrendRep = {
+  id: string;
+  name: string;
+  store: string;
+  direction: 'improving' | 'declining' | 'stable';
+  change: number;
+  points: PerformanceTrendPoint[];
+};
+
 export type PeopleReadinessModel = {
   groupName: string;
   activeBranch: { id: string; name: string } | null;
@@ -240,9 +257,11 @@ export type PeopleReadinessModel = {
   bench: BenchStrengthRow[];
   rampCurve: RampCohortPoint[];
   rampReps: RampRepRow[];
+  historicalAvgDaysToCert: number | null;
   turnover: TurnoverRiskRow[];
   retentionCorrelation: RetentionBandPoint[];
   confidenceGap: ConfidenceCompetenceRow[];
+  performanceTrends: PerformanceTrendRep[];
 };
 
 export function regionDisplayName(raw: string): string {
@@ -316,9 +335,11 @@ export function mapPeopleReadiness(api: {
   }>;
   rampCurve: RampCohortPoint[];
   rampReps: RampRepRow[];
+  historicalAvgDaysToCert: number | null;
   turnover: TurnoverRiskRow[];
   retentionCorrelation: RetentionBandPoint[];
   confidenceGap: ConfidenceCompetenceRow[];
+  performanceTrends: PerformanceTrendRep[];
 }): PeopleReadinessModel {
   return {
     groupName: api.groupName,
@@ -355,8 +376,10 @@ export function mapPeopleReadiness(api: {
     })),
     rampCurve: api.rampCurve ?? [],
     rampReps: api.rampReps ?? [],
+    historicalAvgDaysToCert: api.historicalAvgDaysToCert ?? null,
     turnover: api.turnover ?? [],
     retentionCorrelation: api.retentionCorrelation ?? [],
     confidenceGap: api.confidenceGap ?? [],
+    performanceTrends: api.performanceTrends ?? [],
   };
 }

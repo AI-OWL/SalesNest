@@ -166,62 +166,6 @@ def build_action_items(
                 }
             )
 
-    # Budget suggestions — NEVER bulk-approvable
-    for store in stores:
-        if store.high_risk_dropoffs < 3 and store.module_completion_pct >= 50:
-            continue
-        aid = _stable_id("budget", str(store.dealership_id))
-        current = 4_000
-        suggested = 6_500
-        items.append(
-            {
-                "id": aid,
-                "store_id": str(store.dealership_id),
-                "store_name": store.dealership_name,
-                "request_type": RequestType.BUDGET_SUGGESTION.value,
-                "headline": (
-                    f"Reallocate coaching hours toward {store.dealership_name} this month"
-                ),
-                "reason_line": (
-                    f"{store.high_risk_dropoffs} high-risk signals and "
-                    f"{store.module_completion_pct:.0f}% completion suggest under-coaching."
-                ),
-                "diff": None,
-                "preview_data": {
-                    "rows": [
-                        {
-                            "label": "Manager coaching hours / week",
-                            "before": current,
-                            "after": suggested,
-                            "unit": "usd",
-                        },
-                        {
-                            "label": "Peer enablement budget share",
-                            "before": 12,
-                            "after": 18,
-                            "unit": "pct",
-                        },
-                    ],
-                    "simulator_note": "Aligned with What-If Simulator coaching-hours model.",
-                },
-                "impact_estimate": {
-                    "metric": "turnover_risk",
-                    "projected_value": -2.5,
-                    "timeframe": "60 days",
-                    "label": (
-                        f"Projected turnover-risk reduction: −2.5 pts at "
-                        f"{store.dealership_name} within 60 days"
-                    ),
-                },
-                "expires_at": (now + timedelta(days=4)).isoformat(),
-                "is_bulk_approvable": False,
-                "impact_score": float(
-                    store.high_risk_dropoffs * 10 + (70 - store.module_completion_pct)
-                ),
-                "alert_type": "Budget Reallocation",
-            }
-        )
-
     harnessed: list[dict[str, Any]] = []
     for raw in items:
         strength = min(1.0, max(0.35, float(raw.get("impact_score") or 50) / 100.0))

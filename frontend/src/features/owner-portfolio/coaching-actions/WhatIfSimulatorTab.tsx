@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { CircleDollarSign, Clock3, FlaskConical, Save, Trash2, TrendingUp } from 'lucide-react';
+import { Clock3, FlaskConical, Save, Trash2, TrendingUp } from 'lucide-react';
 import { CardHeading } from '@/components/analytics/analyticsUi';
 import {
   OWNER_TABLE_SHELL_CLASS,
@@ -20,9 +20,11 @@ import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/pe
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import { cn } from '@/lib/utils';
-import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import {
-  formatMoneyShort,
+  OwnerSelectBranchEmpty,
+  useOwnerActiveBranch,
+} from '@/features/owner-portfolio/branch';
+import {
   projectWhatIf,
   type CoachingActionsModel,
   type SavedWhatIfScenario,
@@ -56,7 +58,11 @@ function hoursLabel(h: number) {
 }
 
 export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
-  const defaultStoreId = model.stores[0]?.id ?? '';
+  const { active } = useOwnerActiveBranch();
+  const defaultStoreId =
+    model.stores.find((s) => s.id === active?.id)?.id ??
+    model.stores.find((s) => s.name === active?.name)?.id ??
+    '';
   const [storeId, setStoreId] = useState(defaultStoreId);
   const [hours, setHours] = useState(2);
   const [saved, setSaved] = useState<SavedWhatIfScenario[]>([]);
@@ -64,6 +70,10 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
   useEffect(() => {
     setSaved(loadSaved());
   }, []);
+
+  useEffect(() => {
+    if (defaultStoreId) setStoreId(defaultStoreId);
+  }, [defaultStoreId]);
 
   const activeStoreId = storeId || defaultStoreId;
 
@@ -100,17 +110,19 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
   };
 
   const loadScenario = (sc: SavedWhatIfScenario) => {
-    const match = model.stores.find((s) => s.name === sc.store);
-    if (match) setStoreId(match.id);
     setHours(sc.coachingHoursPerWeek);
   };
 
-  if (model.stores.length === 0) {
+  if (!active) {
+    return <OwnerSelectBranchEmpty tabName="What If Simulator" />;
+  }
+
+  if (model.stores.length === 0 || !defaultStoreId) {
     return (
       <PeopleEmptyState
         icon={FlaskConical}
-        title="No stores to simulate"
-        detail="Add rooftops to the portfolio, then run a coaching what if here."
+        title={`No store data yet at ${active.name}`}
+        detail="This rooftop needs a baseline before a coaching what-if can run."
       />
     );
   }
@@ -125,8 +137,8 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
           What if you add coaching hours?
         </h2>
         <p className="mt-1.5 text-[14px] leading-relaxed text-[color:var(--t2)]">
-          Pick a store and hours. See projected readiness, revenue, and timeframe — then save
-          scenarios to compare.
+          Pick a store and hours. See projected readiness and timeframe, then save scenarios
+          to compare.
         </p>
       </div>
 
@@ -143,19 +155,6 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
             iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
             valueClassName:
               projection.readinessLiftPct != null ? 'text-[color:var(--blue)]' : undefined,
-          },
-          {
-            title: 'Revenue impact',
-            value:
-              projection.revenueImpact != null
-                ? formatMoneyShort(projection.revenueImpact)
-                : '—',
-            caption:
-              projection.revenueImpact != null
-                ? 'Projected monthly · not a guarantee'
-                : 'Needs a connected revenue feed',
-            icon: CircleDollarSign,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
           },
           {
             title: 'Timeframe',
@@ -190,18 +189,8 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
         className="grid gap-6 border-b border-[color:var(--line2)] pb-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-end"
       >
         <div className="min-w-0">
-          <label className="mb-1.5 block text-[12px] font-semibold text-[color:var(--t2)]">
-            Store
-          </label>
-          <OwnerSelect
-            value={activeStoreId}
-            onValueChange={setStoreId}
-            options={model.stores.map((s) => ({ value: s.id, label: s.name }))}
-            placeholder="Select store"
-            searchPlaceholder="Search stores…"
-            className="w-full"
-            ariaLabel="Store for what-if"
-          />
+          <p className="mb-1.5 text-[12px] font-semibold text-[color:var(--t2)]">Store</p>
+          <p className="text-[15px] font-semibold text-[color:var(--t1)]">{storeName}</p>
         </div>
 
         <div className="min-w-0">
@@ -278,9 +267,6 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                       Readiness
                     </TableHead>
                     <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
-                      Revenue
-                    </TableHead>
-                    <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
                       Timeframe
                     </TableHead>
                     <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
@@ -319,11 +305,6 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                       <TableCell className="px-4 py-3.5 text-[15px] font-semibold tabular-nums text-[color:var(--blue)]">
                         {sc.projection.readinessLiftPct != null
                           ? `+${sc.projection.readinessLiftPct}%`
-                          : '—'}
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
-                        {sc.projection.revenueImpact != null
-                          ? formatMoneyShort(sc.projection.revenueImpact)
                           : '—'}
                       </TableCell>
                       <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">

@@ -272,15 +272,15 @@ def portfolio_overview(
     active = selected_unit_id(db, auth, group.id)
     # Portfolio stays group-wide until a branch is chosen; then filter to that rooftop.
     units = scope_units(all_units, active)
-    stores = aggregates.build_store_rows(db, units)
+    # One KPI load shared by store rows + overview snapshots (avoids duplicate query).
+    kpi_map = overview_agg.load_kpi_map(db, units)
+    stores = aggregates.build_store_rows(db, units, kpi_map=kpi_map)
     manager_lag = (
         _safe_extra(db, "manager_lag", lambda: aggregates.build_manager_lag(db, units)) or []
     )
-    fingerprints = _safe_extra(
-        db,
-        "fingerprints",
-        lambda: aggregates.build_fingerprints(db, units, stores, manager_lag),
-    ) or FingerprintOut(rep_readiness=[], manager_friction=[], product_gaps=[])
+    # Overview risks are driven by store rows + manager lag. Skip heavy fingerprint
+    # joins (rep readiness / friction / product gaps) — those stay on store report & briefing.
+    fingerprints = FingerprintOut(rep_readiness=[], manager_friction=[], product_gaps=[])
     range_key = trend_range if trend_range in {"90d", "6m", "12m"} else "90d"
     return overview_agg.build_portfolio_overview(
         db,
@@ -292,6 +292,7 @@ def portfolio_overview(
         include_resolved_risks=include_resolved_risks,
         trend_range=range_key,  # type: ignore[arg-type]
         compare_yoy=compare_yoy,
+        kpi_map=kpi_map,
     )
 
 
@@ -317,7 +318,8 @@ def dismiss_portfolio_risk(
     units = list_child_dealerships(db, group.id)
     stores = aggregates.build_store_rows(db, units)
     manager_lag = aggregates.build_manager_lag(db, units)
-    fingerprints = aggregates.build_fingerprints(db, units, stores, manager_lag)
+    # Dismissal matching only needs store/manager-lag risks; skip fingerprint rebuild.
+    fingerprints = FingerprintOut(rep_readiness=[], manager_friction=[], product_gaps=[])
     open_risks = overview_agg.build_portfolio_risks(
         stores, units, manager_lag, fingerprints, group, include_resolved=False
     )

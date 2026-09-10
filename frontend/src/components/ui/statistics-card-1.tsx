@@ -126,7 +126,7 @@ export function StatisticsCard1({ title, value, lastMonthValue, delta, suffix }:
 }
 
 const KPI_TILE_SURFACE =
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-[0_2px_12px_rgba(0,0,0,0.22)]';
+  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]';
 
 export function WorkspaceKpiStatisticCard({
   title,
@@ -137,7 +137,7 @@ export function WorkspaceKpiStatisticCard({
   priorDisplay,
   priorClassName,
   className,
-  motionDelayMs = 0,
+  motionDelayMs: _motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
   headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.blue,
   onClick,
@@ -159,10 +159,8 @@ export function WorkspaceKpiStatisticCard({
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: motionDelayMs / 1000, ease: [0.16, 1, 0.3, 1] }}
-      whileHover={{ y: -1 }}
+      initial={false}
+      whileHover={interactive ? { y: -1 } : undefined}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-pressed={interactive ? selected : undefined}
@@ -172,10 +170,11 @@ export function WorkspaceKpiStatisticCard({
       className={cn(
         'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden',
         KPI_TILE_SURFACE,
-        'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
+        'hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
+        'dark:hover:border-[color:rgba(255,255,255,0.18)] dark:hover:shadow-[0_4px_18px_rgba(0,0,0,0.35)]',
         '[contain:layout]',
         interactive && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--bg)]',
-        selected && 'border-[color:var(--blue)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.28)]',
+        selected && 'border-[color:var(--blue)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.12)] dark:shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.28)]',
         className,
       )}
     >

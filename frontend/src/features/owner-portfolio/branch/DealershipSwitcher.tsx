@@ -67,8 +67,9 @@ export function DealershipSwitcher({
           type="button"
           onClick={() => setAddOpen(true)}
           className={cn(
-            'inline-flex h-9 items-center gap-2 rounded-[10px] border border-[color:var(--line2)]',
+            'inline-flex h-10 items-center gap-2 rounded-[10px] border border-[color:var(--line2)]',
             'bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t2)]',
+            'dark:border-[color:rgba(255,255,255,0.14)] dark:bg-[color:var(--s3)]',
             'hover:border-[color:var(--blue)]/40 hover:text-[color:var(--t1)] transition-colors',
           )}
         >
@@ -105,7 +106,8 @@ export function DealershipSwitcher({
     ...locations.map((d) => ({
       id: d.id,
       label: d.name,
-      sublabel: [d.brand, d.location_city, d.location_region].filter(Boolean).join(' · ') || undefined,
+      sublabel:
+        [d.brand, d.location_city, d.location_region].filter(Boolean).join(' · ') || undefined,
       icon: Building2,
       color: 'var(--blue)',
     })),
@@ -116,7 +118,7 @@ export function DealershipSwitcher({
   return (
     <div
       className={cn(
-        placement === 'header' && 'w-[min(100%,16.5rem)] min-w-[12rem]',
+        placement === 'header' && 'w-[min(100%,15.5rem)] min-w-[12.5rem]',
         placement === 'inline' && 'w-full max-w-sm',
         className,
       )}
@@ -136,6 +138,10 @@ export function DealershipSwitcher({
         disabled={pick.isPending || isLoading}
         variant="boxed"
         showTriggerSublabel={placement === 'header'}
+        triggerClassName={cn(
+          placement === 'header' && 'min-h-10 rounded-[10px] pr-2.5',
+          pick.isPending && 'opacity-70',
+        )}
       />
     </div>
   );

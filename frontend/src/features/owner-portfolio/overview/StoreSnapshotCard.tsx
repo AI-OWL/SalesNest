@@ -126,6 +126,7 @@ export function StoreSnapshotCard({
       onClick={onOpen}
       className={cn(
         'group flex w-full flex-col gap-3.5 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 text-left',
+        'dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)]',
         'transition-[border-color,background-color] hover:border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] hover:bg-[color:color-mix(in_oklab,var(--blue)_4%,var(--s2))]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
       )}

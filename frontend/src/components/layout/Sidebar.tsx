@@ -313,6 +313,8 @@ export function Sidebar() {
       pathname.startsWith('/owner/people/') ||
       pathname === '/owner/benchmarking' ||
       pathname.startsWith('/owner/benchmarking/') ||
+      pathname === '/owner/leaderboards' ||
+      pathname.startsWith('/owner/leaderboards/') ||
       pathname === '/owner/coaching' ||
       pathname.startsWith('/owner/coaching/') ||
       pathname === '/owner/cost-analysis' ||
@@ -467,6 +469,9 @@ export function Sidebar() {
     }
     if (href === '/owner/benchmarking') {
       return pathname === '/owner/benchmarking' || pathname.startsWith('/owner/benchmarking/');
+    }
+    if (href === '/owner/leaderboards') {
+      return pathname === '/owner/leaderboards' || pathname.startsWith('/owner/leaderboards/');
     }
     if (href === '/owner/coaching') {
       return pathname === '/owner/coaching' || pathname.startsWith('/owner/coaching/');
@@ -635,6 +640,7 @@ export function Sidebar() {
           items: [
             { label: 'People Readiness', href: '/owner/people', icon: ShieldCheck },
             { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
+            { label: 'Leaderboards', href: '/owner/leaderboards', icon: Trophy },
             { label: 'Coaching & Actions', href: '/owner/coaching', icon: ClipboardList },
             { label: 'Cost Analysis', href: '/owner/cost-analysis', icon: ReceiptText },
           ],

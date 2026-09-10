@@ -86,7 +86,7 @@ function StoresTable({
   onOpenStore: (id: string) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]">
+    <div className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)]">
       <Table containerClassName="overflow-visible">
         <TableHeader>
           <TableRow className="hover:bg-transparent">

@@ -1,12 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, LayoutGrid, List, Search, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Building2, LayoutGrid, List, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StoreSnapshot } from '@/features/owner-portfolio/api';
-import { A_META } from '@/components/analytics/analyticsUi';
 import { SETTINGS_INPUT_CLASS } from '@/components/settings/settingsFormTokens';
 import { Switch } from '@/components/ui/switch';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import {
   AnimatedTableRow,
   Table,
@@ -17,6 +17,14 @@ import {
   TableRow,
 } from '@/components/ui/animated-table';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
+import {
+  OWNER_TABLE_PAGINATION_CLASS,
+  OWNER_TABLE_SHELL_CLASS,
+  PEOPLE_TABLE_BODY_CLASS,
+  PEOPLE_TABLE_PAGE_SIZE,
+  usePeoplePagedRows,
+} from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { StoreSnapshotCard } from './StoreSnapshotCard';
 import {
   filterAndSortStores,
@@ -24,9 +32,6 @@ import {
   type StoreSortKey,
   type StoreViewMode,
 } from './storeSort';
-
-/** 4 rows × 3 columns on desktop grid. */
-const PAGE_SIZE = 12;
 
 const SORTS: { key: StoreSortKey; label: string }[] = [
   { key: 'health', label: 'Health Score' },
@@ -81,133 +86,116 @@ function SummaryStrip({
 function StoresTable({
   rows,
   onOpenStore,
-}: {
-  rows: StoreSnapshot[];
-  onOpenStore: (id: string) => void;
-}) {
-  return (
-    <div className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)]">
-      <Table containerClassName="overflow-visible">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className="h-12 min-w-[150px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
-              Store
-            </TableHead>
-            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
-              Health
-            </TableHead>
-            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
-              7-day
-            </TableHead>
-            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
-              Modules
-            </TableHead>
-            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
-              Flagged
-            </TableHead>
-            <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
-              Manager
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((s, index) => (
-            <AnimatedTableRow
-              key={s.dealership_id}
-              index={index}
-              className="cursor-pointer"
-              onClick={() => onOpenStore(s.dealership_id)}
-            >
-              <TableCell className="px-4 py-3.5">
-                <div className="min-w-0">
-                  <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
-                    {s.dealership_name}
-                  </p>
-                  <p className="mt-0.5 truncate text-[13px] text-[color:var(--t1)]/75">
-                    {[s.city, s.region].filter(Boolean).join(', ') || s.region}
-                  </p>
-                </div>
-              </TableCell>
-              <TableCell className="px-4 py-3.5">
-                {s.data_insufficient ? (
-                  <span className="text-[color:var(--t3)]">—</span>
-                ) : (
-                  <span
-                    className={cn(
-                      'text-[15px] font-semibold tabular-nums',
-                      s.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
-                    )}
-                  >
-                    {s.health_score}
-                  </span>
-                )}
-              </TableCell>
-              <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
-                {s.trend_7d > 0 ? '+' : ''}
-                {s.trend_7d}
-              </TableCell>
-              <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
-                {Math.round(s.module_completion_pct)}%
-              </TableCell>
-              <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
-                {s.flagged_reps}
-              </TableCell>
-              <TableCell className="max-w-[10rem] truncate px-4 py-3.5 text-[15px] text-[color:var(--t1)]">
-                {s.manager_name || '—'}
-              </TableCell>
-            </AnimatedTableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
-
-function Pagination({
+  empty,
   page,
   pageCount,
   total,
   pageSize,
   onPageChange,
 }: {
+  rows: StoreSnapshot[];
+  onOpenStore: (id: string) => void;
+  empty: ReactNode;
   page: number;
   pageCount: number;
   total: number;
   pageSize: number;
   onPageChange: (p: number) => void;
 }) {
-  if (pageCount <= 1) return null;
-  const from = page * pageSize + 1;
-  const to = Math.min(total, (page + 1) * pageSize);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-      <p className="text-[12px] text-[color:var(--t3)]">
-        Showing {from}–{to} of {total}
-      </p>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          disabled={page === 0}
-          onClick={() => onPageChange(page - 1)}
-          className="inline-flex items-center gap-1 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1.5 text-[12px] font-medium text-[color:var(--t2)] disabled:opacity-40 hover:text-[color:var(--t1)]"
-        >
-          <ChevronLeft className="size-3.5" aria-hidden />
-          Prev
-        </button>
-        <span className="text-[12px] tabular-nums text-[color:var(--t3)]">
-          {page + 1} / {pageCount}
-        </span>
-        <button
-          type="button"
-          disabled={page >= pageCount - 1}
-          onClick={() => onPageChange(page + 1)}
-          className="inline-flex items-center gap-1 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1.5 text-[12px] font-medium text-[color:var(--t2)] disabled:opacity-40 hover:text-[color:var(--t1)]"
-        >
-          Next
-          <ChevronRight className="size-3.5" aria-hidden />
-        </button>
+    <section className={OWNER_TABLE_SHELL_CLASS}>
+      <div className={PEOPLE_TABLE_BODY_CLASS}>
+        <Table containerClassName="overflow-visible" className="min-w-[720px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="h-12 min-w-[150px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                Store
+              </TableHead>
+              <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                Health
+              </TableHead>
+              <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                7-day
+              </TableHead>
+              <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                Modules
+              </TableHead>
+              <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                Flagged
+              </TableHead>
+              <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                Manager
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.length === 0 ? (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={6} className="p-0">
+                  {empty}
+                </TableCell>
+              </TableRow>
+            ) : (
+              rows.map((s, index) => (
+                <AnimatedTableRow
+                  key={s.dealership_id}
+                  index={index}
+                  className="cursor-pointer"
+                  onClick={() => onOpenStore(s.dealership_id)}
+                >
+                  <TableCell className="px-4 py-3.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+                        {s.dealership_name}
+                      </p>
+                      <p className="mt-0.5 truncate text-[13px] text-[color:var(--t1)]/75">
+                        {[s.city, s.region].filter(Boolean).join(', ') || s.region}
+                      </p>
+                    </div>
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5">
+                    {s.data_insufficient ? (
+                      <span className="text-[color:var(--t3)]">—</span>
+                    ) : (
+                      <span
+                        className={cn(
+                          'text-[15px] font-semibold tabular-nums',
+                          s.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
+                        )}
+                      >
+                        {s.health_score}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
+                    {s.trend_7d > 0 ? '+' : ''}
+                    {s.trend_7d}
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
+                    {Math.round(s.module_completion_pct)}%
+                  </TableCell>
+                  <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
+                    {s.flagged_reps}
+                  </TableCell>
+                  <TableCell className="max-w-[10rem] truncate px-4 py-3.5 text-[15px] text-[color:var(--t1)]">
+                    {s.manager_name || '—'}
+                  </TableCell>
+                </AnimatedTableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
-    </div>
+      <DataTablePagination
+        currentPage={page}
+        totalPages={pageCount}
+        totalItems={total}
+        itemsPerPage={pageSize}
+        onPageChange={onPageChange}
+        showWhenEmpty
+        className={OWNER_TABLE_PAGINATION_CLASS}
+      />
+    </section>
   );
 }
 
@@ -232,7 +220,6 @@ export function StoresSnapshotTab({
   const [query, setQuery] = useState('');
   const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [view, setView] = useState<StoreViewMode>('table');
-  const [page, setPage] = useState(0);
 
   const cities = useMemo(() => {
     const set = new Set<string>();
@@ -261,17 +248,7 @@ export function StoresSnapshotTab({
     [stores, sort, region, city, storeType, healthBand, query, flaggedOnly],
   );
 
-  const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
-
-  useEffect(() => {
-    setPage(0);
-  }, [sort, region, city, storeType, healthBand, query, flaggedOnly, view]);
-
-  useEffect(() => {
-    if (page > pageCount - 1) setPage(Math.max(0, pageCount - 1));
-  }, [page, pageCount]);
-
-  const pageRows = rows.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+  const paged = usePeoplePagedRows(rows, PEOPLE_TABLE_PAGE_SIZE);
 
   const activeFilters =
     (region !== 'all' ? 1 : 0) +
@@ -289,6 +266,30 @@ export function StoresSnapshotTab({
     setFlaggedOnly(false);
     setQuery('');
   };
+
+  const emptyState =
+    stores.length === 0 ? (
+      <PeopleEmptyState
+        icon={Building2}
+        title="No rooftops to score yet"
+        detail="Add a dealership to this group, then enroll reps in Hatch. Health scores fill in from live training, ramp, and coaching activity."
+      />
+    ) : (
+      <PeopleEmptyState
+        icon={Search}
+        title="No stores match these filters"
+        detail="Try another region, health band, or search. Clear filters to see the full portfolio again."
+        action={
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+          >
+            Clear filters
+          </button>
+        }
+      />
+    );
 
   return (
     <div className="space-y-5">
@@ -460,39 +461,45 @@ export function StoresSnapshotTab({
         </div>
       </div>
 
-      {rows.length === 0 ? (
-        <p className={A_META}>No stores match these filters.</p>
-      ) : view === 'table' ? (
-        <>
-          <StoresTable rows={pageRows} onOpenStore={onOpenStore} />
-          <Pagination
-            page={page}
-            pageCount={pageCount}
-            total={rows.length}
-            pageSize={PAGE_SIZE}
-            onPageChange={setPage}
-          />
-        </>
+      {view === 'table' ? (
+        <StoresTable
+          rows={paged.slice}
+          onOpenStore={onOpenStore}
+          empty={emptyState}
+          page={paged.page}
+          pageCount={paged.totalPages}
+          total={paged.totalItems}
+          pageSize={paged.pageSize}
+          onPageChange={paged.setPage}
+        />
       ) : (
-        <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {pageRows.map((s, i) => (
-              <StoreSnapshotCard
-                key={s.dealership_id}
-                store={s}
-                index={i}
-                onOpen={() => onOpenStore(s.dealership_id)}
-              />
-            ))}
+        <section className={OWNER_TABLE_SHELL_CLASS}>
+          <div className={cn(PEOPLE_TABLE_BODY_CLASS, 'p-3')}>
+            {paged.totalItems === 0 ? (
+              emptyState
+            ) : (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {paged.slice.map((s, i) => (
+                  <StoreSnapshotCard
+                    key={s.dealership_id}
+                    store={s}
+                    index={i}
+                    onOpen={() => onOpenStore(s.dealership_id)}
+                  />
+                ))}
+              </div>
+            )}
           </div>
-          <Pagination
-            page={page}
-            pageCount={pageCount}
-            total={rows.length}
-            pageSize={PAGE_SIZE}
-            onPageChange={setPage}
+          <DataTablePagination
+            currentPage={paged.page}
+            totalPages={paged.totalPages}
+            totalItems={paged.totalItems}
+            itemsPerPage={paged.pageSize}
+            onPageChange={paged.setPage}
+            showWhenEmpty
+            className={OWNER_TABLE_PAGINATION_CLASS}
           />
-        </>
+        </section>
       )}
     </div>
   );

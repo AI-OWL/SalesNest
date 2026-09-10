@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { KpiSparkline } from '@/components/ui/kpi-sparkline';
+import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
 import type { BriefingEntry, DigestAction } from '../api';
 import {
@@ -45,8 +46,9 @@ export function DigestEntryCard({
   return (
     <article
       className={cn(
-        'group relative border-b border-[color:var(--line2)] px-5 py-5 transition-colors last:border-b-0 sm:px-6',
-        unread ? 'bg-[color:var(--blue)]/[0.03]' : 'hover:bg-[color:var(--s2)]/30',
+        ENTERPRISE_SURFACE_STATIC,
+        'group relative px-5 py-5 transition-colors sm:px-6',
+        !unread && 'hover:border-[color:rgba(255,255,255,0.12)]',
       )}
     >
       <div className="flex items-start gap-3.5">

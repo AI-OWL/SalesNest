@@ -414,6 +414,7 @@ export type PortfolioRisk = {
   timeline_note?: string | null;
   resolution_note?: string | null;
   days_to_resolution?: number | null;
+  signal_30d?: number[];
 };
 
 export type PortfolioTrendPoint = {
@@ -441,7 +442,7 @@ export type PortfolioTrends = {
   series: PortfolioTrendPoint[];
   prior_year_series: PortfolioTrendPoint[];
   annotations: PortfolioAnnotation[];
-  peer_turnover_benchmark?: number;
+  peer_turnover_benchmark?: number | null;
   insights?: PortfolioInsight[];
 };
 

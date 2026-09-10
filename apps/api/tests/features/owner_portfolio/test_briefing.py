@@ -13,6 +13,7 @@ from app.features.owner_portfolio.briefing.algorithms import (
     sort_digest_entries,
     topic_for_risk_type,
 )
+from app.features.owner_portfolio.briefing.history import history_ledger
 from app.features.owner_portfolio.briefing.types import PIN_SEVERITY_THRESHOLD
 
 NOW = datetime(2026, 9, 9, 15, 0, tzinfo=timezone.utc)  # Wednesday
@@ -231,3 +232,31 @@ def test_topic_for_risk_type():
     assert topic_for_risk_type("Turnover exposure") == "turnover"
     assert topic_for_risk_type("Manager disengagement") == "people"
     assert topic_for_risk_type("Ramp delay") == "training"
+
+
+def test_history_ledger_does_not_invent_closed_tickets():
+    persisted = [
+        {
+            "id": "ah_real",
+            "store_id": "s1",
+            "alert_type": "Ramp Delay",
+            "outcome": "resolved",
+            "date": NOW.isoformat(),
+        }
+    ]
+    digest = [
+        {
+            "id": "be_open",
+            "store_id": "s2",
+            "store_name": "North",
+            "alert_type": "Turnover Risk",
+            "timestamp": NOW.isoformat(),
+            "headline": "North — turnover",
+            "read_status": "unread",
+        }
+    ]
+    rows = history_ledger(digest_entries=digest, persisted=persisted)
+    ids = {r["id"] for r in rows}
+    assert "ah_real" in ids
+    assert "ah_open_be_open" not in ids
+    assert len(rows) == 1

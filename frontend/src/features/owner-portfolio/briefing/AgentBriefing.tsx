@@ -145,16 +145,6 @@ export function AgentBriefing() {
         subtitle={`Flags and approvals for ${data.group_name}.`}
       />
 
-      <div className="mt-5 border-b border-[color:var(--line2)]">
-        <PageSectionTabBar
-          tabs={SECTION_TABS}
-          active={tab}
-          onChange={setTab}
-          ariaLabel="Agent Briefing sections"
-          className="overflow-x-auto"
-        />
-      </div>
-
       <div className="mt-5 space-y-5 sm:space-y-6">
         <PeopleKpiRow
           metrics={[
@@ -192,6 +182,16 @@ export function AgentBriefing() {
             },
           ]}
         />
+
+        <div className="border-b border-[color:var(--line2)]">
+          <PageSectionTabBar
+            tabs={SECTION_TABS}
+            active={tab}
+            onChange={setTab}
+            ariaLabel="Agent Briefing sections"
+            className="overflow-x-auto"
+          />
+        </div>
 
         {tab === 'digest' ? (
           <WeeklyDigestTab

@@ -28,7 +28,8 @@ import {
   ChartAreaGradientDef,
 } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import { Activity, Lightbulb, UserMinus } from 'lucide-react';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import { Activity, Lightbulb, LineChart, UserMinus } from 'lucide-react';
 
 type RangeKey = '90d' | '6m' | '12m';
 
@@ -168,7 +169,20 @@ export function PortfolioTrendTab({
   }, [trends]);
 
   const insights = trends.insights ?? [];
-  const peerBenchmark = trends.peer_turnover_benchmark ?? 12;
+  const peerBenchmark =
+    trends.peer_turnover_benchmark == null ? null : Number(trends.peer_turnover_benchmark);
+
+  if (!chartData.length) {
+    return (
+      <div className="space-y-4">
+        <PeopleEmptyState
+          icon={LineChart}
+          title="No trend history yet"
+          detail="Charts plot Hatch enrollments and module progress over time. Once reps start training, readiness and stalled-hire rates will show up here."
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -343,7 +357,11 @@ export function PortfolioTrendTab({
 
         <ChartBlock
           title="Turnover rate (rolling 30-day)"
-          subtitle={`Bars = portfolio · line = peer median (${peerBenchmark}%)`}
+          subtitle={
+            peerBenchmark == null
+              ? 'Estimated from stalled hires vs active ramp'
+              : `Bars = portfolio · line = peer median (${peerBenchmark}%)`
+          }
           icon={UserMinus}
           iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
         >
@@ -373,20 +391,24 @@ export function PortfolioTrendTab({
                           {Number(payload[0]?.value ?? 0).toFixed(1)}%
                         </span>
                       </p>
-                      <p className="text-[12px] text-[color:var(--t3)]">
-                        Peer median {peerBenchmark}%
-                      </p>
+                      {peerBenchmark != null ? (
+                        <p className="text-[12px] text-[color:var(--t3)]">
+                          Peer median {peerBenchmark}%
+                        </p>
+                      ) : null}
                     </div>
                   );
                 }}
               />
               <AnnotationMarks annotations={annotationDates} />
-              <ReferenceLine
-                y={peerBenchmark}
-                stroke="var(--t3)"
-                strokeDasharray="4 4"
-                strokeOpacity={0.8}
-              />
+              {peerBenchmark != null ? (
+                <ReferenceLine
+                  y={peerBenchmark}
+                  stroke="var(--t3)"
+                  strokeDasharray="4 4"
+                  strokeOpacity={0.8}
+                />
+              ) : null}
               <Bar
                 dataKey="turnover_rate"
                 name="Turnover"
@@ -425,7 +447,10 @@ export function PortfolioTrendTab({
           </ul>
         </div>
       ) : (
-        <p className={A_META}>Insights appear once enough trend history is available.</p>
+        <p className={A_META}>
+          Insights appear once training activity moves these charts. A flat line means we only have
+          today&apos;s snapshot so far — not missing data.
+        </p>
       )}
     </div>
   );

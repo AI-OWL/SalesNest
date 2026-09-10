@@ -167,25 +167,9 @@ def build_store_rows(
             if stamp and stamp.replace(tzinfo=stamp.tzinfo or timezone.utc) < cutoff_drop:
                 dropoffs += 1
         kpi = kpi_map.get(unit.id)
-
-        # Prefer live Hatch telemetry; fall back to KPI overlays for seed/demo data.
-        use_overlay = bool(kpi) and not progress
-        if use_overlay and kpi.module_completion_pct is not None:
-            completion = float(kpi.module_completion_pct)
-        if use_overlay and kpi.active_new_hires is not None:
-            active_count = int(kpi.active_new_hires)
-        else:
-            active_count = len(active)
-        if use_overlay and kpi.avg_onboarding_days is not None and not onboard_days:
-            avg_days = float(kpi.avg_onboarding_days)
-        else:
-            avg_days = round(mean(onboard_days), 1) if onboard_days else None
-        if use_overlay and kpi.high_risk_dropoffs is not None and dropoffs == 0:
-            dropoffs = int(kpi.high_risk_dropoffs)
-        if use_overlay and kpi.avg_quiz_score is not None and not quizzes:
-            quiz_avg = float(kpi.avg_quiz_score)
-        else:
-            quiz_avg = round(mean(quizzes), 1) if quizzes else None
+        active_count = len(active)
+        avg_days = round(mean(onboard_days), 1) if onboard_days else None
+        quiz_avg = round(mean(quizzes), 1) if quizzes else None
 
         dna_pct: float | None = None
         dna = dna_map.get(unit.id)
@@ -198,22 +182,6 @@ def build_store_rows(
                 dna_pct = float(dna.health_scores.get("overall"))
             except (TypeError, ValueError):
                 dna_pct = None
-        if (
-            dna_pct is None
-            and kpi is not None
-            and getattr(kpi, "dna_completion_pct", None) is not None
-        ):
-            try:
-                dna_pct = float(kpi.dna_completion_pct)
-            except (TypeError, ValueError):
-                dna_pct = None
-        if dna_pct is None:
-            settings = unit.settings if isinstance(unit.settings, dict) else {}
-            if settings.get("dna_completion_pct") is not None:
-                try:
-                    dna_pct = float(settings["dna_completion_pct"])
-                except (TypeError, ValueError):
-                    dna_pct = None
 
         rows.append(
             StoreRowOut(

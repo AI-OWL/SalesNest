@@ -1,6 +1,8 @@
 from uuid import uuid4
 
 from app.features.owner_portfolio.overview import (
+    _build_series,
+    _health_delta_7d,
     build_store_snapshots,
     compute_health_score,
     health_band,
@@ -72,3 +74,17 @@ def test_snapshots_sorted_worst_first():
     assert snaps[0].health_score <= snaps[1].health_score
     assert snaps[0].flagged_reps == 5
     assert snaps[0].module_completion_pct == 20
+    assert snaps[0].trend_7d == 0
+    assert snaps[1].trend_7d == 0
+
+
+def test_health_delta_zero_without_lms_history():
+    assert _health_delta_7d(_store(), [], []) == 0
+
+
+def test_trend_series_is_flat_without_lms_history():
+    store = _store()
+    series = _build_series([store], {}, 9, yoy=False)
+    assert series
+    assert len({p.readiness for p in series}) == 1
+    assert all(p.turnover_rate == 0 for p in series)

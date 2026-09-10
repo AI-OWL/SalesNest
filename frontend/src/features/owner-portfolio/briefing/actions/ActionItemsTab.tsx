@@ -1,11 +1,19 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CheckCircle2, ClipboardCheck, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Inbox, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import {
+  OWNER_TABLE_PAGINATION_CLASS,
+  OWNER_TABLE_SHELL_CLASS,
+  PEOPLE_TABLE_BODY_CLASS,
+  PEOPLE_TABLE_PAGE_SIZE,
+  usePeoplePagedRows,
+} from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { cn } from '@/lib/utils';
 import type { ActionItem, BriefingStore, RequestType } from '../api';
 import {
@@ -67,6 +75,7 @@ export function ActionItemsTab({
   }, [recentlyDecided, typeFilter, storeFilter]);
 
   const rows = view === 'pending' ? pendingFiltered : decidedFiltered;
+  const paged = usePeoplePagedRows(rows, PEOPLE_TABLE_PAGE_SIZE);
   const bulkable = pendingFiltered.filter((i) => i.is_bulk_approvable);
   const selectedBulkable = [...selected].filter((id) => bulkable.some((b) => b.id === id));
   const allBulkSelected =
@@ -264,25 +273,25 @@ export function ActionItemsTab({
         </PeoplePanel>
       ) : null}
 
-      <PeoplePanel padded={false} className="overflow-hidden">
+      <section className={OWNER_TABLE_SHELL_CLASS}>
         {rows.length === 0 ? (
           <PeopleEmptyState
-            icon={view === 'pending' ? ClipboardCheck : CheckCircle2}
+            icon={view === 'pending' ? Inbox : CheckCircle2}
             title={
               filtersActive
-                ? 'No matches'
+                ? 'No requests match these filters'
                 : view === 'decided'
-                  ? 'No recent decisions'
-                  : 'Queue is clear'
+                  ? 'No decisions yet'
+                  : 'Nothing needs your approval'
             }
             detail={
               filtersActive
-                ? 'Try another type or store filter.'
+                ? 'Try another type or store. Clear filters to see the full queue.'
                 : view === 'pending' && decidedFiltered.length > 0
-                  ? 'Nothing waiting — recent decisions are under Decided.'
+                  ? 'The queue is clear. Recent approvals and declines are under Decided.'
                   : view === 'pending'
-                    ? "You're caught up. New requests will land here."
-                    : 'Approvals and declines from this period will show here.'
+                    ? 'Suggestions appear when a store’s DNA is weak or missing, or when another rooftop has finished a Hatch module this store has not.'
+                    : 'When you approve or decline a request, it is recorded here.'
             }
             action={
               filtersActive ? (
@@ -308,26 +317,39 @@ export function ActionItemsTab({
             }
           />
         ) : (
-          rows.map((item) => (
-            <ActionItemCard
-              key={item.id}
-              item={item}
-              showCheckbox={view === 'pending'}
-              selected={selected.has(item.id)}
-              pending={actingId === item.id}
-              onToggleSelect={() => {
-                setSelected((prev) => {
-                  const next = new Set(prev);
-                  if (next.has(item.id)) next.delete(item.id);
-                  else next.add(item.id);
-                  return next;
-                });
-              }}
-              onDecide={(d) => onDecide(item.id, d)}
+          <>
+            <div className={PEOPLE_TABLE_BODY_CLASS}>
+              {paged.slice.map((item) => (
+                <ActionItemCard
+                  key={item.id}
+                  item={item}
+                  showCheckbox={view === 'pending'}
+                  selected={selected.has(item.id)}
+                  pending={actingId === item.id}
+                  onToggleSelect={() => {
+                    setSelected((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(item.id)) next.delete(item.id);
+                      else next.add(item.id);
+                      return next;
+                    });
+                  }}
+                  onDecide={(d) => onDecide(item.id, d)}
+                />
+              ))}
+            </div>
+            <DataTablePagination
+              currentPage={paged.page}
+              totalPages={paged.totalPages}
+              totalItems={paged.totalItems}
+              itemsPerPage={paged.pageSize}
+              onPageChange={paged.setPage}
+              showWhenEmpty
+              className={OWNER_TABLE_PAGINATION_CLASS}
             />
-          ))
+          </>
         )}
-      </PeoplePanel>
+      </section>
     </div>
   );
 }

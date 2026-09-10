@@ -2,14 +2,18 @@
 
 import { Fragment, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, History } from 'lucide-react';
+import { ChevronDown, History, Inbox } from 'lucide-react';
 import { CardHeading } from '@/components/analytics/analyticsUi';
 import {
+  OWNER_TABLE_PAGINATION_CLASS,
   OWNER_TABLE_SHELL_CLASS,
+  PEOPLE_TABLE_BODY_CLASS,
+  PEOPLE_TABLE_PAGE_SIZE,
   TeamTableCell,
-  TeamTableHeadCell,
   TeamTableDataRow,
+  TeamTableHeadCell,
   TeamTableHeadRow,
+  usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
   Table,
@@ -18,7 +22,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/animated-table';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { cn } from '@/lib/utils';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import type {
@@ -82,6 +88,8 @@ export function AlertsHistoryTab({
       return true;
     });
   }, [records, storeFilter, typeFilter, outcomeFilter, from, to]);
+
+  const paged = usePeoplePagedRows(filtered, PEOPLE_TABLE_PAGE_SIZE);
 
   const filtersActive =
     storeFilter !== 'all' || typeFilter !== 'all' || outcomeFilter !== 'all' || from || to;
@@ -204,32 +212,42 @@ export function AlertsHistoryTab({
         ) : null}
 
         <div className={OWNER_TABLE_SHELL_CLASS}>
-          <Table className="min-w-[760px] text-left" containerClassName="overflow-visible">
-            <TableHeader>
-              <TeamTableHeadRow>
-                <TeamTableHeadCell>Date</TeamTableHeadCell>
-                <TeamTableHeadCell>Store</TeamTableHeadCell>
-                <TeamTableHeadCell>Type</TeamTableHeadCell>
-                <TeamTableHeadCell>Action</TeamTableHeadCell>
-                <TeamTableHeadCell>Outcome</TeamTableHeadCell>
-                <TeamTableHeadCell className="text-right">Days</TeamTableHeadCell>
-                <TeamTableHeadCell className="w-8">
-                  <span className="sr-only">Expand</span>
-                </TeamTableHeadCell>
-              </TeamTableHeadRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.length === 0 ? (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell
-                    colSpan={7}
-                    className="px-5 py-14 text-center text-[13px] text-[color:var(--t3)] sm:px-6"
-                  >
-                    No alert history matches these filters.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filtered.map((row, i) => {
+          <div className={PEOPLE_TABLE_BODY_CLASS}>
+            <Table className="min-w-[760px] text-left" containerClassName="overflow-visible">
+              <TableHeader>
+                <TeamTableHeadRow>
+                  <TeamTableHeadCell>Date</TeamTableHeadCell>
+                  <TeamTableHeadCell>Store</TeamTableHeadCell>
+                  <TeamTableHeadCell>Type</TeamTableHeadCell>
+                  <TeamTableHeadCell>Action</TeamTableHeadCell>
+                  <TeamTableHeadCell>Outcome</TeamTableHeadCell>
+                  <TeamTableHeadCell className="text-right">Days</TeamTableHeadCell>
+                  <TeamTableHeadCell className="w-8">
+                    <span className="sr-only">Expand</span>
+                  </TeamTableHeadCell>
+                </TeamTableHeadRow>
+              </TableHeader>
+              <TableBody>
+                {filtered.length === 0 ? (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={7} className="p-0">
+                      <PeopleEmptyState
+                        icon={Inbox}
+                        title={
+                          records.length === 0
+                            ? 'No alert history yet'
+                            : 'No records match these filters'
+                        }
+                        detail={
+                          records.length === 0
+                            ? 'When you act on a digest flag or approve a request, it is logged here so you can see what happened and how long it took.'
+                            : 'Adjust the date range, store, type, or outcome — or clear filters to see the full ledger.'
+                        }
+                      />
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  paged.slice.map((row, i) => {
                   const open = expandedId === row.id;
                   const outcomeStyle =
                     OUTCOME_STYLE[row.outcome] ?? OUTCOME_STYLE.expired_no_action;
@@ -325,6 +343,16 @@ export function AlertsHistoryTab({
               )}
             </TableBody>
           </Table>
+          </div>
+          <DataTablePagination
+            currentPage={paged.page}
+            totalPages={paged.totalPages}
+            totalItems={paged.totalItems}
+            itemsPerPage={paged.pageSize}
+            onPageChange={paged.setPage}
+            showWhenEmpty
+            className={OWNER_TABLE_PAGINATION_CLASS}
+          />
         </div>
       </div>
     </div>

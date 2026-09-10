@@ -517,6 +517,7 @@ class PortfolioRiskOut(BaseModel):
     timeline_note: Optional[str] = None
     resolution_note: Optional[str] = None
     days_to_resolution: Optional[int] = None
+    signal_30d: list[float] = Field(default_factory=list)
 
 
 class PortfolioTrendPointOut(BaseModel):
@@ -544,7 +545,7 @@ class PortfolioTrendsOut(BaseModel):
     series: list[PortfolioTrendPointOut] = Field(default_factory=list)
     prior_year_series: list[PortfolioTrendPointOut] = Field(default_factory=list)
     annotations: list[PortfolioAnnotationOut] = Field(default_factory=list)
-    peer_turnover_benchmark: float = 12.0
+    peer_turnover_benchmark: Optional[float] = None
     insights: list[PortfolioInsightOut] = Field(default_factory=list)
 
 

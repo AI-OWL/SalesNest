@@ -1,10 +1,13 @@
-"""Generate Objection Bank / Fingerprint Pinpoint heatmap data."""
+"""Objection Bank from live Company DNA objections + Hatch roleplay/quiz."""
 
 from __future__ import annotations
 
-import hashlib
+from collections import defaultdict
 from typing import Any
+from uuid import UUID
 
+from app.features.company_dna.schemas import _coerce_objections
+from app.models.company_dna import CompanyDna
 from app.models.organizations import Organization
 
 from .algorithms import (
@@ -12,85 +15,119 @@ from .algorithms import (
     frequency_trend_from_series,
     heatmap_cell_level,
     portfolio_avg,
-    spark_series,
     suggest_objection_action,
     trend_delta,
     trend_direction,
 )
+from .live import LiveLms, module_matches_text, weekly_avg, weekly_counts
 from .types import HeatCellLevel
 
 
-def _stable_id(*parts: str) -> str:
-    raw = "|".join(parts)
-    return "obj_" + hashlib.sha256(raw.encode()).hexdigest()[:16]
+def _objection_names(dna_map: dict[UUID, CompanyDna]) -> list[str]:
+    seen: dict[str, str] = {}
+    for dna in dna_map.values():
+        obs = _coerce_objections(dna.objections_profile)
+        for item in obs:
+            text = str(item.get("text") or "").strip()
+            if not text:
+                continue
+            key = text.lower()
+            seen.setdefault(key, text)
+        legacy = dna.ai_generated_objections if isinstance(dna.ai_generated_objections, list) else []
+        for item in legacy:
+            if isinstance(item, dict):
+                text = str(item.get("objection") or item.get("text") or "").strip()
+            else:
+                text = str(item).strip()
+            if text:
+                seen.setdefault(text.lower(), text)
+    return sorted(seen.values(), key=lambda s: s.lower())
 
 
-def _seed(s: str) -> int:
-    return int(hashlib.sha256(s.encode()).hexdigest()[:8], 16)
+def _stable_obj_id(name: str) -> str:
+    slug = "".join(ch.lower() if ch.isalnum() else "-" for ch in name).strip("-")
+    return f"obj_{slug[:48] or 'untitled'}"
 
 
-_OBJECTION_SEED: list[dict[str, Any]] = [
-    {"name": "Price", "base": 64, "freq_base": 40, "freq_rising": False},
-    {"name": "Financing Rate", "base": 48, "freq_base": 55, "freq_rising": True},
-    {"name": "Trade-in Value", "base": 58, "freq_base": 35, "freq_rising": False},
-    {"name": "Competitor Comparison", "base": 52, "freq_base": 42, "freq_rising": True},
-    {"name": "Timing/Urgency", "base": 71, "freq_base": 28, "freq_rising": False},
-    {"name": "Product Knowledge", "base": 66, "freq_base": 22, "freq_rising": False, "new": True},
-]
-
-
-_REP_NAMES = [
-    "Avery Kim",
-    "Blake Torres",
-    "Cameron Ng",
-    "Dana Brooks",
-    "Ellis Hart",
-    "Finley Cruz",
-    "Gray Sullivan",
-    "Harper Diaz",
-]
+def _matching_module_ids(lms: LiveLms, name: str) -> list:
+    return [m.id for m in lms.modules if module_matches_text(m, name)]
 
 
 def build_objection_categories(
     *,
     units: list[Organization],
+    dna_map: dict[UUID, CompanyDna] | None = None,
+    lms: LiveLms | None = None,
+    module_items: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
+    dna_map = dna_map or {}
+    lms = lms or LiveLms()
+    module_items = module_items or []
+    names = _objection_names(dna_map)
     categories: list[dict[str, Any]] = []
-    n_stores = len(units) or 1
 
-    for seed in _OBJECTION_SEED:
-        oid = _stable_id("obj", seed["name"])
-        h = _seed(oid)
-        base = float(seed["base"])
-        is_new = bool(seed.get("new"))
+    for name in names:
+        oid = _stable_obj_id(name)
+        match_ids = set(_matching_module_ids(lms, name))
+        related_mods = [m for m in module_items if m.get("id") and any(str(mid) == str(m["id"]) for mid in match_ids)]
+        related_module_ids = [str(m["id"]) for m in related_mods[:3]]
+        related_module_title = related_mods[0]["title"] if related_mods else None
 
         store_performance: list[dict[str, Any]] = []
         weak_reps: list[dict[str, Any]] = []
         rated_pass: list[float] = []
+        portfolio_pairs: list[tuple] = []
+        freq_dates: list = []
 
-        for idx, unit in enumerate(units):
-            uh = _seed(f"{oid}|{unit.id}")
-            if is_new and idx > 0:
-                attempts = uh % 5  # mostly insufficient
-            else:
-                attempts = 6 + (uh % 28)
+        for unit in units:
+            rows = []
+            for mid in match_ids:
+                rows.extend(lms.progress_by_module_org.get((mid, unit.id), []))
+            attempts = 0
+            passed_scores: list[float] = []
+            by_user: dict[UUID, list[float]] = defaultdict(list)
+            for p in rows:
+                attempts += int(p.milestone_call_attempts or 0) + int(p.assessment_quiz_attempts or 0)
+                score = None
+                if p.milestone_call_passed is True:
+                    score = 100.0
+                elif p.milestone_call_passed is False:
+                    score = 0.0
+                elif p.milestone_call_score is not None:
+                    score = float(p.milestone_call_score)
+                elif p.assessment_quiz_score is not None:
+                    score = float(p.assessment_quiz_score)
+                dt = p.completed_at or p.updated_at or p.created_at
+                if dt:
+                    freq_dates.append(dt)
+                if score is not None:
+                    passed_scores.append(score)
+                    if dt:
+                        portfolio_pairs.append((dt, score))
+                    uid = lms.enroll_user.get(p.enrollment_id)
+                    if uid is not None:
+                        by_user[uid].append(score)
 
-            # Spread weakness: Financing Rate weak at many stores
-            if seed["name"] == "Financing Rate" and idx < max(3, n_stores // 2 + 1):
-                pass_rate = base - 8 - (uh % 10)
-            elif seed["name"] == "Competitor Comparison" and idx % 2 == 0:
-                pass_rate = base - 6 - (uh % 8)
-            else:
-                pass_rate = base + ((uh % 25) - 10)
-
-            pass_rate = max(25.0, min(95.0, pass_rate))
+            pass_rate = round(sum(passed_scores) / len(passed_scores), 1) if passed_scores else None
             level = heatmap_cell_level(pass_rate=pass_rate, attempt_volume=attempts)
-            cell_trend = spark_series(uh, pass_rate, n=10)
             if level == HeatCellLevel.INSUFFICIENT.value:
                 pass_rate_out = None
             else:
-                pass_rate_out = round(pass_rate, 1)
-                rated_pass.append(pass_rate_out)
+                pass_rate_out = pass_rate
+                if pass_rate_out is not None:
+                    rated_pass.append(pass_rate_out)
+
+            store_pairs = []
+            for p in rows:
+                dt = p.completed_at or p.updated_at
+                score = None
+                if p.milestone_call_score is not None:
+                    score = float(p.milestone_call_score)
+                elif p.assessment_quiz_score is not None:
+                    score = float(p.assessment_quiz_score)
+                if dt is not None and score is not None:
+                    store_pairs.append((dt, score))
+            cell_trend = weekly_avg(store_pairs)
 
             store_performance.append(
                 {
@@ -100,77 +137,53 @@ def build_objection_categories(
                     "attempt_volume": attempts,
                     "level": level,
                     "trend_90d": cell_trend,
-                    "trend_delta": trend_delta(cell_trend),
-                    "trend_direction": trend_direction(cell_trend),
+                    "trend_delta": trend_delta(cell_trend) if cell_trend else 0.0,
+                    "trend_direction": trend_direction(cell_trend) if cell_trend else "stable",
                 }
             )
 
-            # Weak reps for this store × category
             if level in {HeatCellLevel.WEAK.value, HeatCellLevel.MODERATE.value}:
-                rep_n = 2 + (uh % 3)
-                for r in range(rep_n):
-                    rh = _seed(f"{oid}|{unit.id}|rep|{r}")
-                    rep_pass = max(20.0, (pass_rate_out or pass_rate) - 5 - (rh % 15))
+                for uid, scores in by_user.items():
+                    avg = sum(scores) / len(scores)
+                    if avg >= 70:
+                        continue
+                    prof = lms.profiles.get(uid)
                     weak_reps.append(
                         {
                             "store_id": str(unit.id),
                             "store_name": unit.name,
-                            "rep_id": f"rep_{rh % 10000}",
-                            "rep_name": _REP_NAMES[rh % len(_REP_NAMES)],
-                            "pass_rate": round(rep_pass, 1),
-                            "attempts": 3 + (rh % 12),
+                            "rep_id": str(uid),
+                            "rep_name": (prof.full_name if prof and prof.full_name else "Rep"),
+                            "pass_rate": round(avg, 1),
+                            "attempts": len(scores),
                         }
                     )
 
-        portfolio_series = spark_series(h, base, n=12)
-        # Amplify falling signal for Financing Rate (market shift story)
-        if seed["name"] == "Financing Rate":
-            portfolio_series = [
-                round(max(35.0, v - i * 1.2), 1) for i, v in enumerate(portfolio_series)
-            ]
-        freq_base = float(seed["freq_base"])
-        freq_series = spark_series(h ^ 0x1111, freq_base, n=12, lo=10.0, hi=90.0)
-        if seed.get("freq_rising"):
-            freq_series = [round(min(90.0, v + i * 1.5), 1) for i, v in enumerate(freq_series)]
-
+        portfolio_series = weekly_avg(portfolio_pairs)
+        freq_series = weekly_counts(freq_dates)
         weak_n = count_weak_stores(store_performance)
         avg = portfolio_avg(rated_pass) if rated_pass else 0.0
-
-        related_module_id = None
-        related_module_title = None
-        # Stable link into module ids from modules.py naming
-        from .modules import _stable_id as mod_id  # local alias
-
-        module_title_map = {
-            "Financing Rate": "Financing Objections — Rate Reframe",
-            "Trade-in Value": "Trade-in Value Conversations",
-            "Price": "Price — Out the Door Clarity",
-            "Competitor Comparison": "Competitor Comparison — Regional Volume Dealer",
-            "Timing/Urgency": "Timing & Urgency — Partner Alignment",
-            "Product Knowledge": "EV Range Myths — Lab vs Real World",
-        }
-        if seed["name"] in module_title_map:
-            related_module_title = module_title_map[seed["name"]]
-            related_module_id = mod_id(related_module_title)
 
         categories.append(
             {
                 "id": oid,
-                "name": seed["name"],
+                "name": name,
                 "store_performance": store_performance,
                 "portfolio_avg_pass_rate": avg,
                 "portfolio_trend_90d": portfolio_series,
-                "portfolio_trend_delta": trend_delta(portfolio_series),
-                "portfolio_trend_direction": trend_direction(portfolio_series),
-                "frequency_trend": frequency_trend_from_series(freq_series),
+                "portfolio_trend_delta": trend_delta(portfolio_series) if portfolio_series else 0.0,
+                "portfolio_trend_direction": trend_direction(portfolio_series)
+                if portfolio_series
+                else "stable",
+                "frequency_trend": frequency_trend_from_series(freq_series) if freq_series else "stable",
                 "frequency_data_90d": freq_series,
                 "weak_store_count": weak_n,
                 "weak_reps_per_store": sorted(
                     weak_reps, key=lambda r: (r["pass_rate"], -r["attempts"])
                 ),
-                "related_module_ids": [related_module_id] if related_module_id else [],
+                "related_module_ids": related_module_ids,
                 "related_module_title": related_module_title,
-                "is_new": is_new,
+                "is_new": False,
             }
         )
 
@@ -182,7 +195,6 @@ def build_heatmap(
     categories: list[dict[str, Any]],
     units: list[Organization],
 ) -> dict[str, Any]:
-    """Matrix + row/column summaries for the primary visual."""
     stores = [
         {
             "id": str(u.id),
@@ -231,7 +243,6 @@ def build_heatmap(
             }
         )
 
-    # Column summaries: store overall objection average
     col_summary = []
     for u in units:
         sid = str(u.id)

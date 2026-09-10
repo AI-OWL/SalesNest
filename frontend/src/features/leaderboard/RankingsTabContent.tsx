@@ -379,15 +379,20 @@ function rankingsCacheKey(userId: string, isOwner: boolean, range: RangeKey) {
 type RankingsTabContentProps = {
   focusUserId?: string | null
   onFocusConsumed?: () => void
+  /** Owner portfolio: same team board + coaching UI as store admins. */
+  asManager?: boolean
+  embedded?: boolean
 }
 
 export function RankingsTabContent({
   focusUserId = null,
   onFocusConsumed,
+  asManager = false,
+  embedded = false,
 }: RankingsTabContentProps) {
   const { user, getToken, role } = useAuthStore()
   const { initialized, initialize, summary } = useGamificationStore()
-  const isOwner = role === 'admin'
+  const isOwner = asManager || role === 'admin'
 
   const [uiRange, setUiRange] = useState<RangeKey>('week')
   const cacheKey = user ? rankingsCacheKey(user.id, isOwner, uiRange) : null
@@ -577,7 +582,10 @@ export function RankingsTabContent({
 
   return (
     <div
-      className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2 [font-family:var(--font-inter),system-ui,sans-serif]"
+      className={cn(
+        'mx-auto w-full space-y-6 [font-family:var(--font-inter),system-ui,sans-serif]',
+        embedded ? 'max-w-none px-0 pb-2 pt-0' : 'max-w-[1400px] px-7 pb-10 pt-2',
+      )}
       aria-busy={loading}
     >
 

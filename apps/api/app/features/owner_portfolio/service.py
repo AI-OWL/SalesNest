@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
@@ -202,16 +204,23 @@ def dashboard(db: Session, auth: AuthContext, *, portfolio: bool = False) -> Own
 
 
 def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) -> list[dict]:
-    """Return all admin/manager profiles across the owner's group (or selected branch)."""
+    """Return store admins with live Hatch/coaching activity for the selected branch."""
+    from app.models.hatch_courses import HatchCourse
+    from app.models.hatch_enrollments import HatchEnrollment
+    from app.models.workspace_coaching import WorkspaceCoachingAlert
+
     group = ensure_group(db, auth)
     units = list_child_dealerships(db, group.id)
     selected = None if portfolio else selected_unit_id(db, auth, group.id)
     scoped = scope_units(units, selected)
     unit_ids = [u.id for u in scoped]
-    # Include the group org itself only when viewing the full portfolio
     all_org_ids = unit_ids if selected else unit_ids + [group.id]
     if not all_org_ids:
         return []
+    name_by_org = {u.id: u.name for u in scoped}
+    if not selected:
+        name_by_org[group.id] = group.name
+
     profiles = (
         db.query(Profile)
         .filter(
@@ -220,16 +229,131 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
         )
         .all()
     )
-    return [
-        {
-            "id": str(p.id),
-            "full_name": p.full_name,
-            "email": p.email or "",
-            "role": p.role,
-            "organization_id": str(p.organization_id) if p.organization_id else None,
-        }
-        for p in profiles
-    ]
+    if not profiles:
+        return []
+
+    now = datetime.now(timezone.utc)
+    week_ago = now - timedelta(days=7)
+    pids = [p.id for p in profiles]
+    org_ids = list({p.organization_id for p in profiles if p.organization_id})
+
+    courses: list[HatchCourse] = []
+    try:
+        if pids:
+            courses = db.query(HatchCourse).filter(HatchCourse.created_by.in_(pids)).all()
+    except Exception:
+        db.rollback()
+        courses = []
+
+    by_creator: dict[UUID, list[HatchCourse]] = defaultdict(list)
+    course_ids: list[UUID] = []
+    for course in courses:
+        if course.created_by:
+            by_creator[course.created_by].append(course)
+            course_ids.append(course.id)
+
+    enroll_this_week: dict[UUID, int] = defaultdict(int)
+    try:
+        if course_ids:
+            rows = (
+                db.query(HatchEnrollment.course_id)
+                .filter(
+                    HatchEnrollment.course_id.in_(course_ids),
+                    HatchEnrollment.enrolled_at >= week_ago,
+                )
+                .all()
+            )
+            creator_of = {c.id: c.created_by for c in courses if c.created_by}
+            for (cid,) in rows:
+                creator = creator_of.get(cid)
+                if creator:
+                    enroll_this_week[creator] += 1
+    except Exception:
+        db.rollback()
+
+    pending_by_org: dict[UUID, int] = defaultdict(int)
+    oldest_by_org: dict[UUID, datetime] = {}
+    try:
+        if org_ids:
+            alerts = (
+                db.query(WorkspaceCoachingAlert)
+                .filter(
+                    WorkspaceCoachingAlert.organization_id.in_(org_ids),
+                    WorkspaceCoachingAlert.status == "pending",
+                )
+                .all()
+            )
+            for alert in alerts:
+                oid = alert.organization_id
+                pending_by_org[oid] += 1
+                created = alert.created_at
+                if created is None:
+                    continue
+                if created.tzinfo is None:
+                    created = created.replace(tzinfo=timezone.utc)
+                prev = oldest_by_org.get(oid)
+                if prev is None or created < prev:
+                    oldest_by_org[oid] = created
+    except Exception:
+        db.rollback()
+
+    out: list[dict] = []
+    for p in profiles:
+        theirs = by_creator.get(p.id, [])
+        created_week = [
+            c
+            for c in theirs
+            if c.created_at
+            and (
+                c.created_at.replace(tzinfo=timezone.utc)
+                if c.created_at.tzinfo is None
+                else c.created_at
+            )
+            >= week_ago
+        ]
+        published = sum(1 for c in theirs if (c.status or "") == "published")
+        last_course = None
+        for c in theirs:
+            ts = c.updated_at or c.created_at
+            if ts is None:
+                continue
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+            if last_course is None or ts > last_course:
+                last_course = ts
+        pending = pending_by_org.get(p.organization_id, 0) if p.organization_id else 0
+        oldest = oldest_by_org.get(p.organization_id) if p.organization_id else None
+        if pending > 0:
+            focus = f"Clearing {pending} coaching flag{'s' if pending != 1 else ''}"
+        elif created_week:
+            focus = f"Building {len(created_week)} course{'s' if len(created_week) != 1 else ''} this week"
+        elif theirs:
+            focus = "Maintaining the course library"
+        else:
+            focus = "No Hatch activity this week"
+
+        out.append(
+            {
+                "id": str(p.id),
+                "full_name": p.full_name,
+                "email": p.email or "",
+                "role": p.role,
+                "organization_id": str(p.organization_id) if p.organization_id else None,
+                "dealership_name": name_by_org.get(p.organization_id) if p.organization_id else None,
+                "courses_created": len(theirs),
+                "courses_published": published,
+                "courses_this_week": len(created_week),
+                "enrollments_this_week": enroll_this_week.get(p.id, 0),
+                "pending_reviews": pending,
+                "oldest_pending_hours": (
+                    round((now - oldest).total_seconds() / 3600, 1) if oldest else None
+                ),
+                "last_course_at": last_course.isoformat() if last_course else None,
+                "focus": focus,
+            }
+        )
+    out.sort(key=lambda row: (-row["pending_reviews"], -row["courses_this_week"], row["email"]))
+    return out
 
 
 def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:

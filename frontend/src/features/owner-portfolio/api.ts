@@ -113,6 +113,15 @@ export type OwnerManager = {
   email: string;
   role: string;
   organization_id: string | null;
+  dealership_name?: string | null;
+  courses_created?: number;
+  courses_published?: number;
+  courses_this_week?: number;
+  enrollments_this_week?: number;
+  pending_reviews?: number;
+  oldest_pending_hours?: number | null;
+  last_course_at?: string | null;
+  focus?: string;
 };
 
 export async function listDealerships() {

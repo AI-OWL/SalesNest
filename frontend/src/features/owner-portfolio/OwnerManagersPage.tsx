@@ -10,10 +10,13 @@
  * Admins can also invite managers from /team/invite (standard flow).
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  BookOpen,
   Building2,
+  Clock3,
   Loader2,
   Mail,
   Search,
@@ -24,9 +27,10 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { listDealerships, selectDealership } from '@/features/owner-portfolio/api';
-import { DealershipSwitcher } from '@/features/owner-portfolio/branch';
+import { DealershipSwitcher, useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
+import { RankingsTabContent } from '@/features/leaderboard/RankingsTabContent';
 import {
   OWNER_TABLE_SHELL_CLASS,
   PeopleKpiRow,
@@ -39,6 +43,7 @@ import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
+import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
   SETTINGS_INPUT_CLASS,
@@ -71,6 +76,14 @@ type ManagerRow = {
   role: string;
   organization_id: string;
   dealership_name?: string;
+  courses_created?: number;
+  courses_published?: number;
+  courses_this_week?: number;
+  enrollments_this_week?: number;
+  pending_reviews?: number;
+  oldest_pending_hours?: number | null;
+  last_course_at?: string | null;
+  focus?: string;
 };
 
 /* ─── Invite dialog ─────────────────────────────────────────── */
@@ -79,13 +92,20 @@ interface InviteManagerDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   dealerships: { id: string; name: string; brand: string | null }[];
+  hireRole: 'admin' | 'salesrep';
 }
 
-function InviteManagerDialog({ open, onOpenChange, dealerships }: InviteManagerDialogProps) {
+function InviteManagerDialog({
+  open,
+  onOpenChange,
+  dealerships,
+  hireRole,
+}: InviteManagerDialogProps) {
   const qc = useQueryClient();
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [dealershipId, setDealershipId] = useState(dealerships[0]?.id ?? '');
+  const hiringManager = hireRole === 'admin';
 
   useEffect(() => {
     if (!dealershipId && dealerships[0]?.id) setDealershipId(dealerships[0].id);
@@ -96,7 +116,7 @@ function InviteManagerDialog({ open, onOpenChange, dealerships }: InviteManagerD
       const selectRes = await selectDealership(dealershipId);
       if (selectRes.error) throw new Error(selectRes.error);
       writeActiveUnitId(dealershipId);
-      const res = await sendInvitations([email.trim().toLowerCase()], 'admin', dealershipId);
+      const res = await sendInvitations([email.trim().toLowerCase()], hireRole, dealershipId);
       if (res.error) throw new Error(res.error);
       if (res.data?.failed?.length) {
         throw new Error(res.data.failed.map((f) => `${f.email}: ${f.error}`).join(' · '));
@@ -131,11 +151,19 @@ function InviteManagerDialog({ open, onOpenChange, dealerships }: InviteManagerD
       <DialogContent className="max-w-md border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]">
         <DialogHeader>
           <DialogTitle className="text-[16px] font-bold tracking-[-0.02em]">
-            Invite a manager
+            {hiringManager ? 'Invite a manager' : 'Hire a sales rep'}
           </DialogTitle>
           <DialogDescription className="text-[13px] text-[color:var(--t3)]">
-            They receive a set-up email and get the <strong>Admin</strong> role for the selected
-            store.
+            {hiringManager ? (
+              <>
+                They receive a set-up email and get the <strong>Admin</strong> role for the selected
+                store.
+              </>
+            ) : (
+              <>
+                They receive a set-up email and join that store as a <strong>sales rep</strong>.
+              </>
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -156,7 +184,7 @@ function InviteManagerDialog({ open, onOpenChange, dealerships }: InviteManagerD
               autoFocus
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="manager@dealership.com"
+              placeholder={hiringManager ? 'manager@dealership.com' : 'rep@dealership.com'}
               className={SETTINGS_INPUT_CLASS}
             />
           </div>
@@ -191,7 +219,9 @@ function InviteManagerDialog({ open, onOpenChange, dealerships }: InviteManagerD
           <div className="mt-1 flex items-center gap-2 rounded-[8px] bg-[color:var(--bt)]/30 px-3 py-2">
             <Shield className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
             <p className="text-[12px] text-[color:var(--t2)]">
-              Admin access is scoped to that store. You keep cross-store visibility as Owner.
+              {hiringManager
+                ? 'Admin access is scoped to that store. You keep cross-store visibility as Owner.'
+                : 'They will appear on this rooftop’s sales-rep leaderboard after they practice.'}
             </p>
           </div>
 
@@ -249,13 +279,54 @@ function roleLabel(role: string) {
   return role;
 }
 
+function formatAgo(iso?: string | null) {
+  if (!iso) return 'No course activity';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'No course activity';
+  const days = Math.max(0, Math.round((Date.now() - date.getTime()) / 86_400_000));
+  if (days === 0) return 'Updated today';
+  if (days === 1) return 'Updated yesterday';
+  return `Updated ${days}d ago`;
+}
+
+const SECTION_TABS = [
+  { id: 'managers' as const, label: 'Managers' },
+  { id: 'salesreps' as const, label: 'Sales reps' },
+];
+
+type SectionId = (typeof SECTION_TABS)[number]['id'];
+
+function parseSection(raw: string | null): SectionId {
+  if (raw && SECTION_TABS.some((t) => t.id === raw)) return raw as SectionId;
+  return 'managers';
+}
+
 /* ─── Main page ─────────────────────────────────────────────── */
 
 export function OwnerManagersPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const section = parseSection(searchParams.get('section'));
+  const { activeId } = useOwnerActiveBranch();
   const [q, setQ] = useState('');
   const [storeFilter, setStoreFilter] = useState('all');
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [hireRole, setHireRole] = useState<'admin' | 'salesrep'>('admin');
   const qc = useQueryClient();
+
+  const handleSectionChange = useCallback(
+    (next: SectionId) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set('section', next);
+      router.replace(`?${params.toString()}`, { scroll: false });
+    },
+    [router, searchParams],
+  );
+
+  const openHire = (role: 'admin' | 'salesrep') => {
+    setHireRole(role);
+    setInviteOpen(true);
+  };
 
   const dealershipQuery = useQuery({
     queryKey: ['owner-dealerships'],
@@ -267,7 +338,7 @@ export function OwnerManagersPage() {
   });
 
   const managersQuery = useQuery({
-    queryKey: ['owner-managers'],
+    queryKey: ['owner-managers', activeId ?? 'none'],
     queryFn: async () => {
       const res = await api.get<ManagerRow[]>('/api/owner/managers');
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load managers');
@@ -275,7 +346,9 @@ export function OwnerManagersPage() {
       return (res.data ?? []).map((m) => ({
         ...m,
         dealership_name:
-          dealerships.find((d) => d.id === m.organization_id)?.name ?? undefined,
+          m.dealership_name ??
+          dealerships.find((d) => d.id === m.organization_id)?.name ??
+          undefined,
       }));
     },
     enabled: !!dealershipQuery.data,
@@ -317,13 +390,16 @@ export function OwnerManagersPage() {
   }, [managers, q, storeFilter]);
 
   const loading = managersQuery.isLoading || dealershipQuery.isLoading;
+  const coursesThisWeek = managers.reduce((n, m) => n + (m.courses_this_week ?? 0), 0);
+  const pendingReviews = managers.reduce((n, m) => n + (m.pending_reviews ?? 0), 0);
+  const coursesCreated = managers.reduce((n, m) => n + (m.courses_created ?? 0), 0);
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
         eyebrow="Operations"
         title="Team & Managers"
-        subtitle="Invite store admins and assign them to a dealership."
+        subtitle="See what store admins are running this week, hire into the rooftop, and watch the sales-rep leaderboard."
         meta={
           !loading && managersQuery.isSuccess ? (
             <>
@@ -345,15 +421,6 @@ export function OwnerManagersPage() {
                   stores covered
                 </>
               ) : null}
-              {filtered.length !== managers.length ? (
-                <>
-                  {' '}
-                  · showing{' '}
-                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {filtered.length}
-                  </span>
-                </>
-              ) : null}
             </>
           ) : null
         }
@@ -366,36 +433,59 @@ export function OwnerManagersPage() {
             />
             <button
               type="button"
-              onClick={() => setInviteOpen(true)}
+              onClick={() => openHire(section === 'salesreps' ? 'salesrep' : 'admin')}
               disabled={dealerships.length === 0}
               className={cn(SETTINGS_PRIMARY_BUTTON, 'flex shrink-0 items-center gap-2')}
             >
               <UserPlus className="size-4" aria-hidden />
-              Invite manager
+              {section === 'salesreps' ? 'Hire sales rep' : 'Invite manager'}
             </button>
           </div>
         }
       />
 
+      <div className="mt-5 border-b border-[color:var(--line2)]">
+        <PageSectionTabBar
+          tabs={SECTION_TABS}
+          active={section}
+          onChange={handleSectionChange}
+          ariaLabel="Team sections"
+          className="overflow-x-auto"
+        />
+      </div>
+
+      {section === 'salesreps' ? (
+        <div className="mt-5 space-y-5">
+          <RankingsTabContent asManager embedded />
+        </div>
+      ) : (
       <div className="mt-5 space-y-5">
         <PeopleKpiRow
           metrics={[
             {
               title: 'Managers',
               value: loading ? '—' : String(managers.length),
-              caption: 'Store admins in your group',
+              caption: 'Store admins on this rooftop',
               icon: Users,
               iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
             },
             {
-              title: 'Stores covered',
-              value: loading ? '—' : String(storesCovered),
-              caption:
-                dealerships.length > 0
-                  ? `of ${dealerships.length} dealerships`
-                  : 'No dealerships yet',
-              icon: Building2,
+              title: 'Courses this week',
+              value: loading ? '—' : String(coursesThisWeek),
+              caption: `${coursesCreated} in their libraries`,
+              icon: BookOpen,
               iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+            },
+            {
+              title: 'Coaching queue',
+              value: loading ? '—' : String(pendingReviews),
+              caption:
+                pendingReviews > 0 ? 'Flags waiting on managers' : 'No pending reviews',
+              icon: Clock3,
+              iconShell:
+                pendingReviews > 0
+                  ? WORKSPACE_KPI_ICON_SHELL.amber
+                  : WORKSPACE_KPI_ICON_SHELL.emerald,
             },
             {
               title: 'Need a manager',
@@ -482,7 +572,7 @@ export function OwnerManagersPage() {
               !q && storeFilter === 'all' ? (
                 <button
                   type="button"
-                  onClick={() => setInviteOpen(true)}
+                  onClick={() => openHire('admin')}
                   disabled={dealerships.length === 0}
                   className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex items-center gap-2')}
                 >
@@ -495,20 +585,23 @@ export function OwnerManagersPage() {
         ) : (
           <div className={OWNER_TABLE_SHELL_CLASS}>
             <div className="overflow-x-auto">
-              <Table className="min-w-[720px] text-left" containerClassName="overflow-visible">
+              <Table className="min-w-[960px] text-left" containerClassName="overflow-visible">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="h-12 min-w-[220px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 min-w-[200px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
                       Manager
                     </TableHead>
                     <TableHead className="h-12 min-w-[200px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
-                      Email
+                      Doing now
                     </TableHead>
-                    <TableHead className="h-12 min-w-[160px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 min-w-[140px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                      This week
+                    </TableHead>
+                    <TableHead className="h-12 min-w-[140px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                      Courses
+                    </TableHead>
+                    <TableHead className="h-12 min-w-[140px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
                       Store
-                    </TableHead>
-                    <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
-                      Role
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -520,13 +613,31 @@ export function OwnerManagersPage() {
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">
                             {initialsFor(m)}
                           </span>
-                          <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
-                            {m.full_name?.trim() || '—'}
-                          </p>
+                          <div className="min-w-0">
+                            <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+                              {m.full_name?.trim() || '—'}
+                            </p>
+                            <p className="truncate text-[12px] text-[color:var(--t2)]">{m.email}</p>
+                          </div>
                         </div>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-[14px] text-[color:var(--t1)]/80">
-                        {m.email}
+                      <TableCell className="px-4 py-3.5">
+                        <p className="text-[14px] text-[color:var(--t1)]">{m.focus || '—'}</p>
+                        <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                          {formatAgo(m.last_course_at)}
+                        </p>
+                      </TableCell>
+                      <TableCell className="px-4 py-3.5 text-[14px] tabular-nums text-[color:var(--t1)]">
+                        {m.courses_this_week ?? 0} courses
+                        <span className="block text-[12px] font-normal text-[color:var(--t2)]">
+                          {m.enrollments_this_week ?? 0} new enrollments
+                        </span>
+                      </TableCell>
+                      <TableCell className="px-4 py-3.5 text-[14px] tabular-nums text-[color:var(--t1)]">
+                        {m.courses_created ?? 0} created
+                        <span className="block text-[12px] font-normal text-[color:var(--t2)]">
+                          {m.courses_published ?? 0} published
+                        </span>
                       </TableCell>
                       <TableCell className="px-4 py-3.5">
                         <span className="inline-flex max-w-[220px] items-center gap-1.5 truncate text-[14px] text-[color:var(--t1)]">
@@ -536,10 +647,11 @@ export function OwnerManagersPage() {
                           />
                           <span className="truncate">{m.dealership_name ?? '—'}</span>
                         </span>
-                      </TableCell>
-                      <TableCell className="px-4 py-3.5">
-                        <span className="inline-flex whitespace-nowrap rounded-[6px] bg-[color:var(--bt)] px-2.5 py-1 text-[13px] font-semibold text-[color:var(--blue)]">
+                        <span className="mt-1 block text-[12px] text-[color:var(--t2)]">
                           {roleLabel(m.role)}
+                          {(m.pending_reviews ?? 0) > 0
+                            ? ` · ${m.pending_reviews} in queue`
+                            : ''}
                         </span>
                       </TableCell>
                     </AnimatedTableRow>
@@ -555,11 +667,13 @@ export function OwnerManagersPage() {
           </div>
         )}
       </div>
+      )}
 
       <InviteManagerDialog
         open={inviteOpen}
         onOpenChange={setInviteOpen}
         dealerships={dealerships}
+        hireRole={hireRole}
       />
     </div>
   );

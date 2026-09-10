@@ -200,9 +200,7 @@ def build_cost_analysis(db: Session, auth: AuthContext) -> CostAnalysisOut:
 
     profiles = db.query(Profile).filter(Profile.organization_id == unit_id).all()
     profile_ids = [p.id for p in profiles]
-    profile_names = {
-        p.id: (p.full_name or p.email or "Unnamed rep") for p in profiles
-    }
+    profile_names = {p.id: (p.full_name or p.email or "Unnamed rep") for p in profiles}
 
     # ── Practice sessions: one fetch covers both the billing period and trend ──
     session_rows: list[tuple[UUID, datetime | None, int | None, str | None]] = []
@@ -273,9 +271,7 @@ def build_cost_analysis(db: Session, auth: AuthContext) -> CostAnalysisOut:
         modules_by_course.setdefault(module.course_id, []).append(module)
 
     # ── Enrollments and in-module learning ─────────────────────────────────────
-    enrollments = (
-        db.query(HatchEnrollment).filter(HatchEnrollment.organization_id == unit_id).all()
-    )
+    enrollments = db.query(HatchEnrollment).filter(HatchEnrollment.organization_id == unit_id).all()
     enrollment_ids = [e.id for e in enrollments]
 
     funnel = EnrollmentFunnelOut(
@@ -288,9 +284,7 @@ def build_cost_analysis(db: Session, auth: AuthContext) -> CostAnalysisOut:
     per_rep_enrollments: dict[UUID, int] = {}
     for enrollment in enrollments:
         enrollments_by_course.setdefault(enrollment.course_id, []).append(enrollment)
-        per_rep_enrollments[enrollment.user_id] = (
-            per_rep_enrollments.get(enrollment.user_id, 0) + 1
-        )
+        per_rep_enrollments[enrollment.user_id] = per_rep_enrollments.get(enrollment.user_id, 0) + 1
 
     progress_rows: list[HatchModuleProgress] = []
     if enrollment_ids:
@@ -333,9 +327,7 @@ def build_cost_analysis(db: Session, auth: AuthContext) -> CostAnalysisOut:
             .all()
         )
 
-    progress_owner = {
-        row.id: enrollment_owner.get(row.enrollment_id) for row in progress_rows
-    }
+    progress_owner = {row.id: enrollment_owner.get(row.enrollment_id) for row in progress_rows}
     per_rep_quiz: dict[UUID, int] = {}
     for progress_id, _created in quiz_rows:
         owner_id = progress_owner.get(progress_id)
@@ -391,9 +383,7 @@ def build_cost_analysis(db: Session, auth: AuthContext) -> CostAnalysisOut:
     for course in courses:
         course_modules = modules_by_course.get(course.id, [])
         course_enrollments = enrollments_by_course.get(course.id, [])
-        completions = sum(
-            1 for e in course_enrollments if e.status in ("completed", "graduated")
-        )
+        completions = sum(1 for e in course_enrollments if e.status in ("completed", "graduated"))
         course_usage.append(
             CostCourseUsageOut(
                 id=str(course.id),

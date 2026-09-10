@@ -31,6 +31,7 @@ from .schemas import (
     StoreTraineeOut,
 )
 
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -406,7 +407,10 @@ def save_risk_dismissal(
         {
             "id": risk_id,
             "dismissed_at": _now().isoformat(),
-            **{k: risk_payload.get(k) for k in ("store", "risk_type", "priority_score", "root_cause")},
+            **{
+                k: risk_payload.get(k)
+                for k in ("store", "risk_type", "priority_score", "root_cause")
+            },
         }
     )
     # Keep last 60 dismissals

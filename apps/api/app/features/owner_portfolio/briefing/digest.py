@@ -65,8 +65,7 @@ def build_digest_entries(
     fingerprints: FingerprintOut,
     risks: list[PortfolioRiskOut],
     state: dict[str, Any],
-    lms_by_org: dict[UUID, tuple[list[HatchEnrollment], list[HatchModuleProgress]]]
-    | None = None,
+    lms_by_org: dict[UUID, tuple[list[HatchEnrollment], list[HatchModuleProgress]]] | None = None,
     dna_map: dict[UUID, CompanyDna] | None = None,
 ) -> list[dict[str, Any]]:
     """

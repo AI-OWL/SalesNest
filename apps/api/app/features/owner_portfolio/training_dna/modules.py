@@ -15,13 +15,7 @@ from .algorithms import (
     trend_delta,
     utcnow,
 )
-from .live import (
-    LiveLms,
-    aware,
-    module_preview,
-    module_tags,
-    weekly_avg,
-)
+from .live import LiveLms, aware, module_preview, module_tags, weekly_avg
 
 
 def _pass_rate(rows) -> float | None:
@@ -99,9 +93,13 @@ def build_modules(
                 completions_list.append(completion_rate)
             for p in rows:
                 if p.milestone_call_score is not None and (p.completed_at or p.updated_at):
-                    hist_pairs.append((p.completed_at or p.updated_at, float(p.milestone_call_score)))
+                    hist_pairs.append(
+                        (p.completed_at or p.updated_at, float(p.milestone_call_score))
+                    )
                 elif p.assessment_quiz_score is not None and (p.completed_at or p.updated_at):
-                    hist_pairs.append((p.completed_at or p.updated_at, float(p.assessment_quiz_score)))
+                    hist_pairs.append(
+                        (p.completed_at or p.updated_at, float(p.assessment_quiz_score))
+                    )
             store_perf.append(
                 {
                     "store_id": str(unit.id),

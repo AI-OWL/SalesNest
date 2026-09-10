@@ -89,7 +89,12 @@ def _completed_modules_by_org(
     if not org_ids:
         return {}
     rows = (
-        db.query(HatchEnrollment.organization_id, HatchModule.id, HatchModule.title, HatchModule.description)
+        db.query(
+            HatchEnrollment.organization_id,
+            HatchModule.id,
+            HatchModule.title,
+            HatchModule.description,
+        )
         .join(HatchModuleProgress, HatchModuleProgress.enrollment_id == HatchEnrollment.id)
         .join(HatchModule, HatchModule.id == HatchModuleProgress.module_id)
         .filter(
@@ -175,11 +180,15 @@ def build_action_items(
         if source_mods:
             for target in weak[:4]:
                 done_ids = {mid for mid, _, _ in completed.get(target.dealership_id, [])}
-                missing = [(mid, title, desc) for mid, title, desc in source_mods if mid not in done_ids]
+                missing = [
+                    (mid, title, desc) for mid, title, desc in source_mods if mid not in done_ids
+                ]
                 if not missing:
                     continue
                 mid, title, desc = missing[0]
-                aid = _stable_id("push", str(source.dealership_id), str(target.dealership_id), str(mid))
+                aid = _stable_id(
+                    "push", str(source.dealership_id), str(target.dealership_id), str(mid)
+                )
                 gap = round(source.module_completion_pct - target.module_completion_pct, 1)
                 items.append(
                     {

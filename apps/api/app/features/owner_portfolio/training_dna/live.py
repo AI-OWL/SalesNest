@@ -43,9 +43,7 @@ def load_dna_map(db: Session, units: list[Organization]) -> dict[UUID, CompanyDn
         return {}
     try:
         rows = (
-            db.query(CompanyDna)
-            .filter(CompanyDna.organization_id.in_([u.id for u in units]))
-            .all()
+            db.query(CompanyDna).filter(CompanyDna.organization_id.in_([u.id for u in units])).all()
         )
         return {row.organization_id: row for row in rows}
     except Exception:
@@ -131,7 +129,9 @@ def load_lms(db: Session, units: list[Organization]) -> LiveLms:
     return bundle
 
 
-def weekly_avg(pairs: list[tuple[datetime, float]], *, n: int = 10, now: datetime | None = None) -> list[float]:
+def weekly_avg(
+    pairs: list[tuple[datetime, float]], *, n: int = 10, now: datetime | None = None
+) -> list[float]:
     """Mean value per week for the last n weeks. Empty weeks are omitted."""
     now = aware(now) or utcnow()
     buckets: list[list[float]] = [[] for _ in range(n)]
@@ -146,7 +146,9 @@ def weekly_avg(pairs: list[tuple[datetime, float]], *, n: int = 10, now: datetim
     return [round(sum(b) / len(b), 1) for b in buckets if b]
 
 
-def weekly_counts(dates: list[datetime], *, n: int = 10, now: datetime | None = None) -> list[float]:
+def weekly_counts(
+    dates: list[datetime], *, n: int = 10, now: datetime | None = None
+) -> list[float]:
     now = aware(now) or utcnow()
     buckets = [0 for _ in range(n)]
     any_hit = False
@@ -186,7 +188,11 @@ def module_preview(mod: HatchModule) -> str:
 
 
 def tokens(text: str) -> set[str]:
-    return {p for p in "".join(ch.lower() if ch.isalnum() else " " for ch in text).split() if len(p) >= 4}
+    return {
+        p
+        for p in "".join(ch.lower() if ch.isalnum() else " " for ch in text).split()
+        if len(p) >= 4
+    }
 
 
 def module_matches_text(mod: HatchModule, hay: str) -> bool:

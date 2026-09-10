@@ -339,7 +339,9 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
                 "email": p.email or "",
                 "role": p.role,
                 "organization_id": str(p.organization_id) if p.organization_id else None,
-                "dealership_name": name_by_org.get(p.organization_id) if p.organization_id else None,
+                "dealership_name": (
+                    name_by_org.get(p.organization_id) if p.organization_id else None
+                ),
                 "courses_created": len(theirs),
                 "courses_published": published,
                 "courses_this_week": len(created_week),

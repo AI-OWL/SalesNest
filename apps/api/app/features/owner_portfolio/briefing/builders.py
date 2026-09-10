@@ -36,7 +36,6 @@ from .digest import build_digest_entries, positive_highlight
 from .history import (
     build_history_record_from_action_decision,
     build_history_record_from_digest_action,
-    history_summary_strip,
     history_ledger,
     history_summary_strip,
 )
@@ -67,9 +66,7 @@ def _load_dna_map(db: Session, units) -> dict:
         return {}
     try:
         rows = (
-            db.query(CompanyDna)
-            .filter(CompanyDna.organization_id.in_([u.id for u in units]))
-            .all()
+            db.query(CompanyDna).filter(CompanyDna.organization_id.in_([u.id for u in units])).all()
         )
         return {row.organization_id: row for row in rows}
     except Exception:

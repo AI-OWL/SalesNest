@@ -83,9 +83,7 @@ def _enrollments_for(db: Session, org_ids: list[UUID]) -> list[HatchEnrollment]:
     return db.query(HatchEnrollment).filter(HatchEnrollment.organization_id.in_(org_ids)).all()
 
 
-def _progress_by_org(
-    db: Session, org_ids: list[UUID]
-) -> dict[UUID, list[HatchModuleProgress]]:
+def _progress_by_org(db: Session, org_ids: list[UUID]) -> dict[UUID, list[HatchModuleProgress]]:
     """One join query for module progress across all units (avoids N+1)."""
     if not org_ids:
         return {}

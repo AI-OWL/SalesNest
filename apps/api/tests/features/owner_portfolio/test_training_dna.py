@@ -296,7 +296,9 @@ def test_section_content_from_live_fields():
         prospect_roles=[],
         objections_profile=[{"text": "The rate is too high", "ai_response": "Reframe to term."}],
         ai_generated_objections=[],
-        competitors_profile=[{"name": "Volume Dealer", "positioning": "Price", "our_differentiator": "CSI"}],
+        competitors_profile=[
+            {"name": "Volume Dealer", "positioning": "Price", "our_differentiator": "CSI"}
+        ],
     )
     assert "Usable range" in section_content(dna, "product")
     assert "Battery warranty" in section_content(dna, "product")

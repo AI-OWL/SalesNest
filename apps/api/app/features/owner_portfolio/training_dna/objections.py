@@ -33,7 +33,9 @@ def _objection_names(dna_map: dict[UUID, CompanyDna]) -> list[str]:
                 continue
             key = text.lower()
             seen.setdefault(key, text)
-        legacy = dna.ai_generated_objections if isinstance(dna.ai_generated_objections, list) else []
+        legacy = (
+            dna.ai_generated_objections if isinstance(dna.ai_generated_objections, list) else []
+        )
         for item in legacy:
             if isinstance(item, dict):
                 text = str(item.get("objection") or item.get("text") or "").strip()
@@ -69,7 +71,11 @@ def build_objection_categories(
     for name in names:
         oid = _stable_obj_id(name)
         match_ids = set(_matching_module_ids(lms, name))
-        related_mods = [m for m in module_items if m.get("id") and any(str(mid) == str(m["id"]) for mid in match_ids)]
+        related_mods = [
+            m
+            for m in module_items
+            if m.get("id") and any(str(mid) == str(m["id"]) for mid in match_ids)
+        ]
         related_module_ids = [str(m["id"]) for m in related_mods[:3]]
         related_module_title = related_mods[0]["title"] if related_mods else None
 
@@ -87,7 +93,9 @@ def build_objection_categories(
             passed_scores: list[float] = []
             by_user: dict[UUID, list[float]] = defaultdict(list)
             for p in rows:
-                attempts += int(p.milestone_call_attempts or 0) + int(p.assessment_quiz_attempts or 0)
+                attempts += int(p.milestone_call_attempts or 0) + int(
+                    p.assessment_quiz_attempts or 0
+                )
                 score = None
                 if p.milestone_call_passed is True:
                     score = 100.0
@@ -172,10 +180,12 @@ def build_objection_categories(
                 "portfolio_avg_pass_rate": avg,
                 "portfolio_trend_90d": portfolio_series,
                 "portfolio_trend_delta": trend_delta(portfolio_series) if portfolio_series else 0.0,
-                "portfolio_trend_direction": trend_direction(portfolio_series)
-                if portfolio_series
-                else "stable",
-                "frequency_trend": frequency_trend_from_series(freq_series) if freq_series else "stable",
+                "portfolio_trend_direction": (
+                    trend_direction(portfolio_series) if portfolio_series else "stable"
+                ),
+                "frequency_trend": (
+                    frequency_trend_from_series(freq_series) if freq_series else "stable"
+                ),
                 "frequency_data_90d": freq_series,
                 "weak_store_count": weak_n,
                 "weak_reps_per_store": sorted(

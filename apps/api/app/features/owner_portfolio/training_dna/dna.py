@@ -47,7 +47,9 @@ def section_content(dna: CompanyDna, category: str) -> str:
     if category == DnaCategory.OBJECTION.value:
         obs = _coerce_objections(dna.objections_profile)
         if not obs:
-            legacy = dna.ai_generated_objections if isinstance(dna.ai_generated_objections, list) else []
+            legacy = (
+                dna.ai_generated_objections if isinstance(dna.ai_generated_objections, list) else []
+            )
             lines = []
             for item in legacy:
                 if isinstance(item, dict):
@@ -98,7 +100,11 @@ def _store_customizations(
     for unit in units:
         dna = dna_map.get(unit.id)
         text = section_content(dna, category) if dna else ""
-        edited = aware(getattr(dna, "updated_at", None) or getattr(dna, "dna_built_at", None)) if dna else None
+        edited = (
+            aware(getattr(dna, "updated_at", None) or getattr(dna, "dna_built_at", None))
+            if dna
+            else None
+        )
         rows.append(
             {
                 "store_id": str(unit.id),

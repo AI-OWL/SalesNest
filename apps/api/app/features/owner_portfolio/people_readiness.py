@@ -28,9 +28,9 @@ from .schemas import (
     BenchStrengthRowOut,
     ConfidenceCompetenceRowOut,
     DistributionBucketOut,
+    PeopleReadinessOut,
     PerformanceTrendPointOut,
     PerformanceTrendRepOut,
-    PeopleReadinessOut,
     RampCohortPointOut,
     RampRepRowOut,
     RepReadinessRowOut,
@@ -80,7 +80,9 @@ def _build_performance_trend(
         has_activity = False
 
         for progress in rows:
-            progress_at = _aware(progress.completed_at or progress.updated_at or progress.created_at)
+            progress_at = _aware(
+                progress.completed_at or progress.updated_at or progress.created_at
+            )
             if progress_at and progress_at <= endpoint:
                 has_activity = True
                 if progress.status == "completed":
@@ -141,9 +143,7 @@ def _build_performance_trend(
     direction = (
         "improving"
         if change >= TREND_DIRECTION_THRESHOLD
-        else "declining"
-        if change <= -TREND_DIRECTION_THRESHOLD
-        else "stable"
+        else "declining" if change <= -TREND_DIRECTION_THRESHOLD else "stable"
     )
     return PerformanceTrendRepOut(
         id=rid,
@@ -490,9 +490,7 @@ def build_people_readiness(
                 if d >= 0:
                     graduated_days.append(d)
     median_cert = median(graduated_days) if graduated_days else None
-    historical_avg_days_to_cert = (
-        int(round(mean(graduated_days))) if graduated_days else None
-    )
+    historical_avg_days_to_cert = int(round(mean(graduated_days))) if graduated_days else None
 
     bench: list[BenchStrengthRowOut] = []
     for unit in units:

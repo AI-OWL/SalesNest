@@ -1,257 +1,177 @@
 'use client';
 
-import {
-  BadgeCheck,
-  BookOpen,
-  CalendarRange,
-  Clock3,
-  GraduationCap,
-  Layers3,
-  ReceiptText,
-  Users,
-} from 'lucide-react';
-import { CardHeading } from '@/components/analytics/analyticsUi';
+import { ArrowRight, ReceiptText } from 'lucide-react';
+import { IconWell, ProgressBar, ToneChip } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
-import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
-import { PR } from '@/features/owner-portfolio/people-readiness/peopleUi';
-import {
-  AllowanceMeter,
-  CostBreakdownRow,
-  CostNotice,
-  CostStatCell,
-} from '@/features/owner-portfolio/cost-analysis/costUi';
 import {
   formatDate,
   formatMinutes,
   seatTone,
-  toneColor,
-  totalMeteredMinutes,
   usagePct,
   type CostAnalysisModel,
 } from '@/features/owner-portfolio/cost-analysis/model';
+import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
+import {
+  PeoplePagedTableShell,
+  TeamTableCell,
+  TeamTableDataRow,
+  TeamTableHeadCell,
+  usePeoplePagedRows,
+} from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { PR } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { cn } from '@/lib/utils';
 
+type AllowanceRow = {
+  id: string;
+  name: string;
+  used: string;
+  limit: string;
+  remaining: string;
+  pct: number | null;
+  tone: 'green' | 'amber' | 'red' | 'info';
+};
+
 export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
-  const seatPct = usagePct(model.seats.used, model.seats.limit);
-  const seatColor = toneColor(seatTone(seatPct));
-  const metered = totalMeteredMinutes(model);
-  const maxSlice = Math.max(
-    model.practiceMinutes,
-    model.callMinutes,
-    model.learningMinutes,
-    1,
-  );
+  const statusTone =
+    model.subscriptionStatus === 'active'
+      ? 'green'
+      : model.subscriptionStatus
+        ? 'amber'
+        : 'neutral';
+
+  const rows: AllowanceRow[] = [
+    {
+      id: 'seats',
+      name: 'Seats',
+      used: String(model.seats.used),
+      limit: String(model.seats.limit),
+      remaining: String(model.seats.remaining),
+      pct: usagePct(model.seats.used, model.seats.limit),
+      tone: seatTone(usagePct(model.seats.used, model.seats.limit)),
+    },
+    {
+      id: 'minutes',
+      name: 'Voice minutes',
+      used: formatMinutes(model.minutes.used),
+      limit: model.minutes.limit == null ? 'Not capped' : formatMinutes(model.minutes.limit),
+      remaining:
+        model.minutes.remaining == null ? '—' : formatMinutes(model.minutes.remaining),
+      pct: usagePct(model.minutes.used, model.minutes.limit),
+      tone: 'info',
+    },
+    {
+      id: 'courses',
+      name: 'Courses',
+      used: String(model.courses.used),
+      limit: model.courses.limit == null ? 'Not capped' : String(model.courses.limit),
+      remaining: model.courses.remaining == null ? '—' : String(model.courses.remaining),
+      pct: usagePct(model.courses.used, model.courses.limit),
+      tone: 'info',
+    },
+  ];
+
+  const paged = usePeoplePagedRows(rows, 8);
 
   return (
     <div className={PR.gapCards}>
-      <PeopleKpiRow
-        metrics={[
-          {
-            title: 'Metered minutes',
-            value: formatMinutes(metered),
-            caption: `${model.periodLabel}`,
-            icon: Clock3,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-          },
-          {
-            title: 'Seats used',
-            value: `${model.seats.used}/${model.seats.limit}`,
-            caption: `${model.seats.remaining} seats remaining on ${model.planLabel}`,
-            icon: Users,
-            iconShell:
-              seatPct != null && seatPct >= 90
-                ? WORKSPACE_KPI_ICON_SHELL.orange
-                : WORKSPACE_KPI_ICON_SHELL.emerald,
-            valueClassName: seatPct != null && seatPct >= 90 ? 'text-[color:var(--r)]' : undefined,
-          },
-          {
-            title: 'Courses created',
-            value: String(model.courses.used),
-            caption: `${model.publishedCourses} published · ${model.draftCourses} draft`,
-            icon: BookOpen,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-          },
-          {
-            title: 'Practice sessions',
-            value: String(model.trainingSessions),
-            caption: `${model.avgSessionMinutes}m average length`,
-            icon: GraduationCap,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-          },
-        ]}
-      />
-
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <PeoplePanel>
-          <CardHeading
-            icon={ReceiptText}
-            iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
-            title="Selected plan"
-            subtitle="Subscription on file for this owner account"
-          />
-
-          <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className={cn('text-[34px] font-bold leading-none tracking-[-0.04em]', PR.text)}>
-                {model.planLabel}
-              </p>
-              <p className={cn('mt-2 inline-flex items-center gap-1.5 text-[12.5px]', PR.dim)}>
-                <BadgeCheck className="size-3.5 text-[color:var(--g)]" aria-hidden />
-                {model.subscriptionStatus ?? 'No paid subscription'}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className={cn('text-[11px] font-semibold uppercase tracking-[0.07em]', PR.faint)}>
-                Assumed monthly cost
-              </p>
-              <p className={cn('mt-1 text-[24px] font-bold tabular-nums tracking-[-0.03em]', PR.text)}>
-                {model.assumedMonthlyCost == null
-                  ? 'Not configured'
-                  : `$${model.assumedMonthlyCost.toLocaleString()}`}
-              </p>
-            </div>
-          </div>
-
-          <div
-            className={cn(
-              'mt-5 flex items-start gap-2.5 rounded-[10px] border px-3.5 py-2.5',
-              PR.hairline,
-              'bg-[color:var(--s4)]',
-            )}
-          >
-            <CalendarRange className={cn('mt-0.5 size-4 shrink-0', PR.dim)} aria-hidden />
-            <div>
-              <p className={cn('text-[12.5px] font-semibold', PR.text)}>
-                {formatDate(model.periodStart)} – {formatDate(model.periodEnd)}
-              </p>
-              <p className={cn('mt-0.5 text-[12px]', PR.faint)}>{model.periodLabel}</p>
-            </div>
-          </div>
-
-          <div className="mt-5 space-y-4 border-t border-[color:var(--line2)] pt-5">
-            <AllowanceMeter
-              label="Team seats"
-              usedLabel={`${model.seats.used} of ${model.seats.limit}`}
-              pct={seatPct}
-              color={seatColor}
-              note={
-                model.seats.workspaceCap
-                  ? `${model.planLabel} allows ${model.seats.planLimit}; workspace size caps this branch at ${model.seats.workspaceCap}. ${model.seats.members} members + ${model.seats.pendingInvites} pending invites.`
-                  : `${model.planLabel} allows ${model.seats.planLimit} seats. ${model.seats.members} members + ${model.seats.pendingInvites} pending invites.`
-              }
-            />
-            <AllowanceMeter
-              label="Voice minutes"
-              usedLabel={formatMinutes(model.practiceMinutes)}
-              pct={usagePct(model.minutes.used, model.minutes.limit)}
-              color="var(--blue)"
-              note="No minute allowance is defined in the plan contract, so remaining minutes cannot be calculated."
-            />
-            <AllowanceMeter
-              label="Course allowance"
-              usedLabel={`${model.courses.used} created`}
-              pct={usagePct(model.courses.used, model.courses.limit)}
-              color="var(--blue)"
-              note="No course cap is defined in the plan contract, so courses left cannot be calculated."
-            />
-          </div>
-
-          {!model.pricingConfigured ? (
-            <div className="mt-4">
-              <CostNotice>
-                Stripe prices and the Training Hub minute/course allowances are still placeholders
-                in configuration. Cost and remaining quota will populate here automatically once the
-                commercial plan contract is set; everything else on this page is live usage.
-              </CostNotice>
-            </div>
-          ) : null}
-        </PeoplePanel>
-
-        <div className="space-y-4">
-          <PeoplePanel>
-            <CardHeading
-              icon={Clock3}
-              iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
-              title="Where the time goes"
-              subtitle={`${formatMinutes(metered)} metered across practice, milestone calls, and in-module learning`}
-            />
-            <div className="mt-5 space-y-3.5">
-              <CostBreakdownRow
-                label="Practice calls"
-                value={formatMinutes(model.practiceMinutes)}
-                pct={(model.practiceMinutes / maxSlice) * 100}
-                color="var(--blue)"
-              />
-              <CostBreakdownRow
-                label="Milestone calls"
-                value={formatMinutes(model.callMinutes)}
-                pct={(model.callMinutes / maxSlice) * 100}
-                color="var(--a)"
-              />
-              <CostBreakdownRow
-                label="In-module time"
-                value={formatMinutes(model.learningMinutes)}
-                pct={(model.learningMinutes / maxSlice) * 100}
-                color="var(--g)"
-              />
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[color:var(--line2)] pt-4">
-              <div>
-                <p className={cn('text-[19px] font-bold tabular-nums', PR.text)}>
-                  {model.voiceSessions}
+      <PeoplePanel>
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-start gap-3.5">
+            <IconWell icon={ReceiptText} shell={WORKSPACE_KPI_ICON_SHELL.blue} />
+            <div className="min-w-0">
+              <p className={cn('text-[12px] font-medium', PR.faint)}>Current plan</p>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <p className={cn('text-[22px] font-semibold tracking-[-0.03em]', PR.text)}>
+                  {model.planLabel}
                 </p>
-                <p className={cn('text-[12px]', PR.faint)}>Voice sessions</p>
+                <ToneChip tone={statusTone}>{model.subscriptionStatus ?? 'None'}</ToneChip>
               </div>
-              <div>
-                <p className={cn('text-[19px] font-bold tabular-nums', PR.text)}>
-                  {model.textSessions}
-                </p>
-                <p className={cn('text-[12px]', PR.faint)}>Text sessions</p>
-              </div>
+              <p className={cn('mt-1 text-[13px]', PR.dim)}>{model.periodLabel}</p>
             </div>
-          </PeoplePanel>
+          </div>
 
-          <PeoplePanel>
-            <CardHeading
-              icon={Layers3}
-              iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
-              title="Training Hub inventory"
-              subtitle="What this branch has built and assigned"
-            />
-            <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <CostStatCell
-                icon={BookOpen}
-                label="Published"
-                value={String(model.publishedCourses)}
-                sub={`${model.draftCourses} draft`}
-                accent="var(--g)"
-              />
-              <CostStatCell
-                icon={Layers3}
-                label="Modules"
-                value={String(model.modulesCreated)}
-                sub={`${model.modulesReady} ready`}
-                accent="var(--blue)"
-              />
-              <CostStatCell
-                icon={Users}
-                label="Enrollments"
-                value={String(model.enrollments)}
-                sub={`${model.activeLearners} active`}
-                accent="var(--a)"
-              />
-              <CostStatCell
-                icon={GraduationCap}
-                label="Assessments"
-                value={String(model.quizAttempts + model.callAttempts)}
-                sub={`${model.quizAttempts} quiz · ${model.callAttempts} call`}
-                accent="var(--blue)"
-              />
-            </div>
-          </PeoplePanel>
+          <div className="shrink-0 lg:text-right">
+            <p className={cn('text-[12px] font-medium', PR.faint)}>Monthly cost</p>
+            <p className={cn('mt-1 text-[22px] font-semibold tabular-nums tracking-[-0.03em]', PR.text)}>
+              {model.assumedMonthlyCost == null
+                ? 'Not configured'
+                : `$${model.assumedMonthlyCost.toLocaleString()}`}
+            </p>
+          </div>
         </div>
-      </div>
+
+        <div className="mt-6 flex flex-col gap-3 border-t border-[color:var(--line2)] pt-5 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <p className={cn('text-[12px]', PR.faint)}>Starts</p>
+            <p className={cn('mt-1 text-[14px] font-medium', PR.text)}>
+              {formatDate(model.periodStart)}
+            </p>
+          </div>
+          <ArrowRight
+            className="hidden size-4 shrink-0 text-[color:var(--t3)] sm:block"
+            aria-hidden
+          />
+          <div className="min-w-0 flex-1 sm:text-right">
+            <p className={cn('text-[12px]', PR.faint)}>Renews</p>
+            <p className={cn('mt-1 text-[14px] font-medium', PR.text)}>
+              {formatDate(model.periodEnd)}
+            </p>
+          </div>
+        </div>
+      </PeoplePanel>
+
+      <PeoplePagedTableShell
+        icon={ReceiptText}
+        iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
+        title="Allowances"
+        subtitle="What this plan includes versus what this rooftop has used"
+        columns={
+          <>
+            <TeamTableHeadCell>Item</TeamTableHeadCell>
+            <TeamTableHeadCell className="w-[120px]">Used</TeamTableHeadCell>
+            <TeamTableHeadCell className="w-[120px]">Limit</TeamTableHeadCell>
+            <TeamTableHeadCell className="w-[120px]">Remaining</TeamTableHeadCell>
+            <TeamTableHeadCell className="min-w-[180px]">Utilization</TeamTableHeadCell>
+          </>
+        }
+        colSpan={5}
+        empty="No plan allowances to show."
+        page={paged.page}
+        totalPages={paged.totalPages}
+        totalItems={paged.totalItems}
+        pageSize={paged.pageSize}
+        onPageChange={paged.setPage}
+        minWidthClass="min-w-[640px]"
+      >
+        {paged.slice.map((row, i) => (
+          <TeamTableDataRow key={row.id} index={i}>
+            <TeamTableCell compact>
+              <p className="font-medium text-[color:var(--t1)]">{row.name}</p>
+            </TeamTableCell>
+            <TeamTableCell compact className="tabular-nums text-[color:var(--t1)]">
+              {row.used}
+            </TeamTableCell>
+            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+              {row.limit}
+            </TeamTableCell>
+            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+              {row.remaining}
+            </TeamTableCell>
+            <TeamTableCell compact>
+              {row.pct == null ? (
+                <span className="text-[13px] text-[color:var(--t2)]">No cap</span>
+              ) : (
+                <div className="flex items-center gap-2.5">
+                  <ProgressBar className="min-w-[80px]" size="xs" value={row.pct} tone={row.tone} />
+                  <span className="text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                    {row.pct}%
+                  </span>
+                </div>
+              )}
+            </TeamTableCell>
+          </TeamTableDataRow>
+        ))}
+      </PeoplePagedTableShell>
     </div>
   );
 }

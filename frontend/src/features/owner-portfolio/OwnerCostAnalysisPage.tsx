@@ -1,9 +1,16 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { BookOpen, ReceiptText, TrendingUp, UserRound } from 'lucide-react';
+import { BookOpen, Clock3, GraduationCap, Users } from 'lucide-react';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import {
+  ENTERPRISE_MAIN_SCROLL_CLASS,
+  ENTERPRISE_PAGE_TYPOGRAPHY,
+} from '@/components/layout/enterprisePageChrome';
+import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { fetchCostAnalysis } from '@/features/owner-portfolio/api';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import { OwnerSelectBranchEmpty } from '@/features/owner-portfolio/branch';
@@ -11,20 +18,19 @@ import { ConsumptionTrendTab } from '@/features/owner-portfolio/cost-analysis/Co
 import { CourseLibraryTab } from '@/features/owner-portfolio/cost-analysis/CourseLibraryTab';
 import { PlanUsageTab } from '@/features/owner-portfolio/cost-analysis/PlanUsageTab';
 import { RepUsageTab } from '@/features/owner-portfolio/cost-analysis/RepUsageTab';
+import { withCostAnalysisMock } from '@/features/owner-portfolio/cost-analysis/mock';
 import {
-  ENTERPRISE_MAIN_SCROLL_CLASS,
-  ENTERPRISE_PAGE_TYPOGRAPHY,
-  ENTERPRISE_SURFACE_STATIC,
-} from '@/components/layout/enterprisePageChrome';
-import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+  formatMinutes,
+  totalMeteredMinutes,
+} from '@/features/owner-portfolio/cost-analysis/model';
+import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { cn } from '@/lib/utils';
 
 const SECTION_TABS = [
-  { id: 'plan' as const, label: 'Plan & Usage', icon: ReceiptText },
-  { id: 'trend' as const, label: 'Consumption Trend', icon: TrendingUp },
-  { id: 'library' as const, label: 'Course Library', icon: BookOpen },
-  { id: 'reps' as const, label: 'By Rep', icon: UserRound },
+  { id: 'plan' as const, label: 'Plan' },
+  { id: 'trend' as const, label: 'Trend' },
+  { id: 'library' as const, label: 'Courses' },
+  { id: 'reps' as const, label: 'Reps' },
 ] as const;
 
 type SectionId = (typeof SECTION_TABS)[number]['id'];
@@ -70,6 +76,8 @@ export function OwnerCostAnalysisPage() {
     [router, searchParams],
   );
 
+  const model = useMemo(() => withCostAnalysisMock(usage.data), [usage.data]);
+
   if (usage.isLoading && !usage.data) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -78,23 +86,6 @@ export function OwnerCostAnalysisPage() {
     );
   }
 
-  if (usage.isError || !usage.data) {
-    return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
-          <p className="text-[15px] font-semibold text-[color:var(--t1)]">
-            Could not load Cost Analysis
-          </p>
-          <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
-            {(usage.error as Error)?.message ?? 'Please try again.'}
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  const model = usage.data;
-
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
@@ -102,8 +93,8 @@ export function OwnerCostAnalysisPage() {
         title="Cost Analysis"
         subtitle={
           model.branchId
-            ? `Plan allowances and Training Hub consumption for ${model.branchName}.`
-            : 'Plan allowances and Training Hub consumption, one rooftop at a time.'
+            ? `Preview data at ${model.branchName} — replace with live usage when ready.`
+            : 'Plan usage and Training Hub consumption for the selected rooftop.'
         }
       />
 
@@ -113,6 +104,41 @@ export function OwnerCostAnalysisPage() {
         </div>
       ) : (
         <>
+          <div className="mt-5">
+            <PeopleKpiRow
+              metrics={[
+                {
+                  title: 'Minutes used',
+                  value: formatMinutes(totalMeteredMinutes(model)),
+                  caption: model.periodLabel,
+                  icon: Clock3,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                },
+                {
+                  title: 'Seats',
+                  value: `${model.seats.used}/${model.seats.limit}`,
+                  caption: `${model.seats.remaining} remaining`,
+                  icon: Users,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                },
+                {
+                  title: 'Courses',
+                  value: String(model.courses.used),
+                  caption: `${model.publishedCourses} published`,
+                  icon: BookOpen,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                },
+                {
+                  title: 'Sessions',
+                  value: String(model.trainingSessions),
+                  caption: `${model.avgSessionMinutes}m average`,
+                  icon: GraduationCap,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                },
+              ]}
+            />
+          </div>
+
           <div className="mt-5 border-b border-[color:var(--line2)]">
             <PageSectionTabBar
               tabs={SECTION_TABS}

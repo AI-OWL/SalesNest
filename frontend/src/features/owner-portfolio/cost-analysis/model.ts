@@ -15,12 +15,6 @@ export function seatTone(pct: number | null): 'green' | 'amber' | 'red' {
   return 'green';
 }
 
-export function toneColor(tone: 'green' | 'amber' | 'red'): string {
-  if (tone === 'red') return 'var(--r)';
-  if (tone === 'amber') return 'var(--a)';
-  return 'var(--g)';
-}
-
 export function formatMinutes(minutes: number): string {
   if (minutes < 60) return `${Math.round(minutes)}m`;
   const hours = Math.floor(minutes / 60);

@@ -804,10 +804,11 @@ def build_portfolio_overview(
     include_resolved_risks: bool = False,
     trend_range: Literal["90d", "6m", "12m"] = "90d",
     compare_yoy: bool = False,
+    kpi_map: dict[UUID, OwnerStoreKpi] | None = None,
 ) -> PortfolioOverviewOut:
-    kpi_map = load_kpi_map(db, units)
+    resolved_kpi = kpi_map if kpi_map is not None else load_kpi_map(db, units)
     managers = load_manager_names(db, units)
-    snapshots = build_store_snapshots(stores, units, kpi_map, managers)
+    snapshots = build_store_snapshots(stores, units, resolved_kpi, managers)
     risks = build_portfolio_risks(
         stores,
         units,
@@ -840,7 +841,7 @@ def build_portfolio_overview(
             group,
             stores,
             units,
-            kpi_map,
+            resolved_kpi,
             snapshots,
             risks,
             range_key=trend_range,

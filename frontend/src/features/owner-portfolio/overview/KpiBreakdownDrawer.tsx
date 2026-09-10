@@ -35,7 +35,7 @@ function StoreMiniRow({
     <button
       type="button"
       onClick={() => onOpen(store.dealership_id)}
-      className="flex w-full items-center justify-between gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 text-left transition-colors hover:border-[color:rgba(255,255,255,0.14)]"
+      className="flex w-full items-center justify-between gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 text-left transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] dark:bg-[color:var(--s3)] dark:hover:border-[color:rgba(255,255,255,0.18)]"
     >
       <div className="min-w-0">
         <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">

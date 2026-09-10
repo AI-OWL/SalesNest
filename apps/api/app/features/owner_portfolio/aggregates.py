@@ -83,34 +83,68 @@ def _enrollments_for(db: Session, org_ids: list[UUID]) -> list[HatchEnrollment]:
     return db.query(HatchEnrollment).filter(HatchEnrollment.organization_id.in_(org_ids)).all()
 
 
-def build_store_rows(db: Session, units: list[Organization]) -> list[StoreRowOut]:
-    kpi_map: dict = {}
-    dna_map: dict = {}
-    if units:
-        try:
-            kpi_map = {
-                row.organization_id: row
-                for row in db.query(OwnerStoreKpi)
-                .filter(OwnerStoreKpi.organization_id.in_([u.id for u in units]))
-                .all()
-            }
-        except Exception:
-            db.rollback()
-            kpi_map = {}
-        try:
-            dna_map = {
-                row.organization_id: row
-                for row in db.query(CompanyDna)
-                .filter(CompanyDna.organization_id.in_([u.id for u in units]))
-                .all()
-            }
-        except Exception:
-            db.rollback()
-            dna_map = {}
+def _progress_by_org(
+    db: Session, org_ids: list[UUID]
+) -> dict[UUID, list[HatchModuleProgress]]:
+    """One join query for module progress across all units (avoids N+1)."""
+    if not org_ids:
+        return {}
+    rows = (
+        db.query(HatchModuleProgress, HatchEnrollment.organization_id)
+        .join(HatchEnrollment, HatchEnrollment.id == HatchModuleProgress.enrollment_id)
+        .filter(HatchEnrollment.organization_id.in_(org_ids))
+        .all()
+    )
+    by_org: dict[UUID, list[HatchModuleProgress]] = defaultdict(list)
+    for progress, org_id in rows:
+        by_org[org_id].append(progress)
+    return by_org
+
+
+def build_store_rows(
+    db: Session,
+    units: list[Organization],
+    *,
+    kpi_map: dict | None = None,
+    dna_map: dict | None = None,
+) -> list[StoreRowOut]:
+    org_ids = [u.id for u in units]
+    if kpi_map is None:
+        kpi_map = {}
+        if units:
+            try:
+                kpi_map = {
+                    row.organization_id: row
+                    for row in db.query(OwnerStoreKpi)
+                    .filter(OwnerStoreKpi.organization_id.in_(org_ids))
+                    .all()
+                }
+            except Exception:
+                db.rollback()
+                kpi_map = {}
+    if dna_map is None:
+        dna_map = {}
+        if units:
+            try:
+                dna_map = {
+                    row.organization_id: row
+                    for row in db.query(CompanyDna)
+                    .filter(CompanyDna.organization_id.in_(org_ids))
+                    .all()
+                }
+            except Exception:
+                db.rollback()
+                dna_map = {}
     cutoff_drop = _now() - timedelta(days=7)
+    enrolls_all = _enrollments_for(db, org_ids)
+    enrolls_by_org: dict[UUID, list[HatchEnrollment]] = defaultdict(list)
+    for e in enrolls_all:
+        enrolls_by_org[e.organization_id].append(e)
+    progress_by_org = _progress_by_org(db, org_ids)
+
     rows: list[StoreRowOut] = []
     for unit in units:
-        enrolls = _enrollments_for(db, [unit.id])
+        enrolls = enrolls_by_org.get(unit.id, [])
         active = [e for e in enrolls if (e.status or "") in {"enrolled", "in_progress"}]
         completed = [
             e
@@ -123,12 +157,7 @@ def build_store_rows(db: Session, units: list[Organization]) -> list[StoreRowOut
             if e.completed_at and e.enrolled_at
         ]
         onboard_days = [d for d in onboard_days if d is not None]
-        progress = (
-            db.query(HatchModuleProgress)
-            .join(HatchEnrollment, HatchEnrollment.id == HatchModuleProgress.enrollment_id)
-            .filter(HatchEnrollment.organization_id == unit.id)
-            .all()
-        )
+        progress = progress_by_org.get(unit.id, [])
         done = sum(1 for p in progress if p.status == "completed")
         completion = round(100 * done / len(progress), 1) if progress else 0.0
         quizzes = [p.assessment_quiz_score for p in progress if p.assessment_quiz_score is not None]
@@ -337,15 +366,23 @@ def build_fallback(
 def build_manager_lag(db: Session, units: list[Organization]) -> list[ManagerLagOut]:
     out: list[ManagerLagOut] = []
     now = _now()
-    for unit in units:
-        alerts = (
-            db.query(WorkspaceCoachingAlert)
-            .filter(
-                WorkspaceCoachingAlert.organization_id == unit.id,
-                WorkspaceCoachingAlert.status == "pending",
-            )
-            .all()
+    if not units:
+        return out
+    org_ids = [u.id for u in units]
+    alerts_all = (
+        db.query(WorkspaceCoachingAlert)
+        .filter(
+            WorkspaceCoachingAlert.organization_id.in_(org_ids),
+            WorkspaceCoachingAlert.status == "pending",
         )
+        .all()
+    )
+    alerts_by_org: dict[UUID, list[WorkspaceCoachingAlert]] = defaultdict(list)
+    for a in alerts_all:
+        alerts_by_org[a.organization_id].append(a)
+
+    for unit in units:
+        alerts = alerts_by_org.get(unit.id, [])
         oldest = None
         for a in alerts:
             created = a.created_at
@@ -496,24 +533,30 @@ def build_manager_friction(
     if not units:
         return []
 
-    name_by_id = {u.id: u.name for u in units}
     out: list[ManagerFrictionSignalOut] = []
+    org_ids = [u.id for u in units]
+    mgr_rows = (
+        db.query(Profile)
+        .filter(
+            Profile.organization_id.in_(org_ids),
+            Profile.role.in_(["admin", "manager"]),
+        )
+        .all()
+    )
+    mgr_by_org: dict[UUID, str] = {}
+    for mgr in mgr_rows:
+        if mgr.organization_id in mgr_by_org:
+            continue
+        mgr_by_org[mgr.organization_id] = (
+            mgr.full_name if mgr and mgr.full_name else "Store Manager"
+        )
 
     for unit in units:
         lag = next((m for m in manager_lag if m.dealership_name == unit.name), None)
         pending = lag.pending_reviews if lag else 0
         oldest_h = lag.oldest_pending_hours if lag else 0.0
 
-        # Find the store admin/manager name
-        mgr = (
-            db.query(Profile)
-            .filter(
-                Profile.organization_id == unit.id,
-                Profile.role.in_(["admin", "manager"]),
-            )
-            .first()
-        )
-        mgr_name = mgr.full_name if mgr and mgr.full_name else "Store Manager"
+        mgr_name = mgr_by_org.get(unit.id, "Store Manager")
 
         # Estimate ramp delay: each day a coaching task sits unreviewed
         # adds approximately 0.4 days to learner ramp (heuristic)

@@ -80,6 +80,8 @@ export interface AnimatedDropdownProps {
   variant?: 'boxed' | 'plain'
   showTriggerSublabel?: boolean
   align?: 'start' | 'center'
+  /** Extra classes for the selection trigger button */
+  triggerClassName?: string
 }
 
 const DEMO: AnimatedDropdownLinkItem[] = [
@@ -104,15 +106,16 @@ const itemVariants = {
 }
 
 const panelClass = cn(
-  'overflow-hidden rounded-md',
-  'border-2 border-[color:var(--line2)] bg-[color:var(--s2)]',
+  'overflow-hidden rounded-[12px]',
+  'border border-[color:var(--line2)] bg-[color:var(--s1)]',
+  'dark:border-[color:rgba(255,255,255,0.14)] dark:bg-[color:var(--s2)]',
   'shadow-lg',
 )
 
 const itemClass = cn(
-  'inline-flex w-full items-center gap-2 px-3 py-2 text-sm text-left',
-  'border-b-2 border-[color:var(--line2)] last:border-b-0',
-  'bg-[color:var(--s3)] hover:bg-[color:var(--s4)]',
+  'inline-flex w-full items-center gap-2 px-3 py-2.5 text-sm text-left',
+  'border-b border-[color:var(--line2)] last:border-b-0',
+  'bg-transparent hover:bg-[color:var(--s3)]',
   'text-[color:var(--t1)] no-underline transition-colors duration-150',
 )
 
@@ -129,6 +132,7 @@ export default function AnimatedDropdown({
   variant = 'boxed',
   showTriggerSublabel = true,
   align = 'start',
+  triggerClassName,
 }: AnimatedDropdownProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -288,21 +292,21 @@ export default function AnimatedDropdown({
                 className={cn(panelClass, 'origin-top')}
               >
                 {searchPlaceholder ? (
-                  <div className="border-b-2 border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-2">
-                    <div className="flex items-center gap-2 rounded-md bg-[color:var(--s2)] px-2.5 py-1.5">
-                      <Search className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                  <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-2 dark:bg-[color:var(--s3)]">
+                    <div className="flex items-center gap-2 rounded-lg bg-[color:var(--s1)] px-2.5 py-1.5 dark:bg-[color:var(--s2)]">
+                      <Search className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
                       <input
                         ref={searchRef}
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
                         placeholder={searchPlaceholder}
-                        className="w-full bg-transparent text-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+                        className="w-full bg-transparent text-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t2)]"
                       />
                       {q ? (
                         <button
                           type="button"
                           onClick={() => setQ('')}
-                          className="text-[color:var(--t3)] hover:text-[color:var(--t1)]"
+                          className="text-[color:var(--t2)] hover:text-[color:var(--t1)]"
                           tabIndex={-1}
                         >
                           <X className="size-3.5" aria-hidden />
@@ -340,7 +344,8 @@ export default function AnimatedDropdown({
                           variants={itemVariants}
                           className={cn(
                             itemClass,
-                            active && 'bg-[color:var(--s4)] font-medium',
+                            active &&
+                              'bg-[color:var(--bt)] font-medium dark:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s3))]',
                             item.disabled && 'cursor-not-allowed opacity-50',
                           )}
                         >
@@ -354,7 +359,7 @@ export default function AnimatedDropdown({
                           <span className="min-w-0 flex-1">
                             <span className="block truncate">{item.label}</span>
                             {item.sublabel ? (
-                              <span className="block truncate text-[11px] text-[color:var(--t3)]">
+                              <span className="block truncate text-[11px] text-[color:var(--t2)]">
                                 {item.sublabel}
                               </span>
                             ) : null}
@@ -385,26 +390,32 @@ export default function AnimatedDropdown({
           aria-expanded={isOpen}
           onClick={toggle}
           className={cn(
-            'inline-flex w-full items-center justify-between gap-2 rounded-md text-sm font-medium transition-colors',
+            'inline-flex w-full items-center justify-between gap-2 rounded-[10px] text-sm font-medium transition-colors',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
             'disabled:pointer-events-none disabled:opacity-50',
             variant === 'plain'
               ? 'h-9 bg-transparent px-2 py-2 text-[13px] text-[color:var(--t1)] hover:bg-[color:var(--s3)]'
               : cn(
-                  'h-10 border-2 border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2 text-[color:var(--t1)]',
-                  'hover:bg-[color:var(--s4)]',
-                  isOpen && 'border-[color:var(--blue)]/45',
+                  showTriggerSublabel ? 'min-h-10 py-2' : 'h-10 py-2',
+                  'border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[color:var(--t1)]',
+                  'dark:border-[color:rgba(255,255,255,0.14)] dark:bg-[color:var(--s3)]',
+                  'hover:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] hover:bg-[color:var(--s3)]',
+                  'dark:hover:bg-[color:var(--s4)]',
+                  isOpen && 'border-[color:var(--blue)]/50',
                 ),
+            triggerClassName,
           )}
         >
           <span className="flex min-w-0 flex-1 items-center gap-2">
             {variant !== 'plain' && SelectedIcon ? (
-              <SelectedIcon className="size-4 shrink-0 text-[color:var(--t2)]" aria-hidden />
+              <SelectedIcon className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
             ) : null}
             <span className="min-w-0 flex-1 text-left">
-              <span className="block truncate">{selected?.label ?? placeholder}</span>
+              <span className="block truncate text-[13px] font-semibold leading-tight">
+                {selected?.label ?? placeholder}
+              </span>
               {showTriggerSublabel && selected?.sublabel && variant !== 'plain' ? (
-                <span className="block truncate text-[11px] font-normal text-[color:var(--t3)]">
+                <span className="mt-0.5 block truncate text-[11px] font-normal leading-tight text-[color:var(--t2)]">
                   {selected.sublabel}
                 </span>
               ) : null}
@@ -415,7 +426,7 @@ export default function AnimatedDropdown({
             transition={{ duration: 0.2, ease: 'easeInOut' }}
             className="shrink-0"
           >
-            <ChevronDown className="h-5 w-5 text-[color:var(--t2)]" />
+            <ChevronDown className="h-4 w-4 text-[color:var(--t2)]" />
           </motion.div>
         </button>
         {panel}

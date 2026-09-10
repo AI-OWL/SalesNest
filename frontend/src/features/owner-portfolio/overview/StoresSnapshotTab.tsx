@@ -20,7 +20,6 @@ import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { StoreSnapshotCard } from './StoreSnapshotCard';
 import {
   filterAndSortStores,
-  formatAsOf,
   formatUsdCompact,
   type StoreSortKey,
   type StoreViewMode,
@@ -38,60 +37,6 @@ const SORTS: { key: StoreSortKey; label: string }[] = [
   { key: 'declined', label: 'Most Declined' },
 ];
 
-function SummaryStrip({
-  stores,
-  revenueVsTargetPct,
-  asOf,
-}: {
-  stores: StoreSnapshot[];
-  revenueVsTargetPct: number;
-  asOf: string;
-}) {
-  const green = stores.filter((s) => s.health_band === 'green' && !s.data_insufficient).length;
-  const yellow = stores.filter((s) => s.health_band === 'yellow' && !s.data_insufficient).length;
-  const red = stores.filter((s) => s.health_band === 'red' && !s.data_insufficient).length;
-
-  return (
-    <div
-      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px] text-[color:var(--t2)]"
-      role="status"
-      aria-label="Portfolio summary"
-    >
-      <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-        {stores.length} store{stores.length !== 1 ? 's' : ''}
-      </span>
-      <span className="text-[color:var(--line2)]" aria-hidden>
-        ·
-      </span>
-      <span className="tabular-nums">
-        <span className="text-[color:var(--t3)]">Good </span>
-        <span className="font-medium text-[color:var(--t1)]">{green}</span>
-        <span className="mx-2 text-[color:var(--line2)]" aria-hidden>
-          ·
-        </span>
-        <span className="text-[color:var(--t3)]">Watch </span>
-        <span className="font-medium text-[color:var(--t1)]">{yellow}</span>
-        <span className="mx-2 text-[color:var(--line2)]" aria-hidden>
-          ·
-        </span>
-        <span className="text-[color:var(--t3)]">At risk </span>
-        <span className="font-medium text-[color:var(--t1)]">{red}</span>
-      </span>
-      <span className="text-[color:var(--line2)]" aria-hidden>
-        ·
-      </span>
-      <span>
-        Revenue{' '}
-        <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-          {Math.round(revenueVsTargetPct)}%
-        </span>{' '}
-        of target
-      </span>
-      <span className="ml-auto text-[12px] text-[color:var(--t3)]">{formatAsOf(asOf)}</span>
-    </div>
-  );
-}
-
 function StoresTable({
   rows,
   onOpenStore,
@@ -100,7 +45,7 @@ function StoresTable({
   onOpenStore: (id: string) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]">
+    <div className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)]">
       <Table containerClassName="overflow-visible">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -235,15 +180,11 @@ export function StoresSnapshotTab({
   stores,
   regions,
   storeTypes,
-  revenueVsTargetPct,
-  asOf,
   onOpenStore,
 }: {
   stores: StoreSnapshot[];
   regions: string[];
   storeTypes: string[];
-  revenueVsTargetPct: number;
-  asOf: string;
   onOpenStore: (dealershipId: string) => void;
 }) {
   const [sort, setSort] = useState<StoreSortKey>('health');
@@ -314,12 +255,6 @@ export function StoresSnapshotTab({
 
   return (
     <div className="space-y-5">
-      <SummaryStrip
-        stores={stores}
-        revenueVsTargetPct={revenueVsTargetPct}
-        asOf={asOf}
-      />
-
       <div className="space-y-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative min-w-0 flex-1">

@@ -23,7 +23,7 @@ import { BiggestRisksTab } from './BiggestRisksTab';
 import { PortfolioTrendTab } from './PortfolioTrendTab';
 import { StoreReportDialog } from './StoreReportDialog';
 import { KpiBreakdownDrawer, type KpiDrawerKind } from './KpiBreakdownDrawer';
-import { formatUsdCompact } from './storeSort';
+import { formatAsOf, formatUsdCompact } from './storeSort';
 import {
   OwnerNoBranchesEmpty,
   DealershipSwitcher,
@@ -73,6 +73,8 @@ export function PortfolioOverview() {
   const overview = useQuery({
     queryKey: ['owner-overview', activeId ?? 'all', showResolved, trendRange, compareYoy],
     enabled: hasBranches,
+    staleTime: 60_000,
+    placeholderData: (prev) => prev,
     queryFn: async () => {
       const res = await fetchPortfolioOverview({
         includeResolved: showResolved,
@@ -91,15 +93,20 @@ export function PortfolioOverview() {
     setReportStoreId(dealershipId);
   };
 
+  const openKpi = (kind: NonNullable<KpiDrawerKind>) => {
+    // Open from already-loaded overview payload — no refetch.
+    setKpiDrawer(kind);
+  };
+
   if (branchesLoading) return <OverviewSkeleton />;
 
   if (!hasBranches) {
     return <OwnerNoBranchesEmpty />;
   }
 
-  if (overview.isLoading) return <OverviewSkeleton />;
+  if (overview.isLoading && !data) return <OverviewSkeleton />;
 
-  if (overview.error || !data) {
+  if ((overview.error || !data) && !overview.isFetching) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <p className={A_BODY}>
@@ -109,6 +116,8 @@ export function PortfolioOverview() {
       </div>
     );
   }
+
+  if (!data) return <OverviewSkeleton />;
 
   return (
     <>
@@ -124,7 +133,7 @@ export function PortfolioOverview() {
         compareYoy={compareYoy}
         setCompareYoy={setCompareYoy}
         onOpenStore={openStore}
-        onOpenKpi={setKpiDrawer}
+        onOpenKpi={openKpi}
         kpiDrawer={kpiDrawer}
       />
       <StoreReportDialog
@@ -171,7 +180,7 @@ function PortfolioOverviewReady({
   compareYoy: boolean;
   setCompareYoy: (v: boolean) => void;
   onOpenStore: (id: string) => void;
-  onOpenKpi: (k: KpiDrawerKind) => void;
+  onOpenKpi: (k: NonNullable<KpiDrawerKind>) => void;
   kpiDrawer: KpiDrawerKind;
 }) {
   const worst = useMemo(
@@ -222,14 +231,14 @@ function PortfolioOverviewReady({
         }
         meta={statusMeta}
         action={
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <DealershipSwitcher
-              placement="header"
-              className="w-[min(100%,14.5rem)] min-w-[11rem]"
-            />
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5">
+            <DealershipSwitcher placement="header" />
             <Link
               href="/owner/managers"
-              className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex items-center gap-1.5')}
+              className={cn(
+                SETTINGS_PRIMARY_BUTTON,
+                'inline-flex h-10 items-center gap-1.5 whitespace-nowrap',
+              )}
             >
               <UserPlus className="size-3.5" aria-hidden />
               Invite manager
@@ -269,7 +278,7 @@ function PortfolioOverviewReady({
               priorMuted
               headerIcon={AlertTriangle}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.amber}
-              motionDelayMs={40}
+              motionDelayMs={0}
               onClick={() => onOpenKpi('risk_impact')}
               selected={kpiDrawer === 'risk_impact'}
               ariaLabel="Open risk impact breakdown"
@@ -289,7 +298,7 @@ function PortfolioOverviewReady({
               priorMuted
               headerIcon={Building2}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-              motionDelayMs={80}
+              motionDelayMs={0}
               onClick={() => onOpenKpi('rooftops')}
               selected={kpiDrawer === 'rooftops'}
               ariaLabel="Open rooftops profit and loss breakdown"
@@ -297,28 +306,33 @@ function PortfolioOverviewReady({
           </div>
         </section>
 
-        <div
-          role="tablist"
-          aria-label="Portfolio overview sections"
-          className="flex gap-1 border-b border-[color:var(--line2)]"
-        >
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={cn(
-                '-mb-px border-b-2 px-3.5 py-2.5 text-[13px] font-semibold transition-colors',
-                tab === t.id
-                  ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
-                  : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-[color:var(--line2)]">
+          <div
+            role="tablist"
+            aria-label="Portfolio overview sections"
+            className="flex gap-1"
+          >
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.id}
+                onClick={() => setTab(t.id)}
+                className={cn(
+                  '-mb-px border-b-2 px-3.5 py-2.5 text-[13px] font-semibold transition-colors',
+                  tab === t.id
+                    ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
+                    : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                )}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <p className="shrink-0 pb-2.5 text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
+            {formatAsOf(data.as_of)}
+          </p>
         </div>
 
         <div role="tabpanel" className="relative z-0 min-h-[320px] pt-1">
@@ -327,8 +341,6 @@ function PortfolioOverviewReady({
               stores={data.stores}
               regions={data.regions}
               storeTypes={data.store_types ?? []}
-              revenueVsTargetPct={data.revenue_vs_target_pct ?? 0}
-              asOf={data.as_of}
               onOpenStore={onOpenStore}
             />
           ) : null}
@@ -354,10 +366,16 @@ function PortfolioOverviewReady({
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[color:var(--line2)] pt-4">
           <Link
-            href="/owner/benchmarking"
+            href="/owner/leaderboards"
             className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--blue)] transition-colors hover:underline"
           >
             <TrendingUp className="size-3.5" aria-hidden />
+            Leaderboards
+          </Link>
+          <Link
+            href="/owner/benchmarking"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)] hover:underline"
+          >
             Full benchmarking
           </Link>
           <p className={A_META}>Open any store for the full branch report.</p>

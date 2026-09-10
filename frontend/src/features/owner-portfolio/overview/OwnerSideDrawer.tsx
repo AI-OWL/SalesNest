@@ -7,8 +7,8 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /**
- * Right-side owner drawer with blurred backdrop.
- * Used for KPI breakdowns and store report cards.
+ * Right-side owner drawer with dimmed + blurred backdrop.
+ * Used for KPI breakdowns, store reports, and leaderboard reports.
  */
 export function OwnerSideDrawer({
   open,
@@ -51,8 +51,8 @@ export function OwnerSideDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="absolute inset-0 bg-black/55 backdrop-blur-md"
+            transition={{ duration: 0.12 }}
+            className="absolute inset-0 bg-black/45 backdrop-blur-[6px]"
             onClick={onClose}
           />
           <motion.aside
@@ -62,7 +62,7 @@ export function OwnerSideDrawer({
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 380, damping: 36 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
               'absolute inset-y-0 right-0 flex w-full flex-col border-l border-[color:var(--line2)]',
               'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[-16px_0_48px_rgba(0,0,0,0.35)]',

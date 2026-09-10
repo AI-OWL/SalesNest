@@ -18,7 +18,6 @@ import {
 } from '@/components/layout/enterprisePageChrome';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 
 const SECTION_TABS = [
@@ -87,14 +86,6 @@ export function OwnerBenchmarkingPage() {
     a.download = 'owner-board-report.csv';
     a.click();
     URL.revokeObjectURL(url);
-  }
-
-  if (dash.isLoading && !dash.data) {
-    return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <RouteMorphLoading label="Loading benchmarking" variant="embedded" />
-      </div>
-    );
   }
 
   if (dash.isError) {

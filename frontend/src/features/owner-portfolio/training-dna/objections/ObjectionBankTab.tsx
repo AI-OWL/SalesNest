@@ -66,7 +66,9 @@ function CellDetailPanel({
                 {detail.data.objection_name} · {detail.data.store_name}
               </h2>
             ) : (
-              <div className="mt-2 h-5 w-48 animate-pulse rounded bg-[color:var(--s3)]" />
+              <h2 className="mt-0.5 text-[16px] font-semibold text-[color:var(--t1)]">
+                Cell detail
+              </h2>
             )}
           </div>
           <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-[13px]">
@@ -74,13 +76,7 @@ function CellDetailPanel({
           </button>
         </div>
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-          {detail.isLoading ? (
-            <div className="space-y-3">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-16 animate-pulse rounded-[6px] bg-[color:var(--s3)]" />
-              ))}
-            </div>
-          ) : detail.error || !detail.data ? (
+          {detail.isLoading ? null : detail.error || !detail.data ? (
             <p className="text-[13px] text-[color:var(--t2)]">Could not load this cell.</p>
           ) : (
             <>

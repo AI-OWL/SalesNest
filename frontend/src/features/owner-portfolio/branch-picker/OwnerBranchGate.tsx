@@ -30,7 +30,6 @@ import {
 import { BranchEmptyState } from './BranchEmptyState';
 import { BranchInsightPanel } from './BranchInsightPanel';
 import { BranchCatalogSection } from './BranchCatalogTable';
-import { AnimatedTableSkeleton } from '@/components/ui/animated-table';
 import { BranchFiltersBar } from './BranchFiltersBar';
 import {
   EMPTY_FILTERS,
@@ -309,13 +308,7 @@ export function OwnerStoreCatalog() {
 
   return (
     <div className={cn(ENTERPRISE_PAGE_TYPOGRAPHY, 'relative px-5 pb-12 pt-7 sm:px-7 sm:pt-8')}>
-      {loading ? (
-        <div className="max-w-5xl">
-          <div className="mb-6 h-8 w-48 animate-pulse rounded bg-[color:var(--s3)]" />
-          <div className="mb-8 h-4 w-full max-w-xl animate-pulse rounded bg-[color:var(--s3)]" />
-          <AnimatedTableSkeleton columns={7} rows={8} />
-        </div>
-      ) : isEmpty ? (
+      {isEmpty ? (
         <BranchEmptyState
           onAddBranch={() => {
             setInviteIntent(false);

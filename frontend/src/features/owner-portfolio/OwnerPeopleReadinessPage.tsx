@@ -18,7 +18,6 @@ import {
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 
 const SECTION_TABS = [
@@ -77,14 +76,6 @@ export function OwnerPeopleReadinessPage() {
     },
     [router, searchParams],
   );
-
-  if (people.isLoading && !people.data) {
-    return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <RouteMorphLoading label="Loading people & readiness" variant="embedded" />
-      </div>
-    );
-  }
 
   if (people.isError) {
     return (

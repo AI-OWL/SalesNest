@@ -39,25 +39,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'trends', label: 'Trends' },
 ];
 
-function OverviewSkeleton() {
-  return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <div className="mb-2 h-3 w-36 animate-pulse rounded bg-[color:var(--s3)]" />
-      <div className="mb-6 h-8 w-64 animate-pulse rounded bg-[color:var(--s3)]" />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-[156px] animate-pulse rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]"
-          />
-        ))}
-      </div>
-      <div className="mt-6 h-8 w-64 animate-pulse rounded bg-[color:var(--s3)]" />
-      <div className="mt-6 h-64 animate-pulse rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]" />
-    </div>
-  );
-}
-
 /**
  * Owner landing — answer "is anything on fire?" in under five seconds.
  */
@@ -68,7 +49,7 @@ export function PortfolioOverview() {
   const [compareYoy, setCompareYoy] = useState(false);
   const [reportStoreId, setReportStoreId] = useState<string | null>(null);
   const [kpiDrawer, setKpiDrawer] = useState<KpiDrawerKind>(null);
-  const { activeId, hasBranches, isLoading: branchesLoading } = useOwnerActiveBranch();
+  const { activeId, hasBranches } = useOwnerActiveBranch();
 
   const overview = useQuery({
     queryKey: ['owner-overview', activeId ?? 'all', showResolved, trendRange, compareYoy],
@@ -98,13 +79,9 @@ export function PortfolioOverview() {
     setKpiDrawer(kind);
   };
 
-  if (branchesLoading) return <OverviewSkeleton />;
-
   if (!hasBranches) {
     return <OwnerNoBranchesEmpty />;
   }
-
-  if (overview.isLoading && !data) return <OverviewSkeleton />;
 
   if ((overview.error || !data) && !overview.isFetching) {
     return (
@@ -117,7 +94,7 @@ export function PortfolioOverview() {
     );
   }
 
-  if (!data) return <OverviewSkeleton />;
+  if (!data) return null;
 
   return (
     <>

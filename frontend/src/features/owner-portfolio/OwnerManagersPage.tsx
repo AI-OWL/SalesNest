@@ -541,12 +541,7 @@ export function OwnerManagersPage() {
           />
         </div>
 
-        {loading ? (
-          <div className={cn(OWNER_TABLE_SHELL_CLASS, 'flex items-center gap-3 px-5 py-8')}>
-            <Loader2 className="size-4 animate-spin text-[color:var(--t3)]" aria-hidden />
-            <span className="text-[13px] text-[color:var(--t3)]">Loading managers…</span>
-          </div>
-        ) : managersQuery.isError ? (
+        {managersQuery.isError ? (
           <div className={cn(OWNER_TABLE_SHELL_CLASS, 'px-5 py-8')}>
             <p className="text-[13px] text-[color:var(--t3)]">
               Could not load managers.{' '}
@@ -559,7 +554,7 @@ export function OwnerManagersPage() {
               </button>
             </p>
           </div>
-        ) : filtered.length === 0 ? (
+        ) : managersQuery.isLoading && !managersQuery.data ? null : filtered.length === 0 ? (
           <PeopleEmptyState
             icon={UserPlus}
             title={q || storeFilter !== 'all' ? 'No managers match' : 'No managers yet'}
@@ -614,7 +609,7 @@ export function OwnerManagersPage() {
                             {initialsFor(m)}
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+                            <p className="truncate text-[15px] font-semibold">
                               {m.full_name?.trim() || '—'}
                             </p>
                             <p className="truncate text-[12px] text-[color:var(--t2)]">{m.email}</p>
@@ -622,25 +617,25 @@ export function OwnerManagersPage() {
                         </div>
                       </TableCell>
                       <TableCell className="px-4 py-3.5">
-                        <p className="text-[14px] text-[color:var(--t1)]">{m.focus || '—'}</p>
+                        <p className="text-[14px]">{m.focus || '—'}</p>
                         <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
                           {formatAgo(m.last_course_at)}
                         </p>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-[14px] tabular-nums text-[color:var(--t1)]">
+                      <TableCell className="px-4 py-3.5 text-[14px] tabular-nums">
                         {m.courses_this_week ?? 0} courses
                         <span className="block text-[12px] font-normal text-[color:var(--t2)]">
                           {m.enrollments_this_week ?? 0} new enrollments
                         </span>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-[14px] tabular-nums text-[color:var(--t1)]">
+                      <TableCell className="px-4 py-3.5 text-[14px] tabular-nums">
                         {m.courses_created ?? 0} created
                         <span className="block text-[12px] font-normal text-[color:var(--t2)]">
                           {m.courses_published ?? 0} published
                         </span>
                       </TableCell>
                       <TableCell className="px-4 py-3.5">
-                        <span className="inline-flex max-w-[220px] items-center gap-1.5 truncate text-[14px] text-[color:var(--t1)]">
+                        <span className="inline-flex max-w-[220px] items-center gap-1.5 truncate text-[14px]">
                           <Building2
                             className="size-3.5 shrink-0 text-[color:var(--t3)]"
                             aria-hidden

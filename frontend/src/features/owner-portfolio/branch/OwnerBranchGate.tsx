@@ -29,16 +29,8 @@ export function OwnerBranchGate({
   const { hasBranches, hasSelection, isLoading } = useOwnerActiveBranch();
   const tabName = ownerSurfaceLabel(pathname, searchParams.get('section'));
 
-  if (isLoading) {
-    return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY, className)}>
-        <div className="h-9 w-48 animate-pulse rounded-xl bg-[color:var(--s3)]" />
-        <div className="mt-4 h-28 animate-pulse rounded-2xl bg-[color:var(--s3)]" />
-      </div>
-    );
-  }
-
   if (hasSelection) return <>{children}</>;
+  if (isLoading) return null;
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY, className)}>

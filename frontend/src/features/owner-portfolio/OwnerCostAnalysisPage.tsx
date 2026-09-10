@@ -11,7 +11,6 @@ import {
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { fetchCostAnalysis } from '@/features/owner-portfolio/api';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
@@ -80,15 +79,9 @@ export function OwnerCostAnalysisPage() {
     [router, searchParams],
   );
 
-  if (usage.isLoading && !usage.data) {
-    return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <RouteMorphLoading label="Loading cost analysis" variant="embedded" />
-      </div>
-    );
-  }
+  if (usage.isLoading && !usage.data) return null;
 
-  if (usage.error || !usage.data) {
+  if (usage.error) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
@@ -102,6 +95,8 @@ export function OwnerCostAnalysisPage() {
       </div>
     );
   }
+
+  if (!usage.data) return null;
 
   const model = usage.data;
 

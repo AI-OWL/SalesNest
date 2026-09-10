@@ -20,7 +20,6 @@ import {
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
@@ -108,15 +107,9 @@ export function AgentBriefing() {
     },
   });
 
-  if (briefing.isLoading) {
-    return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <RouteMorphLoading label="Loading agent briefing" variant="embedded" />
-      </div>
-    );
-  }
+  if (briefing.isLoading && !briefing.data) return null;
 
-  if (briefing.error || !briefing.data) {
+  if (briefing.error) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
@@ -130,6 +123,8 @@ export function AgentBriefing() {
       </div>
     );
   }
+
+  if (!briefing.data) return null;
 
   const data = briefing.data;
   const resolvedRate = data.alerts_history.summary.resolution_rate_within_window;

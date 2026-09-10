@@ -19,7 +19,6 @@ import {
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import { BranchesLeaderboardTab } from './leaderboards/BranchesLeaderboardTab';
 import {
@@ -154,17 +153,6 @@ export function OwnerLeaderboardsPage() {
     },
     [router, searchParams],
   );
-
-  const loading =
-    (dash.isLoading && !dash.data) || (people.isLoading && !people.data);
-
-  if (loading) {
-    return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <RouteMorphLoading label="Loading leaderboards" variant="embedded" />
-      </div>
-    );
-  }
 
   if (dash.isError || people.isError) {
     return (

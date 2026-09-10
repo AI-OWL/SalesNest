@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/animated-table'
-import { HATCH_LEARN_LIST_PANEL_CLASS } from '@/components/hatch/hatchUiTokens'
+import { HATCH_LEARN_LIST_PANEL_CLASS, TABLE_BODY_TEXT_CLASS } from '@/components/hatch/hatchUiTokens'
 
 export const TEAM_TABLE_ROW_HEIGHT_PX = 56
 export const TEAM_TABLE_ROW_HEIGHT_COMPACT_PX = 48
@@ -158,7 +158,8 @@ export function TeamTableHeadCell({
       style={style}
       title={title}
       className={cn(
-        'h-12 px-4 py-0 text-[13px] font-semibold text-[color:var(--t1)]',
+        'h-12 px-4 py-0 text-[13px] font-semibold',
+        TABLE_BODY_TEXT_CLASS,
         className,
       )}
     >
@@ -214,6 +215,7 @@ export function TeamTableCell({
         'px-4 text-[15px] tracking-[-0.01em]',
         compact ? 'py-3' : 'py-3.5',
         className,
+        TABLE_BODY_TEXT_CLASS,
       )}
     >
       {children}

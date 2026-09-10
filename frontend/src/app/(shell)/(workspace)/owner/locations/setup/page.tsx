@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { OwnerLocationSetupPage } from '@/features/owner-portfolio/OwnerLocationSetupPage';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { isOwnerRole } from '@/lib/auth/roles';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
 export default function OwnerLocationSetupRoute() {
   const role = useAuthRole();
@@ -17,7 +16,7 @@ export default function OwnerLocationSetupRoute() {
 
   if (role && !isOwnerRole(role)) return null;
   return (
-    <Suspense fallback={<RouteMorphLoading variant="embedded" label="Loading setup" />}>
+    <Suspense fallback={null}>
       <OwnerLocationSetupPage />
     </Suspense>
   );

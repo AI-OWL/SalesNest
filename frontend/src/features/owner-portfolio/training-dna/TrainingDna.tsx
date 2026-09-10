@@ -18,7 +18,6 @@ import {
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
@@ -68,15 +67,9 @@ export function TrainingDna() {
     setDiff(res.data);
   };
 
-  if (training.isLoading) {
-    return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <RouteMorphLoading label="Loading training & DNA" variant="embedded" />
-      </div>
-    );
-  }
+  if (training.isLoading && !training.data) return null;
 
-  if (training.error || !training.data) {
+  if (training.error) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
@@ -90,6 +83,8 @@ export function TrainingDna() {
       </div>
     );
   }
+
+  if (!training.data) return null;
 
   const data = training.data;
 

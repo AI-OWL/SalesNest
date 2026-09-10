@@ -18,6 +18,7 @@ import {
   HATCH_LEARN_TABLE_CELL_PAD_CLASS,
   HATCH_LEARN_TABLE_HEAD_TEXT_CLASS,
   HATCH_LEARN_TABLE_THEAD_STICKY_CLASS,
+  TABLE_BODY_TEXT_CLASS,
   hatchLearnTableBodyRowClass,
 } from '@/components/hatch/hatchUiTokens'
 import { api } from '@/lib/api/authFetch'
@@ -590,7 +591,7 @@ export function RankingsTabContent({
     >
 
       {/* ── Stats strip ── */}
-      {isOwner && (loading ? (
+      {isOwner && (embedded && loading ? null : loading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[1, 2, 3, 4].map((i) => <div key={i} className="h-[88px] rounded-[12px] sn-skeleton" />)}
         </div>
@@ -709,7 +710,7 @@ export function RankingsTabContent({
             Tap a card to open a coaching profile.
           </p>
         </div>
-        {loading ? (
+        {embedded && loading ? null : loading ? (
           <PodiumSkeleton />
         ) : podiumSteps.length === 0 ? (
           <TeamPageEmptyPanel
@@ -839,10 +840,10 @@ export function RankingsTabContent({
           </div>
         </div>
         <div className="overflow-x-auto">
-          {loading ? (
+          {embedded && loading ? null : loading ? (
             <TableSkeleton />
           ) : (
-            <table className="w-full min-w-[760px] border-collapse text-left text-[13px] text-[color:var(--t1)]">
+            <table className={cn('sn-data-table w-full min-w-[760px] border-collapse text-left text-[13px]', TABLE_BODY_TEXT_CLASS)}>
               <thead className={HATCH_LEARN_TABLE_THEAD_STICKY_CLASS}>
                 <tr>
                   {isOwner && <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'w-10')} aria-hidden />}
@@ -886,7 +887,7 @@ export function RankingsTabContent({
                         </td>
                       )}
                       <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'align-middle')}>
-                        <span className="inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-xs font-bold tabular-nums text-[color:var(--t1)]">
+                        <span className={cn('inline-flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-xs font-bold tabular-nums', TABLE_BODY_TEXT_CLASS)}>
                           #{row.rank}
                         </span>
                       </td>
@@ -895,7 +896,7 @@ export function RankingsTabContent({
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)] text-xs font-bold text-white">
                             {mkInitials(row.name)}
                           </div>
-                          <span className={cn('truncate font-medium', isMe ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]')}>
+                          <span className={cn('truncate font-medium', isMe ? 'text-[color:var(--blue)]' : TABLE_BODY_TEXT_CLASS)}>
                             {row.name}
                             {isMe && (
                               <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]/80">You</span>
@@ -910,7 +911,7 @@ export function RankingsTabContent({
                         </span>
                       </td>
                       <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right')}>
-                        <span className="font-semibold tabular-nums text-[color:var(--t1)]">{row.score.toLocaleString()}</span>
+                        <span className={cn('font-semibold tabular-nums', TABLE_BODY_TEXT_CLASS)}>{row.score.toLocaleString()}</span>
                       </td>
                       <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums text-[color:var(--t2)]')}>{row.streak}d</td>
                       <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right align-middle')}>

@@ -763,3 +763,19 @@
     animation: none;
   }
 }
+
+/* Shared data tables (Branches, owner tabs, team roster): grey, not bright white. */
+.sn-data-table {
+  --sn-table-fg: color-mix(in oklab, var(--t1) 36%, var(--t2) 64%);
+  color: var(--sn-table-fg);
+}
+
+.sn-data-table thead th,
+.sn-data-table tbody td {
+  color: var(--sn-table-fg);
+}
+
+.sn-data-table thead th [class*='--t1'],
+.sn-data-table tbody td [class*='--t1'] {
+  color: inherit;
+}

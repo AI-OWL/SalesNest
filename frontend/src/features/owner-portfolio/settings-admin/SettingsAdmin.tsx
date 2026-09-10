@@ -34,33 +34,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'integrations', label: 'CRM & Integrations' },
 ];
 
-function SettingsSkeleton({ embedded }: { embedded?: boolean }) {
-  return (
-    <div
-      className={cn(
-        !embedded && ENTERPRISE_MAIN_SCROLL_CLASS,
-        !embedded && ENTERPRISE_PAGE_TYPOGRAPHY,
-      )}
-    >
-      {!embedded ? (
-        <>
-          <div className="mb-2 h-3 w-44 animate-pulse rounded bg-[color:var(--s3)]" />
-          <div className="mb-6 h-8 w-64 animate-pulse rounded bg-[color:var(--s3)]" />
-        </>
-      ) : (
-        <div className="mb-4 h-5 w-40 animate-pulse rounded bg-[color:var(--s3)]" />
-      )}
-      <div className="h-11 animate-pulse rounded-xl bg-[color:var(--s3)]" />
-      <div className="mt-4 h-16 animate-pulse rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s3)]" />
-      <div className="mt-4 h-64 animate-pulse rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s3)]" />
-    </div>
-  );
-}
-
-/**
- * Settings & Admin — conventional, confirmation-driven configuration.
- * Deliberately quiet: no charts, heatmaps, or agentic suggestion language.
- */
 export function SettingsAdmin({ embedded = false }: { embedded?: boolean }) {
   const [tab, setTab] = useState<TabId>('users');
   const qc = useQueryClient();
@@ -82,9 +55,9 @@ export function SettingsAdmin({ embedded = false }: { embedded?: boolean }) {
     show(message);
   };
 
-  if (query.isLoading) return <SettingsSkeleton embedded={embedded} />;
+  if (query.isLoading && !query.data) return null;
 
-  if (query.error || !query.data) {
+  if (query.error) {
     return (
       <div
         className={cn(
@@ -99,6 +72,8 @@ export function SettingsAdmin({ embedded = false }: { embedded?: boolean }) {
       </div>
     );
   }
+
+  if (!query.data) return null;
 
   const data = query.data;
   const pending = data.users.summary.pending_invitations;

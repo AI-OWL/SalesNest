@@ -28,7 +28,11 @@ import {
 import { cn } from '@/lib/utils';
 import { listDealerships, selectDealership } from '@/features/owner-portfolio/api';
 import { DealershipSwitcher, useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import {
+  OwnerKpiBreakdownDrawer,
+  useOwnerKpiDrawer,
+} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { RankingsTabContent } from '@/features/leaderboard/RankingsTabContent';
 import {
@@ -312,6 +316,7 @@ export function OwnerManagersPage() {
   const [storeFilter, setStoreFilter] = useState('all');
   const [inviteOpen, setInviteOpen] = useState(false);
   const [hireRole, setHireRole] = useState<'admin' | 'salesrep'>('admin');
+  const kpi = useOwnerKpiDrawer<'managers' | 'courses' | 'queue' | 'coverage'>();
   const qc = useQueryClient();
 
   const handleSectionChange = useCallback(
@@ -444,65 +449,85 @@ export function OwnerManagersPage() {
         }
       />
 
-      <div className="mt-5 border-b border-[color:var(--line2)]">
-        <PageSectionTabBar
-          tabs={SECTION_TABS}
-          active={section}
-          onChange={handleSectionChange}
-          ariaLabel="Team sections"
-          className="overflow-x-auto"
-        />
-      </div>
-
+      <OwnerPageStack
+        kpis={
+          <PeopleKpiRow
+            metrics={[
+              {
+                title: 'Managers',
+                value: loading ? '—' : String(managers.length),
+                caption: 'Store admins on this rooftop',
+                icon: Users,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                onClick: () => {
+                  if (kpi.kind !== 'managers') handleSectionChange('managers');
+                  kpi.toggle('managers');
+                },
+                selected: kpi.kind === 'managers',
+              },
+              {
+                title: 'Courses this week',
+                value: loading ? '—' : String(coursesThisWeek),
+                caption: `${coursesCreated} in their libraries`,
+                icon: BookOpen,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                onClick: () => {
+                  if (kpi.kind !== 'courses') handleSectionChange('managers');
+                  kpi.toggle('courses');
+                },
+                selected: kpi.kind === 'courses',
+              },
+              {
+                title: 'Coaching queue',
+                value: loading ? '—' : String(pendingReviews),
+                caption:
+                  pendingReviews > 0 ? 'Flags waiting on managers' : 'No pending reviews',
+                icon: Clock3,
+                iconShell:
+                  pendingReviews > 0
+                    ? WORKSPACE_KPI_ICON_SHELL.amber
+                    : WORKSPACE_KPI_ICON_SHELL.emerald,
+                onClick: () => {
+                  if (kpi.kind !== 'queue') handleSectionChange('managers');
+                  kpi.toggle('queue');
+                },
+                selected: kpi.kind === 'queue',
+              },
+              {
+                title: 'Need a manager',
+                value: loading ? '—' : String(storesNeedingManager),
+                caption:
+                  storesNeedingManager > 0
+                    ? 'Invite an admin for each open store'
+                    : 'Every store has coverage',
+                icon: Shield,
+                iconShell:
+                  storesNeedingManager > 0
+                    ? WORKSPACE_KPI_ICON_SHELL.amber
+                    : WORKSPACE_KPI_ICON_SHELL.emerald,
+                onClick: () => {
+                  if (kpi.kind !== 'coverage') handleSectionChange('managers');
+                  kpi.toggle('coverage');
+                },
+                selected: kpi.kind === 'coverage',
+              },
+            ]}
+          />
+        }
+        tabs={
+          <PageSectionTabBar
+            tabs={SECTION_TABS}
+            active={section}
+            onChange={handleSectionChange}
+            ariaLabel="Team sections"
+            className="overflow-x-auto"
+          />
+        }
+      >
       {section === 'salesreps' ? (
-        <div className="mt-5 space-y-5">
           <RankingsTabContent asManager embedded />
-        </div>
       ) : (
-      <div className="mt-5 space-y-5">
-        <PeopleKpiRow
-          metrics={[
-            {
-              title: 'Managers',
-              value: loading ? '—' : String(managers.length),
-              caption: 'Store admins on this rooftop',
-              icon: Users,
-              iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-            },
-            {
-              title: 'Courses this week',
-              value: loading ? '—' : String(coursesThisWeek),
-              caption: `${coursesCreated} in their libraries`,
-              icon: BookOpen,
-              iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-            },
-            {
-              title: 'Coaching queue',
-              value: loading ? '—' : String(pendingReviews),
-              caption:
-                pendingReviews > 0 ? 'Flags waiting on managers' : 'No pending reviews',
-              icon: Clock3,
-              iconShell:
-                pendingReviews > 0
-                  ? WORKSPACE_KPI_ICON_SHELL.amber
-                  : WORKSPACE_KPI_ICON_SHELL.emerald,
-            },
-            {
-              title: 'Need a manager',
-              value: loading ? '—' : String(storesNeedingManager),
-              caption:
-                storesNeedingManager > 0
-                  ? 'Invite an admin for each open store'
-                  : 'Every store has coverage',
-              icon: Shield,
-              iconShell:
-                storesNeedingManager > 0
-                  ? WORKSPACE_KPI_ICON_SHELL.amber
-                  : WORKSPACE_KPI_ICON_SHELL.emerald,
-            },
-          ]}
-        />
-
+      <div className="space-y-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="relative min-w-0 flex-1">
             <Search
@@ -663,6 +688,58 @@ export function OwnerManagersPage() {
         )}
       </div>
       )}
+      </OwnerPageStack>
+      <OwnerKpiBreakdownDrawer
+        open={kpi.kind != null}
+        onClose={kpi.clear}
+        title={
+          kpi.kind === 'managers'
+            ? 'Managers'
+            : kpi.kind === 'courses'
+              ? 'Courses this week'
+              : kpi.kind === 'queue'
+                ? 'Coaching queue'
+                : 'Stores needing a manager'
+        }
+        items={
+          kpi.kind === 'coverage'
+            ? dealerships
+                .filter((d) => !coveredStoreIds.has(d.id))
+                .map((d) => ({
+                  id: d.id,
+                  title: d.name,
+                  detail: d.brand ?? 'No admin assigned',
+                  onSelect: () => {
+                    openHire('admin');
+                    kpi.clear();
+                  },
+                }))
+            : kpi.kind === 'queue'
+              ? managers
+                  .filter((m) => (m.pending_reviews ?? 0) > 0)
+                  .map((m) => ({
+                    id: m.id,
+                    title: m.full_name?.trim() || m.email,
+                    detail: m.dealership_name ?? m.email,
+                    trailing: String(m.pending_reviews ?? 0),
+                  }))
+              : kpi.kind === 'courses'
+                ? managers
+                    .filter((m) => (m.courses_this_week ?? 0) > 0)
+                    .map((m) => ({
+                      id: m.id,
+                      title: m.full_name?.trim() || m.email,
+                      detail: m.dealership_name ?? m.email,
+                      trailing: String(m.courses_this_week ?? 0),
+                    }))
+                : managers.map((m) => ({
+                    id: m.id,
+                    title: m.full_name?.trim() || m.email,
+                    detail: m.dealership_name ?? m.email,
+                    trailing: roleLabel(m.role),
+                  }))
+        }
+      />
 
       <InviteManagerDialog
         open={inviteOpen}

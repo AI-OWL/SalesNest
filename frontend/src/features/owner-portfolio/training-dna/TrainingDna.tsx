@@ -11,14 +11,21 @@ import {
   type DnaDiff,
 } from './api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import {
+  OwnerKpiBreakdownDrawer,
+  useOwnerKpiDrawer,
+} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
+import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { formatPct } from './shared';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
 import { ObjectionBankTab } from './objections/ObjectionBankTab';
@@ -37,6 +44,7 @@ const SECTION_TABS = [
 export function TrainingDna() {
   const [tab, setTab] = useState<TabId>('dna');
   const [diff, setDiff] = useState<DnaDiff | null>(null);
+  const kpi = useOwnerKpiDrawer<TabId>();
   const qc = useQueryClient();
   const { activeId } = useOwnerActiveBranch();
   const trainingKey = [...ownerTrainingDnaQueryKey, activeId ?? 'none'] as const;
@@ -87,6 +95,35 @@ export function TrainingDna() {
   if (!training.data) return null;
 
   const data = training.data;
+  const openKpi = (kind: TabId) => {
+    if (kpi.kind !== kind) setTab(kind);
+    kpi.toggle(kind);
+  };
+  const drawerItems =
+    kpi.kind === 'dna'
+      ? data.dna.items
+          .filter((i) => i.freshness_status !== 'current')
+          .map((i) => ({
+            id: i.id,
+            title: i.title,
+            detail: String(i.freshness_status),
+            trailing: `${i.modules_referencing} modules`,
+          }))
+      : kpi.kind === 'modules'
+        ? data.modules.items
+            .filter((m) => m.flagged_for_review)
+            .map((m) => ({
+              id: m.id,
+              title: m.title,
+              detail: m.flag_reason ?? 'Flagged for review',
+              trailing: formatPct(m.completion_rate),
+            }))
+        : data.objections.categories.map((c) => ({
+            id: c.id,
+            title: c.name,
+            detail: `${c.weak_store_count} weak stores`,
+            trailing: formatPct(c.portfolio_avg_pass_rate),
+          }));
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -96,17 +133,52 @@ export function TrainingDna() {
         subtitle={`DNA, modules, and objections for ${data.group_name}.`}
       />
 
-      <div className="mt-5 border-b border-[color:var(--line2)]">
-        <PageSectionTabBar
-          tabs={SECTION_TABS}
-          active={tab}
-          onChange={setTab}
-          ariaLabel="Training & Company DNA sections"
-          className="overflow-x-auto"
-        />
-      </div>
-
-      <div className="mt-5 space-y-5 sm:space-y-6" role="tabpanel">
+      <OwnerPageStack
+        kpis={
+          <PeopleKpiRow
+            metrics={[
+              {
+                title: 'DNA current',
+                value: `${data.dna.summary.freshness_pct}%`,
+                caption: `${data.dna.summary.stale_count + data.dna.summary.aging_count} aging or stale`,
+                icon: Dna,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                onClick: () => openKpi('dna'),
+                selected: kpi.kind === 'dna',
+              },
+              {
+                title: 'Modules',
+                value: String(data.modules.summary.total_modules),
+                caption: `${data.modules.summary.flagged_count} flagged`,
+                icon: BookOpen,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                onClick: () => openKpi('modules'),
+                selected: kpi.kind === 'modules',
+              },
+              {
+                title: 'Weakest objection',
+                value: data.objections.summary.weakest_name ?? '—',
+                caption: data.objections.summary.weakest_name
+                  ? `${formatPct(data.objections.summary.weakest_avg)} pass rate`
+                  : `${data.objections.summary.category_count} categories`,
+                icon: ClipboardCheck,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                onClick: () => openKpi('objections'),
+                selected: kpi.kind === 'objections',
+              },
+            ]}
+          />
+        }
+        tabs={
+          <PageSectionTabBar
+            tabs={SECTION_TABS}
+            active={tab}
+            onChange={setTab}
+            ariaLabel="Training & Company DNA sections"
+            className="overflow-x-auto"
+          />
+        }
+      >
         {tab === 'dna' ? (
           <DnaManagerTab
             summary={data.dna.summary}
@@ -135,7 +207,26 @@ export function TrainingDna() {
             onJumpModule={() => setTab('modules')}
           />
         ) : null}
-      </div>
+      </OwnerPageStack>
+      <OwnerKpiBreakdownDrawer
+        open={kpi.kind != null}
+        onClose={kpi.clear}
+        title={
+          kpi.kind === 'dna'
+            ? 'Aging or stale DNA'
+            : kpi.kind === 'modules'
+              ? 'Flagged modules'
+              : 'Objection categories'
+        }
+        subtitle={
+          kpi.kind === 'dna'
+            ? 'Sections that are aging, stale, or gapped.'
+            : kpi.kind === 'modules'
+              ? 'Hatch modules marked for review.'
+              : 'Pass rate by objection category, weakest first.'
+        }
+        items={drawerItems}
+      />
     </div>
   );
 }

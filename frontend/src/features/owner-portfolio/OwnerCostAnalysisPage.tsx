@@ -12,7 +12,11 @@ import {
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { fetchCostAnalysis } from '@/features/owner-portfolio/api';
-import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import {
+  OwnerKpiBreakdownDrawer,
+  useOwnerKpiDrawer,
+} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import {
   OwnerSelectBranchEmpty,
   useOwnerActiveBranch,
@@ -47,6 +51,7 @@ export function OwnerCostAnalysisPage() {
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
   const { activeId } = useOwnerActiveBranch();
+  const kpi = useOwnerKpiDrawer<'minutes' | 'seats' | 'courses' | 'sessions'>();
 
   const usage = useQuery({
     queryKey: ['owner-cost-analysis', activeId ?? 'none'],
@@ -99,6 +104,58 @@ export function OwnerCostAnalysisPage() {
   if (!usage.data) return null;
 
   const model = usage.data;
+  const openKpi = (kind: 'minutes' | 'seats' | 'courses' | 'sessions', tab: SectionId) => {
+    if (kpi.kind !== kind) handleSectionChange(tab);
+    kpi.toggle(kind);
+  };
+  const drawerItems =
+    kpi.kind === 'minutes'
+      ? [
+          {
+            id: 'practice',
+            title: 'Practice minutes',
+            trailing: formatMinutes(model.practiceMinutes),
+          },
+          {
+            id: 'call',
+            title: 'Call minutes',
+            trailing: formatMinutes(model.callMinutes),
+          },
+          {
+            id: 'learning',
+            title: 'Learning minutes',
+            trailing: formatMinutes(model.learningMinutes),
+          },
+        ]
+      : kpi.kind === 'seats'
+        ? [
+            {
+              id: 'used',
+              title: 'Seats used',
+              detail: `${model.seats.members} members · ${model.seats.pendingInvites} pending invites`,
+              trailing: String(model.seats.used),
+            },
+            {
+              id: 'remaining',
+              title: 'Seats remaining',
+              detail: `Plan limit ${model.seats.limit}`,
+              trailing: String(model.seats.remaining),
+            },
+          ]
+        : kpi.kind === 'courses'
+          ? model.courseUsage.map((c) => ({
+              id: c.id,
+              title: c.title,
+              detail: `${c.status} · ${c.enrollments} enrolled`,
+              trailing:
+                c.completionPct != null ? `${c.completionPct}%` : `${c.completions} done`,
+            }))
+          : model.repUsage.map((r) => ({
+              id: r.id,
+              title: r.name,
+              detail: `${r.sessions} sessions · ${r.enrollments} enrollments`,
+              trailing: formatMinutes(r.minutes),
+            }));
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -118,7 +175,8 @@ export function OwnerCostAnalysisPage() {
         </div>
       ) : (
         <>
-          <div className="mt-5">
+          <OwnerPageStack
+            kpis={
             <PeopleKpiRow
               metrics={[
                 {
@@ -127,6 +185,8 @@ export function OwnerCostAnalysisPage() {
                   caption: model.periodLabel,
                   icon: Clock3,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                  onClick: () => openKpi('minutes', 'trend'),
+                  selected: kpi.kind === 'minutes',
                 },
                 {
                   title: 'Seats',
@@ -134,6 +194,8 @@ export function OwnerCostAnalysisPage() {
                   caption: `${model.seats.remaining} remaining`,
                   icon: Users,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                  onClick: () => openKpi('seats', 'plan'),
+                  selected: kpi.kind === 'seats',
                 },
                 {
                   title: 'Courses',
@@ -141,6 +203,8 @@ export function OwnerCostAnalysisPage() {
                   caption: `${model.publishedCourses} published`,
                   icon: BookOpen,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                  onClick: () => openKpi('courses', 'library'),
+                  selected: kpi.kind === 'courses',
                 },
                 {
                   title: 'Sessions',
@@ -148,12 +212,13 @@ export function OwnerCostAnalysisPage() {
                   caption: `${model.avgSessionMinutes}m average`,
                   icon: GraduationCap,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                  onClick: () => openKpi('sessions', 'reps'),
+                  selected: kpi.kind === 'sessions',
                 },
               ]}
             />
-          </div>
-
-          <div className="mt-5 border-b border-[color:var(--line2)]">
+            }
+            tabs={
             <PageSectionTabBar
               tabs={SECTION_TABS}
               active={section}
@@ -161,14 +226,28 @@ export function OwnerCostAnalysisPage() {
               ariaLabel="Cost analysis sections"
               className="overflow-x-auto"
             />
-          </div>
-
-          <div className="mt-5 space-y-4">
+            }
+          >
             {section === 'plan' ? <PlanUsageTab model={model} /> : null}
             {section === 'trend' ? <ConsumptionTrendTab model={model} /> : null}
             {section === 'library' ? <CourseLibraryTab model={model} /> : null}
             {section === 'reps' ? <RepUsageTab model={model} /> : null}
-          </div>
+          </OwnerPageStack>
+          <OwnerKpiBreakdownDrawer
+            open={kpi.kind != null}
+            onClose={kpi.clear}
+            title={
+              kpi.kind === 'minutes'
+                ? 'Minutes used'
+                : kpi.kind === 'seats'
+                  ? 'Seats'
+                  : kpi.kind === 'courses'
+                    ? 'Courses'
+                    : 'Sessions by rep'
+            }
+            subtitle={model.periodLabel}
+            items={drawerItems}
+          />
         </>
       )}
     </div>

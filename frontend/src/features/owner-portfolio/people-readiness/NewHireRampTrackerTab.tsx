@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { GraduationCap, Timer, Users } from 'lucide-react';
+import { GraduationCap, Timer } from 'lucide-react';
 import {
   CardHeading,
   CHART_AXIS,
@@ -33,7 +33,6 @@ import {
 import {
   PeopleComparisonStrip,
   PeopleEmptyState,
-  PeopleKpiTiles,
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -120,17 +119,6 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
   );
 
   const paged = usePeoplePagedRows(rows, 10);
-  const avgModule =
-    rows.length > 0
-      ? Math.round(rows.reduce((s, r) => s + r.currentModule, 0) / rows.length)
-      : 0;
-  const avgProjected =
-    rows.length > 0
-      ? Math.round(rows.reduce((s, r) => s + r.projectedDaysToCert, 0) / rows.length)
-      : 0;
-  const historicalAvg = model.historicalAvgDaysToCert;
-  const rampDaysDelta =
-    avgProjected > 0 && historicalAvg != null ? avgProjected - historicalAvg : null;
   const latest = rampCurve[rampCurve.length - 1];
   const latestGap = latest ? latest.benchmarkScore - latest.cohortScore : 0;
 
@@ -173,48 +161,6 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           />
         </div>
       </div>
-
-      <PeopleKpiTiles
-        tiles={[
-          {
-            label: 'New hires in view',
-            value: String(rows.length),
-            sub: filterLabel,
-            icon: Users,
-            tone: 'blue',
-          },
-          {
-            label: 'Avg module',
-            value: rows.length ? `${avgModule} / 13` : '—',
-            sub: 'Current curriculum position',
-            icon: GraduationCap,
-            tone: 'green',
-          },
-          {
-            label: 'This cohort',
-            value: avgProjected ? `${avgProjected}d` : '—',
-            sub:
-              rows.length === 0
-                ? 'No hires in this filter'
-                : rampDaysDelta == null
-                  ? 'Projected days to certification'
-                  : rampDaysDelta > 0
-                    ? `${rampDaysDelta}d slower than history`
-                    : rampDaysDelta < 0
-                      ? `${Math.abs(rampDaysDelta)}d faster than history`
-                      : 'Matches historical pace',
-            icon: Timer,
-            tone: rampDaysDelta != null && rampDaysDelta > 0 ? 'amber' : 'green',
-          },
-          {
-            label: 'Historical cohort',
-            value: historicalAvg != null ? `${historicalAvg}d` : '—',
-            sub: 'Completed hires · average days to cert',
-            icon: Timer,
-            tone: 'blue',
-          },
-        ]}
-      />
 
       <PeoplePanel>
         <CardHeading

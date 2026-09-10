@@ -14,7 +14,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { AlertTriangle, ChevronDown, GitCompareArrows, MapPin, ShieldCheck, Users } from 'lucide-react';
+import { AlertTriangle, ChevronDown, GitCompareArrows, MapPin, Users } from 'lucide-react';
 import {
   CardHeading,
   CHART_AXIS,
@@ -23,7 +23,6 @@ import {
 } from '@/components/analytics/analyticsUi';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import {
-  PeopleKpiRow,
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
@@ -629,30 +628,6 @@ export function RepReadinessDistributionTab({ model }: { model: PeopleReadinessM
     [buckets],
   );
 
-  const mix = useMemo(() => {
-    if (focusBucket) {
-      return {
-        green: focusBucket.green,
-        yellow: focusBucket.yellow,
-        red: focusBucket.red,
-        total: focusBucket.total,
-        greenPct: focusBucket.greenPct,
-        yellowPct: focusBucket.yellowPct,
-        redPct: focusBucket.redPct,
-      };
-    }
-    const total = Math.max(model.portfolioMix.total, 1);
-    return {
-      green: model.portfolioMix.green,
-      yellow: model.portfolioMix.yellow,
-      red: model.portfolioMix.red,
-      total: model.portfolioMix.total,
-      greenPct: Math.round((model.portfolioMix.green / total) * 100),
-      yellowPct: Math.round((model.portfolioMix.yellow / total) * 100),
-      redPct: Math.round((model.portfolioMix.red / total) * 100),
-    };
-  }, [focusBucket, model.portfolioMix]);
-
   const portfolioPct = useMemo(() => {
     const total = Math.max(model.portfolioMix.total, 1);
     return {
@@ -666,8 +641,6 @@ export function RepReadinessDistributionTab({ model }: { model: PeopleReadinessM
     () => (drill ? buildDetailReps(model, drill, storeFilter, groupBy) : []),
     [model, drill, storeFilter, groupBy],
   );
-
-  const kpiBucketKey = focusBucket?.key ?? null;
 
   function openBand(band: ReadinessBand, bucket: string | null) {
     setDrill((prev) =>
@@ -702,41 +675,6 @@ export function RepReadinessDistributionTab({ model }: { model: PeopleReadinessM
           </p>
         </div>
       </div>
-
-      <PeopleKpiRow
-        metrics={[
-          {
-            title: 'Ready',
-            value: `${mix.greenPct}%`,
-            caption: `${mix.green} of ${mix.total} reps`,
-            icon: ShieldCheck,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-            valueClassName: 'text-[color:var(--g)]',
-            onClick: () => openBand('green', kpiBucketKey),
-            selected: drill?.bucket === kpiBucketKey && drill?.band === 'green',
-          },
-          {
-            title: 'Watch',
-            value: `${mix.yellowPct}%`,
-            caption: `${mix.yellow} of ${mix.total} reps`,
-            icon: Users,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-            valueClassName: 'text-[color:var(--a)]',
-            onClick: () => openBand('yellow', kpiBucketKey),
-            selected: drill?.bucket === kpiBucketKey && drill?.band === 'yellow',
-          },
-          {
-            title: 'At risk',
-            value: `${mix.redPct}%`,
-            caption: `${mix.red} of ${mix.total} reps`,
-            icon: AlertTriangle,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-            valueClassName: mix.redPct > 0 ? 'text-[color:var(--r)]' : undefined,
-            onClick: () => openBand('red', kpiBucketKey),
-            selected: drill?.bucket === kpiBucketKey && drill?.band === 'red',
-          },
-        ]}
-      />
 
       {focusStoreName ? (
         <CurrentBranchSection

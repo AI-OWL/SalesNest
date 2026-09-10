@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Settings } from 'lucide-react';
+import { Building2, PlugZap, Settings, Users } from 'lucide-react';
 import {
   A_BODY,
   ViewMotion,
@@ -18,7 +18,14 @@ import {
   type SettingsAdminPayload,
 } from './api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import {
+  OwnerKpiBreakdownDrawer,
+  useOwnerKpiDrawer,
+} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
+import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { SettingsToast, useSettingsToast } from './shared';
 import { UsersRolesTab } from './users/UsersRolesTab';
 import { StoresTab } from './stores/StoresTab';
@@ -36,6 +43,7 @@ const TABS: { id: TabId; label: string }[] = [
 
 export function SettingsAdmin({ embedded = false }: { embedded?: boolean }) {
   const [tab, setTab] = useState<TabId>('users');
+  const kpi = useOwnerKpiDrawer<'users' | 'stores' | 'crm'>();
   const qc = useQueryClient();
   const { toast, show } = useSettingsToast();
   const { activeId } = useOwnerActiveBranch();
@@ -106,42 +114,60 @@ export function SettingsAdmin({ embedded = false }: { embedded?: boolean }) {
         </div>
       )}
 
-      <div
-        role="tablist"
-        aria-label="Admin sections"
-        className={cn(
-          'flex flex-wrap gap-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-1',
-          embedded ? 'mt-4' : 'mt-5',
-        )}
+      <OwnerPageStack
+        kpis={
+          <PeopleKpiRow
+            metrics={[
+              {
+                title: 'Users',
+                value: String(data.users.summary.total),
+                caption: `${pending} pending invitations`,
+                icon: Users,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                onClick: () => {
+                  if (kpi.kind !== 'users') setTab('users');
+                  kpi.toggle('users');
+                },
+                selected: kpi.kind === 'users',
+              },
+              {
+                title: 'Stores',
+                value: String(data.stores.stores.length),
+                caption: `${data.stores.regions.length} regions`,
+                icon: Building2,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                onClick: () => {
+                  if (kpi.kind !== 'stores') setTab('stores');
+                  kpi.toggle('stores');
+                },
+                selected: kpi.kind === 'stores',
+              },
+              {
+                title: 'CRM issues',
+                value: String(issues),
+                caption: 'Connections needing attention',
+                icon: PlugZap,
+                iconShell: issues > 0 ? WORKSPACE_KPI_ICON_SHELL.amber : WORKSPACE_KPI_ICON_SHELL.violet,
+                valueClassName: issues > 0 ? 'text-[color:var(--a)]' : undefined,
+                onClick: () => {
+                  if (kpi.kind !== 'crm') setTab('integrations');
+                  kpi.toggle('crm');
+                },
+                selected: kpi.kind === 'crm',
+              },
+            ]}
+          />
+        }
+        tabs={
+          <PageSectionTabBar
+            tabs={TABS}
+            active={tab}
+            onChange={setTab}
+            ariaLabel="Admin sections"
+            className="overflow-x-auto"
+          />
+        }
       >
-        {TABS.map((t) => {
-          const badge = t.id === 'users' ? pending : t.id === 'integrations' ? issues : 0;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold transition-colors',
-                tab === t.id
-                  ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
-                  : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-              )}
-            >
-              {t.label}
-              {badge > 0 ? (
-                <span className="rounded-full bg-[color:var(--blue)] px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
-                  {badge > 99 ? '99+' : badge}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="mt-4" role="tabpanel">
         {tab === 'users' ? <UsersRolesTab data={data.users} onApplied={applyPayload} /> : null}
         {tab === 'stores' ? <StoresTab data={data.stores} onApplied={applyPayload} /> : null}
         {tab === 'notifications' ? (
@@ -150,7 +176,43 @@ export function SettingsAdmin({ embedded = false }: { embedded?: boolean }) {
         {tab === 'integrations' ? (
           <IntegrationsTab data={data.integrations} onApplied={applyPayload} />
         ) : null}
-      </div>
+      </OwnerPageStack>
+      <OwnerKpiBreakdownDrawer
+        open={kpi.kind != null}
+        onClose={kpi.clear}
+        title={
+          kpi.kind === 'users' ? 'Users' : kpi.kind === 'stores' ? 'Stores' : 'CRM connections'
+        }
+        subtitle={data.group_name}
+        items={
+          kpi.kind === 'users'
+            ? data.users.users.map((u) => ({
+                id: u.id,
+                title: u.name,
+                detail: `${u.email} · ${u.role}`,
+                trailing: String(u.status),
+              }))
+            : kpi.kind === 'stores'
+              ? data.stores.stores.map((s) => ({
+                  id: s.id,
+                  title: s.name,
+                  detail: [s.city, s.region_name].filter(Boolean).join(' · ') || s.status,
+                  trailing: String(s.status),
+                }))
+              : data.integrations.integrations
+                  .filter(
+                    (i) =>
+                      i.connection_status === 'connected_issues' ||
+                      i.connection_status === 'disconnected',
+                  )
+                  .map((i) => ({
+                    id: i.id,
+                    title: i.display_name,
+                    detail: i.last_sync_label,
+                    trailing: String(i.connection_status),
+                  }))
+        }
+      />
     </ViewMotion>
   );
 

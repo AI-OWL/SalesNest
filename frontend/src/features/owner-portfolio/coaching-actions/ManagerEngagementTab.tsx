@@ -1,9 +1,8 @@
 'use client';
 
-import { Activity, Clock3, UserCog, WifiOff } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import { ToneChip } from '@/components/analytics/analyticsUi';
 import {
-  PeopleKpiRow,
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
@@ -30,17 +29,6 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
     ? model.managerEngagement.filter((m) => m.store === active.name)
     : [];
   const paged = usePeoplePagedRows(scoped, 10);
-  const disengaged = scoped.filter((m) => m.disengaged);
-  const scored = scoped.filter((m) => m.engagementScore != null);
-  const avgScore =
-    scored.length > 0
-      ? Math.round(
-          scored.reduce((s, m) => s + (m.engagementScore ?? 0), 0) / scored.length,
-        )
-      : null;
-  const slowResponse = scoped.filter(
-    (m) => m.responseHours != null && m.responseHours >= 24,
-  ).length;
 
   if (!active) {
     return <OwnerSelectBranchEmpty tabName="Manager Engagement" />;
@@ -52,34 +40,6 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
         Manager response lag from pending coaching alerts. Login cadence, coaching session counts,
         and DNA edits stay blank until those feeds exist.
       </p>
-
-      <PeopleKpiRow
-        metrics={[
-          {
-            title: 'Managers tracked',
-            value: String(scoped.length),
-            caption:
-              avgScore != null ? `Avg engagement ${avgScore}` : 'Engagement score not wired yet',
-            icon: UserCog,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-          },
-          {
-            title: 'Disengaged',
-            value: String(disengaged.length),
-            caption: 'Slow review or bottleneck signals',
-            icon: WifiOff,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-            valueClassName: disengaged.length > 0 ? 'text-[color:var(--a)]' : undefined,
-          },
-          {
-            title: 'Slow to respond',
-            value: String(slowResponse),
-            caption: '≥24h on pending reviews',
-            icon: Clock3,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-          },
-        ]}
-      />
 
       <PeoplePagedTableShell
         icon={Activity}

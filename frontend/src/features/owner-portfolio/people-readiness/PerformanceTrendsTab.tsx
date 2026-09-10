@@ -17,10 +17,7 @@ import {
 } from 'recharts';
 import {
   Activity,
-  ArrowDownRight,
-  ArrowUpRight,
   Building2,
-  Minus,
   UserRoundSearch,
 } from 'lucide-react';
 import {
@@ -47,7 +44,6 @@ import {
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
   PeopleEmptyState,
-  PeopleKpiTiles,
   PeopleSegmentedBar,
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
@@ -231,32 +227,6 @@ export function PerformanceTrendsTab({ model }: { model: PeopleReadinessModel })
           }))}
         />
       </div>
-
-      <PeopleKpiTiles
-        tiles={[
-          {
-            label: 'Improving',
-            value: String(improving.length),
-            sub: `Performance up 3+ points ${scopeLabel}`,
-            icon: ArrowUpRight,
-            tone: 'green',
-          },
-          {
-            label: 'Declining',
-            value: String(declining.length),
-            sub: `Performance down 3+ points ${scopeLabel}`,
-            icon: ArrowDownRight,
-            tone: 'amber',
-          },
-          {
-            label: 'Stable',
-            value: String(stable.length),
-            sub: `Change within ±2 points ${scopeLabel}`,
-            icon: Minus,
-            tone: 'blue',
-          },
-        ]}
-      />
 
       <CompareWithOtherBranches>
         <PeoplePagedTableShell

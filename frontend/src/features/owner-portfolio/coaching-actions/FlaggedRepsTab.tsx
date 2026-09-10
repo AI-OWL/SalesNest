@@ -4,15 +4,12 @@ import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  CalendarClock,
   CheckCircle2,
   Loader2,
   UserPlus,
-  Users,
 } from 'lucide-react';
 import { ToneChip } from '@/components/analytics/analyticsUi';
 import {
-  PeopleKpiRow,
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
@@ -71,7 +68,6 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
     [branchRows, assignedIds],
   );
 
-  const open = rows.filter((r) => !r.assigned);
   const paged = usePeoplePagedRows(rows, 8);
 
   const assignMutation = useMutation({
@@ -110,25 +106,6 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
     },
   });
 
-  const highCount = open.filter((r) => r.urgency === 'high' || r.urgency === 'critical').length;
-
-  const nextDue = useMemo(() => {
-    const withDue = open.filter((r) => r.dueDate);
-    if (withDue.length === 0) return open[0] ?? null;
-    return [...withDue].sort((a, b) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''))[0] ?? null;
-  }, [open]);
-
-  const nextDueLabel = useMemo(() => {
-    if (!nextDue?.dueDate) return '—';
-    const d = new Date(`${nextDue.dueDate}T12:00:00`);
-    if (Number.isNaN(d.getTime())) return nextDue.dueDate;
-    return d.toLocaleDateString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }, [nextDue]);
-
   if (!active) {
     return <OwnerSelectBranchEmpty tabName="Flagged Reps" />;
   }
@@ -139,38 +116,6 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
         Queue of reps needing coaching intervention from live LMS signals: issue, suggested plan,
         and assign to manager.
       </p>
-
-      <PeopleKpiRow
-        metrics={[
-          {
-            title: 'Open in queue',
-            value: String(open.length),
-            caption: `${rows.length - open.length} assigned`,
-            icon: Users,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-          },
-          {
-            title: 'High urgency',
-            value: String(highCount),
-            caption: 'From high risk LMS signals',
-            icon: AlertTriangle,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-            valueClassName: highCount > 0 ? 'text-[color:var(--r)]' : undefined,
-          },
-          {
-            title: 'Next due date',
-            value: nextDueLabel,
-            caption: nextDue?.dueDate
-              ? `For ${nextDue.name} · ${nextDue.store}`
-              : nextDue
-                ? 'No due dates on file yet'
-                : 'Queue is clear',
-            icon: CalendarClock,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-            valueClassName: 'text-[clamp(1.35rem,2.8vw,1.85rem)] tracking-[-0.03em]',
-          },
-        ]}
-      />
 
       {error ? (
         <p className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-4 py-3 text-[13px] text-[color:var(--r)]">

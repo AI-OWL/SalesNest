@@ -30,7 +30,6 @@ import {
 } from '@/components/analytics/analyticsUi';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import {
-  PeopleKpiRow,
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
@@ -270,7 +269,6 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
 
   const branchHeadcount = Math.max(branchReps.length, 1);
   const flaggedHere = branchTurnover.length;
-  const highRisk = branchTurnover.filter((t) => t.riskScore >= 70).length;
 
   const sorted = useMemo(() => {
     const next = [...branchTurnover].sort((a, b) =>
@@ -367,39 +365,6 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
         </p>
       </div>
 
-      <div>
-        <PeopleKpiRow
-          metrics={[
-            {
-              title: 'Flagged reps',
-              value: String(flaggedHere),
-              caption: `of ${branchReps.length} reps at this branch`,
-              icon: Users,
-              iconShell:
-                flaggedHere > 0
-                  ? WORKSPACE_KPI_ICON_SHELL.amber
-                  : WORKSPACE_KPI_ICON_SHELL.sky,
-              valueClassName: flaggedHere > 0 ? 'text-[color:var(--a)]' : undefined,
-            },
-            {
-              title: 'High risk',
-              value: String(highRisk),
-              caption: 'Risk score ≥ 70',
-              icon: ShieldAlert,
-              iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-              valueClassName: highRisk > 0 ? 'text-[color:var(--r)]' : undefined,
-            },
-            {
-              title: 'Tenure lift',
-              value: tenureRatio != null ? `${tenureRatio}×` : '—',
-              caption: 'Ready vs at risk avg tenure',
-              icon: TrendingUp,
-              iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-              valueClassName: tenureRatio != null ? 'text-[color:var(--g)]' : undefined,
-            },
-          ]}
-        />
-
         <CompareWithOtherBranches>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className={cn('text-[12px] font-medium', PR.faint)}>Compare to</span>
@@ -448,7 +413,6 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
           </PeopleComparisonStrip>
         ) : null}
         </CompareWithOtherBranches>
-      </div>
 
       {/* Single component: populated table OR empty: never both */}
       {sorted.length === 0 ? (

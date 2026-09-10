@@ -48,6 +48,7 @@ export type PeopleKpi = {
   onClick?: () => void;
   selected?: boolean;
   valueClassName?: string;
+  ariaLabel?: string;
   /** When false, caption uses stronger primary text (default muted). */
   priorMuted?: boolean;
 };
@@ -76,7 +77,7 @@ export function PeopleKpiRow({ metrics }: { metrics: PeopleKpi[] }) {
             motionDelayMs={i * 40}
             onClick={m.onClick}
             selected={m.selected}
-            ariaLabel={m.onClick ? `Filter by ${m.title}` : undefined}
+            ariaLabel={m.onClick ? (m.ariaLabel ?? `Open ${m.title} breakdown`) : undefined}
             valueClassName={m.valueClassName}
           />
         ))}

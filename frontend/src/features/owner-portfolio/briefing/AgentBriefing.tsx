@@ -13,7 +13,11 @@ import {
   type DigestAction,
 } from './api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import {
+  OwnerKpiBreakdownDrawer,
+  useOwnerKpiDrawer,
+} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -41,6 +45,7 @@ const SECTION_TABS = [
 export function AgentBriefing() {
   const [tab, setTab] = useState<TabId>('digest');
   const [actingId, setActingId] = useState<string | null>(null);
+  const kpi = useOwnerKpiDrawer<'unread' | 'pending' | 'resolved'>();
   const qc = useQueryClient();
   const { activeId } = useOwnerActiveBranch();
   const briefingKey = [...ownerBriefingQueryKey, activeId ?? 'none'] as const;
@@ -131,6 +136,33 @@ export function AgentBriefing() {
   const storesFlagged = new Set(
     data.digest.entries.filter((e) => !e.is_snoozed).map((e) => e.store_id),
   ).size;
+  const openKpi = (kind: 'unread' | 'pending' | 'resolved', nextTab: TabId) => {
+    if (kpi.kind !== kind) setTab(nextTab);
+    kpi.toggle(kind);
+  };
+  const drawerItems =
+    kpi.kind === 'unread'
+      ? data.digest.entries
+          .filter((e) => e.read_status === 'unread' && !e.is_snoozed)
+          .map((e) => ({
+            id: e.id,
+            title: e.headline,
+            detail: `${e.store_name} · ${e.detail_line}`,
+          }))
+      : kpi.kind === 'pending'
+        ? data.actions.pending.map((a) => ({
+            id: a.id,
+            title: a.headline,
+            detail: `${a.store_name} · ${a.reason_line}`,
+          }))
+        : data.alerts_history.records
+            .filter((r) => r.outcome === 'resolved')
+            .map((r) => ({
+              id: r.id,
+              title: r.detail?.headline || r.alert_type,
+              detail: r.store_name ?? r.store_id,
+              trailing: `${r.days_open}d`,
+            }));
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -140,7 +172,8 @@ export function AgentBriefing() {
         subtitle={`Flags and approvals for ${data.group_name}.`}
       />
 
-      <div className="mt-5 space-y-5 sm:space-y-6">
+      <OwnerPageStack
+        kpis={
         <PeopleKpiRow
           metrics={[
             {
@@ -153,6 +186,8 @@ export function AgentBriefing() {
               icon: Mail,
               iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
               valueClassName: data.unread_count > 0 ? 'text-[color:var(--blue)]' : undefined,
+              onClick: () => openKpi('unread', 'digest'),
+              selected: kpi.kind === 'unread',
             },
             {
               title: 'Pending approvals',
@@ -165,6 +200,8 @@ export function AgentBriefing() {
               iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
               valueClassName:
                 data.pending_approvals_count > 0 ? 'text-[color:var(--a)]' : undefined,
+              onClick: () => openKpi('pending', 'actions'),
+              selected: kpi.kind === 'pending',
             },
             {
               title: 'Resolved in 14d',
@@ -174,20 +211,22 @@ export function AgentBriefing() {
                 `${data.alerts_history.summary.recurrence_rate}% recurrence`,
               icon: CheckCircle2,
               iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+              onClick: () => openKpi('resolved', 'history'),
+              selected: kpi.kind === 'resolved',
             },
           ]}
         />
-
-        <div className="border-b border-[color:var(--line2)]">
-          <PageSectionTabBar
+        }
+        tabs={
+        <PageSectionTabBar
             tabs={SECTION_TABS}
             active={tab}
             onChange={setTab}
             ariaLabel="Agent Briefing sections"
             className="overflow-x-auto"
           />
-        </div>
-
+        }
+      >
         {tab === 'digest' ? (
           <WeeklyDigestTab
             entries={data.digest.entries}
@@ -215,7 +254,26 @@ export function AgentBriefing() {
             stores={data.stores}
           />
         ) : null}
-      </div>
+      </OwnerPageStack>
+      <OwnerKpiBreakdownDrawer
+        open={kpi.kind != null}
+        onClose={kpi.clear}
+        title={
+          kpi.kind === 'unread'
+            ? 'Unread digest'
+            : kpi.kind === 'pending'
+              ? 'Pending approvals'
+              : 'Resolved in 14 days'
+        }
+        subtitle={
+          kpi.kind === 'unread'
+            ? 'Open flags still waiting to be reviewed.'
+            : kpi.kind === 'pending'
+              ? 'DNA and module requests in your queue.'
+              : 'Alerts closed in the current window.'
+        }
+        items={drawerItems}
+      />
     </div>
   );
 }

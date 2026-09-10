@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
-import { Plus, Search, X } from 'lucide-react';
+import { AlertTriangle, Building2, CheckCircle2, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   fetchOwnerDashboard,
@@ -25,6 +25,12 @@ import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormToken
 import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
+  OwnerKpiBreakdownDrawer,
+  useOwnerKpiDrawer,
+} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import {
   OWNER_BRANCH_SCOPED_QUERY_PREFIXES,
 } from '@/features/owner-portfolio/branch/useOwnerBranch';
 import { BranchEmptyState } from './BranchEmptyState';
@@ -37,6 +43,7 @@ import {
 } from './BranchFilterRail';
 import {
   BAND_SECTION_ORDER,
+  bandLabel,
   bandSectionHint,
   bandSectionTitle,
   scoreBranch,
@@ -70,6 +77,7 @@ export function OwnerStoreCatalog() {
   const [addOpen, setAddOpen] = useState(false);
   const [inviteIntent, setInviteIntent] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const kpi = useOwnerKpiDrawer<'stores' | 'attention' | 'ready'>();
 
   const dealerships = useQuery({
     queryKey: ['owner-dealerships'],
@@ -366,6 +374,59 @@ export function OwnerStoreCatalog() {
             }
           />
 
+          <div className="mt-5">
+            <PeopleKpiRow
+              metrics={[
+                {
+                  title: 'Stores',
+                  value: String(allCards.length),
+                  caption:
+                    filteredCards.length !== allCards.length
+                      ? `Showing ${filteredCards.length}`
+                      : 'In your group',
+                  icon: Building2,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                  onClick: () => kpi.toggle('stores'),
+                  selected: kpi.kind === 'stores',
+                },
+                {
+                  title: 'Need attention',
+                  value: String(attentionCount),
+                  caption: 'Critical or watch',
+                  icon: AlertTriangle,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                  valueClassName: attentionCount > 0 ? 'text-[color:var(--a)]' : undefined,
+                  onClick: () => {
+                    setFilters((prev) => ({
+                      ...prev,
+                      bands:
+                        kpi.kind === 'attention'
+                          ? []
+                          : (['critical', 'watch'] as const).slice(),
+                    }));
+                    kpi.toggle('attention');
+                  },
+                  selected: kpi.kind === 'attention',
+                },
+                {
+                  title: 'Ready',
+                  value: String(onboardingCounts.ready),
+                  caption: 'Onboarding complete',
+                  icon: CheckCircle2,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                  onClick: () => {
+                    setFilters((prev) => ({
+                      ...prev,
+                      onboarding: kpi.kind === 'ready' ? [] : ['ready'],
+                    }));
+                    kpi.toggle('ready');
+                  },
+                  selected: kpi.kind === 'ready',
+                },
+              ]}
+            />
+          </div>
+
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <BranchFiltersBar
               filters={filters}
@@ -476,6 +537,43 @@ export function OwnerStoreCatalog() {
           />
         ) : null}
       </AnimatePresence>
+
+      <OwnerKpiBreakdownDrawer
+        open={kpi.kind != null}
+        onClose={() => {
+          if (kpi.kind === 'attention') {
+            setFilters((prev) => ({ ...prev, bands: [] }));
+          }
+          if (kpi.kind === 'ready') {
+            setFilters((prev) => ({ ...prev, onboarding: [] }));
+          }
+          kpi.clear();
+        }}
+        title={
+          kpi.kind === 'attention'
+            ? 'Stores that need attention'
+            : kpi.kind === 'ready'
+              ? 'Ready stores'
+              : 'All stores'
+        }
+        items={(kpi.kind === 'attention'
+          ? allCards.filter((c) => c.band === 'critical' || c.band === 'watch')
+          : kpi.kind === 'ready'
+            ? allCards.filter((c) => c.onboarding === 'ready')
+            : allCards
+        ).map((c) => ({
+          id: c.dealership.id,
+          title: c.dealership.name,
+          detail: [c.dealership.brand, c.dealership.location_city, c.dealership.location_region]
+            .filter(Boolean)
+            .join(' · '),
+          trailing: bandLabel(c.band),
+          onSelect: () => {
+            setSelectedId(c.dealership.id);
+            kpi.clear();
+          },
+        }))}
+      />
 
       <AddBranchDialog
         open={addOpen}

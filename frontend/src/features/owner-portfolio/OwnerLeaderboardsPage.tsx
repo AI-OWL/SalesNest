@@ -12,13 +12,19 @@ import {
 import { mapCoachingActions } from '@/features/owner-portfolio/coaching-actions/model';
 import { mapPeopleReadiness } from '@/features/owner-portfolio/people-readiness/model';
 import { fetchTrainingDna } from '@/features/owner-portfolio/training-dna/api';
-import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import {
+  OwnerKpiBreakdownDrawer,
+  useOwnerKpiDrawer,
+} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
+import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { BranchesLeaderboardTab } from './leaderboards/BranchesLeaderboardTab';
 import {
@@ -61,6 +67,7 @@ export function OwnerLeaderboardsPage() {
   const audience = parseAudience(searchParams.get('section'));
   const insight = parseInsight(searchParams.get('insight'));
   const [selection, setSelection] = useState<LeaderboardSelection | null>(null);
+  const kpi = useOwnerKpiDrawer<'rooftops' | 'salesreps' | 'managers' | 'score'>();
 
   const dash = useQuery({
     queryKey: ['owner-dashboard', 'leaderboards'],
@@ -179,20 +186,76 @@ export function OwnerLeaderboardsPage() {
         eyebrow="Executive Suite"
         title="Leaderboards"
         subtitle={`Rank rooftops and people by training performance across ${model.groupName}. Select anyone for a full report.`}
-        meta={`${model.storeCount} rooftop${model.storeCount === 1 ? '' : 's'} · ${model.salesReps.length} sales reps · ${model.managers.length} managers`}
       />
 
-      <div className="mt-5 border-b border-[color:var(--line2)]">
-        <PageSectionTabBar
-          tabs={AUDIENCE_TABS}
-          active={audience}
-          onChange={handleAudienceChange}
-          ariaLabel="Leaderboard audiences"
-          className="overflow-x-auto"
-        />
-      </div>
-
-      <div className="mt-5 space-y-5 sm:space-y-6">
+      <OwnerPageStack
+        kpis={
+          <PeopleKpiRow
+            metrics={[
+              {
+                title: 'Rooftops',
+                value: String(model.storeCount),
+                caption: 'Ranked branches',
+                icon: Building2,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                onClick: () => {
+                  if (kpi.kind !== 'rooftops') handleAudienceChange('branches');
+                  kpi.toggle('rooftops');
+                },
+                selected: kpi.kind === 'rooftops',
+              },
+              {
+                title: 'Sales reps',
+                value: String(model.salesReps.length),
+                caption: 'On the people board',
+                icon: Users,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                onClick: () => {
+                  if (kpi.kind !== 'salesreps') handleAudienceChange('salesreps');
+                  kpi.toggle('salesreps');
+                },
+                selected: kpi.kind === 'salesreps',
+              },
+              {
+                title: 'Managers',
+                value: String(model.managers.length),
+                caption: 'Store admins ranked',
+                icon: UserCog,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                onClick: () => {
+                  if (kpi.kind !== 'managers') handleAudienceChange('managers');
+                  kpi.toggle('managers');
+                },
+                selected: kpi.kind === 'managers',
+              },
+              {
+                title: 'Avg score',
+                value:
+                  model.portfolio.avgRepScore != null
+                    ? String(model.portfolio.avgRepScore)
+                    : '—',
+                caption: 'Portfolio session quality',
+                icon: Trophy,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                onClick: () => {
+                  if (kpi.kind !== 'score') handleAudienceChange('users');
+                  kpi.toggle('score');
+                },
+                selected: kpi.kind === 'score',
+              },
+            ]}
+          />
+        }
+        tabs={
+          <PageSectionTabBar
+            tabs={AUDIENCE_TABS}
+            active={audience}
+            onChange={handleAudienceChange}
+            ariaLabel="Leaderboard audiences"
+            className="overflow-x-auto"
+          />
+        }
+      >
         {audience === 'branches' ? (
           <BranchesLeaderboardTab
             model={model}
@@ -210,7 +273,66 @@ export function OwnerLeaderboardsPage() {
         {audience === 'users' ? (
           <UsersLeaderboardTab model={model} onSelect={setSelection} />
         ) : null}
-      </div>
+      </OwnerPageStack>
+      <OwnerKpiBreakdownDrawer
+        open={kpi.kind != null}
+        onClose={kpi.clear}
+        title={
+          kpi.kind === 'rooftops'
+            ? 'Rooftops'
+            : kpi.kind === 'salesreps'
+              ? 'Sales reps'
+              : kpi.kind === 'managers'
+                ? 'Managers'
+                : 'Users by score'
+        }
+        subtitle={`Across ${model.groupName}`}
+        items={
+          kpi.kind === 'rooftops'
+            ? model.rooftops.map((r) => ({
+                id: r.id,
+                title: r.store,
+                detail: r.brand,
+                trailing: r.readinessAvg != null ? String(r.readinessAvg) : `#${r.rank}`,
+                onSelect: () => {
+                  setSelection({ kind: 'rooftop', row: r });
+                  kpi.clear();
+                },
+              }))
+            : kpi.kind === 'salesreps'
+              ? model.salesReps.map((r) => ({
+                  id: r.id,
+                  title: r.name,
+                  detail: r.store,
+                  trailing: `#${r.rank}`,
+                  onSelect: () => {
+                    setSelection({ kind: 'salesrep', row: r });
+                    kpi.clear();
+                  },
+                }))
+              : kpi.kind === 'managers'
+                ? model.managers.map((r) => ({
+                    id: r.id,
+                    title: r.name,
+                    detail: r.store,
+                    trailing: `#${r.rank}`,
+                    onSelect: () => {
+                      setSelection({ kind: 'manager', row: r });
+                      kpi.clear();
+                    },
+                  }))
+                : model.users.map((r) => ({
+                    id: r.id,
+                    title: r.name,
+                    detail: `${r.store} · ${r.role}`,
+                    trailing: r.score != null ? String(r.score) : `#${r.rank}`,
+                    onSelect: () => {
+                      setSelection({ kind: 'user', row: r });
+                      kpi.clear();
+                    },
+                  }))
+        }
+      />
 
       <LeaderboardReportDrawer selection={selection} onClose={() => setSelection(null)} />
     </div>

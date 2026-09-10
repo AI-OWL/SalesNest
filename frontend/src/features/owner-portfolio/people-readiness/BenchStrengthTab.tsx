@@ -5,14 +5,12 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
-  CheckCircle2,
   Map as MapIcon,
   Search,
   ShieldAlert,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
-  PeopleKpiRow,
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
@@ -318,48 +316,8 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
     return <OwnerSelectBranchEmpty tabName="Bench Strength" />;
   }
 
-  const currentReps = current ? formatKeyReps(current) : { primary: '—', more: null };
-
   return (
     <div className={PR.gapCards}>
-      <PeopleKpiRow
-        metrics={[
-          {
-            title: 'Backup ready',
-            value: String(current?.backupReadyCount ?? 0),
-            caption: current ? `${current.store} · coverage bench` : 'This rooftop',
-            icon: CheckCircle2,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-            valueClassName:
-              (current?.backupReadyCount ?? 0) >= 2
-                ? 'text-[color:var(--g)]'
-                : (current?.backupReadyCount ?? 0) === 1
-                  ? 'text-[color:var(--a)]'
-                  : 'text-[color:var(--r)]',
-          },
-          {
-            title: 'Coverage gap',
-            value: current ? `${current.coverageGapDays}d` : '—',
-            caption: currentReps.primary,
-            icon: AlertTriangle,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-            valueClassName: current ? gapToneClass(current.coverageGapDays) : undefined,
-          },
-          {
-            title: 'Status',
-            value: current ? SEVERITY_META[current.severity].badge : '—',
-            caption: current?.region ?? 'Checked-out branch',
-            icon: ShieldAlert,
-            iconShell:
-              current?.severity === 'critical'
-                ? WORKSPACE_KPI_ICON_SHELL.orange
-                : current?.severity === 'high'
-                  ? WORKSPACE_KPI_ICON_SHELL.amber
-                  : WORKSPACE_KPI_ICON_SHELL.emerald,
-          },
-        ]}
-      />
-
       <CompareWithOtherBranches>
       <CoverageMapPanel
         bench={model.bench}

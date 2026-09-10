@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Clock3, FlaskConical, Save, Trash2, TrendingUp } from 'lucide-react';
+import { FlaskConical, Save, Trash2 } from 'lucide-react';
 import { CardHeading } from '@/components/analytics/analyticsUi';
 import {
   OWNER_TABLE_SHELL_CLASS,
-  PeopleKpiRow,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
   AnimatedTableRow,
@@ -141,33 +140,6 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
           to compare.
         </p>
       </div>
-
-      <PeopleKpiRow
-        metrics={[
-          {
-            title: 'Readiness improvement',
-            value:
-              projection.readinessLiftPct != null
-                ? `+${projection.readinessLiftPct}%`
-                : '—',
-            caption: 'Projected lift from added coaching',
-            icon: TrendingUp,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-            valueClassName:
-              projection.readinessLiftPct != null ? 'text-[color:var(--blue)]' : undefined,
-          },
-          {
-            title: 'Timeframe',
-            value:
-              projection.timeframeWeeks != null
-                ? `~${projection.timeframeWeeks} wk`
-                : '—',
-            caption: 'Estimate to realize most of the lift',
-            icon: Clock3,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-          },
-        ]}
-      />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[13px] text-[color:var(--t2)]">

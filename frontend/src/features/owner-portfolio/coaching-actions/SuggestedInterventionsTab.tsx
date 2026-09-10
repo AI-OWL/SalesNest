@@ -3,16 +3,13 @@
 import { useMemo, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import {
-  Building2,
   CalendarPlus,
   CheckCircle2,
   Lightbulb,
   Loader2,
-  Target,
 } from 'lucide-react';
 import { CardHeading, ToneChip } from '@/components/analytics/analyticsUi';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
-import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { postOwnerAnnouncement } from '@/features/owner-portfolio/api';
 import {
@@ -50,8 +47,6 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
       ),
     [branchRows, scheduledIds],
   );
-
-  const open = rows.filter((r) => !r.scheduled);
 
   const scheduleMutation = useMutation({
     mutationFn: async (row: InterventionRow) => {
@@ -92,14 +87,6 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
     },
   });
 
-  const effortVals = open
-    .map((r) => r.effortHours)
-    .filter((h): h is number => h != null);
-  const avgEffort =
-    effortVals.length > 0
-      ? Math.round((effortVals.reduce((s, h) => s + h, 0) / effortVals.length) * 10) / 10
-      : null;
-
   if (!active) {
     return <OwnerSelectBranchEmpty tabName="Suggested Interventions" />;
   }
@@ -110,35 +97,6 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
         Store recommendations from live flagged learners and curriculum bottlenecks. Effort and
         impact scores stay blank until measured.
       </p>
-
-      <PeopleKpiRow
-        metrics={[
-          {
-            title: 'Open suggestions',
-            value: String(open.length),
-            caption: `${rows.length - open.length} scheduled`,
-            icon: Lightbulb,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-          },
-          {
-            title: 'Avg effort',
-            value: avgEffort != null ? `${avgEffort}h` : '—',
-            caption: 'Per suggested session',
-            icon: Target,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-          },
-          {
-            title: 'This rooftop',
-            value: active.name,
-            caption:
-              open[0] != null
-                ? `${open[0].flaggedCount} flagged · ${open[0].category}`
-                : 'Queue clear',
-            icon: Building2,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-          },
-        ]}
-      />
 
       {error ? (
         <p className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-4 py-3 text-[13px] text-[color:var(--r)]">

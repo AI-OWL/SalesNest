@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -11,7 +10,14 @@ from app.models.organizations import Organization
 from app.models.profiles import Profile
 from app.models.team_invitations import TeamInvitation
 
-from .algorithms import is_inactive, normalize_role, permission_summary, summarize_users, utcnow
+from .algorithms import (
+    is_inactive,
+    normalize_role,
+    parse_iso,
+    permission_summary,
+    summarize_users,
+    utcnow,
+)
 from .types import UserRole, UserStatus
 
 
@@ -24,38 +30,6 @@ def _activity_from_override(ov: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         return []
     return [a for a in raw if isinstance(a, dict)][-20:]
-
-
-def _seed_activity(role: str, name: str, now) -> list[dict[str, Any]]:
-    """Lightweight placeholder activity when no override log exists."""
-    if role == UserRole.OWNER.value:
-        return [
-            {
-                "timestamp": (now - timedelta(days=2)).isoformat(),
-                "action": "Reviewed portfolio overview",
-                "detail": "Checked store health bands",
-            }
-        ]
-    if role == UserRole.ADMIN.value:
-        return [
-            {
-                "timestamp": (now - timedelta(days=7)).isoformat(),
-                "action": "Approved DNA update",
-                "detail": f"{name} confirmed a Company DNA change",
-            },
-            {
-                "timestamp": (now - timedelta(days=12)).isoformat(),
-                "action": "Invited salesreps",
-                "detail": "Sent 2 invites",
-            },
-        ]
-    return [
-        {
-            "timestamp": (now - timedelta(days=3)).isoformat(),
-            "action": "Completed Hatch module",
-            "detail": "Finished a required training module",
-        }
-    ]
 
 
 def build_users(
@@ -102,16 +76,8 @@ def build_users(
         else:
             status = UserStatus.ACTIVE.value
 
-        last_login = None
-        if isinstance(ov.get("last_login_at"), str):
-            last_login = ov["last_login_at"]
-        elif p.updated_at:
-            # profiles lack last_login; use updated_at as a weak proxy for activity
-            last_login = p.updated_at.isoformat() if hasattr(p.updated_at, "isoformat") else None
-
-        activity = _activity_from_override(ov) or _seed_activity(
-            role, p.full_name or email or "User", now
-        )
+        last_login = ov.get("last_login_at") if isinstance(ov.get("last_login_at"), str) else None
+        activity = _activity_from_override(ov)
         missing_store = role in {UserRole.ADMIN.value, UserRole.SALESREP.value} and not store_ids
 
         users.append(
@@ -129,10 +95,12 @@ def build_users(
                 "permission_summary": permission_summary(role),
                 "missing_store_assignment": missing_store,
                 "is_inactive_30d": is_inactive(
-                    p.updated_at if hasattr(p, "updated_at") else None,
+                    parse_iso(last_login) if last_login else None,
                     status=status,
                     now=now,
-                ),
+                )
+                if last_login
+                else False,
                 "source": "profile",
             }
         )

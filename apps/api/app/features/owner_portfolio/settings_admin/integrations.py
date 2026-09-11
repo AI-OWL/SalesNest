@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
-from typing import Any, Optional
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy.orm import Session
@@ -16,33 +15,7 @@ from .types import (
     INTEGRATION_DISPLAY,
     ConnectionStatus,
     IntegrationName,
-    SyncLogStatus,
 )
-
-
-def _seed_sync_log(name: str, *, healthy: bool, now) -> list[dict[str, Any]]:
-    events: list[dict[str, Any]] = []
-    for i, hours_ago in enumerate([2, 26, 50, 74]):
-        failed = 0 if healthy or i > 0 else 8
-        processed = 350
-        status = SyncLogStatus.SUCCESS.value
-        reasons: list[str] = []
-        if failed:
-            status = SyncLogStatus.PARTIAL.value
-            reasons = ["a missing required field"]
-        events.append(
-            {
-                "id": str(uuid4()),
-                "timestamp": (now - timedelta(hours=hours_ago)).isoformat(),
-                "records_processed": processed,
-                "records_failed": failed,
-                "status": status,
-                "duration_ms": 4200 + i * 300,
-                "failure_reasons": reasons,
-                "detail": f"{INTEGRATION_DISPLAY.get(name, name)} sync",
-            }
-        )
-    return events
 
 
 def _from_crm_rows(
@@ -78,10 +51,6 @@ def _from_crm_rows(
 
         iid = str(getattr(row, "id", uuid4()))
         ov = overrides.get(iid) if isinstance(overrides.get(iid), dict) else {}
-        if ov.get("disconnected"):
-            status = ConnectionStatus.DISCONNECTED.value
-        else:
-            status = ov.get("connection_status") or ConnectionStatus.CONNECTED_HEALTHY.value
 
         last = ov.get("last_sync_at")
         if not last and getattr(row, "last_sync_at", None):
@@ -92,11 +61,28 @@ def _from_crm_rows(
 
             last_dt = parse_iso(last)
 
-        processed = int(ov.get("records_processed") or 350)
-        failed = int(ov.get("records_failed") or 0)
+        row_status = (getattr(row, "status", None) or "").lower()
+        sync_status = (getattr(row, "last_sync_status", None) or "").lower()
+        if ov.get("disconnected") or row_status == "disconnected":
+            status = ConnectionStatus.DISCONNECTED.value
+        elif row_status == "error" or sync_status in {"failed", "partial"}:
+            status = ConnectionStatus.CONNECTED_ISSUES.value
+        elif row_status in {"connected", "syncing"}:
+            status = ConnectionStatus.CONNECTED_HEALTHY.value
+        else:
+            status = ov.get("connection_status") or ConnectionStatus.DISCONNECTED.value
+
+        processed = int(
+            ov.get("records_processed")
+            if ov.get("records_processed") is not None
+            else (getattr(row, "last_sync_leads_count", None) or 0)
+        )
+        failed = int(ov.get("records_failed") or (1 if sync_status == "failed" else 0))
         reasons = list(ov.get("failure_reasons") or [])
+        if not reasons and getattr(row, "last_sync_error", None):
+            reasons = [str(row.last_sync_error)]
         mappings = ov.get("field_mappings") or DEFAULT_FIELD_MAPPINGS.get(name, [])
-        log = ov.get("sync_log") or _seed_sync_log(name, healthy=failed == 0, now=now)
+        log = ov.get("sync_log") if isinstance(ov.get("sync_log"), list) else []
 
         out.append(
             {
@@ -149,21 +135,7 @@ def _catalog_cards(state: dict[str, Any], existing_names: set[str]) -> list[dict
         processed = int(ov.get("records_processed") or 0)
         failed = int(ov.get("records_failed") or 0)
         reasons = list(ov.get("failure_reasons") or [])
-        healthy = status == ConnectionStatus.CONNECTED_HEALTHY.value
-        log = ov.get("sync_log")
-        if not log and status != ConnectionStatus.DISCONNECTED.value:
-            log = _seed_sync_log(name, healthy=healthy and failed == 0, now=now)
-        elif not log:
-            log = []
-
-        # Demo: if still empty catalog and no overrides, show HubSpot with issues sample
-        if not ov and name == IntegrationName.HUBSPOT.value and not overrides:
-            status = ConnectionStatus.CONNECTED_ISSUES.value
-            processed, failed = 350, 8
-            reasons = ["a missing required field"]
-            last_dt = now - timedelta(minutes=12)
-            last = last_dt.isoformat()
-            log = _seed_sync_log(name, healthy=False, now=now)
+        log = ov.get("sync_log") if isinstance(ov.get("sync_log"), list) else []
 
         cards.append(
             {

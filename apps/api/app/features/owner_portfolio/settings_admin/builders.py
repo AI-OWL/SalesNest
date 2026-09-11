@@ -3,19 +3,27 @@
 from __future__ import annotations
 
 from typing import Any, Optional
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.features.auth.context import AuthContext
+from app.features.invitations.service import (
+    check_paywall,
+    create_email_invitation,
+    resolve_invite_org_id,
+)
 from app.features.owner_portfolio import aggregates
 from app.features.owner_portfolio.tenancy import (
+    is_unit_in_group,
     list_child_dealerships,
     scope_units,
     selected_unit_id,
 )
 from app.models.organizations import Organization
+from app.models.profiles import Profile
+from app.models.team_invitations import TeamInvitation
 
 from .algorithms import merge_region_warning, normalize_role, utcnow
 from .integrations import integrations_tab_payload
@@ -30,6 +38,31 @@ def _group(db: Session, auth: AuthContext) -> Organization:
     from app.features.owner_portfolio.service import ensure_group
 
     return ensure_group(db, auth)
+
+
+def _parse_invite_uuid(user_id: str) -> Optional[UUID]:
+    raw = user_id.split(":", 1)[1] if user_id.startswith("invite:") else user_id
+    try:
+        return UUID(raw)
+    except (ValueError, TypeError):
+        return None
+
+
+def _group_org_ids(db: Session, group: Organization) -> list[UUID]:
+    return [group.id] + [u.id for u in list_child_dealerships(db, group.id)]
+
+
+def _invitation_in_group(
+    db: Session, group: Organization, invitation_id: UUID
+) -> Optional[TeamInvitation]:
+    return (
+        db.query(TeamInvitation)
+        .filter(
+            TeamInvitation.id == invitation_id,
+            TeamInvitation.organization_id.in_(_group_org_ids(db, group)),
+        )
+        .first()
+    )
 
 
 def settings_admin_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
@@ -75,19 +108,42 @@ def invite_user(
     if not email_l or "@" not in email_l:
         raise HTTPException(status_code=400, detail="A valid email is required")
 
-    invite = {
-        "id": f"pending:{uuid4()}",
-        "email": email_l,
-        "name": (name or email_l.split("@")[0]).strip(),
-        "role": normalized,
-        "assigned_store_ids": list(store_ids or []) if normalized != UserRole.OWNER.value else [],
-        "status": UserStatus.INVITED.value,
-        "created_at": utcnow().isoformat(),
-    }
-    pending = [p for p in (state.get("pending_invites") or []) if isinstance(p, dict)]
-    pending = [p for p in pending if str(p.get("email") or "").lower() != email_l]
-    pending.append(invite)
-    state["pending_invites"] = pending
+    requested: Optional[UUID] = None
+    if store_ids:
+        try:
+            requested = UUID(str(store_ids[0]))
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail="Store assignment is invalid") from exc
+    else:
+        requested = selected_unit_id(db, auth, group.id)
+        if requested is None:
+            units = list_child_dealerships(db, group.id)
+            requested = units[0].id if units else group.id
+    try:
+        target_org_id = resolve_invite_org_id(db, auth, requested)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    paywall = check_paywall(db, target_org_id)
+    if paywall.get("requires_payment"):
+        raise HTTPException(
+            status_code=400,
+            detail="Team size is at the plan limit. Upgrade to send more invitations.",
+        )
+
+    try:
+        create_email_invitation(
+            db,
+            org_id=target_org_id,
+            invited_by_id=auth.user_id,
+            email=email_l,
+            role=normalized,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
     append_audit(state, action="invite_user", detail=f"Invited {email_l} as {normalized}")
     save_state(db, group, state)
     db.commit()
@@ -114,6 +170,20 @@ def update_user(
     overrides = dict(state.get("user_overrides") or {})
     ov = dict(overrides.get(user_id) or {})
 
+    profile: Optional[Profile] = None
+    try:
+        pid = UUID(user_id)
+        profile = (
+            db.query(Profile)
+            .filter(
+                Profile.id == pid,
+                Profile.organization_id.in_(_group_org_ids(db, group)),
+            )
+            .first()
+        )
+    except (ValueError, TypeError):
+        profile = None
+
     if role is not None:
         ov["role"] = normalize_role(role)
         activity = list(ov.get("activity_log") or [])
@@ -125,8 +195,18 @@ def update_user(
             }
         )
         ov["activity_log"] = activity[-20:]
+        if profile is not None:
+            profile.role = ov["role"]
     if store_ids is not None:
         ov["assigned_store_ids"] = list(store_ids)
+        if profile is not None and store_ids:
+            try:
+                dest = UUID(str(store_ids[0]))
+            except (ValueError, TypeError) as exc:
+                raise HTTPException(status_code=400, detail="Store assignment is invalid") from exc
+            if dest != group.id and not is_unit_in_group(db, group.id, dest):
+                raise HTTPException(status_code=400, detail="That store is not in your group")
+            profile.organization_id = dest
     if phone is not None:
         ov["phone"] = phone or None
 
@@ -150,7 +230,16 @@ def deactivate_user(
     group = _group(db, auth)
     state = load_state(group)
 
-    if user_id.startswith("pending:") or user_id.startswith("invite:"):
+    invite_id = _parse_invite_uuid(user_id) if user_id.startswith("invite:") else None
+    if invite_id is not None:
+        invitation = _invitation_in_group(db, group, invite_id)
+        if not invitation:
+            raise HTTPException(status_code=404, detail="Invitation not found")
+        if invitation.status != "pending":
+            raise HTTPException(status_code=400, detail="Only pending invitations can be revoked")
+        invitation.status = "cancelled"
+        append_audit(state, action="revoke_invite", detail=f"Revoked invite {user_id}")
+    elif user_id.startswith("pending:"):
         pending = [
             p
             for p in (state.get("pending_invites") or [])
@@ -227,16 +316,28 @@ def bulk_users(
 def resend_invite(db: Session, auth: AuthContext, user_id: str) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
-    pending = list(state.get("pending_invites") or [])
-    found = False
-    for p in pending:
-        if isinstance(p, dict) and str(p.get("id")) == user_id:
-            p["created_at"] = utcnow().isoformat()
-            found = True
-            break
-    if not found and not user_id.startswith("invite:"):
+    invite_id = _parse_invite_uuid(user_id)
+    if invite_id is None:
         raise HTTPException(status_code=404, detail="Invite not found")
-    state["pending_invites"] = pending
+    invitation = _invitation_in_group(db, group, invite_id)
+    if not invitation or invitation.status != "pending":
+        raise HTTPException(status_code=404, detail="Invite not found")
+    paywall = check_paywall(db, invitation.organization_id)
+    if paywall.get("requires_payment"):
+        raise HTTPException(
+            status_code=400,
+            detail="Team size is at the plan limit. Upgrade to send more invitations.",
+        )
+    try:
+        create_email_invitation(
+            db,
+            org_id=invitation.organization_id,
+            invited_by_id=auth.user_id,
+            email=invitation.email or "",
+            role=invitation.role or UserRole.SALESREP.value,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     append_audit(state, action="resend_invite", detail=f"Resent invite {user_id}")
     save_state(db, group, state)
     db.commit()
@@ -490,34 +591,42 @@ def update_notifications(
 
 def connect_integration(db: Session, auth: AuthContext, *, name: str) -> dict[str, Any]:
     group = _group(db, auth)
+    key = name.strip().lower()
+    org_ids = _group_org_ids(db, group)
+    try:
+        from app.models.crm_connections import CRMConnection
+
+        rows = db.query(CRMConnection).filter(CRMConnection.organization_id.in_(org_ids)).all()
+    except Exception:
+        rows = []
+    matched = [
+        row
+        for row in rows
+        if key in (getattr(row, "provider", None) or getattr(row, "crm_type", None) or "").lower()
+        and (getattr(row, "status", None) or "").lower() in {"connected", "syncing", "error"}
+    ]
+    if not matched:
+        raise HTTPException(
+            status_code=400,
+            detail="Connect this CRM from workspace integrations first. This tab only shows live connections.",
+        )
     state = load_state(group)
     integrations = dict(state.get("integrations") or {})
-    now = utcnow()
-    key = name.strip().lower()
-    integrations[key] = {
-        "id": key,
-        "connection_status": ConnectionStatus.CONNECTED_HEALTHY.value,
-        "disconnected": False,
-        "last_sync_at": now.isoformat(),
-        "records_processed": 128,
-        "records_failed": 0,
-        "failure_reasons": [],
-        "field_mappings": DEFAULT_FIELD_MAPPINGS.get(key, []),
-        "sync_log": [
-            {
-                "id": str(uuid4()),
-                "timestamp": now.isoformat(),
-                "records_processed": 128,
-                "records_failed": 0,
-                "status": "success",
-                "duration_ms": 3100,
-                "failure_reasons": [],
-                "detail": "Initial sync health check",
-            }
-        ],
-    }
+    ov = dict(integrations.get(key) or {})
+    ov["disconnected"] = False
+    ov["connection_status"] = (
+        ConnectionStatus.CONNECTED_ISSUES.value
+        if (getattr(matched[0], "status", None) or "").lower() == "error"
+        else ConnectionStatus.CONNECTED_HEALTHY.value
+    )
+    integrations[key] = ov
+    for row in matched:
+        rid = str(row.id)
+        row_ov = dict(integrations.get(rid) or {})
+        row_ov["disconnected"] = False
+        integrations[rid] = row_ov
     state["integrations"] = integrations
-    append_audit(state, action="connect_integration", detail=f"Connected {key}")
+    append_audit(state, action="connect_integration", detail=f"Linked live {key} connection")
     save_state(db, group, state)
     db.commit()
     return settings_admin_payload(db, auth)

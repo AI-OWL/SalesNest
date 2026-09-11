@@ -32,7 +32,7 @@ def _blank_state() -> dict[str, Any]:
     return {
         "suspended_user_ids": [],
         "user_overrides": {},  # user_id → {role, assigned_store_ids, phone, activity_log}
-        "pending_invites": [],  # synthetic invites when DB invite unavailable
+        "pending_invites": [],  # leftover JSON invites; new invites use team_invitations
         "store_overrides": {},  # store_id → {status, region_id, franchise_tags, archived_at, address}
         "regions": [],  # [{id, name}]
         "notifications": {

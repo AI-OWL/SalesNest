@@ -259,7 +259,6 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
     const q = search.trim().toLowerCase();
     return branchBench
       .filter((row) => {
-        if (row.store !== branchName) return false;
         if (riskFilter === 'critical' && row.severity !== 'critical') return false;
         if (riskFilter === 'high' && row.severity !== 'high') return false;
         if (riskFilter === 'ok' && row.severity !== 'ok') return false;

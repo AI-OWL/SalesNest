@@ -484,7 +484,10 @@ export function OwnerManagersPage() {
     },
   });
 
-  const invitations = invitationsQuery.data?.invitations ?? [];
+  const invitations = useMemo(
+    () => invitationsQuery.data?.invitations ?? [],
+    [invitationsQuery.data?.invitations],
+  );
   const pendingInviteCount = invitationsQuery.data?.pending_count ?? 0;
 
   const revokeInvite = useMutation({
@@ -756,20 +759,23 @@ export function OwnerManagersPage() {
           </div>
           {invitationsQuery.isError ? (
             <PeopleEmptyState
+              icon={Mail}
               title="Could not load invitations"
-              description={
+              detail={
                 (invitationsQuery.error as Error)?.message ?? 'Refresh and try again.'
               }
             />
           ) : invitations.length === 0 ? (
             <PeopleEmptyState
+              icon={Mail}
               title="No invitations yet"
-              description="Send an invite from Invite manager. It will show here as pending until they accept, it expires, or you revoke it."
+              detail="Send an invite from Invite manager. It will show here as pending until they accept, it expires, or you revoke it."
             />
           ) : filteredInvites.length === 0 ? (
             <PeopleEmptyState
+              icon={Mail}
               title="No matching invitations"
-              description="Try another store filter or search."
+              detail="Try another store filter or search."
             />
           ) : (
             <div className={OWNER_TABLE_SHELL_CLASS}>

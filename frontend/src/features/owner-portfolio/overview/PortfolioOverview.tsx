@@ -241,8 +241,6 @@ function PortfolioOverviewReady({
                   iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
                   onClick: () => onOpenKpi('on_fire'),
                   selected: kpiDrawer === 'on_fire',
-                  valueClassName:
-                    data.on_fire_count > 0 ? 'text-[color:var(--r)]' : undefined,
                 },
                 {
                   title: 'Open risks',
@@ -252,9 +250,6 @@ function PortfolioOverviewReady({
                   iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
                   onClick: () => onOpenKpi('risk_impact'),
                   selected: kpiDrawer === 'risk_impact',
-                  valueClassName: data.risks.some((risk) => risk.status !== 'resolved')
-                    ? 'text-[color:var(--a)]'
-                    : undefined,
                 },
                 {
                   title: 'Rooftops tracked',

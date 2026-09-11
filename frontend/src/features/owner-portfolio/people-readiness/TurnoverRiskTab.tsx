@@ -16,10 +16,8 @@ import {
 import {
   CheckCircle2,
   ChevronDown,
-  Filter,
   ShieldAlert,
   TrendingUp,
-  Users,
   X,
 } from 'lucide-react';
 import {
@@ -37,16 +35,11 @@ import {
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
-  PeopleComparisonStrip,
   PeopleEmptyState,
   PeopleHeadlineStat,
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
-import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
-import {
-  CompareWithOtherBranches,
-  OwnerSelectBranchEmpty,
-} from '@/features/owner-portfolio/branch';
+import { OwnerSelectBranchEmpty } from '@/features/owner-portfolio/branch';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import type {
@@ -54,7 +47,6 @@ import type {
   TurnoverRiskRow,
 } from '@/features/owner-portfolio/people-readiness/model';
 
-type CompareMode = 'none' | 'region' | 'portfolio';
 type SortDir = 'desc' | 'asc';
 
 /** Chart order: Red → Yellow → Green */
@@ -124,7 +116,7 @@ function TenureTooltip({
         <>
           Avg tenure{' '}
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-            {row.avgTenureMonths.toFixed(1)} mo
+            {row.avgTenureMonths.toFixed(1)} months
           </span>
           <span className="mx-1.5 text-[color:var(--t2)]">·</span>
           {row.inferred ? (
@@ -231,31 +223,11 @@ function TenureLabel(props: {
   );
 }
 
-function flaggedCountForStores(
-  turnover: TurnoverRiskRow[],
-  storeNames: Set<string>,
-) {
-  return turnover.filter((t) => storeNames.has(t.store)).length;
-}
-
-function repsCountForStores(
-  reps: PeopleReadinessModel['reps'],
-  storeNames: Set<string>,
-) {
-  return reps.filter((r) => storeNames.has(r.store)).length;
-}
-
 export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
-  const [compareTo, setCompareTo] = useState<CompareMode>('none');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const branchName = model.activeBranch?.name ?? null;
-  const branchMeta = useMemo(
-    () => (branchName ? model.bench.find((b) => b.store === branchName) ?? null : null),
-    [model.bench, branchName],
-  );
-  const regionName = branchMeta?.region ?? null;
 
   const branchReps = useMemo(() => {
     if (!branchName) return [];
@@ -266,9 +238,6 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
     if (!branchName) return [];
     return model.turnover.filter((t) => t.store === branchName);
   }, [model.turnover, branchName]);
-
-  const branchHeadcount = Math.max(branchReps.length, 1);
-  const flaggedHere = branchTurnover.length;
 
   const sorted = useMemo(() => {
     const next = [...branchTurnover].sort((a, b) =>
@@ -281,26 +250,29 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
   const selected = selectedId ? sorted.find((r) => r.id === selectedId) ?? null : null;
 
   const chartData = useMemo<TenurePoint[]>(() => {
-    // Only bands returned by the API with a live sample: never invent tenure.
     return BAND_CHART.flatMap((meta) => {
-      const row = model.retentionCorrelation.find((r) => r.band === meta.key);
-      if (!row || row.sampleSize <= 0) return [];
-      const months = Math.round((row.avgTenureDays / 30) * 10) / 10;
+      const band = meta.key.toLowerCase();
+      const bandReps = branchReps.filter((r) => r.band === band);
+      if (bandReps.length === 0) return [];
+      const avgDays = Math.round(
+        bandReps.reduce((sum, r) => sum + r.tenureDays, 0) / bandReps.length,
+      );
+      const months = Math.round((avgDays / 30) * 10) / 10;
       return [
         {
           bandKey: meta.key,
           label: meta.label,
           legend: meta.legend,
           avgTenureMonths: months,
-          sampleSize: row.sampleSize,
+          sampleSize: bandReps.length,
           inferred: false,
-          display: `${months.toFixed(1)} mo`,
+          display: `${months.toFixed(1)} months`,
           color: meta.color,
           soft: meta.soft,
         },
       ];
     });
-  }, [model.retentionCorrelation]);
+  }, [branchReps]);
 
   const greenPoint = chartData.find((d) => d.bandKey === 'Green') ?? null;
   const redPoint = chartData.find((d) => d.bandKey === 'Red') ?? null;
@@ -314,41 +286,6 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
 
   const yMax = Math.max(3, ...chartData.map((d) => d.avgTenureMonths), 0) * 1.25;
 
-  const compareExpected = useMemo(() => {
-    if (compareTo === 'none' || !branchName) return null;
-
-    if (compareTo === 'region' && regionName) {
-      const regionStores = new Set(
-        model.bench.filter((b) => b.region === regionName).map((b) => b.store),
-      );
-      const regionReps = repsCountForStores(model.reps, regionStores);
-      const regionFlagged = flaggedCountForStores(model.turnover, regionStores);
-      if (regionReps <= 0) return null;
-      const expected = Math.round((regionFlagged / regionReps) * branchHeadcount);
-      return { label: regionName, expected, scope: 'region' as const };
-    }
-
-    if (compareTo === 'portfolio') {
-      const allStores = new Set(model.stores);
-      const portReps = repsCountForStores(model.reps, allStores);
-      const portFlagged = flaggedCountForStores(model.turnover, allStores);
-      if (portReps <= 0) return null;
-      const expected = Math.round((portFlagged / portReps) * branchHeadcount);
-      return { label: 'portfolio', expected, scope: 'portfolio' as const };
-    }
-
-    return null;
-  }, [
-    compareTo,
-    branchName,
-    regionName,
-    model.bench,
-    model.reps,
-    model.turnover,
-    model.stores,
-    branchHeadcount,
-  ]);
-
   if (!branchName) {
     return <OwnerSelectBranchEmpty tabName="Turnover Risk" />;
   }
@@ -360,59 +297,10 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
           Turnover risk / retention signals
         </h2>
         <p className={cn('mt-0.5 max-w-3xl text-[12.5px]', PR.dim)}>
-          Early-warning list for {branchName}: declining engagement and readiness before
-          resignation: plus org-wide retention correlation.
+          Early warning list for reps at {branchName}: declining engagement and readiness
+          before they leave.
         </p>
       </div>
-
-        <CompareWithOtherBranches>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className={cn('text-[12px] font-medium', PR.faint)}>Compare to</span>
-          <OwnerSelect
-            value={compareTo}
-            onValueChange={(v) => setCompareTo(v as CompareMode)}
-            size="sm"
-            ariaLabel="Compare to"
-            className="min-w-[168px]"
-            leading={<Filter className="size-3.5 opacity-60" aria-hidden />}
-            options={[
-              { value: 'none', label: 'None' },
-              { value: 'region', label: 'Region average' },
-              { value: 'portfolio', label: 'Portfolio average' },
-            ]}
-          />
-        </div>
-
-        {compareTo !== 'none' && compareExpected ? (
-          <PeopleComparisonStrip icon={Users}>
-            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-              {flaggedHere}
-            </span>{' '}
-            of{' '}
-            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-              {branchReps.length}
-            </span>{' '}
-            reps flagged here: the{' '}
-            {compareExpected.scope === 'region' ? (
-              <>
-                <span className="font-medium text-[color:var(--t1)]">{compareExpected.label}</span>{' '}
-                average
-              </>
-            ) : (
-              'portfolio average'
-            )}{' '}
-            is{' '}
-            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-              {compareExpected.expected}
-            </span>{' '}
-            flagged reps per{' '}
-            <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-              {branchReps.length}
-            </span>
-            .
-          </PeopleComparisonStrip>
-        ) : null}
-        </CompareWithOtherBranches>
 
       {/* Single component: populated table OR empty: never both */}
       {sorted.length === 0 ? (
@@ -598,12 +486,11 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             icon={TrendingUp}
             iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
             title="Retention correlation"
-            subtitle="Readiness score band vs average tenure: training reduces turnover."
+            subtitle={`Readiness band vs average program tenure at ${branchName}.`}
           />
           <p className={cn('mt-3 text-[12.5px] leading-relaxed', PR.dim)}>
-            Based on organization-wide LMS program tenure (days since enrollment): this
-            branch&apos;s sample size ({branchReps.length} reps) is too small on its own to show a
-            reliable trend.
+            Built from Hatch enrollment tenure for the {branchReps.length} learners on this
+            rooftop. Bands with no reps are omitted.
           </p>
         </div>
 
@@ -619,13 +506,11 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
               <PeopleHeadlineStat
                 value={`${tenureRatio}×`}
                 label="longer average tenure in the green band than the red band"
-                valueClassName="text-[color:var(--g)]"
               />
             ) : (
               <PeopleHeadlineStat
-                value={greenMonths != null ? `${greenMonths.toFixed(1)} mo` : '—'}
-                label="Ready-band average tenure (org-wide)"
-                valueClassName="text-[color:var(--g)]"
+                value={greenMonths != null ? `${greenMonths.toFixed(1)} months` : '—'}
+                label="Ready band average tenure on this rooftop"
               />
             )}
 

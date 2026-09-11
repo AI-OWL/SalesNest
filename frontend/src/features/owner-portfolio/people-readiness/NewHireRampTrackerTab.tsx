@@ -84,12 +84,8 @@ function CohortScoreLabel(props: Record<string, unknown>) {
 
 export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }) {
   const branchName = model.activeBranch?.name ?? null;
-  const [storeFilter, setStoreFilter] = useState(branchName ?? 'all');
+  const storeFilter = branchName ?? 'all';
   const [cohortFilter, setCohortFilter] = useState('all');
-
-  useEffect(() => {
-    if (branchName) setStoreFilter(branchName);
-  }, [branchName]);
 
   const cohortOptions = useMemo(() => {
     const pool =
@@ -133,7 +129,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
     cohortFilter !== 'all'
       ? `${cohortFilter} cohort`
       : storeFilter !== 'all'
-        ? 'Store cohort'
+        ? `${storeFilter} cohort`
         : 'Current cohorts';
 
   if (!branchName) {
@@ -169,7 +165,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           title="Ramp curve · first 90 days"
           subtitle={
             rows.length === 0
-              ? 'No new hires match the current store / cohort filters.'
+              ? 'No new hires match the current cohort filter.'
               : `Readiness trajectory for ${filterLabel.toLowerCase()} vs historical benchmark.`
           }
         />
@@ -177,7 +173,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           <PeopleEmptyState
             icon={GraduationCap}
             title="No ramp curve for this filter"
-            detail="Select a different store or cohort to view the 90-day trajectory."
+            detail="Select a different cohort to view the 90 day trajectory for this rooftop."
           />
         ) : (
           <div className="mt-5">

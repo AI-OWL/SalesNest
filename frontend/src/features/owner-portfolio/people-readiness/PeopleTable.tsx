@@ -47,7 +47,6 @@ export type PeopleKpi = {
   iconShell?: string;
   onClick?: () => void;
   selected?: boolean;
-  valueClassName?: string;
   ariaLabel?: string;
   /** When false, caption uses stronger primary text (default muted). */
   priorMuted?: boolean;
@@ -78,7 +77,6 @@ export function PeopleKpiRow({ metrics }: { metrics: PeopleKpi[] }) {
             onClick={m.onClick}
             selected={m.selected}
             ariaLabel={m.onClick ? (m.ariaLabel ?? `Open ${m.title} breakdown`) : undefined}
-            valueClassName={m.valueClassName}
           />
         ))}
       </div>

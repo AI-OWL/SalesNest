@@ -152,7 +152,6 @@ export function SettingsAdmin({ embedded = false }: { embedded?: boolean }) {
                 caption: 'Connections needing attention',
                 icon: PlugZap,
                 iconShell: issues > 0 ? WORKSPACE_KPI_ICON_SHELL.amber : WORKSPACE_KPI_ICON_SHELL.violet,
-                valueClassName: issues > 0 ? 'text-[color:var(--a)]' : undefined,
                 onClick: () => {
                   if (kpi.kind !== 'crm') setTab('integrations');
                   kpi.toggle('crm');

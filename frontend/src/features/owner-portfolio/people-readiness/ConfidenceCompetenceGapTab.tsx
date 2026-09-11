@@ -217,7 +217,6 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
                 <PeopleHeadlineStat
                   value={String(flagged.length)}
                   label={`blind spot${flagged.length === 1 ? '' : 's'}: high quiz score, low call competence (top left zone)`}
-                  valueClassName="text-[color:var(--r)]"
                 />
               ) : (
                 <div className="mb-5 flex items-start gap-3">

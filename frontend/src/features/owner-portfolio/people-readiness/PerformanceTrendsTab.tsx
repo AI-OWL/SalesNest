@@ -17,7 +17,6 @@ import {
 } from 'recharts';
 import {
   Activity,
-  Building2,
   UserRoundSearch,
 } from 'lucide-react';
 import {
@@ -30,21 +29,10 @@ import {
 } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
-import {
-  CompareWithOtherBranches,
-  OwnerSelectBranchEmpty,
-} from '@/features/owner-portfolio/branch';
+import { OwnerSelectBranchEmpty } from '@/features/owner-portfolio/branch';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import {
-  PeoplePagedTableShell,
-  TeamTableCell,
-  TeamTableHeadCell,
-  TeamTableDataRow,
-  usePeoplePagedRows,
-} from '@/features/owner-portfolio/people-readiness/PeopleTable';
-import {
   PeopleEmptyState,
-  PeopleSegmentedBar,
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import type {
@@ -69,49 +57,6 @@ type LatestPoint = {
   performanceScore: number;
 };
 
-type StoreTrendRow = {
-  store: string;
-  reps: number;
-  improving: number;
-  declining: number;
-  stable: number;
-  avgChange: number;
-};
-
-/** Rooftop rollup of rep trend direction — worst decline first. */
-function buildStoreTrendRows(trends: PerformanceTrendRep[]): StoreTrendRow[] {
-  const byStore = new Map<string, PerformanceTrendRep[]>();
-  for (const rep of trends) {
-    const bucket = byStore.get(rep.store);
-    if (bucket) bucket.push(rep);
-    else byStore.set(rep.store, [rep]);
-  }
-
-  return [...byStore.entries()]
-    .map(([store, reps]) => ({
-      store,
-      reps: reps.length,
-      improving: reps.filter((r) => r.direction === 'improving').length,
-      declining: reps.filter((r) => r.direction === 'declining').length,
-      stable: reps.filter((r) => r.direction === 'stable').length,
-      avgChange: Math.round(reps.reduce((sum, r) => sum + r.change, 0) / reps.length),
-    }))
-    .sort(
-      (a, b) =>
-        b.declining - a.declining || a.avgChange - b.avgChange || a.store.localeCompare(b.store),
-    );
-}
-
-function changeToneClass(change: number) {
-  if (change >= 3) return 'text-[color:var(--g)]';
-  if (change <= -3) return 'text-[color:var(--r)]';
-  return 'text-[color:var(--t2)]';
-}
-
-function formatChange(change: number) {
-  return `${change > 0 ? '+' : ''}${change}`;
-}
-
 function TrendScatterTooltip({
   active,
   payload,
@@ -131,7 +76,7 @@ function TrendScatterTooltip({
         <span className="font-semibold tabular-nums text-[color:var(--t1)]">{row.readinessScore}</span>
         <span className={PR.dim}>Performance</span>
         <span className="font-semibold tabular-nums text-[color:var(--t1)]">{row.performanceScore}</span>
-        <span className={PR.dim}>90-day trend</span>
+        <span className={PR.dim}>90 day trend</span>
         <span className="font-semibold tabular-nums" style={{ color: meta.color }}>
           {row.change > 0 ? '+' : ''}{row.change} · {meta.label}
         </span>
@@ -143,11 +88,6 @@ function TrendScatterTooltip({
 export function PerformanceTrendsTab({ model }: { model: PeopleReadinessModel }) {
   const [repId, setRepId] = useState('');
   const branchName = model.activeBranch?.name ?? null;
-
-  const storeRows = useMemo(
-    () => buildStoreTrendRows(model.performanceTrends),
-    [model.performanceTrends],
-  );
 
   const scoped = useMemo(
     () =>
@@ -186,7 +126,6 @@ export function PerformanceTrendsTab({ model }: { model: PeopleReadinessModel })
   const declining = scoped.filter((rep) => rep.direction === 'declining');
   const stable = scoped.filter((rep) => rep.direction === 'stable');
   const scopeLabel = branchName ? `at ${branchName}` : '';
-  const paged = usePeoplePagedRows(storeRows);
 
   if (!branchName) {
     return <OwnerSelectBranchEmpty tabName="Performance Trends" />;
@@ -197,7 +136,7 @@ export function PerformanceTrendsTab({ model }: { model: PeopleReadinessModel })
       <PeoplePanel>
         <PeopleEmptyState
           icon={Activity}
-          title={`No 90-day performance trends yet at ${branchName}`}
+          title={`No 90 day performance trends yet at ${branchName}`}
           detail="Trends appear after a rep has dated quiz, completion, or roleplay activity in at least two periods."
         />
       </PeoplePanel>
@@ -228,102 +167,6 @@ export function PerformanceTrendsTab({ model }: { model: PeopleReadinessModel })
         />
       </div>
 
-      <CompareWithOtherBranches>
-        <PeoplePagedTableShell
-        icon={Building2}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
-        title="Trend by dealership"
-        subtitle={`${storeRows.length} rooftops · Most declining reps first`}
-        columns={
-          <>
-            <TeamTableHeadCell>Dealership</TeamTableHeadCell>
-            <TeamTableHeadCell className="w-[90px]">Reps</TeamTableHeadCell>
-            <TeamTableHeadCell className="min-w-[150px]">Trend mix</TeamTableHeadCell>
-            <TeamTableHeadCell className="w-[100px]">Improving</TeamTableHeadCell>
-            <TeamTableHeadCell className="w-[100px]">Declining</TeamTableHeadCell>
-            <TeamTableHeadCell className="w-[110px]">Avg 90-day</TeamTableHeadCell>
-          </>
-        }
-        colSpan={6}
-        empty="No dealerships have trend data yet."
-        page={paged.page}
-        totalPages={paged.totalPages}
-        totalItems={paged.totalItems}
-        pageSize={paged.pageSize}
-        onPageChange={paged.setPage}
-        minWidthClass="min-w-[820px]"
-      >
-        {paged.slice.map((row, i) => (
-          <TeamTableDataRow
-            key={row.store}
-            index={i}
-            className={cn(
-              row.store === branchName && 'bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)]',
-            )}
-          >
-            <TeamTableCell compact>
-              <p className="truncate font-medium text-[color:var(--t1)]">{row.store}</p>
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.reps}
-            </TeamTableCell>
-            <TeamTableCell compact>
-              <PeopleSegmentedBar
-                className="h-[6px] min-w-[110px]"
-                segments={[
-                  {
-                    key: 'improving',
-                    pct: Math.round((row.improving / row.reps) * 100),
-                    color: DIRECTION_META.improving.color,
-                  },
-                  {
-                    key: 'stable',
-                    pct: Math.round((row.stable / row.reps) * 100),
-                    color: DIRECTION_META.stable.color,
-                  },
-                  {
-                    key: 'declining',
-                    pct: Math.round((row.declining / row.reps) * 100),
-                    color: DIRECTION_META.declining.color,
-                  },
-                ]}
-              />
-            </TeamTableCell>
-            <TeamTableCell compact>
-              <span
-                className={cn(
-                  'text-[13px] font-semibold tabular-nums',
-                  row.improving > 0 ? 'text-[color:var(--g)]' : 'text-[color:var(--t2)]',
-                )}
-              >
-                {row.improving}
-              </span>
-            </TeamTableCell>
-            <TeamTableCell compact>
-              <span
-                className={cn(
-                  'text-[13px] font-semibold tabular-nums',
-                  row.declining > 0 ? 'text-[color:var(--r)]' : 'text-[color:var(--t2)]',
-                )}
-              >
-                {row.declining}
-              </span>
-            </TeamTableCell>
-            <TeamTableCell compact>
-              <span
-                className={cn(
-                  'text-[13px] font-semibold tabular-nums',
-                  changeToneClass(row.avgChange),
-                )}
-              >
-                {formatChange(row.avgChange)} pts
-              </span>
-            </TeamTableCell>
-          </TeamTableDataRow>
-        ))}
-      </PeoplePagedTableShell>
-      </CompareWithOtherBranches>
-
       {selected ? (
         <PeoplePanel>
           <CardHeading
@@ -333,7 +176,7 @@ export function PerformanceTrendsTab({ model }: { model: PeopleReadinessModel })
                 ? WORKSPACE_KPI_ICON_SHELL.orange
                 : WORKSPACE_KPI_ICON_SHELL.emerald
             }
-            title={`${selected.name} · 90-day trajectory`}
+            title={`${selected.name} · 90 day trajectory`}
             subtitle={`${selected.store} · ${DIRECTION_META[selected.direction].label} ${selected.change > 0 ? '+' : ''}${selected.change} points`}
           />
           <div className={cn('mt-5', CHART_H.lg)}>

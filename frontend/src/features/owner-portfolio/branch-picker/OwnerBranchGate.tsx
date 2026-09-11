@@ -396,7 +396,6 @@ export function OwnerStoreCatalog() {
                   caption: 'Critical or watch',
                   icon: AlertTriangle,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-                  valueClassName: attentionCount > 0 ? 'text-[color:var(--a)]' : undefined,
                   onClick: () => {
                     setFilters((prev) => ({
                       ...prev,

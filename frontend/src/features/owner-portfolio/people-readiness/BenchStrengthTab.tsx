@@ -23,9 +23,7 @@ import {
   PeopleSegmentedBar,
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
-import { CoverageMapPanel } from '@/features/owner-portfolio/people-readiness/CoverageMapPanel';
 import {
-  CompareWithOtherBranches,
   OwnerSelectBranchEmpty,
 } from '@/features/owner-portfolio/branch';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -252,14 +250,16 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
   const [sortDir, setSortDir] = useState<SortDir>('asc');
 
   const branchName = model.activeBranch?.name ?? null;
-  const current = branchName
-    ? model.bench.find((b) => b.store === branchName) ?? null
-    : null;
+  const branchBench = useMemo(
+    () => (branchName ? model.bench.filter((b) => b.store === branchName) : []),
+    [model.bench, branchName],
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return model.bench
+    return branchBench
       .filter((row) => {
+        if (row.store !== branchName) return false;
         if (riskFilter === 'critical' && row.severity !== 'critical') return false;
         if (riskFilter === 'high' && row.severity !== 'high') return false;
         if (riskFilter === 'ok' && row.severity !== 'ok') return false;
@@ -277,23 +277,23 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
         return hay.includes(q);
       })
       .sort((a, b) => compareRows(a, b, sortKey, sortDir));
-  }, [model.bench, riskFilter, search, sortKey, sortDir]);
+  }, [branchBench, riskFilter, search, sortKey, sortDir]);
 
   const paged = usePeoplePagedRows(filtered, PAGE_SIZE);
 
   const rankByStore = useMemo(() => {
-    const ranked = [...model.bench].sort(sortCoverageWorstFirst);
+    const ranked = [...branchBench].sort(sortCoverageWorstFirst);
     return new Map(ranked.map((row, i) => [row.store, i + 1]));
-  }, [model.bench]);
+  }, [branchBench]);
 
   const filterCounts = useMemo(
     () => ({
-      all: model.bench.length,
-      critical: model.bench.filter((b) => b.severity === 'critical').length,
-      high: model.bench.filter((b) => b.severity === 'high').length,
-      ok: model.bench.filter((b) => b.severity === 'ok').length,
+      all: branchBench.length,
+      critical: branchBench.filter((b) => b.severity === 'critical').length,
+      high: branchBench.filter((b) => b.severity === 'high').length,
+      ok: branchBench.filter((b) => b.severity === 'ok').length,
     }),
-    [model.bench],
+    [branchBench],
   );
 
   const toggleSort = (key: SortKey) => {
@@ -318,17 +318,11 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
 
   return (
     <div className={PR.gapCards}>
-      <CompareWithOtherBranches>
-      <CoverageMapPanel
-        bench={model.bench}
-        activeStoreName={model.activeBranch?.name ?? null}
-      />
-
       <PeoplePagedTableShell
         icon={ShieldAlert}
         iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
-        title="Coverage & bench strength"
-        subtitle={`${model.bench.length} stores · Worst first by severity, then coverage gap`}
+        title={`Coverage at ${branchName}`}
+        subtitle="Key reps, backup depth, and coverage gap for this rooftop."
         toolbar={
           <>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -352,7 +346,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search store or rep"
+                placeholder="Search role or rep"
                 className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[12.5px] shadow-none"
               />
             </div>
@@ -477,7 +471,6 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
           );
         })}
       </PeoplePagedTableShell>
-      </CompareWithOtherBranches>
     </div>
   );
 }

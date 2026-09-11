@@ -188,7 +188,6 @@ export function AgentBriefing() {
                   : 'Nothing open in digest',
               icon: Mail,
               iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-              valueClassName: data.unread_count > 0 ? 'text-[color:var(--blue)]' : undefined,
               onClick: () => openKpi('unread', 'digest'),
               selected: kpi.kind === 'unread',
             },
@@ -201,13 +200,11 @@ export function AgentBriefing() {
                   : 'Approval queue clear',
               icon: ClipboardCheck,
               iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-              valueClassName:
-                data.pending_approvals_count > 0 ? 'text-[color:var(--a)]' : undefined,
               onClick: () => openKpi('pending', 'actions'),
               selected: kpi.kind === 'pending',
             },
             {
-              title: 'Resolved in 14d',
+              title: 'Resolved in 14 days',
               value: `${resolvedRate}%`,
               caption:
                 data.alerts_history.summary.recurrence_headline ||

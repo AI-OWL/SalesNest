@@ -100,47 +100,33 @@ export function OwnerPeopleReadinessPage() {
 
   if (!model) return null;
 
-  const mix = model.portfolioMix;
+  const branchName = model.activeBranch?.name ?? null;
+  const branchReps = branchName
+    ? model.reps.filter((r) => r.store === branchName)
+    : [];
+  const mix = {
+    green: branchReps.filter((r) => r.band === 'green').length,
+    yellow: branchReps.filter((r) => r.band === 'yellow').length,
+    red: branchReps.filter((r) => r.band === 'red').length,
+    total: branchReps.length,
+  };
   const mixPct = (n: number) => (mix.total ? Math.round((n / mix.total) * 100) : 0);
   const openBand = (band: 'green' | 'yellow' | 'red') => {
     if (kpi.kind !== band) handleSectionChange('distribution');
     kpi.toggle(band);
   };
-  const bandReps = kpi.kind ? model.reps.filter((r) => r.band === kpi.kind) : [];
-  const storeGroups = (() => {
-    const map = new Map<string, typeof bandReps>();
-    for (const r of bandReps) {
-      const key = r.store || 'Unassigned store';
-      const list = map.get(key);
-      if (list) list.push(r);
-      else map.set(key, [r]);
-    }
-    return [...map.entries()]
-      .sort((a, b) => b[1].length - a[1].length)
-      .map(([store, rows]) => ({
-        title: store,
-        count: rows.length,
-        items: rows.map((r) => ({
-          id: r.id,
-          title: r.name,
-          detail: [
-            r.pinpointer,
-            r.weakObjectionCategories.slice(0, 2).join(', ') || null,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-          trailing: r.quizScore != null ? `Quiz ${r.quizScore}` : undefined,
-        })),
-      }));
-  })();
-  const storesTouched = storeGroups.length;
+  const bandReps = kpi.kind ? branchReps.filter((r) => r.band === kpi.kind) : [];
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
         eyebrow="Executive Suite"
         title="People Readiness"
-        subtitle={`Who is ready, who needs help, and where coverage is thin across ${model.groupName}.`}
+        subtitle={
+          branchName
+            ? `Ready, watch, and at risk reps at ${branchName}.`
+            : 'Select a branch to see who is ready on that rooftop.'
+        }
       />
 
       <OwnerPageStack
@@ -153,7 +139,6 @@ export function OwnerPeopleReadinessPage() {
                 caption: `${mix.green} of ${mix.total} reps`,
                 icon: ShieldCheck,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-                valueClassName: 'text-[color:var(--g)]',
                 onClick: () => openBand('green'),
                 selected: kpi.kind === 'green',
               },
@@ -163,7 +148,6 @@ export function OwnerPeopleReadinessPage() {
                 caption: `${mix.yellow} of ${mix.total} reps`,
                 icon: Users,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-                valueClassName: 'text-[color:var(--a)]',
                 onClick: () => openBand('yellow'),
                 selected: kpi.kind === 'yellow',
               },
@@ -173,7 +157,6 @@ export function OwnerPeopleReadinessPage() {
                 caption: `${mix.red} of ${mix.total} reps`,
                 icon: AlertTriangle,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-                valueClassName: mix.red > 0 ? 'text-[color:var(--r)]' : undefined,
                 onClick: () => openBand('red'),
                 selected: kpi.kind === 'red',
               },
@@ -205,19 +188,18 @@ export function OwnerPeopleReadinessPage() {
             ? 'Ready to take traffic'
             : kpi.kind === 'yellow'
               ? 'Watch this week'
-              : 'At-risk: coach now'
+              : 'At risk: coach now'
         }
-        subtitle={`${model.groupName} · LMS readiness bands`}
+        subtitle={branchName ? `${branchName} · LMS readiness` : 'LMS readiness'}
         why={
           kpi.kind === 'green'
-            ? 'These reps are green-band on Hatch: quiz and module progress are strong enough to cover the floor. Use them where Watch or At-risk stores are thin.'
+            ? 'These reps are green band on Hatch: quiz and module progress are strong enough to cover the floor at this rooftop.'
             : kpi.kind === 'yellow'
-              ? 'Yellow-band reps are enrolled but not floor-ready. A manager should pick a pinpointer this week before they slip into red.'
-              : 'Red-band reps are failing quizzes or stalling on modules. They should not take unassisted traffic until a coaching plan is assigned.'
+              ? 'Yellow band reps at this rooftop are enrolled but not floor ready. A manager should pick a pinpointer this week before they slip into red.'
+              : 'Red band reps at this rooftop are failing quizzes or stalling on modules. They should not take unassisted traffic until a coaching plan is assigned.'
         }
         stats={[
           { label: 'Reps', value: String(bandReps.length), hint: `${mixPct(bandReps.length)}% of ${mix.total}` },
-          { label: 'Stores', value: String(storesTouched) },
           {
             label: kpi.kind === 'red' ? 'Weak objections' : 'With quiz',
             value: String(
@@ -226,20 +208,31 @@ export function OwnerPeopleReadinessPage() {
                 : bandReps.filter((r) => r.quizScore != null).length,
             ),
           },
+          { label: 'On this rooftop', value: String(mix.total) },
         ]}
-        groups={storeGroups}
+        items={bandReps.map((r) => ({
+          id: r.id,
+          title: r.name,
+          detail: [
+            r.pinpointer,
+            r.weakObjectionCategories.slice(0, 2).join(', ') || null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          trailing: r.quizScore != null ? `Quiz ${r.quizScore}` : undefined,
+        }))}
         empty={
           kpi.kind === 'green'
-            ? 'No green-band reps yet. Ramp and quiz scores will land here once Hatch has enough attempts.'
+            ? 'No ready reps on this rooftop yet. Ramp and quiz scores will land here once Hatch has enough attempts.'
             : kpi.kind === 'yellow'
-              ? 'No yellow-band reps. The mix is either ready or already at risk.'
-              : 'No red-band reps. Keep Watch from sliding here with weekly coaching.'
+              ? 'No watch reps on this rooftop. The mix is either ready or already at risk.'
+              : 'No at risk reps on this rooftop. Keep watch from sliding here with weekly coaching.'
         }
         footer={
           kpi.kind === 'green'
-            ? 'Next: check Bench Strength for stores that still have coverage gaps.'
+            ? 'Next: check Bench Strength if coverage is still thin on this rooftop.'
             : kpi.kind === 'yellow'
-              ? 'Next: open Coaching & Actions and assign the Watch pinpointer to a manager.'
+              ? 'Next: open Coaching and Actions and assign the watch pinpointer to a manager.'
               : 'Next: assign coaching from Flagged Reps. Do not wait on another quiz cycle.'
         }
       />

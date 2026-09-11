@@ -22,7 +22,7 @@ class CompleteOnboardingPayload(BaseModel):
 
 
 class OnboardingPathSelection(BaseModel):
-    path: Literal["individual", "team", "organization"] = Field(
+    path: Literal["individual", "team", "organization", "owner"] = Field(
         ..., description="The onboarding path chosen by the user"
     )
 
@@ -109,6 +109,10 @@ class CompleteTeamOnboardingPayload(BaseModel):
         default=None,
         max_length=128,
         description="Onboarding RAG session id — copies gap_report onto profile onboarding_data",
+    )
+    target_organization_id: Optional[str] = Field(
+        default=None,
+        description="Owner store DNA: child dealership id (never the group org)",
     )
 
 
@@ -336,3 +340,11 @@ class AcknowledgeDnaReviewRequest(BaseModel):
     """Optional client DNA % — must match the score shown during review (>= 80%)."""
 
     dna_pct: Optional[int] = Field(None, ge=0, le=100)
+    target_organization_id: Optional[str] = Field(
+        default=None,
+        description="Dealership whose DNA is being confirmed (owner child unit)",
+    )
+    copy_to_organization_ids: Optional[list[str]] = Field(
+        default=None,
+        description="After confirm, duplicate independent company_dna rows onto these stores",
+    )

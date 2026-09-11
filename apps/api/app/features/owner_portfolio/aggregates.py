@@ -72,6 +72,11 @@ def dealerships_out(
                 contact_email=(settings.get("contact_email") or None),
                 kind=org.kind or "dealership",
                 is_active=bool(active_unit_id and org.id == active_unit_id),
+                dna_setup_mode=getattr(org, "dna_setup_mode", None),
+                dna_assignee_email=getattr(org, "dna_assignee_email", None),
+                dna_completed_at=getattr(org, "dna_completed_at", None),
+                dna_complete=bool(getattr(org, "dna_completed_at", None))
+                or (getattr(org, "dna_setup_mode", None) or "") == "done",
             )
         )
     return rows

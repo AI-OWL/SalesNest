@@ -11,6 +11,10 @@ export type Dealership = {
   contact_email?: string | null;
   kind: string;
   is_active: boolean;
+  dna_setup_mode?: string | null;
+  dna_assignee_email?: string | null;
+  dna_completed_at?: string | null;
+  dna_complete?: boolean;
 };
 
 export type StoreRow = {
@@ -368,6 +372,27 @@ export async function createDealership(body: {
   location_name?: string;
 }) {
   return api.post<Dealership>('/api/owner/dealerships', body);
+}
+
+export type OwnerStoreAssignment = {
+  organization_id?: string;
+  name?: string;
+  dna_setup_mode: 'self' | 'invite' | 'later';
+  manager_email?: string;
+};
+
+export type OwnerOnboardingCommit = {
+  stores: Dealership[];
+  self_unit_ids: string[];
+  onboarding_completed: boolean;
+};
+
+export async function commitOwnerOnboarding(stores: OwnerStoreAssignment[]) {
+  return api.post<OwnerOnboardingCommit>('/api/owner/onboarding/commit', { stores });
+}
+
+export async function assignStoreDna(body: OwnerStoreAssignment & { organization_id: string }) {
+  return api.post<Dealership>('/api/owner/onboarding/assign-store', body);
 }
 
 export async function fetchFingerprints() {

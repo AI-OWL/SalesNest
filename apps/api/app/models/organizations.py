@@ -31,6 +31,9 @@ class Organization(Base):
     team_comparison_enabled = Column(Boolean, nullable=True, default=True)
     hatch_enabled = Column(Boolean, nullable=True, default=False)
     connection_method = Column(String(20), nullable=True)
+    dna_setup_mode = Column(String(20), nullable=True)
+    dna_assignee_email = Column(String(255), nullable=True)
+    dna_completed_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),

@@ -33,12 +33,56 @@ logger = logging.getLogger(__name__)
 _PLACEHOLDER_ORG_ID = uuid.UUID("a0000000-0000-0000-0000-000000000001")
 
 
+def _owner_target_dealership(db, profile, target_organization_id: Optional[str]):
+    """Child dealership for owner DNA setup, or None."""
+    from app.features.auth.role_model import is_owner_role
+    from app.features.owner_portfolio.tenancy import is_unit_in_group, list_child_dealerships
+
+    if not profile or not is_owner_role(profile.role):
+        return None
+    home_id = profile.organization_id
+    if not home_id:
+        return None
+    home = db.query(Organization).filter(Organization.id == home_id).first()
+    if not home:
+        return None
+    group_id = home.parent_id or home.id
+    if home.parent_id:
+        group_id = home.parent_id
+    elif (home.kind or "dealership") == "group":
+        group_id = home.id
+    else:
+        group_id = home.id
+
+    requested = (target_organization_id or "").strip()
+    unit_id = None
+    if requested:
+        try:
+            unit_id = uuid.UUID(requested)
+        except ValueError:
+            unit_id = None
+    if unit_id is None:
+        unit_id = profile.active_unit_id
+    if unit_id and is_unit_in_group(db, group_id, unit_id):
+        return db.query(Organization).filter(Organization.id == unit_id).first()
+    children = list_child_dealerships(db, group_id)
+    if len(children) == 1:
+        return children[0]
+    return None
+
+
 class OnboardingEngine:
     def get_status(self, user_id: str) -> dict:
         with get_db_session() as db:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
             if not profile:
                 raise ValueError("Profile not found")
+
+            from app.features.owner_portfolio.store_dna import (
+                maybe_skip_admin_onboarding_if_store_dna_complete,
+            )
+
+            maybe_skip_admin_onboarding_if_store_dna_complete(db, profile)
 
             return {
                 "completed": bool(profile.onboarding_completed),
@@ -153,10 +197,15 @@ class OnboardingEngine:
     def complete_team(self, user_id: str, payload: CompleteTeamOnboardingPayload) -> dict:
         with get_db_session() as db:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
-            if profile and profile.onboarding_completed:
+            owner_store = _owner_target_dealership(
+                db, profile, getattr(payload, "target_organization_id", None)
+            )
+            owner_store_setup = owner_store is not None
+
+            if profile and profile.onboarding_completed and not owner_store_setup:
                 raise ValueError("Onboarding already completed")
 
-            if profile and profile.organization_id:
+            if profile and profile.organization_id and not owner_store_setup:
                 bucket = dict(profile.onboarding_data or {})
                 if bucket.get("dna_review_pending"):
                     org_id = profile.organization_id
@@ -175,9 +224,23 @@ class OnboardingEngine:
             if payload.company_website and str(payload.company_website).strip():
                 st["company_website"] = str(payload.company_website).strip()
 
-            organization: Organization | None = None
-            reused_existing_org = False
-            if (
+            organization: Optional[Organization] = owner_store
+            reused_existing_org = owner_store_setup
+            if organization is not None:
+                organization.industry = team_ind_label or payload.industry or organization.industry
+                organization.what_selling = payload.what_selling or organization.what_selling
+                organization.team_size = payload.team_size or organization.team_size
+                organization.lead_acquisition_methods = (
+                    payload.lead_acquisition_methods or organization.lead_acquisition_methods
+                )
+                organization.connection_method = payload.connection_method or organization.connection_method
+                organization.team_comparison_enabled = payload.team_comparison_enabled
+                organization.hatch_enabled = payload.hatch_enabled
+                merged = dict(organization.settings or {}) if isinstance(organization.settings, dict) else {}
+                merged.update(st)
+                organization.settings = merged
+                db.flush()
+            elif (
                 profile
                 and profile.organization_id
                 and profile.organization_id != _PLACEHOLDER_ORG_ID
@@ -226,11 +289,13 @@ class OnboardingEngine:
                 db.add(profile)
             elif not reused_existing_org:
                 profile.organization_id = organization.id
-            profile.role = org_creator_role()
-            profile.onboarding_path = "team"
-            profile.account_type = "team"
-            profile.onboarding_completed = False
-            onboarding_blob: dict = {
+            if not owner_store_setup:
+                profile.role = org_creator_role()
+                profile.onboarding_path = "team"
+                profile.account_type = "team"
+                profile.onboarding_completed = False
+            onboarding_blob: dict = dict(profile.onboarding_data or {}) if owner_store_setup else {}
+            onboarding_blob.update({
                 "team_size": payload.team_size,
                 "connection_method": payload.connection_method,
                 "hatch_enabled": payload.hatch_enabled,
@@ -238,7 +303,7 @@ class OnboardingEngine:
                 "industry_label": team_ind_label,
                 "industry_locked": True,
                 "organization_display_name": (payload.organization_name or "").strip(),
-            }
+            })
             if payload.company_identity is not None:
                 onboarding_blob["company_identity"] = payload.company_identity
             if payload.what_you_sell_block is not None:
@@ -417,13 +482,17 @@ class OnboardingEngine:
             except Exception:  # noqa: BLE001
                 logger.warning("onboarding.admin_review_queue_exception", exc_info=True)
 
-            redirect_to = f"/onboarding/team/review?org={organization.id}"
+            redirect_to = (
+                f"/onboarding/owner/dna?units={organization.id}"
+                if owner_store_setup
+                else f"/onboarding/team/review?org={organization.id}"
+            )
 
             return {
                 "success": True,
-                "onboarding_completed": False,
-                "account_type": "team",
-                "onboarding_path": "team",
+                "onboarding_completed": bool(profile.onboarding_completed) if profile else False,
+                "account_type": (profile.account_type if profile else None) or "team",
+                "onboarding_path": (profile.onboarding_path if profile else None) or "team",
                 "organization_id": str(organization.id),
                 "redirect_to": redirect_to,
             }
@@ -558,29 +627,25 @@ class OnboardingEngine:
 
         return max(health_pct, gap_pct)
 
-    def acknowledge_dna_review(self, user_id: str, *, client_dna_pct: Optional[int] = None) -> dict:
-        """Step 9 confirm — marks onboarding complete and clears the DNA review gate."""
+    def acknowledge_dna_review(
+        self,
+        user_id: str,
+        *,
+        client_dna_pct: Optional[int] = None,
+        target_organization_id: Optional[str] = None,
+        copy_to_organization_ids: Optional[list[str]] = None,
+    ) -> dict:
+        """Confirm DNA for a store. Person onboarding complete is separate for owners."""
         with get_db_session() as db:
             profile = db.query(Profile).filter(Profile.id == user_id).first()
             if not profile:
                 raise ValueError("Profile not found")
 
-            if profile.onboarding_completed:
-                return {
-                    "success": True,
-                    "onboarding_completed": True,
-                    "newly_completed": False,
-                    "organization_id": (
-                        str(profile.organization_id) if profile.organization_id else None
-                    ),
-                    "redirect_to": "/workspace",
-                }
-
-            org_id = profile.organization_id
+            owner_store = _owner_target_dealership(db, profile, target_organization_id)
+            org_id = owner_store.id if owner_store is not None else profile.organization_id
             if not org_id:
                 raise ValueError("Organization not found for DNA review")
 
-            from app.features.company_dna.service import recalculate_health_scores
             from app.models.company_dna import CompanyDna
 
             dna = db.query(CompanyDna).filter(CompanyDna.organization_id == org_id).first()
@@ -601,20 +666,52 @@ class OnboardingEngine:
                     f"Company DNA completeness is {dna_pct}% — {DNA_COMPLETENESS_THRESHOLD}% required to complete onboarding."
                 )
 
+            from app.features.owner_portfolio.store_dna import (
+                copy_company_dna_to_stores,
+                mark_store_dna_complete,
+            )
+            from app.features.owner_portfolio.tenancy import is_unit_in_group
+
+            mark_store_dna_complete(db, org_id)
+
+            copied: list[str] = []
+            dest_ids: list[uuid.UUID] = []
+            home = profile.organization_id
+            group_id = home
+            if home:
+                home_org = db.query(Organization).filter(Organization.id == home).first()
+                if home_org and home_org.parent_id:
+                    group_id = home_org.parent_id
+            for raw in copy_to_organization_ids or []:
+                try:
+                    dest = uuid.UUID(str(raw))
+                except ValueError:
+                    continue
+                if dest == org_id:
+                    continue
+                if group_id and is_unit_in_group(db, group_id, dest):
+                    dest_ids.append(dest)
+            if dest_ids:
+                copied = copy_company_dna_to_stores(
+                    db, source_org_id=org_id, dest_org_ids=dest_ids
+                )
+
             bucket = dict(profile.onboarding_data or {})
             bucket["dna_review_pending"] = False
             bucket["dna_review_confirmed_at"] = datetime.now(timezone.utc).isoformat()
             bucket["display_dna_pct"] = dna_pct
             profile.onboarding_data = bucket
-            profile.onboarding_completed = True
+            if owner_store is None:
+                profile.onboarding_completed = True
             db.flush()
 
             return {
                 "success": True,
-                "onboarding_completed": True,
+                "onboarding_completed": bool(profile.onboarding_completed),
                 "newly_completed": True,
                 "organization_id": str(org_id),
-                "redirect_to": "/workspace",
+                "copied_organization_ids": copied,
+                "redirect_to": "/owner" if owner_store is not None else "/workspace",
             }
 
     def skip_onboarding(self, user_id: str) -> dict:

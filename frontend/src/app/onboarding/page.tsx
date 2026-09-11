@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
 import { shouldSkipProductOnboarding } from '@/lib/repWorkspaceIntegrationsOnboarding';
+import { isOwnerRole } from '@/lib/auth/roles';
 import { isFirstTimeCompanyDnaOnboardingUser } from '@/lib/firstTimeCompanyDnaOnboarding';
 import { useOnboardingStore } from '@/lib/onboardingStore';
 import { selectOnboardingPath } from '@/lib/onboardingComplete';
@@ -44,6 +45,11 @@ function OnboardingPageContent() {
 
     if (!isTestFlow && user && !user.is_anonymous && shouldSkipProductOnboarding(profile, role)) {
       router.replace(defaultAppHomeForRole('salesrep'));
+      return;
+    }
+
+    if (!isTestFlow && user && !user.is_anonymous && isOwnerRole(role) && !profile?.onboarding_completed) {
+      router.replace('/onboarding/owner');
       return;
     }
 

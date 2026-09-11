@@ -110,6 +110,10 @@ class DealershipOut(BaseModel):
     contact_email: Optional[str] = None
     kind: str = "dealership"
     is_active: bool = False
+    dna_setup_mode: Optional[str] = None
+    dna_assignee_email: Optional[str] = None
+    dna_completed_at: Optional[datetime] = None
+    dna_complete: bool = False
 
 
 class CreateDealershipIn(BaseModel):
@@ -118,6 +122,29 @@ class CreateDealershipIn(BaseModel):
     location_city: Optional[str] = Field(default=None, max_length=120)
     location_region: Optional[str] = Field(default=None, max_length=120)
     location_name: Optional[str] = Field(default=None, max_length=255)
+
+
+class OwnerStoreAssignmentIn(BaseModel):
+    organization_id: Optional[UUID] = None
+    name: Optional[str] = Field(default=None, min_length=2, max_length=120)
+    dna_setup_mode: str = Field(default="later")
+    manager_email: Optional[str] = None
+
+
+class OwnerOnboardingCommitIn(BaseModel):
+    stores: list[OwnerStoreAssignmentIn] = Field(min_length=1)
+
+
+class OwnerOnboardingCommitOut(BaseModel):
+    stores: list[DealershipOut]
+    self_unit_ids: list[UUID]
+    onboarding_completed: bool = True
+
+
+class OwnerAssignStoreDnaIn(BaseModel):
+    organization_id: UUID
+    dna_setup_mode: str = Field(default="later")
+    manager_email: Optional[str] = None
 
 
 class SelectDealershipIn(BaseModel):

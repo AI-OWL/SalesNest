@@ -282,17 +282,16 @@ export function OwnerStoreCatalog() {
   const loading = dealerships.isLoading || dashboard.isLoading;
   const isEmpty = !loading && (dealerships.data?.length ?? 0) === 0;
 
-  function handleCreated(id: string, opts?: { invited?: boolean }) {
-    if (opts?.invited) {
-      setInviteIntent(false);
-      // Stay on catalog after inviting an admin for the new branch.
+  function handleCreated(id: string, opts?: { invited?: boolean; setupSelf?: boolean }) {
+    setInviteIntent(false);
+    if (opts?.setupSelf) {
+      router.push(`/onboarding/owner/dna?units=${encodeURIComponent(id)}`);
       return;
     }
-    const path = inviteIntent
-      ? `/owner/locations/setup?unit=${encodeURIComponent(id)}&intent=invite`
-      : `/owner/locations/setup?unit=${encodeURIComponent(id)}`;
-    setInviteIntent(false);
-    router.push(path);
+    if (opts?.invited) {
+      return;
+    }
+    router.push('/owner/locations');
   }
 
   function handleFiltersChange(next: BranchFilters) {

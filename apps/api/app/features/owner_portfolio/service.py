@@ -39,6 +39,7 @@ from .schemas import (
     CreateDealershipIn,
     CreateStoreIn,
     DeactivateUserIn,
+    DealershipOut,
     DigestActIn,
     DisconnectIntegrationIn,
     DismissRiskIn,
@@ -51,9 +52,12 @@ from .schemas import (
     MergeRegionsIn,
     MessageManagerIn,
     ObjectionCellDetailOut,
+    OwnerAssignStoreDnaIn,
     OwnerDashboardOut,
     OwnerInvitationOut,
     OwnerInvitationsOut,
+    OwnerOnboardingCommitIn,
+    OwnerOnboardingCommitOut,
     PeopleReadinessOut,
     PortfolioOverviewOut,
     PortfolioRiskOut,
@@ -136,6 +140,115 @@ def create_dealership(db: Session, auth: AuthContext, payload: CreateDealershipI
         profile.active_unit_id = child.id
     db.flush()
     return child
+
+
+def _dealership_to_out(org: Organization, *, is_active: bool = False) -> DealershipOut:
+    settings = org.settings if isinstance(org.settings, dict) else {}
+    complete = bool(org.dna_completed_at) or (org.dna_setup_mode or "") == "done"
+    return DealershipOut(
+        id=org.id,
+        name=org.name,
+        brand=org.brand,
+        location_name=org.location_name,
+        location_city=org.location_city,
+        location_region=org.location_region,
+        contact_name=(settings.get("contact_name") or None),
+        contact_email=(settings.get("contact_email") or None),
+        kind=org.kind or "dealership",
+        is_active=is_active,
+        dna_setup_mode=org.dna_setup_mode,
+        dna_assignee_email=org.dna_assignee_email,
+        dna_completed_at=org.dna_completed_at,
+        dna_complete=complete,
+    )
+
+
+def _complete_owner_account(profile: Profile) -> None:
+    profile.onboarding_completed = True
+    profile.onboarding_path = "owner"
+    profile.account_type = profile.account_type or "team"
+    od = dict(profile.onboarding_data) if isinstance(profile.onboarding_data, dict) else {}
+    od["dna_review_pending"] = False
+    profile.onboarding_data = od
+
+
+def assign_store_dna(
+    db: Session, auth: AuthContext, payload: OwnerAssignStoreDnaIn
+) -> DealershipOut:
+    from app.features.invitations.service import create_email_invitation
+    from .store_dna import apply_store_dna_assignment
+
+    group = ensure_group(db, auth)
+    if not is_unit_in_group(db, group.id, payload.organization_id):
+        raise HTTPException(status_code=404, detail="Store not found")
+    org = db.query(Organization).filter(Organization.id == payload.organization_id).first()
+    if not org:
+        raise HTTPException(status_code=404, detail="Store not found")
+    mode = (payload.dna_setup_mode or "later").strip().lower()
+    email = (payload.manager_email or "").strip().lower() or None
+    if mode == "invite" and not email:
+        raise HTTPException(status_code=400, detail="Manager email is required to invite")
+    apply_store_dna_assignment(org, mode=mode, assignee_email=email)
+    if mode == "invite" and email:
+        create_email_invitation(db, org.id, auth.user_id, email, "admin")
+    db.flush()
+    return _dealership_to_out(org, is_active=True)
+
+
+def commit_owner_onboarding(
+    db: Session, auth: AuthContext, payload: OwnerOnboardingCommitIn
+) -> OwnerOnboardingCommitOut:
+    from app.features.invitations.service import create_email_invitation
+    from .store_dna import apply_store_dna_assignment
+
+    outs: list[DealershipOut] = []
+    self_ids: list[UUID] = []
+    reused_home = False
+    for row in payload.stores:
+        org: Organization | None = None
+        if row.organization_id:
+            group = ensure_group(db, auth)
+            if not is_unit_in_group(db, group.id, row.organization_id):
+                raise HTTPException(status_code=404, detail="Store not found")
+            org = db.query(Organization).filter(Organization.id == row.organization_id).first()
+        if org is None and not reused_home:
+            home = _group_org(db, auth)
+            children = db.query(Organization).filter(Organization.parent_id == home.id).all()
+            if not children and (home.kind or "dealership") != "group":
+                name = (row.name or "").strip()
+                if len(name) < 2:
+                    raise HTTPException(status_code=400, detail="Store name is required")
+                home.name = name
+                home.location_name = home.location_name or name
+                org = home
+                reused_home = True
+        if org is None:
+            name = (row.name or "").strip()
+            if len(name) < 2:
+                raise HTTPException(status_code=400, detail="Store name is required")
+            org = create_dealership(db, auth, CreateDealershipIn(name=name, location_name=name))
+        mode = (row.dna_setup_mode or "later").strip().lower()
+        email = (row.manager_email or "").strip().lower() or None
+        if mode == "invite" and not email:
+            raise HTTPException(status_code=400, detail="Manager email is required to invite")
+        apply_store_dna_assignment(org, mode=mode, assignee_email=email)
+        if mode == "invite" and email:
+            create_email_invitation(db, org.id, auth.user_id, email, "admin")
+        if mode == "self":
+            self_ids.append(org.id)
+        outs.append(_dealership_to_out(org, is_active=False))
+
+    profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
+    if profile:
+        _complete_owner_account(profile)
+        if self_ids:
+            profile.active_unit_id = self_ids[0]
+    db.flush()
+    return OwnerOnboardingCommitOut(
+        stores=outs,
+        self_unit_ids=self_ids,
+        onboarding_completed=True,
+    )
 
 
 def select_dealership(db: Session, auth: AuthContext, unit_id: UUID | None) -> UUID | None:

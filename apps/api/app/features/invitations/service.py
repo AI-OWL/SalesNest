@@ -597,6 +597,12 @@ def accept_invitation(
                     profile.onboarding_path = profile.onboarding_path or "team"
                     if role == "salesrep":
                         _skip_onboarding_for_invited_salesrep(profile)
+                    elif role == "admin":
+                        from app.features.owner_portfolio.store_dna import (
+                            maybe_skip_admin_onboarding_if_store_dna_complete,
+                        )
+
+                        maybe_skip_admin_onboarding_if_store_dna_complete(db, profile)
                     sync_invitee_profile_identity(
                         profile,
                         invite_email=invite_email,
@@ -631,6 +637,12 @@ def accept_invitation(
             profile.role = role
             if role == "salesrep":
                 _skip_onboarding_for_invited_salesrep(profile)
+            elif role == "admin":
+                from app.features.owner_portfolio.store_dna import (
+                    maybe_skip_admin_onboarding_if_store_dna_complete,
+                )
+
+                maybe_skip_admin_onboarding_if_store_dna_complete(db, profile)
             sync_invitee_profile_identity(
                 profile,
                 invite_email=invite_email,
@@ -658,6 +670,12 @@ def accept_invitation(
         profile.onboarding_path = profile.onboarding_path or "team"
         if role == "salesrep":
             _skip_onboarding_for_invited_salesrep(profile)
+        elif role == "admin":
+            from app.features.owner_portfolio.store_dna import (
+                maybe_skip_admin_onboarding_if_store_dna_complete,
+            )
+
+            maybe_skip_admin_onboarding_if_store_dna_complete(db, profile)
         sync_invitee_profile_identity(
             profile,
             invite_email=invite_email,
@@ -732,6 +750,12 @@ def accept_invitation(
     profile.onboarding_path = profile.onboarding_path or "team"
     if role == "salesrep":
         _skip_onboarding_for_invited_salesrep(profile)
+    elif role == "admin":
+        from app.features.owner_portfolio.store_dna import (
+            maybe_skip_admin_onboarding_if_store_dna_complete,
+        )
+
+        maybe_skip_admin_onboarding_if_store_dna_complete(db, profile)
     sync_invitee_profile_identity(
         profile,
         jwt_email=jwt_email,

@@ -36,8 +36,11 @@ from .schemas import (
     MergeRegionsIn,
     MessageManagerIn,
     ObjectionCellDetailOut,
+    OwnerAssignStoreDnaIn,
     OwnerDashboardOut,
     OwnerInvitationsOut,
+    OwnerOnboardingCommitIn,
+    OwnerOnboardingCommitOut,
     PeopleReadinessOut,
     PortfolioOverviewOut,
     PortfolioRiskOut,
@@ -80,22 +83,25 @@ def create_dealership(
     auth: AuthContext = Depends(require_owner()),
 ):
     row = service.create_dealership(db, auth, payload)
-    return DealershipOut(
-        id=row.id,
-        name=row.name,
-        brand=row.brand,
-        location_name=row.location_name,
-        location_city=row.location_city,
-        location_region=row.location_region,
-        contact_name=(
-            (row.settings or {}).get("contact_name") if isinstance(row.settings, dict) else None
-        ),
-        contact_email=(
-            (row.settings or {}).get("contact_email") if isinstance(row.settings, dict) else None
-        ),
-        kind=row.kind or "dealership",
-        is_active=False,
-    )
+    return service._dealership_to_out(row, is_active=False)
+
+
+@router.post("/onboarding/commit", response_model=OwnerOnboardingCommitOut)
+def commit_owner_onboarding(
+    payload: OwnerOnboardingCommitIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.commit_owner_onboarding(db, auth, payload)
+
+
+@router.post("/onboarding/assign-store", response_model=DealershipOut)
+def assign_store_dna(
+    payload: OwnerAssignStoreDnaIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.assign_store_dna(db, auth, payload)
 
 
 @router.post("/active-dealership")

@@ -14,10 +14,11 @@ import {
   fetchOwnerDashboard,
   listDealerships,
   listOwnerManagers,
-  selectDealership,
   type OwnerManager,
 } from '@/features/owner-portfolio/api';
-import { writeActiveUnitId } from '@/lib/auth/roles';
+import {
+  persistOwnerBranchSelection,
+} from '@/features/owner-portfolio/branch/useOwnerBranch';
 import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
@@ -30,9 +31,6 @@ import {
 } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import {
-  OWNER_BRANCH_SCOPED_QUERY_PREFIXES,
-} from '@/features/owner-portfolio/branch/useOwnerBranch';
 import { BranchEmptyState } from './BranchEmptyState';
 import { BranchInsightPanel } from './BranchInsightPanel';
 import { BranchCatalogSection } from './BranchCatalogTable';
@@ -108,18 +106,8 @@ export function OwnerStoreCatalog() {
   });
 
   const continueBranch = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await selectDealership(id);
-      if (res.error) throw new Error(res.error);
-      writeActiveUnitId(id);
-      return id;
-    },
-    onSuccess: async () => {
-      await Promise.all(
-        OWNER_BRANCH_SCOPED_QUERY_PREFIXES.map((key) =>
-          qc.invalidateQueries({ queryKey: [key] }),
-        ),
-      );
+    mutationFn: (id: string) => persistOwnerBranchSelection(qc, id),
+    onSuccess: () => {
       router.push('/owner');
       router.refresh();
     },

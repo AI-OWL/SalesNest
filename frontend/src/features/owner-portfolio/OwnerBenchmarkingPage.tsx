@@ -25,6 +25,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 
 const SECTION_TABS = [
   { id: 'stores' as const, label: 'Store vs Store' },
@@ -44,9 +45,10 @@ export function OwnerBenchmarkingPage() {
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
   const kpi = useOwnerKpiDrawer<'rooftops' | 'readiness' | 'playbooks'>();
+  const { activeId } = useOwnerActiveBranch();
 
   const dash = useQuery({
-    queryKey: ['owner-dashboard'],
+    queryKey: ['owner-dashboard', activeId ?? 'all'],
     queryFn: async () => {
       const res = await fetchOwnerDashboard();
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load portfolio');

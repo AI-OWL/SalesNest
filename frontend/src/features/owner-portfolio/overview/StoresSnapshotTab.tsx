@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Building2, LayoutGrid, List, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StoreSnapshot } from '@/features/owner-portfolio/api';
-import { SETTINGS_INPUT_CLASS } from '@/components/settings/settingsFormTokens';
-import { Switch } from '@/components/ui/switch';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import {
   AnimatedTableRow,
@@ -16,7 +14,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/animated-table';
-import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import {
   OWNER_TABLE_PAGINATION_CLASS,
   OWNER_TABLE_SHELL_CLASS,
@@ -25,61 +22,21 @@ import {
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import { SnapshotFiltersBar } from './SnapshotFiltersBar';
 import { StoreSnapshotCard } from './StoreSnapshotCard';
 import {
+  EMPTY_SNAPSHOT_FILTERS,
   filterAndSortStores,
-  formatAsOf,
+  snapshotHealthKey,
+  type SnapshotFilters,
+  type SnapshotHealthKey,
   type StoreSortKey,
   type StoreViewMode,
 } from './storeSort';
 
-const SORTS: { key: StoreSortKey; label: string }[] = [
-  { key: 'health', label: 'Health Score' },
-  { key: 'region', label: 'Region' },
-  { key: 'name', label: 'Alphabetical' },
-  { key: 'improved', label: 'Most Improved' },
-  { key: 'declined', label: 'Most Declined' },
-];
-
-function SummaryStrip({
-  stores,
-  asOf,
-}: {
-  stores: StoreSnapshot[];
-  asOf: string;
-}) {
-  const green = stores.filter((s) => s.health_band === 'green' && !s.data_insufficient).length;
-  const yellow = stores.filter((s) => s.health_band === 'yellow' && !s.data_insufficient).length;
-  const red = stores.filter((s) => s.health_band === 'red' && !s.data_insufficient).length;
-
-  return (
-    <div
-      className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px] text-[color:var(--t2)]"
-      role="status"
-      aria-label="Portfolio summary"
-    >
-      <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-        {stores.length} store{stores.length !== 1 ? 's' : ''}
-      </span>
-      <span className="text-[color:var(--line2)]" aria-hidden>
-        ·
-      </span>
-      <span className="tabular-nums">
-        <span className="text-[color:var(--t3)]">Good </span>
-        <span className="font-medium text-[color:var(--t1)]">{green}</span>
-        <span className="mx-2 text-[color:var(--line2)]" aria-hidden>
-          ·
-        </span>
-        <span className="text-[color:var(--t3)]">Watch </span>
-        <span className="font-medium text-[color:var(--t1)]">{yellow}</span>
-        <span className="mx-2 text-[color:var(--line2)]" aria-hidden>
-          ·
-        </span>
-        <span className="text-[color:var(--t3)]">At risk </span>
-        <span className="font-medium text-[color:var(--t1)]">{red}</span>
-      </span>
-      <span className="ml-auto text-[12px] text-[color:var(--t3)]">{formatAsOf(asOf)}</span>
-    </div>
+function uniqueSorted(values: (string | null | undefined)[]) {
+  return [...new Set(values.map((v) => (v || '').trim()).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b),
   );
 }
 
@@ -203,67 +160,75 @@ export function StoresSnapshotTab({
   stores,
   regions,
   storeTypes,
-  asOf,
   onOpenStore,
 }: {
   stores: StoreSnapshot[];
-  regions: string[];
-  storeTypes: string[];
-  asOf: string;
+  regions?: string[];
+  storeTypes?: string[];
+  asOf?: string;
   onOpenStore: (dealershipId: string) => void;
 }) {
   const [sort, setSort] = useState<StoreSortKey>('health');
-  const [region, setRegion] = useState<string | 'all'>('all');
-  const [city, setCity] = useState<string | 'all'>('all');
-  const [storeType, setStoreType] = useState<string | 'all'>('all');
-  const [healthBand, setHealthBand] = useState<string | 'all'>('all');
+  const [filters, setFilters] = useState<SnapshotFilters>(EMPTY_SNAPSHOT_FILTERS);
   const [query, setQuery] = useState('');
-  const [flaggedOnly, setFlaggedOnly] = useState(false);
   const [view, setView] = useState<StoreViewMode>('table');
 
-  const cities = useMemo(() => {
-    const set = new Set<string>();
-    for (const s of stores) {
-      if (region !== 'all' && s.region !== region) continue;
-      if (s.city?.trim()) set.add(s.city.trim());
-    }
-    return [...set].sort((a, b) => a.localeCompare(b));
-  }, [stores, region]);
+  const healthCounts = useMemo(() => {
+    const counts: Record<SnapshotHealthKey, number> = {
+      red: 0,
+      yellow: 0,
+      green: 0,
+      gathering: 0,
+    };
+    for (const s of stores) counts[snapshotHealthKey(s)] += 1;
+    return counts;
+  }, [stores]);
+
+  const typeOptions = useMemo(
+    () => uniqueSorted([...(storeTypes ?? []), ...stores.map((s) => s.store_type)]),
+    [storeTypes, stores],
+  );
+  const regionOptions = useMemo(
+    () => uniqueSorted([...(regions ?? []), ...stores.map((s) => s.region)]),
+    [regions, stores],
+  );
+  const cityOptions = useMemo(() => {
+    if (filters.regions.length === 0) return [];
+    return uniqueSorted(
+      stores.filter((s) => s.region && filters.regions.includes(s.region)).map((s) => s.city),
+    );
+  }, [stores, filters.regions]);
+  const flaggedCount = useMemo(
+    () => stores.filter((s) => s.flagged_reps > 0).length,
+    [stores],
+  );
 
   useEffect(() => {
-    if (city !== 'all' && !cities.includes(city)) setCity('all');
-  }, [cities, city]);
+    if (filters.cities.length === 0) return;
+    const allowed = new Set(cityOptions);
+    const next = filters.cities.filter((c) => allowed.has(c));
+    if (next.length !== filters.cities.length) {
+      setFilters((prev) => ({ ...prev, cities: next }));
+    }
+  }, [cityOptions, filters.cities]);
+
+  function handleFiltersChange(next: SnapshotFilters) {
+    if (next.regions.length === 0 && next.cities.length > 0) {
+      setFilters({ ...next, cities: [] });
+      return;
+    }
+    setFilters(next);
+  }
 
   const rows = useMemo(
-    () =>
-      filterAndSortStores(stores, {
-        sort,
-        region,
-        city,
-        storeType,
-        healthBand,
-        query,
-        flaggedOnly,
-      }),
-    [stores, sort, region, city, storeType, healthBand, query, flaggedOnly],
+    () => filterAndSortStores(stores, { sort, filters, query }),
+    [stores, sort, filters, query],
   );
 
   const paged = usePeoplePagedRows(rows, PEOPLE_TABLE_PAGE_SIZE);
 
-  const activeFilters =
-    (region !== 'all' ? 1 : 0) +
-    (city !== 'all' ? 1 : 0) +
-    (storeType !== 'all' ? 1 : 0) +
-    (healthBand !== 'all' ? 1 : 0) +
-    (flaggedOnly ? 1 : 0) +
-    (query.trim() ? 1 : 0);
-
   const clearFilters = () => {
-    setRegion('all');
-    setCity('all');
-    setStoreType('all');
-    setHealthBand('all');
-    setFlaggedOnly(false);
+    setFilters(EMPTY_SNAPSHOT_FILTERS);
     setQuery('');
   };
 
@@ -278,7 +243,7 @@ export function StoresSnapshotTab({
       <PeopleEmptyState
         icon={Search}
         title="No stores match these filters"
-        detail="Try another region, health band, or search. Clear filters to see the full portfolio again."
+        detail="Try another health band, region, or search. Clear filters to see the full portfolio again."
         action={
           <button
             type="button"
@@ -292,172 +257,102 @@ export function StoresSnapshotTab({
     );
 
   return (
-    <div className="space-y-5">
-      <SummaryStrip stores={stores} asOf={asOf} />
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <SnapshotFiltersBar
+          filters={filters}
+          onChange={handleFiltersChange}
+          healthCounts={healthCounts}
+          typeOptions={typeOptions}
+          regionOptions={regionOptions}
+          cityOptions={cityOptions}
+          flaggedCount={flaggedCount}
+          className="min-w-0 shrink-0"
+        />
 
-      <div className="space-y-3">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div className="relative min-w-0 flex-1">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t3)]"
-              aria-hidden
-            />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search store, city, manager…"
-              className={cn(SETTINGS_INPUT_CLASS, 'pl-9')}
-              aria-label="Search stores"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <OwnerSelect
-              value={sort}
-              onValueChange={(v) => setSort(v as StoreSortKey)}
-              options={SORTS.map((s) => ({ value: s.key, label: `Sort: ${s.label}` }))}
-              ariaLabel="Sort by"
-              size="sm"
-              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
-              searchPlaceholder={false}
-            />
-
-            <div
-              className="inline-flex rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1"
-              role="group"
-              aria-label="View mode"
-            >
-              <button
-                type="button"
-                onClick={() => setView('table')}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
-                  view === 'table'
-                    ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                )}
-                aria-pressed={view === 'table'}
-              >
-                <List className="size-3.5" aria-hidden />
-                Table
-              </button>
-              <button
-                type="button"
-                onClick={() => setView('grid')}
-                className={cn(
-                  'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
-                  view === 'grid'
-                    ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
-                    : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                )}
-                aria-pressed={view === 'grid'}
-              >
-                <LayoutGrid className="size-3.5" aria-hidden />
-                Grid
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
-            <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              Region
-            </span>
-            <OwnerSelect
-              value={region}
-              onValueChange={(v) => {
-                setRegion(v);
-                setCity('all');
-              }}
-              options={[
-                { value: 'all', label: `All (${regions.length})` },
-                ...regions.map((r) => ({ value: r, label: r })),
-              ]}
-              size="sm"
-              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
-            />
-          </label>
-
-          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
-            <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              City
-            </span>
-            <OwnerSelect
-              value={city}
-              onValueChange={setCity}
-              options={[
-                {
-                  value: 'all',
-                  label: cities.length ? `All (${cities.length})` : 'No cities',
-                },
-                ...cities.map((c) => ({ value: c, label: c })),
-              ]}
-              size="sm"
-              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
-              disabled={cities.length === 0}
-            />
-          </label>
-
-          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
-            <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              Health
-            </span>
-            <OwnerSelect
-              value={healthBand}
-              onValueChange={setHealthBand}
-              options={[
-                { value: 'all', label: 'All bands' },
-                { value: 'red', label: 'At risk (<50)' },
-                { value: 'yellow', label: 'Watch (50–74)' },
-                { value: 'green', label: 'Good (75+)' },
-                { value: 'gathering', label: 'Gathering data' },
-              ]}
-              size="sm"
-              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
-              searchPlaceholder={false}
-            />
-          </label>
-
-          <label className="flex min-w-[8.5rem] flex-1 flex-col gap-1 sm:flex-none">
-            <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-              Type
-            </span>
-            <OwnerSelect
-              value={storeType}
-              onValueChange={setStoreType}
-              options={[
-                {
-                  value: 'all',
-                  label: storeTypes.length ? 'All types' : 'No types set',
-                },
-                ...storeTypes.map((t) => ({ value: t, label: t })),
-              ]}
-              size="sm"
-              className="w-full min-w-0 sm:w-auto sm:min-w-[9.5rem]"
-              disabled={storeTypes.length === 0}
-            />
-          </label>
-
-          <label className="mb-1.5 inline-flex cursor-pointer items-center gap-2 px-1 text-[12px] text-[color:var(--t2)]">
-            <Switch checked={flaggedOnly} onCheckedChange={setFlaggedOnly} />
-            Flagged only
-          </label>
-
-          {activeFilters > 0 ? (
+        <label
+          className={cn(
+            'flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] border border-[color:var(--line2)]',
+            'bg-[color:var(--s2)] px-3.5 py-2.5',
+            'focus-within:border-[color:var(--blue)]/50',
+          )}
+        >
+          <Search className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search store, city, manager…"
+            className="w-full bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+            aria-label="Search stores"
+          />
+          {query ? (
             <button
               type="button"
-              onClick={clearFilters}
-              className="mb-1.5 inline-flex items-center gap-1 px-1 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+              onClick={() => setQuery('')}
+              className="text-[color:var(--t3)] hover:text-[color:var(--t1)]"
             >
-              <X className="size-3.5" aria-hidden />
-              Clear
+              <X className="size-4" aria-hidden />
             </button>
           ) : null}
+        </label>
 
-          <p className="mb-2 ml-auto text-[12px] text-[color:var(--t3)]">
-            {rows.length} match{rows.length !== 1 ? 'es' : ''}
-          </p>
+        <div className="flex shrink-0 gap-1 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1">
+          {(
+            [
+              ['health', 'Health'],
+              ['completion', 'Modules'],
+              ['name', 'A–Z'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setSort(id)}
+              className={cn(
+                'rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors',
+                sort === id
+                  ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
+                  : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <div
+          className="inline-flex shrink-0 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1"
+          role="group"
+          aria-label="View mode"
+        >
+          <button
+            type="button"
+            onClick={() => setView('table')}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+              view === 'table'
+                ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
+                : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+            )}
+            aria-pressed={view === 'table'}
+          >
+            <List className="size-3.5" aria-hidden />
+            Table
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('grid')}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+              view === 'grid'
+                ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
+                : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+            )}
+            aria-pressed={view === 'grid'}
+          >
+            <LayoutGrid className="size-3.5" aria-hidden />
+            Grid
+          </button>
         </div>
       </div>
 

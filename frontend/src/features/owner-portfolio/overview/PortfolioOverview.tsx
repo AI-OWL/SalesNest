@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Building2, Flame, TrendingUp, UserPlus } from 'lucide-react';
@@ -161,67 +161,37 @@ function PortfolioOverviewReady({
   onOpenKpi: (k: NonNullable<KpiDrawerKind>) => void;
   kpiDrawer: KpiDrawerKind;
 }) {
-  const worst = useMemo(
-    () =>
-      [...data.stores]
-        .filter((s) => !s.data_insufficient)
-        .sort((a, b) => a.health_score - b.health_score)[0],
-    [data.stores],
-  );
+  const weakestName = useMemo(() => {
+    const worst = [...data.stores]
+      .filter((s) => !s.data_insufficient)
+      .sort((a, b) => a.health_score - b.health_score)[0];
+    return worst && !branchScoped ? worst.dealership_name : null;
+  }, [data.stores, branchScoped]);
 
-  const statusMeta: ReactNode = (
-    <>
-      {data.stores.length} store{data.stores.length !== 1 ? 's' : ''}
-      {branchScoped ? ' · selected branch' : null}
-      {data.on_fire_count > 0 ? (
-        <>
-          {' '}
-          ·{' '}
-          <span className="font-semibold text-[color:var(--r)]">
-            {data.on_fire_count} on fire
-          </span>
-        </>
-      ) : (
-        <>
-          {' '}
-          · <span className="font-semibold text-[color:var(--g)]">All clear</span>
-        </>
-      )}
-      {worst && !branchScoped ? (
-        <>
-          {' '}
-          · Weakest:{' '}
-          <span className="font-medium text-[color:var(--t1)]">{worst.dealership_name}</span>
-        </>
-      ) : null}
-    </>
-  );
+  const subtitle =
+    branchScoped && data.stores[0]
+      ? `Health snapshot for ${data.stores[0].dealership_name}.`
+      : weakestName
+        ? `Health snapshot for ${data.group_name}. Weakest rooftop: ${weakestName}.`
+        : `Health snapshot for ${data.group_name}.`;
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
         eyebrow={branchScoped ? 'Branch' : 'Executive Suite'}
         title="Portfolio Health"
-        subtitle={
-          branchScoped && data.stores[0]
-            ? `Health snapshot for ${data.stores[0].dealership_name}.`
-            : `Health snapshot for ${data.group_name}.`
-        }
-        meta={statusMeta}
+        subtitle={subtitle}
         action={
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5">
-            <DealershipSwitcher placement="header" />
-            <Link
-              href="/owner/managers"
-              className={cn(
-                SETTINGS_PRIMARY_BUTTON,
-                'inline-flex h-10 items-center gap-1.5 whitespace-nowrap',
-              )}
-            >
-              <UserPlus className="size-3.5" aria-hidden />
-              Invite manager
-            </Link>
-          </div>
+          <Link
+            href="/owner/managers"
+            className={cn(
+              SETTINGS_PRIMARY_BUTTON,
+              'inline-flex h-10 items-center gap-1.5 whitespace-nowrap',
+            )}
+          >
+            <UserPlus className="size-3.5" aria-hidden />
+            Invite manager
+          </Link>
         }
       />
 
@@ -235,7 +205,7 @@ function PortfolioOverviewReady({
                   value: String(data.on_fire_count),
                   caption:
                     data.on_fire_count === 0
-                      ? 'Health ≥ 50 across the board'
+                      ? 'Health 50 or better across the board'
                       : `${data.watch_count} more on watch`,
                   icon: Flame,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
@@ -266,7 +236,7 @@ function PortfolioOverviewReady({
             />
           }
           tabs={
-            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
               <PageSectionTabBar
                 tabs={TABS}
                 active={tab}
@@ -274,9 +244,16 @@ function PortfolioOverviewReady({
                 ariaLabel="Portfolio overview sections"
                 className="overflow-x-auto"
               />
-              <p className="shrink-0 pb-3 text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
-                {formatAsOf(data.as_of)}
-              </p>
+              <div className="flex min-w-0 flex-wrap items-center justify-end gap-3 pb-2.5">
+                <DealershipSwitcher
+                  placement="inline"
+                  showPortfolioAll
+                  className="w-[min(100%,16rem)] min-w-[11rem] max-w-none"
+                />
+                <p className="shrink-0 text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
+                  {formatAsOf(data.as_of)}
+                </p>
+              </div>
             </div>
           }
         >

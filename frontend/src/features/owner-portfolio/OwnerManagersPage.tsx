@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { listDealerships, selectDealership } from '@/features/owner-portfolio/api';
-import { DealershipSwitcher, useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   OwnerKpiBreakdownDrawer,
@@ -627,22 +627,15 @@ export function OwnerManagersPage() {
           ) : null
         }
         action={
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            <DealershipSwitcher
-              placement="header"
-              showPortfolioAll={false}
-              className="w-[min(100%,14.5rem)] min-w-[11rem]"
-            />
-            <button
-              type="button"
-              onClick={() => openHire(section === 'salesreps' ? 'salesrep' : 'admin')}
-              disabled={dealerships.length === 0}
-              className={cn(SETTINGS_PRIMARY_BUTTON, 'flex shrink-0 items-center gap-2')}
-            >
-              <UserPlus className="size-4" aria-hidden />
-              {section === 'salesreps' ? 'Hire sales rep' : 'Invite manager'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => openHire(section === 'salesreps' ? 'salesrep' : 'admin')}
+            disabled={dealerships.length === 0}
+            className={cn(SETTINGS_PRIMARY_BUTTON, 'flex shrink-0 items-center gap-2')}
+          >
+            <UserPlus className="size-4" aria-hidden />
+            {section === 'salesreps' ? 'Hire sales rep' : 'Invite manager'}
+          </button>
         }
       />
 

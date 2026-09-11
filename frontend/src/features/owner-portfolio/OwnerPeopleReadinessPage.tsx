@@ -26,6 +26,7 @@ import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/People
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, ShieldCheck, Users } from 'lucide-react';
+import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 
 const SECTION_TABS = [
   { id: 'distribution' as const, label: 'Rep Readiness' },
@@ -48,9 +49,10 @@ export function OwnerPeopleReadinessPage() {
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
   const kpi = useOwnerKpiDrawer<'green' | 'yellow' | 'red'>();
+  const { activeId } = useOwnerActiveBranch();
 
   const people = useQuery({
-    queryKey: ['owner-people-readiness'],
+    queryKey: ['owner-people-readiness', activeId ?? 'all'],
     queryFn: async () => {
       const res = await fetchPeopleReadiness();
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load people & readiness');

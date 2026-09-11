@@ -26,6 +26,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { BranchesLeaderboardTab } from './leaderboards/BranchesLeaderboardTab';
 import {
   LeaderboardReportDrawer,
@@ -68,9 +69,11 @@ export function OwnerLeaderboardsPage() {
   const insight = parseInsight(searchParams.get('insight'));
   const [selection, setSelection] = useState<LeaderboardSelection | null>(null);
   const kpi = useOwnerKpiDrawer<'rooftops' | 'salesreps' | 'managers' | 'score'>();
+  const { activeId } = useOwnerActiveBranch();
+  const scopeKey = activeId ?? 'all';
 
   const dash = useQuery({
-    queryKey: ['owner-dashboard', 'leaderboards'],
+    queryKey: ['owner-dashboard', 'leaderboards', scopeKey],
     queryFn: async () => {
       const res = await fetchOwnerDashboard({ portfolio: true });
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load portfolio');
@@ -81,7 +84,7 @@ export function OwnerLeaderboardsPage() {
   });
 
   const people = useQuery({
-    queryKey: ['owner-people-readiness', 'leaderboards'],
+    queryKey: ['owner-people-readiness', 'leaderboards', scopeKey],
     queryFn: async () => {
       const res = await fetchPeopleReadiness();
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load people');
@@ -92,7 +95,7 @@ export function OwnerLeaderboardsPage() {
   });
 
   const coaching = useQuery({
-    queryKey: ['owner-coaching-actions', 'leaderboards'],
+    queryKey: ['owner-coaching-actions', 'leaderboards', scopeKey],
     queryFn: async () => {
       const res = await fetchCoachingActions();
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load coaching');
@@ -103,7 +106,7 @@ export function OwnerLeaderboardsPage() {
   });
 
   const training = useQuery({
-    queryKey: ['owner-training-dna', 'leaderboards'],
+    queryKey: ['owner-training-dna', 'leaderboards', scopeKey],
     queryFn: async () => {
       const res = await fetchTrainingDna();
       if (res.error || !res.data) return null;

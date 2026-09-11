@@ -24,6 +24,7 @@ import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/People
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, Lightbulb, UserCog } from 'lucide-react';
+import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 
 const SECTION_TABS = [
   { id: 'flagged' as const, label: 'Flagged Reps' },
@@ -44,9 +45,10 @@ export function OwnerCoachingActionsPage() {
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
   const kpi = useOwnerKpiDrawer<'flagged' | 'disengaged' | 'suggestions'>();
+  const { activeId } = useOwnerActiveBranch();
 
   const coaching = useQuery({
-    queryKey: ['owner-coaching-actions'],
+    queryKey: ['owner-coaching-actions', activeId ?? 'all'],
     queryFn: async () => {
       const res = await fetchCoachingActions();
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load coaching actions');

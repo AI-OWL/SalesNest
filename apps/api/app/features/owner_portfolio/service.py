@@ -460,15 +460,17 @@ def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:
 
 def get_people_readiness(db: Session, auth: AuthContext) -> PeopleReadinessOut:
     group = ensure_group(db, auth)
-    units = list_child_dealerships(db, group.id)
-    active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
+    all_units = list_child_dealerships(db, group.id)
+    active = selected_unit_id(db, auth, group.id)
+    units = scope_units(all_units, active)
     return people_readiness_agg.build_people_readiness(db, group, units, active)
 
 
 def get_coaching_actions(db: Session, auth: AuthContext) -> CoachingActionsOut:
     group = ensure_group(db, auth)
-    units = list_child_dealerships(db, group.id)
-    active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
+    all_units = list_child_dealerships(db, group.id)
+    active = selected_unit_id(db, auth, group.id)
+    units = scope_units(all_units, active)
     return coaching_actions_agg.build_coaching_actions(db, group, units, active)
 
 

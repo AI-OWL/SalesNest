@@ -17,5 +17,5 @@ export {
   PORTFOLIO_ALL_ID,
   resolveActiveBranchId,
   useOwnerActiveBranch,
-  useOwnerDealerships,
+  persistOwnerBranchSelection,
 } from './useOwnerBranch';

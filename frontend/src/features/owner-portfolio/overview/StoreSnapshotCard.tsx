@@ -86,18 +86,7 @@ function HealthBadge({ score, insufficient }: { score: number; insufficient?: bo
       )}
       aria-label={`Health score ${score}`}
     >
-      <span
-        className={cn(
-          'text-[15px] font-bold leading-none',
-          atRisk
-            ? 'text-[color:var(--r)]'
-            : watch
-              ? 'text-[color:var(--a)]'
-              : 'text-[color:var(--g)]',
-        )}
-      >
-        {score}
-      </span>
+      <span className="text-[15px] font-bold leading-none text-[color:var(--t1)]">{score}</span>
     </div>
   );
 }

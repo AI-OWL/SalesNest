@@ -133,7 +133,9 @@ def _risk_events(risks: list[Any]) -> list[dict[str, Any]]:
                 "store_id": sid or "portfolio",
                 "store_name": name,
                 "title": f"{name} {rtype.lower()}",
-                "body": str(getattr(risk, "root_cause", None) or getattr(risk, "detail", None) or rtype),
+                "body": str(
+                    getattr(risk, "root_cause", None) or getattr(risk, "detail", None) or rtype
+                ),
                 "severity": severity_for_category(category),
                 "timestamp": _utcnow().isoformat(),
             }
@@ -144,7 +146,10 @@ def _risk_events(risks: list[Any]) -> list[dict[str, Any]]:
 def _dna_events(digest_entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
     events: list[dict[str, Any]] = []
     for entry in digest_entries:
-        if trigger_from_alert_type(str(entry.get("alert_type") or "")) != TriggerCategory.DNA_STALENESS.value:
+        if (
+            trigger_from_alert_type(str(entry.get("alert_type") or ""))
+            != TriggerCategory.DNA_STALENESS.value
+        ):
             continue
         name = str(entry.get("store_name") or "Store")
         sid = str(entry.get("store_id") or "portfolio")
@@ -155,7 +160,11 @@ def _dna_events(digest_entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "store_id": sid,
                 "store_name": name,
                 "title": f"{name} Company DNA is stale",
-                "body": str(entry.get("detail_line") or entry.get("headline") or "Company DNA needs a refresh."),
+                "body": str(
+                    entry.get("detail_line")
+                    or entry.get("headline")
+                    or "Company DNA needs a refresh."
+                ),
                 "severity": severity_for_category(TriggerCategory.DNA_STALENESS.value),
                 "timestamp": str(entry.get("timestamp") or _utcnow().isoformat()),
             }
@@ -232,7 +241,10 @@ def _crm_events(db: Session, org_ids: list[UUID]) -> list[dict[str, Any]]:
                 "store_id": oid,
                 "store_name": str(provider).title(),
                 "title": f"{str(provider).title()} sync is unhealthy",
-                "body": str(getattr(row, "last_sync_error", None) or "The live CRM connection reported an error."),
+                "body": str(
+                    getattr(row, "last_sync_error", None)
+                    or "The live CRM connection reported an error."
+                ),
                 "severity": 4,
                 "timestamp": _utcnow().isoformat(),
                 "in_app_type": "crm_sync_unhealthy",
@@ -329,7 +341,9 @@ def dispatch_owner_notifications(
     sa_state = load_state(group)
     notif = sa_state.get("notifications") if isinstance(sa_state.get("notifications"), dict) else {}
     delivery = notif.get("delivery") if isinstance(notif.get("delivery"), dict) else {}
-    last_sent = dict(delivery.get("last_sent") or {}) if isinstance(delivery.get("last_sent"), dict) else {}
+    last_sent = (
+        dict(delivery.get("last_sent") or {}) if isinstance(delivery.get("last_sent"), dict) else {}
+    )
     last_bands = (
         dict(delivery.get("last_health_band") or {})
         if isinstance(delivery.get("last_health_band"), dict)
@@ -340,10 +354,16 @@ def dispatch_owner_notifications(
         if isinstance(delivery.get("approval_first_seen"), dict)
         else {}
     )
-    last_digest = delivery.get("last_digest_at") if isinstance(delivery.get("last_digest_at"), str) else None
+    last_digest = (
+        delivery.get("last_digest_at") if isinstance(delivery.get("last_digest_at"), str) else None
+    )
 
     global_settings = notif.get("global") if isinstance(notif.get("global"), dict) else {}
-    quiet_cfg = global_settings.get("quiet_hours") if isinstance(global_settings.get("quiet_hours"), dict) else {}
+    quiet_cfg = (
+        global_settings.get("quiet_hours")
+        if isinstance(global_settings.get("quiet_hours"), dict)
+        else {}
+    )
     od = owner.onboarding_data if owner and isinstance(owner.onboarding_data, dict) else {}
     tz_name = resolve_owner_timezone(
         global_settings.get("timezone"),
@@ -377,9 +397,9 @@ def dispatch_owner_notifications(
         lms_by_org=lms_by_org,
     )
 
+    from app.features.owner_portfolio.briefing.actions import build_action_items
     from app.features.owner_portfolio.briefing.builders import _load_dna_map
     from app.features.owner_portfolio.briefing.digest import build_digest_entries
-    from app.features.owner_portfolio.briefing.actions import build_action_items
     from app.features.owner_portfolio.briefing.state import load_state as load_briefing_state
 
     dna_map = _load_dna_map(db, units)

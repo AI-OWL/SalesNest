@@ -233,10 +233,16 @@ class OnboardingEngine:
                 organization.lead_acquisition_methods = (
                     payload.lead_acquisition_methods or organization.lead_acquisition_methods
                 )
-                organization.connection_method = payload.connection_method or organization.connection_method
+                organization.connection_method = (
+                    payload.connection_method or organization.connection_method
+                )
                 organization.team_comparison_enabled = payload.team_comparison_enabled
                 organization.hatch_enabled = payload.hatch_enabled
-                merged = dict(organization.settings or {}) if isinstance(organization.settings, dict) else {}
+                merged = (
+                    dict(organization.settings or {})
+                    if isinstance(organization.settings, dict)
+                    else {}
+                )
                 merged.update(st)
                 organization.settings = merged
                 db.flush()
@@ -295,15 +301,17 @@ class OnboardingEngine:
                 profile.account_type = "team"
                 profile.onboarding_completed = False
             onboarding_blob: dict = dict(profile.onboarding_data or {}) if owner_store_setup else {}
-            onboarding_blob.update({
-                "team_size": payload.team_size,
-                "connection_method": payload.connection_method,
-                "hatch_enabled": payload.hatch_enabled,
-                "industry_context": team_ind_id,
-                "industry_label": team_ind_label,
-                "industry_locked": True,
-                "organization_display_name": (payload.organization_name or "").strip(),
-            })
+            onboarding_blob.update(
+                {
+                    "team_size": payload.team_size,
+                    "connection_method": payload.connection_method,
+                    "hatch_enabled": payload.hatch_enabled,
+                    "industry_context": team_ind_id,
+                    "industry_label": team_ind_label,
+                    "industry_locked": True,
+                    "organization_display_name": (payload.organization_name or "").strip(),
+                }
+            )
             if payload.company_identity is not None:
                 onboarding_blob["company_identity"] = payload.company_identity
             if payload.what_you_sell_block is not None:
@@ -692,9 +700,7 @@ class OnboardingEngine:
                 if group_id and is_unit_in_group(db, group_id, dest):
                     dest_ids.append(dest)
             if dest_ids:
-                copied = copy_company_dna_to_stores(
-                    db, source_org_id=org_id, dest_org_ids=dest_ids
-                )
+                copied = copy_company_dna_to_stores(db, source_org_id=org_id, dest_org_ids=dest_ids)
 
             bucket = dict(profile.onboarding_data or {})
             bucket["dna_review_pending"] = False

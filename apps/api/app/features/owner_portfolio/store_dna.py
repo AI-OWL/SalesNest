@@ -161,7 +161,8 @@ def maybe_skip_admin_onboarding_if_store_dna_complete(db: Session, profile: Prof
     if not store_dna_complete(db, profile.organization_id):
         return False
     if profile.onboarding_completed and not (
-        isinstance(profile.onboarding_data, dict) and profile.onboarding_data.get("dna_review_pending")
+        isinstance(profile.onboarding_data, dict)
+        and profile.onboarding_data.get("dna_review_pending")
     ):
         return True
     skip_admin_onboarding_because_store_dna_done(profile)

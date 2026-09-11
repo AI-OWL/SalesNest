@@ -201,7 +201,9 @@ def digest_interval(digest_frequency: Optional[str]) -> timedelta:
     return _FREQUENCY_INTERVAL.get(freq, timedelta(days=7))
 
 
-def weekly_digest_due(last_digest_iso: Optional[str], now_utc: datetime, digest_frequency: Optional[str]) -> bool:
+def weekly_digest_due(
+    last_digest_iso: Optional[str], now_utc: datetime, digest_frequency: Optional[str]
+) -> bool:
     last = parse_iso(last_digest_iso)
     if last is None:
         return True

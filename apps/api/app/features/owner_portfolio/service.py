@@ -176,6 +176,7 @@ def assign_store_dna(
     db: Session, auth: AuthContext, payload: OwnerAssignStoreDnaIn
 ) -> DealershipOut:
     from app.features.invitations.service import create_email_invitation
+
     from .store_dna import apply_store_dna_assignment
 
     group = ensure_group(db, auth)
@@ -199,6 +200,7 @@ def commit_owner_onboarding(
     db: Session, auth: AuthContext, payload: OwnerOnboardingCommitIn
 ) -> OwnerOnboardingCommitOut:
     from app.features.invitations.service import create_email_invitation
+
     from .store_dna import apply_store_dna_assignment
 
     outs: list[DealershipOut] = []
@@ -787,9 +789,7 @@ def agent_briefing_unread(db: Session, auth: AuthContext) -> BriefingUnreadOut:
 
 def dispatch_owner_alerts(db: Session, auth: AuthContext) -> dict[str, Any]:
     group = ensure_group(db, auth)
-    from app.features.owner_portfolio.notifications.dispatcher import (
-        dispatch_owner_notifications,
-    )
+    from app.features.owner_portfolio.notifications.dispatcher import dispatch_owner_notifications
 
     return dispatch_owner_notifications(db, group)
 

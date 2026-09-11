@@ -109,9 +109,7 @@ def load_state(group: Organization) -> dict[str, Any]:
                 "timezone": global_settings.get("timezone"),
             },
             "delivery": (
-                dict(notif.get("delivery") or {})
-                if isinstance(notif.get("delivery"), dict)
-                else {}
+                dict(notif.get("delivery") or {}) if isinstance(notif.get("delivery"), dict) else {}
             ),
         },
         "integrations": (

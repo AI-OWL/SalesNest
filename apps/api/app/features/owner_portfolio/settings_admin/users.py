@@ -32,6 +32,24 @@ def _activity_from_override(ov: dict[str, Any]) -> list[dict[str, Any]]:
     return [a for a in raw if isinstance(a, dict)][-20:]
 
 
+def _org_ids_for_users(group: Organization, units: list[Organization]) -> list:
+    """People and invites for the scoped rooftops only.
+
+    A single selected child dealership must not pull group-home profiles or
+    invitations (those belong to other locations or the holding company).
+    Portfolio-wide (several units, or the group itself) still includes the
+    group org so the owner account appears.
+    """
+    unit_ids = [u.id for u in units]
+    if not unit_ids:
+        return [group.id]
+    if len(units) == 1 and str(units[0].id) != str(group.id):
+        return unit_ids
+    if group.id not in unit_ids:
+        return [*unit_ids, group.id]
+    return unit_ids
+
+
 def build_users(
     db: Session,
     *,
@@ -41,7 +59,8 @@ def build_users(
 ) -> list[dict[str, Any]]:
     now = utcnow()
     unit_ids = [u.id for u in units]
-    all_org_ids = unit_ids + [group.id]
+    all_org_ids = _org_ids_for_users(group, units)
+    scoped_store_ids = {str(uid) for uid in unit_ids}
     name_map = _store_name_map(units)
     suspended = {str(x) for x in (state.get("suspended_user_ids") or [])}
     overrides: dict[str, Any] = state.get("user_overrides") or {}
@@ -94,13 +113,15 @@ def build_users(
                 "activity_log": activity,
                 "permission_summary": permission_summary(role),
                 "missing_store_assignment": missing_store,
-                "is_inactive_30d": is_inactive(
-                    parse_iso(last_login) if last_login else None,
-                    status=status,
-                    now=now,
-                )
-                if last_login
-                else False,
+                "is_inactive_30d": (
+                    is_inactive(
+                        parse_iso(last_login) if last_login else None,
+                        status=status,
+                        now=now,
+                    )
+                    if last_login
+                    else False
+                ),
                 "source": "profile",
             }
         )
@@ -171,6 +192,8 @@ def build_users(
         seen_emails.add(email)
         role = normalize_role(inv.get("role"))
         store_ids = [str(x) for x in (inv.get("assigned_store_ids") or [])]
+        if scoped_store_ids and store_ids and not scoped_store_ids.intersection(store_ids):
+            continue
         users.append(
             {
                 "id": str(inv.get("id") or f"pending:{email}"),

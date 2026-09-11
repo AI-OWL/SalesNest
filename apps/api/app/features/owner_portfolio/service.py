@@ -426,7 +426,9 @@ def list_owner_invitations(db: Session, auth: AuthContext) -> OwnerInvitationsOu
     )
 
 
-def revoke_owner_invitation(db: Session, auth: AuthContext, invitation_id: UUID) -> OwnerInvitationsOut:
+def revoke_owner_invitation(
+    db: Session, auth: AuthContext, invitation_id: UUID
+) -> OwnerInvitationsOut:
     from app.models.team_invitations import TeamInvitation
 
     group = ensure_group(db, auth)

@@ -10,12 +10,7 @@ from sqlalchemy.orm import Session
 from app.models.organizations import Organization
 
 from .algorithms import relative_sync_phrase, sync_health_line, utcnow
-from .types import (
-    DEFAULT_FIELD_MAPPINGS,
-    INTEGRATION_DISPLAY,
-    ConnectionStatus,
-    IntegrationName,
-)
+from .types import DEFAULT_FIELD_MAPPINGS, INTEGRATION_DISPLAY, ConnectionStatus, IntegrationName
 
 
 def _from_crm_rows(

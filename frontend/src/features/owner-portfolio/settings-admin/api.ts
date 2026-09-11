@@ -120,6 +120,7 @@ export type NotificationGlobal = {
   quiet_hours: QuietHours;
   master_mute_until?: string | null;
   phone_number?: string | null;
+  timezone?: string | null;
 };
 
 export type NotificationsTab = {

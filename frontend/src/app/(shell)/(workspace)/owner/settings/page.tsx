@@ -5,7 +5,7 @@ import { isOwnerRole } from '@/lib/auth/roles';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
-/** Legacy route — Admin now lives under Settings (gear icon) as `/settings?tab=admin`. */
+/** Legacy route — Portfolio settings live under `/settings?tab=owner_users`. */
 export default function OwnerSettingsAdminPage() {
   const role = useAuthRole();
   const router = useRouter();
@@ -15,7 +15,7 @@ export default function OwnerSettingsAdminPage() {
       router.replace('/dashboard');
       return;
     }
-    router.replace('/settings?tab=admin');
+    router.replace('/settings?tab=owner_users');
   }, [role, router]);
 
   return null;

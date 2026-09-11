@@ -53,6 +53,7 @@ def notifications_tab_payload(state: dict[str, Any]) -> dict[str, Any]:
             },
             "master_mute_until": global_settings.get("master_mute_until"),
             "phone_number": phone,
+            "timezone": global_settings.get("timezone") or "America/New_York",
         },
         "channel_availability": {
             "email": True,

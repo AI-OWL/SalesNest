@@ -863,7 +863,15 @@ export function SettingsSectionView({
       );
     case "pricing":       return <PricingPlansContent />;
     case "help":          return <HelpCenterContent embedded />;
-    case "admin":         return <SettingsAdmin embedded />;
+    case "admin":
+    case "owner_users":
+      return <SettingsAdmin embedded section="users" />;
+    case "owner_stores":
+      return <SettingsAdmin embedded section="stores" />;
+    case "owner_alerts":
+      return <SettingsAdmin embedded section="notifications" />;
+    case "owner_crm":
+      return <SettingsAdmin embedded section="integrations" />;
     default:              return <ProfileSection {...sectionProps} />;
   }
 }

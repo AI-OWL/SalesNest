@@ -456,7 +456,7 @@ export function Sidebar() {
     }
     if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
-    if (href === '/settings') return pathname === '/settings';
+    if (href === '/settings' || href.startsWith('/settings?')) return pathname === '/settings';
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
     if (href === '/owner') {
       return pathname === '/owner';

@@ -40,6 +40,11 @@ export const ADMIN_ONLY_NOTIFICATION_TYPES = new Set([
   'dna_gaps',
   'billing_seats',
   'security',
+  'owner_nudge',
+  'owner_announcement',
+  'owner_portfolio_alert',
+  'owner_weekly_digest',
+  'crm_sync_unhealthy',
 ]);
 
 export const REP_INBOX_NOTIFICATION_TYPES = new Set([

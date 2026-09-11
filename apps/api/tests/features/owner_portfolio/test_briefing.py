@@ -86,7 +86,7 @@ def test_sort_digest_pins_high_severity_unread_above_newer_low():
         get_snooze_until=lambda e: e["snooze_until"],
         now=NOW,
     )
-    assert [e["id"] for e in ordered] == ["a", "b", "c"]
+    assert [e["id"] for e in ordered] == ["a", "c", "b"]
 
 
 def test_group_digest_preserves_order_within_buckets():

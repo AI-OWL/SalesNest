@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any, Optional
 from uuid import UUID, uuid4
 
@@ -32,6 +33,8 @@ from .state import append_audit, load_state, save_state
 from .stores import stores_tab_payload
 from .types import DEFAULT_FIELD_MAPPINGS, ConnectionStatus, StoreStatus, UserRole, UserStatus
 from .users import users_tab_payload
+
+logger = logging.getLogger(__name__)
 
 
 def _group(db: Session, auth: AuthContext) -> Organization:
@@ -76,6 +79,17 @@ def settings_admin_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
     stores_tab = stores_tab_payload(db, units=units, state=state, store_rows=store_rows)
     notifications_tab = notifications_tab_payload(state)
     integrations_tab = integrations_tab_payload(db, group=group, units=units, state=state)
+
+    try:
+        from app.features.owner_portfolio.notifications.dispatcher import (
+            dispatch_owner_notifications,
+        )
+
+        dispatch_owner_notifications(db, group)
+        state = load_state(group)
+        notifications_tab = notifications_tab_payload(state)
+    except Exception:
+        logger.exception("Owner notification dispatch failed during settings-admin load")
 
     return {
         "group_name": group.name,

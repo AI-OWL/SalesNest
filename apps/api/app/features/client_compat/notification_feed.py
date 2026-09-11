@@ -87,9 +87,11 @@ ADMIN_ONLY_NOTIFICATION_TYPES = frozenset(
         "invite_accepted",
         "invite_expired",
         "rep_stalled",
-        "dna_gaps",
-        "billing_seats",
-        "security",
+        "owner_nudge",
+        "owner_announcement",
+        "owner_portfolio_alert",
+        "owner_weekly_digest",
+        "crm_sync_unhealthy",
     }
 )
 
@@ -108,7 +110,7 @@ def notification_visible_for_role(ntype: str, role: Optional[str]) -> bool:
     """Role-based inbox visibility — gamification is rep-only."""
     t = str(ntype or "").lower()
     canonical = normalize_role(role)
-    if canonical == "admin":
+    if is_admin_role(role) or canonical == "admin":
         return t not in REP_INBOX_NOTIFICATION_TYPES
     if t in ADMIN_ONLY_NOTIFICATION_TYPES:
         return False

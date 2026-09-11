@@ -304,6 +304,15 @@ def owner_briefing_unread_count(
     return service.agent_briefing_unread(db, auth)
 
 
+@router.post("/notifications/dispatch")
+def owner_notifications_dispatch(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """Evaluate live portfolio signals and deliver owner alerts per Settings Admin prefs."""
+    return service.dispatch_owner_alerts(db, auth)
+
+
 @router.post("/briefing/entries/{entry_id}/act", response_model=AgentBriefingOut)
 def owner_briefing_act_on_entry(
     entry_id: str,

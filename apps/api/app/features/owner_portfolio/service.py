@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
@@ -503,7 +504,7 @@ def portfolio_overview(
     # joins (rep readiness / friction / product gaps) — those stay on store report & briefing.
     fingerprints = FingerprintOut(rep_readiness=[], manager_friction=[], product_gaps=[])
     range_key = trend_range if trend_range in {"90d", "6m", "12m"} else "90d"
-    return overview_agg.build_portfolio_overview(
+    payload = overview_agg.build_portfolio_overview(
         db,
         group,
         units,
@@ -515,6 +516,15 @@ def portfolio_overview(
         compare_yoy=compare_yoy,
         kpi_map=kpi_map,
     )
+    try:
+        from app.features.owner_portfolio.notifications.dispatcher import (
+            dispatch_owner_notifications,
+        )
+
+        dispatch_owner_notifications(db, group)
+    except Exception:
+        log.exception("Owner notification dispatch failed")
+    return payload
 
 
 def store_report(db: Session, auth: AuthContext, dealership_id: UUID) -> StoreReportOut:
@@ -660,6 +670,15 @@ def agent_briefing(db: Session, auth: AuthContext) -> AgentBriefingOut:
 
 def agent_briefing_unread(db: Session, auth: AuthContext) -> BriefingUnreadOut:
     return BriefingUnreadOut.model_validate(briefing_mod.unread_count(db, auth))
+
+
+def dispatch_owner_alerts(db: Session, auth: AuthContext) -> dict[str, Any]:
+    group = ensure_group(db, auth)
+    from app.features.owner_portfolio.notifications.dispatcher import (
+        dispatch_owner_notifications,
+    )
+
+    return dispatch_owner_notifications(db, group)
 
 
 def agent_briefing_act(

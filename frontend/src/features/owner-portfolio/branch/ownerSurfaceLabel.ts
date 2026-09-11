@@ -55,5 +55,6 @@ export function ownerSurfaceLabel(pathname: string, section: string | null): str
   if (path.startsWith('/owner/managers')) return 'Team & Managers';
   if (path.startsWith('/owner/locations')) return 'Branches';
   if (path === '/owner' || path === '/owner/') return 'Portfolio Health';
+  if (path.startsWith('/settings')) return 'Settings';
   return 'this page';
 }

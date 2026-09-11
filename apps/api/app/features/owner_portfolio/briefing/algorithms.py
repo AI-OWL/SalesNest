@@ -71,10 +71,7 @@ def sort_digest_entries(
     now: Optional[datetime] = None,
 ) -> list[T]:
     """
-    Reverse-chronological with sticky pin of high-severity unread items.
-
-    Pin order among pinned: higher severity first, then newer.
-    Unpinned: newest first.
+    Worst-first by severity, then newest. Unread high-severity items stay pinned above the rest.
     """
     now = ensure_aware(now or utcnow())
 
@@ -89,12 +86,9 @@ def sort_digest_entries(
         ts = ensure_aware(get_timestamp(entry))
         sev = int(get_severity(entry))
         eid = str(get_id(entry))
-        # pinned=True sorts first → use 0 for pinned, 1 for unpinned
-        # within pinned: higher severity first → negate severity
-        # then newest first → negate timestamp via inversion using epoch seconds
         return (
             0 if pinned else 1,
-            -sev if pinned else 0,
+            -sev,
             -ts.timestamp(),
             eid,
         )

@@ -26,6 +26,10 @@ const INNER_APP_CANVAS_PATH =
 /** Command-center pages own their own inner scroll. Owner pages scroll in this shell. */
 const VIEWPORT_LOCKED_PATH = /^\/(dashboard|workspace)(\/|$)/;
 
+/** Company DNA/checklist are used on Hatch admin, DNA, and library — not on every owner page. */
+const DNA_PREFETCH_PATH =
+  /^\/(hatch\/admin|companydna|company-dna|library)(\/|$)/;
+
 function HatchAdminShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';
   const role = useAuthRole();
@@ -36,8 +40,10 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const gateOwnerContent =
     isOwner && !ownerPathAllowsWithoutBranch(pathname) && !isModuleEditor;
+  const prefetchDna = DNA_PREFETCH_PATH.test(pathname);
 
   useEffect(() => {
+    if (!prefetchDna) return;
     // Let Command Center claim DB connections first — DNA prefetch was racing it
     // and contributing to multi-second hangs on cold start.
     const timer = window.setTimeout(() => {
@@ -45,9 +51,10 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
       void Promise.all([fetchCompanyDna({ prefetch: true }), fetchChecklist()]);
     }, 1200);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [prefetchDna]);
 
   useEffect(() => {
+    if (!prefetchDna) return;
     const run = () => {
       if (typeof document === 'undefined' || document.visibilityState !== 'visible') return;
       const { fetchCompanyDna, fetchChecklist } = useHatchAdminStore.getState();
@@ -62,7 +69,7 @@ function HatchAdminShellInner({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', schedule);
       if (refreshTimer.current) clearTimeout(refreshTimer.current);
     };
-  }, []);
+  }, [prefetchDna]);
 
   const body = gateOwnerContent ? <OwnerBranchGate>{children}</OwnerBranchGate> : children;
 

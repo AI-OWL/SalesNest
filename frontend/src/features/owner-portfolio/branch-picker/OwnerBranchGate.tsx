@@ -7,7 +7,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Building2, CheckCircle2, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -52,6 +51,7 @@ import {
 } from './priority';
 
 type SortMode = 'priority' | 'name' | 'completion';
+type CatalogKpiKind = 'stores' | 'attention' | 'ready';
 
 function uniqueSorted(values: (string | null | undefined)[]): string[] {
   return Array.from(
@@ -76,7 +76,7 @@ export function OwnerStoreCatalog() {
   const [addOpen, setAddOpen] = useState(false);
   const [inviteIntent, setInviteIntent] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const kpi = useOwnerKpiDrawer<'stores' | 'attention' | 'ready'>();
+  const kpi = useOwnerKpiDrawer<CatalogKpiKind,>();
 
   const dealerships = useQuery({
     queryKey: ['owner-dealerships'],
@@ -506,25 +506,23 @@ export function OwnerStoreCatalog() {
               ))}
             </div>
           )}
+
+          {selected ? (
+            <BranchInsightPanel
+              key={selected.dealership.id}
+              card={selected}
+              continuing={continueBranch.isPending}
+              onClose={() => setSelectedId(null)}
+              onContinue={() => continueBranch.mutate(selected.dealership.id)}
+              onSetup={() =>
+                router.push(
+                  `/owner/locations/setup?unit=${encodeURIComponent(selected.dealership.id)}`,
+                )
+              }
+            />
+          ) : null}
         </div>
       )}
-
-      <AnimatePresence>
-        {selected ? (
-          <BranchInsightPanel
-            key={selected.dealership.id}
-            card={selected}
-            continuing={continueBranch.isPending}
-            onClose={() => setSelectedId(null)}
-            onContinue={() => continueBranch.mutate(selected.dealership.id)}
-            onSetup={() =>
-              router.push(
-                `/owner/locations/setup?unit=${encodeURIComponent(selected.dealership.id)}`,
-              )
-            }
-          />
-        ) : null}
-      </AnimatePresence>
 
       <OwnerKpiBreakdownDrawer
         open={kpi.kind != null}

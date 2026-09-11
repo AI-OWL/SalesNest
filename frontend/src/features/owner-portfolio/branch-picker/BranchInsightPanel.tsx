@@ -1,29 +1,15 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import {
-  ArrowRight,
-  Loader2,
-  Mail,
-  MapPin,
-  Settings2,
-  X,
-} from 'lucide-react';
+import { ArrowRight, Loader2, Mail, Settings2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
+import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
 import {
   bandLabel,
   type BranchCatalogCard,
   type BranchHighlight,
   type PriorityBand,
 } from './priority';
-
-function statusDotClass(band: PriorityBand) {
-  if (band === 'critical') return 'bg-[color:var(--r)]';
-  if (band === 'watch') return 'bg-[color:var(--a)]';
-  if (band === 'new') return 'bg-[color:var(--blue)]';
-  return 'bg-[color:var(--g)]';
-}
 
 function statusTextClass(band: PriorityBand) {
   if (band === 'critical') return 'text-[color:var(--r)]';
@@ -104,156 +90,89 @@ export function BranchInsightPanel({
   ];
 
   return (
-    <motion.div
-      className="pointer-events-none absolute inset-0 z-40"
-      initial={false}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.18 }}
+    <OwnerSideDrawer
+      open
+      onClose={onClose}
+      title={d.name}
+      subtitle={place || 'Location not set'}
+      widthClassName="max-w-xl"
     >
-      <button
-        type="button"
-        aria-label="Close insight"
-        className="sn-branch-insight-backdrop pointer-events-auto absolute inset-0 lg:left-[var(--sn-branch-rail-width,248px)]"
-        onClick={onClose}
-      />
-      <motion.aside
-        initial={{ x: 24 }}
-        animate={{ x: 0 }}
-        exit={{ x: 24 }}
-        transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
-        className={cn(
-          'pointer-events-auto absolute inset-y-0 right-0 z-50 flex w-full max-w-[420px] flex-col',
-          'border-l border-[color:var(--line2)] bg-[color:var(--s2)]',
-          'shadow-[-8px_0_32px_rgba(0,0,0,0.35)]',
-        )}
-      >
-        {/* Header */}
-        <header className="px-6 pb-5 pt-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t1)]/55">
-                Branch insight
-              </p>
-              <h2 className="mt-2 truncate text-[22px] font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
-                {d.name}
-              </h2>
-              <p className="mt-1.5 flex items-center gap-1.5 text-[14px] text-[color:var(--t1)]/70">
-                <MapPin className="size-3.5 shrink-0 opacity-60" aria-hidden />
-                <span className="truncate">{place || 'Location not set'}</span>
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg text-[color:var(--t1)]/55 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+      <div className="space-y-6">
+        <p className={cn('text-[13px] font-medium', statusTextClass(band))}>
+          {bandLabel(band)}
+          {reasons[0] ? (
+            <span className="font-normal text-[color:var(--t2)]"> · {reasons[0]}</span>
+          ) : null}
+        </p>
+
+        <div>
+          <p className="text-[11px] text-[color:var(--t3)]">Manager</p>
+          <p className="mt-0.5 text-[15px] font-semibold text-[color:var(--t1)]">
+            {managerName || 'Not assigned'}
+          </p>
+          {managerEmail ? (
+            <a
+              href={`mailto:${managerEmail}`}
+              className="mt-1 inline-flex max-w-full items-center gap-1.5 text-[13px] text-[color:var(--blue)] hover:underline"
             >
-              <X className="size-4" aria-hidden />
-            </button>
-          </div>
-
-          {/* Status line — no filled banner */}
-          <div className="mt-4 flex items-center gap-2">
-            <span className={cn('size-2 shrink-0 rounded-full', statusDotClass(band))} />
-            <p className={cn('text-[14px] font-medium', statusTextClass(band))}>
-              {bandLabel(band)}
-              {reasons[0] ? (
-                <span className="font-normal text-[color:var(--t1)]/65">
-                  {' '}
-                  · {reasons[0]}
-                </span>
-              ) : null}
-            </p>
-          </div>
-
-          {/* Manager — inline, no card */}
-          <div className="mt-5 border-t border-[color:var(--line2)] pt-5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)]/50">
-              Manager
-            </p>
-            <p className="mt-2 text-[16px] font-semibold text-[color:var(--t1)]">
-              {managerName || 'Not assigned'}
-            </p>
-            {managerEmail ? (
-              <a
-                href={`mailto:${managerEmail}`}
-                className="mt-1 inline-flex max-w-full items-center gap-1.5 text-[14px] text-[color:var(--blue)] hover:underline"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Mail className="size-3.5 shrink-0 opacity-80" aria-hidden />
-                <span className="truncate">{managerEmail}</span>
-              </a>
-            ) : (
-              <p className="mt-1 text-[14px] text-[color:var(--t1)]/55">No email on file</p>
-            )}
-          </div>
-        </header>
-
-        <div className="sn-v3-scrollbar min-h-0 flex-1 overflow-y-auto px-6 pb-6">
-          {/* Snapshot — open metric strip, no tiles */}
-          <section>
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)]/50">
-              Snapshot
-            </h3>
-            <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5">
-              {snapshot.map((m) => (
-                <div key={m.label}>
-                  <dt className="text-[13px] text-[color:var(--t1)]/60">{m.label}</dt>
-                  <dd
-                    className={cn(
-                      'mt-1 text-[26px] font-semibold tabular-nums tracking-[-0.03em] leading-none',
-                      metricValueClass(m.tone),
-                    )}
-                  >
-                    {m.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          {/* Highlights — open list, left accent only */}
-          <section className="mt-8 border-t border-[color:var(--line2)] pt-6">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)]/50">
-              {whyHeading(band)}
-            </h3>
-            <ul className="mt-4 space-y-0">
-              {insightItems.map((item, i) => (
-                <li
-                  key={`${item.label}-${item.detail}`}
-                  className={cn(
-                    'flex gap-3 py-3.5',
-                    i < insightItems.length - 1 && 'border-b border-[color:var(--line2)]',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'mt-2 size-1.5 shrink-0 rounded-full',
-                      highlightAccentClass(item.tone),
-                    )}
-                    aria-hidden
-                  />
-                  <div className="min-w-0">
-                    <p className="text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
-                      {item.label}
-                    </p>
-                    <p className="mt-1 text-[14px] leading-relaxed text-[color:var(--t1)]/70">
-                      {item.detail}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
+              <Mail className="size-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{managerEmail}</span>
+            </a>
+          ) : (
+            <p className="mt-1 text-[13px] text-[color:var(--t3)]">No email on file</p>
+          )}
         </div>
 
-        <footer className="space-y-2 border-t border-[color:var(--line2)] px-6 py-4">
+        <div className="grid grid-cols-3 gap-2">
+          {snapshot.map((stat) => (
+            <div
+              key={stat.label}
+              className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 dark:bg-[color:var(--s3)]"
+            >
+              <p className="text-[11px] text-[color:var(--t3)]">{stat.label}</p>
+              <p
+                className={cn(
+                  'mt-0.5 text-[20px] font-semibold tabular-nums text-[color:var(--t1)]',
+                  metricValueClass(stat.tone),
+                )}
+              >
+                {stat.value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+            {whyHeading(band)}
+          </p>
+          <ul className="mt-2.5 space-y-1.5">
+            {insightItems.map((item) => (
+              <li
+                key={`${item.label}-${item.detail}`}
+                className="flex gap-2.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 dark:bg-[color:var(--s3)]"
+              >
+                <span
+                  className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', highlightAccentClass(item.tone))}
+                  aria-hidden
+                />
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">{item.label}</p>
+                  <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{item.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="space-y-2 border-t border-[color:var(--line2)] pt-4">
           <button
             type="button"
             disabled={continuing}
             onClick={onContinue}
             className={cn(
               SETTINGS_PRIMARY_BUTTON,
-              'flex h-11 w-full items-center justify-center gap-2 text-[15px]',
+              'flex h-10 w-full items-center justify-center gap-2 text-[13px]',
             )}
           >
             {continuing ? (
@@ -266,13 +185,13 @@ export function BranchInsightPanel({
           <button
             type="button"
             onClick={onSetup}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[14px] font-medium text-[color:var(--t1)]/75 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--line2)] text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
           >
             <Settings2 className="size-3.5" aria-hidden />
             Set up or invite admin
           </button>
-        </footer>
-      </motion.aside>
-    </motion.div>
+        </div>
+      </div>
+    </OwnerSideDrawer>
   );
 }

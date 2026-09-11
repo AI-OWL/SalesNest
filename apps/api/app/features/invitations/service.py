@@ -27,6 +27,8 @@ from .invite_auth import (
 logger = logging.getLogger(__name__)
 
 # Plan limits for team members (including owner)
+# Plan caps used by invite paywall. These seat numbers are real product limits.
+# Stripe checkout *prices* are still placeholders in frontend/src/config/stripe-config.ts.
 PLAN_LIMITS = {
     "free": 10,
     "pro": 25,
@@ -817,6 +819,8 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
         "subscription_status": status,
         "team_member_count": projected_count,
         "team_member_limit": limit,
+        "active_member_count": member_count,
+        "pending_invite_count": pending_count,
         "message": message,
     }
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
 from typing import Any, Optional
 from uuid import UUID
@@ -48,6 +49,8 @@ from .state import (
     upsert_entry_state,
 )
 from .types import ActionStatus, DigestActionType, OwnerActionTaken, RequestType
+
+logger = logging.getLogger(__name__)
 
 # Process-local harness services — decisions also persist on org settings audit log.
 _approval_gate = ApprovalGate()
@@ -132,7 +135,18 @@ def _feed_from_state(
     return digest, actions, history, highlight
 
 
-def briefing_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
+def _maybe_dispatch(db: Session, group: Organization) -> None:
+    try:
+        from app.features.owner_portfolio.notifications.dispatcher import (
+            dispatch_owner_notifications,
+        )
+
+        dispatch_owner_notifications(db, group)
+    except Exception:
+        logger.exception("Owner notification dispatch failed for group %s", group.id)
+
+
+def briefing_payload(db: Session, auth: AuthContext, *, dispatch: bool = True) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
     units, stores, manager_lag, fingerprints, risks, lms_by_org, dna_map = _signal_bundle(
@@ -184,6 +198,9 @@ def briefing_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
         for u in units
     ]
 
+    if dispatch:
+        _maybe_dispatch(db, group)
+
     return {
         "group_name": group.name,
         "as_of": now.isoformat(),
@@ -212,7 +229,7 @@ def briefing_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
 
 
 def unread_count(db: Session, auth: AuthContext) -> dict[str, int]:
-    payload = briefing_payload(db, auth)
+    payload = briefing_payload(db, auth, dispatch=False)
     return {
         "count": int(payload.get("unread_count") or 0),
         "pending_approvals": int(payload.get("pending_approvals_count") or 0),

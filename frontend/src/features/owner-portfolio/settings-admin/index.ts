@@ -1,4 +1,4 @@
-export { SettingsAdmin } from './SettingsAdmin';
+export { SettingsAdmin, parseAdminSection } from './SettingsAdmin';
 export {
   fetchSettingsAdmin,
   ownerSettingsAdminQueryKey,

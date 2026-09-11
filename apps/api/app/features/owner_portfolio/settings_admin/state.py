@@ -46,7 +46,9 @@ def _blank_state() -> dict[str, Any]:
                 },
                 "master_mute_until": None,
                 "phone_number": None,
+                "timezone": None,
             },
+            "delivery": {},
         },
         "integrations": {},  # id → override fields / disconnected flag
         "audit_log": [],
@@ -104,7 +106,13 @@ def load_state(group: Organization) -> dict[str, Any]:
                 ),
                 "master_mute_until": global_settings.get("master_mute_until"),
                 "phone_number": global_settings.get("phone_number"),
+                "timezone": global_settings.get("timezone"),
             },
+            "delivery": (
+                dict(notif.get("delivery") or {})
+                if isinstance(notif.get("delivery"), dict)
+                else {}
+            ),
         },
         "integrations": (
             dict(raw.get("integrations") or {}) if isinstance(raw.get("integrations"), dict) else {}

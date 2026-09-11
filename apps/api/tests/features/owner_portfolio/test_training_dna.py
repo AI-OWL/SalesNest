@@ -267,3 +267,41 @@ def test_inline_diff_tokens():
     assert "equal" in ops
     assert "insert" in ops
     assert any(t["text"] == "usable" and t["op"] == "insert" for t in tokens)
+
+
+def test_weekly_avg_omits_empty_weeks():
+    from app.features.owner_portfolio.training_dna.live import weekly_avg
+
+    now = NOW
+    pairs = [
+        (now - timedelta(days=2), 80.0),
+        (now - timedelta(days=3), 70.0),
+    ]
+    series = weekly_avg(pairs, n=10, now=now)
+    assert series == [75.0]
+
+
+def test_section_content_from_live_fields():
+    from types import SimpleNamespace
+
+    from app.features.owner_portfolio.training_dna.dna import section_content
+
+    dna = SimpleNamespace(
+        product_description="Usable range under mixed driving.",
+        company_description="",
+        company_one_pager="",
+        value_propositions=["Battery warranty"],
+        icp_profile={"description": "First-time buyers", "buyer_role": "Household"},
+        icp_description="",
+        prospect_roles=[],
+        objections_profile=[{"text": "The rate is too high", "ai_response": "Reframe to term."}],
+        ai_generated_objections=[],
+        competitors_profile=[
+            {"name": "Volume Dealer", "positioning": "Price", "our_differentiator": "CSI"}
+        ],
+    )
+    assert "Usable range" in section_content(dna, "product")
+    assert "Battery warranty" in section_content(dna, "product")
+    assert "First-time buyers" in section_content(dna, "persona")
+    assert "rate is too high" in section_content(dna, "objection")
+    assert "Volume Dealer" in section_content(dna, "competitive")

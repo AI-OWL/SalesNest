@@ -20,7 +20,15 @@ import {
   messageStoreManager,
   type PortfolioRisk,
 } from '@/features/owner-portfolio/api';
-import { formatUsdCompact, formatUsdExact } from './storeSort';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
+import {
+  OWNER_TABLE_PAGINATION_CLASS,
+  OWNER_TABLE_SHELL_CLASS,
+  PEOPLE_TABLE_BODY_CLASS,
+  PEOPLE_TABLE_PAGE_SIZE,
+  usePeoplePagedRows,
+} from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 
 function riskIcon(type: string) {
   const t = type.toLowerCase();
@@ -120,13 +128,6 @@ function RiskRow({
           />
         </button>
 
-        <div className="flex w-full shrink-0 flex-col lg:w-[8.25rem] lg:items-end lg:text-right">
-          <p className="text-[20px] font-bold tabular-nums tracking-[-0.03em] text-[color:var(--r)]">
-            {formatUsdExact(risk.impact_usd)}
-          </p>
-          <p className="mt-0.5 text-[11px] font-medium text-[color:var(--t2)]">at risk</p>
-        </div>
-
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
@@ -195,18 +196,24 @@ function RiskRow({
               </p>
               <div className="h-16 py-2">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
-                  Related signal (30d)
+                  Health signal (30d)
                 </p>
-                <div className="mt-2 flex h-6 items-end gap-1">
-                  {[40, 55, 48, 62, 58, 70, 65, 78, 72, 85].map((h, i) => (
-                    <span
-                      key={i}
-                      className="flex-1 rounded-sm bg-[color:var(--a)]/50"
-                      style={{ height: `${h}%` }}
-                      aria-hidden
-                    />
-                  ))}
-                </div>
+                {risk.signal_30d && risk.signal_30d.length > 0 ? (
+                  <div className="mt-2 flex h-6 items-end gap-1">
+                    {risk.signal_30d.map((h, i) => (
+                      <span
+                        key={i}
+                        className="flex-1 rounded-sm bg-[color:var(--a)]/50"
+                        style={{ height: `${Math.max(8, Math.min(100, h))}%` }}
+                        aria-hidden
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="mt-2 text-[12px] text-[color:var(--t3)]">
+                    Not enough LMS history for a sparkline yet.
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -254,20 +261,21 @@ export function BiggestRisksTab({
 }) {
   const open = risks.filter((r) => r.status !== 'resolved');
   const resolved = risks.filter((r) => r.status === 'resolved');
-  const totalExposure = open.reduce((sum, r) => sum + r.impact_usd, 0);
+  const openPaged = usePeoplePagedRows(open, PEOPLE_TABLE_PAGE_SIZE);
+  const resolvedPaged = usePeoplePagedRows(resolved, PEOPLE_TABLE_PAGE_SIZE);
 
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-            Active exposure this week
+            Active intervention signals
           </p>
           <p className="mt-1.5 text-[32px] font-bold leading-none tracking-[-0.04em] text-[color:var(--r)] sm:text-[36px]">
-            {formatUsdCompact(totalExposure)}
+            {open.length}
           </p>
           <p className="mt-2 text-[13px] text-[color:var(--t1)]/80">
-            {open.length} active risk{open.length !== 1 ? 's' : ''}
+            active risk{open.length !== 1 ? 's' : ''}
             {resolvedLastWeek > 0
               ? ` · ${resolvedLastWeek} resolved last week`
               : null}
@@ -288,28 +296,35 @@ export function BiggestRisksTab({
       </header>
 
       {open.length === 0 ? (
-        <div className="px-1 py-8 text-center">
-          <CheckCircle2 className="mx-auto size-8 text-[color:var(--g)]" aria-hidden />
-          <p className="mt-3 text-[16px] font-semibold text-[color:var(--t1)]">
-            No active risks this week. Nice work.
-          </p>
-          <p className={cn('mt-1 text-[color:var(--t1)]/80')}>
-            {resolvedLastWeek > 0
-              ? `${resolvedLastWeek} risk${resolvedLastWeek !== 1 ? 's' : ''} resolved last week`
-              : 'Portfolio looks clear. Keep watching the pulse above.'}
-          </p>
-        </div>
+        <section className={OWNER_TABLE_SHELL_CLASS}>
+          <PeopleEmptyState
+            icon={CheckCircle2}
+            title="Nothing is on fire right now"
+            detail="Risks show up when a rooftop has stalled hires, slow ramp, a coaching backlog, or weak module completion. Keep training moving and this list stays quiet."
+          />
+        </section>
       ) : (
-        <ol className="space-y-0">
-          {open.map((risk, index) => (
-            <RiskRow
-              key={risk.id}
-              risk={risk}
-              rank={index + 1}
-              onViewDetail={onViewDetail}
-            />
-          ))}
-        </ol>
+        <section className={OWNER_TABLE_SHELL_CLASS}>
+          <ol className={cn(PEOPLE_TABLE_BODY_CLASS, 'space-y-0 px-1')}>
+            {openPaged.slice.map((risk, index) => (
+              <RiskRow
+                key={risk.id}
+                risk={risk}
+                rank={(openPaged.page - 1) * openPaged.pageSize + index + 1}
+                onViewDetail={onViewDetail}
+              />
+            ))}
+          </ol>
+          <DataTablePagination
+            currentPage={openPaged.page}
+            totalPages={openPaged.totalPages}
+            totalItems={openPaged.totalItems}
+            itemsPerPage={openPaged.pageSize}
+            onPageChange={openPaged.setPage}
+            showWhenEmpty
+            className={OWNER_TABLE_PAGINATION_CLASS}
+          />
+        </section>
       )}
 
       {showResolved ? (
@@ -318,27 +333,42 @@ export function BiggestRisksTab({
             Closed tickets · last 30 days
           </h3>
           {resolved.length === 0 ? (
-            <p className="mt-3 text-[13px] text-[color:var(--t1)]/80">No resolved risks in the last 30 days yet.</p>
+            <PeopleEmptyState
+              icon={CheckCircle2}
+              title="No closed risks yet"
+              detail="When you dismiss or resolve a flag, it lands here so you can see what you already handled."
+            />
           ) : (
-            <ul className="mt-3 space-y-3">
-              {resolved.map((r) => (
-                <li
-                  key={r.id}
-                  className="border-b border-[color:var(--line2)] pb-3 last:border-0 last:pb-0"
-                >
-                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">
-                    {r.store_name} · {r.risk_type}
-                  </p>
-                  <p className="mt-1 text-[12px] text-[color:var(--t1)]/75">{r.root_cause}</p>
-                  <p className="mt-1.5 text-[12px] text-[color:var(--g)]">
-                    {r.resolution_note ||
-                      (r.days_to_resolution != null
-                        ? `Cleared in ${r.days_to_resolution}d`
-                        : 'Risk cleared')}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <section className={cn(OWNER_TABLE_SHELL_CLASS, 'mt-3')}>
+              <ul className={cn(PEOPLE_TABLE_BODY_CLASS, 'space-y-0 px-4 py-2')}>
+                {resolvedPaged.slice.map((r) => (
+                  <li
+                    key={r.id}
+                    className="border-b border-[color:var(--line2)] py-3 last:border-0"
+                  >
+                    <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+                      {r.store_name} · {r.risk_type}
+                    </p>
+                    <p className="mt-1 text-[12px] text-[color:var(--t1)]/75">{r.root_cause}</p>
+                    <p className="mt-1.5 text-[12px] text-[color:var(--g)]">
+                      {r.resolution_note ||
+                        (r.days_to_resolution != null
+                          ? `Cleared in ${r.days_to_resolution}d`
+                          : 'Risk cleared')}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <DataTablePagination
+                currentPage={resolvedPaged.page}
+                totalPages={resolvedPaged.totalPages}
+                totalItems={resolvedPaged.totalItems}
+                itemsPerPage={resolvedPaged.pageSize}
+                onPageChange={resolvedPaged.setPage}
+                showWhenEmpty
+                className={OWNER_TABLE_PAGINATION_CLASS}
+              />
+            </section>
           )}
         </section>
       ) : null}

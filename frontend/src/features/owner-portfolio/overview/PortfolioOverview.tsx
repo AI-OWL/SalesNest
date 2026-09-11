@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Building2, Flame, TrendingUp, UserPlus } from 'lucide-react';
@@ -8,8 +8,8 @@ import {
   fetchPortfolioOverview,
   type PortfolioOverview as OverviewData,
 } from '@/features/owner-portfolio/api';
-import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { A_BODY, A_META, ViewMotion } from '@/components/analytics/analyticsUi';
 import {
@@ -17,13 +17,14 @@ import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
+import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { cn } from '@/lib/utils';
 import { StoresSnapshotTab } from './StoresSnapshotTab';
 import { BiggestRisksTab } from './BiggestRisksTab';
 import { PortfolioTrendTab } from './PortfolioTrendTab';
 import { StoreReportDialog } from './StoreReportDialog';
 import { KpiBreakdownDrawer, type KpiDrawerKind } from './KpiBreakdownDrawer';
-import { formatAsOf, formatUsdCompact } from './storeSort';
+import { formatAsOf } from './storeSort';
 import {
   OwnerNoBranchesEmpty,
   DealershipSwitcher,
@@ -39,25 +40,6 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'trends', label: 'Trends' },
 ];
 
-function OverviewSkeleton() {
-  return (
-    <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-      <div className="mb-2 h-3 w-36 animate-pulse rounded bg-[color:var(--s3)]" />
-      <div className="mb-6 h-8 w-64 animate-pulse rounded bg-[color:var(--s3)]" />
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-[156px] animate-pulse rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]"
-          />
-        ))}
-      </div>
-      <div className="mt-6 h-8 w-64 animate-pulse rounded bg-[color:var(--s3)]" />
-      <div className="mt-6 h-64 animate-pulse rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]" />
-    </div>
-  );
-}
-
 /**
  * Owner landing — answer "is anything on fire?" in under five seconds.
  */
@@ -68,7 +50,7 @@ export function PortfolioOverview() {
   const [compareYoy, setCompareYoy] = useState(false);
   const [reportStoreId, setReportStoreId] = useState<string | null>(null);
   const [kpiDrawer, setKpiDrawer] = useState<KpiDrawerKind>(null);
-  const { activeId, hasBranches, isLoading: branchesLoading } = useOwnerActiveBranch();
+  const { activeId, hasBranches } = useOwnerActiveBranch();
 
   const overview = useQuery({
     queryKey: ['owner-overview', activeId ?? 'all', showResolved, trendRange, compareYoy],
@@ -98,13 +80,9 @@ export function PortfolioOverview() {
     setKpiDrawer(kind);
   };
 
-  if (branchesLoading) return <OverviewSkeleton />;
-
   if (!hasBranches) {
     return <OwnerNoBranchesEmpty />;
   }
-
-  if (overview.isLoading && !data) return <OverviewSkeleton />;
 
   if ((overview.error || !data) && !overview.isFetching) {
     return (
@@ -117,7 +95,7 @@ export function PortfolioOverview() {
     );
   }
 
-  if (!data) return <OverviewSkeleton />;
+  if (!data) return null;
 
   return (
     <>
@@ -183,164 +161,110 @@ function PortfolioOverviewReady({
   onOpenKpi: (k: NonNullable<KpiDrawerKind>) => void;
   kpiDrawer: KpiDrawerKind;
 }) {
-  const worst = useMemo(
-    () =>
-      [...data.stores]
-        .filter((s) => !s.data_insufficient)
-        .sort((a, b) => a.health_score - b.health_score)[0],
-    [data.stores],
-  );
+  const weakestName = useMemo(() => {
+    const worst = [...data.stores]
+      .filter((s) => !s.data_insufficient)
+      .sort((a, b) => a.health_score - b.health_score)[0];
+    return worst && !branchScoped ? worst.dealership_name : null;
+  }, [data.stores, branchScoped]);
 
-  const statusMeta: ReactNode = (
-    <>
-      {data.stores.length} store{data.stores.length !== 1 ? 's' : ''}
-      {branchScoped ? ' · selected branch' : null}
-      {data.on_fire_count > 0 ? (
-        <>
-          {' '}
-          ·{' '}
-          <span className="font-semibold text-[color:var(--r)]">
-            {data.on_fire_count} on fire
-          </span>
-        </>
-      ) : (
-        <>
-          {' '}
-          · <span className="font-semibold text-[color:var(--g)]">All clear</span>
-        </>
-      )}
-      {worst && !branchScoped ? (
-        <>
-          {' '}
-          · Weakest:{' '}
-          <span className="font-medium text-[color:var(--t1)]">{worst.dealership_name}</span>
-        </>
-      ) : null}
-    </>
-  );
+  const subtitle =
+    branchScoped && data.stores[0]
+      ? `Health snapshot for ${data.stores[0].dealership_name}.`
+      : weakestName
+        ? `Health snapshot for ${data.group_name}. Weakest rooftop: ${weakestName}.`
+        : `Health snapshot for ${data.group_name}.`;
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
         eyebrow={branchScoped ? 'Branch' : 'Executive Suite'}
         title="Portfolio Health"
-        subtitle={
-          branchScoped && data.stores[0]
-            ? `Health snapshot for ${data.stores[0].dealership_name}.`
-            : `Health snapshot for ${data.group_name}.`
-        }
-        meta={statusMeta}
+        subtitle={subtitle}
         action={
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5">
-            <DealershipSwitcher placement="header" />
-            <Link
-              href="/owner/managers"
-              className={cn(
-                SETTINGS_PRIMARY_BUTTON,
-                'inline-flex h-10 items-center gap-1.5 whitespace-nowrap',
-              )}
-            >
-              <UserPlus className="size-3.5" aria-hidden />
-              Invite manager
-            </Link>
-          </div>
+          <Link
+            href="/owner/managers"
+            className={cn(
+              SETTINGS_PRIMARY_BUTTON,
+              'inline-flex h-10 items-center gap-1.5 whitespace-nowrap',
+            )}
+          >
+            <UserPlus className="size-3.5" aria-hidden />
+            Invite manager
+          </Link>
         }
       />
 
-      <ViewMotion className="mt-8">
-        <section aria-label="Portfolio pulse" className="shrink-0">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-            <WorkspaceKpiStatisticCard
-              title="Stores on fire"
-              valueDisplay={String(data.on_fire_count)}
-              comparisonLead=""
-              priorDisplay={
-                data.on_fire_count === 0
-                  ? 'Health ≥ 50 across the board'
-                  : `${data.watch_count} more on watch`
-              }
-              priorMuted
-              headerIcon={Flame}
-              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
-              motionDelayMs={0}
-              onClick={() => onOpenKpi('on_fire')}
-              selected={kpiDrawer === 'on_fire'}
-              ariaLabel="Open stores on fire breakdown"
-              valueClassName={
-                data.on_fire_count > 0 ? 'text-[color:var(--r)]' : undefined
-              }
+      <ViewMotion>
+        <OwnerPageStack
+          kpis={
+            <PeopleKpiRow
+              metrics={[
+                {
+                  title: 'Stores on fire',
+                  value: String(data.on_fire_count),
+                  caption:
+                    data.on_fire_count === 0
+                      ? 'Health 50 or better across the board'
+                      : `${data.watch_count} more on watch`,
+                  icon: Flame,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+                  onClick: () => onOpenKpi('on_fire'),
+                  selected: kpiDrawer === 'on_fire',
+                },
+                {
+                  title: 'Open risks',
+                  value: String(data.risks.filter((risk) => risk.status !== 'resolved').length),
+                  caption: 'Needs intervention',
+                  icon: AlertTriangle,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                  onClick: () => onOpenKpi('risk_impact'),
+                  selected: kpiDrawer === 'risk_impact',
+                },
+                {
+                  title: 'Rooftops tracked',
+                  value: String(data.stores.length),
+                  caption: data.regions.length
+                    ? data.regions.slice(0, 4).join(' · ')
+                    : 'Across your group',
+                  icon: Building2,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                  onClick: () => onOpenKpi('rooftops'),
+                  selected: kpiDrawer === 'rooftops',
+                },
+              ]}
             />
-            <WorkspaceKpiStatisticCard
-              title="Open risk $ impact"
-              valueDisplay={formatUsdCompact(data.open_risk_impact_usd)}
-              comparisonLead=""
-              priorDisplay="Estimated this week"
-              priorMuted
-              headerIcon={AlertTriangle}
-              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.amber}
-              motionDelayMs={0}
-              onClick={() => onOpenKpi('risk_impact')}
-              selected={kpiDrawer === 'risk_impact'}
-              ariaLabel="Open risk impact breakdown"
-              valueClassName={
-                data.open_risk_impact_usd > 0 ? 'text-[color:var(--a)]' : undefined
-              }
-            />
-            <WorkspaceKpiStatisticCard
-              title="Rooftops tracked"
-              valueDisplay={String(data.stores.length)}
-              comparisonLead=""
-              priorDisplay={
-                data.regions.length
-                  ? data.regions.slice(0, 4).join(' · ')
-                  : 'Across your group'
-              }
-              priorMuted
-              headerIcon={Building2}
-              headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-              motionDelayMs={0}
-              onClick={() => onOpenKpi('rooftops')}
-              selected={kpiDrawer === 'rooftops'}
-              ariaLabel="Open rooftops profit and loss breakdown"
-            />
-          </div>
-        </section>
-
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-b border-[color:var(--line2)]">
-          <div
-            role="tablist"
-            aria-label="Portfolio overview sections"
-            className="flex gap-1"
-          >
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-                className={cn(
-                  '-mb-px border-b-2 px-3.5 py-2.5 text-[13px] font-semibold transition-colors',
-                  tab === t.id
-                    ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
-                    : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <p className="shrink-0 pb-2.5 text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
-            {formatAsOf(data.as_of)}
-          </p>
-        </div>
-
-        <div role="tabpanel" className="relative z-0 min-h-[320px] pt-1">
+          }
+          tabs={
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+              <PageSectionTabBar
+                tabs={TABS}
+                active={tab}
+                onChange={setTab}
+                ariaLabel="Portfolio overview sections"
+                className="overflow-x-auto"
+              />
+              <div className="flex min-w-0 flex-wrap items-center justify-end gap-3 pb-2.5">
+                <DealershipSwitcher
+                  placement="inline"
+                  showPortfolioAll
+                  className="w-[min(100%,16rem)] min-w-[11rem] max-w-none"
+                />
+                <p className="shrink-0 text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
+                  {formatAsOf(data.as_of)}
+                </p>
+              </div>
+            </div>
+          }
+        >
+          <>
+        <div role="tabpanel" className="relative z-0 min-h-[320px]">
           {tab === 'stores' ? (
             <StoresSnapshotTab
               stores={data.stores}
               regions={data.regions}
               storeTypes={data.store_types ?? []}
+              asOf={data.as_of}
               onOpenStore={onOpenStore}
             />
           ) : null}
@@ -380,6 +304,8 @@ function PortfolioOverviewReady({
           </Link>
           <p className={A_META}>Open any store for the full branch report.</p>
         </div>
+          </>
+        </OwnerPageStack>
       </ViewMotion>
     </div>
   );

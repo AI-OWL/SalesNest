@@ -1,11 +1,15 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Search, ThumbsUp } from 'lucide-react';
+import { Inbox, Search, ThumbsUp } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
-import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import {
+  PEOPLE_TABLE_PAGE_SIZE,
+  usePeoplePagedRows,
+} from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { cn } from '@/lib/utils';
 import type {
   BriefingEntry,
@@ -101,7 +105,8 @@ export function WeeklyDigestTab({
     return clientFilter(entries, { storeIds, topics, status, query });
   }, [entries, storeFilter, topics, status, query]);
 
-  const groups = useMemo(() => groupClient(filtered), [filtered]);
+  const paged = usePeoplePagedRows(filtered, PEOPLE_TABLE_PAGE_SIZE);
+  const pageGroups = useMemo(() => groupClient(paged.slice), [paged.slice]);
   const visibleUnread = filtered.filter((e) => e.read_status === 'unread' && !e.is_snoozed).length;
   const filtersActive = topics.size > 0 || storeFilter !== 'all' || query || status !== 'all';
 
@@ -226,16 +231,34 @@ export function WeeklyDigestTab({
       </div>
 
       {filtered.length === 0 ? (
-        <PeoplePanel>
-          <PeopleEmptyState
-            icon={CheckCircle2}
-            title="Nothing new to flag"
-            detail="All stores are tracking normally this week."
-          />
-        </PeoplePanel>
+        <PeopleEmptyState
+          icon={filtersActive ? Search : Inbox}
+          title={filtersActive ? 'No flags match these filters' : 'Your digest is clear'}
+          detail={
+            filtersActive
+              ? 'Try another store, topic, or search. Clear filters to see every flag for this week.'
+              : 'Flags appear when a store stalls training, DNA is thin, or managers have a coaching backlog. You are caught up until new Hatch activity lands.'
+          }
+          action={
+            filtersActive ? (
+              <button
+                type="button"
+                className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+                onClick={() => {
+                  setTopics(new Set());
+                  setStoreFilter('all');
+                  setQuery('');
+                  setStatus('all');
+                }}
+              >
+                Clear filters
+              </button>
+            ) : null
+          }
+        />
       ) : (
         <div className="space-y-5">
-          {groups.map((g) => (
+          {pageGroups.map((g) => (
             <section key={g.label} aria-label={g.label}>
               <div className="mb-2 flex items-baseline gap-2.5 px-0.5">
                 <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">{g.label}</h2>
@@ -243,7 +266,7 @@ export function WeeklyDigestTab({
                   {g.entries.length} {g.entries.length === 1 ? 'flag' : 'flags'}
                 </span>
               </div>
-              <PeoplePanel padded={false} className="overflow-hidden">
+              <div className="space-y-3">
                 {g.entries.map((entry) => (
                   <DigestEntryCard
                     key={entry.id}
@@ -252,9 +275,19 @@ export function WeeklyDigestTab({
                     onAct={(action) => onAct(entry.id, action)}
                   />
                 ))}
-              </PeoplePanel>
+              </div>
             </section>
           ))}
+          {paged.totalPages > 1 ? (
+            <DataTablePagination
+              currentPage={paged.page}
+              totalPages={paged.totalPages}
+              totalItems={paged.totalItems}
+              itemsPerPage={paged.pageSize}
+              onPageChange={paged.setPage}
+              className="border-0 bg-transparent px-0"
+            />
+          ) : null}
         </div>
       )}
     </div>

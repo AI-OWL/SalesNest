@@ -28,8 +28,8 @@ import {
   ChartAreaGradientDef,
 } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import { Activity, DollarSign, Lightbulb, UserMinus } from 'lucide-react';
-import { formatUsdCompact } from './storeSort';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import { Activity, Lightbulb, LineChart, UserMinus } from 'lucide-react';
 
 type RangeKey = '90d' | '6m' | '12m';
 
@@ -51,7 +51,7 @@ function ChartBlock({
 }: {
   title: string;
   subtitle: string;
-  icon: typeof DollarSign;
+  icon: typeof Activity;
   iconShell: string;
   children: ReactNode;
 }) {
@@ -137,17 +137,11 @@ export function PortfolioTrendTab({
   const chartData = useMemo(() => {
     return trends.series.map((p, idx) => {
       const priorByIdx = trends.prior_year_series[idx];
-      const above = p.revenue >= p.revenue_target;
       return {
         ...p,
         label: formatAxisDate(p.date, range),
-        revenue_yoy: priorByIdx?.revenue ?? null,
         readiness_yoy: priorByIdx?.readiness ?? null,
         turnover_yoy: priorByIdx?.turnover_rate ?? null,
-        // For variance shading: band between actual and target
-        rev_hi: Math.max(p.revenue, p.revenue_target),
-        rev_lo: Math.min(p.revenue, p.revenue_target),
-        rev_above: above,
         readiness_top: p.readiness_max ?? p.readiness,
         readiness_bot: p.readiness_min ?? p.readiness,
       };
@@ -175,7 +169,20 @@ export function PortfolioTrendTab({
   }, [trends]);
 
   const insights = trends.insights ?? [];
-  const peerBenchmark = trends.peer_turnover_benchmark ?? 12;
+  const peerBenchmark =
+    trends.peer_turnover_benchmark == null ? null : Number(trends.peer_turnover_benchmark);
+
+  if (!chartData.length) {
+    return (
+      <div className="space-y-4">
+        <PeopleEmptyState
+          icon={LineChart}
+          title="No trend history yet"
+          detail="Charts plot Hatch enrollments and module progress over time. Once reps start training, readiness and stalled-hire rates will show up here."
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -226,138 +233,6 @@ export function PortfolioTrendTab({
       </div>
 
       <div className="space-y-4">
-        <ChartBlock
-          title="Revenue vs target"
-          subtitle="Solid = actual · dashed = target · shade = variance"
-          icon={DollarSign}
-          iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
-        >
-          <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={chartData} margin={{ top: 12, right: 8, left: 0, bottom: 0 }}>
-              <defs>
-                <linearGradient id="poVarGreen" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--g)" stopOpacity={0.22} />
-                  <stop offset="100%" stopColor="var(--g)" stopOpacity={0.02} />
-                </linearGradient>
-                <linearGradient id="poVarRed" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--r)" stopOpacity={0.2} />
-                  <stop offset="100%" stopColor="var(--r)" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid {...CHART_GRID} vertical={false} />
-              <XAxis
-                dataKey="date"
-                tickFormatter={(v) => formatAxisDate(String(v), range)}
-                {...CHART_AXIS}
-                tickMargin={8}
-                minTickGap={28}
-              />
-              <YAxis
-                {...CHART_AXIS}
-                width={44}
-                tickFormatter={(v) => formatUsdCompact(Number(v)).replace('$', '')}
-              />
-              <Tooltip
-                cursor={CHART_CURSOR}
-                content={({ active, payload, label }) => {
-                  if (!active || !payload?.length) return null;
-                  const row = payload[0]?.payload as {
-                    revenue?: number;
-                    revenue_target?: number;
-                  };
-                  const actual = Number(row?.revenue ?? 0);
-                  const target = Number(row?.revenue_target ?? 0);
-                  const variance = target ? ((actual - target) / target) * 100 : 0;
-                  return (
-                    <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
-                      <p className="mb-1 text-[11px] font-medium text-[color:var(--t2)]">
-                        {formatAxisDate(String(label ?? ''), range)}
-                      </p>
-                      <p className="text-[12px] text-[color:var(--t2)]">
-                        Actual{' '}
-                        <span className="font-semibold text-[color:var(--t1)]">
-                          {formatUsdCompact(actual)}
-                        </span>
-                      </p>
-                      <p className="text-[12px] text-[color:var(--t2)]">
-                        Target{' '}
-                        <span className="font-semibold text-[color:var(--t1)]">
-                          {formatUsdCompact(target)}
-                        </span>
-                      </p>
-                      <p className="text-[12px] text-[color:var(--t2)]">
-                        Variance{' '}
-                        <span
-                          className={cn(
-                            'font-semibold tabular-nums',
-                            variance >= 0 ? 'text-[color:var(--g)]' : 'text-[color:var(--r)]',
-                          )}
-                        >
-                          {variance >= 0 ? '+' : ''}
-                          {variance.toFixed(1)}%
-                        </span>
-                      </p>
-                    </div>
-                  );
-                }}
-              />
-              <AnnotationMarks annotations={annotationDates} />
-              <Area
-                type="monotone"
-                dataKey="rev_hi"
-                stroke="transparent"
-                fill="url(#poVarGreen)"
-                fillOpacity={1}
-                stackId={undefined}
-                activeDot={false}
-                dot={false}
-                isAnimationActive={false}
-              />
-              <Area
-                type="monotone"
-                dataKey="rev_lo"
-                stroke="transparent"
-                fill="var(--bg)"
-                fillOpacity={1}
-                activeDot={false}
-                dot={false}
-                isAnimationActive={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="revenue_target"
-                name="Target"
-                stroke="var(--t3)"
-                strokeWidth={1.5}
-                strokeDasharray="5 4"
-                dot={false}
-                activeDot={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="revenue"
-                name="Revenue"
-                stroke="var(--blue)"
-                strokeWidth={CHART_AREA_STROKE_WIDTH}
-                dot={CHART_AREA_DOT}
-                activeDot={CHART_AREA_ACTIVE_DOT}
-              />
-              {compareYoy ? (
-                <Line
-                  type="monotone"
-                  dataKey="revenue_yoy"
-                  name="Last year"
-                  stroke="var(--t3)"
-                  strokeWidth={1.5}
-                  strokeDasharray="2 4"
-                  dot={false}
-                  connectNulls
-                />
-              ) : null}
-            </ComposedChart>
-          </ResponsiveContainer>
-        </ChartBlock>
-
         <ChartBlock
           title="Average readiness score"
           subtitle="Portfolio mean with min–max store spread band"
@@ -482,7 +357,11 @@ export function PortfolioTrendTab({
 
         <ChartBlock
           title="Turnover rate (rolling 30-day)"
-          subtitle={`Bars = portfolio · line = peer median (${peerBenchmark}%)`}
+          subtitle={
+            peerBenchmark == null
+              ? 'Estimated from stalled hires vs active ramp'
+              : `Bars = portfolio · line = peer median (${peerBenchmark}%)`
+          }
           icon={UserMinus}
           iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
         >
@@ -512,20 +391,24 @@ export function PortfolioTrendTab({
                           {Number(payload[0]?.value ?? 0).toFixed(1)}%
                         </span>
                       </p>
-                      <p className="text-[12px] text-[color:var(--t3)]">
-                        Peer median {peerBenchmark}%
-                      </p>
+                      {peerBenchmark != null ? (
+                        <p className="text-[12px] text-[color:var(--t3)]">
+                          Peer median {peerBenchmark}%
+                        </p>
+                      ) : null}
                     </div>
                   );
                 }}
               />
               <AnnotationMarks annotations={annotationDates} />
-              <ReferenceLine
-                y={peerBenchmark}
-                stroke="var(--t3)"
-                strokeDasharray="4 4"
-                strokeOpacity={0.8}
-              />
+              {peerBenchmark != null ? (
+                <ReferenceLine
+                  y={peerBenchmark}
+                  stroke="var(--t3)"
+                  strokeDasharray="4 4"
+                  strokeOpacity={0.8}
+                />
+              ) : null}
               <Bar
                 dataKey="turnover_rate"
                 name="Turnover"
@@ -564,7 +447,10 @@ export function PortfolioTrendTab({
           </ul>
         </div>
       ) : (
-        <p className={A_META}>Insights appear once enough trend history is available.</p>
+        <p className={A_META}>
+          Insights appear once training activity moves these charts. A flat line means we only have
+          today&apos;s snapshot so far — not missing data.
+        </p>
       )}
     </div>
   );

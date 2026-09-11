@@ -24,10 +24,10 @@ import {
   UserCog,
   Zap,
   ShieldCheck,
-  DollarSign,
   ClipboardList,
   Inbox,
   MapPin,
+  ReceiptText,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -71,9 +71,10 @@ const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
 const LS_OWNER_NAV_GROUPS = 'sb-owner-nav-groups';
 
-type OwnerNavGroupId = 'analysis' | 'operations';
+type OwnerNavGroupId = 'executive' | 'analysis' | 'operations';
 
 const OWNER_NAV_GROUP_DEFAULTS: Record<OwnerNavGroupId, boolean> = {
+  executive: true,
   analysis: true,
   operations: true,
 };
@@ -274,6 +275,7 @@ export function Sidebar() {
       if (!raw) return { ...OWNER_NAV_GROUP_DEFAULTS };
       const parsed = JSON.parse(raw) as Partial<Record<OwnerNavGroupId, boolean>>;
       return {
+        executive: parsed.executive ?? OWNER_NAV_GROUP_DEFAULTS.executive,
         analysis: parsed.analysis ?? OWNER_NAV_GROUP_DEFAULTS.analysis,
         operations: parsed.operations ?? OWNER_NAV_GROUP_DEFAULTS.operations,
       };
@@ -297,17 +299,26 @@ export function Sidebar() {
   /** Keep the active route's group open so deep links don't land in a hidden section. */
   useEffect(() => {
     if (!pathname) return;
+    const executiveActive =
+      pathname === '/owner' ||
+      pathname === '/owner/' ||
+      pathname === '/owner/locations' ||
+      pathname.startsWith('/owner/locations/') ||
+      pathname === '/owner/briefing' ||
+      pathname.startsWith('/owner/briefing/') ||
+      pathname === '/owner/training-dna' ||
+      pathname.startsWith('/owner/training-dna/');
     const analysisActive =
       pathname === '/owner/people' ||
       pathname.startsWith('/owner/people/') ||
-      pathname === '/owner/revenue' ||
-      pathname.startsWith('/owner/revenue/') ||
       pathname === '/owner/benchmarking' ||
       pathname.startsWith('/owner/benchmarking/') ||
       pathname === '/owner/leaderboards' ||
       pathname.startsWith('/owner/leaderboards/') ||
       pathname === '/owner/coaching' ||
-      pathname.startsWith('/owner/coaching/');
+      pathname.startsWith('/owner/coaching/') ||
+      pathname === '/owner/cost-analysis' ||
+      pathname.startsWith('/owner/cost-analysis/');
     const operationsActive =
       pathname === '/owner/managers' ||
       pathname.startsWith('/owner/managers/') ||
@@ -315,10 +326,14 @@ export function Sidebar() {
       pathname.startsWith('/library/') ||
       pathname === '/companydna' ||
       pathname.startsWith('/companydna/');
-    if (!analysisActive && !operationsActive) return;
+    if (!executiveActive && !analysisActive && !operationsActive) return;
     setOwnerNavGroups((prev) => {
       const next = { ...prev };
       let changed = false;
+      if (executiveActive && !next.executive) {
+        next.executive = true;
+        changed = true;
+      }
       if (analysisActive && !next.analysis) {
         next.analysis = true;
         changed = true;
@@ -451,9 +466,6 @@ export function Sidebar() {
     }
     if (href === '/owner/people') {
       return pathname === '/owner/people' || pathname.startsWith('/owner/people/');
-    }
-    if (href === '/owner/revenue') {
-      return pathname === '/owner/revenue' || pathname.startsWith('/owner/revenue/');
     }
     if (href === '/owner/benchmarking') {
       return pathname === '/owner/benchmarking' || pathname.startsWith('/owner/benchmarking/');
@@ -604,29 +616,33 @@ export function Sidebar() {
       return [
         // Top CTA
         { label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' as const },
-        // Executive Suite
-        { kind: 'section', label: 'Executive Suite' },
-        { label: 'Branches', href: '/owner/locations', icon: MapPin },
-        { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
         {
-          label: 'Agent Briefing',
-          href: '/owner/briefing',
-          icon: Inbox,
-          badge: briefingUnreadCount > 0 ? briefingUnreadCount : undefined,
-          badgeVariant: 'alert',
+          kind: 'group',
+          id: 'executive',
+          label: 'Executive Suite',
+          items: [
+            { label: 'Branches', href: '/owner/locations', icon: MapPin },
+            { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
+            {
+              label: 'Agent Briefing',
+              href: '/owner/briefing',
+              icon: Inbox,
+              badge: briefingUnreadCount > 0 ? briefingUnreadCount : undefined,
+              badgeVariant: 'alert',
+            },
+            { label: 'Training & DNA', href: '/owner/training-dna', icon: BookOpen },
+          ],
         },
-        { label: 'Training & DNA', href: '/owner/training-dna', icon: BookOpen },
-        // Analysis
         {
           kind: 'group',
           id: 'analysis',
-          label: 'Analysis',
+          label: 'Analytics',
           items: [
             { label: 'People Readiness', href: '/owner/people', icon: ShieldCheck },
-            { label: 'Revenue & Financials', href: '/owner/revenue', icon: DollarSign },
             { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
             { label: 'Leaderboards', href: '/owner/leaderboards', icon: Trophy },
             { label: 'Coaching & Actions', href: '/owner/coaching', icon: ClipboardList },
+            { label: 'Cost Analysis', href: '/owner/cost-analysis', icon: ReceiptText },
           ],
         },
         // Operations

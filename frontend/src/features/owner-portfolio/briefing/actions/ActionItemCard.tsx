@@ -18,22 +18,6 @@ import {
   requestTypeMeta,
 } from '../shared';
 
-function formatUnit(value: unknown, unit: string): string {
-  const n = Number(value);
-  if (unit === 'usd') {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 0,
-    }).format(n);
-  }
-  if (unit === 'pct') return `${n}%`;
-  if (Number.isFinite(n)) {
-    return new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(n);
-  }
-  return String(value ?? '—');
-}
-
 function DiffPreview({ before, after }: { before: string; after: string }) {
   return (
     <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -80,64 +64,6 @@ function ModulePushPreview({ data }: { data: Record<string, unknown> }) {
   );
 }
 
-function BudgetPreview({ data }: { data: Record<string, unknown> }) {
-  const rows = Array.isArray(data.rows) ? (data.rows as Record<string, unknown>[]) : [];
-  const note = data.simulator_note ? String(data.simulator_note) : '';
-
-  return (
-    <div>
-      <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(84px,0.85fr)_minmax(84px,0.85fr)] gap-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t2)]">
-        <span>Allocation</span>
-        <span className="text-right">Current</span>
-        <span className="text-right">Suggested</span>
-      </div>
-      <div className="divide-y divide-[color:var(--line2)]/70">
-        {rows.map((row, i) => {
-          const unit = String(row.unit || '');
-          const before = Number(row.before);
-          const after = Number(row.after);
-          const delta = after - before;
-          const hasDelta = Number.isFinite(delta) && delta !== 0;
-          const up = delta > 0;
-
-          return (
-            <div
-              key={i}
-              className="grid grid-cols-[minmax(0,1.3fr)_minmax(84px,0.85fr)_minmax(84px,0.85fr)] gap-3 py-2.5 text-[13px]"
-            >
-              <div className="min-w-0">
-                <span className="block font-medium text-[color:var(--t1)]">{String(row.label)}</span>
-                {hasDelta ? (
-                  <span
-                    className={cn(
-                      'mt-1 block text-[12px] font-medium',
-                      up ? 'text-[color:var(--g)]' : 'text-[color:var(--r)]',
-                    )}
-                  >
-                    {up ? '+' : '−'}
-                    {formatUnit(Math.abs(delta), unit)}
-                  </span>
-                ) : null}
-              </div>
-              <span className="text-right tabular-nums text-[color:var(--t2)]">
-                {formatUnit(row.before, unit)}
-              </span>
-              <span className="text-right font-semibold tabular-nums text-[color:var(--t1)]">
-                {formatUnit(row.after, unit)}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-      {note ? (
-        <p className="pt-1.5 text-[12px] text-[color:var(--t2)]">
-          {note}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 function expiresInfo(iso?: string | null): {
   label: string;
   urgent: boolean;
@@ -177,8 +103,7 @@ export function ActionItemCard({
   const canSelect = showCheckbox && item.is_bulk_approvable && item.status === 'pending';
   const hasPreview =
     (item.request_type === 'dna_update' && item.diff) ||
-    item.request_type === 'module_push' ||
-    item.request_type === 'budget_suggestion';
+    item.request_type === 'module_push';
   const approved = item.status === 'approved';
   const declined = item.status === 'declined';
 
@@ -291,9 +216,6 @@ export function ActionItemCard({
               ) : null}
               {item.request_type === 'module_push' ? (
                 <ModulePushPreview data={item.preview_data || {}} />
-              ) : null}
-              {item.request_type === 'budget_suggestion' ? (
-                <BudgetPreview data={item.preview_data || {}} />
               ) : null}
             </div>
           ) : null}

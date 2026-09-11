@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
 from typing import Any, Optional
 from uuid import uuid4
 
@@ -133,12 +132,7 @@ def build_history_record_from_action_decision(
         if decision == "approved"
         else OwnerActionTaken.DISMISSED.value
     )
-    raised = parse_iso(item.get("expires_at"))
-    # Approximate raise time as expires_at - typical TTL
-    if raised:
-        raised = ensure_aware(raised) - timedelta(days=7)
-    else:
-        raised = now - timedelta(days=3)
+    raised = parse_iso(item.get("raised_at")) or now
     days_open = max(0, (now.date() - raised.date()).days)
     outcome = AlertOutcome.RESOLVED.value if decision == "approved" else AlertOutcome.RESOLVED.value
     if decision == "declined":
@@ -207,70 +201,22 @@ def _outcome_plain(outcome: str, days_open: int) -> str:
     return _label_for_outcome(outcome)
 
 
-def synthesize_seed_history(
+def history_ledger(
     *,
     digest_entries: list[dict[str, Any]],
     persisted: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """
-    Merge immutable persisted history with open digest entries as still_open rows
-    (so the ledger isn't empty on first visit). Persisted rows win on id collision.
-    """
+    """Immutable persisted history only — open digest flags stay on Weekly Digest."""
     now = utcnow()
     by_key: dict[str, dict[str, Any]] = {}
     for row in persisted:
-        if isinstance(row, dict) and row.get("id"):
-            by_key[str(row["id"])] = row
-
-    # Also index by store+alert for open synthesis
-    closed_keys = {
-        (str(r.get("store_id")), str(r.get("alert_type")))
-        for r in by_key.values()
-        if str(r.get("outcome"))
-        in {
-            AlertOutcome.RESOLVED.value,
-            AlertOutcome.EXPIRED_NO_ACTION.value,
-            AlertOutcome.RECURRED.value,
-        }
-    }
-
-    for entry in digest_entries:
-        key = (str(entry.get("store_id")), str(entry.get("alert_type")))
-        # Skip synthesizing if owner already closed this flavor recently
-        if key in closed_keys and entry.get("read_status") == "read":
+        if not isinstance(row, dict) or not row.get("id"):
             continue
-        syn_id = f"ah_open_{entry['id']}"
-        if syn_id in by_key:
+        rid = str(row["id"])
+        if rid.startswith("ah_open_"):
             continue
-        raised = parse_iso(entry.get("timestamp")) or now
-        days_open = max(0, (now.date() - ensure_aware(raised).date()).days)
-        owner_action = entry.get("owner_action") or OwnerActionTaken.NO_ACTION.value
-        by_key[syn_id] = {
-            "id": syn_id,
-            "date": ensure_aware(raised).isoformat(),
-            "store_id": str(entry.get("store_id")),
-            "store_name": entry.get("store_name"),
-            "alert_type": entry.get("alert_type") or "Alert",
-            "owner_action_taken": owner_action,
-            "outcome": AlertOutcome.STILL_OPEN.value,
-            "days_open": days_open,
-            "resolved_at": None,
-            "recurred_from_id": None,
-            "timeline": [
-                {
-                    "stage": "raised",
-                    "date": ensure_aware(raised).isoformat(),
-                    "label": f"Raised — {entry.get('alert_type') or 'Alert'}",
-                }
-            ],
-            "detail": {
-                "headline": entry.get("headline"),
-                "detail_line": entry.get("detail_line"),
-                "trigger_explanation": entry.get("trigger_explanation"),
-                "supporting_metric": entry.get("supporting_metric"),
-            },
-        }
-
+        by_key[rid] = row
+    _ = digest_entries  # kept in signature for callers; not cloned into the ledger
     rows = list(by_key.values())
     rows.sort(key=lambda r: parse_iso(r.get("date")) or now, reverse=True)
     return rows

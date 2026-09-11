@@ -14,12 +14,9 @@ import {
   ReferenceArea,
 } from 'recharts';
 import {
-  AlertTriangle,
   CheckCircle2,
   Eye,
-  Gauge,
   Table2,
-  Target,
 } from 'lucide-react';
 import {
   CardHeading,
@@ -29,7 +26,6 @@ import {
 } from '@/components/analytics/analyticsUi';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import {
-  PeopleKpiRow,
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
@@ -44,6 +40,7 @@ import {
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { OwnerSelectBranchEmpty } from '@/features/owner-portfolio/branch';
 import { cn } from '@/lib/utils';
 import type {
   ConfidenceCompetenceRow,
@@ -135,7 +132,14 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
   const [view, setView] = useState<'scatter' | 'table'>('scatter');
   const [flagFilter, setFlagFilter] = useState<'all' | 'blind'>('all');
 
-  const rows = model.confidenceGap;
+  const branchName = model.activeBranch?.name ?? null;
+  const rows = useMemo(
+    () =>
+      branchName
+        ? model.confidenceGap.filter((r) => r.store === branchName)
+        : [],
+    [model.confidenceGap, branchName],
+  );
   const flagged = useMemo(() => rows.filter((r) => r.flagged), [rows]);
 
   const sorted = useMemo(
@@ -163,21 +167,9 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
     [rows],
   );
 
-  const avgConfidence =
-    rows.length > 0
-      ? Math.round(rows.reduce((s, r) => s + r.confidence, 0) / rows.length)
-      : 0;
-  const avgCompetence =
-    rows.length > 0
-      ? Math.round(rows.reduce((s, r) => s + r.competence, 0) / rows.length)
-      : 0;
-  const avgGap =
-    rows.length > 0
-      ? Math.round(rows.reduce((s, r) => s + Math.abs(r.gapSize), 0) / rows.length)
-      : 0;
-
-  const blindPct =
-    rows.length > 0 ? Math.round((flagged.length / rows.length) * 100) : 0;
+  if (!branchName) {
+    return <OwnerSelectBranchEmpty tabName="Confidence Gap" />;
+  }
 
   return (
     <div className={PR.gapCards}>
@@ -202,56 +194,6 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
         />
       </div>
 
-      <PeopleKpiRow
-        metrics={[
-          {
-            title: 'Blind spots',
-            value: String(flagged.length),
-            caption:
-              rows.length > 0
-                ? `${blindPct}% of ${rows.length} scored reps`
-                : `Conf ≥${CONF_THRESHOLD} · Comp <${COMP_THRESHOLD}`,
-            icon: AlertTriangle,
-            iconShell:
-              flagged.length > 0
-                ? WORKSPACE_KPI_ICON_SHELL.orange
-                : WORKSPACE_KPI_ICON_SHELL.emerald,
-            valueClassName: flagged.length > 0 ? 'text-[color:var(--r)]' : undefined,
-            onClick: () => {
-              setView('table');
-              setFlagFilter('blind');
-            },
-            selected: view === 'table' && flagFilter === 'blind',
-          },
-          {
-            title: 'Avg quiz score',
-            value: avgConfidence ? String(avgConfidence) : '—',
-            caption: 'Knowledge from assessments',
-            icon: Gauge,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-          },
-          {
-            title: 'Avg call score',
-            value: avgCompetence ? String(avgCompetence) : '—',
-            caption: 'Demonstrated competence',
-            icon: Target,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.blue,
-            valueClassName: avgCompetence ? 'text-[color:var(--blue)]' : undefined,
-          },
-          {
-            title: 'Avg |gap|',
-            value: avgGap ? String(avgGap) : '—',
-            caption: 'Absolute quiz − call score',
-            icon: Eye,
-            iconShell:
-              avgGap >= 15
-                ? WORKSPACE_KPI_ICON_SHELL.amber
-                : WORKSPACE_KPI_ICON_SHELL.sky,
-            valueClassName: avgGap >= 15 ? 'text-[color:var(--a)]' : undefined,
-          },
-        ]}
-      />
-
       {view === 'scatter' ? (
         <PeoplePanel className={cn(PR.radiusLg, 'overflow-hidden p-0')}>
           <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
@@ -275,7 +217,6 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
                 <PeopleHeadlineStat
                   value={String(flagged.length)}
                   label={`blind spot${flagged.length === 1 ? '' : 's'}: high quiz score, low call competence (top left zone)`}
-                  valueClassName="text-[color:var(--r)]"
                 />
               ) : (
                 <div className="mb-5 flex items-start gap-3">

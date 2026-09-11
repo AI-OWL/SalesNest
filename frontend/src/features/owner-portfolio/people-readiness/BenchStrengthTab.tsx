@@ -5,14 +5,12 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
-  CheckCircle2,
   Map as MapIcon,
   Search,
   ShieldAlert,
 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
-  PeopleKpiRow,
   PeoplePagedTableShell,
   TeamTableCell,
   TeamTableHeadCell,
@@ -25,7 +23,9 @@ import {
   PeopleSegmentedBar,
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
-import { CoverageMapPanel } from '@/features/owner-portfolio/people-readiness/CoverageMapPanel';
+import {
+  OwnerSelectBranchEmpty,
+} from '@/features/owner-portfolio/branch';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import type {
@@ -249,15 +249,15 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
   const [sortKey, setSortKey] = useState<SortKey>('severity');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
 
-  const redExposure = model.bench.filter((b) => b.exposure).length;
-  const highRisk = model.bench.filter(
-    (b) => b.backupReadyCount === 1 && b.coverageGapDays >= 14 && b.coverageGapDays <= 21,
-  ).length;
-  const covered = model.bench.filter((b) => b.backupReadyCount >= 2).length;
+  const branchName = model.activeBranch?.name ?? null;
+  const branchBench = useMemo(
+    () => (branchName ? model.bench.filter((b) => b.store === branchName) : []),
+    [model.bench, branchName],
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return model.bench
+    return branchBench
       .filter((row) => {
         if (riskFilter === 'critical' && row.severity !== 'critical') return false;
         if (riskFilter === 'high' && row.severity !== 'high') return false;
@@ -276,23 +276,23 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
         return hay.includes(q);
       })
       .sort((a, b) => compareRows(a, b, sortKey, sortDir));
-  }, [model.bench, riskFilter, search, sortKey, sortDir]);
+  }, [branchBench, riskFilter, search, sortKey, sortDir]);
 
   const paged = usePeoplePagedRows(filtered, PAGE_SIZE);
 
   const rankByStore = useMemo(() => {
-    const ranked = [...model.bench].sort(sortCoverageWorstFirst);
+    const ranked = [...branchBench].sort(sortCoverageWorstFirst);
     return new Map(ranked.map((row, i) => [row.store, i + 1]));
-  }, [model.bench]);
+  }, [branchBench]);
 
   const filterCounts = useMemo(
     () => ({
-      all: model.bench.length,
-      critical: model.bench.filter((b) => b.severity === 'critical').length,
-      high: model.bench.filter((b) => b.severity === 'high').length,
-      ok: model.bench.filter((b) => b.severity === 'ok').length,
+      all: branchBench.length,
+      critical: branchBench.filter((b) => b.severity === 'critical').length,
+      high: branchBench.filter((b) => b.severity === 'high').length,
+      ok: branchBench.filter((b) => b.severity === 'ok').length,
     }),
-    [model.bench],
+    [branchBench],
   );
 
   const toggleSort = (key: SortKey) => {
@@ -311,54 +311,17 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
     { id: 'ok', label: 'Covered', count: filterCounts.ok },
   ];
 
+  if (!branchName) {
+    return <OwnerSelectBranchEmpty tabName="Bench Strength" />;
+  }
+
   return (
     <div className={PR.gapCards}>
-      <PeopleKpiRow
-        metrics={[
-          {
-            title: 'Stores mapped',
-            value: String(model.bench.length),
-            caption: 'Active rooftops in coverage map',
-            icon: MapIcon,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-          },
-          {
-            title: 'Red exposure',
-            value: String(redExposure),
-            caption: 'Stores with 0–1 backup-ready reps',
-            icon: AlertTriangle,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-            valueClassName: redExposure > 0 ? 'text-[color:var(--r)]' : undefined,
-          },
-          {
-            title: 'High risk',
-            value: String(highRisk),
-            caption: '1 backup · coverage gap 14–21d',
-            icon: AlertTriangle,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-            valueClassName: highRisk > 0 ? 'text-[color:var(--a)]' : undefined,
-          },
-          {
-            title: 'Covered',
-            value: String(covered),
-            caption: 'Stores with 2+ backup-ready reps',
-            icon: CheckCircle2,
-            iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-            valueClassName: 'text-[color:var(--g)]',
-          },
-        ]}
-      />
-
-      <CoverageMapPanel
-        bench={model.bench}
-        activeStoreName={model.activeBranch?.name ?? null}
-      />
-
       <PeoplePagedTableShell
         icon={ShieldAlert}
         iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
-        title="Coverage & bench strength"
-        subtitle={`${model.bench.length} stores · Worst first by severity, then coverage gap`}
+        title={`Coverage at ${branchName}`}
+        subtitle="Key reps, backup depth, and coverage gap for this rooftop."
         toolbar={
           <>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -382,7 +345,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search store or rep"
+                placeholder="Search role or rep"
                 className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[12.5px] shadow-none"
               />
             </div>

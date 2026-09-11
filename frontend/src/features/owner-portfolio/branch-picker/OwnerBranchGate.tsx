@@ -8,16 +8,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence } from 'framer-motion';
-import { Plus, Search, X } from 'lucide-react';
+import { AlertTriangle, Building2, CheckCircle2, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   fetchOwnerDashboard,
   listDealerships,
   listOwnerManagers,
-  selectDealership,
   type OwnerManager,
 } from '@/features/owner-portfolio/api';
-import { writeActiveUnitId } from '@/lib/auth/roles';
+import {
+  persistOwnerBranchSelection,
+} from '@/features/owner-portfolio/branch/useOwnerBranch';
 import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
@@ -25,12 +26,14 @@ import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormToken
 import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
-  OWNER_BRANCH_SCOPED_QUERY_PREFIXES,
-} from '@/features/owner-portfolio/branch/useOwnerBranch';
+  OwnerKpiBreakdownDrawer,
+  useOwnerKpiDrawer,
+} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { BranchEmptyState } from './BranchEmptyState';
 import { BranchInsightPanel } from './BranchInsightPanel';
 import { BranchCatalogSection } from './BranchCatalogTable';
-import { AnimatedTableSkeleton } from '@/components/ui/animated-table';
 import { BranchFiltersBar } from './BranchFiltersBar';
 import {
   EMPTY_FILTERS,
@@ -38,8 +41,10 @@ import {
 } from './BranchFilterRail';
 import {
   BAND_SECTION_ORDER,
+  bandLabel,
   bandSectionHint,
   bandSectionTitle,
+  onboardingLabel,
   scoreBranch,
   type BranchCatalogCard,
   type OnboardingStage,
@@ -71,6 +76,7 @@ export function OwnerStoreCatalog() {
   const [addOpen, setAddOpen] = useState(false);
   const [inviteIntent, setInviteIntent] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const kpi = useOwnerKpiDrawer<'stores' | 'attention' | 'ready'>();
 
   const dealerships = useQuery({
     queryKey: ['owner-dealerships'],
@@ -100,18 +106,8 @@ export function OwnerStoreCatalog() {
   });
 
   const continueBranch = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await selectDealership(id);
-      if (res.error) throw new Error(res.error);
-      writeActiveUnitId(id);
-      return id;
-    },
-    onSuccess: async () => {
-      await Promise.all(
-        OWNER_BRANCH_SCOPED_QUERY_PREFIXES.map((key) =>
-          qc.invalidateQueries({ queryKey: [key] }),
-        ),
-      );
+    mutationFn: (id: string) => persistOwnerBranchSelection(qc, id),
+    onSuccess: () => {
       router.push('/owner');
       router.refresh();
     },
@@ -309,13 +305,7 @@ export function OwnerStoreCatalog() {
 
   return (
     <div className={cn(ENTERPRISE_PAGE_TYPOGRAPHY, 'relative px-5 pb-12 pt-7 sm:px-7 sm:pt-8')}>
-      {loading ? (
-        <div className="max-w-5xl">
-          <div className="mb-6 h-8 w-48 animate-pulse rounded bg-[color:var(--s3)]" />
-          <div className="mb-8 h-4 w-full max-w-xl animate-pulse rounded bg-[color:var(--s3)]" />
-          <AnimatedTableSkeleton columns={7} rows={8} />
-        </div>
-      ) : isEmpty ? (
+      {isEmpty ? (
         <BranchEmptyState
           onAddBranch={() => {
             setInviteIntent(false);
@@ -372,6 +362,58 @@ export function OwnerStoreCatalog() {
               </button>
             }
           />
+
+          <div className="mt-5">
+            <PeopleKpiRow
+              metrics={[
+                {
+                  title: 'Stores',
+                  value: String(allCards.length),
+                  caption:
+                    filteredCards.length !== allCards.length
+                      ? `Showing ${filteredCards.length}`
+                      : 'In your group',
+                  icon: Building2,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                  onClick: () => kpi.toggle('stores'),
+                  selected: kpi.kind === 'stores',
+                },
+                {
+                  title: 'Need attention',
+                  value: String(attentionCount),
+                  caption: 'Critical or watch',
+                  icon: AlertTriangle,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                  onClick: () => {
+                    setFilters((prev) => ({
+                      ...prev,
+                      bands:
+                        kpi.kind === 'attention'
+                          ? []
+                          : (['critical', 'watch'] as const).slice(),
+                    }));
+                    kpi.toggle('attention');
+                  },
+                  selected: kpi.kind === 'attention',
+                },
+                {
+                  title: 'Ready',
+                  value: String(onboardingCounts.ready),
+                  caption: 'Onboarding complete',
+                  icon: CheckCircle2,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                  onClick: () => {
+                    setFilters((prev) => ({
+                      ...prev,
+                      onboarding: kpi.kind === 'ready' ? [] : ['ready'],
+                    }));
+                    kpi.toggle('ready');
+                  },
+                  selected: kpi.kind === 'ready',
+                },
+              ]}
+            />
+          </div>
 
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <BranchFiltersBar
@@ -483,6 +525,122 @@ export function OwnerStoreCatalog() {
           />
         ) : null}
       </AnimatePresence>
+
+      <OwnerKpiBreakdownDrawer
+        open={kpi.kind != null}
+        onClose={() => {
+          if (kpi.kind === 'attention') {
+            setFilters((prev) => ({ ...prev, bands: [] }));
+          }
+          if (kpi.kind === 'ready') {
+            setFilters((prev) => ({ ...prev, onboarding: [] }));
+          }
+          kpi.clear();
+        }}
+        title={
+          kpi.kind === 'attention'
+            ? 'Stores that need you this week'
+            : kpi.kind === 'ready'
+              ? 'Onboarding complete'
+              : 'Portfolio of stores'
+        }
+        why={
+          kpi.kind === 'attention'
+            ? 'Critical and watch bands come from training telemetry: stalled hires, low completion, or a manager backlog. Tap a store to open its report.'
+            : kpi.kind === 'ready'
+              ? 'Ready means Hatch onboarding finished. These rooftops can take traffic on the current DNA and modules.'
+              : 'Every rooftop you own. Band is live health; onboarding is setup progress. Tap a store to inspect it.'
+        }
+        stats={
+          kpi.kind === 'attention'
+            ? [
+                {
+                  label: 'Needs attention',
+                  value: String(allCards.filter((c) => c.band === 'critical').length),
+                },
+                {
+                  label: 'Warning',
+                  value: String(allCards.filter((c) => c.band === 'watch').length),
+                },
+                { label: 'All stores', value: String(allCards.length) },
+              ]
+            : kpi.kind === 'ready'
+              ? [
+                  { label: 'Ready', value: String(onboardingCounts.ready) },
+                  { label: 'In progress', value: String(onboardingCounts.in_progress) },
+                  { label: 'Behind', value: String(onboardingCounts.behind) },
+                ]
+              : BAND_SECTION_ORDER.slice(0, 3).map((band) => ({
+                  label: bandLabel(band),
+                  value: String(allCards.filter((c) => c.band === band).length),
+                }))
+        }
+        groups={
+          kpi.kind === 'stores'
+            ? BAND_SECTION_ORDER.map((band) => {
+                const rows = allCards.filter((c) => c.band === band);
+                return {
+                  title: bandSectionTitle(band),
+                  count: rows.length,
+                  hint: bandSectionHint(band),
+                  items: rows.map((c) => ({
+                    id: c.dealership.id,
+                    title: c.dealership.name,
+                    detail: [
+                      c.dealership.brand,
+                      onboardingLabel(c.onboarding),
+                      c.highlights[0]?.label,
+                    ]
+                      .filter(Boolean)
+                      .join(' · '),
+                    trailing: bandLabel(c.band),
+                    onSelect: () => {
+                      setSelectedId(c.dealership.id);
+                      kpi.clear();
+                    },
+                  })),
+                };
+              })
+            : undefined
+        }
+        items={
+          kpi.kind === 'attention' || kpi.kind === 'ready'
+            ? (kpi.kind === 'attention'
+                ? allCards.filter((c) => c.band === 'critical' || c.band === 'watch')
+                : allCards.filter((c) => c.onboarding === 'ready')
+              ).map((c) => ({
+                id: c.dealership.id,
+                title: c.dealership.name,
+                detail: [
+                  c.dealership.brand,
+                  c.dealership.location_city,
+                  c.highlights[0]?.detail || c.reasons[0],
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+                trailing: kpi.kind === 'ready' ? onboardingLabel(c.onboarding) : bandLabel(c.band),
+                onSelect: () => {
+                  setSelectedId(c.dealership.id);
+                  kpi.clear();
+                },
+              }))
+            : undefined
+        }
+        empty={
+          kpi.kind === 'attention'
+            ? 'No critical or watch stores. The catalog is healthy or still gathering data.'
+            : kpi.kind === 'ready'
+              ? 'No store has finished Hatch onboarding yet.'
+              : 'No stores in this catalog.'
+        }
+        footer={
+          kpi.kind === 'attention'
+            ? 'Next: open the store and finish DNA, invite a manager, or clear the coaching backlog.'
+            : kpi.kind === 'ready'
+              ? 'Next: compare these rooftops on Benchmarking. They are the ones ready to copy playbooks from.'
+              : 'Next: start with Needs attention, then Needs setup stores that have no telemetry yet.'
+        }
+      />
 
       <AddBranchDialog
         open={addOpen}

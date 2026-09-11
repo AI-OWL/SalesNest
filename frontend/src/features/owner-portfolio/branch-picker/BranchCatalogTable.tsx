@@ -20,7 +20,6 @@ import {
   bandAccentClass,
   bandDotClass,
   bandLabel,
-  formatUsd,
   onboardingLabel,
   type BranchCatalogCard,
   type PriorityBand,
@@ -265,7 +264,7 @@ export function BranchCatalogSection({
                     </div>
                     <StatusPill band={card.band} />
                   </div>
-                  <div className="mt-3 grid grid-cols-3 gap-2 text-[14px]">
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-[14px]">
                     <div>
                       <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t1)]/65">
                         DNA
@@ -280,14 +279,6 @@ export function BranchCatalogSection({
                       </p>
                       <p className="mt-1 font-semibold tabular-nums text-[color:var(--t1)]">
                         {modulesLabel(card)}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t1)]/65">
-                        Saved
-                      </p>
-                      <p className="mt-1 font-semibold tabular-nums text-[color:var(--g)]">
-                        {formatUsd(card.revenueSavedUsd)}
                       </p>
                     </div>
                   </div>
@@ -323,9 +314,6 @@ export function BranchCatalogSection({
                 </TableHead>
                 <TableHead className="h-12 px-4 text-right text-[13px] font-semibold text-[color:var(--t1)]">
                   Modules
-                </TableHead>
-                <TableHead className="h-12 px-4 text-right text-[13px] font-semibold text-[color:var(--t1)]">
-                  Rev. saved
                 </TableHead>
                 <TableHead className="h-12 min-w-[140px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
                   Invite
@@ -380,9 +368,6 @@ export function BranchCatalogSection({
                     </TableCell>
                     <TableCell className="px-4 py-3.5 text-right text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
                       {modulesLabel(card)}
-                    </TableCell>
-                    <TableCell className="px-4 py-3.5 text-right text-[15px] font-semibold tabular-nums text-[color:var(--g)]">
-                      {formatUsd(card.revenueSavedUsd)}
                     </TableCell>
                     <TableCell className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                       <InviteAdminInline unitId={d.id} branchName={d.name} />

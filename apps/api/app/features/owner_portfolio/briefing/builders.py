@@ -27,6 +27,7 @@ from app.features.owner_portfolio.tenancy import (
     scope_units,
     selected_unit_id,
 )
+from app.models.company_dna import CompanyDna
 from app.models.organizations import Organization
 
 from .actions import build_action_items
@@ -35,8 +36,8 @@ from .digest import build_digest_entries, positive_highlight
 from .history import (
     build_history_record_from_action_decision,
     build_history_record_from_digest_action,
+    history_ledger,
     history_summary_strip,
-    synthesize_seed_history,
 )
 from .state import (
     append_audit,
@@ -60,6 +61,19 @@ def _group(db: Session, auth: AuthContext) -> Organization:
     return ensure_group(db, auth)
 
 
+def _load_dna_map(db: Session, units) -> dict:
+    if not units:
+        return {}
+    try:
+        rows = (
+            db.query(CompanyDna).filter(CompanyDna.organization_id.in_([u.id for u in units])).all()
+        )
+        return {row.organization_id: row for row in rows}
+    except Exception:
+        db.rollback()
+        return {}
+
+
 def _signal_bundle(db: Session, group: Organization, auth: AuthContext | None = None):
     all_units = list_child_dealerships(db, group.id)
     selected = selected_unit_id(db, auth, group.id) if auth else None
@@ -67,20 +81,31 @@ def _signal_bundle(db: Session, group: Organization, auth: AuthContext | None = 
     stores = aggregates.build_store_rows(db, units)
     manager_lag = aggregates.build_manager_lag(db, units)
     fingerprints = aggregates.build_fingerprints(db, units, stores, manager_lag)
+    lms_by_org = overview_agg.load_lms_by_org(db, units)
+    dna_map = _load_dna_map(db, units)
     risks = overview_agg.build_portfolio_risks(
-        stores, units, manager_lag, fingerprints, group, include_resolved=False
+        stores,
+        units,
+        manager_lag,
+        fingerprints,
+        group,
+        include_resolved=False,
+        lms_by_org=lms_by_org,
     )
-    return units, stores, manager_lag, fingerprints, risks
+    return units, stores, manager_lag, fingerprints, risks, lms_by_org, dna_map
 
 
 def _feed_from_state(
     *,
+    db: Session,
     stores,
     units,
     manager_lag,
     fingerprints,
     risks,
     state: dict[str, Any],
+    lms_by_org,
+    dna_map,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], Optional[dict]]:
     digest = build_digest_entries(
         stores=stores,
@@ -89,14 +114,17 @@ def _feed_from_state(
         fingerprints=fingerprints,
         risks=risks,
         state=state,
+        lms_by_org=lms_by_org,
+        dna_map=dna_map,
     )
     actions = build_action_items(
+        db=db,
         stores=stores,
         units=units,
-        fingerprints=fingerprints,
+        dna_map=dna_map,
         state=state,
     )
-    history = synthesize_seed_history(
+    history = history_ledger(
         digest_entries=digest,
         persisted=list(state.get("history") or []),
     )
@@ -107,14 +135,19 @@ def _feed_from_state(
 def briefing_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
-    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group, auth)
+    units, stores, manager_lag, fingerprints, risks, lms_by_org, dna_map = _signal_bundle(
+        db, group, auth
+    )
     digest, actions, history, highlight = _feed_from_state(
+        db=db,
         stores=stores,
         units=units,
         manager_lag=manager_lag,
         fingerprints=fingerprints,
         risks=risks,
         state=state,
+        lms_by_org=lms_by_org,
+        dna_map=dna_map,
     )
 
     now = utcnow()
@@ -203,14 +236,19 @@ def act_on_digest_entry(
 ) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
-    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group, auth)
+    units, stores, manager_lag, fingerprints, risks, lms_by_org, dna_map = _signal_bundle(
+        db, group, auth
+    )
     digest, _, _, _ = _feed_from_state(
+        db=db,
         stores=stores,
         units=units,
         manager_lag=manager_lag,
         fingerprints=fingerprints,
         risks=risks,
         state=state,
+        lms_by_org=lms_by_org,
+        dna_map=dna_map,
     )
     # Include dismissed for lookup
     all_digest = build_digest_entries(
@@ -220,6 +258,8 @@ def act_on_digest_entry(
         fingerprints=fingerprints,
         risks=risks,
         state=state,
+        lms_by_org=lms_by_org,
+        dna_map=dna_map,
     )
     entry = _find_entry(all_digest, entry_id)
     now = utcnow()
@@ -297,14 +337,19 @@ def decide_action_item(
 
     group = _group(db, auth)
     state = load_state(group)
-    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group, auth)
+    units, stores, manager_lag, fingerprints, risks, lms_by_org, dna_map = _signal_bundle(
+        db, group, auth
+    )
     _, actions, _, _ = _feed_from_state(
+        db=db,
         stores=stores,
         units=units,
         manager_lag=manager_lag,
         fingerprints=fingerprints,
         risks=risks,
         state=state,
+        lms_by_org=lms_by_org,
+        dna_map=dna_map,
     )
     item = next((a for a in actions if a["id"] == action_id), None)
     if not item:
@@ -430,14 +475,19 @@ def bulk_approve_actions(
 ) -> dict[str, Any]:
     group = _group(db, auth)
     state = load_state(group)
-    units, stores, manager_lag, fingerprints, risks = _signal_bundle(db, group, auth)
+    units, stores, manager_lag, fingerprints, risks, lms_by_org, dna_map = _signal_bundle(
+        db, group, auth
+    )
     _, actions, _, _ = _feed_from_state(
+        db=db,
         stores=stores,
         units=units,
         manager_lag=manager_lag,
         fingerprints=fingerprints,
         risks=risks,
         state=state,
+        lms_by_org=lms_by_org,
+        dna_map=dna_map,
     )
     by_id = {a["id"]: a for a in actions}
     approved = 0
@@ -447,7 +497,7 @@ def bulk_approve_actions(
         if not item or item.get("status") != ActionStatus.PENDING.value:
             continue
         request_type = str(item.get("request_type") or RequestType.OTHER.value)
-        # Hard service-layer policy: budget / multi-store never bulk-approvable.
+        # Hard service-layer policy: multi-store actions are never bulk-approvable.
         policy = resolve_bulk_policy(
             request_type=request_type,
             claimed_bulk_approvable=bool(item.get("is_bulk_approvable")),

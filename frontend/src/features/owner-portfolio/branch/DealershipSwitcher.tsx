@@ -8,21 +8,10 @@ import { cn } from '@/lib/utils';
 import AnimatedDropdown, {
   type AnimatedDropdownItem,
 } from '@/components/ui/animated-dropdown';
-import { selectDealership } from '@/features/owner-portfolio/api';
+import { persistOwnerBranchSelection, PORTFOLIO_ALL_ID, useOwnerActiveBranch } from './useOwnerBranch';
 import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
-import { isOwnerRole, writeActiveUnitId } from '@/lib/auth/roles';
+import { isOwnerRole } from '@/lib/auth/roles';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
-import {
-  OWNER_BRANCH_SCOPED_QUERY_PREFIXES,
-  PORTFOLIO_ALL_ID,
-  useOwnerActiveBranch,
-} from './useOwnerBranch';
-
-function invalidateOwnerBranchQueries(qc: ReturnType<typeof useQueryClient>) {
-  for (const key of OWNER_BRANCH_SCOPED_QUERY_PREFIXES) {
-    void qc.invalidateQueries({ queryKey: [key] });
-  }
-}
 
 export function DealershipSwitcher({
   className,
@@ -43,14 +32,8 @@ export function DealershipSwitcher({
   const { locations, activeId, isLoading, hasBranches } = useOwnerActiveBranch();
 
   const pick = useMutation({
-    mutationFn: async (id: string | null) => {
-      const res = await selectDealership(id);
-      if (res.error) throw new Error(res.error);
-      writeActiveUnitId(id);
-      return id;
-    },
+    mutationFn: (id: string | null) => persistOwnerBranchSelection(qc, id),
     onSuccess: (id) => {
-      invalidateOwnerBranchQueries(qc);
       if (!id && pathname && !pathname.startsWith('/owner')) {
         router.push('/owner');
       }

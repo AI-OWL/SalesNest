@@ -11,12 +11,27 @@ export function isOwnerRole(role: UserRole | string | null | undefined): boolean
 
 export const ACTIVE_UNIT_STORAGE_KEY = 'sn-active-unit-id';
 
+/** Fired after the owner checks out a rooftop (Branches, Portfolio Health dropdown, etc.). */
+export const ACTIVE_UNIT_CHANGED_EVENT = 'sn-active-unit-changed';
+
 export function readActiveUnitId(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    return localStorage.getItem(ACTIVE_UNIT_STORAGE_KEY);
+    const raw = localStorage.getItem(ACTIVE_UNIT_STORAGE_KEY);
+    if (!raw) return null;
+    return raw;
   } catch {
     return null;
+  }
+}
+
+/** True when the owner chose “All portfolio”, not merely a missing key. */
+export function isExplicitPortfolioAll(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(ACTIVE_UNIT_STORAGE_KEY) === '';
+  } catch {
+    return false;
   }
 }
 
@@ -24,8 +39,9 @@ export function writeActiveUnitId(id: string | null): void {
   if (typeof window === 'undefined') return;
   try {
     if (id) localStorage.setItem(ACTIVE_UNIT_STORAGE_KEY, id);
-    else localStorage.removeItem(ACTIVE_UNIT_STORAGE_KEY);
+    else localStorage.setItem(ACTIVE_UNIT_STORAGE_KEY, '');
   } catch {
     /* ignore */
   }
+  window.dispatchEvent(new CustomEvent(ACTIVE_UNIT_CHANGED_EVENT, { detail: id }));
 }

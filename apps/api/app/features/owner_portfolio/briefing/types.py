@@ -7,7 +7,6 @@ from enum import Enum
 
 class TopicCategory(str, Enum):
     PEOPLE = "people"
-    REVENUE = "revenue"
     TRAINING = "training"
     TURNOVER = "turnover"
 
@@ -26,7 +25,6 @@ class FeedStatusFilter(str, Enum):
 class RequestType(str, Enum):
     DNA_UPDATE = "dna_update"
     MODULE_PUSH = "module_push"
-    BUDGET_SUGGESTION = "budget_suggestion"
     OTHER = "other"
 
 
@@ -67,7 +65,6 @@ PIN_SEVERITY_THRESHOLD = 3
 TOPIC_SEVERITY: dict[str, int] = {
     TopicCategory.TURNOVER.value: 4,
     TopicCategory.PEOPLE.value: 3,
-    TopicCategory.REVENUE.value: 3,
     TopicCategory.TRAINING.value: 2,
 }
 

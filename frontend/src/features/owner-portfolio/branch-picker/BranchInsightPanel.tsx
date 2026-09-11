@@ -13,7 +13,6 @@ import { cn } from '@/lib/utils';
 import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import {
   bandLabel,
-  formatUsd,
   type BranchCatalogCard,
   type BranchHighlight,
   type PriorityBand,
@@ -101,14 +100,6 @@ export function BranchInsightPanel({
       label: 'Modules',
       value: modulesPct != null ? `${Math.round(modulesPct)}%` : 'N/A',
       tone: pctTone(modulesPct),
-    },
-    {
-      label: 'Est. rev. saved',
-      value: card.revenueSavedUsd != null ? formatUsd(card.revenueSavedUsd) : 'N/A',
-      tone:
-        card.revenueSavedUsd != null && card.revenueSavedUsd > 0
-          ? ('good' as const)
-          : ('default' as const),
     },
   ];
 

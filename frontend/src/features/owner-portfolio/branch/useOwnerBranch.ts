@@ -1,8 +1,15 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { listDealerships, type Dealership } from '@/features/owner-portfolio/api';
-import { isOwnerRole, readActiveUnitId } from '@/lib/auth/roles';
+import { useEffect, useState } from 'react';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
+import { listDealerships, selectDealership, type Dealership } from '@/features/owner-portfolio/api';
+import {
+  ACTIVE_UNIT_CHANGED_EVENT,
+  isExplicitPortfolioAll,
+  isOwnerRole,
+  readActiveUnitId,
+  writeActiveUnitId,
+} from '@/lib/auth/roles';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 
 export const OWNER_DEALERSHIPS_QUERY_KEY = ['owner-dealerships'] as const;
@@ -26,21 +33,33 @@ export function useOwnerDealerships(enabled = true) {
 
 /**
  * Resolve the owner's selected branch without inventing a default.
- * Prefers API `is_active`, then localStorage if it still matches a known unit.
+ * Local checkout wins immediately so Portfolio Health and Branches stay in sync
+ * before the dealerships list refetches.
  */
 export function resolveActiveBranchId(
   locations: Dealership[] | undefined,
 ): string | null {
   if (!locations?.length) return null;
-  const fromApi = locations.find((d) => d.is_active)?.id;
-  if (fromApi) return fromApi;
+  if (isExplicitPortfolioAll()) return null;
   const stored = readActiveUnitId();
   if (stored && locations.some((d) => d.id === stored)) return stored;
-  return null;
+  return locations.find((d) => d.is_active)?.id ?? null;
 }
 
 export function useOwnerActiveBranch() {
   const query = useOwnerDealerships();
+  const [, setEpoch] = useState(0);
+
+  useEffect(() => {
+    const bump = () => setEpoch((n) => n + 1);
+    window.addEventListener(ACTIVE_UNIT_CHANGED_EVENT, bump);
+    window.addEventListener('storage', bump);
+    return () => {
+      window.removeEventListener(ACTIVE_UNIT_CHANGED_EVENT, bump);
+      window.removeEventListener('storage', bump);
+    };
+  }, []);
+
   const activeId = resolveActiveBranchId(query.data);
   const active = query.data?.find((d) => d.id === activeId) ?? null;
   return {
@@ -59,8 +78,26 @@ export const OWNER_BRANCH_SCOPED_QUERY_PREFIXES = [
   'owner-dashboard',
   'owner-overview',
   'owner-managers',
+  'owner-invitations',
   'owner-store-report',
   'owner-briefing',
   'owner-training-dna',
   'owner-settings-admin',
+  'owner-people-readiness',
+  'owner-coaching-actions',
+  'owner-cost-analysis',
 ] as const;
+
+/** Same checkout as Branches “Continue in this branch”: persist unit, then reload scoped queries. */
+export async function persistOwnerBranchSelection(
+  qc: QueryClient,
+  id: string | null,
+) {
+  const res = await selectDealership(id);
+  if (res.error) throw new Error(res.error);
+  writeActiveUnitId(id);
+  await Promise.all(
+    OWNER_BRANCH_SCOPED_QUERY_PREFIXES.map((key) => qc.invalidateQueries({ queryKey: [key] })),
+  );
+  return id;
+}

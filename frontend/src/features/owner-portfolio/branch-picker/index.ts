@@ -23,7 +23,6 @@ export {
   bandSectionTitle,
   bandAccentClass,
   onboardingLabel,
-  formatUsd,
   BAND_SECTION_ORDER,
   ONBOARDING_ORDER,
   type BranchCatalogCard,

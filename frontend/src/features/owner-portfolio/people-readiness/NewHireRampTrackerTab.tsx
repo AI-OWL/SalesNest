@@ -13,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Filter, GraduationCap, Timer, Users } from 'lucide-react';
+import { GraduationCap, Timer } from 'lucide-react';
 import {
   CardHeading,
   CHART_AXIS,
@@ -33,11 +33,11 @@ import {
 import {
   PeopleComparisonStrip,
   PeopleEmptyState,
-  PeopleKpiTiles,
   PR,
 } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
+import { OwnerSelectBranchEmpty } from '@/features/owner-portfolio/branch';
 import { cn } from '@/lib/utils';
 import {
   buildRampCurveForReps,
@@ -83,13 +83,9 @@ function CohortScoreLabel(props: Record<string, unknown>) {
 }
 
 export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }) {
-  const [storeFilter, setStoreFilter] = useState('all');
+  const branchName = model.activeBranch?.name ?? null;
+  const storeFilter = branchName ?? 'all';
   const [cohortFilter, setCohortFilter] = useState('all');
-
-  const storeOptions = useMemo(
-    () => [...new Set(model.rampReps.map((r) => r.store))].sort((a, b) => a.localeCompare(b)),
-    [model.rampReps],
-  );
 
   const cohortOptions = useMemo(() => {
     const pool =
@@ -113,17 +109,12 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
     });
   }, [model.rampReps, storeFilter, cohortFilter]);
 
-  const rampCurve = useMemo(() => buildRampCurveForReps(rows), [rows]);
+  const rampCurve = useMemo(
+    () => buildRampCurveForReps(rows, model.historicalAvgDaysToCert),
+    [rows, model.historicalAvgDaysToCert],
+  );
 
   const paged = usePeoplePagedRows(rows, 10);
-  const avgModule =
-    rows.length > 0
-      ? Math.round(rows.reduce((s, r) => s + r.currentModule, 0) / rows.length)
-      : 0;
-  const avgProjected =
-    rows.length > 0
-      ? Math.round(rows.reduce((s, r) => s + r.projectedDaysToCert, 0) / rows.length)
-      : 0;
   const latest = rampCurve[rampCurve.length - 1];
   const latestGap = latest ? latest.benchmarkScore - latest.cohortScore : 0;
 
@@ -138,8 +129,12 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
     cohortFilter !== 'all'
       ? `${cohortFilter} cohort`
       : storeFilter !== 'all'
-        ? 'Store cohort'
+        ? `${storeFilter} cohort`
         : 'Current cohorts';
+
+  if (!branchName) {
+    return <OwnerSelectBranchEmpty tabName="New Hire Ramp" />;
+  }
 
   return (
     <div className={PR.gapCards}>
@@ -148,19 +143,6 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           Cohort ramp for the first 90 days vs historical benchmark, plus certification pace.
         </p>
         <div className="flex flex-wrap gap-2">
-          <OwnerSelect
-            value={storeFilter}
-            onValueChange={setStoreFilter}
-            size="sm"
-            ariaLabel="Filter by store"
-            placeholder="Store"
-            className="min-w-[150px]"
-            leading={<Filter className="size-3.5 opacity-60" aria-hidden />}
-            options={[
-              { value: 'all', label: 'All stores' },
-              ...storeOptions.map((s) => ({ value: s, label: s })),
-            ]}
-          />
           <OwnerSelect
             value={cohortFilter}
             onValueChange={setCohortFilter}
@@ -176,37 +158,6 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
         </div>
       </div>
 
-      <PeopleKpiTiles
-        tiles={[
-          {
-            label: 'New hires in view',
-            value: String(rows.length),
-            sub: filterLabel,
-            icon: Users,
-            tone: 'blue',
-          },
-          {
-            label: 'Avg module',
-            value: rows.length ? `${avgModule} / 13` : '—',
-            sub: 'Current curriculum position',
-            icon: GraduationCap,
-            tone: 'green',
-          },
-          {
-            label: 'Avg days to cert',
-            value: avgProjected ? `${avgProjected}d` : '—',
-            sub:
-              rows.length === 0
-                ? 'No hires in this filter'
-                : latestGap > 0
-                  ? `${latestGap} pts behind benchmark at day 90`
-                  : 'On or ahead of historical pace',
-            icon: Timer,
-            tone: latestGap > 0 ? 'amber' : 'green',
-          },
-        ]}
-      />
-
       <PeoplePanel>
         <CardHeading
           icon={GraduationCap}
@@ -214,7 +165,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           title="Ramp curve · first 90 days"
           subtitle={
             rows.length === 0
-              ? 'No new hires match the current store / cohort filters.'
+              ? 'No new hires match the current cohort filter.'
               : `Readiness trajectory for ${filterLabel.toLowerCase()} vs historical benchmark.`
           }
         />
@@ -222,7 +173,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           <PeopleEmptyState
             icon={GraduationCap}
             title="No ramp curve for this filter"
-            detail="Select a different store or cohort to view the 90-day trajectory."
+            detail="Select a different cohort to view the 90 day trajectory for this rooftop."
           />
         ) : (
           <div className="mt-5">

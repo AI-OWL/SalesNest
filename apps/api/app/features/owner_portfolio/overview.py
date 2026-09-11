@@ -1,13 +1,7 @@
-"""Portfolio Overview — store snapshots, ranked risks, and trend series.
-
-Purpose: answer "is anything on fire?" in under five seconds for group owners.
-All dollar figures are operational estimates derived from training + KPI overlays
-until a real DMS/P&L feed is wired.
-"""
+"""Portfolio Overview — store snapshots, ranked risks, and trend series."""
 
 from __future__ import annotations
 
-import hashlib
 from datetime import datetime, timedelta, timezone
 from statistics import mean
 from typing import Any, Literal
@@ -16,6 +10,8 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.models.hatch_enrollments import HatchEnrollment
+from app.models.hatch_module_progress import HatchModuleProgress
 from app.models.organizations import Organization
 from app.models.owner_portfolio import OwnerAnnouncement, OwnerStoreKpi
 from app.models.profiles import Profile
@@ -35,15 +31,6 @@ from .schemas import (
     StoreTraineeOut,
 )
 
-# Monthly contribution proxies (training readiness → revenue at risk / on target).
-_REV_PER_ACTIVE_HIRE = 38_000
-_REV_PER_LEAD_POINT = 9_500
-_REV_PER_CSI_POINT = 1_200
-_COST_PER_STALLED_HIRE = 12_500
-_COST_PER_RAMP_DAY = 850
-_COST_PER_PENDING_REVIEW = 2_400
-_TARGET_READINESS = 0.82  # 82% of estimated capacity is the default target
-
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -53,10 +40,12 @@ def _clamp(n: float, lo: float = 0.0, hi: float = 100.0) -> float:
     return max(lo, min(hi, n))
 
 
-def _stable_unit(seed: str) -> float:
-    """Deterministic [0, 1) float from a string seed (stable across requests)."""
-    digest = hashlib.sha256(seed.encode("utf-8")).hexdigest()
-    return int(digest[:8], 16) / 0xFFFFFFFF
+def _aware(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    if getattr(dt, "tzinfo", None) is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt
 
 
 def compute_health_score(store: StoreRowOut) -> int:
@@ -93,68 +82,171 @@ def health_band(score: int) -> Literal["red", "yellow", "green"]:
     return "green"
 
 
-def estimate_monthly_revenue(store: StoreRowOut, kpi: OwnerStoreKpi | None) -> float:
-    if kpi is not None:
-        for attr in ("revenue_mtd", "monthly_revenue"):
-            val = getattr(kpi, attr, None)
-            if val is not None:
-                try:
-                    return float(val)
-                except (TypeError, ValueError):
-                    pass
-
-    hires = max(int(store.active_new_hires or 0), 1)
-    base = hires * _REV_PER_ACTIVE_HIRE * (store.module_completion_pct or 40) / 100.0
-    lead = (store.lead_to_sale_pct or 12.0) * _REV_PER_LEAD_POINT
-    csi = ((store.csi_score or 80.0) - 70.0) * _REV_PER_CSI_POINT
-    # Stable per-store jitter so peers don't look identical
-    jitter = 0.92 + 0.16 * _stable_unit(f"rev:{store.dealership_id}")
-    return round(max(0.0, (base + lead + csi) * jitter), 0)
-
-
-def estimate_revenue_target(store: StoreRowOut, revenue: float, kpi: OwnerStoreKpi | None) -> float:
-    if kpi is not None:
-        for attr in ("revenue_target_mtd", "monthly_target"):
-            val = getattr(kpi, attr, None)
-            if val is not None:
-                try:
-                    return float(val)
-                except (TypeError, ValueError):
-                    pass
-    hires = max(int(store.active_new_hires or 0), 1)
-    capacity = hires * _REV_PER_ACTIVE_HIRE + 15 * _REV_PER_LEAD_POINT
-    target = max(capacity * _TARGET_READINESS, revenue * 1.05)
-    return round(target, 0)
-
-
-def estimate_turnover_rate(store: StoreRowOut, kpi: OwnerStoreKpi | None) -> float:
-    """Rolling 30-day turnover % proxy from stalled hires + risk band."""
-    if kpi is not None:
-        val = getattr(kpi, "turnover_rate_30d", None)
-        if val is not None:
-            try:
-                return float(val)
-            except (TypeError, ValueError):
-                pass
-    hires = max(int(store.active_new_hires or 0), 1)
+def estimate_turnover_rate(store: StoreRowOut) -> float:
+    """Stalled-hire pressure as a % of active ramp (no HR overlay)."""
+    hires = int(store.active_new_hires or 0)
     stalled = int(store.high_risk_dropoffs or 0)
-    base = (stalled / hires) * 18.0
-    if store.risk == "High":
-        base += 4.5
-    elif store.risk == "Medium":
-        base += 2.0
-    return round(_clamp(base, 0.0, 40.0), 1)
+    if hires <= 0:
+        return 0.0
+    return round(_clamp((stalled / hires) * 18.0, 0.0, 40.0), 1)
 
 
-def _trend_delta(store: StoreRowOut, health: int) -> int:
-    """Approximate 7-day health delta from current signals (stable per store)."""
-    seed = _stable_unit(f"trend7:{store.dealership_id}:{health}")
-    # Unhealthy stores tend to be declining; healthy ones slightly up.
-    if health < 50:
-        return int(round(-6 - seed * 6))
-    if health < 70:
-        return int(round(-2 + seed * 4))
-    return int(round(1 + seed * 5))
+def load_lms_by_org(
+    db: Session, units: list[Organization]
+) -> dict[UUID, tuple[list[HatchEnrollment], list[HatchModuleProgress]]]:
+    if not units:
+        return {}
+    org_ids = [u.id for u in units]
+    enrolls = db.query(HatchEnrollment).filter(HatchEnrollment.organization_id.in_(org_ids)).all()
+    progress_rows = (
+        db.query(HatchModuleProgress, HatchEnrollment.organization_id)
+        .join(HatchEnrollment, HatchEnrollment.id == HatchModuleProgress.enrollment_id)
+        .filter(HatchEnrollment.organization_id.in_(org_ids))
+        .all()
+    )
+    enrolls_by: dict[UUID, list[HatchEnrollment]] = {u.id: [] for u in units}
+    progress_by: dict[UUID, list[HatchModuleProgress]] = {u.id: [] for u in units}
+    for e in enrolls:
+        enrolls_by.setdefault(e.organization_id, []).append(e)
+    for progress, org_id in progress_rows:
+        progress_by.setdefault(org_id, []).append(progress)
+    return {oid: (enrolls_by.get(oid, []), progress_by.get(oid, [])) for oid in enrolls_by}
+
+
+def metrics_as_of(
+    *,
+    dealership_id: UUID,
+    dealership_name: str,
+    brand: str,
+    enrolls: list[HatchEnrollment],
+    progress: list[HatchModuleProgress],
+    as_of: datetime,
+    dna_pct: float | None,
+) -> StoreRowOut:
+    """Rebuild store training metrics from LMS rows as of a timestamp."""
+    cutoff_drop = as_of - timedelta(days=7)
+    enrolls_then = [
+        e for e in enrolls if (_aware(e.enrolled_at) or _aware(e.created_at) or as_of) <= as_of
+    ]
+    active: list[HatchEnrollment] = []
+    completed: list[HatchEnrollment] = []
+    for e in enrolls_then:
+        done_at = _aware(e.completed_at) or _aware(e.graduated_at)
+        if done_at and done_at <= as_of:
+            completed.append(e)
+        else:
+            active.append(e)
+    onboard_days: list[float] = []
+    for e in completed:
+        start = _aware(e.enrolled_at)
+        end = _aware(e.completed_at) or _aware(e.graduated_at)
+        if start and end:
+            onboard_days.append(round((end - start).total_seconds() / 86400, 1))
+    dropoffs = 0
+    for e in active:
+        stamp = _aware(e.updated_at) or _aware(e.enrolled_at)
+        if stamp and stamp < cutoff_drop:
+            dropoffs += 1
+    progress_then = [p for p in progress if (_aware(p.created_at) or as_of) <= as_of]
+    done = 0
+    quizzes: list[float] = []
+    for p in progress_then:
+        completed_at = _aware(p.completed_at)
+        updated = _aware(p.updated_at)
+        if completed_at and completed_at <= as_of:
+            done += 1
+        elif (p.status or "") == "completed" and updated and updated <= as_of:
+            done += 1
+        if p.assessment_quiz_score is not None and updated and updated <= as_of:
+            quizzes.append(float(p.assessment_quiz_score))
+    completion = round(100 * done / len(progress_then), 1) if progress_then else 0.0
+    risk = "High" if dropoffs >= 5 else ("Medium" if dropoffs >= 2 else "Low")
+    return StoreRowOut(
+        dealership_id=dealership_id,
+        dealership_name=dealership_name,
+        brand=brand,
+        active_new_hires=len(active),
+        avg_onboarding_days=round(mean(onboard_days), 1) if onboard_days else None,
+        module_completion_pct=completion,
+        avg_quiz_score=round(mean(quizzes), 1) if quizzes else None,
+        high_risk_dropoffs=dropoffs,
+        risk=risk,
+        lead_to_sale_pct=None,
+        csi_score=None,
+        dna_completion_pct=dna_pct,
+    )
+
+
+def _health_delta_7d(
+    store: StoreRowOut,
+    enrolls: list[HatchEnrollment],
+    progress: list[HatchModuleProgress],
+) -> int:
+    if not enrolls and not progress:
+        return 0
+    now = _now()
+    now_row = metrics_as_of(
+        dealership_id=store.dealership_id,
+        dealership_name=store.dealership_name,
+        brand=store.brand,
+        enrolls=enrolls,
+        progress=progress,
+        as_of=now,
+        dna_pct=store.dna_completion_pct,
+    )
+    then_row = metrics_as_of(
+        dealership_id=store.dealership_id,
+        dealership_name=store.dealership_name,
+        brand=store.brand,
+        enrolls=enrolls,
+        progress=progress,
+        as_of=now - timedelta(days=7),
+        dna_pct=store.dna_completion_pct,
+    )
+    return compute_health_score(now_row) - compute_health_score(then_row)
+
+
+def _signal_spark(
+    store: StoreRowOut,
+    enrolls: list[HatchEnrollment],
+    progress: list[HatchModuleProgress],
+    n: int = 10,
+) -> list[float]:
+    now = _now()
+    if not enrolls and not progress:
+        return []
+    out: list[float] = []
+    for i in range(n - 1, -1, -1):
+        row = metrics_as_of(
+            dealership_id=store.dealership_id,
+            dealership_name=store.dealership_name,
+            brand=store.brand,
+            enrolls=enrolls,
+            progress=progress,
+            as_of=now - timedelta(days=i * 3),
+            dna_pct=store.dna_completion_pct,
+        )
+        out.append(float(compute_health_score(row)))
+    if all(v == out[0] for v in out):
+        return []
+    return out
+
+
+def _first_stalled_at(enrolls: list[HatchEnrollment], as_of: datetime) -> datetime | None:
+    earliest: datetime | None = None
+    cutoff = as_of - timedelta(days=7)
+    for e in enrolls:
+        start = _aware(e.enrolled_at) or _aware(e.created_at)
+        if not start or start > as_of:
+            continue
+        done_at = _aware(e.completed_at) or _aware(e.graduated_at)
+        if done_at and done_at <= as_of:
+            continue
+        stamp = _aware(e.updated_at) or start
+        if stamp < cutoff:
+            flagged = stamp + timedelta(days=7)
+            earliest = flagged if earliest is None else min(earliest, flagged)
+    return earliest
 
 
 def _dna_days_ago(unit: Organization, kpi: OwnerStoreKpi | None) -> int | None:
@@ -162,20 +254,18 @@ def _dna_days_ago(unit: Organization, kpi: OwnerStoreKpi | None) -> int | None:
         if src is None:
             continue
         updated = getattr(src, "updated_at", None) or getattr(src, "created_at", None)
+        updated = _aware(updated)
         if updated is None:
             continue
-        if getattr(updated, "tzinfo", None) is None:
-            updated = updated.replace(tzinfo=timezone.utc)
         return max(0, (_now() - updated).days)
     return None
 
 
 def _is_new_store(unit: Organization) -> bool:
     created = getattr(unit, "created_at", None)
+    created = _aware(created)
     if not created:
         return False
-    if getattr(created, "tzinfo", None) is None:
-        created = created.replace(tzinfo=timezone.utc)
     return (_now() - created).days <= 14
 
 
@@ -187,11 +277,9 @@ def _data_insufficient(store: StoreRowOut, unit: Organization) -> tuple[bool, in
         "settings_admin_force_active"
     ):
         return True, 14
-    created = getattr(unit, "created_at", None)
+    created = _aware(getattr(unit, "created_at", None))
     age_days = 21
     if created is not None:
-        if getattr(created, "tzinfo", None) is None:
-            created = created.replace(tzinfo=timezone.utc)
         age_days = max(0, (_now() - created).days)
     thin = (
         (store.active_new_hires or 0) == 0
@@ -208,6 +296,7 @@ def build_store_snapshots(
     units: list[Organization],
     kpi_map: dict[UUID, OwnerStoreKpi],
     manager_by_unit: dict[UUID, str] | None = None,
+    lms_by_org: dict[UUID, tuple[list[HatchEnrollment], list[HatchModuleProgress]]] | None = None,
 ) -> list[StoreSnapshotOut]:
     unit_by_id = {u.id: u for u in units}
     managers = manager_by_unit or {}
@@ -218,9 +307,6 @@ def build_store_snapshots(
         insufficient, days_ready = _data_insufficient(s, unit) if unit else (False, None)
         health = 0 if insufficient else compute_health_score(s)
         band = "yellow" if insufficient else health_band(health)
-        revenue = estimate_monthly_revenue(s, kpi)
-        target = estimate_revenue_target(s, revenue, kpi)
-        vs_target = round(100.0 * revenue / target, 1) if target else 0.0
         region = "—"
         city = None
         store_type = None
@@ -240,10 +326,15 @@ def build_store_snapshots(
                 store_type=store_type,
                 health_score=health,
                 health_band=band,
-                trend_7d=0 if insufficient else _trend_delta(s, health),
-                revenue_mtd=revenue,
-                revenue_target=target,
-                revenue_vs_target_pct=vs_target,
+                trend_7d=(
+                    0
+                    if insufficient
+                    else _health_delta_7d(
+                        s,
+                        (lms_by_org or {}).get(s.dealership_id, ([], []))[0],
+                        (lms_by_org or {}).get(s.dealership_id, ([], []))[1],
+                    )
+                ),
                 flagged_reps=int(s.high_risk_dropoffs or 0),
                 risk=s.risk,
                 module_completion_pct=s.module_completion_pct,
@@ -316,7 +407,10 @@ def save_risk_dismissal(
         {
             "id": risk_id,
             "dismissed_at": _now().isoformat(),
-            **{k: risk_payload.get(k) for k in ("store", "risk_type", "impact_usd", "root_cause")},
+            **{
+                k: risk_payload.get(k)
+                for k in ("store", "risk_type", "priority_score", "root_cause")
+            },
         }
     )
     # Keep last 60 dismissals
@@ -336,34 +430,41 @@ def build_portfolio_risks(
     group: Organization,
     *,
     include_resolved: bool = False,
+    lms_by_org: dict[UUID, tuple[list[HatchEnrollment], list[HatchModuleProgress]]] | None = None,
 ) -> list[PortfolioRiskOut]:
-    """Rank open risks by estimated dollar impact (not severity labels)."""
+    """Rank open risks by operational urgency."""
     dismissed = _dismissed_map(group)
     cutoff = _now() - timedelta(days=30)
     lag_by_name = {m.dealership_name: m for m in manager_lag}
     unit_by_name = {u.name: u for u in units}
     risks: list[PortfolioRiskOut] = []
     now = _now()
+    lms = lms_by_org or {}
+
+    def _days_ago(ts: datetime | None) -> int:
+        if ts is None:
+            return 0
+        return max(0, (now - ts).days)
 
     for s in stores:
-        unit = unit_by_name.get(s.dealership_name)
+        enrolls, progress = lms.get(s.dealership_id, ([], []))
+        spark = _signal_spark(s, enrolls, progress)
         store_id = str(s.dealership_id)
-        seed_days = int(3 + _stable_unit(f"riskday:{store_id}") * 18)
-        detected = now - timedelta(days=seed_days)
 
-        # Turnover exposure — stalled / high-risk dropoffs
+        stalled_at = _first_stalled_at(enrolls, now)
+
         if s.high_risk_dropoffs >= 2 or s.risk == "High":
-            impact = s.high_risk_dropoffs * _COST_PER_STALLED_HIRE
-            if s.risk == "High":
-                impact += 8_000
+            priority = min(99, 45 + s.high_risk_dropoffs * 12 + (15 if s.risk == "High" else 0))
             rid = f"turnover:{store_id}"
+            detected = stalled_at or now
+            days = _days_ago(detected)
             risks.append(
                 PortfolioRiskOut(
                     id=rid,
                     dealership_id=s.dealership_id,
                     store_name=s.dealership_name,
                     risk_type="Turnover exposure",
-                    impact_usd=round(impact, 0),
+                    priority_score=priority,
                     root_cause=(
                         f"{s.high_risk_dropoffs} flagged/stalled hire"
                         f"{'' if s.high_risk_dropoffs == 1 else 's'} with incomplete ramp"
@@ -371,22 +472,24 @@ def build_portfolio_risks(
                     primary_action="View Detail",
                     status="open",
                     detected_at=detected,
-                    timeline_note=f"First detected {seed_days}d ago · no prior owner action logged",
+                    timeline_note=f"First stalled hire flagged {days}d ago",
+                    signal_30d=spark,
                 )
             )
 
-        # Ramp delay — slow onboarding
         if s.avg_onboarding_days is not None and s.avg_onboarding_days > 16:
             extra = s.avg_onboarding_days - 14
-            impact = extra * max(s.active_new_hires, 1) * _COST_PER_RAMP_DAY
+            priority = min(99, int(round(40 + extra * 3 + s.active_new_hires * 2)))
             rid = f"ramp:{store_id}"
+            detected = now - timedelta(days=int(round(extra)))
+            days = _days_ago(detected)
             risks.append(
                 PortfolioRiskOut(
                     id=rid,
                     dealership_id=s.dealership_id,
                     store_name=s.dealership_name,
                     risk_type="Ramp delay",
-                    impact_usd=round(impact, 0),
+                    priority_score=priority,
                     root_cause=(
                         f"Avg time-to-ready is {s.avg_onboarding_days}d "
                         f"({extra:.0f}d over the 14-day target)"
@@ -394,25 +497,28 @@ def build_portfolio_risks(
                     primary_action="Message Manager",
                     status="open",
                     detected_at=detected,
-                    timeline_note=f"Ramp lag first crossed threshold {seed_days}d ago",
+                    timeline_note=f"Ramp is {days}d over the 14-day target",
+                    signal_30d=spark,
                 )
             )
 
-        # Manager disengagement — lagging reviews
         lag = lag_by_name.get(s.dealership_name)
         if lag and lag.lag_label in {"Slow to review", "Watch"} and lag.pending_reviews > 0:
-            impact = lag.pending_reviews * _COST_PER_PENDING_REVIEW
-            if lag.lag_label == "Slow to review":
-                impact *= 1.6
+            priority = min(
+                99,
+                40 + lag.pending_reviews * 10 + (15 if lag.lag_label == "Slow to review" else 0),
+            )
             rid = f"manager:{store_id}"
             hours = lag.oldest_pending_hours or 0
+            detected = now - timedelta(hours=hours) if hours else now
+            days = _days_ago(detected)
             risks.append(
                 PortfolioRiskOut(
                     id=rid,
                     dealership_id=s.dealership_id,
                     store_name=s.dealership_name,
                     risk_type="Manager disengagement",
-                    impact_usd=round(impact, 0),
+                    priority_score=priority,
                     root_cause=(
                         f"{lag.pending_reviews} coaching review"
                         f"{'' if lag.pending_reviews == 1 else 's'} pending"
@@ -421,22 +527,25 @@ def build_portfolio_risks(
                     primary_action="Message Manager",
                     status="open",
                     detected_at=detected,
-                    timeline_note=f"Coaching queue backlog open for {seed_days}d",
+                    timeline_note=f"Oldest pending review is {days}d old",
+                    signal_30d=spark,
                 )
             )
 
-        # Low completion — readiness gap
         if s.module_completion_pct < 50 and s.active_new_hires > 0:
             gap = 70 - s.module_completion_pct
-            impact = gap * s.active_new_hires * 180
+            priority = min(99, int(round(35 + gap + s.active_new_hires * 2)))
             rid = f"readiness:{store_id}"
+            starts = [_aware(e.enrolled_at) for e in enrolls if _aware(e.enrolled_at)]
+            detected = min(starts) if starts else now
+            days = _days_ago(detected)
             risks.append(
                 PortfolioRiskOut(
                     id=rid,
                     dealership_id=s.dealership_id,
                     store_name=s.dealership_name,
                     risk_type="Readiness gap",
-                    impact_usd=round(impact, 0),
+                    priority_score=priority,
                     root_cause=(
                         f"Module completion at {s.module_completion_pct:.0f}% "
                         f"with {s.active_new_hires} active hire"
@@ -445,13 +554,11 @@ def build_portfolio_risks(
                     primary_action="Approve Fix",
                     status="open",
                     detected_at=detected,
-                    timeline_note=f"Completion lag flagged {seed_days}d ago",
+                    timeline_note=f"Active ramp has been below 50% completion for {days}d",
+                    signal_30d=spark,
                 )
             )
 
-        _ = unit
-
-    # Fingerprint manager friction — may add nuance when no lag row fired
     friction = getattr(fingerprints, "manager_friction", None) or []
     existing_manager = {r.id for r in risks if r.risk_type == "Manager disengagement"}
     for sig in friction:
@@ -465,22 +572,23 @@ def build_portfolio_risks(
         if rid in existing_manager:
             continue
         delay = float(getattr(sig, "ramp_delay_days", 0) or 0)
-        impact = max(4_000.0, delay * _COST_PER_RAMP_DAY * 3)
-        seed_days = int(5 + _stable_unit(f"riskday:{rid}") * 12)
+        priority = min(99, int(round(50 + delay * 2)))
+        detected = now - timedelta(days=int(round(delay))) if delay else now
+        days = _days_ago(detected)
         risks.append(
             PortfolioRiskOut(
                 id=rid,
                 dealership_id=unit.id,
                 store_name=store_name,
                 risk_type="Manager disengagement",
-                impact_usd=round(impact, 0),
+                priority_score=priority,
                 root_cause=(getattr(sig, "pinpointer", None) or "Manager reviews delaying ramp")[
                     :160
                 ],
                 primary_action="Message Manager",
                 status="open",
-                detected_at=now - timedelta(days=seed_days),
-                timeline_note=f"Friction signal open {seed_days}d",
+                detected_at=detected,
+                timeline_note=f"Manager friction open {days}d",
             )
         )
 
@@ -505,7 +613,7 @@ def build_portfolio_risks(
                         update={
                             "status": "resolved",
                             "dismissed_at": ts,
-                            "impact_usd": float(d.get("impact_usd") or r.impact_usd),
+                            "priority_score": int(d.get("priority_score") or r.priority_score),
                             "root_cause": str(d.get("root_cause") or r.root_cause),
                             "resolution_note": (
                                 f"Owner dismissed · risk cleared after {days_to}d"
@@ -519,7 +627,7 @@ def build_portfolio_risks(
             continue
         open_risks.append(r)
 
-    open_risks.sort(key=lambda x: x.impact_usd, reverse=True)
+    open_risks.sort(key=lambda x: x.priority_score, reverse=True)
     ranked = open_risks[:10]
     if include_resolved:
         resolved.sort(key=lambda x: x.dismissed_at or _now(), reverse=True)
@@ -553,8 +661,7 @@ def _series_days(range_key: Literal["90d", "6m", "12m"]) -> int:
 
 def _build_series(
     stores: list[StoreRowOut],
-    units: list[Organization],
-    kpi_map: dict[UUID, OwnerStoreKpi],
+    lms_by_org: dict[UUID, tuple[list[HatchEnrollment], list[HatchModuleProgress]]],
     days: int,
     *,
     yoy: bool = False,
@@ -562,50 +669,40 @@ def _build_series(
     if not stores:
         return []
 
-    healths = [compute_health_score(s) for s in stores]
-    revs = [estimate_monthly_revenue(s, kpi_map.get(s.dealership_id)) for s in stores]
-    targets = [
-        estimate_revenue_target(s, revs[i], kpi_map.get(s.dealership_id))
-        for i, s in enumerate(stores)
-    ]
-    turns = [estimate_turnover_rate(s, kpi_map.get(s.dealership_id)) for s in stores]
-    health_now = mean(healths)
-    health_min = min(healths)
-    health_max = max(healths)
-    rev_now = sum(revs)
-    target_now = sum(targets)
-    turn_now = mean(turns)
-
-    # Seed from group identity for stable curves
-    seed_key = ",".join(sorted(str(u.id) for u in units)) or "portfolio"
-    end = _now().date()
+    end = _now()
     if yoy:
-        end = end.replace(year=end.year - 1)
+        try:
+            end = end.replace(year=end.year - 1)
+        except ValueError:
+            end = end - timedelta(days=365)
 
-    points: list[PortfolioTrendPointOut] = []
-    # Sample weekly for long ranges to keep payload light
     step = 7 if days > 120 else (3 if days > 60 else 1)
+    points: list[PortfolioTrendPointOut] = []
     for i in range(days, -1, -step):
-        d = end - timedelta(days=i)
-        progress = 1.0 - (i / max(days, 1))  # 0 → past, 1 → present
-        wave = 0.04 * (0.5 - _stable_unit(f"{seed_key}:{d.isoformat()}"))
-        # Gentle climb toward current with seasonal wobble
-        factor = 0.78 + 0.22 * progress + wave
-        if yoy:
-            factor *= 0.91  # prior year slightly softer
-        spread = (health_max - health_min) * (0.7 + 0.3 * progress)
-        ready = _clamp(health_now * (0.85 + 0.15 * progress) + wave * 40)
+        as_of = end - timedelta(days=i)
+        healths: list[int] = []
+        turns: list[float] = []
+        for s in stores:
+            enrolls, progress = lms_by_org.get(s.dealership_id, ([], []))
+            row = metrics_as_of(
+                dealership_id=s.dealership_id,
+                dealership_name=s.dealership_name,
+                brand=s.brand,
+                enrolls=enrolls,
+                progress=progress,
+                as_of=as_of,
+                dna_pct=None,
+            )
+            healths.append(compute_health_score(row))
+            turns.append(estimate_turnover_rate(row))
+        ready = mean(healths) if healths else 0.0
         points.append(
             PortfolioTrendPointOut(
-                date=d.isoformat(),
-                revenue=round(rev_now * factor, 0),
-                revenue_target=round(target_now * (0.95 + 0.05 * progress), 0),
+                date=as_of.date().isoformat(),
                 readiness=round(ready, 1),
-                readiness_min=round(_clamp(ready - spread / 2), 1),
-                readiness_max=round(_clamp(ready + spread / 2), 1),
-                turnover_rate=round(
-                    _clamp(turn_now * (1.15 - 0.15 * progress) - wave * 8, 0, 40), 2
-                ),
+                readiness_min=round(float(min(healths)), 1) if healths else 0.0,
+                readiness_max=round(float(max(healths)), 1) if healths else 0.0,
+                turnover_rate=round(mean(turns) if turns else 0.0, 2),
             )
         )
     return points
@@ -620,27 +717,14 @@ def _build_insights(
         return []
     insights: list[PortfolioInsightOut] = []
     first, last = series[0], series[-1]
-    if first.readiness and last.revenue and first.revenue:
-        ready_growth = (last.readiness - first.readiness) / max(first.readiness, 1) * 100
-        rev_growth = (last.revenue - first.revenue) / max(first.revenue, 1) * 100
-        if ready_growth > rev_growth + 3:
-            insights.append(
-                PortfolioInsightOut(
-                    text=(
-                        f"Readiness score has grown {ready_growth - rev_growth:.0f}% faster than revenue "
-                        "this period — training investment is outpacing top-line growth"
-                    )
-                )
+    readiness_change = last.readiness - first.readiness
+    if abs(readiness_change) >= 3:
+        direction = "improved" if readiness_change > 0 else "declined"
+        insights.append(
+            PortfolioInsightOut(
+                text=f"Portfolio readiness {direction} {abs(readiness_change):.0f} points this period."
             )
-        elif rev_growth > ready_growth + 5:
-            insights.append(
-                PortfolioInsightOut(
-                    text=(
-                        f"Revenue is outrunning readiness by {rev_growth - ready_growth:.0f} pts — "
-                        "watch ramp quality before the next hiring wave"
-                    )
-                )
-            )
+        )
 
     # Peak turnover callout
     peak = max(series, key=lambda p: p.turnover_rate)
@@ -667,8 +751,8 @@ def _build_insights(
         insights.append(
             PortfolioInsightOut(
                 text=(
-                    f"Largest open exposure: {top.store_name} — {top.risk_type.lower()} "
-                    f"(~${int(top.impact_usd):,})"
+                    f"Highest-priority open signal: {top.store_name} — "
+                    f"{top.risk_type.lower()} (priority {top.priority_score})."
                 )
             )
         )
@@ -737,17 +821,6 @@ def build_annotations(
             )
         )
 
-    if not out and units:
-        mid = (_now() - timedelta(days=min(45, days // 2))).date().isoformat()
-        out.append(
-            PortfolioAnnotationOut(
-                date=mid,
-                label="New Hatch module launched",
-                kind="curriculum",
-                description="Curriculum milestone — new Hatch module went live across the group",
-            )
-        )
-
     out.sort(key=lambda a: a.date)
     # Spec: keep markers sparse — prefer weekly clusters, max ~8
     return out[:8]
@@ -758,22 +831,22 @@ def build_trends(
     group: Organization,
     stores: list[StoreRowOut],
     units: list[Organization],
-    kpi_map: dict[UUID, OwnerStoreKpi],
     snapshots: list[StoreSnapshotOut],
     risks: list[PortfolioRiskOut],
+    lms_by_org: dict[UUID, tuple[list[HatchEnrollment], list[HatchModuleProgress]]],
     range_key: Literal["90d", "6m", "12m"] = "90d",
     compare_yoy: bool = False,
 ) -> PortfolioTrendsOut:
     days = _series_days(range_key)
-    series = _build_series(stores, units, kpi_map, days, yoy=False)
-    prior = _build_series(stores, units, kpi_map, days, yoy=True) if compare_yoy else []
+    series = _build_series(stores, lms_by_org, days, yoy=False)
+    prior = _build_series(stores, lms_by_org, days, yoy=True) if compare_yoy else []
     return PortfolioTrendsOut(
         range=range_key,
         compare_yoy=compare_yoy,
         series=series,
         prior_year_series=prior,
         annotations=build_annotations(db, group, units, days),
-        peer_turnover_benchmark=12.0,
+        peer_turnover_benchmark=None,
         insights=_build_insights(series, snapshots, risks),
     )
 
@@ -807,8 +880,9 @@ def build_portfolio_overview(
     kpi_map: dict[UUID, OwnerStoreKpi] | None = None,
 ) -> PortfolioOverviewOut:
     resolved_kpi = kpi_map if kpi_map is not None else load_kpi_map(db, units)
+    lms_by_org = load_lms_by_org(db, units)
     managers = load_manager_names(db, units)
-    snapshots = build_store_snapshots(stores, units, resolved_kpi, managers)
+    snapshots = build_store_snapshots(stores, units, resolved_kpi, managers, lms_by_org)
     risks = build_portfolio_risks(
         stores,
         units,
@@ -816,14 +890,11 @@ def build_portfolio_overview(
         fingerprints,
         group,
         include_resolved=include_resolved_risks,
+        lms_by_org=lms_by_org,
     )
     on_fire = sum(1 for s in snapshots if s.health_band == "red" and not s.data_insufficient)
     watch = sum(1 for s in snapshots if s.health_band == "yellow" and not s.data_insufficient)
     healthy = sum(1 for s in snapshots if s.health_band == "green" and not s.data_insufficient)
-    total_impact = sum(r.impact_usd for r in risks if r.status == "open")
-    rev = sum(s.revenue_mtd for s in snapshots)
-    tgt = sum(s.revenue_target for s in snapshots)
-    vs = round(100.0 * rev / tgt, 1) if tgt else 0.0
     store_types = sorted({s.store_type for s in snapshots if s.store_type})
     return PortfolioOverviewOut(
         group_name=group.name,
@@ -831,8 +902,6 @@ def build_portfolio_overview(
         on_fire_count=on_fire,
         watch_count=watch,
         healthy_count=healthy,
-        revenue_vs_target_pct=vs,
-        open_risk_impact_usd=round(total_impact, 0),
         resolved_last_week=count_resolved_last_week(group),
         stores=snapshots,
         risks=risks,
@@ -841,9 +910,9 @@ def build_portfolio_overview(
             group,
             stores,
             units,
-            resolved_kpi,
             snapshots,
             risks,
+            lms_by_org,
             range_key=trend_range,
             compare_yoy=compare_yoy,
         ),
@@ -878,17 +947,22 @@ def build_store_report(
     from app.models.hatch_module_progress import HatchModuleProgress
 
     kpi_map = load_kpi_map(db, [unit])
+    lms_by_org = load_lms_by_org(db, [unit])
     managers = load_manager_names(db, [unit])
-    snap = build_store_snapshots([store], [unit], kpi_map, managers)[0]
+    snap = build_store_snapshots([store], [unit], kpi_map, managers, lms_by_org)[0]
     risks = [
         r
         for r in build_portfolio_risks(
-            [store], [unit], manager_lag, fingerprints, group, include_resolved=False
+            [store],
+            [unit],
+            manager_lag,
+            fingerprints,
+            group,
+            include_resolved=False,
+            lms_by_org=lms_by_org,
         )
         if r.status == "open"
     ]
-    cost_risk = round(sum(r.impact_usd for r in risks), 0)
-
     profiles = (
         db.query(Profile)
         .filter(Profile.organization_id == unit.id)
@@ -967,17 +1041,6 @@ def build_store_report(
         )
     trainees.sort(key=lambda t: (0 if t.status in {"enrolled", "in_progress"} else 1, t.name))
 
-    # Financial proxies for owner view
-    revenue = snap.revenue_mtd
-    target = snap.revenue_target
-    # Gross profit estimate ~22% of revenue for auto retail demo; subtract risk cost
-    gross = round(revenue * 0.22, 0)
-    lead = store.lead_to_sale_pct
-    # Deals closed proxy from lead conversion × active headcount
-    deals = int(round(max(store.active_new_hires, 1) * ((lead or 12.0) / 100.0) * 18))
-    if deals < 1 and revenue > 0:
-        deals = max(1, int(revenue / 28_000))
-
     admins_count = sum(1 for p in team if p.role in {"admin", "manager"})
     reps_count = sum(1 for p in team if p.role not in {"admin", "manager", "owner"})
 
@@ -995,18 +1058,6 @@ def build_store_report(
             f"Health is solid at {snap.health_score}. Protect the ramp cadence and keep DNA current."
         )
 
-    if snap.revenue_vs_target_pct < 85:
-        analysis.append(
-            f"Revenue is at {snap.revenue_vs_target_pct:.0f}% of target "
-            f"(${int(revenue):,} vs ${int(target):,}). "
-            "Focus on conversion and ready-to-sell coverage."
-        )
-    elif snap.revenue_vs_target_pct >= 100:
-        analysis.append(
-            f"Revenue is ahead of target ({snap.revenue_vs_target_pct:.0f}%). "
-            f"Estimated gross profit ~${int(gross):,} MTD before open-risk drag."
-        )
-
     if people_in_training:
         analysis.append(
             f"{people_in_training} people currently in training"
@@ -1017,15 +1068,16 @@ def build_store_report(
             )
             + "."
         )
-    if store.flagged_reps:
+    if store.high_risk_dropoffs:
         analysis.append(
-            f"{store.flagged_reps} flagged/stalled hire"
-            f"{'' if store.flagged_reps == 1 else 's'} need manager intervention."
+            f"{store.high_risk_dropoffs} flagged/stalled hire"
+            f"{'' if store.high_risk_dropoffs == 1 else 's'} need manager intervention."
         )
     if risks:
         top = risks[0]
         analysis.append(
-            f"Largest open exposure: {top.risk_type} (~${int(top.impact_usd):,}) — {top.root_cause}."
+            f"Highest-priority open signal: {top.risk_type} "
+            f"(priority {top.priority_score}) — {top.root_cause}."
         )
     if manager_person is None:
         analysis.append("No manager assigned — invite a branch admin to own daily coaching.")
@@ -1055,12 +1107,6 @@ def build_store_report(
         avg_quiz_score=store.avg_quiz_score,
         avg_onboarding_days=store.avg_onboarding_days,
         flagged_reps=int(store.high_risk_dropoffs or 0),
-        revenue_mtd=revenue,
-        revenue_target=target,
-        revenue_vs_target_pct=snap.revenue_vs_target_pct,
-        estimated_gross_profit_mtd=gross,
-        cost_of_open_risk_usd=cost_risk,
-        deals_closed_mtd=deals,
         lead_to_sale_pct=store.lead_to_sale_pct,
         csi_score=store.csi_score,
         dna_completion_pct=store.dna_completion_pct,

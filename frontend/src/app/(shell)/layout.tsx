@@ -48,7 +48,7 @@ function loadingLabelForPath(pathname: string): string {
   if (pathname.startsWith('/profile')) return 'Loading profile';
   if (pathname.startsWith('/hatch/learn')) return 'Loading learning program';
   if (pathname.startsWith('/home/programs')) return 'Loading your courses';
-  if (pathname.startsWith('/home')) return 'Loading your workspace';
+  if (pathname.startsWith('/owner')) return '';
   return 'Loading your workspace';
 }
 
@@ -60,7 +60,9 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
     <ProtectedRoute
       loadingFallback={
         <AppShell enterpriseFrame={enterpriseFrame}>
-          <RouteMorphLoading label={loadingLabelForPath(pathname)} variant="embedded" />
+          {pathname.startsWith('/owner') ? null : (
+            <RouteMorphLoading label={loadingLabelForPath(pathname)} variant="embedded" />
+          )}
         </AppShell>
       }
     >

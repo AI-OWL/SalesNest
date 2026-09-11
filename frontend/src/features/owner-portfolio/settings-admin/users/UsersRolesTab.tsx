@@ -716,6 +716,11 @@ function InviteUserDialog({
               placeholder="name@company.com"
             />
           </div>
+          {invite.error ? (
+            <p className="text-[12px] text-[color:var(--red)]">
+              {invite.error instanceof Error ? invite.error.message : 'Invite failed'}
+            </p>
+          ) : null}
           <div>
             <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
               Role

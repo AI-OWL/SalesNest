@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useMutation } from '@tanstack/react-query';
 import { AlertCircle, Link2, Plug } from 'lucide-react';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
@@ -54,7 +55,7 @@ export function IntegrationsTab({
       if (res.error || !res.data) throw new Error(res.error || 'Connect failed');
       return res.data;
     },
-    onSuccess: (payload) => onApplied(payload, 'Connected — initial sync healthy'),
+    onSuccess: (payload) => onApplied(payload, 'Live CRM connection linked'),
   });
 
   const disconnect = useMutation({
@@ -79,17 +80,20 @@ export function IntegrationsTab({
         <Plug className="mx-auto size-8 text-[color:var(--blue)]" aria-hidden />
         <p className="mt-3 text-[16px] font-semibold text-[color:var(--t1)]">Connect a CRM</p>
         <p className="mx-auto mt-2 max-w-md text-[13px] text-[color:var(--t2)]">{data.empty_cta}</p>
+        {connect.error ? (
+          <p className="mx-auto mt-2 max-w-md text-[13px] text-[color:var(--red)]">
+            {connect.error instanceof Error ? connect.error.message : 'Could not link CRM'}
+          </p>
+        ) : null}
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           {data.integrations.map((i) => (
-            <button
+            <Link
               key={i.id}
-              type="button"
+              href={`/settings/integrations?provider=${encodeURIComponent(i.name)}`}
               className={SETTINGS_PRIMARY_BUTTON}
-              disabled={connect.isPending}
-              onClick={() => connect.mutate(i.name)}
             >
               Connect {i.display_name}
-            </button>
+            </Link>
           ))}
         </div>
       </div>
@@ -136,14 +140,12 @@ export function IntegrationsTab({
 
               <div className="mt-4 flex flex-wrap gap-2">
                 {disconnected ? (
-                  <button
-                    type="button"
+                  <Link
+                    href={`/settings/integrations?provider=${encodeURIComponent(i.name)}`}
                     className={SETTINGS_PRIMARY_BUTTON}
-                    disabled={connect.isPending}
-                    onClick={() => connect.mutate(i.name)}
                   >
                     Connect
-                  </button>
+                  </Link>
                 ) : (
                   <>
                     {i.connection_status !== 'connected_healthy' ? (

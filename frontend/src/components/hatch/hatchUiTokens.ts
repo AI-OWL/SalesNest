@@ -128,6 +128,10 @@ export const HATCH_LEARN_TABLE_HEADER_BAND_CLASS = cn(
 /** Cell padding for header and body rows (learn tables). */
 export const HATCH_LEARN_TABLE_CELL_PAD_CLASS = 'px-5 py-3';
 
+/** Shared Branches / owner / team table body — grey, not bright white. */
+export const TABLE_BODY_TEXT_CLASS =
+  'text-[color:color-mix(in_oklab,var(--t1)_36%,var(--t2)_64%)]';
+
 export const HATCH_LEARN_TABLE_HEAD_TEXT_CLASS =
   'text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]';
 

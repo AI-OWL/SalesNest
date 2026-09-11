@@ -311,12 +311,7 @@ export function OwnerLocationPicker() {
 
         {/* Location list */}
         <div className="relative flex flex-col gap-0 overflow-hidden rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_2px_14px_rgba(0,0,0,0.25)]">
-          {query.isLoading ? (
-            <div className="flex items-center gap-3 px-5 py-5">
-              <Loader2 className="size-4 animate-spin text-[color:var(--t3)]" aria-hidden />
-              <span className="text-[13px] text-[color:var(--t3)]">Loading locations…</span>
-            </div>
-          ) : filtered.length === 0 ? (
+          {query.isLoading ? null : filtered.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-5 py-10">
               <MapPin className="size-7 text-[color:var(--t3)]" aria-hidden />
               <p className="text-[13px] text-[color:var(--t3)]">

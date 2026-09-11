@@ -20,6 +20,7 @@ from .schemas import (
     BulkUsersIn,
     CoachingActionsOut,
     ConnectIntegrationIn,
+    CostAnalysisOut,
     CreateDealershipIn,
     CreateStoreIn,
     DeactivateUserIn,
@@ -36,6 +37,7 @@ from .schemas import (
     MessageManagerIn,
     ObjectionCellDetailOut,
     OwnerDashboardOut,
+    OwnerInvitationsOut,
     PeopleReadinessOut,
     PortfolioOverviewOut,
     PortfolioRiskOut,
@@ -52,6 +54,15 @@ from .schemas import (
 )
 
 router = APIRouter()
+
+
+@router.get("/cost-analysis", response_model=CostAnalysisOut)
+def owner_cost_analysis(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """Selected branch's Training Hub usage and configured plan allowances."""
+    return service.cost_analysis(db, auth)
 
 
 @router.get("/dealerships", response_model=list[DealershipOut])
@@ -107,6 +118,24 @@ def list_managers(
     return service.list_managers(db, auth, portfolio=portfolio)
 
 
+@router.get("/invitations", response_model=OwnerInvitationsOut)
+def list_owner_invitations(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """Pending, accepted, expired, and revoked email invites across the group."""
+    return service.list_owner_invitations(db, auth)
+
+
+@router.post("/invitations/{invitation_id}/revoke", response_model=OwnerInvitationsOut)
+def revoke_owner_invitation(
+    invitation_id: UUID,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    return service.revoke_owner_invitation(db, auth, invitation_id)
+
+
 @router.get("/dashboard", response_model=OwnerDashboardOut)
 def owner_dashboard(
     portfolio: bool = False,
@@ -126,7 +155,7 @@ def owner_portfolio_overview(
 ):
     """
     Portfolio Overview landing payload:
-    store health snapshots, dollar-ranked risks, and portfolio trend series.
+    store health snapshots, priority-ranked risks, and portfolio trend series.
     """
     return service.portfolio_overview(
         db,
@@ -206,7 +235,8 @@ def get_people_readiness(
     """
     People & Readiness executive suite — LMS-backed only (no synthetic people).
     Named learners from hatch enrollments; bands from quiz/time/idle signals;
-    ramp from enroll progress; confidence gap = quiz vs call scores.
+    ramp from enroll progress; confidence gap = quiz vs call scores; 90-day
+    performance trends from dated quizzes, completions, and roleplays.
     """
     return service.get_people_readiness(db, auth)
 
@@ -220,7 +250,7 @@ def get_coaching_actions(
     Coaching & Actions executive suite — LMS-backed only.
     Flagged reps from quiz/time/attempt signals; manager lag from pending
     coaching alerts; interventions grouped from those signals. No invented
-    revenue lift, due dates, login cadence, or DNA edit counts.
+    due dates, login cadence, or DNA edit counts.
     """
     return service.get_coaching_actions(db, auth)
 

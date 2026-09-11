@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { motion, useReducedMotion, type HTMLMotionProps } from 'framer-motion';
 import { cn } from '@/lib/utils';
+import { TABLE_BODY_TEXT_CLASS } from '@/components/hatch/hatchUiTokens';
 
 const Table = React.forwardRef<
   HTMLTableElement,
@@ -12,7 +13,8 @@ const Table = React.forwardRef<
     <table
       ref={ref}
       className={cn(
-        'w-full caption-bottom border-collapse text-sm text-[color:var(--t1)]',
+        'sn-data-table w-full caption-bottom border-collapse text-sm',
+        TABLE_BODY_TEXT_CLASS,
         className,
       )}
       {...props}
@@ -130,9 +132,9 @@ const TableHead = React.forwardRef<
     ref={ref}
     className={cn(
       'h-11 px-4 text-left align-middle text-[11px] font-semibold uppercase tracking-[0.07em]',
-      'text-muted-foreground text-[color:var(--t2)]',
       '[&:has([role=checkbox])]:pr-0',
       className,
+      TABLE_BODY_TEXT_CLASS,
     )}
     {...props}
   />
@@ -149,6 +151,7 @@ const TableCell = React.forwardRef<
       // Branches body baseline
       'px-4 py-3.5 align-middle text-[15px] tracking-[-0.01em] [&:has([role=checkbox])]:pr-0',
       className,
+      TABLE_BODY_TEXT_CLASS,
     )}
     {...props}
   />

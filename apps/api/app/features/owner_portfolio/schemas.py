@@ -7,6 +7,98 @@ from uuid import UUID
 from pydantic import BaseModel, Field
 
 
+class UsageAllowanceOut(BaseModel):
+    used: float
+    limit: Optional[float] = None
+    remaining: Optional[float] = None
+
+
+class SeatUsageOut(BaseModel):
+    members: int
+    pendingInvites: int
+    used: int
+    limit: int
+    remaining: int
+    planLimit: int
+    workspaceCap: Optional[int] = None
+
+
+class EnrollmentFunnelOut(BaseModel):
+    enrolled: int
+    inProgress: int
+    completed: int
+    graduated: int
+
+
+class CostTrendPointOut(BaseModel):
+    month: str
+    label: str
+    minutes: float
+    sessions: int
+    calls: int
+
+
+class CostRepUsageOut(BaseModel):
+    id: str
+    name: str
+    sessions: int
+    minutes: float
+    learningMinutes: float
+    enrollments: int
+    modulesCompleted: int
+    quizAttempts: int
+    callAttempts: int
+
+
+class CostCourseUsageOut(BaseModel):
+    id: str
+    title: str
+    status: str
+    modules: int
+    readyModules: int
+    enrollments: int
+    completions: int
+    completionPct: Optional[int] = None
+    createdAt: Optional[datetime] = None
+
+
+class CostAnalysisOut(BaseModel):
+    branchId: Optional[UUID] = None
+    branchName: Optional[str] = None
+    planType: str
+    planLabel: str
+    subscriptionStatus: Optional[str] = None
+    periodStart: Optional[datetime] = None
+    periodEnd: Optional[datetime] = None
+    periodLabel: str
+    periodSource: str
+    assumedMonthlyCost: Optional[float] = None
+    pricingConfigured: bool = False
+    seats: SeatUsageOut
+    minutes: UsageAllowanceOut
+    courses: UsageAllowanceOut
+    practiceMinutes: float
+    callMinutes: float
+    learningMinutes: float
+    voiceSessions: int
+    textSessions: int
+    avgSessionMinutes: float
+    publishedCourses: int
+    draftCourses: int
+    archivedCourses: int
+    modulesCreated: int
+    modulesReady: int
+    trainingSessions: int
+    activeLearners: int
+    enrollments: int
+    quizAttempts: int
+    callAttempts: int
+    funnel: EnrollmentFunnelOut
+    trend: list[CostTrendPointOut]
+    repUsage: list[CostRepUsageOut]
+    courseUsage: list[CostCourseUsageOut]
+
+
 class DealershipOut(BaseModel):
     id: UUID
     name: str
@@ -225,6 +317,25 @@ class RampRepRowOut(BaseModel):
     readinessScore: int
 
 
+class PerformanceTrendPointOut(BaseModel):
+    date: str
+    readinessScore: int
+    performanceScore: int
+    quizScore: Optional[int] = None
+    callScore: Optional[int] = None
+    completionPace: int
+    roleplayPassRate: Optional[int] = None
+
+
+class PerformanceTrendRepOut(BaseModel):
+    id: str
+    name: str
+    store: str
+    direction: str  # improving | declining | stable
+    change: int
+    points: list[PerformanceTrendPointOut]
+
+
 class TurnoverRiskRowOut(BaseModel):
     id: str
     name: str
@@ -262,12 +373,14 @@ class PeopleReadinessOut(BaseModel):
     bench: list[BenchStrengthRowOut]
     rampCurve: list[RampCohortPointOut]
     rampReps: list[RampRepRowOut]
+    historicalAvgDaysToCert: Optional[int]
     turnover: list[TurnoverRiskRowOut]
     retentionCorrelation: list[RetentionBandPointOut]
     confidenceGap: list[ConfidenceCompetenceRowOut]
+    performanceTrends: list[PerformanceTrendRepOut]
 
 
-# ─── Coaching & Actions (LMS-backed; no invented lift / revenue / calendars) ─
+# ─── Coaching & Actions (LMS-backed; no invented lift / calendars) ─
 
 
 class CoachingStoreOut(BaseModel):
@@ -331,7 +444,6 @@ class CoachingStoreBaselineOut(BaseModel):
     storeId: str
     storeName: str
     readiness: Optional[int] = None
-    revenuePerMonth: Optional[int] = None
     headcount: Optional[int] = None
     moduleCompletionPct: Optional[float] = None
     avgQuizScore: Optional[float] = None
@@ -381,9 +493,6 @@ class StoreSnapshotOut(BaseModel):
     health_score: int
     health_band: str  # red | yellow | green
     trend_7d: int  # signed delta vs ~7 days ago
-    revenue_mtd: float
-    revenue_target: float
-    revenue_vs_target_pct: float
     flagged_reps: int
     risk: str
     module_completion_pct: float
@@ -399,7 +508,7 @@ class PortfolioRiskOut(BaseModel):
     dealership_id: UUID
     store_name: str
     risk_type: str
-    impact_usd: float
+    priority_score: int
     root_cause: str
     primary_action: str  # Message Manager | View Detail | Approve Fix
     status: str = "open"  # open | resolved
@@ -408,12 +517,11 @@ class PortfolioRiskOut(BaseModel):
     timeline_note: Optional[str] = None
     resolution_note: Optional[str] = None
     days_to_resolution: Optional[int] = None
+    signal_30d: list[float] = Field(default_factory=list)
 
 
 class PortfolioTrendPointOut(BaseModel):
     date: str
-    revenue: float
-    revenue_target: float
     readiness: float
     readiness_min: Optional[float] = None
     readiness_max: Optional[float] = None
@@ -437,7 +545,7 @@ class PortfolioTrendsOut(BaseModel):
     series: list[PortfolioTrendPointOut] = Field(default_factory=list)
     prior_year_series: list[PortfolioTrendPointOut] = Field(default_factory=list)
     annotations: list[PortfolioAnnotationOut] = Field(default_factory=list)
-    peer_turnover_benchmark: float = 12.0
+    peer_turnover_benchmark: Optional[float] = None
     insights: list[PortfolioInsightOut] = Field(default_factory=list)
 
 
@@ -447,8 +555,6 @@ class PortfolioOverviewOut(BaseModel):
     on_fire_count: int = 0
     watch_count: int = 0
     healthy_count: int = 0
-    revenue_vs_target_pct: float = 0
-    open_risk_impact_usd: float = 0
     resolved_last_week: int = 0
     stores: list[StoreSnapshotOut] = Field(default_factory=list)
     risks: list[PortfolioRiskOut] = Field(default_factory=list)
@@ -509,12 +615,6 @@ class StoreReportOut(BaseModel):
     avg_quiz_score: Optional[float] = None
     avg_onboarding_days: Optional[float] = None
     flagged_reps: int = 0
-    revenue_mtd: float = 0
-    revenue_target: float = 0
-    revenue_vs_target_pct: float = 0
-    estimated_gross_profit_mtd: float = 0
-    cost_of_open_risk_usd: float = 0
-    deals_closed_mtd: int = 0
     lead_to_sale_pct: Optional[float] = None
     csi_score: Optional[float] = None
     dna_completion_pct: Optional[float] = None
@@ -532,7 +632,7 @@ class SupportingMetricOut(BaseModel):
     type: str  # number | sparkline | percentage
     label: str
     value: float
-    format: str = "int"  # int | pct | usd
+    format: str = "int"  # int | pct
     sparkline: Optional[list[float]] = None
 
 
@@ -1243,6 +1343,25 @@ class MergeRegionsIn(BaseModel):
 class UpdateNotificationsIn(BaseModel):
     triggers: Optional[list[NotificationTriggerOut]] = None
     global_settings: Optional[NotificationGlobalOut] = None
+
+
+class OwnerInvitationOut(BaseModel):
+    id: UUID
+    email: str
+    role: str
+    status: str
+    organization_id: UUID
+    dealership_name: str
+    inviter_name: Optional[str] = None
+    created_at: datetime
+    expires_at: datetime
+    accepted_at: Optional[datetime] = None
+
+
+class OwnerInvitationsOut(BaseModel):
+    invitations: list[OwnerInvitationOut]
+    pending_count: int
+    accepted_count: int
 
 
 class ConnectIntegrationIn(BaseModel):

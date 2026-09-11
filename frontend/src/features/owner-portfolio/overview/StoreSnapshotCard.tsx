@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StoreSnapshot } from '@/features/owner-portfolio/api';
-import { formatUsdCompact, managerInitials } from './storeSort';
+import { managerInitials } from './storeSort';
 
 function TrendRow({ delta }: { delta: number }) {
   const abs = Math.abs(delta);
@@ -40,7 +40,7 @@ function TrendRow({ delta }: { delta: number }) {
   );
 }
 
-function RevenueBar({ pct }: { pct: number }) {
+function CompletionBar({ pct }: { pct: number }) {
   const clamped = Math.max(0, Math.min(pct, 100));
   const tone =
     pct < 50 ? 'bg-[color:var(--r)]' : pct < 75 ? 'bg-[color:var(--a)]' : 'bg-[color:var(--blue)]';
@@ -48,7 +48,7 @@ function RevenueBar({ pct }: { pct: number }) {
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-          vs target
+          modules
         </span>
         <span className="text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
           {Math.round(pct)}%
@@ -86,18 +86,7 @@ function HealthBadge({ score, insufficient }: { score: number; insufficient?: bo
       )}
       aria-label={`Health score ${score}`}
     >
-      <span
-        className={cn(
-          'text-[15px] font-bold leading-none',
-          atRisk
-            ? 'text-[color:var(--r)]'
-            : watch
-              ? 'text-[color:var(--a)]'
-              : 'text-[color:var(--g)]',
-        )}
-      >
-        {score}
-      </span>
+      <span className="text-[15px] font-bold leading-none text-[color:var(--t1)]">{score}</span>
     </div>
   );
 }
@@ -157,7 +146,7 @@ export function StoreSnapshotCard({
           <>
             <TrendRow delta={store.trend_7d} />
             <div className="grid grid-cols-2 gap-3">
-              <RevenueBar pct={store.revenue_vs_target_pct} />
+              <CompletionBar pct={store.module_completion_pct} />
               <div>
                 <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
                   Flagged
@@ -166,9 +155,6 @@ export function StoreSnapshotCard({
                   <User className="size-3.5 text-[color:var(--t3)]" aria-hidden />
                   {store.flagged_reps}
                 </span>
-                <p className="mt-1 text-[12px] font-medium text-[color:var(--t2)]">
-                  {formatUsdCompact(store.revenue_mtd)} MTD
-                </p>
               </div>
             </div>
           </>

@@ -269,8 +269,6 @@ def topic_for_risk_type(risk_type: str) -> str:
     t = (risk_type or "").lower()
     if "turnover" in t:
         return TopicCategory.TURNOVER.value
-    if "revenue" in t or "csi" in t or "sale" in t:
-        return TopicCategory.REVENUE.value
     if "ramp" in t or "readiness" in t or "module" in t or "training" in t or "dna" in t:
         return TopicCategory.TRAINING.value
     return TopicCategory.PEOPLE.value

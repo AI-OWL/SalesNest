@@ -1,6 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
 import {
-  Banknote,
   ClipboardCheck,
   Dna,
   GraduationCap,
@@ -21,12 +20,6 @@ export const TOPIC_META: Record<
     icon: Users,
     iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
     tone: 'info',
-  },
-  revenue: {
-    label: 'Revenue',
-    icon: Banknote,
-    iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-    tone: 'green',
   },
   training: {
     label: 'Training',
@@ -78,13 +71,6 @@ export function formatExactDate(iso: string): string {
 }
 
 export function formatMetricValue(value: number, format: string): string {
-  if (format === 'usd') {
-    return new Intl.NumberFormat(undefined, {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 0,
-    }).format(value);
-  }
   if (format === 'pct') return `${value.toFixed(value % 1 === 0 ? 0 : 1)}%`;
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
 }
@@ -92,7 +78,6 @@ export function formatMetricValue(value: number, format: string): string {
 export const REQUEST_TYPE_LABEL: Record<string, string> = {
   dna_update: 'DNA Update',
   module_push: 'Module Push',
-  budget_suggestion: 'Budget Suggestion',
   other: 'Other',
 };
 
@@ -111,12 +96,6 @@ export const REQUEST_TYPE_META: Record<
     icon: Send,
     iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
     tone: 'info',
-  },
-  budget_suggestion: {
-    label: 'Budget Suggestion',
-    icon: Banknote,
-    iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-    tone: 'green',
   },
   other: {
     label: 'Other',

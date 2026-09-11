@@ -12,12 +12,19 @@ import type { CoachingActionsModel } from '@/features/owner-portfolio/coaching-a
 import type { PeopleReadinessModel } from '@/features/owner-portfolio/people-readiness/model';
 import type { ObjectionHeatmap, TrainingDna } from '@/features/owner-portfolio/training-dna/api';
 import {
-  formatMoneyShort,
   readinessTone,
   type StoreLeaderboardRow,
 } from '@/features/owner-portfolio/benchmarking/model';
 
-export { formatMoneyShort, readinessTone };
+export { readinessTone };
+
+export function formatMoneyShort(value: number): string {
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`;
+  if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(abs >= 10_000 ? 0 : 1)}k`;
+  return `${sign}$${Math.round(abs)}`;
+}
 
 export type AudienceTab = 'branches' | 'managers' | 'salesreps' | 'users';
 

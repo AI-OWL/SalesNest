@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.features.auth.context import AuthContext
-from app.features.owner_portfolio import aggregates
 from app.features.owner_portfolio.tenancy import (
     list_child_dealerships,
     scope_units,
@@ -24,6 +23,7 @@ from .algorithms import (
     utcnow,
 )
 from .dna import build_dna_items, dna_summary
+from .live import load_dna_map, load_lms
 from .modules import build_modules, modules_summary
 from .objections import build_heatmap, build_objection_categories, cell_detail, objections_summary
 from .state import append_audit, load_state, record_restore, save_state
@@ -35,15 +35,27 @@ def _group(db: Session, auth: AuthContext) -> Organization:
     return ensure_group(db, auth)
 
 
-def training_dna_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
+def _assemble(db: Session, auth: AuthContext) -> tuple:
     group = _group(db, auth)
     state = load_state(group)
     all_units = list_child_dealerships(db, group.id)
     units = scope_units(all_units, selected_unit_id(db, auth, group.id))
-    stores = aggregates.build_store_rows(db, units)
+    dna_map = load_dna_map(db, units)
+    lms = load_lms(db, units)
+    return group, state, units, dna_map, lms
+
+
+def training_dna_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
+    group, state, units, dna_map, lms = _assemble(db, auth)
     now = utcnow()
 
-    dna_items = build_dna_items(units=units, state=state, group_name=group.name)
+    dna_items = build_dna_items(
+        units=units,
+        state=state,
+        dna_map=dna_map,
+        modules=lms.modules,
+        group_name=group.name,
+    )
     dna_items = sort_dna_by_urgency(
         dna_items,
         get_status=lambda i: i["freshness_status"],
@@ -51,7 +63,7 @@ def training_dna_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
         get_title=lambda i: i["title"],
     )
 
-    modules = build_modules(units=units, stores=stores)
+    modules = build_modules(units=units, lms=lms)
     modules = sort_modules_flagged_first(
         modules,
         get_flagged=lambda m: bool(m.get("flagged_for_review")),
@@ -60,7 +72,14 @@ def training_dna_payload(db: Session, auth: AuthContext) -> dict[str, Any]:
         get_title=lambda m: m["title"],
     )
 
-    objections = build_objection_categories(units=units)
+    objections = build_objection_categories(
+        units=units, dna_map=dna_map, lms=lms, module_items=modules
+    )
+    by_name = {c["name"].lower(): c["id"] for c in objections}
+    for mod in modules:
+        related = mod.get("related_objection_name")
+        if related and str(related).lower() in by_name:
+            mod["related_objection_category_id"] = by_name[str(related).lower()]
     objections_sorted = sort_objections_weakest_first(
         objections,
         get_avg=lambda c: float(c.get("portfolio_avg_pass_rate") or 0),
@@ -149,10 +168,14 @@ def restore_dna_version(
             detail="Restore requires confirmation. Set confirmed=true after the confirm step.",
         )
 
-    group = _group(db, auth)
-    state = load_state(group)
-    units = list_child_dealerships(db, group.id)
-    items = build_dna_items(units=units, state=state, group_name=group.name)
+    group, state, units, dna_map, lms = _assemble(db, auth)
+    items = build_dna_items(
+        units=units,
+        state=state,
+        dna_map=dna_map,
+        modules=lms.modules,
+        group_name=group.name,
+    )
     item = next((i for i in items if i["id"] == item_id), None)
     if not item:
         raise HTTPException(status_code=404, detail="DNA item not found")
@@ -190,10 +213,14 @@ def dna_version_diff(
     from_version_id: str,
     to_version_id: str,
 ) -> dict[str, Any]:
-    group = _group(db, auth)
-    state = load_state(group)
-    units = list_child_dealerships(db, group.id)
-    items = build_dna_items(units=units, state=state, group_name=group.name)
+    group, state, units, dna_map, lms = _assemble(db, auth)
+    items = build_dna_items(
+        units=units,
+        state=state,
+        dna_map=dna_map,
+        modules=lms.modules,
+        group_name=group.name,
+    )
     item = next((i for i in items if i["id"] == item_id), None)
     if not item:
         raise HTTPException(status_code=404, detail="DNA item not found")
@@ -220,9 +247,11 @@ def objection_cell(
     category_id: str,
     store_id: str,
 ) -> dict[str, Any]:
-    group = _group(db, auth)
-    units = list_child_dealerships(db, group.id)
-    categories = build_objection_categories(units=units)
+    group, _state, units, dna_map, lms = _assemble(db, auth)
+    modules = build_modules(units=units, lms=lms)
+    categories = build_objection_categories(
+        units=units, dna_map=dna_map, lms=lms, module_items=modules
+    )
     detail = cell_detail(categories=categories, category_id=category_id, store_id=store_id)
     if not detail:
         raise HTTPException(status_code=404, detail="Heatmap cell not found")

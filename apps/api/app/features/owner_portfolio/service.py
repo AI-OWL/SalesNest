@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
@@ -18,6 +20,7 @@ from app.models.profiles import Profile
 from . import aggregates
 from . import briefing as briefing_mod
 from . import coaching_actions as coaching_actions_agg
+from . import cost_analysis as cost_analysis_agg
 from . import overview as overview_agg
 from . import people_readiness as people_readiness_agg
 from . import settings_admin as settings_admin_mod
@@ -31,6 +34,7 @@ from .schemas import (
     BulkUsersIn,
     CoachingActionsOut,
     ConnectIntegrationIn,
+    CostAnalysisOut,
     CreateDealershipIn,
     CreateStoreIn,
     DeactivateUserIn,
@@ -47,6 +51,8 @@ from .schemas import (
     MessageManagerIn,
     ObjectionCellDetailOut,
     OwnerDashboardOut,
+    OwnerInvitationOut,
+    OwnerInvitationsOut,
     PeopleReadinessOut,
     PortfolioOverviewOut,
     PortfolioRiskOut,
@@ -200,16 +206,23 @@ def dashboard(db: Session, auth: AuthContext, *, portfolio: bool = False) -> Own
 
 
 def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) -> list[dict]:
-    """Return all admin/manager profiles across the owner's group (or selected branch)."""
+    """Return store admins with live Hatch/coaching activity for the selected branch."""
+    from app.models.hatch_courses import HatchCourse
+    from app.models.hatch_enrollments import HatchEnrollment
+    from app.models.workspace_coaching import WorkspaceCoachingAlert
+
     group = ensure_group(db, auth)
     units = list_child_dealerships(db, group.id)
     selected = None if portfolio else selected_unit_id(db, auth, group.id)
     scoped = scope_units(units, selected)
     unit_ids = [u.id for u in scoped]
-    # Include the group org itself only when viewing the full portfolio
     all_org_ids = unit_ids if selected else unit_ids + [group.id]
     if not all_org_ids:
         return []
+    name_by_org = {u.id: u.name for u in scoped}
+    if not selected:
+        name_by_org[group.id] = group.name
+
     profiles = (
         db.query(Profile)
         .filter(
@@ -218,16 +231,224 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
         )
         .all()
     )
-    return [
-        {
-            "id": str(p.id),
-            "full_name": p.full_name,
-            "email": p.email or "",
-            "role": p.role,
-            "organization_id": str(p.organization_id) if p.organization_id else None,
-        }
-        for p in profiles
-    ]
+    if not profiles:
+        return []
+
+    now = datetime.now(timezone.utc)
+    week_ago = now - timedelta(days=7)
+    pids = [p.id for p in profiles]
+    org_ids = list({p.organization_id for p in profiles if p.organization_id})
+
+    courses: list[HatchCourse] = []
+    try:
+        if pids:
+            courses = db.query(HatchCourse).filter(HatchCourse.created_by.in_(pids)).all()
+    except Exception:
+        db.rollback()
+        courses = []
+
+    by_creator: dict[UUID, list[HatchCourse]] = defaultdict(list)
+    course_ids: list[UUID] = []
+    for course in courses:
+        if course.created_by:
+            by_creator[course.created_by].append(course)
+            course_ids.append(course.id)
+
+    enroll_this_week: dict[UUID, int] = defaultdict(int)
+    try:
+        if course_ids:
+            rows = (
+                db.query(HatchEnrollment.course_id)
+                .filter(
+                    HatchEnrollment.course_id.in_(course_ids),
+                    HatchEnrollment.enrolled_at >= week_ago,
+                )
+                .all()
+            )
+            creator_of = {c.id: c.created_by for c in courses if c.created_by}
+            for (cid,) in rows:
+                creator = creator_of.get(cid)
+                if creator:
+                    enroll_this_week[creator] += 1
+    except Exception:
+        db.rollback()
+
+    pending_by_org: dict[UUID, int] = defaultdict(int)
+    oldest_by_org: dict[UUID, datetime] = {}
+    try:
+        if org_ids:
+            alerts = (
+                db.query(WorkspaceCoachingAlert)
+                .filter(
+                    WorkspaceCoachingAlert.organization_id.in_(org_ids),
+                    WorkspaceCoachingAlert.status == "pending",
+                )
+                .all()
+            )
+            for alert in alerts:
+                oid = alert.organization_id
+                pending_by_org[oid] += 1
+                created = alert.created_at
+                if created is None:
+                    continue
+                if created.tzinfo is None:
+                    created = created.replace(tzinfo=timezone.utc)
+                prev = oldest_by_org.get(oid)
+                if prev is None or created < prev:
+                    oldest_by_org[oid] = created
+    except Exception:
+        db.rollback()
+
+    out: list[dict] = []
+    for p in profiles:
+        theirs = by_creator.get(p.id, [])
+        created_week = [
+            c
+            for c in theirs
+            if c.created_at
+            and (
+                c.created_at.replace(tzinfo=timezone.utc)
+                if c.created_at.tzinfo is None
+                else c.created_at
+            )
+            >= week_ago
+        ]
+        published = sum(1 for c in theirs if (c.status or "") == "published")
+        last_course = None
+        for c in theirs:
+            ts = c.updated_at or c.created_at
+            if ts is None:
+                continue
+            if ts.tzinfo is None:
+                ts = ts.replace(tzinfo=timezone.utc)
+            if last_course is None or ts > last_course:
+                last_course = ts
+        pending = pending_by_org.get(p.organization_id, 0) if p.organization_id else 0
+        oldest = oldest_by_org.get(p.organization_id) if p.organization_id else None
+        if pending > 0:
+            focus = f"Clearing {pending} coaching flag{'s' if pending != 1 else ''}"
+        elif created_week:
+            focus = f"Building {len(created_week)} course{'s' if len(created_week) != 1 else ''} this week"
+        elif theirs:
+            focus = "Maintaining the course library"
+        else:
+            focus = "No Hatch activity this week"
+
+        out.append(
+            {
+                "id": str(p.id),
+                "full_name": p.full_name,
+                "email": p.email or "",
+                "role": p.role,
+                "organization_id": str(p.organization_id) if p.organization_id else None,
+                "dealership_name": (
+                    name_by_org.get(p.organization_id) if p.organization_id else None
+                ),
+                "courses_created": len(theirs),
+                "courses_published": published,
+                "courses_this_week": len(created_week),
+                "enrollments_this_week": enroll_this_week.get(p.id, 0),
+                "pending_reviews": pending,
+                "oldest_pending_hours": (
+                    round((now - oldest).total_seconds() / 3600, 1) if oldest else None
+                ),
+                "last_course_at": last_course.isoformat() if last_course else None,
+                "focus": focus,
+            }
+        )
+    out.sort(key=lambda row: (-row["pending_reviews"], -row["courses_this_week"], row["email"]))
+    return out
+
+
+def list_owner_invitations(db: Session, auth: AuthContext) -> OwnerInvitationsOut:
+    """Email invites across every rooftop in the owner's group, newest first."""
+    from app.features.invitations.service import is_invite_pending, sync_expired_invitations
+    from app.models.team_invitations import TeamInvitation
+
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    if not units:
+        units = [group]
+    org_ids = [u.id for u in units]
+    name_by_org = {u.id: u.name for u in units}
+
+    expired_n = 0
+    for oid in org_ids:
+        expired_n += sync_expired_invitations(db, org_id=oid)
+    if expired_n:
+        db.commit()
+
+    rows = (
+        db.query(TeamInvitation)
+        .filter(TeamInvitation.organization_id.in_(org_ids))
+        .order_by(TeamInvitation.created_at.desc())
+        .all()
+    )
+    inviter_ids = {r.invited_by_id for r in rows if r.invited_by_id}
+    inviters = (
+        {p.id: p.full_name for p in db.query(Profile).filter(Profile.id.in_(inviter_ids)).all()}
+        if inviter_ids
+        else {}
+    )
+
+    invitations: list[OwnerInvitationOut] = []
+    pending_count = 0
+    accepted_count = 0
+    for row in rows:
+        pending = is_invite_pending(row)
+        if pending:
+            status = "pending"
+            pending_count += 1
+        elif row.status == "pending":
+            status = "expired"
+        else:
+            status = row.status or "pending"
+        if status == "accepted":
+            accepted_count += 1
+        invitations.append(
+            OwnerInvitationOut(
+                id=row.id,
+                email=row.email,
+                role=row.role,
+                status=status,
+                organization_id=row.organization_id,
+                dealership_name=name_by_org.get(row.organization_id) or "Unknown store",
+                inviter_name=inviters.get(row.invited_by_id),
+                created_at=row.created_at,
+                expires_at=row.expires_at,
+                accepted_at=row.accepted_at,
+            )
+        )
+    return OwnerInvitationsOut(
+        invitations=invitations,
+        pending_count=pending_count,
+        accepted_count=accepted_count,
+    )
+
+
+def revoke_owner_invitation(
+    db: Session, auth: AuthContext, invitation_id: UUID
+) -> OwnerInvitationsOut:
+    from app.models.team_invitations import TeamInvitation
+
+    group = ensure_group(db, auth)
+    units = list_child_dealerships(db, group.id)
+    org_ids = [u.id for u in units] or [group.id]
+    invitation = (
+        db.query(TeamInvitation)
+        .filter(
+            TeamInvitation.id == invitation_id,
+            TeamInvitation.organization_id.in_(org_ids),
+        )
+        .first()
+    )
+    if not invitation:
+        raise HTTPException(status_code=404, detail="Invitation not found")
+    if invitation.status != "pending":
+        raise HTTPException(status_code=400, detail="Only pending invitations can be revoked")
+    invitation.status = "cancelled"
+    db.commit()
+    return list_owner_invitations(db, auth)
 
 
 def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:
@@ -241,16 +462,22 @@ def get_fingerprints(db: Session, auth: AuthContext) -> FingerprintOut:
 
 def get_people_readiness(db: Session, auth: AuthContext) -> PeopleReadinessOut:
     group = ensure_group(db, auth)
-    units = list_child_dealerships(db, group.id)
-    active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
+    all_units = list_child_dealerships(db, group.id)
+    active = selected_unit_id(db, auth, group.id)
+    units = scope_units(all_units, active)
     return people_readiness_agg.build_people_readiness(db, group, units, active)
 
 
 def get_coaching_actions(db: Session, auth: AuthContext) -> CoachingActionsOut:
     group = ensure_group(db, auth)
-    units = list_child_dealerships(db, group.id)
-    active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
+    all_units = list_child_dealerships(db, group.id)
+    active = selected_unit_id(db, auth, group.id)
+    units = scope_units(all_units, active)
     return coaching_actions_agg.build_coaching_actions(db, group, units, active)
+
+
+def cost_analysis(db: Session, auth: AuthContext) -> CostAnalysisOut:
+    return cost_analysis_agg.build_cost_analysis(db, auth)
 
 
 def portfolio_overview(
@@ -327,7 +554,7 @@ def dismiss_portfolio_risk(
         {
             "store": match.store_name,
             "risk_type": match.risk_type,
-            "impact_usd": match.impact_usd,
+            "priority_score": match.priority_score,
             "root_cause": match.root_cause,
         },
     )

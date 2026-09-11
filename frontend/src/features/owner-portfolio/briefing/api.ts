@@ -1,8 +1,8 @@
 import { api } from '@/lib/api/authFetch';
 
-export type TopicCategory = 'people' | 'revenue' | 'training' | 'turnover';
+export type TopicCategory = 'people' | 'training' | 'turnover';
 export type ReadStatus = 'unread' | 'read';
-export type RequestType = 'dna_update' | 'module_push' | 'budget_suggestion' | 'other';
+export type RequestType = 'dna_update' | 'module_push' | 'other';
 export type ActionStatus = 'pending' | 'approved' | 'declined' | 'auto_expired';
 export type OwnerActionTaken =
   | 'messaged_manager'
@@ -23,7 +23,7 @@ export type SupportingMetric = {
   type: 'number' | 'sparkline' | 'percentage' | string;
   label: string;
   value: number;
-  format: 'int' | 'pct' | 'usd' | string;
+  format: 'int' | 'pct' | string;
   sparkline?: number[] | null;
 };
 

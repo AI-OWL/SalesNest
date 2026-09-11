@@ -2,30 +2,63 @@
 
 import type { StoreSnapshot } from '@/features/owner-portfolio/api';
 
-export type StoreSortKey =
-  | 'health'
-  | 'revenue'
-  | 'region'
-  | 'name'
-  | 'improved'
-  | 'declined';
+export type StoreSortKey = 'health' | 'completion' | 'name';
 
 export type StoreViewMode = 'grid' | 'table';
 
-export function formatUsdCompact(n: number): string {
-  if (!Number.isFinite(n)) return '—';
-  if (Math.abs(n) >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(n) >= 1_000) return `$${Math.round(n / 1000)}k`;
-  return `$${Math.round(n)}`;
+export type SnapshotHealthKey = 'red' | 'yellow' | 'green' | 'gathering';
+
+export type SnapshotFilters = {
+  health: SnapshotHealthKey[];
+  types: string[];
+  regions: string[];
+  cities: string[];
+  flagged: boolean;
+};
+
+export const EMPTY_SNAPSHOT_FILTERS: SnapshotFilters = {
+  health: [],
+  types: [],
+  regions: [],
+  cities: [],
+  flagged: false,
+};
+
+export const SNAPSHOT_HEALTH_ORDER: SnapshotHealthKey[] = [
+  'red',
+  'yellow',
+  'green',
+  'gathering',
+];
+
+export function snapshotHealthLabel(key: SnapshotHealthKey): string {
+  switch (key) {
+    case 'red':
+      return 'At risk';
+    case 'yellow':
+      return 'Watch';
+    case 'green':
+      return 'Good';
+    case 'gathering':
+      return 'Gathering data';
+  }
 }
 
-export function formatUsdExact(n: number): string {
-  if (!Number.isFinite(n)) return '—';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  }).format(n);
+export function countActiveSnapshotFilters(filters: SnapshotFilters): number {
+  return (
+    filters.health.length +
+    filters.types.length +
+    filters.regions.length +
+    filters.cities.length +
+    (filters.flagged ? 1 : 0)
+  );
+}
+
+export function snapshotHealthKey(s: StoreSnapshot): SnapshotHealthKey {
+  if (s.data_insufficient) return 'gathering';
+  if (s.health_band === 'red') return 'red';
+  if (s.health_band === 'yellow') return 'yellow';
+  return 'green';
 }
 
 export function healthTone(band: string): 'red' | 'amber' | 'green' {
@@ -58,39 +91,27 @@ export function filterAndSortStores(
   stores: StoreSnapshot[],
   {
     sort,
-    region,
-    city,
-    storeType,
-    healthBand,
+    filters,
     query,
-    flaggedOnly,
   }: {
     sort: StoreSortKey;
-    region: string | 'all';
-    city?: string | 'all';
-    storeType: string | 'all';
-    healthBand?: string | 'all';
+    filters: SnapshotFilters;
     query: string;
-    flaggedOnly: boolean;
   },
 ): StoreSnapshot[] {
   const q = query.trim().toLowerCase();
   let rows = stores.filter((s) => {
-    if (region !== 'all' && s.region !== region) return false;
-    if (city && city !== 'all' && (s.city || '') !== city) return false;
-    if (storeType !== 'all' && (s.store_type || '') !== storeType) return false;
-    if (healthBand && healthBand !== 'all') {
-      if (healthBand === 'gathering') {
-        if (!s.data_insufficient) return false;
-      } else if (s.data_insufficient || s.health_band !== healthBand) {
-        return false;
-      }
-    }
-    if (flaggedOnly && s.flagged_reps <= 0 && s.health_band !== 'red') return false;
+    const health = snapshotHealthKey(s);
+    if (filters.health.length && !filters.health.includes(health)) return false;
+    if (filters.types.length && !filters.types.includes(s.store_type || '')) return false;
+    if (filters.regions.length && !filters.regions.includes(s.region)) return false;
+    if (filters.cities.length && !filters.cities.includes(s.city || '')) return false;
+    if (filters.flagged && s.flagged_reps <= 0) return false;
     if (!q) return true;
     return (
       s.dealership_name.toLowerCase().includes(q) ||
       s.brand.toLowerCase().includes(q) ||
+      (s.store_type || '').toLowerCase().includes(q) ||
       s.region.toLowerCase().includes(q) ||
       (s.city || '').toLowerCase().includes(q) ||
       (s.manager_name || '').toLowerCase().includes(q)
@@ -99,23 +120,11 @@ export function filterAndSortStores(
 
   rows = [...rows];
   switch (sort) {
-    case 'revenue':
-      rows.sort((a, b) => b.revenue_vs_target_pct - a.revenue_vs_target_pct);
-      break;
-    case 'region':
-      rows.sort(
-        (a, b) =>
-          a.region.localeCompare(b.region) || a.dealership_name.localeCompare(b.dealership_name),
-      );
-      break;
     case 'name':
       rows.sort((a, b) => a.dealership_name.localeCompare(b.dealership_name));
       break;
-    case 'improved':
-      rows.sort((a, b) => b.trend_7d - a.trend_7d);
-      break;
-    case 'declined':
-      rows.sort((a, b) => a.trend_7d - b.trend_7d);
+    case 'completion':
+      rows.sort((a, b) => a.module_completion_pct - b.module_completion_pct);
       break;
     case 'health':
     default:

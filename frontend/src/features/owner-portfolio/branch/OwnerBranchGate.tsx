@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -7,8 +9,10 @@ import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_PANEL,
 } from '@/components/layout/enterprisePageChrome';
+import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import { DealershipSwitcher } from './DealershipSwitcher';
 import { useOwnerActiveBranch } from './useOwnerBranch';
+import { ownerSurfaceLabel } from './ownerSurfaceLabel';
 
 /**
  * Blocks non-portfolio owner surfaces until a branch is explicitly selected.
@@ -20,18 +24,13 @@ export function OwnerBranchGate({
   children: React.ReactNode;
   className?: string;
 }) {
+  const pathname = usePathname() ?? '';
+  const searchParams = useSearchParams();
   const { hasBranches, hasSelection, isLoading } = useOwnerActiveBranch();
-
-  if (isLoading) {
-    return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY, className)}>
-        <div className="h-9 w-48 animate-pulse rounded-xl bg-[color:var(--s3)]" />
-        <div className="mt-4 h-28 animate-pulse rounded-2xl bg-[color:var(--s3)]" />
-      </div>
-    );
-  }
+  const tabName = ownerSurfaceLabel(pathname, searchParams.get('section'));
 
   if (hasSelection) return <>{children}</>;
+  if (isLoading) return null;
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY, className)}>
@@ -49,15 +48,29 @@ export function OwnerBranchGate({
             Branch required
           </p>
           <h2 className="mt-1 text-[22px] font-bold tracking-[-0.03em] text-[color:var(--t1)]">
-            {hasBranches ? 'Select a branch to continue' : 'Add a branch to continue'}
+            {hasBranches
+              ? `Select a branch to see ${tabName} for that rooftop`
+              : 'Add a branch to continue'}
           </h2>
           <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
             {hasBranches
-              ? 'Portfolio Overview works across every rooftop. Other owner pages and store tools need one branch selected so data, DNA, and invites stay scoped correctly.'
+              ? 'This page stays locked to one rooftop. Portfolio Health and Branches remain available without a checkout.'
               : 'Create your first branch, then either run the admin onboarding yourself (document upload and Company DNA) or invite a branch admin to finish setup.'}
           </p>
         </div>
-        <DealershipSwitcher placement="inline" showPortfolioAll={false} />
+        {hasBranches ? (
+          <div className="flex w-full flex-col gap-3">
+            <DealershipSwitcher placement="inline" showPortfolioAll={false} />
+            <Link
+              href="/owner/locations"
+              className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex w-fit items-center justify-center')}
+            >
+              Go to Branches
+            </Link>
+          </div>
+        ) : (
+          <DealershipSwitcher placement="inline" showPortfolioAll={false} />
+        )}
       </div>
     </div>
   );

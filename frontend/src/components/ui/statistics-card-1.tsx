@@ -75,10 +75,8 @@ function DeltaPill({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums sm:text-[11.5px]',
-        neutral && 'bg-white/[0.06] text-[color:var(--t2)] [font-variant-numeric:tabular-nums]',
-        !neutral && up && 'bg-[color:color-mix(in_oklab\,var(--g)_18%\,transparent)] text-[color:var(--g)]',
-        !neutral && !up && 'bg-[color:color-mix(in_oklab\,var(--r)_18%\,transparent)] text-[color:var(--r)]',
+        'inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums text-[color:var(--t2)] sm:text-[11.5px]',
+        '[font-variant-numeric:tabular-nums] [hyphens:none]',
       )}
       aria-label={
         neutral
@@ -111,7 +109,7 @@ export type StatisticsCard1Props = {
 export function StatisticsCard1({ title, value, lastMonthValue, delta, suffix }: StatisticsCard1Props) {
   const neutral = delta == null || Number.isNaN(delta) || Math.abs(delta) < 0.05;
   const tone: WorkspaceKpiStatisticTone = neutral ? 'neutral' : delta > 0 ? 'up' : 'down';
-  const deltaDisplay = neutral ? '—' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`;
+  const deltaDisplay = neutral ? '' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`;
 
   return (
     <WorkspaceKpiStatisticCard
@@ -144,7 +142,7 @@ export function WorkspaceKpiStatisticCard({
   selected = false,
   ariaLabel,
   priorMuted = false,
-  valueClassName,
+  valueClassName: _valueClassName,
 }: WorkspaceKpiStatisticCardProps) {
   const showDelta = Boolean(deltaDisplay?.trim()) && !/^[-–—]$/.test(deltaDisplay!.trim());
   const interactive = typeof onClick === 'function';
@@ -168,7 +166,7 @@ export function WorkspaceKpiStatisticCard({
       onClick={interactive ? onClick : undefined}
       onKeyDown={interactive ? handleKeyDown : undefined}
       className={cn(
-        'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden',
+        'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden [hyphens:none]',
         KPI_TILE_SURFACE,
         'hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
         'dark:hover:border-[color:rgba(255,255,255,0.18)] dark:hover:shadow-[0_4px_18px_rgba(0,0,0,0.35)]',
@@ -180,7 +178,7 @@ export function WorkspaceKpiStatisticCard({
     >
       <div className="flex min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 hyphens-none text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+          <h3 className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]">
             {title}
           </h3>
           <div
@@ -197,9 +195,8 @@ export function WorkspaceKpiStatisticCard({
         <div className="flex min-w-0 flex-wrap items-baseline gap-2.5">
           <span
             className={cn(
-              'min-w-0 max-w-full truncate text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em]',
-              'text-[color:var(--t1)] [font-variant-numeric:tabular-nums]',
-              valueClassName,
+              'min-w-0 max-w-full truncate text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-normal',
+              'text-[color:var(--t1)] [font-variant-numeric:tabular-nums] [hyphens:none]',
             )}
           >
             {valueDisplay}
@@ -207,7 +204,7 @@ export function WorkspaceKpiStatisticCard({
           {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
         </div>
 
-        <p className={cn('text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]', priorClassName)}>
+        <p className={cn('text-[12px] leading-snug tracking-normal text-[color:var(--t2)] [hyphens:none]', priorClassName)}>
           {comparisonLead ? (
             <>
               <span className="font-medium">Vs {comparisonLead}:</span>{' '}

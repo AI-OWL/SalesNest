@@ -9,15 +9,22 @@ import { FlaggedRepsTab } from '@/features/owner-portfolio/coaching-actions/Flag
 import { ManagerEngagementTab } from '@/features/owner-portfolio/coaching-actions/ManagerEngagementTab';
 import { SuggestedInterventionsTab } from '@/features/owner-portfolio/coaching-actions/SuggestedInterventionsTab';
 import { WhatIfSimulatorTab } from '@/features/owner-portfolio/coaching-actions/WhatIfSimulatorTab';
-import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import {
+  OwnerKpiBreakdownDrawer,
+  useOwnerKpiDrawer,
+} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
   ENTERPRISE_SURFACE_STATIC,
 } from '@/components/layout/enterprisePageChrome';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { AlertTriangle, Lightbulb, UserCog } from 'lucide-react';
+import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 
 const SECTION_TABS = [
   { id: 'flagged' as const, label: 'Flagged Reps' },
@@ -37,9 +44,11 @@ export function OwnerCoachingActionsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
+  const kpi = useOwnerKpiDrawer<'flagged' | 'disengaged' | 'suggestions'>();
+  const { activeId } = useOwnerActiveBranch();
 
   const coaching = useQuery({
-    queryKey: ['owner-coaching-actions'],
+    queryKey: ['owner-coaching-actions', activeId ?? 'all'],
     queryFn: async () => {
       const res = await fetchCoachingActions();
       if (res.error || !res.data) throw new Error(res.error ?? 'Could not load coaching actions');
@@ -74,14 +83,6 @@ export function OwnerCoachingActionsPage() {
     [router, searchParams],
   );
 
-  if (coaching.isLoading && !coaching.data) {
-    return (
-      <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
-        <RouteMorphLoading label="Loading coaching and actions" variant="embedded" />
-      </div>
-    );
-  }
-
   if (coaching.isError) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -99,6 +100,30 @@ export function OwnerCoachingActionsPage() {
 
   if (!model) return null;
 
+  const flaggedOpenRows = model.flaggedReps.filter((r) => !r.assigned);
+  const disengagedRows = model.managerEngagement.filter((m) => m.disengaged);
+  const openInterventionRows = model.interventions.filter((i) => !i.scheduled);
+  const criticalFlags = flaggedOpenRows.filter((r) => r.urgency === 'critical');
+  const highFlags = flaggedOpenRows.filter((r) => r.urgency === 'high');
+  const mediumFlags = flaggedOpenRows.filter((r) => r.urgency === 'medium');
+  const openKpi = (kind: 'flagged' | 'disengaged' | 'suggestions', tab: SectionId) => {
+    if (kpi.kind !== kind) handleSectionChange(tab);
+    kpi.toggle(kind);
+  };
+  const flagItem = (r: (typeof flaggedOpenRows)[number]) => ({
+    id: r.id,
+    title: r.name,
+    detail: [r.store, r.issue, r.suggestedManager ? `Ask ${r.suggestedManager}` : null]
+      .filter(Boolean)
+      .join(' · '),
+    trailing: r.dueDate ?? r.urgency,
+  });
+  const flaggedGroups = [
+    { title: 'Critical', count: criticalFlags.length, hint: 'Owner today', items: criticalFlags.map(flagItem) },
+    { title: 'High', count: highFlags.length, hint: 'This week', items: highFlags.map(flagItem) },
+    { title: 'Medium', count: mediumFlags.length, items: mediumFlags.map(flagItem) },
+  ];
+
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
@@ -107,22 +132,134 @@ export function OwnerCoachingActionsPage() {
         subtitle={`Flagged reps, manager follow-through, and what-if scenarios for ${model.groupName}.`}
       />
 
-      <div className="mt-5 border-b border-[color:var(--line2)]">
-        <PageSectionTabBar
-          tabs={SECTION_TABS}
-          active={section}
-          onChange={handleSectionChange}
-          ariaLabel="Coaching and actions sections"
-          className="overflow-x-auto"
-        />
-      </div>
-
-      <div className="mt-5 space-y-5 sm:space-y-6">
+      <OwnerPageStack
+        kpis={
+          <PeopleKpiRow
+            metrics={[
+              {
+                title: 'Flagged reps',
+                value: String(flaggedOpenRows.length),
+                caption: `${model.flaggedReps.length} in the coaching queue`,
+                icon: AlertTriangle,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+                onClick: () => openKpi('flagged', 'flagged'),
+                selected: kpi.kind === 'flagged',
+              },
+              {
+                title: 'Disengaged managers',
+                value: String(disengagedRows.length),
+                caption: `${model.managerEngagement.length} managers tracked`,
+                icon: UserCog,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                onClick: () => openKpi('disengaged', 'managers'),
+                selected: kpi.kind === 'disengaged',
+              },
+              {
+                title: 'Open suggestions',
+                value: String(openInterventionRows.length),
+                caption: `${model.interventions.length - openInterventionRows.length} scheduled`,
+                icon: Lightbulb,
+                iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                onClick: () => openKpi('suggestions', 'interventions'),
+                selected: kpi.kind === 'suggestions',
+              },
+            ]}
+          />
+        }
+        tabs={
+          <PageSectionTabBar
+            tabs={SECTION_TABS}
+            active={section}
+            onChange={handleSectionChange}
+            ariaLabel="Coaching and actions sections"
+            className="overflow-x-auto"
+          />
+        }
+      >
         {section === 'flagged' ? <FlaggedRepsTab model={model} /> : null}
         {section === 'managers' ? <ManagerEngagementTab model={model} /> : null}
         {section === 'interventions' ? <SuggestedInterventionsTab model={model} /> : null}
         {section === 'what-if' ? <WhatIfSimulatorTab model={model} /> : null}
-      </div>
+      </OwnerPageStack>
+      <OwnerKpiBreakdownDrawer
+        open={kpi.kind != null}
+        onClose={kpi.clear}
+        title={
+          kpi.kind === 'flagged'
+            ? 'Unassigned coaching flags'
+            : kpi.kind === 'disengaged'
+              ? 'Managers falling behind'
+              : 'Suggestions not scheduled'
+        }
+        subtitle={model.groupName}
+        why={
+          kpi.kind === 'flagged'
+            ? 'These LMS flags have no owner. Until a manager is assigned, the rep stays in the queue and the store keeps the same skill gap.'
+            : kpi.kind === 'disengaged'
+              ? 'These managers are slow on reviews or showing a friction signal. Coaching hours sit in their queue instead of reaching the floor.'
+              : 'These store recommendations are still unscheduled. They stay suggestions until someone books the hours.'
+        }
+        stats={
+          kpi.kind === 'flagged'
+            ? [
+                { label: 'Unassigned', value: String(flaggedOpenRows.length) },
+                { label: 'Critical', value: String(criticalFlags.length) },
+                { label: 'In queue', value: String(model.flaggedReps.length), hint: 'Includes assigned' },
+              ]
+            : kpi.kind === 'disengaged'
+              ? [
+                  { label: 'Disengaged', value: String(disengagedRows.length) },
+                  {
+                    label: 'Pending reviews',
+                    value: String(disengagedRows.reduce((n, m) => n + m.pendingReviews, 0)),
+                  },
+                  { label: 'Managers', value: String(model.managerEngagement.length) },
+                ]
+              : [
+                  { label: 'Open', value: String(openInterventionRows.length) },
+                  {
+                    label: 'Scheduled',
+                    value: String(model.interventions.length - openInterventionRows.length),
+                  },
+                  {
+                    label: 'Flagged reps',
+                    value: String(openInterventionRows.reduce((n, i) => n + i.flaggedCount, 0)),
+                  },
+                ]
+        }
+        groups={kpi.kind === 'flagged' ? flaggedGroups : undefined}
+        items={
+          kpi.kind === 'disengaged'
+            ? disengagedRows.map((m) => ({
+                id: m.id,
+                title: m.manager,
+                detail: [m.store, m.frictionSignalType, m.lagLabel].filter(Boolean).join(' · '),
+                trailing: `${m.pendingReviews} pending`,
+              }))
+            : kpi.kind === 'suggestions'
+              ? openInterventionRows.map((i) => ({
+                  id: i.id,
+                  title: i.store,
+                  detail: [i.recommendation, i.impactLabel].filter(Boolean).join(' · '),
+                  trailing: `${i.flaggedCount} flagged`,
+                }))
+              : undefined
+        }
+        empty={
+          kpi.kind === 'flagged'
+            ? 'Every LMS flag already has a manager. Watch engagement so reviews do not stall.'
+            : kpi.kind === 'disengaged'
+              ? 'No disengagement signals. Managers are clearing reviews on time.'
+              : 'Every suggestion is scheduled. Track follow-through on Flagged Reps.'
+        }
+        footer={
+          kpi.kind === 'flagged'
+            ? 'Next: assign each critical flag on the Flagged Reps tab before the next quiz window.'
+            : kpi.kind === 'disengaged'
+              ? 'Next: open Manager Engagement and clear the oldest pending reviews first.'
+              : 'Next: schedule the highest flagged-count store on Suggested Interventions.'
+        }
+      />
     </div>
   );
 }

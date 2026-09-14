@@ -496,7 +496,7 @@ export function SimplifiedTeamOnboardingFlow({
       setPipelinePhase(null);
       backgroundStartedRef.current = false;
     }
-  }, [user, sectionFiles, sectionNotes, onboardingStore, startIngestWithSections, settleIngest, isTestFlow]);
+  }, [user, sectionFiles, sectionNotes, onboardingStore, startIngestWithSections, settleIngest, isTestFlow, currentOwnerUnitId]);
 
   const runResumeBackgroundIngest = useCallback(async () => {
     try {

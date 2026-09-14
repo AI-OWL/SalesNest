@@ -30,17 +30,17 @@ def test_copy_company_dna_creates_independent_row():
     )
     dest_org = Organization(id=dest_id, name="South")
     added: list[CompanyDna] = []
+    dna_lookups = {"n": 0}
 
     db = MagicMock()
 
     def query(model):
         q = MagicMock()
         if model is CompanyDna:
-            calls = {"n": 0}
-
             def first():
-                calls["n"] += 1
-                if calls["n"] == 1:
+                dna_lookups["n"] += 1
+                # 1: source org DNA, 2: dest org DNA (none yet)
+                if dna_lookups["n"] == 1:
                     return source
                 return None
 

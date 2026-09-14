@@ -182,14 +182,25 @@ export function BranchInsightPanel({
             )}
             Continue in this branch
           </button>
-          <button
-            type="button"
-            onClick={onSetup}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--line2)] text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-          >
-            <Settings2 className="size-3.5" aria-hidden />
-            Set up or invite admin
-          </button>
+          {!managerEmail && !card.invitePendingEmail ? (
+            <button
+              type="button"
+              onClick={onSetup}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--line2)] text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+            >
+              <Settings2 className="size-3.5" aria-hidden />
+              Set up or invite admin
+            </button>
+          ) : !card.dealership.dna_complete ? (
+            <button
+              type="button"
+              onClick={onSetup}
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--line2)] text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+            >
+              <Settings2 className="size-3.5" aria-hidden />
+              Finish store DNA
+            </button>
+          ) : null}
         </div>
       </div>
     </OwnerSideDrawer>

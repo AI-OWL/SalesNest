@@ -50,18 +50,29 @@ ROLE_ALIASES = {
 
 def resolve_invite_org_id(db: Session, auth: AuthContext, requested: Optional[UUID]) -> UUID:
     """Invite into the caller's org, or a child dealership if the caller is the group owner."""
-    if requested is None or str(requested) == str(auth.org_id):
+    if requested is None:
         if not auth.org_id:
             raise ValueError("No organization on this account")
         return auth.org_id
+    if str(requested) == str(auth.org_id):
+        return requested
     if not is_owner_role(auth.role):
         raise PermissionError("Only owners can invite into another location")
-    from app.features.owner_portfolio.tenancy import is_unit_in_group
+    from app.features.owner_portfolio.tenancy import is_unit_in_group, list_child_dealerships
 
     group_id = auth.home_org_id or auth.org_id
-    if not group_id or not is_unit_in_group(db, group_id, requested):
-        raise PermissionError("That location is not in your group")
-    return requested
+    profile_home = getattr(auth.profile, "organization_id", None) or group_id
+    homes = [h for h in (profile_home, group_id, auth.org_id) if h]
+    for home in homes:
+        if is_unit_in_group(db, home, requested) or str(home) == str(requested):
+            return requested
+        org = db.query(Organization).filter(Organization.id == home).first()
+        if org and org.parent_id and is_unit_in_group(db, org.parent_id, requested):
+            return requested
+        for child in list_child_dealerships(db, home):
+            if str(child.id) == str(requested):
+                return requested
+    raise PermissionError("That location is not in your group")
 
 
 def _now_utc() -> datetime:

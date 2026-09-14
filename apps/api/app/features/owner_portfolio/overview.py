@@ -659,6 +659,15 @@ def _series_days(range_key: Literal["90d", "6m", "12m"]) -> int:
     return 90
 
 
+def _lms_has_history(
+    lms_by_org: dict[UUID, tuple[list[HatchEnrollment], list[HatchModuleProgress]]],
+) -> bool:
+    for enrolls, progress in lms_by_org.values():
+        if enrolls or progress:
+            return True
+    return False
+
+
 def _build_series(
     stores: list[StoreRowOut],
     lms_by_org: dict[UUID, tuple[list[HatchEnrollment], list[HatchModuleProgress]]],
@@ -666,7 +675,7 @@ def _build_series(
     *,
     yoy: bool = False,
 ) -> list[PortfolioTrendPointOut]:
-    if not stores:
+    if not stores or not _lms_has_history(lms_by_org):
         return []
 
     end = _now()
@@ -676,10 +685,29 @@ def _build_series(
         except ValueError:
             end = end - timedelta(days=365)
 
-    step = 7 if days > 120 else (3 if days > 60 else 1)
+    window_start = end - timedelta(days=days)
+    first_event: datetime | None = None
+    for enrolls, progress in lms_by_org.values():
+        for e in enrolls:
+            t = _aware(e.enrolled_at) or _aware(getattr(e, "created_at", None))
+            if t and (first_event is None or t < first_event):
+                first_event = t
+        for p in progress:
+            t = _aware(getattr(p, "created_at", None))
+            if t and (first_event is None or t < first_event):
+                first_event = t
+    if first_event and first_event > window_start:
+        window_start = first_event
+    span_days = max(0, int((end - window_start).total_seconds() // 86400))
+    if span_days < 1:
+        return []
+
+    step = 7 if span_days > 120 else (3 if span_days > 60 else 1)
     points: list[PortfolioTrendPointOut] = []
-    for i in range(days, -1, -step):
+    for i in range(span_days, -1, -step):
         as_of = end - timedelta(days=i)
+        if as_of < window_start:
+            continue
         healths: list[int] = []
         turns: list[float] = []
         for s in stores:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 
@@ -83,6 +83,8 @@ def create_dealership(
     auth: AuthContext = Depends(require_owner()),
 ):
     row = service.create_dealership(db, auth, payload)
+    db.commit()
+    db.refresh(row)
     return service._dealership_to_out(row, is_active=False)
 
 
@@ -92,7 +94,16 @@ def commit_owner_onboarding(
     db: Session = Depends(get_db),
     auth: AuthContext = Depends(require_owner()),
 ):
-    return service.commit_owner_onboarding(db, auth, payload)
+    try:
+        result = service.commit_owner_onboarding(db, auth, payload)
+        db.commit()
+        return result
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.post("/onboarding/assign-store", response_model=DealershipOut)
@@ -101,7 +112,16 @@ def assign_store_dna(
     db: Session = Depends(get_db),
     auth: AuthContext = Depends(require_owner()),
 ):
-    return service.assign_store_dna(db, auth, payload)
+    try:
+        row = service.assign_store_dna(db, auth, payload)
+        db.commit()
+        return row
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.post("/active-dealership")

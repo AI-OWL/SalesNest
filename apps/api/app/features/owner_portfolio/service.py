@@ -71,37 +71,96 @@ from .schemas import (
     UpdateStoreIn,
     UpdateUserIn,
 )
-from .tenancy import is_unit_in_group, list_child_dealerships, scope_units, selected_unit_id
+from .tenancy import (
+    adopt_owner_dealerships,
+    is_shared_onboarding_placeholder,
+    is_unit_in_group,
+    list_child_dealerships,
+    other_owner_shares_org,
+    provision_unique_owner_group,
+    scope_units,
+    selected_unit_id,
+)
 
 
 def _group_org(db: Session, auth: AuthContext) -> Organization:
-    org_id = auth.home_org_id or auth.org_id
-    org = db.query(Organization).filter(Organization.id == org_id).first()
-    if not org:
+    """
+    Private group for this owner.
+
+    New users share a signup placeholder org. The first owner who added a second
+    store used to reparent that placeholder under their group, so every later
+    owner still on the placeholder inherited that portfolio via parent_id.
+    """
+    profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
+    if not profile:
         raise HTTPException(status_code=400, detail="Organization not found")
+
+    org_id = profile.organization_id or auth.home_org_id or auth.org_id
+    if is_shared_onboarding_placeholder(org_id) or not org_id:
+        return provision_unique_owner_group(db, profile)
+
+    org = db.query(Organization).filter(Organization.id == org_id).first()
+    if not org or is_shared_onboarding_placeholder(org.id):
+        return provision_unique_owner_group(db, profile)
+
     if org.parent_id:
         parent = db.query(Organization).filter(Organization.id == org.parent_id).first()
-        if parent:
+        if parent and not is_shared_onboarding_placeholder(parent.id):
+            if other_owner_shares_org(db, parent.id, auth.user_id):
+                return provision_unique_owner_group(db, profile)
             return parent
+
+    if other_owner_shares_org(db, org.id, auth.user_id):
+        return provision_unique_owner_group(db, profile)
+
     return org
 
 
 def ensure_group(db: Session, auth: AuthContext) -> Organization:
     """Group org for this owner. A lone store is listed as itself until a second store is added."""
-    return _group_org(db, auth)
+    profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
+    before = profile.organization_id if profile else None
+    active_before = profile.active_unit_id if profile else None
+    group = _group_org(db, auth)
+    if profile:
+        db.refresh(profile)
+        adopt_owner_dealerships(
+            db,
+            profile,
+            group,
+            previous_org_id=before,
+            previous_active_id=active_before,
+        )
+    after = profile.organization_id if profile else None
+    if db.new or db.dirty:
+        db.commit()
+        db.refresh(group)
+    elif after and after != before:
+        db.commit()
+        db.refresh(group)
+    return group
 
 
 def list_dealerships(db: Session, auth: AuthContext):
     group = ensure_group(db, auth)
-    active = auth.org_id if auth.org_id != group.id else auth.profile.active_unit_id
+    active = selected_unit_id(db, auth, group.id)
     return aggregates.dealerships_out(db, group.id, active)
 
 
 def create_dealership(db: Session, auth: AuthContext, payload: CreateDealershipIn) -> Organization:
     home = _group_org(db, auth)
+    if is_shared_onboarding_placeholder(home.id):
+        profile = db.query(Profile).filter(Profile.id == auth.user_id).first()
+        if not profile:
+            raise HTTPException(status_code=400, detail="Organization not found")
+        home = provision_unique_owner_group(db, profile)
     children = db.query(Organization).filter(Organization.parent_id == home.id).all()
     group = home
-    if not children and (home.kind or "dealership") != "group":
+    if (
+        not children
+        and (home.kind or "dealership") != "group"
+        and not is_shared_onboarding_placeholder(home.id)
+    ):
         group = Organization(
             id=uuid4(),
             name=f"{home.name} Group",
@@ -325,6 +384,7 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
     """Return store admins with live Hatch/coaching activity for the selected branch."""
     from app.models.hatch_courses import HatchCourse
     from app.models.hatch_enrollments import HatchEnrollment
+    from app.models.team_invitations import TeamInvitation
     from app.models.workspace_coaching import WorkspaceCoachingAlert
 
     group = ensure_group(db, auth)
@@ -332,6 +392,7 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
     selected = None if portfolio else selected_unit_id(db, auth, group.id)
     scoped = scope_units(units, selected)
     unit_ids = [u.id for u in scoped]
+    unit_id_set = set(unit_ids)
     all_org_ids = unit_ids if selected else unit_ids + [group.id]
     if not all_org_ids:
         return []
@@ -339,21 +400,70 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
     if not selected:
         name_by_org[group.id] = group.name
 
-    profiles = (
-        db.query(Profile)
+    admin_invites = (
+        db.query(TeamInvitation)
         .filter(
-            Profile.organization_id.in_(all_org_ids),
-            Profile.role.in_(["admin", "manager"]),
+            TeamInvitation.organization_id.in_(all_org_ids),
+            TeamInvitation.role.in_(["admin", "manager"]),
+            TeamInvitation.status.in_(["accepted", "pending"]),
         )
         .all()
     )
+    invite_store_by_user: dict[UUID, UUID] = {}
+    invite_store_by_email: dict[str, UUID] = {}
+    for inv in admin_invites:
+        store_id = inv.organization_id
+        if store_id not in unit_id_set and store_id != group.id:
+            continue
+        if store_id == group.id and len(unit_ids) == 1:
+            store_id = unit_ids[0]
+        if inv.accepted_by_id:
+            invite_store_by_user[inv.accepted_by_id] = store_id
+        em = (inv.email or "").strip().lower()
+        if em:
+            invite_store_by_email[em] = store_id
+
+    extra_emails = set(invite_store_by_email.keys())
+    raw_profiles = (
+        db.query(Profile)
+        .filter(Profile.id != auth.user_id, Profile.role.in_(["admin", "manager"]))
+        .all()
+    )
+    profiles: list[Profile] = []
+    seen_pids: set[UUID] = set()
+    for p in raw_profiles:
+        email_key = (p.email or "").strip().lower()
+        store_id = None
+        if p.organization_id in unit_id_set:
+            store_id = p.organization_id
+        elif p.active_unit_id in unit_id_set:
+            store_id = p.active_unit_id
+        elif p.id in invite_store_by_user:
+            store_id = invite_store_by_user[p.id]
+        elif email_key in extra_emails:
+            store_id = invite_store_by_email[email_key]
+        elif p.organization_id == group.id and len(unit_ids) == 1:
+            store_id = unit_ids[0]
+        if store_id is None or p.id in seen_pids:
+            continue
+        seen_pids.add(p.id)
+        setattr(p, "_owner_store_id", store_id)
+        profiles.append(p)
+
     if not profiles:
         return []
+
 
     now = datetime.now(timezone.utc)
     week_ago = now - timedelta(days=7)
     pids = [p.id for p in profiles]
-    org_ids = list({p.organization_id for p in profiles if p.organization_id})
+    org_ids = list(
+        {
+            getattr(p, "_owner_store_id", None) or p.organization_id
+            for p in profiles
+            if getattr(p, "_owner_store_id", None) or p.organization_id
+        }
+    )
 
     courses: list[HatchCourse] = []
     try:
@@ -439,8 +549,9 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
                 ts = ts.replace(tzinfo=timezone.utc)
             if last_course is None or ts > last_course:
                 last_course = ts
-        pending = pending_by_org.get(p.organization_id, 0) if p.organization_id else 0
-        oldest = oldest_by_org.get(p.organization_id) if p.organization_id else None
+        store_id = getattr(p, "_owner_store_id", None) or p.organization_id
+        pending = pending_by_org.get(store_id, 0) if store_id else 0
+        oldest = oldest_by_org.get(store_id) if store_id else None
         if pending > 0:
             focus = f"Clearing {pending} coaching flag{'s' if pending != 1 else ''}"
         elif created_week:
@@ -456,10 +567,8 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
                 "full_name": p.full_name,
                 "email": p.email or "",
                 "role": p.role,
-                "organization_id": str(p.organization_id) if p.organization_id else None,
-                "dealership_name": (
-                    name_by_org.get(p.organization_id) if p.organization_id else None
-                ),
+                "organization_id": str(store_id) if store_id else None,
+                "dealership_name": (name_by_org.get(store_id) if store_id else None),
                 "courses_created": len(theirs),
                 "courses_published": published,
                 "courses_this_week": len(created_week),

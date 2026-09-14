@@ -15,9 +15,8 @@ import {
   listOwnerManagers,
   type OwnerManager,
 } from '@/features/owner-portfolio/api';
-import {
-  persistOwnerBranchSelection,
-} from '@/features/owner-portfolio/branch/useOwnerBranch';
+import { persistOwnerBranchSelection } from '@/features/owner-portfolio/branch/useOwnerBranch';
+import { api } from '@/lib/api/authFetch';
 import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
@@ -105,6 +104,22 @@ export function OwnerStoreCatalog() {
     },
   });
 
+  const invitations = useQuery({
+    queryKey: ['owner-invitations'],
+    queryFn: async () => {
+      const res = await api.get<{
+        invitations: Array<{
+          organization_id: string;
+          email: string;
+          role: string;
+          status: string;
+        }>;
+      }>('/api/owner/invitations');
+      if (res.error || !res.data) return { invitations: [] };
+      return res.data;
+    },
+  });
+
   const continueBranch = useMutation({
     mutationFn: (id: string) => persistOwnerBranchSelection(qc, id),
     onSuccess: () => {
@@ -124,6 +139,35 @@ export function OwnerStoreCatalog() {
     return map;
   }, [managers.data]);
 
+  const pendingInviteByOrg = useMemo(() => {
+    const map = new Map<string, string>();
+    const storeIds = new Set((dealerships.data ?? []).map((d) => d.id));
+    const rows = Array.isArray(invitations.data)
+      ? invitations.data
+      : invitations.data &&
+          typeof invitations.data === 'object' &&
+          Array.isArray((invitations.data as { invitations?: unknown }).invitations)
+        ? (invitations.data as { invitations: Array<{
+            organization_id: string;
+            email: string;
+            role: string;
+            status: string;
+          }> }).invitations
+        : [];
+    for (const inv of rows) {
+      const role = (inv.role || '').toLowerCase();
+      if (inv.status !== 'pending') continue;
+      if (role !== 'admin' && role !== 'manager') continue;
+      if (!inv.email) continue;
+      if (inv.organization_id && storeIds.has(inv.organization_id)) {
+        map.set(inv.organization_id, inv.email);
+      } else if (storeIds.size === 1) {
+        map.set([...storeIds][0]!, inv.email);
+      }
+    }
+    return map;
+  }, [invitations.data, dealerships.data]);
+
   const allCards = useMemo(() => {
     const rows = dealerships.data ?? [];
     const metricsById = new Map(
@@ -139,9 +183,10 @@ export function OwnerStoreCatalog() {
         metricsById.get(d.id) ?? null,
         lagByName.get(d.name),
         pickManager(d.id, managersByOrg),
+        pendingInviteByOrg.get(d.id) ?? null,
       ),
     );
-  }, [dealerships.data, dashboard.data, managersByOrg]);
+  }, [dealerships.data, dashboard.data, managersByOrg, pendingInviteByOrg]);
 
   const bandCounts = useMemo(() => {
     const counts: Record<PriorityBand, number> = {

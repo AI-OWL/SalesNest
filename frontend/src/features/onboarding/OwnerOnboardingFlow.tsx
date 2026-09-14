@@ -3,13 +3,25 @@
 import { FormEvent, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
-import { Building2, Check, Copy, Layers, Loader2, Mail, Plus, Sparkles, Trash2 } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  Check,
+  Copy,
+  Layers,
+  Loader2,
+  Mail,
+  Plus,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { OnboardingTopProgress } from '@/app/onboarding/components/OnboardingTopProgress';
 import {
   onbCardShell,
   onbFieldHelp,
   onbFieldLabel,
+  onbInputCls,
   onbStepPrimaryBtn,
 } from '@/app/onboarding/onboardingBlockTheme';
 import { OnboardingCardFooter } from '@/features/onboarding/onboardingStepChrome';
@@ -22,12 +34,11 @@ import {
 import { writeActiveUnitId } from '@/lib/auth/roles';
 import { useAuthStore } from '@/store/authStore';
 import { markOnboardingCompleteClientProfile } from '@/lib/onboardingDnaReview';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { SimplifiedTeamOnboardingFlow } from '@/features/onboarding/SimplifiedTeamOnboardingFlow';
 
 type DnaMode = 'self' | 'invite' | 'later';
-type Step = 'stores' | 'assign' | 'shared' | 'dna';
+type Step = 'stores' | 'assign' | 'shared' | 'dna' | 'done';
 
 type DraftStore = {
   key: string;
@@ -42,17 +53,17 @@ const MODE_COPY: Record<
 > = {
   self: {
     title: 'I’ll do it now',
-    hint: 'You’ll upload documents and build Company DNA next.',
+    hint: 'Upload documents and build Company DNA next.',
     icon: Sparkles,
   },
   invite: {
     title: 'Invite a manager',
-    hint: 'They get an email and finish DNA when they sign in.',
+    hint: 'They finish Company DNA when they sign in.',
     icon: Mail,
   },
   later: {
     title: 'Decide later',
-    hint: 'The store is saved. You can finish DNA anytime.',
+    hint: 'Save the store. Come back to DNA anytime.',
     icon: Building2,
   },
 };
@@ -88,39 +99,55 @@ export function OwnerOnboardingFlow() {
 
   const title = useMemo(() => {
     if (step === 'stores') {
-      return named.length <= 1 && stores.length === 1 ? 'What’s your store called?' : 'Add your stores';
+      return stores.length === 1 ? 'What’s your store called?' : 'Add your stores';
     }
     if (step === 'assign') {
-      return single ? 'Who should set up Company DNA?' : 'Who sets up DNA for each store?';
+      return single ? 'Who sets up Company DNA?' : 'Who sets up DNA for each store?';
+    }
+    if (step === 'done') {
+      return named.some((s) => s.mode === 'invite') ? 'Invite sent' : 'Stores are ready';
     }
     return 'Use one setup for all stores?';
-  }, [step, single, named.length, stores.length]);
+  }, [step, single, named, stores.length]);
 
   const subtitle = useMemo(() => {
     if (step === 'stores') {
       return stores.length === 1
-        ? 'Just the name for now. You can add more stores here or later from Settings.'
+        ? 'You only need a name. Add more stores now or later from Settings.'
         : 'Each store gets its own Company DNA. A name is enough to create it.';
     }
     if (step === 'assign') {
       return single
-        ? 'You can build it yourself, send it to a manager, or skip for now. Skipping will not block you.'
-        : 'Pick one option per store. Decide later is fine. You can still use your portfolio.';
+        ? `Choose how ${named[0]?.name.trim() || 'this store'} gets Company DNA.`
+        : 'Pick one option per store. Decide later will not block your portfolio.';
     }
-    return 'We copy the finished DNA onto each store as its own record. You can customize one later without changing the others.';
-  }, [step, single, stores.length]);
+    if (step === 'done') {
+      const invited = named.filter((s) => s.mode === 'invite');
+      if (invited.length) {
+        const emails = invited
+          .map((s) => s.email.trim())
+          .filter(Boolean)
+          .join(', ');
+        return emails
+          ? `${emails} can finish Company DNA when they sign in.`
+          : 'Your manager can finish Company DNA when they sign in.';
+      }
+      return 'You can finish Company DNA later from any store.';
+    }
+    return 'We copy the finished DNA onto each store as its own record.';
+  }, [step, single, stores.length, named]);
 
   const nextHint = useMemo(() => {
     if (selfStores.length === 0) {
       const invited = named.filter((s) => s.mode === 'invite').length;
-      if (invited) return 'Next: we send invites and take you to your portfolio.';
-      return 'Next: you land in your portfolio. DNA can wait.';
+      if (invited) return 'We’ll send the invite, then open your portfolio.';
+      return 'Your portfolio opens next. DNA can wait.';
     }
     if (selfStores.length === 1) {
       return `Next: upload documents for ${selfStores[0].name.trim()}.`;
     }
     if (step !== 'shared') {
-      return `Next: choose one DNA setup for ${selfStores.length} stores, or a separate one each.`;
+      return `Next: one DNA setup for ${selfStores.length} stores, or a separate one each.`;
     }
     return sharedChoice === 'shared'
       ? `Next: one upload, then we copy DNA to ${selfStores.length} stores.`
@@ -162,7 +189,10 @@ export function OwnerOnboardingFlow() {
     committedRef.current = true;
     setBusy(false);
     if (selfIds.length === 0) {
-      router.replace('/owner');
+      setStep('done');
+      void useAuthStore.getState().fetchProfile({ force: true }).then(() => {
+        markOnboardingCompleteClientProfile();
+      });
       return;
     }
     goToDna(selfIds, copyShared);
@@ -224,9 +254,17 @@ export function OwnerOnboardingFlow() {
           fullWidthBar
           currentStep={stepIndex}
           totalSteps={totalSteps}
-          label={step === 'stores' ? 'Stores' : step === 'assign' ? 'DNA owner' : 'Shared DNA'}
-          onBack={
+          label={
             step === 'stores'
+              ? 'Stores'
+              : step === 'assign'
+                ? 'Company DNA'
+                : step === 'done'
+                  ? 'Done'
+                  : 'Shared DNA'
+          }
+          onBack={
+            step === 'stores' || step === 'done'
               ? undefined
               : () => {
                   setError(null);
@@ -236,15 +274,15 @@ export function OwnerOnboardingFlow() {
         />
       </div>
 
-      <div className="mx-auto flex w-full min-w-0 max-w-2xl flex-1 flex-col overflow-y-auto px-4 pb-10 pt-16 sm:px-6 sm:pt-[4.5rem]">
-        <header className="mb-6 space-y-2 text-center sm:mb-8">
+      <div className="mx-auto flex w-full min-w-0 max-w-xl flex-1 flex-col overflow-y-auto px-4 pb-10 pt-16 sm:px-6 sm:pt-[4.75rem]">
+        <header className="mb-5 space-y-2 text-center sm:mb-7">
           <p className="text-[12px] font-medium uppercase tracking-[0.1em] text-[color:var(--onb-blue)]">
             Owner setup
           </p>
           <h1 className="hyphens-none text-balance text-2xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.75rem]">
             {title}
           </h1>
-          <p className="hyphens-none mx-auto max-w-md text-pretty text-[14px] leading-relaxed text-[color:var(--t2)] sm:text-[15px]">
+          <p className="hyphens-none mx-auto max-w-md text-[14px] leading-relaxed text-[color:var(--t2)] sm:text-[15px]">
             {subtitle}
           </p>
         </header>
@@ -258,251 +296,315 @@ export function OwnerOnboardingFlow() {
             transition={stepEase}
             className={cn(onbCardShell, 'overflow-hidden')}
           >
-          {step === 'stores' ? (
-            <form onSubmit={goAssign}>
-              <div className="space-y-4 px-5 py-5 sm:px-8 sm:py-6">
-                <div className="space-y-1">
-                  <p className={onbFieldLabel}>{stores.length === 1 ? 'Store name' : 'Store names'}</p>
-                  <p className={onbFieldHelp}>
-                    Use the name your team already uses: city, brand, or rooftop is fine.
-                  </p>
+            {step === 'stores' ? (
+              <form onSubmit={goAssign}>
+                <div className="space-y-4 px-5 py-5 sm:px-7 sm:py-6">
+                  <div className="space-y-1">
+                    <label className={onbFieldLabel} htmlFor="owner-store-0">
+                      {stores.length === 1 ? 'Store name' : 'Store names'}
+                    </label>
+                    <p className={onbFieldHelp}>City, brand, or rooftop name is fine.</p>
+                  </div>
+                  <div className="flex flex-col gap-3">
+                    {stores.map((s, i) => (
+                      <div key={s.key} className="flex items-stretch gap-2">
+                        <input
+                          id={i === 0 ? 'owner-store-0' : `owner-store-${s.key}`}
+                          autoFocus={i === 0}
+                          value={s.name}
+                          onChange={(e) => updateStore(s.key, { name: e.target.value })}
+                          placeholder={i === 0 ? 'Downtown Kia' : `Store ${i + 1}`}
+                          className={cn(onbInputCls(false), 'flex-1')}
+                          aria-label={`Store ${i + 1} name`}
+                        />
+                        {stores.length > 1 ? (
+                          <button
+                            type="button"
+                            className="inline-flex size-12 shrink-0 items-center justify-center rounded-[10px] text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                            onClick={() =>
+                              setStores((prev) => prev.filter((row) => row.key !== s.key))
+                            }
+                            aria-label={`Remove ${s.name.trim() || `store ${i + 1}`}`}
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[color:var(--onb-blue)] hover:underline"
+                    onClick={() =>
+                      setStores((prev) => [
+                        ...prev,
+                        { key: String(Date.now()), name: '', mode: 'self', email: '' },
+                      ])
+                    }
+                  >
+                    <Plus className="size-4" />
+                    Add another store
+                  </button>
                 </div>
-                <div className="flex flex-col gap-3">
-                  {stores.map((s, i) => (
-                    <div key={s.key} className="flex items-center gap-2">
-                      <span className="hidden w-6 shrink-0 text-center text-[13px] font-medium text-[color:var(--t3)] sm:block">
-                        {i + 1}
-                      </span>
-                      <Input
-                        autoFocus={i === 0}
-                        value={s.name}
-                        onChange={(e) => updateStore(s.key, { name: e.target.value })}
-                        placeholder={i === 0 ? 'Example: Downtown Kia' : `Store ${i + 1} name`}
-                        className="h-12 text-[16px]"
-                        aria-label={`Store ${i + 1} name`}
-                      />
-                      {stores.length > 1 ? (
-                        <button
-                          type="button"
-                          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
-                          onClick={() => setStores((prev) => prev.filter((row) => row.key !== s.key))}
-                          aria-label={`Remove ${s.name.trim() || `store ${i + 1}`}`}
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
+                <OnboardingCardFooter>
+                  <div className="flex items-center justify-end">
+                    <Button
+                      type="submit"
+                      size="lg"
+                      disabled={named.length < 1}
+                      className={cn(onbStepPrimaryBtn, 'rounded-xl')}
+                    >
+                      Continue
+                      <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
+                    </Button>
+                  </div>
+                </OnboardingCardFooter>
+              </form>
+            ) : null}
+
+            {step === 'assign' ? (
+              <>
+                <div className="space-y-6 px-5 py-5 sm:px-7 sm:py-6">
+                  {named.map((s) => (
+                    <div key={s.key} className="space-y-3">
+                      {!single ? (
+                        <p className="text-[15px] font-semibold text-[color:var(--t1)]">
+                          {s.name.trim()}
+                        </p>
+                      ) : null}
+                      <div
+                        className="grid gap-2"
+                        role="radiogroup"
+                        aria-label={`DNA setup for ${s.name.trim()}`}
+                      >
+                        {(Object.keys(MODE_COPY) as DnaMode[]).map((mode) => {
+                          const meta = MODE_COPY[mode];
+                          const Icon = meta.icon;
+                          const selected = s.mode === mode;
+                          return (
+                            <button
+                              key={mode}
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              onClick={() => updateStore(s.key, { mode })}
+                              className={cn(
+                                'flex items-start gap-3 rounded-xl border px-4 py-3.5 text-left transition-colors',
+                                selected
+                                  ? 'border-[color:var(--onb-blue)] bg-[color:var(--onb-blue-soft)]'
+                                  : 'border-[color:var(--line2)] bg-[color:var(--s2)]/50 hover:border-[color:var(--line)] hover:bg-[color:var(--s2)]',
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg',
+                                  selected
+                                    ? 'bg-[color:var(--onb-blue)] text-white'
+                                    : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
+                                )}
+                              >
+                                <Icon className="size-4" aria-hidden />
+                              </span>
+                              <span className="min-w-0 flex-1 pt-0.5">
+                                <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+                                  {meta.title}
+                                </span>
+                                <span className="mt-0.5 block text-[13px] leading-snug text-[color:var(--t2)]">
+                                  {meta.hint}
+                                </span>
+                              </span>
+                              <span
+                                className={cn(
+                                  'mt-2 size-4 shrink-0 rounded-full border-2',
+                                  selected
+                                    ? 'border-[color:var(--onb-blue)] bg-[color:var(--onb-blue)]'
+                                    : 'border-[color:var(--line2)] bg-transparent',
+                                )}
+                                aria-hidden
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {s.mode === 'invite' ? (
+                        <div className="space-y-1.5 rounded-xl bg-[color:var(--s2)]/60 px-1 pt-1">
+                          <label
+                            className={onbFieldLabel}
+                            htmlFor={`invite-${s.key}`}
+                          >
+                            Manager email
+                          </label>
+                          <input
+                            id={`invite-${s.key}`}
+                            type="email"
+                            autoComplete="email"
+                            autoFocus
+                            value={s.email}
+                            onChange={(e) => updateStore(s.key, { email: e.target.value })}
+                            placeholder="manager@dealership.com"
+                            className={onbInputCls(Boolean(s.email.trim()) && !isValidEmail(s.email))}
+                          />
+                          {s.email.trim() && !isValidEmail(s.email) ? (
+                            <p className="px-0.5 pb-1 text-[12px] text-red-400">
+                              Enter a full email address.
+                            </p>
+                          ) : (
+                            <p className={cn(onbFieldHelp, 'px-0.5 pb-1')}>
+                              They get Admin access to {s.name.trim()} only.
+                            </p>
+                          )}
+                        </div>
                       ) : null}
                     </div>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-2 text-[14px] font-medium text-[color:var(--onb-blue)] hover:underline"
-                  onClick={() =>
-                    setStores((prev) => [
-                      ...prev,
-                      { key: String(Date.now()), name: '', mode: 'self', email: '' },
-                    ])
-                  }
-                >
-                  <Plus className="size-4" />
-                  Add another store
-                </button>
-              </div>
-              <OnboardingCardFooter>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-[13px] text-[color:var(--t2)]">
-                    {named.length === 0
-                      ? 'Enter at least one name to continue.'
-                      : named.length === 1
-                        ? 'One store. A short setup.'
-                        : `${named.length} stores ready.`}
-                  </p>
-                  <Button type="submit" disabled={named.length < 1} className={onbStepPrimaryBtn}>
-                    Continue
-                  </Button>
-                </div>
-              </OnboardingCardFooter>
-            </form>
-          ) : null}
-
-          {step === 'assign' ? (
-            <>
-              <div className="space-y-5 px-5 py-5 sm:px-8 sm:py-6">
-                {named.map((s) => (
-                  <div key={s.key} className="space-y-3">
-                    {!single ? (
-                      <p className="text-[15px] font-semibold text-[color:var(--t1)]">{s.name.trim()}</p>
-                    ) : null}
-                    <div className="grid gap-2" role="radiogroup" aria-label={`DNA setup for ${s.name.trim()}`}>
-                      {(Object.keys(MODE_COPY) as DnaMode[]).map((mode) => {
-                        const meta = MODE_COPY[mode];
-                        const Icon = meta.icon;
-                        const selected = s.mode === mode;
-                        return (
-                          <button
-                            key={mode}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            onClick={() => updateStore(s.key, { mode })}
-                            className={cn(
-                              'flex items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors',
-                              selected
-                                ? 'border-[color:var(--onb-blue)] bg-[color:var(--onb-blue-soft)]'
-                                : 'border-[color:var(--line2)] bg-[color:var(--s2)]/40 hover:border-[color:var(--line)] hover:bg-[color:var(--s2)]',
-                            )}
-                          >
-                            <span
-                              className={cn(
-                                'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg',
-                                selected
-                                  ? 'bg-[color:var(--onb-blue)] text-white'
-                                  : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
-                              )}
-                            >
-                              <Icon className="size-4" aria-hidden />
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-[14px] font-semibold text-[color:var(--t1)]">
-                                {meta.title}
-                              </span>
-                              <span className="mt-0.5 block text-[13px] leading-snug text-[color:var(--t2)]">
-                                {meta.hint}
-                              </span>
-                            </span>
-                            {selected ? (
-                              <Check className="mt-1 size-4 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    {s.mode === 'invite' ? (
-                      <div className="space-y-1.5 pl-1">
-                        <label className="text-[13px] font-medium text-[color:var(--t1)]" htmlFor={`invite-${s.key}`}>
-                          Manager email
-                        </label>
-                        <Input
-                          id={`invite-${s.key}`}
-                          type="email"
-                          autoComplete="email"
-                          value={s.email}
-                          onChange={(e) => updateStore(s.key, { email: e.target.value })}
-                          placeholder="manager@dealership.com"
-                          className="h-11"
-                        />
-                        {s.email.trim() && !isValidEmail(s.email) ? (
-                          <p className="text-[12px] text-red-400">Enter a full email address.</p>
-                        ) : null}
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-              <OnboardingCardFooter>
-                <div className="flex flex-col gap-3">
-                  <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{nextHint}</p>
-                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                    <Button
+                <OnboardingCardFooter>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <button
                       type="button"
-                      variant="ghost"
-                      className="h-11 text-[color:var(--t2)]"
+                      className="text-left text-[13px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
                       onClick={() => {
                         setError(null);
                         setStep('stores');
                       }}
                     >
                       Back
-                    </Button>
+                    </button>
                     <Button
                       type="button"
+                      size="lg"
                       disabled={busy || inviteInvalid}
-                      className={onbStepPrimaryBtn}
+                      className={cn(onbStepPrimaryBtn, 'rounded-xl')}
                       onClick={goForwardFromAssign}
                     >
-                      {busy ? <Loader2 className="size-4 animate-spin" /> : 'Continue'}
+                      {busy ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <>
+                          Continue
+                          <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
+                        </>
+                      )}
                     </Button>
                   </div>
-                </div>
-              </OnboardingCardFooter>
-            </>
-          ) : null}
+                  <p className="mt-3 text-[12px] leading-relaxed text-[color:var(--t3)]">{nextHint}</p>
+                </OnboardingCardFooter>
+              </>
+            ) : null}
 
-          {step === 'shared' ? (
-            <>
-              <div className="space-y-2 px-5 py-5 sm:px-8 sm:py-6">
-                <p className={onbFieldHelp}>
-                  Stores you’ll set up now:{' '}
-                  <span className="font-medium text-[color:var(--t1)]">
-                    {selfStores.map((s) => s.name.trim()).join(', ')}
-                  </span>
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setSharedChoice('shared')}
-                  className={cn(
-                    'flex w-full items-start gap-3 rounded-xl border px-4 py-4 text-left transition-colors',
-                    sharedChoice === 'shared'
-                      ? 'border-[color:var(--onb-blue)] bg-[color:var(--onb-blue-soft)]'
-                      : 'border-[color:var(--line2)] bg-[color:var(--s2)]/40 hover:bg-[color:var(--s2)]',
-                  )}
-                >
-                  <Copy className="mt-0.5 size-5 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
-                  <span>
-                    <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
-                      One shared wizard
+            {step === 'shared' ? (
+              <>
+                <div className="space-y-2 px-5 py-5 sm:px-7 sm:py-6">
+                  <p className={onbFieldHelp}>
+                    Stores you’ll set up now:{' '}
+                    <span className="font-medium text-[color:var(--t1)]">
+                      {selfStores.map((s) => s.name.trim()).join(', ')}
                     </span>
-                    <span className="mt-1 block text-[13px] leading-relaxed text-[color:var(--t2)]">
-                      Upload once. We copy that DNA onto each store as its own editable copy.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSharedChoice('shared')}
+                    className={cn(
+                      'flex w-full items-start gap-3 rounded-xl border px-4 py-4 text-left transition-colors',
+                      sharedChoice === 'shared'
+                        ? 'border-[color:var(--onb-blue)] bg-[color:var(--onb-blue-soft)]'
+                        : 'border-[color:var(--line2)] bg-[color:var(--s2)]/40 hover:bg-[color:var(--s2)]',
+                    )}
+                  >
+                    <Copy className="mt-0.5 size-5 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
+                    <span>
+                      <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+                        One shared wizard
+                      </span>
+                      <span className="mt-1 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+                        Upload once. We copy that DNA onto each store as its own editable copy.
+                      </span>
                     </span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSharedChoice('separate')}
-                  className={cn(
-                    'flex w-full items-start gap-3 rounded-xl border px-4 py-4 text-left transition-colors',
-                    sharedChoice === 'separate'
-                      ? 'border-[color:var(--onb-blue)] bg-[color:var(--onb-blue-soft)]'
-                      : 'border-[color:var(--line2)] bg-[color:var(--s2)]/40 hover:bg-[color:var(--s2)]',
-                  )}
-                >
-                  <Layers className="mt-0.5 size-5 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
-                  <span>
-                    <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
-                      Separate wizard per store
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSharedChoice('separate')}
+                    className={cn(
+                      'flex w-full items-start gap-3 rounded-xl border px-4 py-4 text-left transition-colors',
+                      sharedChoice === 'separate'
+                        ? 'border-[color:var(--onb-blue)] bg-[color:var(--onb-blue-soft)]'
+                        : 'border-[color:var(--line2)] bg-[color:var(--s2)]/40 hover:bg-[color:var(--s2)]',
+                    )}
+                  >
+                    <Layers className="mt-0.5 size-5 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
+                    <span>
+                      <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+                        Separate wizard per store
+                      </span>
+                      <span className="mt-1 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+                        Best if stores sell different brands or have very different playbooks.
+                      </span>
                     </span>
-                    <span className="mt-1 block text-[13px] leading-relaxed text-[color:var(--t2)]">
-                      Best if stores sell different brands or have very different playbooks.
-                    </span>
-                  </span>
-                </button>
-              </div>
-              <OnboardingCardFooter>
-                <div className="flex flex-col gap-3">
-                  <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{nextHint}</p>
-                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                    <Button
+                  </button>
+                </div>
+                <OnboardingCardFooter>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <button
                       type="button"
-                      variant="ghost"
-                      className="h-11 text-[color:var(--t2)]"
+                      className="text-left text-[13px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
                       onClick={() => setStep('assign')}
                     >
                       Back
-                    </Button>
+                    </button>
                     <Button
                       type="button"
+                      size="lg"
                       disabled={busy}
-                      className={onbStepPrimaryBtn}
+                      className={cn(onbStepPrimaryBtn, 'rounded-xl')}
                       onClick={() => void commit(sharedChoice === 'shared')}
                     >
                       {busy ? <Loader2 className="size-4 animate-spin" /> : 'Start DNA setup'}
                     </Button>
                   </div>
+                  <p className="mt-3 text-[12px] leading-relaxed text-[color:var(--t3)]">{nextHint}</p>
+                </OnboardingCardFooter>
+              </>
+            ) : null}
+
+            {step === 'done' ? (
+              <>
+                <div className="space-y-3 px-5 py-6 sm:px-7">
+                  {named.map((s) => (
+                    <div
+                      key={s.key}
+                      className="flex items-start gap-3 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-3.5 py-3"
+                    >
+                      {s.mode === 'invite' ? (
+                        <Mail className="mt-0.5 size-4 shrink-0 text-[color:var(--onb-blue)]" />
+                      ) : (
+                        <Check className="mt-0.5 size-4 shrink-0 text-[color:var(--onb-blue)]" />
+                      )}
+                      <div>
+                        <p className="text-[14px] font-semibold text-[color:var(--t1)]">{s.name.trim()}</p>
+                        <p className="text-[13px] text-[color:var(--t2)]">
+                          {s.mode === 'invite'
+                            ? `Invite sent to ${s.email.trim()}`
+                            : 'Saved. DNA can wait.'}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </OnboardingCardFooter>
-            </>
-          ) : null}
+                <OnboardingCardFooter>
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      size="lg"
+                      className={cn(onbStepPrimaryBtn, 'rounded-xl')}
+                      onClick={() => router.replace('/owner')}
+                    >
+                      Open portfolio
+                      <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />
+                    </Button>
+                  </div>
+                </OnboardingCardFooter>
+              </>
+            ) : null}
           </motion.div>
         </AnimatePresence>
 

@@ -16,8 +16,9 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException
+from sqlalchemy.orm import Session
 
-from app.database import get_db_session
+from app.database import get_db
 from app.models.profiles import Profile
 
 from .dev_auth import profile_for_user
@@ -63,39 +64,37 @@ def _extract_user_id(user) -> str:
 
 async def get_auth_context(
     user=Depends(get_current_user),
+    db: Session = Depends(get_db),
     unit_header: Optional[str] = Header(None, alias="X-SalesNest-Unit-Id"),
 ) -> AuthContext:
-    """Core dependency: auth + profile lookup in one call."""
+    """Core dependency: auth + profile lookup on the request session (one pool checkout)."""
     user_id = _extract_user_id(user)
 
-    with get_db_session() as db:
-        profile = profile_for_user(db, UUID(str(user_id)))
-        role = normalize_role(profile.role)
-        home_org_id = profile.organization_id
-        org_id = home_org_id
+    profile = profile_for_user(db, UUID(str(user_id)))
+    role = normalize_role(profile.role)
+    home_org_id = profile.organization_id
+    org_id = home_org_id
 
-        if is_owner_role(role) and home_org_id:
-            from app.features.owner_portfolio.tenancy import resolve_owner_active_org
+    if is_owner_role(role) and home_org_id:
+        from app.features.owner_portfolio.tenancy import resolve_owner_active_org
 
-            requested = (unit_header or "").strip() or (
-                str(profile.active_unit_id) if profile.active_unit_id else ""
-            )
-            org_id = resolve_owner_active_org(db, home_org_id, requested) or home_org_id
-
-        db.expunge(profile)
-
-        from app.enterprise.tenant import set_current_org_id
-
-        set_current_org_id(org_id)
-
-        return AuthContext(
-            user_id=UUID(str(profile.id)),
-            org_id=org_id,
-            home_org_id=home_org_id,
-            role=role,
-            email=profile.email or "",
-            profile=profile,
+        requested = (unit_header or "").strip() or (
+            str(profile.active_unit_id) if profile.active_unit_id else ""
         )
+        org_id = resolve_owner_active_org(db, home_org_id, requested) or home_org_id
+
+    from app.enterprise.tenant import set_current_org_id
+
+    set_current_org_id(org_id)
+
+    return AuthContext(
+        user_id=UUID(str(profile.id)),
+        org_id=org_id,
+        home_org_id=home_org_id,
+        role=role,
+        email=profile.email or "",
+        profile=profile,
+    )
 
 
 def require_owner():

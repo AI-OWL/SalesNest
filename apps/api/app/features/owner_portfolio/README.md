@@ -70,9 +70,19 @@ Owner configuration at `/owner/settings` — deliberately conventional and confi
 2. **Store / Branch Management** — store table, onboarding status (powers Portfolio Overview
    “gathering data”), archive with confirmation, optional region rename/merge
 3. **Notifications Preferences** — organized by trigger category; digest / quiet hours /
-   master mute with visible resume date; SMS grayed until phone is on file
+   master mute with visible resume date; SMS grayed until phone is on file.
+   Prefs drive `dispatch_owner_notifications` (24h cooldown per store+type, worst-first
+   severity, quiet hours in the **owner** IANA timezone — not per rooftop). SMS is never
+   sent. `POST /api/owner/notifications/dispatch` plus briefing/overview/settings GETs run
+   the dispatcher. Bell UI is not part of this delivery layer.
 4. **CRM & Integrations** — connection health cards, sync log, field mapping, OAuth-style connect
    with initial sync health check
+
+There is **no Billing tab** on this surface. Seat occupancy vs plan limit is
+Cost Analysis (`/owner/cost-analysis`); Users & Roles and the seat-warning
+notification link there. Stripe Price IDs in `frontend/src/config/stripe-config.ts`
+are still placeholders — do not invent invoices or catalog $ amounts until those
+IDs are live.
 
 Persistence: overrides + prefs live on group org `settings.settings_admin`.
 Pure algorithms live under `settings_admin/algorithms.py` with unit tests in

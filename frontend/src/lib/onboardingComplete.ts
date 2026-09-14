@@ -75,6 +75,8 @@ export interface CompleteTeamPayload {
   onboarding_closing_notes?: string;
   /** RAG session id — server copies gap_report onto profile onboarding_data */
   rag_session_id?: string;
+  /** Owner store DNA — child dealership id */
+  target_organization_id?: string;
 }
 
 /** Persisted on profile under onboarding_data.team_onboarding_draft.flow_progress */

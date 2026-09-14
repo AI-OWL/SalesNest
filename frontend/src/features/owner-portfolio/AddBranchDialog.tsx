@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Loader2, Mail, UserPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { createDealership, selectDealership } from '@/features/owner-portfolio/api';
+import { createDealership, selectDealership, assignStoreDna } from '@/features/owner-portfolio/api';
 import { writeActiveUnitId } from '@/lib/auth/roles';
-import { sendInvitations } from '@/features/invitations/api';
 import {
   SETTINGS_INPUT_CLASS,
   SETTINGS_PRIMARY_BUTTON,
@@ -20,7 +19,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-type SetupPath = 'self' | 'invite';
+type SetupPath = 'self' | 'invite' | 'later';
 
 export function AddBranchDialog({
   open,
@@ -30,7 +29,7 @@ export function AddBranchDialog({
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
-  onCreated: (id: string, opts?: { invited?: boolean }) => void;
+  onCreated: (id: string, opts?: { invited?: boolean; setupSelf?: boolean }) => void;
   defaultInvite?: boolean;
 }) {
   const qc = useQueryClient();
@@ -54,26 +53,20 @@ export function AddBranchDialog({
       const selected = await selectDealership(res.data.id);
       if (!selected.error) writeActiveUnitId(res.data.id);
 
-      if (path === 'invite' && adminEmail.trim()) {
-        const inv = await sendInvitations(
-          [adminEmail.trim().toLowerCase()],
-          'admin',
-          res.data.id,
-        );
-        if (inv.error) throw new Error(inv.error);
-        if (inv.data?.failed?.length) {
-          throw new Error(inv.data.failed.map((f) => f.error).join(' · '));
-        }
-        if (!inv.data?.sent?.length) {
-          throw new Error(
-            inv.data?.requires_payment ? 'Seat limit reached' : 'Invite was not sent',
-          );
-        }
-      }
+      const assigned = await assignStoreDna({
+        organization_id: res.data.id,
+        dna_setup_mode: path,
+        manager_email: path === 'invite' ? adminEmail.trim().toLowerCase() : undefined,
+      });
+      if (assigned.error) throw new Error(assigned.error);
 
-      return { row: res.data, invited: path === 'invite' && Boolean(adminEmail.trim()) };
+      return {
+        row: res.data,
+        invited: path === 'invite' && Boolean(adminEmail.trim()),
+        setupSelf: path === 'self',
+      };
     },
-    onSuccess: async ({ row, invited }) => {
+    onSuccess: async ({ row, invited, setupSelf }) => {
       await qc.invalidateQueries({ queryKey: ['owner-dealerships'] });
       await qc.invalidateQueries({ queryKey: ['owner-dashboard'] });
       await qc.invalidateQueries({ queryKey: ['owner-managers'] });
@@ -84,7 +77,7 @@ export function AddBranchDialog({
       setAdminEmail('');
       setPath(defaultInvite ? 'invite' : 'self');
       onOpenChange(false);
-      onCreated(row.id, { invited });
+      onCreated(row.id, { invited, setupSelf });
     },
   });
 
@@ -101,9 +94,7 @@ export function AddBranchDialog({
             Add a branch
           </DialogTitle>
           <DialogDescription className="text-[15px] leading-relaxed text-[color:var(--t1)]/80">
-            Create the rooftop, then either set it up yourself (Sense onboarding with
-            document upload) or invite a branch admin who will finish onboarding in the
-            admin portal for this location only.
+            Create the rooftop, then choose who sets up Company DNA for this store only.
           </DialogDescription>
         </DialogHeader>
 
@@ -165,7 +156,7 @@ export function AddBranchDialog({
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-3">
             <button
               type="button"
               onClick={() => setPath('self')}
@@ -199,7 +190,22 @@ export function AddBranchDialog({
                 Invite branch admin
               </span>
               <span className="text-[14px] leading-snug text-[color:var(--t1)]/80">
-                They get Admin access to this branch and finish onboarding themselves.
+                They get Admin access to this branch and finish DNA if it is still open.
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPath('later')}
+              className={cn(
+                'flex flex-col items-start gap-2 rounded-[12px] border p-4 text-left transition-colors',
+                path === 'later'
+                  ? 'border-[color:var(--blue)] bg-[color:var(--bt)]'
+                  : 'border-[color:var(--line2)] bg-[color:var(--s3)] hover:border-[color:var(--blue)]/40',
+              )}
+            >
+              <span className="text-[15px] font-semibold text-[color:var(--t1)]">Decide later</span>
+              <span className="text-[14px] leading-snug text-[color:var(--t1)]/80">
+                The store exists now. Whoever opens it next can run DNA.
               </span>
             </button>
           </div>

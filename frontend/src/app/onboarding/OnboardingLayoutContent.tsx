@@ -27,6 +27,8 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   const isTeamReview = (pathname.split('?')[0] ?? '') === '/onboarding/team/review';
   const isTeamResume =
     (pathname.split('?')[0] ?? '') === '/onboarding/team' && searchParams.get('resume') === '1';
+  const isOwnerOnboarding =
+    pathname === '/onboarding/owner' || pathname.startsWith('/onboarding/owner/');
   const isPathPickerLanding = pathname === '/onboarding';
   const isTestOnboarding = searchParams.get('test') === '1';
 
@@ -54,7 +56,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
   }, [initialized, user, profile, role, router]);
 
   useEffect(() => {
-    if (isTestOnboarding || isTeamReview || isTeamResume) return;
+    if (isTestOnboarding || isTeamReview || isTeamResume || isOwnerOnboarding) return;
     if (!initialized || !user || !profile?.onboarding_completed) return;
     if (shouldSkipAdminTeamOnboarding(profile, role)) return;
     router.replace(defaultAppHomeForRole(role));
@@ -67,6 +69,7 @@ export function OnboardingLayoutContent({ children }: { children: React.ReactNod
     isTestOnboarding,
     isTeamReview,
     isTeamResume,
+    isOwnerOnboarding,
   ]);
 
   // Required step 9 gate — completed team admins must confirm DNA before other onboarding pages.

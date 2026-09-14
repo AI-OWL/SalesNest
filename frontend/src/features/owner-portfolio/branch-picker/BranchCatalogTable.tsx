@@ -16,6 +16,7 @@ import {
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { SETTINGS_INPUT_CLASS, SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import { sendInvitations } from '@/features/invitations/api';
+import { assignStoreDna } from '@/features/owner-portfolio/api';
 import {
   bandAccentClass,
   bandDotClass,
@@ -77,9 +78,15 @@ export function BranchCatalogRow(_props: {
 function InviteAdminInline({
   unitId,
   branchName,
+  covered,
+  pendingEmail,
+  managerLabel,
 }: {
   unitId: string;
   branchName: string;
+  covered: boolean;
+  pendingEmail: string | null;
+  managerLabel: string | null;
 }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -98,13 +105,33 @@ function InviteAdminInline({
       }
       return res.data;
     },
-    onSuccess: async () => {
+    onSuccess: async (data) => {
+      const sentEmail = email.trim().toLowerCase();
       setSent(true);
       setEmail('');
+      try {
+        await assignStoreDna({
+          organization_id: unitId,
+          dna_setup_mode: 'invite',
+          manager_email: sentEmail,
+        });
+      } catch {
+        /* invite already sent */
+      }
       await qc.invalidateQueries({ queryKey: ['owner-managers'] });
       await qc.invalidateQueries({ queryKey: ['owner-dealerships'] });
+      await qc.invalidateQueries({ queryKey: ['owner-invitations'] });
+      return data;
     },
   });
+
+  if (covered) {
+    return (
+      <p className="text-[13px] font-medium text-[color:var(--t2)]">
+        {managerLabel?.startsWith('Invited') || pendingEmail ? 'Invite sent' : 'Admin assigned'}
+      </p>
+    );
+  }
 
   if (!open) {
     return (
@@ -286,7 +313,13 @@ export function BranchCatalogSection({
                     {card.managerName || 'No manager'} · {onboardingLabel(card.onboarding)}
                   </p>
                 </button>
-                <InviteAdminInline unitId={d.id} branchName={d.name} />
+                <InviteAdminInline
+                  unitId={d.id}
+                  branchName={d.name}
+                  covered={Boolean(card.managerEmail || card.invitePendingEmail)}
+                  pendingEmail={card.invitePendingEmail}
+                  managerLabel={card.managerName}
+                />
               </div>
             );
           })}
@@ -370,7 +403,13 @@ export function BranchCatalogSection({
                       {modulesLabel(card)}
                     </TableCell>
                     <TableCell className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
-                      <InviteAdminInline unitId={d.id} branchName={d.name} />
+                      <InviteAdminInline
+                        unitId={d.id}
+                        branchName={d.name}
+                        covered={Boolean(card.managerEmail || card.invitePendingEmail)}
+                        pendingEmail={card.invitePendingEmail}
+                        managerLabel={card.managerName}
+                      />
                     </TableCell>
                     <TableCell className="px-2 py-3.5 text-right">
                       <ChevronRight className="ml-auto size-5 opacity-55" aria-hidden />

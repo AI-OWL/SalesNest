@@ -178,7 +178,7 @@ export function PortfolioTrendTab({
         <PeopleEmptyState
           icon={LineChart}
           title="No trend history yet"
-          detail="Charts plot Hatch enrollments and module progress over time. Once reps start training, readiness and stalled-hire rates will show up here."
+          detail="This chart is live Hatch data (enrollments and module progress over time). Your stores do not have training activity in this range yet, so there is nothing to plot. A flat line would just repeat today’s empty score."
         />
       </div>
     );

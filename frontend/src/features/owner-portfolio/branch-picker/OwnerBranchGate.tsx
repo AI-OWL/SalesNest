@@ -7,7 +7,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AnimatePresence } from 'framer-motion';
 import { AlertTriangle, Building2, CheckCircle2, Plus, Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -16,9 +15,8 @@ import {
   listOwnerManagers,
   type OwnerManager,
 } from '@/features/owner-portfolio/api';
-import {
-  persistOwnerBranchSelection,
-} from '@/features/owner-portfolio/branch/useOwnerBranch';
+import { persistOwnerBranchSelection } from '@/features/owner-portfolio/branch/useOwnerBranch';
+import { api } from '@/lib/api/authFetch';
 import {
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
@@ -52,6 +50,7 @@ import {
 } from './priority';
 
 type SortMode = 'priority' | 'name' | 'completion';
+type CatalogKpiKind = 'stores' | 'attention' | 'ready';
 
 function uniqueSorted(values: (string | null | undefined)[]): string[] {
   return Array.from(
@@ -76,7 +75,7 @@ export function OwnerStoreCatalog() {
   const [addOpen, setAddOpen] = useState(false);
   const [inviteIntent, setInviteIntent] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const kpi = useOwnerKpiDrawer<'stores' | 'attention' | 'ready'>();
+  const kpi = useOwnerKpiDrawer<CatalogKpiKind>();
 
   const dealerships = useQuery({
     queryKey: ['owner-dealerships'],
@@ -105,6 +104,22 @@ export function OwnerStoreCatalog() {
     },
   });
 
+  const invitations = useQuery({
+    queryKey: ['owner-invitations'],
+    queryFn: async () => {
+      const res = await api.get<{
+        invitations: Array<{
+          organization_id: string;
+          email: string;
+          role: string;
+          status: string;
+        }>;
+      }>('/api/owner/invitations');
+      if (res.error || !res.data) return { invitations: [] };
+      return res.data;
+    },
+  });
+
   const continueBranch = useMutation({
     mutationFn: (id: string) => persistOwnerBranchSelection(qc, id),
     onSuccess: () => {
@@ -124,6 +139,35 @@ export function OwnerStoreCatalog() {
     return map;
   }, [managers.data]);
 
+  const pendingInviteByOrg = useMemo(() => {
+    const map = new Map<string, string>();
+    const storeIds = new Set((dealerships.data ?? []).map((d) => d.id));
+    const rows = Array.isArray(invitations.data)
+      ? invitations.data
+      : invitations.data &&
+          typeof invitations.data === 'object' &&
+          Array.isArray((invitations.data as { invitations?: unknown }).invitations)
+        ? (invitations.data as { invitations: Array<{
+            organization_id: string;
+            email: string;
+            role: string;
+            status: string;
+          }> }).invitations
+        : [];
+    for (const inv of rows) {
+      const role = (inv.role || '').toLowerCase();
+      if (inv.status !== 'pending') continue;
+      if (role !== 'admin' && role !== 'manager') continue;
+      if (!inv.email) continue;
+      if (inv.organization_id && storeIds.has(inv.organization_id)) {
+        map.set(inv.organization_id, inv.email);
+      } else if (storeIds.size === 1) {
+        map.set([...storeIds][0]!, inv.email);
+      }
+    }
+    return map;
+  }, [invitations.data, dealerships.data]);
+
   const allCards = useMemo(() => {
     const rows = dealerships.data ?? [];
     const metricsById = new Map(
@@ -139,9 +183,10 @@ export function OwnerStoreCatalog() {
         metricsById.get(d.id) ?? null,
         lagByName.get(d.name),
         pickManager(d.id, managersByOrg),
+        pendingInviteByOrg.get(d.id) ?? null,
       ),
     );
-  }, [dealerships.data, dashboard.data, managersByOrg]);
+  }, [dealerships.data, dashboard.data, managersByOrg, pendingInviteByOrg]);
 
   const bandCounts = useMemo(() => {
     const counts: Record<PriorityBand, number> = {
@@ -282,17 +327,16 @@ export function OwnerStoreCatalog() {
   const loading = dealerships.isLoading || dashboard.isLoading;
   const isEmpty = !loading && (dealerships.data?.length ?? 0) === 0;
 
-  function handleCreated(id: string, opts?: { invited?: boolean }) {
-    if (opts?.invited) {
-      setInviteIntent(false);
-      // Stay on catalog after inviting an admin for the new branch.
+  function handleCreated(id: string, opts?: { invited?: boolean; setupSelf?: boolean }) {
+    setInviteIntent(false);
+    if (opts?.setupSelf) {
+      router.push(`/onboarding/owner/dna?units=${encodeURIComponent(id)}`);
       return;
     }
-    const path = inviteIntent
-      ? `/owner/locations/setup?unit=${encodeURIComponent(id)}&intent=invite`
-      : `/owner/locations/setup?unit=${encodeURIComponent(id)}`;
-    setInviteIntent(false);
-    router.push(path);
+    if (opts?.invited) {
+      return;
+    }
+    router.push('/owner/locations');
   }
 
   function handleFiltersChange(next: BranchFilters) {
@@ -506,25 +550,23 @@ export function OwnerStoreCatalog() {
               ))}
             </div>
           )}
+
+          {selected ? (
+            <BranchInsightPanel
+              key={selected.dealership.id}
+              card={selected}
+              continuing={continueBranch.isPending}
+              onClose={() => setSelectedId(null)}
+              onContinue={() => continueBranch.mutate(selected.dealership.id)}
+              onSetup={() =>
+                router.push(
+                  `/owner/locations/setup?unit=${encodeURIComponent(selected.dealership.id)}`,
+                )
+              }
+            />
+          ) : null}
         </div>
       )}
-
-      <AnimatePresence>
-        {selected ? (
-          <BranchInsightPanel
-            key={selected.dealership.id}
-            card={selected}
-            continuing={continueBranch.isPending}
-            onClose={() => setSelectedId(null)}
-            onContinue={() => continueBranch.mutate(selected.dealership.id)}
-            onSetup={() =>
-              router.push(
-                `/owner/locations/setup?unit=${encodeURIComponent(selected.dealership.id)}`,
-              )
-            }
-          />
-        ) : null}
-      </AnimatePresence>
 
       <OwnerKpiBreakdownDrawer
         open={kpi.kind != null}

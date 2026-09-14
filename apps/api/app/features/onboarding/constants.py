@@ -14,7 +14,7 @@ INDIVIDUAL_TRIAL_LIMITS = {
 
 VALID_ACCOUNT_TYPES = ("individual", "team", "organization")
 
-VALID_ONBOARDING_PATHS = ("individual", "team", "organization")
+VALID_ONBOARDING_PATHS = ("individual", "team", "organization", "owner")
 
 VALID_INVITATION_ROLES = ("rep", "manager")
 

@@ -49,6 +49,11 @@ export function matchesNotificationCategory(type: string, category: Notification
       'billing_seats',
       'team_milestone',
       'module_completed_weekly',
+      'owner_portfolio_alert',
+      'owner_weekly_digest',
+      'crm_sync_unhealthy',
+      'owner_nudge',
+      'owner_announcement',
     ].includes(type);
   }
   return true;
@@ -118,18 +123,12 @@ export function SalesNestInboxNotificationRow({
         }}
         className={cn(
           'group relative w-full cursor-pointer px-4 py-4 text-left outline-none transition-colors duration-200 sm:px-5 sm:py-4.5',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--blue)_42%,transparent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--line2)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
           isRead
             ? 'bg-transparent hover:bg-[color:var(--s3)]/40'
-            : 'bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)] hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)]',
+            : 'bg-[color:var(--s3)]/55 hover:bg-[color:var(--s3)]',
         )}
       >
-        {!isRead ? (
-          <span
-            className="absolute left-1.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-[color:var(--blue)] sm:left-2"
-            aria-hidden
-          />
-        ) : null}
         <div className="flex items-center gap-3.5">
           <Avatar className="size-10 shrink-0 rounded-[12px] border-0 shadow-none after:border-0 sm:size-11">
             <AvatarFallback
@@ -158,7 +157,7 @@ export function SalesNestInboxNotificationRow({
                     className={cn(
                       'text-[11px] uppercase tracking-[0.06em]',
                       !isRead
-                        ? 'font-semibold text-[color:var(--blue)]'
+                        ? 'font-semibold text-[color:var(--t2)]'
                         : 'font-medium text-[color:var(--t3)]',
                     )}
                   >
@@ -181,7 +180,7 @@ export function SalesNestInboxNotificationRow({
                   className={cn(
                     'text-[13px] tabular-nums',
                     !isRead
-                      ? 'font-semibold text-[color:var(--blue)]'
+                      ? 'font-semibold text-[color:var(--t2)]'
                       : 'font-normal text-[color:var(--t3)]',
                   )}
                 >
@@ -222,7 +221,7 @@ export function SalesNestInboxNotificationRow({
             <div
               className={cn(
                 'flex items-center gap-1.5 text-[12px] tabular-nums md:hidden',
-                !isRead ? 'font-semibold text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
+                !isRead ? 'font-semibold text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
               )}
             >
               <span>{absoluteTimeLabel}</span>
@@ -233,10 +232,10 @@ export function SalesNestInboxNotificationRow({
             </div>
 
             {notification.action_label ? (
-              <span className="inline-flex items-center gap-0.5 pt-0.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors duration-200 group-hover:text-[color:var(--blue)]">
+              <span className="inline-flex items-center gap-0.5 pt-0.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors duration-200 group-hover:text-[color:var(--t1)]">
                 {notification.action_label}
                 <ChevronRight
-                  className="size-3.5 text-[color:var(--t3)] transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-[color:var(--blue)]"
+                  className="size-3.5 text-[color:var(--t3)] transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-[color:var(--t1)]"
                   aria-hidden
                 />
               </span>
@@ -272,7 +271,7 @@ export function SalesNestInboxNotificationRow({
                     'rounded-[12px] ring-1',
                     isSecurity
                       ? 'bg-[color:color-mix(in_oklab,var(--r)_12%,var(--s3))] text-[color:var(--r)] ring-[color:color-mix(in_oklab,var(--r)_25%,var(--line2))]'
-                      : 'bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))] text-[color:var(--blue)] ring-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))]',
+                      : 'bg-[color:var(--s3)] text-[color:var(--t2)] ring-[color:var(--line2)]',
                   )}
                 >
                   <Icon className="size-[1.125rem]" aria-hidden />
@@ -308,7 +307,7 @@ export function SalesNestInboxNotificationRow({
             {notification.action_url ? (
               <Button
                 type="button"
-                className="h-10 w-full rounded-[10px] border-0 bg-[color:var(--blue)] text-[13px] font-semibold text-white shadow-[0_2px_12px_color-mix(in_oklab,var(--blue)_35%,transparent)] hover:bg-[color:color-mix(in_oklab,var(--blue)_88%,black)]"
+                className="h-10 w-full rounded-[10px] border-0 bg-[color:var(--blue)] text-[13px] font-semibold text-white shadow-none hover:bg-[color:var(--blue-h)]"
                 onClick={() => {
                   if (!isRead) onRead(notification.id);
                   setOpenModal(false);
@@ -324,7 +323,7 @@ export function SalesNestInboxNotificationRow({
               <Button
                 type="button"
                 variant="ghost"
-                className="h-9 rounded-[10px] px-3 text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                className="h-9 rounded-[10px] px-3 text-[13px] font-medium text-[color:var(--blue)] hover:bg-[color:var(--blue)]/10 hover:text-[color:var(--blue-h)]"
                 onClick={() => {
                   handleToggleRead();
                 }}
@@ -334,7 +333,7 @@ export function SalesNestInboxNotificationRow({
               <Button
                 type="button"
                 variant="ghost"
-                className="h-9 rounded-[10px] px-3 text-[13px] font-medium text-[color:var(--t3)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                className="h-9 rounded-[10px] px-3 text-[13px] font-medium text-[color:var(--blue)] hover:bg-[color:var(--blue)]/10 hover:text-[color:var(--blue-h)]"
                 onClick={() => setOpenModal(false)}
               >
                 Close

@@ -68,18 +68,20 @@ export function OwnerPageHeader({
   );
 }
 
-/** Shared owner body: page KPIs, then section tabs, then the active tab. */
+/** Shared owner body: optional page KPIs, then section tabs, then the active tab. */
 export function OwnerPageStack({
   kpis,
   tabs,
   children,
+  className,
 }: {
-  kpis: ReactNode;
+  kpis?: ReactNode;
   tabs: ReactNode;
   children: ReactNode;
+  className?: string;
 }) {
   return (
-    <div className="mt-5 space-y-5 sm:space-y-6">
+    <div className={cn('mt-5 space-y-5 sm:space-y-6', className)}>
       {kpis}
       <div className="border-b border-[color:var(--line2)]">{tabs}</div>
       <div>{children}</div>

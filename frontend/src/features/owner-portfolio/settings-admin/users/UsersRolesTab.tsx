@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useMutation } from '@tanstack/react-query';
 import { AlertTriangle, Mail, Search, UserPlus } from 'lucide-react';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
@@ -45,6 +46,24 @@ import {
 } from '../shared';
 
 type SortKey = 'name' | 'email' | 'role' | 'stores' | 'status' | 'last_login';
+
+function CostAnalysisLink({ className }: { className?: string }) {
+  return (
+    <Link
+      href="/owner/cost-analysis"
+      className={cn(
+        'text-[12px] font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--t1)] hover:underline',
+        className,
+      )}
+    >
+      Open Cost Analysis
+    </Link>
+  );
+}
+
+function isSeatLimitMessage(message: string): boolean {
+  return /plan limit|seat limit/i.test(message);
+}
 
 export function UsersRolesTab({
   data,
@@ -179,6 +198,10 @@ export function UsersRolesTab({
             {s.inactive_30d} inactive 30+ days
           </p>
         ) : null}
+        <p className="text-[12px] text-[color:var(--t3)]">
+          Seat occupancy vs your plan is on Cost Analysis.{' '}
+          <CostAnalysisLink />
+        </p>
         <div className="ml-auto">
           <button
             type="button"
@@ -717,9 +740,14 @@ function InviteUserDialog({
             />
           </div>
           {invite.error ? (
-            <p className="text-[12px] text-[color:var(--red)]">
-              {invite.error instanceof Error ? invite.error.message : 'Invite failed'}
-            </p>
+            <div className="space-y-1">
+              <p className="text-[12px] text-[color:var(--r)]">
+                {invite.error instanceof Error ? invite.error.message : 'Invite failed'}
+              </p>
+              {invite.error instanceof Error && isSeatLimitMessage(invite.error.message) ? (
+                <CostAnalysisLink />
+              ) : null}
+            </div>
           ) : null}
           <div>
             <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
@@ -753,10 +781,8 @@ function InviteUserDialog({
               className="w-full"
             />
           </div>
-          {invite.isError ? (
-            <p className="text-[12px] text-[color:var(--r)]">
-              {(invite.error as Error)?.message || 'Invite failed'}
-            </p>
+          {invite.isError && !invite.error ? (
+            <p className="text-[12px] text-[color:var(--r)]">Invite failed</p>
           ) : null}
           <DialogFooter>
             <button

@@ -25,6 +25,7 @@ export function OwnerSelect({
   leading,
   searchPlaceholder,
   disabled = false,
+  disablePortal = false,
 }: {
   value: string;
   onValueChange: (value: string) => void;
@@ -37,6 +38,7 @@ export function OwnerSelect({
   /** Override search; defaults on when options.length > 6. Pass false to hide. */
   searchPlaceholder?: string | false;
   disabled?: boolean;
+  disablePortal?: boolean;
 }) {
   const showSearch =
     searchPlaceholder === false
@@ -64,6 +66,7 @@ export function OwnerSelect({
         placeholder={placeholder}
         searchPlaceholder={showSearch}
         disabled={disabled}
+        disablePortal={disablePortal}
         variant="boxed"
         showTriggerSublabel={false}
       />

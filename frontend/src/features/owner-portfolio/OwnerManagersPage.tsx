@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { listDealerships, selectDealership } from '@/features/owner-portfolio/api';
+import { listDealerships, selectDealership, createDealership } from '@/features/owner-portfolio/api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
@@ -136,8 +136,14 @@ function InviteManagerDialog({
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [dealershipId, setDealershipId] = useState(dealerships[0]?.id ?? '');
+  const [newRooftopName, setNewRooftopName] = useState('');
   const hiringManager = hireRole === 'admin';
   const selectedStore = dealerships.find((d) => d.id === dealershipId) ?? dealerships[0];
+  const noRooftops = dealerships.length === 0;
+
+  useEffect(() => {
+    if (open) qc.invalidateQueries({ queryKey: ['owner-dealerships'] });
+  }, [open, qc]);
 
   useEffect(() => {
     if (!open) return;
@@ -148,10 +154,25 @@ function InviteManagerDialog({
 
   const invite = useMutation({
     mutationFn: async () => {
-      const selectRes = await selectDealership(dealershipId);
+      let targetId = dealershipId;
+      if (noRooftops) {
+        const rooftopName = newRooftopName.trim();
+        if (!rooftopName) throw new Error('Enter a rooftop name.');
+        const created = await createDealership({
+          name: rooftopName,
+          location_name: rooftopName,
+        });
+        if (created.error || !created.data) {
+          throw new Error(created.error ?? 'Could not create rooftop.');
+        }
+        targetId = created.data.id;
+        setDealershipId(targetId);
+      }
+      if (!targetId) throw new Error('Choose a rooftop.');
+      const selectRes = await selectDealership(targetId);
       if (selectRes.error) throw new Error(selectRes.error);
-      writeActiveUnitId(dealershipId);
-      const res = await sendInvitations([email.trim().toLowerCase()], hireRole, dealershipId);
+      writeActiveUnitId(targetId);
+      const res = await sendInvitations([email.trim().toLowerCase()], hireRole, targetId);
       if (res.error) throw new Error(res.error);
       if (res.data?.failed?.length) {
         throw new Error(res.data.failed.map((f) => `${f.email}: ${f.error}`).join(' · '));
@@ -163,20 +184,22 @@ function InviteManagerDialog({
             : 'Invite was not sent.',
         );
       }
-      return res.data;
+      return { invite: res.data, storeName: noRooftops ? newRooftopName.trim() : selectedStore?.name };
     },
     onSuccess: (data) => {
       const sentEmail = email.trim().toLowerCase();
       qc.invalidateQueries({ queryKey: ['owner-managers'] });
       qc.invalidateQueries({ queryKey: ['owner-invitations'] });
+      qc.invalidateQueries({ queryKey: ['owner-dealerships'] });
       onSent({
         email: sentEmail,
-        storeName: selectedStore?.name ?? 'the store',
+        storeName: data.storeName ?? 'the store',
         role: hireRole,
-        emailDelivered: data.email_provider_configured !== false,
+        emailDelivered: data.invite.email_provider_configured !== false,
       });
       setEmail('');
       setName('');
+      setNewRooftopName('');
       onOpenChange(false);
     },
   });
@@ -185,6 +208,7 @@ function InviteManagerDialog({
     if (invite.isPending) return;
     setEmail('');
     setName('');
+    setNewRooftopName('');
     invite.reset();
     onOpenChange(false);
   }
@@ -203,7 +227,7 @@ function InviteManagerDialog({
       <DialogContent
         className={cn(
           'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]',
-          'w-[calc(100%-1.5rem)] !max-w-lg gap-0 overflow-hidden p-0 sm:rounded-[16px]',
+          'w-[calc(100%-1.5rem)] !max-w-lg gap-0 overflow-visible p-0 sm:rounded-[16px]',
         )}
       >
         <DialogHeader className="space-y-0 border-b border-[color:var(--line2)] px-6 py-5 text-left sm:px-7 sm:py-6">
@@ -236,7 +260,7 @@ function InviteManagerDialog({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (email.trim() && dealershipId) invite.mutate();
+            if (email.trim() && (dealershipId || newRooftopName.trim())) invite.mutate();
           }}
           className="flex flex-col gap-5 px-6 py-5 sm:px-7 sm:py-6"
         >
@@ -294,23 +318,42 @@ function InviteManagerDialog({
           </div>
 
           <div className="flex flex-col gap-2">
-            <label className={fieldLabel}>Assign to rooftop *</label>
-            <OwnerSelect
-              value={dealershipId}
-              onValueChange={setDealershipId}
-              ariaLabel="Assign to rooftop"
-              leading={<Building2 className="size-4" aria-hidden />}
-              options={dealerships.map((d) => ({
-                value: d.id,
-                label: d.brand ? `${d.name} · ${d.brand}` : d.name,
-              }))}
-              className="w-full [&_button]:h-12 [&_button]:text-[15px]"
-            />
-            {dealerships.length === 0 ? (
-              <p className="text-[13px] text-[color:var(--t3)]">
-                Add a branch first. Invites have to land on a rooftop.
-              </p>
-            ) : null}
+            <label
+              className={fieldLabel}
+              htmlFor={noRooftops ? 'invite-manager-rooftop-name' : undefined}
+            >
+              Assign to rooftop *
+            </label>
+            {noRooftops ? (
+              <>
+                <input
+                  id="invite-manager-rooftop-name"
+                  required
+                  value={newRooftopName}
+                  onChange={(e) => setNewRooftopName(e.target.value)}
+                  placeholder="e.g. Downtown Kia"
+                  className={fieldInput}
+                />
+                <p className="text-[13px] text-[color:var(--t3)]">
+                  No rooftops on this group yet. Enter a store name and we will create it, then send
+                  the invite there.
+                </p>
+              </>
+            ) : (
+              <OwnerSelect
+                value={dealershipId}
+                onValueChange={setDealershipId}
+                ariaLabel="Assign to rooftop"
+                leading={<Building2 className="size-4" aria-hidden />}
+                searchPlaceholder="Search rooftops"
+                disablePortal
+                options={dealerships.map((d) => ({
+                  value: d.id,
+                  label: d.brand ? `${d.name} · ${d.brand}` : d.name,
+                }))}
+                className="w-full [&_button]:h-12 [&_button]:text-[15px]"
+              />
+            )}
           </div>
 
           {invite.isError ? (
@@ -330,7 +373,11 @@ function InviteManagerDialog({
             </button>
             <button
               type="submit"
-              disabled={invite.isPending || !email.trim() || !dealershipId}
+              disabled={
+                invite.isPending ||
+                !email.trim() ||
+                (noRooftops ? !newRooftopName.trim() : !dealershipId)
+              }
               className={cn(SETTINGS_PRIMARY_BUTTON, 'flex h-12 items-center justify-center gap-2 px-5 text-[15px]')}
             >
               {invite.isPending ? (
@@ -633,7 +680,6 @@ export function OwnerManagersPage() {
           <button
             type="button"
             onClick={() => openHire(section === 'salesreps' ? 'salesrep' : 'admin')}
-            disabled={dealerships.length === 0}
             className={cn(SETTINGS_PRIMARY_BUTTON, 'flex shrink-0 items-center gap-2')}
           >
             <UserPlus className="size-4" aria-hidden />
@@ -949,7 +995,6 @@ export function OwnerManagersPage() {
                 <button
                   type="button"
                   onClick={() => openHire('admin')}
-                  disabled={dealerships.length === 0}
                   className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex items-center gap-2')}
                 >
                   <UserPlus className="size-4" aria-hidden />

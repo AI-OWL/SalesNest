@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 
@@ -36,8 +36,11 @@ from .schemas import (
     MergeRegionsIn,
     MessageManagerIn,
     ObjectionCellDetailOut,
+    OwnerAssignStoreDnaIn,
     OwnerDashboardOut,
     OwnerInvitationsOut,
+    OwnerOnboardingCommitIn,
+    OwnerOnboardingCommitOut,
     PeopleReadinessOut,
     PortfolioOverviewOut,
     PortfolioRiskOut,
@@ -80,22 +83,45 @@ def create_dealership(
     auth: AuthContext = Depends(require_owner()),
 ):
     row = service.create_dealership(db, auth, payload)
-    return DealershipOut(
-        id=row.id,
-        name=row.name,
-        brand=row.brand,
-        location_name=row.location_name,
-        location_city=row.location_city,
-        location_region=row.location_region,
-        contact_name=(
-            (row.settings or {}).get("contact_name") if isinstance(row.settings, dict) else None
-        ),
-        contact_email=(
-            (row.settings or {}).get("contact_email") if isinstance(row.settings, dict) else None
-        ),
-        kind=row.kind or "dealership",
-        is_active=False,
-    )
+    db.commit()
+    db.refresh(row)
+    return service._dealership_to_out(row, is_active=False)
+
+
+@router.post("/onboarding/commit", response_model=OwnerOnboardingCommitOut)
+def commit_owner_onboarding(
+    payload: OwnerOnboardingCommitIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    try:
+        result = service.commit_owner_onboarding(db, auth, payload)
+        db.commit()
+        return result
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception:
+        db.rollback()
+        raise
+
+
+@router.post("/onboarding/assign-store", response_model=DealershipOut)
+def assign_store_dna(
+    payload: OwnerAssignStoreDnaIn,
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    try:
+        row = service.assign_store_dna(db, auth, payload)
+        db.commit()
+        return row
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.post("/active-dealership")
@@ -302,6 +328,15 @@ def owner_briefing_unread_count(
     auth: AuthContext = Depends(require_owner()),
 ):
     return service.agent_briefing_unread(db, auth)
+
+
+@router.post("/notifications/dispatch")
+def owner_notifications_dispatch(
+    db: Session = Depends(get_db),
+    auth: AuthContext = Depends(require_owner()),
+):
+    """Evaluate live portfolio signals and deliver owner alerts per Settings Admin prefs."""
+    return service.dispatch_owner_alerts(db, auth)
 
 
 @router.post("/briefing/entries/{entry_id}/act", response_model=AgentBriefingOut)

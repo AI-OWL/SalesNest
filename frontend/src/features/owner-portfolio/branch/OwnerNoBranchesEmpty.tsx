@@ -101,10 +101,12 @@ export function OwnerNoBranchesEmpty({ className }: { className?: string }) {
         onOpenChange={setOpen}
         defaultInvite={defaultInvite}
         onCreated={(id, opts) => {
-          if (opts?.invited) {
+          if (opts?.setupSelf) {
+            router.push(`/onboarding/owner/dna?units=${encodeURIComponent(id)}`);
+          } else if (opts?.invited) {
             router.push('/owner/managers');
           } else {
-            router.push(`/owner/locations/setup?unit=${encodeURIComponent(id)}`);
+            router.push('/owner/locations');
           }
         }}
       />

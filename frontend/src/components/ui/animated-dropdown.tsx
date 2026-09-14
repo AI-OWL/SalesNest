@@ -82,6 +82,8 @@ export interface AnimatedDropdownProps {
   align?: 'start' | 'center'
   /** Extra classes for the selection trigger button */
   triggerClassName?: string
+  /** Render the menu in-place (needed inside dialogs so search can receive keys). */
+  disablePortal?: boolean
 }
 
 const DEMO: AnimatedDropdownLinkItem[] = [
@@ -133,6 +135,7 @@ export default function AnimatedDropdown({
   showTriggerSublabel = true,
   align = 'start',
   triggerClassName,
+  disablePortal = false,
 }: AnimatedDropdownProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -269,11 +272,120 @@ export default function AnimatedDropdown({
   // ── Selection mode (owner pages) ─────────────────────────────
   const SelectedIcon = selected?.icon
 
-  const panel =
-    mounted && panelPos
-      ? createPortal(
+  const searchField = searchPlaceholder ? (
+    <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-2 dark:bg-[color:var(--s3)]">
+      <div className="flex items-center gap-2 rounded-lg bg-[color:var(--s1)] px-2.5 py-1.5 dark:bg-[color:var(--s2)]">
+        <Search className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
+        <input
+          ref={searchRef}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.stopPropagation()}
+          onKeyUp={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          placeholder={searchPlaceholder}
+          className="w-full bg-transparent text-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t2)]"
+        />
+        {q ? (
+          <button
+            type="button"
+            onClick={() => setQ('')}
+            className="text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            tabIndex={-1}
+          >
+            <X className="size-3.5" aria-hidden />
+          </button>
+        ) : null}
+      </div>
+    </div>
+  ) : null
+
+  const optionsList = (
+    <motion.div
+      key={q || 'all'}
+      initial="hidden"
+      animate="visible"
+      variants={listVariants}
+      className="max-h-[260px] overflow-y-auto"
+    >
+      {filteredOptions.length === 0 ? (
+        <p className="px-3 py-3 text-center text-sm text-[color:var(--t3)]">No results found.</p>
+      ) : (
+        filteredOptions.map((item) => {
+          const Icon = item.icon
+          const active = item.id === value
+          return (
+            <motion.button
+              key={item.id}
+              type="button"
+              role="option"
+              aria-selected={active}
+              disabled={item.disabled}
+              onClick={() => {
+                if (!item.disabled) handleSelect(item.id)
+              }}
+              variants={itemVariants}
+              className={cn(
+                itemClass,
+                active &&
+                  'bg-[color:var(--bt)] font-medium dark:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s3))]',
+                item.disabled && 'cursor-not-allowed opacity-50',
+              )}
+            >
+              {Icon ? (
+                <Icon
+                  className="size-4 shrink-0"
+                  style={item.color ? { color: item.color } : undefined}
+                  aria-hidden
+                />
+              ) : null}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{item.label}</span>
+                {item.sublabel ? (
+                  <span className="block truncate text-[11px] text-[color:var(--t2)]">
+                    {item.sublabel}
+                  </span>
+                ) : null}
+              </span>
+            </motion.button>
+          )
+        })
+      )}
+    </motion.div>
+  )
+
+  const panelInner = (
+    <>
+      {searchField}
+      {optionsList}
+    </>
+  )
+
+  const panel = !isOpen
+    ? null
+    : disablePortal
+      ? (
           <AnimatePresence>
-            {isOpen ? (
+            <motion.div
+              key="select-panel-inline"
+              ref={panelRef}
+              role="listbox"
+              initial={{ opacity: 0, y: -10, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.95 }}
+              transition={panelTransition}
+              className={cn(
+                panelClass,
+                'absolute left-0 top-[calc(100%+0.5rem)] z-[80] w-full origin-top',
+              )}
+            >
+              {panelInner}
+            </motion.div>
+          </AnimatePresence>
+        )
+      : mounted && panelPos
+        ? createPortal(
+            <AnimatePresence>
               <motion.div
                 key="select-panel"
                 ref={panelRef}
@@ -287,94 +399,16 @@ export default function AnimatedDropdown({
                   top: panelPos.top,
                   left: panelPos.left,
                   width: panelPos.width,
-                  zIndex: 1000,
+                  zIndex: 200,
                 }}
                 className={cn(panelClass, 'origin-top')}
               >
-                {searchPlaceholder ? (
-                  <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-2 dark:bg-[color:var(--s3)]">
-                    <div className="flex items-center gap-2 rounded-lg bg-[color:var(--s1)] px-2.5 py-1.5 dark:bg-[color:var(--s2)]">
-                      <Search className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
-                      <input
-                        ref={searchRef}
-                        value={q}
-                        onChange={(e) => setQ(e.target.value)}
-                        placeholder={searchPlaceholder}
-                        className="w-full bg-transparent text-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t2)]"
-                      />
-                      {q ? (
-                        <button
-                          type="button"
-                          onClick={() => setQ('')}
-                          className="text-[color:var(--t2)] hover:text-[color:var(--t1)]"
-                          tabIndex={-1}
-                        >
-                          <X className="size-3.5" aria-hidden />
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
-
-                <motion.div
-                  key={q || 'all'}
-                  initial="hidden"
-                  animate="visible"
-                  variants={listVariants}
-                  className="max-h-[260px] overflow-y-auto"
-                >
-                  {filteredOptions.length === 0 ? (
-                    <p className="px-3 py-3 text-center text-sm text-[color:var(--t3)]">
-                      No results found.
-                    </p>
-                  ) : (
-                    filteredOptions.map((item) => {
-                      const Icon = item.icon
-                      const active = item.id === value
-                      return (
-                        <motion.button
-                          key={item.id}
-                          type="button"
-                          role="option"
-                          aria-selected={active}
-                          disabled={item.disabled}
-                          onClick={() => {
-                            if (!item.disabled) handleSelect(item.id)
-                          }}
-                          variants={itemVariants}
-                          className={cn(
-                            itemClass,
-                            active &&
-                              'bg-[color:var(--bt)] font-medium dark:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s3))]',
-                            item.disabled && 'cursor-not-allowed opacity-50',
-                          )}
-                        >
-                          {Icon ? (
-                            <Icon
-                              className="size-4 shrink-0"
-                              style={item.color ? { color: item.color } : undefined}
-                              aria-hidden
-                            />
-                          ) : null}
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate">{item.label}</span>
-                            {item.sublabel ? (
-                              <span className="block truncate text-[11px] text-[color:var(--t2)]">
-                                {item.sublabel}
-                              </span>
-                            ) : null}
-                          </span>
-                        </motion.button>
-                      )
-                    })
-                  )}
-                </motion.div>
+                {panelInner}
               </motion.div>
-            ) : null}
-          </AnimatePresence>,
-          document.body,
-        )
-      : null
+            </AnimatePresence>,
+            document.body,
+          )
+        : null
 
   return (
     <MotionConfig reducedMotion="never">

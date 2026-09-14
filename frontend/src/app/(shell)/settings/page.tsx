@@ -9,6 +9,10 @@ import {
   SALES_REP_CONNECTED_APPS_PATH,
   isSettingsTabVisibleForRole,
   normalizeSettingsTabQuery,
+  settingsTabLabel,
+  adminSectionFromOwnerSettingsTab,
+  isOwnerPortfolioSettingsTab,
+  ownerSettingsTabFromAdminSection,
   type TabId,
 } from '@/components/settings/settings-menu-config';
 import {
@@ -183,7 +187,7 @@ function ProfileSection({
 }: {
   showToast: (msg: string, type?: 'success' | 'error') => void;
 }) {
-  const { user, profile, fetchProfile } = useAuthStore();
+  const { user, profile, fetchProfile, role } = useAuthStore();
   const [fullName, setFullName] = useState('');
   const [jobTitle, setJobTitle] = useState('');
   const [phone, setPhone] = useState('');
@@ -334,6 +338,11 @@ function ProfileSection({
                   })}
                 </SelectContent>
               </Select>
+              {isOwnerRole(role) ? (
+                <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
+                  Quiet hours and the weekly digest use this timezone.
+                </p>
+              ) : null}
             </div>
 
             <div className="space-y-1.5">
@@ -731,11 +740,17 @@ const ALL_TABS = SETTINGS_MENU_SECTIONS.flatMap((s) =>
 );
 
 function getVisibleSettingsTabs(role: string | null | undefined) {
-  return ALL_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, role));
+  return ALL_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, role)).map((tab) => {
+    const label = settingsTabLabel(tab.id, role);
+    return label ? { ...tab, label } : tab;
+  });
 }
 
 function getVisibleMobileSettingsTabs(role: string | null | undefined) {
-  return MOBILE_SETTINGS_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, role));
+  return MOBILE_SETTINGS_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, role)).map((tab) => {
+    const label = settingsTabLabel(tab.id, role);
+    return label ? { ...tab, label } : tab;
+  });
 }
 
 function SalesRepProfileSection({
@@ -1055,7 +1070,7 @@ function SettingsContent() {
   const settingsSubtitle = isSalesRep
     ? 'Manage your profile and connected apps'
     : isOwner
-      ? 'Manage your account settings and portfolio admin'
+      ? 'Your account, rooftop access, alert prefs, and live CRM connections'
       : 'Manage your account, team, and preferences';
   const visibleTabs = useMemo(() => getVisibleSettingsTabs(role), [role]);
   const visibleMobileTabs = useMemo(() => getVisibleMobileSettingsTabs(role), [role]);
@@ -1063,9 +1078,13 @@ function SettingsContent() {
   const searchTab = searchParams.get('tab');
   const currentTab = normalizeSettingsTabQuery(searchTab);
   const effectiveTab = useMemo<TabId>(() => {
-    if (!isSettingsTabVisibleForRole(currentTab, role)) return 'profile';
+    if (isOwner && currentTab === 'admin') {
+      return ownerSettingsTabFromAdminSection(searchParams.get('section'));
+    }
+    if (!searchTab && isOwner) return 'owner_users';
+    if (!isSettingsTabVisibleForRole(currentTab, role)) return isOwner ? 'owner_users' : 'profile';
     return currentTab;
-  }, [currentTab, role]);
+  }, [currentTab, role, isOwner, searchTab, searchParams]);
 
   const setTab = useCallback(
     (tab: TabId) => { router.push(`/settings?tab=${tab}`, { scroll: false }); },
@@ -1081,17 +1100,31 @@ function SettingsContent() {
     }
     if (searchTab === 'integrations') {
       router.replace(
-        isSalesRep ? SALES_REP_CONNECTED_APPS_PATH : '/settings?tab=profile',
+        isOwner
+          ? '/settings?tab=owner_crm'
+          : isSalesRep
+            ? SALES_REP_CONNECTED_APPS_PATH
+            : '/settings?tab=profile',
         { scroll: false },
       );
     }
-  }, [searchTab, router, isSalesRep]);
+    if (isOwner && searchTab === 'admin') {
+      router.replace(
+        `/settings?tab=${ownerSettingsTabFromAdminSection(searchParams.get('section'))}`,
+        { scroll: false },
+      );
+    }
+    if (isOwner && (!searchTab || searchTab === 'team')) {
+      router.replace('/settings?tab=owner_users', { scroll: false });
+    }
+  }, [searchTab, router, isSalesRep, isOwner, searchParams]);
 
   useEffect(() => {
+    if (isOwner && currentTab === 'admin') return;
     if (!isSettingsTabVisibleForRole(currentTab, role)) {
-      router.replace('/settings?tab=profile', { scroll: false });
+      router.replace(isOwner ? '/settings?tab=owner_users' : '/settings?tab=profile', { scroll: false });
     }
-  }, [role, currentTab, router]);
+  }, [role, currentTab, router, isOwner]);
 
   useEffect(() => {
     try {
@@ -1119,7 +1152,21 @@ function SettingsContent() {
           </SectionLayout>
         );
       case 'help':          return <HelpCenterContent embedded />;
-      case 'admin':         return <SettingsAdmin embedded />;
+      case 'admin':
+      case 'owner_users':
+      case 'owner_stores':
+      case 'owner_alerts':
+      case 'owner_crm':
+        return (
+          <SettingsAdmin
+            embedded
+            section={
+              isOwnerPortfolioSettingsTab(effectiveTab)
+                ? adminSectionFromOwnerSettingsTab(effectiveTab)
+                : searchParams.get('section')
+            }
+          />
+        );
       case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
       case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
       case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;

@@ -27,6 +27,8 @@ export type BranchCatalogCard = {
   highlights: BranchHighlight[];
   managerName: string | null;
   managerEmail: string | null;
+  /** Pending admin invite for this rooftop (not accepted yet). */
+  invitePendingEmail: string | null;
 };
 
 export const BAND_SECTION_ORDER: PriorityBand[] = ['critical', 'watch', 'new', 'healthy'];
@@ -255,11 +257,16 @@ export function scoreBranch(
   metrics: StoreRow | null,
   managerLagLabel?: string,
   manager?: OwnerManager | null,
+  pendingInviteEmail?: string | null,
 ): BranchCatalogCard {
+  const pending = (pendingInviteEmail || d.dna_assignee_email || '').trim() || null;
+  const hasLiveManager = Boolean(manager?.full_name?.trim() || manager?.email?.trim());
   const managerName =
-    d.contact_name?.trim() || manager?.full_name?.trim() || null;
-  const managerEmail =
-    d.contact_email?.trim() || manager?.email?.trim() || null;
+    manager?.full_name?.trim() ||
+    (!hasLiveManager && pending ? `Invited · ${pending}` : null) ||
+    d.contact_name?.trim() ||
+    null;
+  const managerEmail = manager?.email?.trim() || d.contact_email?.trim() || pending;
   const highlights = buildBranchHighlights(metrics, managerLagLabel);
   const analysis = highlights.map((h) => `${h.label}. ${h.detail}`);
 
@@ -275,6 +282,7 @@ export function scoreBranch(
       highlights,
       managerName,
       managerEmail,
+      invitePendingEmail: hasLiveManager ? null : pending,
     };
   }
 
@@ -349,5 +357,6 @@ export function scoreBranch(
     highlights,
     managerName,
     managerEmail,
+    invitePendingEmail: hasLiveManager ? null : pending,
   };
 }

@@ -436,8 +436,15 @@ def acknowledge_dna_review(
     """Step 9 — user confirmed Company DNA review; clears layout gate to step 10."""
     user_id = str(user.id)
     client_pct = body.dna_pct if body else None
+    target_org = body.target_organization_id if body else None
+    copy_ids = body.copy_to_organization_ids if body else None
     try:
-        result = engine.acknowledge_dna_review(user_id, client_dna_pct=client_pct)
+        result = engine.acknowledge_dna_review(
+            user_id,
+            client_dna_pct=client_pct,
+            target_organization_id=target_org,
+            copy_to_organization_ids=copy_ids,
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     oid = result.get("organization_id")

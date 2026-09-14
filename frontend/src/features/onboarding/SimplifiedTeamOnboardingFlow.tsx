@@ -61,6 +61,8 @@ import { submitOnboardingGapFill, type GapFillPhase } from '@/features/onboardin
 import type { OnboardingDnaGapField } from '@/features/onboarding/buildOnboardingDnaGapHints';
 import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
 import type { TeamDocumentUploadSectionId } from '@/features/onboarding/teamDocumentUploadSections';
+import { writeActiveUnitId } from '@/lib/auth/roles';
+import { selectDealership } from '@/features/owner-portfolio/api';
 
 const TOTAL_STEPS = 4;
 const TEST_TOTAL_STEPS = 4;
@@ -80,6 +82,12 @@ const TEST_STEP_LABELS = [
 ] as const;
 
 type ResumePhase = 'upload' | 'processing';
+
+export type SimplifiedTeamOnboardingFlowProps = {
+  ownerUnitIds?: string[];
+  ownerCopyShared?: boolean;
+  onOwnerBack?: () => void;
+};
 
 const shell =
   'fixed inset-0 z-[1] flex h-[100dvh] max-h-[100dvh] flex-col overflow-hidden bg-[color:var(--bg)] text-[color:var(--t1)]';
@@ -118,13 +126,33 @@ const PERSONAL_DOMAINS = new Set([
   'me.com',
 ]);
 
-export function SimplifiedTeamOnboardingFlow() {
+export function SimplifiedTeamOnboardingFlow({
+  ownerUnitIds: ownerUnitIdsProp,
+  ownerCopyShared: ownerCopySharedProp,
+  onOwnerBack,
+}: SimplifiedTeamOnboardingFlowProps = {}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const isTestFlow = searchParams.get('test') === '1';
   const isResumeFlow = searchParams.get('resume') === '1';
-  const onboardingEntryPath = isTestFlow ? '/onboarding?test=1' : '/onboarding';
+  const ownerUnitIds = useMemo(() => {
+    if (ownerUnitIdsProp?.length) return ownerUnitIdsProp.filter(Boolean);
+    const raw = searchParams.get('units') ?? '';
+    return raw
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }, [searchParams, ownerUnitIdsProp]);
+  const ownerCopyShared =
+    ownerCopySharedProp ?? (searchParams.get('copy') === '1' && ownerUnitIds.length > 1);
+  const ownerStoreMode = ownerUnitIds.length > 0;
+  const currentOwnerUnitId = ownerUnitIds[0] ?? '';
+  const onboardingEntryPath = isTestFlow
+    ? '/onboarding?test=1'
+    : ownerStoreMode
+      ? '/onboarding/owner'
+      : '/onboarding';
   const { user, profile, role, initialize, initialized, signInAnonymously } = useAuthStore();
   const onboardingStore = useOnboardingStore();
   const { style: onbThemeStyle, colorSchemeClass } = useOnboardingShellTheme();
@@ -208,14 +236,24 @@ export function SimplifiedTeamOnboardingFlow() {
     });
   }, []);
 
+  useEffect(() => {
+    if (!ownerStoreMode || !currentOwnerUnitId) return;
+    writeActiveUnitId(currentOwnerUnitId);
+    void selectDealership(currentOwnerUnitId).catch(() => {});
+  }, [ownerStoreMode, currentOwnerUnitId]);
+
   const handleFlowBack = useCallback(() => {
     if (welcomeBusy) return;
     if (step > 0) {
       setStep((s) => s - 1);
       return;
     }
+    if (onOwnerBack) {
+      onOwnerBack();
+      return;
+    }
     router.push(onboardingEntryPath);
-  }, [router, step, onboardingEntryPath, welcomeBusy]);
+  }, [router, step, onboardingEntryPath, welcomeBusy, onOwnerBack]);
 
   useEffect(() => {
     if (!initialized) initialize();
@@ -233,17 +271,18 @@ export function SimplifiedTeamOnboardingFlow() {
       router.replace(defaultAppHomeForRole('salesrep'));
       return;
     }
-    if (profile.onboarding_completed && !profileNeedsDnaReview(profile)) {
+    if (profile.onboarding_completed && !profileNeedsDnaReview(profile) && !ownerStoreMode && !onOwnerBack) {
       router.replace(defaultAppHomeForRole(useAuthStore.getState().role));
     }
-  }, [initialized, isTestFlow, user, profile, role, router]);
+  }, [initialized, isTestFlow, user, profile, role, router, ownerStoreMode, onOwnerBack]);
 
   useEffect(() => {
     if (!initialized) return;
     if (
       !isTestFlow &&
       profile?.onboarding_completed &&
-      !profileNeedsDnaReview(profile)
+      !profileNeedsDnaReview(profile) &&
+      !ownerStoreMode
     ) {
       // Redirect handled by the guard effect above; don't re-init the flow.
       return;
@@ -255,7 +294,9 @@ export function SimplifiedTeamOnboardingFlow() {
     onboardingStore.setLeadAcquisitionMethods(['Outbound Prospecting']);
 
     if (user && !user.is_anonymous && !isTestFlow && !shouldSkipProductOnboarding(profile, role)) {
-      void selectOnboardingPath('team').catch(() => {});
+      if (!ownerStoreMode) {
+        void selectOnboardingPath('team').catch(() => {});
+      }
 
       const em = user.email ?? '';
       if (workspacePrimedForEmailRef.current !== em) {
@@ -273,15 +314,15 @@ export function SimplifiedTeamOnboardingFlow() {
 
     setTeamFlowReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- zustand setters stable; gate on auth snapshot
-  }, [initialized, initialize, user]);
+  }, [initialized, initialize, user, ownerStoreMode]);
 
   useEffect(() => {
-    if (isResumeFlow) return;
+    if (isResumeFlow || ownerStoreMode) return;
     const params = searchParams.toString();
     if (!params || params === 'test=1') return;
     const next = isTestFlow ? '/onboarding/team?test=1' : '/onboarding/team';
     router.replace(next, { scroll: false });
-  }, [router, searchParams, isTestFlow, isResumeFlow]);
+  }, [router, searchParams, isTestFlow, isResumeFlow, ownerStoreMode]);
 
   useEffect(() => {
     if (!isResumeFlow || gapSectionIds.size === 0) return;
@@ -391,6 +432,7 @@ export function SimplifiedTeamOnboardingFlow() {
         email: user?.email,
         ragSessionId,
         ragMap,
+        targetOrganizationId: currentOwnerUnitId || undefined,
       });
       setOrganizationDisplayName(submitResult.organizationName);
       setWelcomeCompanyDnaName(submitResult.organizationName);
@@ -454,7 +496,7 @@ export function SimplifiedTeamOnboardingFlow() {
       setPipelinePhase(null);
       backgroundStartedRef.current = false;
     }
-  }, [user, sectionFiles, sectionNotes, onboardingStore, startIngestWithSections, settleIngest, isTestFlow]);
+  }, [user, sectionFiles, sectionNotes, onboardingStore, startIngestWithSections, settleIngest, isTestFlow, currentOwnerUnitId]);
 
   const runResumeBackgroundIngest = useCallback(async () => {
     try {
@@ -533,6 +575,8 @@ export function SimplifiedTeamOnboardingFlow() {
     try {
       await acknowledgeDnaReview({
         dnaPct: ctx?.dnaPct ?? effectiveDnaPct,
+        targetOrganizationId: currentOwnerUnitId || undefined,
+        copyToOrganizationIds: ownerCopyShared ? ownerUnitIds.slice(1) : undefined,
       });
       void syncOnboardingDnaDisplay({
         dnaPct: ctx?.dnaPct ?? effectiveDnaPct,
@@ -545,7 +589,7 @@ export function SimplifiedTeamOnboardingFlow() {
       );
       throw e;
     }
-  }, [effectiveDnaPct]);
+  }, [effectiveDnaPct, currentOwnerUnitId, ownerCopyShared, ownerUnitIds]);
 
   useEffect(() => {
     if (step !== 3 || isTestFlow || welcomeOrgNameLockedRef.current) return;
@@ -583,8 +627,19 @@ export function SimplifiedTeamOnboardingFlow() {
     setBackgroundError(null);
     try {
       const cur = useAuthStore.getState().profile;
-      if (!cur?.onboarding_completed) {
-        await acknowledgeDnaReview({ dnaPct: effectiveDnaPct });
+      if (!cur?.onboarding_completed && !ownerStoreMode) {
+        await acknowledgeDnaReview({
+          dnaPct: effectiveDnaPct,
+          targetOrganizationId: currentOwnerUnitId || undefined,
+          copyToOrganizationIds: ownerCopyShared ? ownerUnitIds.slice(1) : undefined,
+        });
+      } else if (ownerStoreMode) {
+        await acknowledgeDnaReview({
+          dnaPct: effectiveDnaPct,
+          targetOrganizationId: currentOwnerUnitId || undefined,
+          copyToOrganizationIds: ownerCopyShared ? ownerUnitIds.slice(1) : undefined,
+        });
+        markOnboardingCompleteClientProfile(effectiveDnaPct);
       } else {
         markOnboardingCompleteClientProfile(effectiveDnaPct);
       }
@@ -593,7 +648,15 @@ export function SimplifiedTeamOnboardingFlow() {
       void queryClient.invalidateQueries({ queryKey: companyDnaQueryKeys.workspace });
       void ensureNewHireProgram();
 
-      const home = defaultAppHomeForRole(useAuthStore.getState().role);
+      if (ownerStoreMode && !ownerCopyShared && ownerUnitIds.length > 1) {
+        const rest = ownerUnitIds.slice(1).join(',');
+        router.replace(`/onboarding/owner/dna?units=${encodeURIComponent(rest)}`);
+        setWelcomeBusy(false);
+        return;
+      }
+      const home = ownerStoreMode
+        ? '/owner'
+        : defaultAppHomeForRole(useAuthStore.getState().role);
       router.replace(home);
     } catch (e) {
       setWelcomeBusy(false);
@@ -601,7 +664,7 @@ export function SimplifiedTeamOnboardingFlow() {
         e instanceof Error ? e.message : 'Could not open dashboard. Please try again.',
       );
     }
-  }, [welcomeBusy, router, effectiveDnaPct, queryClient]);
+  }, [welcomeBusy, router, effectiveDnaPct, queryClient, ownerStoreMode, ownerCopyShared, ownerUnitIds, currentOwnerUnitId]);
 
   const handleGapSubmit = useCallback(
     async (field: OnboardingDnaGapField, payload: { text: string; files: File[] }) => {
@@ -806,7 +869,15 @@ export function SimplifiedTeamOnboardingFlow() {
       {showProgressHeader ? (
         <header className={headerSlot}>
           <OnboardingTopProgress
-            onBack={isTestFlow ? (step > 0 ? handleFlowBack : undefined) : step > 0 ? handleFlowBack : undefined}
+            onBack={
+              isTestFlow
+                ? step > 0
+                  ? handleFlowBack
+                  : undefined
+                : step > 0 || ownerStoreMode || Boolean(onOwnerBack)
+                  ? handleFlowBack
+                  : undefined
+            }
             currentStep={step + 1}
             totalSteps={isTestFlow ? TEST_TOTAL_STEPS : TOTAL_STEPS}
             label={

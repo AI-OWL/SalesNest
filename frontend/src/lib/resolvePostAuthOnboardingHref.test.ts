@@ -58,4 +58,36 @@ assert.equal(
   'incomplete admins cannot use login redirect to skip onboarding',
 )
 
+assert.equal(
+  resolvePostAuthOnboardingHref({
+    redirectFromQuery: null,
+    profile: {
+      role: 'owner',
+      onboarding_completed: false,
+      onboarding_path: 'team',
+    },
+    user,
+    defaultHomeForRole: '/owner',
+    role: 'owner',
+  }),
+  '/onboarding/owner',
+  'incomplete owners enter owner store setup, not team DNA',
+)
+
+assert.equal(
+  resolvePostAuthOnboardingHref({
+    redirectFromQuery: '/onboarding/team',
+    profile: {
+      role: 'owner',
+      onboarding_completed: true,
+      onboarding_path: 'owner',
+    },
+    user,
+    defaultHomeForRole: '/owner',
+    role: 'owner',
+  }),
+  '/owner',
+  'completed owners skip team onboarding even with stale redirect',
+)
+
 console.log('resolvePostAuthOnboardingHref.test.ts: ok')

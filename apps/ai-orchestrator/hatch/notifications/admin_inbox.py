@@ -234,6 +234,37 @@ def notify_admin_module_generation_ready(
     return _notify_org_admins(db, organization_id=organization_id, build_item=build_item)
 
 
+def _seat_usage_copy(
+    *,
+    active: int,
+    pending: int,
+    limit: int,
+    plan_type: str,
+) -> tuple[str, str, int]:
+    occupied = active + pending
+    over = max(occupied - limit, 0)
+    pct = int(round((occupied / limit) * 100)) if limit > 0 else 0
+    member_label = "member" if active == 1 else "members"
+    invite_label = "invite" if pending == 1 else "invites"
+    math_line = (
+        f"{active} active {member_label} plus {pending} pending {invite_label} "
+        f"equals {occupied} occupied seats on a {limit} seat plan."
+    )
+    if over > 0:
+        over_label = "seat" if over == 1 else "seats"
+        body = (
+            f"{math_line} That is {over} {over_label} over the limit. "
+            "Upgrade your plan or revoke pending invites before adding more members."
+        )
+    else:
+        body = (
+            f"{math_line} That is {pct}% of the limit. "
+            "Upgrade your plan or revoke pending invites before adding more members."
+        )
+    title = f"Seat usage is {occupied} of {limit} on the {plan_type} plan."
+    return title, body, pct
+
+
 def notify_admin_billing_seats_warning(
     db: Any,
     *,
@@ -241,32 +272,46 @@ def notify_admin_billing_seats_warning(
     used: int,
     limit: int,
     plan_type: str = "free",
+    active: Optional[int] = None,
+    pending: Optional[int] = None,
 ) -> int:
     """Notify admins when seat usage approaches the plan limit."""
     if limit <= 0:
         return 0
-    ratio = used / limit
+    active_n = int(active) if active is not None else int(used)
+    pending_n = int(pending) if pending is not None else 0
+    occupied = active_n + pending_n
+    if occupied <= 0:
+        occupied = int(used)
+        active_n = occupied
+        pending_n = 0
+    ratio = occupied / limit
     if ratio < BILLING_SEAT_WARNING_RATIO:
         return 0
 
     now = datetime.now(timezone.utc)
-    pct = int(round(ratio * 100))
+    title, body, pct = _seat_usage_copy(
+        active=active_n,
+        pending=pending_n,
+        limit=limit,
+        plan_type=plan_type,
+    )
 
     def build_item(admin: Any) -> Dict[str, Any]:
         return {
             "id": "billing_seats_warning",
             "type": "billing_seats",
-            "title": f"Seat usage at {used}/{limit} on {plan_type} plan.",
-            "body": _notification_body(
-                f"You are using {pct}% of your {limit}-seat limit ({used} active + pending). "
-                "Upgrade your plan or revoke pending invites before adding more members."
-            ),
+            "title": title,
+            "body": _notification_body(body),
             "created_at": now.isoformat(),
-            "action_url": "/settings?tab=billing",
-            "action_label": "Manage billing",
+            "action_url": "/owner/cost-analysis",
+            "action_label": "Open Cost Analysis",
             "metadata": {
-                "used": used,
+                "used": occupied,
+                "active": active_n,
+                "pending": pending_n,
                 "limit": limit,
+                "over": max(occupied - limit, 0),
                 "plan_type": plan_type,
                 "usage_percent": pct,
             },
@@ -301,7 +346,9 @@ def maybe_push_admin_paywall_warning(db: Any, *, organization_id: Any) -> int:
     from app.features.invitations.service import check_paywall
 
     paywall = check_paywall(db, organization_id)
-    used = int(paywall.get("team_member_count") or 0)
+    active = int(paywall.get("active_member_count") or 0)
+    pending = int(paywall.get("pending_invite_count") or 0)
+    used = int(paywall.get("team_member_count") or (active + pending))
     limit = int(paywall.get("team_member_limit") or 0)
     plan = str(paywall.get("current_plan") or "free")
     return notify_admin_billing_seats_warning(
@@ -310,6 +357,8 @@ def maybe_push_admin_paywall_warning(db: Any, *, organization_id: Any) -> int:
         used=used,
         limit=limit,
         plan_type=plan,
+        active=active,
+        pending=pending,
     )
 
 

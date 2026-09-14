@@ -418,6 +418,7 @@ export async function submitSimplifiedTeamOnboarding(input: {
   ragSessionId?: string | null;
   /** When set (e.g. after waitForRagAutofill), used to populate complete-team payload. */
   ragMap?: RagAutofillMap | null;
+  targetOrganizationId?: string;
 }): Promise<SimplifiedTeamSubmitResult> {
   const sessionId = input.ragSessionId || getOnboardingRagSessionId();
   let ragMap: RagAutofillMap | null = null;
@@ -435,6 +436,9 @@ export async function submitSimplifiedTeamOnboarding(input: {
     email: input.email,
     ragSessionId: sessionId,
   });
+  if (input.targetOrganizationId) {
+    payload.target_organization_id = input.targetOrganizationId;
+  }
 
   const blocks = blocksFromRagFields(ragMap?.fields ?? {});
   try {

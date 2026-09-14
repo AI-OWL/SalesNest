@@ -82,9 +82,8 @@ def test_health_delta_zero_without_lms_history():
     assert _health_delta_7d(_store(), [], []) == 0
 
 
-def test_trend_series_is_flat_without_lms_history():
+def test_trend_series_is_empty_without_lms_history():
+    """No Hatch enrollments/progress → no fabricated flat line."""
     store = _store()
     series = _build_series([store], {}, 9, yoy=False)
-    assert series
-    assert len({p.readiness for p in series}) == 1
-    assert all(p.turnover_rate == 0 for p in series)
+    assert series == []

@@ -61,31 +61,37 @@ type InboxTab = 'all' | 'unread' | 'read';
 const TYPE_CONFIG: Record<string, { icon: LucideIcon; iconColor: string }> = {
   achievement: { icon: Trophy, iconColor: 'text-level-gold' },
   badge: { icon: Trophy, iconColor: 'text-level-gold' },
-  streak: { icon: Flame, iconColor: 'text-primary' },
+  streak: { icon: Flame, iconColor: 'text-[color:var(--t2)]' },
   streak_risk: { icon: AlertTriangle, iconColor: 'text-warning' },
-  streak_milestone: { icon: Flame, iconColor: 'text-primary' },
+  streak_milestone: { icon: Flame, iconColor: 'text-[color:var(--t2)]' },
   points: { icon: Trophy, iconColor: 'text-level-gold' },
   xp_milestone: { icon: Trophy, iconColor: 'text-level-gold' },
-  call_completed: { icon: Bell, iconColor: 'text-primary' },
+  call_completed: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
   call_score_ready: { icon: BarChart2, iconColor: 'text-accent' },
   perfect_call: { icon: Trophy, iconColor: 'text-level-gold' },
-  persona_ready: { icon: UserPlus, iconColor: 'text-primary' },
+  persona_ready: { icon: UserPlus, iconColor: 'text-[color:var(--t2)]' },
   leaderboard: { icon: BarChart2, iconColor: 'text-accent' },
   team: { icon: UserPlus, iconColor: 'text-success' },
   invite_accepted: { icon: UserPlus, iconColor: 'text-success' },
   invite_received: { icon: UserPlus, iconColor: 'text-success' },
   invite_expired: { icon: AlertTriangle, iconColor: 'text-warning' },
-  research: { icon: Search, iconColor: 'text-primary' },
+  research: { icon: Search, iconColor: 'text-[color:var(--t2)]' },
   coaching_alert: { icon: AlertTriangle, iconColor: 'text-warning' },
-  coaching_course_ready: { icon: Bell, iconColor: 'text-primary' },
-  call_insight_pending: { icon: Bell, iconColor: 'text-primary' },
-  module_completed_rep: { icon: CheckCheck, iconColor: 'text-primary' },
+  coaching_course_ready: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
+  call_insight_pending: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
+  module_completed_rep: { icon: CheckCheck, iconColor: 'text-[color:var(--t2)]' },
   certification_passed: { icon: CheckCheck, iconColor: 'text-success' },
   certification_failed: { icon: Info, iconColor: 'text-warning' },
-  manager_feedback: { icon: UserPlus, iconColor: 'text-primary' },
+  manager_feedback: { icon: UserPlus, iconColor: 'text-[color:var(--t2)]' },
   system: { icon: Info, iconColor: 'text-muted-foreground' },
   update: { icon: Info, iconColor: 'text-muted-foreground' },
+  billing_seats: { icon: Shield, iconColor: 'text-muted-foreground' },
   security: { icon: Shield, iconColor: 'text-destructive' },
+  owner_portfolio_alert: { icon: AlertTriangle, iconColor: 'text-warning' },
+  owner_weekly_digest: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
+  crm_sync_unhealthy: { icon: AlertTriangle, iconColor: 'text-warning' },
+  owner_nudge: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
+  owner_announcement: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
 };
 
 const DEFAULT_TYPE_CONFIG = { icon: Bell, iconColor: 'text-muted-foreground' };
@@ -116,6 +122,7 @@ function absoluteTime(isoString: string): string {
 }
 
 import { filterNotificationsForRole } from '@/lib/notifications/roleFilter';
+import { isStaffRole } from '@/lib/auth/roles';
 
 const INBOX_POLL_MS = 15_000;
 
@@ -144,7 +151,7 @@ function UndoToast({
         <button
           type="button"
           onClick={onUndo}
-          className="shrink-0 rounded-[10px] px-2 py-1 text-sm font-semibold text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.06]"
+          className="shrink-0 rounded-[10px] px-2 py-1 text-sm font-semibold text-[color:var(--t1)] transition-colors duration-200 hover:bg-white/[0.06]"
         >
           Undo
         </button>
@@ -348,8 +355,8 @@ function NotificationsContent() {
               </h1>
             </div>
             <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              {role === 'admin'
-                ? 'Team invites, coaching alerts, course updates, and workspace signals all in one spot.'
+              {isStaffRole(role)
+                ? 'Team invites, coaching alerts, store health, and workspace signals all in one spot.'
                 : <>Wins, coaching nudges, invites, and the occasional &ldquo;hey, don&apos;t lose your streak.&rdquo; All in one spot.</>}
             </p>
           </div>
@@ -357,7 +364,7 @@ function NotificationsContent() {
             {unreadCount > 0 ? (
               <button
                 type="button"
-                className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)]"
+                className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
                 onClick={markAllRead}
               >
                 <CheckCheck className="size-3.5 text-[color:var(--t3)]" aria-hidden />
@@ -366,9 +373,9 @@ function NotificationsContent() {
             ) : null}
             <button
               type="button"
-              className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)]"
+              className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
               title="Notification settings"
-              onClick={() => router.push('/settings')}
+              onClick={() => router.push('/notifications/preferences')}
             >
               <Settings className="size-3.5 text-[color:var(--t3)]" aria-hidden />
               Settings
@@ -391,7 +398,7 @@ function NotificationsContent() {
                     <TabsTrigger
                       key={t.id}
                       value={t.id}
-                      className="rounded-[10px] border-0 bg-transparent px-3 py-2 text-[15px] font-normal text-[color:var(--t2)] shadow-none after:hidden data-[state=active]:bg-[color:color-mix(in_oklab,var(--blue)_13%,transparent)] data-[state=active]:font-medium data-[state=active]:text-[color:var(--t1)] data-[state=active]:shadow-none sm:py-2.5"
+                      className="rounded-[10px] border-0 bg-transparent px-3 py-2 text-[15px] font-normal text-[color:var(--t2)] shadow-none after:hidden data-[state=active]:bg-[color:var(--s3)] data-[state=active]:font-medium data-[state=active]:text-[color:var(--t1)] data-[state=active]:shadow-none sm:py-2.5"
                     >
                       {t.label}
                     </TabsTrigger>
@@ -423,7 +430,9 @@ function NotificationsContent() {
               </div>
               <p className="text-[15px] font-medium text-[color:var(--t1)]">All quiet here</p>
               <p className="max-w-sm text-[13px] text-[color:var(--t2)]">
-                When something fun happens, we will drop it in. Go practice and give us something to celebrate.
+                {isStaffRole(role)
+                  ? 'When a store needs attention or someone joins the team, it shows up here.'
+                  : 'When something fun happens, we will drop it in. Go practice and give us something to celebrate.'}
               </p>
             </div>
           ) : (
@@ -459,7 +468,7 @@ function NotificationsContent() {
                         type="button"
                         onClick={() => goToPage(page - 1)}
                         disabled={page <= 1}
-                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         <ChevronLeft className="size-3.5" />
                         Prev
@@ -472,8 +481,8 @@ function NotificationsContent() {
                           className={cn(
                             'inline-flex h-8 min-w-8 items-center justify-center rounded-[8px] px-2 text-[12px] font-medium ring-1 transition-colors',
                             p === page
-                              ? 'bg-[color:color-mix(in_oklab,var(--blue)_18%,transparent)] text-[color:var(--t1)] ring-[color:color-mix(in_oklab,var(--blue)_45%,transparent)]'
-                              : 'text-[color:var(--t2)] ring-[color:var(--line2)] hover:bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)] hover:text-[color:var(--t1)]',
+                              ? 'bg-[color:var(--s3)] text-[color:var(--t1)] ring-[color:var(--line2)]'
+                              : 'text-[color:var(--t2)] ring-[color:var(--line2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
                           )}
                         >
                           {p}
@@ -483,7 +492,7 @@ function NotificationsContent() {
                         type="button"
                         onClick={() => goToPage(page + 1)}
                         disabled={page >= totalPages || !hasMore}
-                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         Next
                         <ChevronRight className="size-3.5" />

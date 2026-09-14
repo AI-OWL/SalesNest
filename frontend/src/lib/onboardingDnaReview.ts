@@ -53,14 +53,22 @@ export function markOnboardingCompleteClientProfile(displayDnaPct?: number) {
 
 export async function acknowledgeDnaReview(opts?: {
   dnaPct?: number;
+  targetOrganizationId?: string;
+  copyToOrganizationIds?: string[];
 }): Promise<AcknowledgeDnaReviewResponse> {
   const dnaPct =
     typeof opts?.dnaPct === 'number' && Number.isFinite(opts.dnaPct)
       ? Math.min(100, Math.max(0, Math.round(opts.dnaPct)))
       : undefined;
+  const body: Record<string, unknown> = {};
+  if (dnaPct != null) body.dna_pct = dnaPct;
+  if (opts?.targetOrganizationId) body.target_organization_id = opts.targetOrganizationId;
+  if (opts?.copyToOrganizationIds?.length) {
+    body.copy_to_organization_ids = opts.copyToOrganizationIds;
+  }
   const { data, error } = await api.post<AcknowledgeDnaReviewResponse>(
     '/api/onboarding/acknowledge-dna-review',
-    dnaPct != null ? { dna_pct: dnaPct } : {},
+    body,
   );
   if (error) throw new Error(error);
   if (!data?.success) throw new Error('Could not confirm DNA review');

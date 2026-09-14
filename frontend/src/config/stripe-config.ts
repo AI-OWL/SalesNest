@@ -1,6 +1,13 @@
-// Stripe Configuration
-// Update price IDs when actual pricing is decided
-
+/**
+ * Stripe catalog used by `/pricing` checkout.
+ *
+ * KNOWN GAP (billing infrastructure — not owner Settings):
+ * Pro and Enterprise `priceId` / `annualPriceId` values are placeholders
+ * (`price_*_PLACEHOLDER`). Listed dollar amounts are not live Stripe prices.
+ * Do not show them as invoices or add a Portfolio Settings Billing tab until
+ * real Price IDs are wired. Seat occupancy vs plan limit is real today via
+ * `PLAN_LIMITS` in invitations + owner Cost Analysis (`/owner/cost-analysis`).
+ */
 export const STRIPE_API_VERSION = '2024-12-18.acacia';
 
 // Plan Configuration (Update price IDs when ready)

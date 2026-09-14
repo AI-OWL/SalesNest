@@ -2,34 +2,35 @@
 
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Bell, Moon } from 'lucide-react';
+import { Bell, BarChart2, Moon, Shield, Users } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import { SETTINGS_INPUT_CLASS } from '@/components/settings/settingsFormTokens';
 import {
-  SETTINGS_INPUT_CLASS,
-  SETTINGS_PRIMARY_BUTTON,
-} from '@/components/settings/settingsFormTokens';
+  US_PROFILE_TIMEZONE_OPTIONS,
+  normalizeUsMainlandTimezone,
+} from '@/config/us-timezones';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
-import { cn } from '@/lib/utils';
 import {
   updateNotifications,
   type NotificationTrigger,
   type NotificationsTab as NotificationsTabData,
   type SettingsAdminPayload,
 } from '../api';
-import { PANEL, formatExactDate } from '../shared';
+import { formatExactDate } from '../shared';
 
 const FREQUENCY_OPTIONS: Record<string, { value: string; label: string }[]> = {
   store_health_change: [
     { value: 'immediate', label: 'Notify immediately' },
-    { value: 'weekly', label: 'Include in weekly digest only' },
+    { value: 'weekly', label: 'Weekly digest only' },
   ],
   turnover_risk: [
     { value: 'immediate', label: 'Notify immediately' },
-    { value: 'weekly', label: 'Include in weekly digest only' },
+    { value: 'weekly', label: 'Weekly digest only' },
   ],
   manager_disengagement: [
     { value: 'immediate', label: 'Notify immediately' },
-    { value: 'weekly', label: 'Include in weekly digest only' },
+    { value: 'weekly', label: 'Weekly digest only' },
   ],
   dna_staleness: [
     { value: 'immediate', label: 'Notify immediately' },
@@ -42,7 +43,7 @@ const FREQUENCY_OPTIONS: Record<string, { value: string; label: string }[]> = {
   ],
   weekly_digest: [
     { value: 'weekly', label: 'Weekly' },
-    { value: 'biweekly', label: 'Bi-weekly' },
+    { value: 'biweekly', label: 'Every two weeks' },
   ],
   benchmark_update: [
     { value: 'monthly', label: 'Monthly when peer data refreshes' },
@@ -50,12 +51,42 @@ const FREQUENCY_OPTIONS: Record<string, { value: string; label: string }[]> = {
   ],
 };
 
+const TRIGGER_DESC: Record<string, string> = {
+  store_health_change: 'When a rooftop moves into yellow or red',
+  turnover_risk: 'When drop off or retention risk is flagged',
+  manager_disengagement: 'When coaching lag at a store is high',
+  dna_staleness: 'When Company DNA is stale or weak',
+  pending_approvals: 'When a DNA or module approval is still waiting',
+  weekly_digest: 'Scheduled portfolio digest email and inbox rollup',
+  benchmark_update: 'When peer comparison data refreshes (not sent until that feed exists)',
+};
+
+const GROUPS: { label: string; icon: typeof Bell; keys: string[] }[] = [
+  {
+    label: 'Portfolio alerts',
+    icon: Bell,
+    keys: ['store_health_change', 'turnover_risk', 'manager_disengagement'],
+  },
+  {
+    label: 'Training and approvals',
+    icon: Users,
+    keys: ['dna_staleness', 'pending_approvals'],
+  },
+  {
+    label: 'Digest and benchmarks',
+    icon: BarChart2,
+    keys: ['weekly_digest', 'benchmark_update'],
+  },
+];
+
 export function NotificationsTab({
   data,
   onApplied,
+  hideTitle = false,
 }: {
   data: NotificationsTabData;
   onApplied: (payload: SettingsAdminPayload, message: string) => void;
+  hideTitle?: boolean;
 }) {
   const [triggers, setTriggers] = useState<NotificationTrigger[]>(data.triggers);
   const [digestFrequency, setDigestFrequency] = useState(
@@ -72,9 +103,12 @@ export function NotificationsTab({
       ? data.global_settings.master_mute_until.slice(0, 10)
       : '',
   );
-  const [phone, setPhone] = useState(data.global_settings.phone_number || '');
-
-  const smsAvailable = data.channel_availability.sms || Boolean(phone.trim());
+  const [timezone, setTimezone] = useState(() =>
+    normalizeUsMainlandTimezone(
+      data.global_settings.timezone || undefined,
+      typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : 'America/New_York',
+    ),
+  );
 
   const save = useMutation({
     mutationFn: async () => {
@@ -94,7 +128,7 @@ export function NotificationsTab({
             exempt_high_severity: exemptHigh,
           },
           master_mute_until: masterMute,
-          phone_number: phone.trim() || null,
+          timezone,
         },
       });
       if (res.error || !res.data) throw new Error(res.error || 'Save failed');
@@ -109,11 +143,7 @@ export function NotificationsTab({
     );
   };
 
-  const patchChannel = (
-    category: string,
-    channel: 'email' | 'in_app' | 'sms',
-    value: boolean,
-  ) => {
+  const patchChannel = (category: string, channel: 'email' | 'in_app', value: boolean) => {
     setTriggers((prev) =>
       prev.map((t) =>
         t.trigger_category === category
@@ -123,67 +153,33 @@ export function NotificationsTab({
     );
   };
 
+  const byKey = Object.fromEntries(triggers.map((t) => [t.trigger_category, t]));
+
   return (
-    <div className="space-y-4">
-      <div className={cn(PANEL, 'space-y-4')}>
-        <div className="flex items-center gap-2">
-          <Bell className="size-4 text-[color:var(--blue)]" aria-hidden />
-          <p className="text-[14px] font-semibold text-[color:var(--t1)]">Global controls</p>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-3">
+    <div className="space-y-6">
+      {!hideTitle ? (
+        <>
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
-              Digest frequency
-            </label>
-            <OwnerSelect
-              value={digestFrequency}
-              onValueChange={setDigestFrequency}
-              ariaLabel="Digest frequency"
-              className="w-full"
-              options={[
-                { value: 'daily', label: 'Daily' },
-                { value: 'weekly', label: 'Weekly' },
-                { value: 'biweekly', label: 'Bi-weekly' },
-              ]}
-            />
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Notifications</h1>
+            <p className="mt-1 text-muted-foreground">
+              Control how and when SalesNest notifies you.
+            </p>
           </div>
-          <div>
-            <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
-              Quiet hours start
-            </label>
-            <input
-              type="time"
-              value={quietStart}
-              onChange={(e) => setQuietStart(e.target.value)}
-              className={SETTINGS_INPUT_CLASS}
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
-              Quiet hours end
-            </label>
-            <input
-              type="time"
-              value={quietEnd}
-              onChange={(e) => setQuietEnd(e.target.value)}
-              className={SETTINGS_INPUT_CLASS}
-            />
-          </div>
-        </div>
+          <div className="h-px bg-border" />
+        </>
+      ) : null}
 
-        <label className="flex items-center justify-between gap-3 text-[13px] text-[color:var(--t1)]">
-          <span className="inline-flex items-center gap-2">
-            <Moon className="size-3.5 text-[color:var(--t3)]" aria-hidden />
-            High-severity items exempt from quiet hours
-          </span>
-          <Switch checked={exemptHigh} onCheckedChange={setExemptHigh} />
-        </label>
-
-        <div className="rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-3">
-          <label className="flex items-center justify-between gap-3 text-[13px] font-semibold text-[color:var(--t1)]">
-            Pause all notifications
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-foreground">Mute all notifications</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Pause email and inbox rollups until the date you choose
+              </p>
+            </div>
             <Switch
+              className="data-checked:bg-[color:var(--t1)]"
               checked={muted}
               onCheckedChange={(v) => {
                 setMuted(v);
@@ -194,132 +190,179 @@ export function NotificationsTab({
                 }
               }}
             />
-          </label>
+          </div>
           {muted ? (
-            <div className="mt-2">
-              <label className="mb-1 block text-[12px] text-[color:var(--t2)]">
-                Paused until
-              </label>
+            <div className="mt-4 max-w-[12rem]">
+              <label className="mb-1 block text-xs text-muted-foreground">Paused until</label>
               <input
                 type="date"
                 value={muteUntil}
                 onChange={(e) => setMuteUntil(e.target.value)}
-                className={cn(SETTINGS_INPUT_CLASS, 'max-w-[12rem]')}
+                className={SETTINGS_INPUT_CLASS}
               />
               {muteUntil ? (
-                <p className="mt-1 text-[12px] text-[color:var(--a)]">
+                <p className="mt-1 text-xs text-[color:var(--a)]">
                   Paused until {formatExactDate(muteUntil)}
                 </p>
               ) : null}
             </div>
           ) : null}
-        </div>
+        </CardContent>
+      </Card>
 
-        <div>
-          <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
-            Phone number (for SMS)
-          </label>
-          <input
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className={cn(SETTINGS_INPUT_CLASS, 'max-w-sm')}
-            placeholder="+1 555 0100"
-          />
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-          By trigger
-        </p>
-        {triggers.map((t) => {
-          const freqs = FREQUENCY_OPTIONS[t.trigger_category] || [];
-          return (
-            <div key={t.trigger_category} className={PANEL}>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[14px] font-semibold text-[color:var(--t1)]">{t.label}</p>
-                <Switch
-                  checked={t.enabled}
-                  onCheckedChange={(v) => patchTrigger(t.trigger_category, { enabled: v })}
-                />
-              </div>
-              {t.enabled ? (
-                <div className="mt-3 space-y-3">
-                  <div className="flex flex-wrap gap-4 text-[13px]">
-                    {(
-                      [
-                        ['email', 'Email', true],
-                        ['in_app', 'In-App', true],
-                        ['sms', 'SMS', smsAvailable],
-                      ] as const
-                    ).map(([key, label, available]) => (
-                      <label
-                        key={key}
-                        className={cn(
-                          'inline-flex items-center gap-2',
-                          !available && 'opacity-50',
-                        )}
-                      >
+      {GROUPS.map(({ label, icon: GroupIcon, keys }) => (
+        <Card key={label}>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+              <GroupIcon className="h-4 w-4 shrink-0 text-[color:var(--t2)]" />
+              {label}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {keys.map((key) => {
+              const t = byKey[key];
+              if (!t) return null;
+              const freqs = FREQUENCY_OPTIONS[key] || [];
+              return (
+                <div key={key} className="border-b border-border py-4 last:border-0">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="min-w-0 flex-1 pr-4">
+                      <p className="text-sm font-semibold text-foreground">{t.label}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {TRIGGER_DESC[key] || ''}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-center gap-1">
+                      <span className="text-[10px] font-bold tracking-wide text-muted-foreground">
+                        ON
+                      </span>
+                      <Switch
+                        className="data-checked:bg-[color:var(--t1)]"
+                        checked={t.enabled}
+                        onCheckedChange={(v) => patchTrigger(key, { enabled: v })}
+                      />
+                    </div>
+                  </div>
+                  {t.enabled ? (
+                    <div className="mt-3 flex flex-wrap items-end gap-4">
+                      <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
                         <input
                           type="checkbox"
-                          checked={Boolean(t.channels[key])}
-                          disabled={!available}
-                          onChange={(e) =>
-                            patchChannel(t.trigger_category, key, e.target.checked)
-                          }
+                          checked={Boolean(t.channels.email)}
+                          onChange={(e) => patchChannel(key, 'email', e.target.checked)}
                         />
-                        {label}
-                        {key === 'sms' && !available ? (
-                          <button
-                            type="button"
-                            className="text-[11px] font-medium text-[color:var(--blue)] underline"
-                            onClick={() => {
-                              const el = document.querySelector<HTMLInputElement>(
-                                'input[placeholder="+1 555 0100"]',
-                              );
-                              el?.focus();
-                            }}
-                          >
-                            add phone number to enable
-                          </button>
-                        ) : null}
+                        Email
                       </label>
-                    ))}
-                  </div>
-                  {freqs.length > 0 ? (
-                    <div className="max-w-xs">
-                      <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
-                        Frequency
+                      <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(t.channels.in_app)}
+                          onChange={(e) => patchChannel(key, 'in_app', e.target.checked)}
+                        />
+                        In app
                       </label>
-                      <OwnerSelect
-                        value={t.frequency || freqs[0]?.value || ''}
-                        onValueChange={(v) =>
-                          patchTrigger(t.trigger_category, { frequency: v })
-                        }
-                        ariaLabel="Frequency"
-                        className="w-full"
-                        options={freqs.map((f) => ({
-                          value: f.value,
-                          label: f.label,
-                        }))}
-                      />
+                      {freqs.length > 0 ? (
+                        <div className="min-w-[14rem] flex-1">
+                          <OwnerSelect
+                            value={t.frequency || freqs[0]?.value || ''}
+                            onValueChange={(v) => patchTrigger(key, { frequency: v })}
+                            ariaLabel="Frequency"
+                            className="w-full"
+                            options={freqs.map((f) => ({ value: f.value, label: f.label }))}
+                          />
+                        </div>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>
-              ) : null}
+              );
+            })}
+          </CardContent>
+        </Card>
+      ))}
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight text-foreground">
+            <Shield className="h-4 w-4 shrink-0 text-[color:var(--t2)]" />
+            Delivery
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 pt-2">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground">Digest frequency</label>
+              <OwnerSelect
+                value={digestFrequency}
+                onValueChange={setDigestFrequency}
+                ariaLabel="Digest frequency"
+                className="w-full"
+                options={[
+                  { value: 'daily', label: 'Daily' },
+                  { value: 'weekly', label: 'Weekly' },
+                  { value: 'biweekly', label: 'Every two weeks' },
+                ]}
+              />
             </div>
-          );
-        })}
-      </div>
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground">Timezone</label>
+              <OwnerSelect
+                value={timezone}
+                onValueChange={(v) =>
+                  setTimezone(normalizeUsMainlandTimezone(v, v))
+                }
+                ariaLabel="Timezone"
+                className="w-full"
+                options={US_PROFILE_TIMEZONE_OPTIONS.map((opt) => ({
+                  value: opt.iana,
+                  label: `${opt.shortcuts} · ${opt.title}`,
+                }))}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground">Quiet hours start</label>
+              <input
+                type="time"
+                value={quietStart}
+                onChange={(e) => setQuietStart(e.target.value)}
+                className={SETTINGS_INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs text-muted-foreground">Quiet hours end</label>
+              <input
+                type="time"
+                value={quietEnd}
+                onChange={(e) => setQuietEnd(e.target.value)}
+                className={SETTINGS_INPUT_CLASS}
+              />
+            </div>
+          </div>
+          <label className="flex items-center justify-between gap-3 text-sm text-foreground">
+            <span className="inline-flex items-center gap-2">
+              <Moon className="size-3.5 text-muted-foreground" aria-hidden />
+              High severity items still notify during quiet hours
+            </span>
+            <Switch
+              className="data-checked:bg-[color:var(--t1)]"
+              checked={exemptHigh}
+              onCheckedChange={setExemptHigh}
+            />
+          </label>
+          <p className="text-xs text-muted-foreground">
+            Quiet hours use your timezone, not each store. SMS is not available yet.
+          </p>
+        </CardContent>
+      </Card>
 
       <div className="sticky bottom-4 flex justify-end">
         <button
           type="button"
-          className={SETTINGS_PRIMARY_BUTTON}
+          className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s4)] disabled:opacity-50"
           disabled={save.isPending}
           onClick={() => save.mutate()}
         >
-          Save preferences
+          {save.isPending ? 'Saving…' : 'Save preferences'}
         </button>
       </div>
     </div>

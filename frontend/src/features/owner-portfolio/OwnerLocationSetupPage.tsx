@@ -7,7 +7,7 @@ import { Building2, Dna, Loader2, Mail, UserPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { listDealerships, selectDealership } from '@/features/owner-portfolio/api';
 import { writeActiveUnitId } from '@/lib/auth/roles';
-import { sendInvitations } from '@/features/invitations/api';
+import { assignStoreDna } from '@/features/owner-portfolio/api';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 import { ENTERPRISE_PAGE_TYPOGRAPHY, ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
@@ -52,15 +52,13 @@ export function OwnerLocationSetupPage() {
     mutationFn: async () => {
       if (!unitId) throw new Error('Missing location');
       await activate.mutateAsync(unitId);
-      const res = await sendInvitations([email.trim().toLowerCase()], 'admin', unitId);
-      if (res.error) throw new Error(res.error);
-      if (res.data?.failed?.length) {
-        throw new Error(res.data.failed.map((f) => f.error).join(' · '));
-      }
-      if (!res.data?.sent?.length) {
-        throw new Error(res.data?.requires_payment ? 'Seat limit reached' : 'Invite was not sent');
-      }
-      return res.data;
+      const assigned = await assignStoreDna({
+        organization_id: unitId,
+        dna_setup_mode: 'invite',
+        manager_email: email.trim().toLowerCase(),
+      });
+      if (assigned.error) throw new Error(assigned.error);
+      return assigned.data;
     },
     onSuccess: () => {
       setInviteSent(true);
@@ -71,9 +69,7 @@ export function OwnerLocationSetupPage() {
   async function setupMyself() {
     if (!unitId) return;
     await activate.mutateAsync(unitId);
-    // Full Sense onboarding (upload → analyze → review). `resume=1` lets completed
-    // owners re-enter the flow for a new branch without being bounced home.
-    router.push('/onboarding/team?resume=1');
+    router.push(`/onboarding/owner/dna?units=${encodeURIComponent(unitId)}`);
   }
 
   if (!unitId) {
@@ -230,6 +226,17 @@ export function OwnerLocationSetupPage() {
         </div>
 
         <div className="mt-8 flex flex-wrap gap-4">
+          <button
+            type="button"
+            onClick={async () => {
+              if (!unitId) return;
+              await assignStoreDna({ organization_id: unitId, dna_setup_mode: 'later' });
+              router.push('/owner');
+            }}
+            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+          >
+            Decide later
+          </button>
           <button
             type="button"
             onClick={() => router.push('/owner')}

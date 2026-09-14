@@ -39,11 +39,7 @@ def _no_owner_lives_on(db: Session, org_id: UUID) -> bool:
 
 
 def _other_owner_uses_unit(db: Session, unit_id: UUID, user_id: UUID) -> bool:
-    rows = (
-        db.query(Profile)
-        .filter(Profile.id != user_id, Profile.active_unit_id == unit_id)
-        .all()
-    )
+    rows = db.query(Profile).filter(Profile.id != user_id, Profile.active_unit_id == unit_id).all()
     return any(is_owner_role(p.role) for p in rows)
 
 
@@ -114,25 +110,6 @@ def adopt_owner_dealerships(
                 continue
             _claim(kid)
 
-    # Orphaned rooftops from an earlier split (parent group has no owner).
-    if cutoff:
-        orphans = (
-            db.query(Organization)
-            .filter(
-                Organization.id != ONBOARDING_PLACEHOLDER_ORG_ID,
-                Organization.created_at >= cutoff,
-            )
-            .all()
-        )
-        for kid in orphans:
-            if (kid.kind or "dealership") == "group":
-                continue
-            parent_id = kid.parent_id
-            if parent_id and _no_owner_lives_on(db, parent_id):
-                _claim(kid)
-            elif parent_id and other_owner_shares_org(db, parent_id, profile.id):
-                _claim(kid)
-
     for unit in claimed:
         unit.parent_id = group.id
         unit.kind = "dealership"
@@ -167,11 +144,7 @@ def provision_unique_owner_group(db: Session, profile: Profile) -> Organization:
 
 
 def other_owner_shares_org(db: Session, org_id: UUID, user_id: UUID) -> bool:
-    rows = (
-        db.query(Profile)
-        .filter(Profile.organization_id == org_id, Profile.id != user_id)
-        .all()
-    )
+    rows = db.query(Profile).filter(Profile.organization_id == org_id, Profile.id != user_id).all()
     return any(is_owner_role(p.role) for p in rows)
 
 

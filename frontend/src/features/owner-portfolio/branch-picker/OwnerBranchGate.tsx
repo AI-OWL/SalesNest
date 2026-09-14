@@ -75,7 +75,7 @@ export function OwnerStoreCatalog() {
   const [addOpen, setAddOpen] = useState(false);
   const [inviteIntent, setInviteIntent] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const kpi = useOwnerKpiDrawer<CatalogKpiKind,>();
+  const kpi = useOwnerKpiDrawer<CatalogKpiKind>();
 
   const dealerships = useQuery({
     queryKey: ['owner-dealerships'],

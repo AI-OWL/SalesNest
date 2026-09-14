@@ -7,6 +7,7 @@ from typing import Any
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException
+from sqlalchemy import func, or_
 from sqlalchemy.exc import ProgrammingError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -424,9 +425,21 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
             invite_store_by_email[em] = store_id
 
     extra_emails = set(invite_store_by_email.keys())
+    extra_user_ids = set(invite_store_by_user.keys())
+    clauses = []
+    if all_org_ids:
+        clauses.append(Profile.organization_id.in_(all_org_ids))
+    if unit_ids:
+        clauses.append(Profile.active_unit_id.in_(unit_ids))
+    if extra_user_ids:
+        clauses.append(Profile.id.in_(extra_user_ids))
+    if extra_emails:
+        clauses.append(func.lower(func.trim(Profile.email)).in_(extra_emails))
+    if not clauses:
+        return []
     raw_profiles = (
         db.query(Profile)
-        .filter(Profile.id != auth.user_id, Profile.role.in_(["admin", "manager"]))
+        .filter(Profile.id != auth.user_id, Profile.role.in_(["admin", "manager"]), or_(*clauses))
         .all()
     )
     profiles: list[Profile] = []
@@ -452,7 +465,6 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
 
     if not profiles:
         return []
-
 
     now = datetime.now(timezone.utc)
     week_ago = now - timedelta(days=7)

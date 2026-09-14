@@ -37,6 +37,7 @@ def test_copy_company_dna_creates_independent_row():
     def query(model):
         q = MagicMock()
         if model is CompanyDna:
+
             def first():
                 dna_lookups["n"] += 1
                 # 1: source org DNA, 2: dest org DNA (none yet)

@@ -160,12 +160,15 @@ function rowToMoment(row: JsonRecord): StandardReadMoment | null {
   const items = asList(row.items)
     .map((i) => str(i))
     .filter(Boolean);
-  const text =
+  const body =
     str(row.body) ||
     str(row.section_body) ||
     str(row.text) ||
-    str(row.content) ||
-    (items.length ? items.join(' ') : '');
+    str(row.content);
+  const list = items.length
+    ? items.map((item) => `• ${item.replace(/^\s*[•*-]\s+/, '')}`).join('\n')
+    : '';
+  const text = [body, list].filter(Boolean).join('\n\n');
   if (!text) return null;
   return {
     kind: 'point',
@@ -205,6 +208,48 @@ function listToSections(
       moments: [{ ...moment, label: undefined }],
       ...(localGb ? { goodBad: localGb } : {}),
       ...(spokenBeats ? { spokenBeats } : {}),
+    });
+  });
+  return out;
+}
+
+function columnsToSections(cols: unknown[]): TutorReadSection[] {
+  const out: TutorReadSection[] = [];
+  cols.forEach((col, i) => {
+    const row = asRecord(col);
+    const heading = str(row.heading);
+    const moments: StandardReadMoment[] = [];
+    const body = str(row.body);
+    if (body) {
+      moments.push({
+        kind: 'point',
+        ...(heading ? { label: heading } : {}),
+        text: body,
+      });
+    }
+    const groups: Array<[string, unknown]> = [
+      [str(row.introduceLabel), row.introduceItems],
+      [str(row.explainLabel), row.explainItems],
+      [str(row.focusLabel), row.focusItems],
+    ];
+    groups.forEach(([label, rawItems], g) => {
+      const items = asList(rawItems)
+        .map((item) => str(item))
+        .filter(Boolean);
+      if (!items.length) return;
+      moments.push({
+        kind: 'point',
+        ...(label ? { label } : {}),
+        text: items.map((item) => `• ${item.replace(/^\s*[•*-]\s+/, '')}`).join('\n'),
+      });
+      void g;
+    });
+    if (!moments.length) return;
+    out.push({
+      id: `col-${i}`,
+      heading: heading || undefined,
+      moments,
+      ...(spokenBeatsFrom(row.spokenBeats) ? { spokenBeats: spokenBeatsFrom(row.spokenBeats) } : {}),
     });
   });
   return out;
@@ -270,6 +315,8 @@ export function resolveTutorReadSections(
     sections = listToSections(asList(raw.key_points), 'kp');
   } else if (asList(raw.content).length) {
     sections = listToSections(asList(raw.content), 'content');
+  } else if (asList(raw.columns).length) {
+    sections = columnsToSections(asList(raw.columns));
   }
 
   // Tips-only shapes → one section per tip group, or one combined page.
@@ -356,7 +403,7 @@ export function resolveTutorReadSections(
  * Soft visual cap for one Continue-step teaching page (~3–6 sentences).
  * Long CMS bodies split here so a wall of text is not one screen.
  */
-const MAX_TEACHING_CHARS = 720;
+const MAX_TEACHING_CHARS = 900;
 
 /**
  * Merge adjacent stub teaching pages until they reach this size
@@ -377,10 +424,12 @@ const MAX_NARRATABLE_CHARS = COACH_CLEAN_BEAT_MAX_LEN;
 const MAX_SPOKEN_TEACH_BEATS = 6;
 
 /**
- * Keep CMS sections as one scrollable block — do not split into Continue pages.
+ * Pack teaching pages toward MAX_TEACHING_CHARS, then split oversized bodies.
+ * Continue advances one packed page — not the whole CMS block.
  */
 export function paginateTutorSections(sections: TutorReadSection[]): TutorReadSection[] {
-  return sections;
+  const merged = mergeShortTeachingSections(sections);
+  return merged.flatMap((section) => splitOneTutorSection(section));
 }
 
 /**

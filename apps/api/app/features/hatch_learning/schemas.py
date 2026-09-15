@@ -402,6 +402,9 @@ class ReadBlockTutorChatRequest(BaseModel):
     recent_coach_lines: list[str] = Field(default_factory=list, max_length=8)
     # Earlier chat turns on this screen (role + text) for stuck-topic teaching.
     prior_chat: list[dict] = Field(default_factory=list, max_length=12)
+    # Learner-visible paginated page — overrides full-block flatten when present.
+    screen_title: Optional[str] = Field(default=None, max_length=240)
+    screen_text: Optional[str] = Field(default=None, max_length=4000)
 
 
 class ReadBlockTutorChatResponse(BaseModel):

@@ -695,6 +695,7 @@ export async function readBlockTutorChat(
   question: string,
   recentCoachLines: string[] = [],
   priorChat: Array<{ role: 'user' | 'tutor'; text: string }> = [],
+  screen?: { title?: string; text?: string },
 ) {
   return api.post<ReadBlockTutorChatResponse>(
     `/api/hatch/learn/modules/${moduleId}/read-block/tutor-chat`,
@@ -706,6 +707,8 @@ export async function readBlockTutorChat(
         .filter((t) => t.text.trim())
         .slice(-12)
         .map((t) => ({ role: t.role, text: t.text.trim().slice(0, 500) })),
+      ...(screen?.title?.trim() ? { screen_title: screen.title.trim().slice(0, 240) } : {}),
+      ...(screen?.text?.trim() ? { screen_text: screen.text.trim().slice(0, 4000) } : {}),
     },
   );
 }

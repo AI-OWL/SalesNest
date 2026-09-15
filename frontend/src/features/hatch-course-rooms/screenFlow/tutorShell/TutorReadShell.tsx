@@ -64,6 +64,25 @@ export interface TutorReadShellProps {
   nextScreenType?: string | null;
 }
 
+function sectionGroundingText(section: {
+  heading?: string;
+  moments: StandardReadMoment[];
+  goodBad?: { good?: string; bad?: string; goodWhy?: string; badWhy?: string };
+}): string {
+  const parts: string[] = [];
+  if (section.heading?.trim()) parts.push(section.heading.trim());
+  for (const m of section.moments) {
+    const chunk = [m.label, m.text, m.caption]
+      .map((x) => (x || '').trim())
+      .filter(Boolean)
+      .join('\n');
+    if (chunk) parts.push(chunk);
+  }
+  if (section.goodBad?.good?.trim()) parts.push(`Say this: ${section.goodBad.good.trim()}`);
+  if (section.goodBad?.bad?.trim()) parts.push(`Not this: ${section.goodBad.bad.trim()}`);
+  return parts.join('\n\n');
+}
+
 function momentsToNarrationText(
   heading: string | undefined,
   moments: StandardReadMoment[],
@@ -107,29 +126,52 @@ function PointMomentBlock({
   lead?: boolean;
 }) {
   const label = moment.label?.trim();
-  // Skip generic labels that just restate the page ("Key point", "Note") — less chrome.
   const showLabel =
     !!label &&
     !/^(key\s*point|note|tip|point|body|text)s?:?$/i.test(label);
   const caption = moment.caption?.trim();
   const showCaption =
     !!caption && !/^(key\s*point|note|tip|focus on)/i.test(caption);
+  const tone = (label || '').toLowerCase();
+  const isLead =
+    lead ||
+    /intro|who we are|identity|overview/.test(tone);
+  const isWhy = /why|matters/.test(tone);
+  const isListish = /focus|key|offer|outcome|value/.test(tone);
 
   return (
-    <div className={cn(large ? 'space-y-3.5' : 'space-y-2')}>
+    <div
+      className={cn(
+        large ? 'space-y-3.5' : 'space-y-2',
+        isWhy && 'pt-2',
+        isListish && 'pt-1',
+      )}
+    >
       {showLabel ? (
-        <p
-          className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(label)}
-        </p>
+        isLead ? (
+          <h2
+            className="text-[1.05rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.15rem]"
+            style={{ fontFamily: fontApp }}
+          >
+            {renderInlineMarkup(label)}
+          </h2>
+        ) : (
+          <p
+            className={cn(
+              'text-[11px] font-semibold uppercase tracking-[0.14em]',
+              isWhy ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
+            )}
+            style={{ fontFamily: fontApp }}
+          >
+            {renderInlineMarkup(label)}
+          </p>
+        )
       ) : null}
       {renderStyledBlock(readableTeachingText(moment.text), {
         className: large
           ? cn(
               'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem] sm:leading-[1.82]',
-              lead && 'sm:text-[1.175rem] sm:leading-[1.8]',
+              isLead && 'sm:text-[1.175rem] sm:leading-[1.8]',
             )
           : 'text-[15px] leading-[1.75] text-[color:var(--t1)]',
         style: { fontFamily: fontApp },
@@ -217,8 +259,8 @@ function TutorSectionBody({
 }
 
 /**
- * Tutor-read shell — full block on one scroll; Continue leaves the lesson.
- * When spokenBeats are present (new courses), uses sandbox-matched coach player.
+ * Tutor-read shell — paginates packed teaching pages via Continue.
+ * Coach speech and tutor chat are scoped to the current page.
  */
 export function TutorReadShell({
   payload,
@@ -239,6 +281,7 @@ export function TutorReadShell({
     [payload, rawContent, blockTitle],
   );
 
+  const [sectionIndex, setSectionIndex] = useState(0);
   const [tutorOpen, setTutorOpen] = useState(false);
   const [tutorMounted, setTutorMounted] = useState(false);
   const [activeBeatIndex, setActiveBeatIndex] = useState(0);
@@ -255,7 +298,8 @@ export function TutorReadShell({
   const chatOwnsVoiceRef = useRef(false);
   chatOwnsVoiceRef.current = chatOwnsVoice;
 
-  const section = sections[0];
+  const section =
+    sections[Math.min(Math.max(sectionIndex, 0), Math.max(sections.length - 1, 0))];
 
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
   const ensureModule = useTutorSessionXpStore((s) => s.ensureModule);
@@ -265,27 +309,24 @@ export function TutorReadShell({
   const completedRef = useRef(false);
 
   const spokenBeats = useMemo(() => {
-    const stored = sections
-      .flatMap((s) => s.spokenBeats ?? [])
+    const page = section;
+    const stored = (page?.spokenBeats ?? [])
       .map((b) => b.trim())
       .filter(Boolean);
-    const pairSection = sections.find((s) => s.goodBad?.good || s.goodBad?.bad);
     const isExampleOnly =
-      sections.length === 1 &&
-      (Boolean(pairSection?.goodBad?.good || pairSection?.goodBad?.bad) ||
-        (section?.heading || '').toLowerCase().includes('example')) &&
-      !(section?.moments ?? []).some((m) => m.kind === 'point' && m.text.trim());
+      Boolean(page?.goodBad?.good || page?.goodBad?.bad) &&
+      !(page?.moments ?? []).some((m) => m.kind === 'point' && m.text.trim());
 
-    if (isExampleOnly && pairSection) {
-      const good = pairSection.goodBad?.good?.trim() || '';
-      const bad = pairSection.goodBad?.bad?.trim() || '';
+    if (isExampleOnly && page) {
+      const good = page.goodBad?.good?.trim() || '';
+      const bad = page.goodBad?.bad?.trim() || '';
       const goodWhy =
-        pairSection.goodBad?.goodWhy?.trim() ||
-        pairSection.moments.find((m) => m.kind === 'quote')?.caption?.trim() ||
+        page.goodBad?.goodWhy?.trim() ||
+        page.moments.find((m) => m.kind === 'quote')?.caption?.trim() ||
         '';
       const badWhy =
-        pairSection.goodBad?.badWhy?.trim() ||
-        pairSection.moments.find((m) => m.kind === 'avoid')?.caption?.trim() ||
+        page.goodBad?.badWhy?.trim() ||
+        page.moments.find((m) => m.kind === 'avoid')?.caption?.trim() ||
         '';
       const built = buildExamplePageSpokenBeats({
         good,
@@ -295,19 +336,19 @@ export function TutorReadShell({
         stored,
         side: good && bad ? 'pair' : bad && !good ? 'bad' : 'good',
       });
-      return alignSpokenCloseToNext(built, nextScreenType);
+      const nextType =
+        sectionIndex < sections.length - 1 ? 'read' : nextScreenType;
+      return alignSpokenCloseToNext(built, nextType);
     }
 
-    const bodyParts = sections.flatMap((s) =>
-      (s.moments ?? [])
-        .map((m) =>
-          [m.label, m.text, m.caption]
-            .map((x) => (x || '').trim())
-            .filter(Boolean)
-            .join('. '),
-        )
-        .filter(Boolean),
-    );
+    const bodyParts = (page?.moments ?? [])
+      .map((m) =>
+        [m.label, m.text, m.caption]
+          .map((x) => (x || '').trim())
+          .filter(Boolean)
+          .join('. '),
+      )
+      .filter(Boolean);
     const bodyText = bodyParts.join(' ');
     const bookends =
       stored.length >= 1
@@ -319,8 +360,10 @@ export function TutorReadShell({
 
     const expanded = expandSpokenBeatsWithBody(bookends, bodyText);
     const base = expanded.length >= 2 ? expanded : bookends.slice(0, 2);
-    return alignSpokenCloseToNext(base, nextScreenType);
-  }, [sections, section, nextScreenType]);
+    const nextType =
+      sectionIndex < sections.length - 1 ? 'read' : nextScreenType;
+    return alignSpokenCloseToNext(base, nextType);
+  }, [section, sectionIndex, sections.length, nextScreenType]);
 
   // Learner always uses the coach mascot dock (voice still needs beats + narration on).
   const useCoachPlayer = variant === 'learner';
@@ -362,6 +405,14 @@ export function TutorReadShell({
     // CoachNarrationController, so a mount-time stop kills speech that just started.
   }, [blockId, blockType]);
 
+  useEffect(() => {
+    setSectionIndex(0);
+  }, [blockId, blockType]);
+
+  useEffect(() => {
+    setSectionIndex((i) => Math.min(i, Math.max(sections.length - 1, 0)));
+  }, [sections.length]);
+
   // Keep chat mounted after first open so closing X does not wipe the conversation.
   useEffect(() => {
     if (tutorOpen) setTutorMounted(true);
@@ -369,11 +420,10 @@ export function TutorReadShell({
 
   const narrationText = useMemo(
     () =>
-      sections
-        .map((s) => momentsToNarrationText(s.heading || title, s.moments ?? []))
-        .filter(Boolean)
-        .join(' '),
-    [sections, title],
+      section
+        ? momentsToNarrationText(section.heading || title, section.moments ?? [])
+        : '',
+    [section, title],
   );
 
   const narrationAllowed = variant === 'learner' && narrationEnabled && !chatOwnsVoice;
@@ -485,13 +535,26 @@ export function TutorReadShell({
   const advanceSection = useCallback((): 'consumed' | 'done' => {
     unlockCoachAudio();
     stopCoachSpeech();
+    if (sectionIndex < sections.length - 1) {
+      setSectionIndex((i) => i + 1);
+      setOfferChatInvite(false);
+      inviteSpokenRef.current = false;
+      return 'consumed';
+    }
     setShellExiting(true);
     return 'done';
-  }, []);
+  }, [sectionIndex, sections.length]);
 
   const retreatSection = useCallback((): 'consumed' | 'done' => {
+    if (sectionIndex > 0) {
+      stopCoachSpeech();
+      setSectionIndex((i) => i - 1);
+      setOfferChatInvite(false);
+      inviteSpokenRef.current = false;
+      return 'consumed';
+    }
     return 'done';
-  }, []);
+  }, [sectionIndex]);
 
   useEffect(() => {
     if (!onRegisterTutorNav) return;
@@ -503,7 +566,8 @@ export function TutorReadShell({
   }, [onRegisterTutorNav, advanceSection, retreatSection]);
 
   const displayHeading = title;
-  const tutorResetKey = `${blockId ?? blockType}`;
+  const tutorResetKey = `${blockId ?? blockType}-${sectionIndex}`;
+  const screenText = section ? sectionGroundingText(section) : '';
 
   const needsGeneration = useMemo(() => {
     if (lessonContentNeedsGeneration(rawContent)) return true;
@@ -545,6 +609,7 @@ export function TutorReadShell({
       moduleId,
       blockId: generateBlockId ?? blockId,
       sectionHeading: section?.heading || displayHeading,
+      screenText,
       voiceBeats: spokenBeats,
       activeBeatIndex,
       avatarState,
@@ -565,6 +630,7 @@ export function TutorReadShell({
     blockId,
     section?.heading,
     displayHeading,
+    screenText,
     offerChatInvite,
     spokenBeats,
     activeBeatIndex,
@@ -606,22 +672,22 @@ export function TutorReadShell({
             </header>
 
             <div className="space-y-12">
-              {sections.map((sec) => {
-                const sub = (sec.heading || '').trim();
-                const showSub =
-                  !!sub &&
-                  sub.toLowerCase() !== displayHeading.trim().toLowerCase();
-                return (
-                  <section key={sec.id} className="space-y-5">
-                    {showSub ? (
-                      <h2 className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+              {section ? (
+                <section key={section.id} className="space-y-5">
+                  {(() => {
+                    const sub = (section.heading || '').trim();
+                    const showSub =
+                      !!sub &&
+                      sub.toLowerCase() !== displayHeading.trim().toLowerCase();
+                    return showSub ? (
+                      <h2 className="text-[1.05rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.15rem]">
                         {renderInlineMarkup(sub.replace(/^#{1,2}\s+/, ''))}
                       </h2>
-                    ) : null}
-                    <TutorSectionBody section={sec} large />
-                  </section>
-                );
-              })}
+                    ) : null;
+                  })()}
+                  <TutorSectionBody section={section} large />
+                </section>
+              ) : null}
             </div>
 
             {needsGeneration ? (
@@ -729,6 +795,7 @@ export function TutorReadShell({
                   moduleId={moduleId}
                   blockId={generateBlockId ?? blockId}
                   sectionHeading={section?.heading || displayHeading}
+                  screenText={screenText}
                   open={tutorOpen}
                   onClose={() => setTutorOpen(false)}
                   voiceBeats={spokenBeats}
@@ -791,22 +858,22 @@ export function TutorReadShell({
             </header>
 
             <div className="space-y-10">
-              {sections.map((sec) => {
-                const sub = (sec.heading || '').trim();
-                const showSub =
-                  !!sub &&
-                  sub.toLowerCase() !== displayHeading.trim().toLowerCase();
-                return (
-                  <section key={sec.id} className="space-y-4">
-                    {showSub ? (
-                      <h2 className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+              {section ? (
+                <section key={section.id} className="space-y-4">
+                  {(() => {
+                    const sub = (section.heading || '').trim();
+                    const showSub =
+                      !!sub &&
+                      sub.toLowerCase() !== displayHeading.trim().toLowerCase();
+                    return showSub ? (
+                      <h2 className="text-[1.05rem] font-semibold tracking-tight text-[color:var(--t1)]">
                         {renderInlineMarkup(sub.replace(/^#{1,2}\s+/, ''))}
                       </h2>
-                    ) : null}
-                    <TutorSectionBody section={sec} />
-                  </section>
-                );
-              })}
+                    ) : null;
+                  })()}
+                  <TutorSectionBody section={section} />
+                </section>
+              ) : null}
             </div>
 
             {needsGeneration ? (

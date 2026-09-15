@@ -1396,7 +1396,13 @@ async def hatch_read_block_tutor_chat(
             block_title=block.title,
             content=block.content,
         )
-        block_content = block.content
+        page_title = (payload.screen_title or "").strip()
+        page_text = (payload.screen_text or "").strip()
+        if page_title:
+            block_title = page_title
+        if page_text:
+            block_text = page_text
+        block_content = None if page_text else block.content
         # Same-module blocks only (narrow generation input — not full course).
         module_blocks = (
             db.query(HatchModuleContentBlock)

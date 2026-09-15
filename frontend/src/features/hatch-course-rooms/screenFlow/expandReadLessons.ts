@@ -1,5 +1,6 @@
 /**
- * Read-block helpers. One DB block stays one learner screen (no lesson-part expansion).
+ * Read-block helpers. One DB block stays one flow screen; TutorReadShell paginates
+ * Continue pages in-memory (MAX_TEACHING_CHARS), matching other read modules.
  */
 
 import type { Screen } from './screenFlowTypes';

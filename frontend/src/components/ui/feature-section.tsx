@@ -138,13 +138,7 @@ export function FeatureSteps({
                       {feature.illustration ? (
                         <div className="relative flex h-full w-full items-center justify-center overflow-hidden px-2 py-3 sm:px-4 sm:py-5">
                           <div
-                            className="pointer-events-none absolute inset-0 opacity-40"
-                            style={{
-                              backgroundImage:
-                                'linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px)',
-                              backgroundSize: '28px 28px',
-                              maskImage: 'radial-gradient(ellipse 70% 70% at 50% 50%, #000 20%, transparent 75%)',
-                            }}
+                            className="pointer-events-none absolute inset-0 opacity-50 [background-image:linear-gradient(color-mix(in_oklab,var(--text)_9%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklab,var(--text)_9%,transparent)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:radial-gradient(ellipse_70%_70%_at_50%_50%,#000_20%,transparent_75%)]"
                           />
                           {feature.illustration}
                         </div>

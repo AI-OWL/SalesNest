@@ -718,7 +718,7 @@ export function ScreenFlowRenderer({
                 active ? "w-full min-h-0 flex flex-col flex-1 min-w-0" : "hidden",
                 locked && "pointer-events-none",
               )}
-              {...(!active ? { inert: "" } : {})}
+              {...(!active ? { inert: true } : {})}
             >
               <ScreenContent
                 screen={practiceScreen}

@@ -1,10 +1,8 @@
 """Branch-scoped Training Hub consumption, seat usage, and plan allowances.
 
-Honesty contract (same as the rest of owner_portfolio): every number here is
-derived from real rows. Seat allowances come from the invitation plan limits,
-which are configured. Voice-minute and course allowances are NOT part of the
-plan contract yet, so those limits stay ``None`` instead of being invented, and
-plan pricing stays ``None`` while Stripe prices are placeholders.
+Honesty contract: seats, minutes, and course caps come from the live billing
+account (SalesNest pricing plan). Dollar amounts are catalog list prices;
+Stripe Checkout still requires live Price IDs in env before money moves.
 """
 
 from __future__ import annotations
@@ -15,6 +13,12 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.features.auth.context import AuthContext
+from app.features.billing.catalog import PLAN_LABELS as BILLING_PLAN_LABELS
+from app.features.billing.entitlements import (
+    estimated_monthly_dollars,
+    resolve_billing_for_org,
+    seat_limit_for_org,
+)
 from app.models.hatch_call_attempts import HatchCallAttempt
 from app.models.hatch_courses import HatchCourse
 from app.models.hatch_enrollments import HatchEnrollment
@@ -23,7 +27,6 @@ from app.models.hatch_modules import HatchModule
 from app.models.hatch_quiz_attempts import HatchQuizAttempt
 from app.models.organizations import Organization
 from app.models.profiles import Profile
-from app.models.subscriptions import Subscription
 from app.models.team_invitations import TeamInvitation
 from app.models.training_sessions import TrainingSession
 
@@ -41,7 +44,13 @@ from .tenancy import selected_unit_id
 TREND_MONTHS = 6
 FALLBACK_PERIOD_DAYS = 30
 
-PLAN_LABELS = {"free": "Free", "pro": "Pro", "enterprise": "Enterprise"}
+PLAN_LABELS = {
+    **BILLING_PLAN_LABELS,
+    "free": "No plan",
+    "none": "No plan",
+    "pro": BILLING_PLAN_LABELS.get("pro", "Pro"),
+    "enterprise": BILLING_PLAN_LABELS.get("enterprise", "Enterprise"),
+}
 
 
 def _aware(value: datetime | None) -> datetime | None:
@@ -130,10 +139,8 @@ def _resolve_group(db: Session, auth: AuthContext) -> Organization | None:
 
 
 def _seat_usage(db: Session, unit: Organization, plan_type: str) -> SeatUsageOut:
-    """Seat limits are the one allowance the product actually configures."""
-    # Mirrors invitations.service.PLAN_LIMITS without importing its module graph.
-    plan_limits = {"free": 10, "pro": 25, "enterprise": 50}
-    plan_limit = plan_limits.get(plan_type, 10)
+    """Seat limits come from the paid billing account when one exists."""
+    plan_limit = seat_limit_for_org(db, unit.id)
 
     members = db.query(Profile).filter(Profile.organization_id == unit.id).count()
     pending = (
@@ -176,16 +183,12 @@ def build_cost_analysis(db: Session, auth: AuthContext) -> CostAnalysisOut:
 
     now = datetime.now(timezone.utc)
 
-    subscription = (
-        db.query(Subscription)
-        .filter(Subscription.user_id == auth.profile.id)
-        .order_by(Subscription.updated_at.desc().nullslast())
-        .first()
-    )
-    plan_type = ((subscription.plan_type if subscription else None) or "free").lower()
-
-    period_start = _aware(subscription.current_period_start) if subscription else None
-    period_end = _aware(subscription.current_period_end) if subscription else None
+    resolved = resolve_billing_for_org(db, unit.id)
+    account = resolved.account if resolved else None
+    entitlement = resolved.entitlement if resolved else None
+    plan_type = ((account.plan_type if account else None) or "none").lower()
+    period_start = _aware(account.current_period_start) if account else None
+    period_end = _aware(account.current_period_end) if account else None
     if period_start:
         period_source = "subscription"
         period_label = "Current billing period"
@@ -406,21 +409,43 @@ def build_cost_analysis(db: Session, auth: AuthContext) -> CostAnalysisOut:
         {e.user_id for e in enrollments if e.status in ("enrolled", "in_progress")}
     )
 
+    seats_qty = int(entitlement.seat_quantity) if entitlement else (int(account.seat_quantity) if account else 0)
+    voice_used = _minutes(period_seconds)
+    voice_limit = (
+        float(entitlement.voice_minutes_per_rep * seats_qty) if entitlement and seats_qty else None
+    )
+    course_used = float(len(courses))
+    course_limit = (
+        float(entitlement.hatch_courses_per_org)
+        if entitlement and entitlement.hatch_courses_per_org is not None
+        else None
+    )
+    interval = (account.billing_interval if account else "month") or "month"
+    monthly_cost = estimated_monthly_dollars(plan_type, seats_qty or 3, interval)
+
     return CostAnalysisOut(
         branchId=unit_id,
         branchName=unit.name,
         planType=plan_type,
         planLabel=PLAN_LABELS.get(plan_type, plan_type.title()),
-        subscriptionStatus=subscription.status if subscription else None,
+        subscriptionStatus=account.subscription_status if account else None,
         periodStart=period_start,
         periodEnd=period_end,
         periodLabel=period_label,
         periodSource=period_source,
-        assumedMonthlyCost=None,
-        pricingConfigured=False,
+        assumedMonthlyCost=monthly_cost,
+        pricingConfigured=True,
         seats=_seat_usage(db, unit, plan_type),
-        minutes=UsageAllowanceOut(used=_minutes(period_seconds), limit=None, remaining=None),
-        courses=UsageAllowanceOut(used=len(courses), limit=None, remaining=None),
+        minutes=UsageAllowanceOut(
+            used=voice_used,
+            limit=voice_limit,
+            remaining=(max(0.0, voice_limit - voice_used) if voice_limit is not None else None),
+        ),
+        courses=UsageAllowanceOut(
+            used=course_used,
+            limit=course_limit,
+            remaining=(max(0.0, course_limit - course_used) if course_limit is not None else None),
+        ),
         practiceMinutes=_minutes(period_seconds),
         callMinutes=_minutes(call_seconds),
         learningMinutes=_minutes(learning_seconds),

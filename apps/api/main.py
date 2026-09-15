@@ -45,6 +45,9 @@ from app.core.http_helpers import (
 from app.features.admin_dashboard import router as admin_dashboard_router
 from app.features.analytics import routes as analytics_routes
 from app.features.auth import routes as auth_routes
+from app.features.billing import router as billing_router
+from app.features.billing import v1_router as billing_v1_router
+from app.features.billing.agent import router as billing_agent_router
 from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
@@ -314,6 +317,9 @@ app.include_router(
     tags=["Hatch Placement"],
 )
 app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"])
+app.include_router(billing_router, prefix="/api/billing", tags=["Billing"])
+app.include_router(billing_v1_router, prefix="/api/v1", tags=["Stripe"])
+app.include_router(billing_agent_router, prefix="/api/v1/agent", tags=["Paid Agent"])
 app.include_router(
     org_provision_routes.router,
     prefix="/api/internal",

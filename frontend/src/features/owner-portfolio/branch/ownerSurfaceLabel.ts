@@ -52,6 +52,7 @@ export function ownerSurfaceLabel(pathname: string, section: string | null): str
     return DNA_SECTIONS[section ?? 'dna'] ?? 'Training & DNA';
   }
   if (path.startsWith('/owner/cost-analysis')) return 'Cost Analysis';
+  if (path.startsWith('/billing')) return 'Billing';
   if (path.startsWith('/owner/managers')) return 'Team & Managers';
   if (path.startsWith('/owner/locations')) return 'Branches';
   if (path === '/owner' || path === '/owner/') return 'Portfolio Health';

@@ -199,7 +199,7 @@ export function UsersRolesTab({
           </p>
         ) : null}
         <p className="text-[12px] text-[color:var(--t3)]">
-          Seat occupancy vs your plan is on Cost Analysis.{' '}
+          Seat occupancy vs your plan is on Cost Analysis and Billing.{' '}
           <CostAnalysisLink />
         </p>
         <div className="ml-auto">

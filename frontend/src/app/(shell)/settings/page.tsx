@@ -30,6 +30,7 @@ import { SettingsAppearanceSection } from '@/components/settings/AppearanceSecti
 import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
 import { SettingsAdmin } from '@/features/owner-portfolio/settings-admin';
+import { BillingWorkspace } from '@/features/billing/BillingWorkspace';
 import { isOwnerRole } from '@/lib/auth/roles';
 import {
   OWNER_PAGE_EYEBROW_CLASS,
@@ -1151,6 +1152,9 @@ function SettingsContent() {
             <SettingsTeamInvitesSection />
           </SectionLayout>
         );
+      case 'billing':
+      case 'pricing':
+        return <BillingWorkspace />;
       case 'help':          return <HelpCenterContent embedded />;
       case 'admin':
       case 'owner_users':

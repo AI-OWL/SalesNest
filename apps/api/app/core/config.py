@@ -189,6 +189,23 @@ class Settings(BaseSettings):
     # Team onboarding document submission alerts for internal ops
     ONBOARDING_OPS_NOTIFY_EMAIL: str = "info@salesnest.org"
 
+    # --- Stripe billing (org-level subscriptions + invoices) ---
+    STRIPE_SECRET_KEY: str = ""
+    STRIPE_WEBHOOK_SECRET: str = ""
+    STRIPE_PRICE_STARTER_MONTHLY: str = ""
+    STRIPE_PRICE_STARTER_ANNUAL: str = ""
+    STRIPE_PRICE_GROWTH_MONTHLY: str = ""
+    STRIPE_PRICE_GROWTH_ANNUAL: str = ""
+    STRIPE_PRICE_PRO_MONTHLY: str = ""
+    STRIPE_PRICE_PRO_ANNUAL: str = ""
+    BILLING_TRIAL_DAYS: int = 0
+    SALESNEST_LEGAL_NAME: str = "SalesNest"
+    SALESNEST_LEGAL_ENTITY: str = "SalesNest"
+    SALESNEST_BILLING_EMAIL: str = "billing@salesnest.org"
+    SALESNEST_SUPPORT_EMAIL: str = "info@salesnest.org"
+    SALESNEST_LEGAL_ADDRESS: str = ""
+    SALESNEST_TAX_ID: str = ""
+
     # Kia dealership pilot: hidden-vehicle buyer profiles (comma-separated org UUIDs).
     # Default: Coughlin Kia Pataskala (calebbrown@coughlincars.com workspace).
     KIA_HIDDEN_VEHICLE_PILOT_ORG_IDS: str = "e6ca9678-857d-4c06-9255-639197d64d55"

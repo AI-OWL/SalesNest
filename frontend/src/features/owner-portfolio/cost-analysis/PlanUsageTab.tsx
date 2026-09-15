@@ -97,6 +97,9 @@ export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
                 ? 'Not configured'
                 : `$${model.assumedMonthlyCost.toLocaleString()}`}
             </p>
+            <a href="/billing" className={cn('mt-2 inline-flex text-[12px] font-medium', PR.dim)}>
+              Open billing
+            </a>
           </div>
         </div>
 

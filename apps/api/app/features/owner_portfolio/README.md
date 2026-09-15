@@ -78,11 +78,10 @@ Owner configuration at `/owner/settings` — deliberately conventional and confi
 4. **CRM & Integrations** — connection health cards, sync log, field mapping, OAuth-style connect
    with initial sync health check
 
-There is **no Billing tab** on this surface. Seat occupancy vs plan limit is
-Cost Analysis (`/owner/cost-analysis`); Users & Roles and the seat-warning
-notification link there. Stripe Price IDs in `frontend/src/config/stripe-config.ts`
-are still placeholders — do not invent invoices or catalog $ amounts until those
-IDs are live.
+There **is** a Billing surface at `/billing` (also Settings → Billing). Admins pay for
+their assigned rooftop. Owners can pay once for multiple branches. Stripe Price IDs
+live in API env (`STRIPE_PRICE_*`). Invoices are generated and emailed on every
+successful Stripe payment. Seat occupancy vs plan limit is still on Cost Analysis.
 
 Persistence: overrides + prefs live on group org `settings.settings_admin`.
 Pure algorithms live under `settings_admin/algorithms.py` with unit tests in

@@ -40,11 +40,7 @@ def resolve_session_overall_score(db: Any, session_id: Any) -> Optional[int]:
             return int(round(float(card[0])))
         except (TypeError, ValueError):
             pass
-    row = (
-        db.query(SessionScore.overall_score)
-        .filter(SessionScore.session_id == session_id)
-        .first()
-    )
+    row = db.query(SessionScore.overall_score).filter(SessionScore.session_id == session_id).first()
     if row is not None and row[0] is not None:
         try:
             return int(round(float(row[0])))
@@ -77,9 +73,7 @@ async def run_module_assessment_mentor_turn(
             "Do not invent a different number."
         )
     else:
-        scenario_bits += (
-            "\nCall score is still processing. Do not invent a numeric score."
-        )
+        scenario_bits += "\nCall score is still processing. Do not invent a numeric score."
 
     ctx = (company_context or "").strip()
     system_parts = [

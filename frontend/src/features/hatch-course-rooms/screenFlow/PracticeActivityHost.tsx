@@ -19,12 +19,14 @@ export function PracticeActivityHost({
   variant = 'learner',
   moduleId,
   onStepComplete,
+  reviewLocked = false,
   children,
 }: {
   screen: Screen;
   variant?: 'learner' | 'admin';
   moduleId?: string;
   onStepComplete: () => void;
+  reviewLocked?: boolean;
   children: (helpers: {
     onComplete: (passed?: boolean) => void;
     onWrong: (choice?: string) => void;
@@ -48,6 +50,10 @@ export function PracticeActivityHost({
 
   const onComplete = useCallback(
     (passed?: boolean) => {
+      if (reviewLocked) {
+        onStepComplete();
+        return;
+      }
       if (passed === false) {
         bumpReaction('wrong');
       } else {
@@ -56,20 +62,22 @@ export function PracticeActivityHost({
       }
       onStepComplete();
     },
-    [bumpReaction, onStepComplete],
+    [bumpReaction, onStepComplete, reviewLocked],
   );
 
   const onWrong = useCallback((picked?: string) => {
+    if (reviewLocked) return;
     if (picked?.trim()) setChoice(picked.trim());
     recordWrong();
     bumpReaction('wrong');
-  }, [bumpReaction, recordWrong]);
+  }, [bumpReaction, recordWrong, reviewLocked]);
 
   const onCorrect = useCallback((picked?: string) => {
+    if (reviewLocked) return;
     if (picked?.trim()) setChoice(picked.trim());
     awardCorrect();
     bumpReaction('correct');
-  }, [awardCorrect, bumpReaction]);
+  }, [awardCorrect, bumpReaction, reviewLocked]);
 
   return (
     <CoachPracticeChrome

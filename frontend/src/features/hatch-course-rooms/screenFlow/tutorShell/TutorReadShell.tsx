@@ -38,6 +38,13 @@ import { PendingLessonGenerateCard } from '../PendingLessonGenerateCard';
 import { parseReadLessonPartId } from '../expandReadLessons';
 const fontApp = 'var(--font-app)';
 
+/** Last in-block page, so Back can restore it after the shell remounts. */
+const tutorReadPageMemory = new Map<string, number>();
+
+function tutorReadPageKey(moduleId?: string, blockId?: string, blockType?: string) {
+  return `${moduleId ?? ''}::${blockId ?? blockType ?? ''}`;
+}
+
 export interface TutorReadShellProps {
   payload: StandardReadPayload;
   onComplete: () => void;
@@ -66,6 +73,8 @@ export interface TutorReadShellProps {
   onLessonContentGenerated?: () => void | Promise<void>;
   /** Actual next flow screen type — used to keep close beats honest. */
   nextScreenType?: string | null;
+  /** Restore the last paginated page when returning via Back. */
+  resumeAtLastPage?: boolean;
 }
 
 function sectionGroundingText(section: {
@@ -240,13 +249,21 @@ export function TutorReadShell({
   courseId,
   onLessonContentGenerated,
   nextScreenType = null,
+  resumeAtLastPage = false,
 }: TutorReadShellProps) {
   const { blockTitle: title, sections } = useMemo(
     () => resolveTutorReadSections(payload, rawContent, blockTitle),
     [payload, rawContent, blockTitle],
   );
 
-  const [sectionIndex, setSectionIndex] = useState(0);
+  const pageMemoryKey = tutorReadPageKey(moduleId, blockId, blockType);
+  const [sectionIndex, setSectionIndex] = useState(() => {
+    const last = Math.max(0, sections.length - 1);
+    if (!resumeAtLastPage) return 0;
+    const saved = tutorReadPageMemory.get(pageMemoryKey);
+    if (saved == null) return last;
+    return Math.min(Math.max(0, saved), last);
+  });
   const [tutorOpen, setTutorOpen] = useState(false);
   const [tutorMounted, setTutorMounted] = useState(false);
   const [activeBeatIndex, setActiveBeatIndex] = useState(0);
@@ -371,12 +388,24 @@ export function TutorReadShell({
   }, [blockId, blockType]);
 
   useEffect(() => {
+    const last = Math.max(0, sections.length - 1);
+    if (resumeAtLastPage) {
+      const saved = tutorReadPageMemory.get(pageMemoryKey);
+      setSectionIndex(saved == null ? last : Math.min(Math.max(0, saved), last));
+      return;
+    }
     setSectionIndex(0);
+    // resumeAtLastPage / pageMemoryKey captured from the block mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockId, blockType]);
 
   useEffect(() => {
     setSectionIndex((i) => Math.min(i, Math.max(sections.length - 1, 0)));
   }, [sections.length]);
+
+  useEffect(() => {
+    tutorReadPageMemory.set(pageMemoryKey, sectionIndex);
+  }, [pageMemoryKey, sectionIndex]);
 
   // Keep chat mounted after first open so closing X does not wipe the conversation.
   useEffect(() => {

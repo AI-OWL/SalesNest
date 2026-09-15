@@ -20,6 +20,8 @@ export type XpToast = {
   id: number;
   kind: XpToastKind;
   label: string;
+  scoreDelta?: number;
+  xpDelta?: number;
 };
 
 interface TutorSessionXpState {
@@ -87,6 +89,8 @@ export const useTutorSessionXpStore = create<TutorSessionXpState>((set, get) => 
       toast: {
         id: toastSeq,
         kind: combo ? 'combo' : 'xp',
+        scoreDelta: SCORE_CORRECT,
+        xpDelta: gained,
         label: combo
           ? `+${SCORE_CORRECT} score  +${gained} XP`
           : `+${SCORE_CORRECT}  +${gained} XP`,
@@ -104,6 +108,7 @@ export const useTutorSessionXpStore = create<TutorSessionXpState>((set, get) => 
       toast: {
         id: toastSeq,
         kind: 'miss',
+        xpDelta: lost > 0 ? -lost : 0,
         label: lost > 0 ? `−${lost} XP` : 'Miss',
       },
     }));

@@ -38,6 +38,8 @@ import {
   practiceMeetsMinimum,
   useTutorSessionXpStore,
 } from "./tutorShell/tutorSessionXp";
+import { isKeepAlivePracticeScreen } from "./keepAlivePracticeScreen";
+import { cn } from "@/lib/utils";
 
 function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
   if (
@@ -198,6 +200,10 @@ export function ScreenFlowRenderer({
       hasCompletedWork: (completedBlockIds?.length ?? 0) > 0,
     }),
   );
+  /** Back into a paginated read should land on its last page, not page 1. */
+  const [resumeReadAtLastPage, setResumeReadAtLastPage] = useState(false);
+  const [keepAlivePracticeIds, setKeepAlivePracticeIds] = useState<string[]>([]);
+  const [lockedPracticeIds, setLockedPracticeIds] = useState<string[]>([]);
   const [stepComplete, setStepComplete] = useState(false);
   /** Passed to module_assessment_report when call ends in-module (no URL query). */
   const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(() =>
@@ -308,6 +314,19 @@ export function ScreenFlowRenderer({
       (parentBlockId && completedSet.has(parentBlockId)),
   );
 
+  useEffect(() => {
+    const id = screen?.id?.trim();
+    if (!id || !isKeepAlivePracticeScreen(screen)) return;
+    setKeepAlivePracticeIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  }, [screen]);
+
+  const mountedPracticeScreens = useMemo(() => {
+    const ids = new Set(keepAlivePracticeIds);
+    const liveId = screen?.id?.trim();
+    if (liveId && isKeepAlivePracticeScreen(screen)) ids.add(liveId);
+    return screens.filter((s) => ids.has(s.id?.trim() || ""));
+  }, [screens, keepAlivePracticeIds, screen]);
+
   // Revisit / step-back onto a finished lesson: unlock Continue without redoing the activity.
   useEffect(() => {
     const id = screens[currentIndex]?.id?.trim();
@@ -369,11 +388,10 @@ export function ScreenFlowRenderer({
     isModuleAssessmentReportScreen
       ? "none"
       : isTutorWelcomeScreen ||
-          (isIntroScreen && !isArenaIntroScreen)
+          (isIntroScreen && !isArenaIntroScreen) ||
+          (!uiTestMode && isModuleAssessmentScreen)
         ? true
-        : !uiTestMode &&
-            isModuleAssessmentScreen &&
-            (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
+        : false;
   /** Mic allow / live call: keep Back (wired to hangUp abort), hide Continue. */
   const assessmentLive =
     isModuleAssessmentScreen &&
@@ -391,7 +409,7 @@ export function ScreenFlowRenderer({
       : isModuleAssessmentScreen &&
           assessmentUiPhase === "brief" &&
           !screenAlreadyCompleted
-        ? "Start assessment"
+        ? "Start assessment call"
         : navContinueLabel ?? "Continue";
 
   useEffect(() => {
@@ -484,6 +502,9 @@ export function ScreenFlowRenderer({
 
     const leaving = screens[currentIndex];
     const leavingId = leaving?.id?.trim();
+    if (leavingId && isKeepAlivePracticeScreen(leaving)) {
+      setLockedPracticeIds((prev) => (prev.includes(leavingId) ? prev : [...prev, leavingId]));
+    }
     if (leavingId && onBlockComplete) {
       onBlockComplete(leavingId);
     }
@@ -538,6 +559,7 @@ export function ScreenFlowRenderer({
     }
 
     continueLockRef.current = true;
+    setResumeReadAtLastPage(false);
     setCurrentIndex((i) => i + 1);
     setStepComplete(false);
     window.setTimeout(() => {
@@ -583,6 +605,7 @@ export function ScreenFlowRenderer({
       clearTutorNav();
     }
 
+    setResumeReadAtLastPage(true);
     setCurrentIndex((i) => i - 1);
     setStepComplete(false);
   }, [currentIndex, screens, assessmentUiPhase, flow, clearTutorNav]);
@@ -654,6 +677,11 @@ export function ScreenFlowRenderer({
       hideFooter={hideFooter}
       flushMainPad={flushMainPad}
       showContinue={showContinue}
+      footerClassName={
+        isModuleAssessmentReportScreen
+          ? "border-t-0 shadow-none bg-[color:var(--bg)]"
+          : undefined
+      }
       minimalHeader={minimalHeader}
       hideHeader={
         (isIntroScreen && !isArenaIntroScreen) || isTutorWelcomeScreen
@@ -672,6 +700,64 @@ export function ScreenFlowRenderer({
         }
         moduleId={flow.moduleId}
       >
+      <div
+        className={
+          isReadScreen && !isKeepAlivePracticeScreen(screen)
+            ? "w-full flex flex-col"
+            : "w-full min-h-0 flex flex-col flex-1"
+        }
+      >
+        {mountedPracticeScreens.map((practiceScreen) => {
+          const active = practiceScreen.id === screen?.id;
+          const locked = lockedPracticeIds.includes(practiceScreen.id.trim());
+          return (
+            <div
+              key={practiceScreen.id}
+              hidden={!active}
+              className={cn(
+                active ? "w-full min-h-0 flex flex-col flex-1 min-w-0" : "hidden",
+                locked && "pointer-events-none",
+              )}
+              {...(!active ? { inert: "" } : {})}
+            >
+              <ScreenContent
+                screen={practiceScreen}
+                onStepComplete={handleStepComplete}
+                onWrong={handleWrong}
+                onCorrect={handleCorrect}
+                moduleId={flow.moduleId}
+                courseId={flow.courseId}
+                onLessonContentGenerated={onLessonContentGenerated}
+                onRegisterTutorNav={active ? registerTutorNav : undefined}
+                resumeReadAtLastPage={false}
+                reviewLocked={locked}
+                moduleAssessmentSessionId={moduleAssessmentSessionId}
+                onModuleAssessmentCallFinished={handleAssessmentCallFinished}
+                onRegisterAssessmentStartCall={registerAssessmentStartCall}
+                onRegisterAssessmentAbort={registerAssessmentAbort}
+                onAssessmentUiPhaseChange={setAssessmentUiPhase}
+                onBack={onBack}
+                backLabel={backLabel ?? "Back to course"}
+                moduleIndex={moduleIndex}
+                totalModules={totalModules}
+                estimatedMinutes={progressSource?.module.estMinutes ?? null}
+                overviewProgressPercent={
+                  moduleIndex != null && totalModules != null && totalModules > 0
+                    ? Math.min(
+                        100,
+                        Math.round(
+                          ((Math.max(0, moduleIndex - 1) + topProgressPct / 100) /
+                            totalModules) *
+                            100,
+                        ),
+                      )
+                    : topProgressPct
+                }
+              />
+            </div>
+          );
+        })}
+      {!isKeepAlivePracticeScreen(screen) ? (
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={currentIndex}
@@ -727,6 +813,7 @@ export function ScreenFlowRenderer({
                 courseId={flow.courseId}
                 onLessonContentGenerated={onLessonContentGenerated}
                 onRegisterTutorNav={registerTutorNav}
+                resumeReadAtLastPage={resumeReadAtLastPage}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}
@@ -754,6 +841,8 @@ export function ScreenFlowRenderer({
           </div>
         </motion.div>
       </AnimatePresence>
+      ) : null}
+      </div>
       </LessonCoachFrame>
     </LessonShell>
   );

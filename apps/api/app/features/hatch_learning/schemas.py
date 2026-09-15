@@ -393,6 +393,13 @@ class ModuleAssessmentMentorChatRequest(BaseModel):
     question: str = Field(default="", max_length=4000)
 
 
+class ModuleAssessmentMentorChatResponse(BaseModel):
+    """Debrief answer plus the scored call (from this session's conversation)."""
+
+    answer: str
+    overall_score: Optional[int] = None
+
+
 class ReadBlockTutorChatRequest(BaseModel):
     """Single-turn in-lesson Tutor question for a Hatch read block."""
 

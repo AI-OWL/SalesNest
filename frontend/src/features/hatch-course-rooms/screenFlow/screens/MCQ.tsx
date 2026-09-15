@@ -36,6 +36,7 @@ export interface MCQProps {
   /** Unlock the lesson footer after this question is answered. */
   onAnswered?: () => void;
   onRegisterTutorNav?: (handlers: LessonFooterNavHandlers | null) => void;
+  reviewLocked?: boolean;
 }
 
 /** Drop dash/hyphen punctuation from feedback copy. */
@@ -109,6 +110,7 @@ export function MCQ({
   onAnswered,
   onRegisterTutorNav,
   moduleId,
+  reviewLocked = false,
 }: MCQProps) {
   const isDynamic = Boolean(screen.payload.dynamicPerLearner);
   const [loading, setLoading] = useState(isDynamic);
@@ -178,6 +180,10 @@ export function MCQ({
 
   const [qIdx, setQIdx] = useState(0);
   const [missed, setMissed] = useState(0);
+  const [answers, setAnswers] = useState<
+    Record<number, { chosen: number; wrongThenReveal: number | null; liveExplain: string | null }>
+  >({});
+  const finishedRef = useRef(false);
   const current = questionSet[Math.min(qIdx, Math.max(questionSet.length - 1, 0))] ?? questionSet[0];
   const question = current?.question ?? "";
   const rawOptions = current?.options;
@@ -287,6 +293,27 @@ export function MCQ({
     fallbackExplain,
   ]);
 
+  useEffect(() => {
+    if (chosen === null || liveExplain == null) return;
+    setAnswers((prev) => {
+      const cur = prev[qIdx];
+      if (!cur || cur.liveExplain === liveExplain) return prev;
+      return { ...prev, [qIdx]: { ...cur, liveExplain } };
+    });
+  }, [liveExplain, chosen, qIdx]);
+
+  function restoreAnswer(idx: number) {
+    const saved = answers[idx];
+    if (!saved) {
+      resetQuestionState();
+      return;
+    }
+    setChosen(saved.chosen);
+    setWrongThenReveal(saved.wrongThenReveal);
+    setLiveExplain(saved.liveExplain);
+    setExplainPending(!saved.liveExplain);
+  }
+
   function resetQuestionState() {
     setChosen(null);
     setWrongThenReveal(null);
@@ -296,6 +323,11 @@ export function MCQ({
 
   function finishOrAdvance(wasCorrect: boolean) {
     const asked = qIdx + 1;
+    if (answers[asked]) {
+      setQIdx(asked);
+      restoreAnswer(asked);
+      return;
+    }
     const nextMissed = missed + (wasCorrect ? 0 : 1);
     setMissed(nextMissed);
     if (quizHasFollowUp(questionSet.length, qIdx, missed, wasCorrect)) {
@@ -303,6 +335,8 @@ export function MCQ({
       resetQuestionState();
       return;
     }
+    if (finishedRef.current) return;
+    finishedRef.current = true;
     onComplete(nextMissed === 0);
   }
 
@@ -315,29 +349,67 @@ export function MCQ({
 
   useEffect(() => {
     if (!onRegisterTutorNav) return undefined;
-    if (!answered) {
+    const canBack = qIdx > 0;
+    if (!answered && !canBack) {
       onRegisterTutorNav(null);
       return undefined;
     }
-    const more = quizHasFollowUp(
-      questionSet.length,
-      qIdx,
-      missed,
-      answeredCorrect,
-    );
+    const savedNext = Boolean(answers[qIdx + 1]);
+    const more =
+      savedNext ||
+      (answered &&
+        quizHasFollowUp(
+          questionSet.length,
+          qIdx,
+          missed,
+          answeredCorrect,
+        ));
     onRegisterTutorNav({
-      continueLabel: more ? "Next question" : "Continue",
+      continueLabel: !answered
+        ? undefined
+        : more
+          ? "Next question"
+          : "Continue",
       onContinue: () => {
+        const idx = qIdxRef.current;
+        if (answers[idx + 1]) {
+          setQIdx(idx + 1);
+          const saved = answers[idx + 1];
+          if (saved) {
+            setChosen(saved.chosen);
+            setWrongThenReveal(saved.wrongThenReveal);
+            setLiveExplain(saved.liveExplain);
+            setExplainPending(!saved.liveExplain);
+          }
+          return "consumed";
+        }
+        if (finishedRef.current) return "done";
+        if (!answeredCorrectRef.current && wrongThenReveal === null && chosen === null) {
+          return "done";
+        }
         const willMore = quizHasFollowUp(
           questionCountRef.current,
-          qIdxRef.current,
+          idx,
           missedRef.current,
           answeredCorrectRef.current,
         );
         finishOrAdvanceRef.current(answeredCorrectRef.current);
         return willMore ? "consumed" : "done";
       },
-      onBack: () => "done",
+      onBack: () => {
+        const idx = qIdxRef.current;
+        if (idx <= 0) return "done";
+        const prev = idx - 1;
+        setQIdx(prev);
+        const saved = answers[prev];
+        if (saved) {
+          setChosen(saved.chosen);
+          setWrongThenReveal(saved.wrongThenReveal);
+          setLiveExplain(saved.liveExplain);
+          setExplainPending(false);
+        }
+        return "consumed";
+      },
     });
     return () => onRegisterTutorNav(null);
   }, [
@@ -345,16 +417,27 @@ export function MCQ({
     answeredCorrect,
     qIdx,
     missed,
+    answers,
+    chosen,
+    wrongThenReveal,
     questionSet.length,
     onRegisterTutorNav,
   ]);
 
   function pick(idx: number) {
-    if (answeredCorrect || answeredWrongReveal) return;
+    if (reviewLocked || answeredCorrect || answeredWrongReveal || answers[qIdx]) return;
     const isCorrect = Boolean(options[idx].correct);
     setLiveExplain(null);
     setExplainPending(true);
     setChosen(idx);
+    setAnswers((prev) => ({
+      ...prev,
+      [qIdx]: {
+        chosen: idx,
+        wrongThenReveal: isCorrect ? null : idx,
+        liveExplain: null,
+      },
+    }));
     if (!isCorrect) {
       setWrongThenReveal(idx);
       onWrong?.();
@@ -418,7 +501,7 @@ export function MCQ({
               isCorrect={isCorrect || isRevealedCorrect}
               isWrong={isWrong}
               isOff={isOff}
-              disabled={answered}
+              disabled={answered || reviewLocked}
               onClick={() => pick(idx)}
             />
           );

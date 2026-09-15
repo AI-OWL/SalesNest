@@ -183,7 +183,7 @@ function CoachBody({ text }: { text: string }) {
 
 type ChatChromeProps = {
   moduleTitle: string;
-  passingScore?: number;
+  callScore?: number | null;
   messages: ChatMsg[];
   typing?: boolean;
   chatError?: string | null;
@@ -199,7 +199,7 @@ type ChatChromeProps = {
 
 function ChatChrome({
   moduleTitle,
-  passingScore,
+  callScore = null,
   messages,
   typing,
   chatError,
@@ -229,22 +229,44 @@ function ChatChrome({
         }}
       />
 
-      <header className="relative z-[1] shrink-0 border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--bg)_88%,transparent)] px-4 py-3.5 backdrop-blur-md sm:px-6">
+      <header className="relative z-[1] shrink-0 px-4 py-3.5 sm:px-6">
         <div className="mx-auto flex w-full max-w-[40rem] items-center gap-3">
           <div className="min-w-0 flex-1 text-left">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
               Mentor debrief
-              {typeof passingScore === "number" ? (
-                <span className="font-medium tracking-normal text-[color:var(--t3)]">
-                  {" "}
-                  · pass {Math.round(passingScore)}
-                </span>
-              ) : null}
             </p>
             <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
               {moduleTitle}
             </p>
           </div>
+          {typeof callScore === "number" ? (
+            <div
+              className={cn(
+                "shrink-0 rounded-2xl px-3 py-1.5 text-right",
+                callScore >= 70
+                  ? "bg-[color:color-mix(in_oklab,var(--g)_16%,var(--s2))]"
+                  : callScore >= 50
+                    ? "bg-[color:color-mix(in_oklab,var(--a)_16%,var(--s2))]"
+                    : "bg-[color:color-mix(in_oklab,var(--r)_14%,var(--s2))]",
+              )}
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                Call score
+              </p>
+              <p
+                className={cn(
+                  "text-[1.35rem] font-semibold tabular-nums leading-none",
+                  callScore >= 70
+                    ? "text-[color:color-mix(in_oklab,var(--g)_70%,#16352c)]"
+                    : callScore >= 50
+                      ? "text-[color:var(--a)]"
+                      : "text-[color:var(--r)]",
+                )}
+              >
+                {Math.round(callScore)}
+              </p>
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -254,7 +276,7 @@ function ChatChrome({
       >
         <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-4 px-4 pb-5 pt-6 sm:px-6">
           {waitingOnOpener ? (
-            <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-5 shadow-[0_10px_28px_-18px_hsl(var(--foreground)/0.18)]">
+            <div className="px-0.5 py-2">
               <div className="mb-4 h-2.5 w-28 animate-pulse rounded-full bg-[color:var(--s3)]" />
               <div className="space-y-2.5">
                 <div className="h-3 w-full animate-pulse rounded-full bg-[color:var(--s3)]" />
@@ -280,9 +302,9 @@ function ChatChrome({
                 )}
               >
                 {msg.role === "coach" ? (
-                  <div className="min-w-0 max-w-full rounded-2xl rounded-tl-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4 shadow-[0_10px_28px_-20px_hsl(var(--foreground)/0.22)] sm:px-5">
-                      <CoachBody text={msg.text} />
-                    </div>
+                  <div className="min-w-0 max-w-full">
+                    <CoachBody text={msg.text} />
+                  </div>
                 ) : (
                   <div className="min-w-0 max-w-[min(88%,32rem)] rounded-2xl rounded-tr-md bg-[color:var(--blue)] px-4 py-3 text-white sm:px-5">
                     <p className="whitespace-pre-wrap text-[15px] leading-[1.6]">{msg.text}</p>
@@ -306,12 +328,12 @@ function ChatChrome({
       </div>
 
       <div
-        className="relative z-[1] shrink-0 border-t border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--bg)_92%,transparent)] px-3 pt-3 backdrop-blur-md sm:px-4"
+        className="relative z-[1] shrink-0 bg-[color:color-mix(in_oklab,var(--bg)_96%,transparent)] px-3 pt-2 backdrop-blur-md sm:px-4"
         style={{
-          paddingBottom: "calc(4.5rem + env(safe-area-inset-bottom, 0px))",
+          paddingBottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
         }}
       >
-        <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-3">
+        <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-2.5">
           {chatError ? (
             <p className="rounded-xl bg-[color:color-mix(in_oklab,hsl(var(--destructive))_10%,transparent)] px-3 py-2 text-center text-xs text-destructive">
               {chatError}
@@ -327,9 +349,9 @@ function ChatChrome({
                   disabled={footerDisabled || readOnly}
                   onClick={() => !readOnly && onSend(q)}
                   className={cn(
-                    "rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-1.5",
+                    "rounded-full bg-[color:var(--s2)] px-3.5 py-1.5",
                     "text-[12px] font-medium text-[color:var(--t2)] transition-colors",
-                    "hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]",
+                    "hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]",
                     "disabled:opacity-40",
                   )}
                 >
@@ -341,9 +363,10 @@ function ChatChrome({
 
           <div
             className={cn(
-              "flex items-center gap-2 rounded-2xl border border-[color:var(--line2)]",
-              "bg-[color:var(--s1)] py-2 pl-4 pr-2 shadow-[0_8px_24px_-16px_hsl(var(--foreground)/0.2)]",
-              "focus-within:border-[color:var(--bb)]",
+              "flex items-center gap-2 rounded-2xl",
+              "bg-[color:var(--s2)] py-2 pl-4 pr-2",
+              "ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--line2)_70%,transparent)]",
+              "focus-within:ring-[color:var(--bb)]",
             )}
           >
             <input
@@ -374,10 +397,6 @@ function ChatChrome({
               <ArrowUp className="size-4" strokeWidth={2.5} aria-hidden />
             </button>
           </div>
-
-          <p className="pb-1 text-center text-[11px] text-[color:var(--t3)]">
-            Coaching from this call. Check anything you act on.
-          </p>
         </div>
       </div>
     </div>
@@ -423,16 +442,13 @@ function ModuleAssessmentReportInner({
   const sessionId = fromFlow || fromUrl || fromStorage;
 
   const moduleTitle = screen.payload.moduleTitle?.trim() || "Module";
-  const passingScore =
-    typeof screen.payload.passingScore === "number" && !Number.isNaN(screen.payload.passingScore)
-      ? screen.payload.passingScore
-      : undefined;
 
   const [phase, setPhase] = useState<"loading_open" | "ready" | "error">("loading_open");
   const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
   const [inputVal, setInputVal] = useState("");
   const [mentorTyping, setMentorTyping] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [callScore, setCallScore] = useState<number | null>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const msgIdRef = useRef(0);
@@ -453,8 +469,13 @@ function ModuleAssessmentReportInner({
     setPhase("loading_open");
     setChatMessages([]);
     setChatError(null);
+    setCallScore(null);
     const res = await moduleAssessmentMentorChat(moduleId, sessionId, "");
     if (signal?.cancelled) return;
+    const scored = res.data?.overall_score;
+    if (typeof scored === "number" && Number.isFinite(scored)) {
+      setCallScore(Math.round(scored));
+    }
     if (res.error || !res.data?.answer) {
       setChatError(res.error ?? "Mentor is unavailable right now.");
       setPhase("error");
@@ -500,6 +521,10 @@ function ModuleAssessmentReportInner({
     try {
       const res = await moduleAssessmentMentorChat(moduleId, sessionId, trimmed);
       const answer = res.data?.answer;
+      const scored = res.data?.overall_score;
+      if (typeof scored === "number" && Number.isFinite(scored)) {
+        setCallScore(Math.round(scored));
+      }
       if (res.error || !answer) {
         setChatError(res.error ?? "Mentor is unavailable right now.");
       } else {
@@ -523,7 +548,7 @@ function ModuleAssessmentReportInner({
 
   const chromeProps = {
     moduleTitle,
-    passingScore,
+    callScore,
     inputVal,
     onInputChange: setInputVal,
     onSend: (t: string) => void sendMessage(t),

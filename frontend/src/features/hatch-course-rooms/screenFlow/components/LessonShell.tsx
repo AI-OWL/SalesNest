@@ -54,6 +54,7 @@ export interface LessonShellProps {
   embeddedBackLabel?: string;
   /** Override top back label (e.g. library preview: "Back to lesson"). */
   backLabel?: string;
+  footerClassName?: string;
   /** @deprecated Prefer headerTitle. */
   screenTitle?: string;
   /** @deprecated Screen index is not used for the progress bar. */
@@ -86,6 +87,7 @@ export function LessonShell({
   embeddedBackLabel,
   backLabel,
   hideHeader = false,
+  footerClassName,
 }: LessonShellProps) {
   const title = headerTitle ?? screenTitle;
   const shellRef = useRef<HTMLDivElement>(null);
@@ -198,6 +200,7 @@ export function LessonShell({
           continueLabel={continueLabel}
           showBack={showBackButton}
           showContinue={showContinue}
+          className={footerClassName}
         />
       )}
     </div>

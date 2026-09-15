@@ -108,6 +108,10 @@ export interface ScreenContentProps {
   onAssessmentUiPhaseChange?: (phase: ModuleAssessmentUiPhase) => void;
   /** Actual next flow screen type for coach close-beat honesty. */
   nextScreenType?: string | null;
+  /** When remounting a paginated read after Back, open the last page. */
+  resumeReadAtLastPage?: boolean;
+  /** Answered practice: show the saved attempt, no new scoring. */
+  reviewLocked?: boolean;
 }
 
 export function ScreenContent({
@@ -139,6 +143,8 @@ export function ScreenContent({
   videoMinutes = null,
   overviewProgressPercent = 0,
   nextScreenType = null,
+  resumeReadAtLastPage = false,
+  reviewLocked = false,
 }: ScreenContentProps) {
   void tutorReadShellEnabled;
   void interactiveReadEnabled;
@@ -168,6 +174,7 @@ export function ScreenContent({
         courseId={courseId}
         onLessonContentGenerated={onLessonContentGenerated}
         nextScreenType={nextScreenType}
+        resumeAtLastPage={resumeReadAtLastPage}
       />
     );
   }
@@ -207,6 +214,7 @@ export function ScreenContent({
           variant={variant}
           moduleId={moduleId}
           onStepComplete={() => onStepComplete()}
+          reviewLocked={reviewLocked}
         >
           {(coach) => (
             <NoteIcpVerify
@@ -226,6 +234,7 @@ export function ScreenContent({
           variant={variant}
           moduleId={moduleId}
           onStepComplete={() => onStepComplete()}
+          reviewLocked={reviewLocked}
         >
           {(coach) => (
             <NotePersonalityAdapt
@@ -244,6 +253,7 @@ export function ScreenContent({
           variant={variant}
           moduleId={moduleId}
           onStepComplete={() => onStepComplete()}
+          reviewLocked={reviewLocked}
         >
           {(coach) => (
             <MCQ
@@ -258,6 +268,7 @@ export function ScreenContent({
               }}
               onAnswered={() => onStepComplete()}
               onRegisterTutorNav={onRegisterTutorNav}
+              reviewLocked={reviewLocked}
               onComplete={(passed) => {
                 coach.onComplete(passed);
               }}
@@ -279,7 +290,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_pitch_judge":
       return renderActivityScreen(
@@ -299,7 +310,7 @@ export function ScreenContent({
             }}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_signal_decoder":
       return renderActivityScreen(
@@ -313,7 +324,7 @@ export function ScreenContent({
             onCorrect={coach.onCorrect}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_call_kill":
       return renderActivityScreen(
@@ -335,7 +346,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_objection_autopsy":
       return renderActivityScreen(
@@ -350,7 +361,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_qualification_funnel":
       return renderActivityScreen(
@@ -370,7 +381,7 @@ export function ScreenContent({
             }}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_linkedin_autopsy":
       return renderActivityScreen(
@@ -385,7 +396,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_personality_jukebox":
       return renderActivityScreen(
@@ -400,7 +411,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_iceberg_dig":
       return renderActivityScreen(
@@ -421,7 +432,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_push_or_pause":
       return renderActivityScreen(
@@ -435,7 +446,7 @@ export function ScreenContent({
             onCorrect={coach.onCorrect}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_wire_tap":
       return renderActivityScreen(
@@ -444,7 +455,7 @@ export function ScreenContent({
         (s, coach) => (
           <ActivityWireTap screen={s} onComplete={coach.onComplete} variant={variant} />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_conversation_mix":
       return renderActivityScreen(
@@ -459,7 +470,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "checkpoint_fill_blank":
       return (

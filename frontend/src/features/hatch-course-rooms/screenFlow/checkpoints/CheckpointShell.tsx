@@ -30,6 +30,8 @@ export function CheckpointShell({
   blockType,
   payload,
   instruction,
+  showRetryHint = true,
+  reviewLocked = false,
 }: {
   title: string;
   children: ReactNode;
@@ -44,6 +46,9 @@ export function CheckpointShell({
   blockType?: string;
   payload?: Record<string, unknown> | null;
   instruction?: string;
+  /** When status is wrong, show “Not quite. Try again.” */
+  showRetryHint?: boolean;
+  reviewLocked?: boolean;
 }) {
   void _successMessage;
   const ensureModule = useTutorSessionXpStore((s) => s.ensureModule);
@@ -58,20 +63,20 @@ export function CheckpointShell({
   }, [moduleId, ensureModule]);
 
   useEffect(() => {
-    if (awardedRef.current) return;
-    // Only celebrate XP on a real correct — not 'done' soft-complete or wrong.
+    if (reviewLocked || awardedRef.current) return;
     if (status !== 'correct') return;
     awardedRef.current = true;
     awardCheckpointXp();
-  }, [status, awardCheckpointXp]);
+  }, [status, awardCheckpointXp, reviewLocked]);
 
   useEffect(() => {
+    if (reviewLocked) return;
     const prev = prevStatusRef.current;
     prevStatusRef.current = status;
     if (status === 'wrong' && prev !== 'wrong') {
       recordWrong();
     }
-  }, [status, recordWrong]);
+  }, [status, recordWrong, reviewLocked]);
 
   const body = (
     <div
@@ -96,7 +101,17 @@ export function CheckpointShell({
 
       <div>{children}</div>
 
-      {status === 'wrong' && nudge ? (
+      {status === 'wrong' && showRetryHint !== false ? (
+        <p
+          className="mt-6 text-[15px] font-semibold leading-snug text-[color:var(--r)]"
+          role="status"
+        >
+          Not quite. Try again.
+          {nudge ? (
+            <span className="mt-1.5 block text-sm font-normal leading-relaxed">{nudge}</span>
+          ) : null}
+        </p>
+      ) : status === 'wrong' && nudge ? (
         <p className="mt-6 text-sm leading-relaxed text-[color:var(--r)]">{nudge}</p>
       ) : null}
     </div>

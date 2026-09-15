@@ -33,7 +33,11 @@ from app.voice.persona.prospect_role import DEFAULT_PROSPECT_ROLE, sanitize_pros
 from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena_state_dict
 from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
 from .data import AmbiguousEnrollmentError, HatchLearningData
-from .module_assessment_mentor import format_voice_transcript, run_module_assessment_mentor_turn
+from .module_assessment_mentor import (
+    format_voice_transcript,
+    resolve_session_overall_score,
+    run_module_assessment_mentor_turn,
+)
 from .read_block_flatten import flatten_read_block_content
 from .read_block_tutor import build_module_content_digest, run_read_block_tutor_turn
 from .sandbox_spoken_script import beats_to_spoken_script, generate_sandbox_spoken_script
@@ -61,6 +65,7 @@ from .schemas import (
     InlineQuizSubmitRequest,
     LearnTtsRequest,
     ModuleAssessmentMentorChatRequest,
+    ModuleAssessmentMentorChatResponse,
     ModuleAssessmentStatusResponse,
     ModuleAssessmentVoiceSessionResponse,
     ModuleCompleteResponse,
@@ -1258,7 +1263,7 @@ async def hatch_module_assessment_status(
 
 @router.post(
     "/modules/{module_id}/module-assessment/mentor-chat",
-    response_model=ArenaMentorChatResponse,
+    response_model=ModuleAssessmentMentorChatResponse,
 )
 async def hatch_module_assessment_mentor_chat(
     module_id: UUID,
@@ -1348,6 +1353,18 @@ async def hatch_module_assessment_mentor_chat(
             await asyncio.sleep(0.5)
 
     company_context = build_company_context(org_id) if org_id else ""
+
+    overall_score: Optional[int] = None
+    opening = not (payload.question or "").strip()
+    score_attempts = 12 if opening else 1
+    for attempt in range(score_attempts):
+        with get_db_session() as db:
+            overall_score = resolve_session_overall_score(db, sid)
+        if overall_score is not None:
+            break
+        if attempt < score_attempts - 1:
+            await asyncio.sleep(0.6)
+
     answer = await run_module_assessment_mentor_turn(
         api_key=api_key,
         company_context=company_context,
@@ -1357,8 +1374,9 @@ async def hatch_module_assessment_mentor_chat(
         prospect_role=prospect_role,
         transcript_text=transcript_text,
         question=payload.question,
+        overall_score=overall_score,
     )
-    return ArenaMentorChatResponse(answer=answer)
+    return ModuleAssessmentMentorChatResponse(answer=answer, overall_score=overall_score)
 
 
 @router.post(

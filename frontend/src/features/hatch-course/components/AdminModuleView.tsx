@@ -44,6 +44,7 @@ import { lessonOutlineTitle } from '@/lib/curriculum/visibleLessons';
 import { ContentBlockEditor } from './ContentBlockEditor';
 import { EditorStyleNotepad } from './EditorStyleNotepad';
 import { LiveLessonPreview } from './LiveLessonPreview';
+import type { LessonFooterNavHandlers } from '@/features/hatch-course-rooms/screenFlow/screenFlowTypes';
 import { blockLabel } from './moduleStepLabels';
 import {
   editorOutlineBtnClass,
@@ -187,6 +188,15 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const outlineTriggerRef = useRef<HTMLButtonElement>(null);
   const lessonDirtyRef = useRef(false);
+  const tutorNavRef = useRef<LessonFooterNavHandlers | null>(null);
+  const [tutorPageLabel, setTutorPageLabel] = useState<string | null>(null);
+  const [tutorContinueLabel, setTutorContinueLabel] = useState<string | null>(null);
+
+  const registerTutorNav = useCallback((handlers: LessonFooterNavHandlers | null) => {
+    tutorNavRef.current = handlers;
+    setTutorPageLabel(handlers?.pageLabel ?? null);
+    setTutorContinueLabel(handlers?.continueLabel ?? null);
+  }, []);
 
   const courseDetailHref = libraryCourseDetailHref(courseId, { moduleId });
 
@@ -400,6 +410,16 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     [editingBlockId, runAfterDiscardConfirm],
   );
 
+  const handlePreviewBack = useCallback(() => {
+    if (tutorNavRef.current?.onBack() === 'consumed') return;
+    if (prevLesson) goToLesson(prevLesson.id);
+  }, [goToLesson, prevLesson]);
+
+  const handlePreviewContinue = useCallback(() => {
+    if (tutorNavRef.current?.onContinue() === 'consumed') return;
+    if (nextLesson) goToLesson(nextLesson.id);
+  }, [goToLesson, nextLesson]);
+
   const appliedInitialBlock = useRef(false);
 
   useEffect(() => {
@@ -411,6 +431,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     draftBaselineRef.current = null;
     setLessonDirty(false);
     setStyleOpen(false);
+    tutorNavRef.current = null;
+    setTutorPageLabel(null);
+    setTutorContinueLabel(null);
   }, [editingBlockId]);
 
   const handleDraftChange = useCallback((content: Record<string, unknown>) => {
@@ -1049,6 +1072,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     draftContent={draftContent}
                     moduleId={moduleId}
                     courseId={courseId}
+                    onRegisterTutorNav={registerTutorNav}
                     className="min-w-0"
                     style={{ width: `${100 - editorSplitPct}%`, flex: '0 0 auto' }}
                   />
@@ -1064,31 +1088,39 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
               {(prevLesson || nextLesson || nextModule) && activeBlock ? (
                 <footer className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--bg)] px-4 py-2.5">
-                  {prevLesson ? (
+                  {prevLesson || tutorPageLabel ? (
                     <button
                       type="button"
-                      onClick={() => goToLesson(prevLesson.id)}
-                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                      onClick={handlePreviewBack}
+                      disabled={!prevLesson && !tutorPageLabel}
+                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
                     >
                       <ChevronLeft className="size-4 shrink-0" aria-hidden />
                       <span className="truncate">
-                        Previous · {lessonOutlineTitle(prevLesson, activeIndex - 1)}
+                        {tutorPageLabel && tutorNavRef.current
+                          ? 'Back'
+                          : prevLesson
+                            ? `Previous · ${lessonOutlineTitle(prevLesson, activeIndex - 1)}`
+                            : 'Back'}
                       </span>
                     </button>
                   ) : (
                     <span />
                   )}
                   <span className="shrink-0 text-[12px] tabular-nums text-[color:var(--t3)]">
-                    {activeIndex + 1} / {sortedBlocks.length}
+                    {tutorPageLabel ?? `${activeIndex + 1} / ${sortedBlocks.length}`}
                   </span>
-                  {nextLesson ? (
+                  {nextLesson || tutorContinueLabel ? (
                     <button
                       type="button"
-                      onClick={() => goToLesson(nextLesson.id)}
+                      onClick={handlePreviewContinue}
                       className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
                     >
                       <span className="truncate">
-                        Next · {lessonOutlineTitle(nextLesson, activeIndex + 1)}
+                        {tutorContinueLabel ??
+                          (nextLesson
+                            ? `Next · ${lessonOutlineTitle(nextLesson, activeIndex + 1)}`
+                            : 'Continue')}
                       </span>
                       <ChevronRight className="size-4 shrink-0" aria-hidden />
                     </button>

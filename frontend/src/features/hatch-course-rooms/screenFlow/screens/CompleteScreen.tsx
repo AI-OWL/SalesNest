@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
+import Confetti from "@/components/ui/motion-confetti";
 import type { CompleteScreen as CompleteScreenType } from "../screenFlowTypes";
 import {
   PRACTICE_PASS_PERCENT,
@@ -19,27 +20,6 @@ export interface CompleteScreenProps {
   preview?: boolean;
 }
 
-const CONFETTI_COLORS = [
-  "hsl(var(--success))",
-  "color-mix(in oklab, hsl(var(--success)) 70%, white)",
-  "hsl(var(--blue))",
-  "color-mix(in oklab, hsl(var(--blue)) 55%, white)",
-  "hsl(48 96% 58%)",
-  "hsl(var(--t1))",
-];
-
-type Particle = {
-  id: number;
-  x: number;
-  y: number;
-  rotate: number;
-  delay: number;
-  duration: number;
-  size: number;
-  color: string;
-  kind: "rect" | "dot" | "ribbon";
-};
-
 function usePrefersReducedMotion() {
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
@@ -50,57 +30,6 @@ function usePrefersReducedMotion() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
   return reduce;
-}
-
-function ConfettiBurst({ active }: { active: boolean }) {
-  const reduceMotion = usePrefersReducedMotion();
-  const particles = useMemo<Particle[]>(() => {
-    if (!active || reduceMotion) return [];
-    return Array.from({ length: 42 }, (_, i) => {
-      const angle = (i / 42) * Math.PI * 2 + (i % 5) * 0.12;
-      const dist = 110 + (i % 7) * 28;
-      const kind: Particle["kind"] = i % 3 === 0 ? "ribbon" : i % 3 === 1 ? "rect" : "dot";
-      return {
-        id: i,
-        x: Math.cos(angle) * dist,
-        y: Math.sin(angle) * dist + 40 + (i % 4) * 18,
-        rotate: (i * 47) % 360,
-        delay: (i % 8) * 0.035,
-        duration: 1.15 + (i % 5) * 0.12,
-        size: kind === "dot" ? 5 + (i % 3) : 7 + (i % 5),
-        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-        kind,
-      };
-    });
-  }, [active, reduceMotion]);
-
-  if (particles.length === 0) return null;
-
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {particles.map((p) => (
-        <motion.span
-          key={p.id}
-          className="absolute left-1/2 top-[38%]"
-          initial={{ x: 0, y: 0, opacity: 1, scale: 1, rotate: 0 }}
-          animate={{
-            x: p.x,
-            y: p.y + 70,
-            opacity: [1, 1, 0],
-            scale: [1, 1.05, 0.35],
-            rotate: p.rotate + 140,
-          }}
-          transition={{ duration: p.duration, delay: p.delay, ease: [0.16, 1, 0.3, 1] }}
-          style={{
-            width: p.kind === "ribbon" ? p.size * 0.45 : p.size,
-            height: p.kind === "ribbon" ? p.size * 1.6 : p.size,
-            borderRadius: p.kind === "dot" ? 999 : p.kind === "ribbon" ? 2 : 3,
-            background: p.color,
-          }}
-        />
-      ))}
-    </div>
-  );
 }
 
 function useCountUp(target: number, enabled: boolean) {
@@ -171,7 +100,17 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
         }}
       />
 
-      {passedPractice ? <ConfettiBurst active /> : null}
+      {passedPractice ? (
+        <Confetti
+          autoFire
+          fill
+          showTrigger={false}
+          particleCount={70}
+          startVelocity={28}
+          spread={110}
+          duration={2.6}
+        />
+      ) : null}
 
       {passedPractice ? (
         <>
@@ -231,9 +170,8 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.22 }}
-          className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
+          className="mb-3 inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
         >
-          <Sparkles className="h-3 w-3 text-[color:hsl(var(--success))]" aria-hidden />
           Module cleared
         </motion.div>
       ) : null}

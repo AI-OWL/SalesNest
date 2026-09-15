@@ -8,6 +8,7 @@ import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/module
 import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug'
 import { BlockPreview } from './BlockPreview'
 import type { ContentBlock } from '@/store/hatchCourseStore'
+import type { LessonFooterNavHandlers } from '@/features/hatch-course-rooms/screenFlow/screenFlowTypes'
 import { cn } from '@/lib/utils'
 import { editorGhostBtnClass, moduleEditorPreviewCardWidth } from './adminEditorStyles'
 
@@ -16,6 +17,7 @@ type LiveLessonPreviewProps = {
   draftContent: Record<string, unknown> | null
   moduleId: string
   courseId?: string
+  onRegisterTutorNav?: (handlers: LessonFooterNavHandlers | null) => void
   className?: string
   style?: CSSProperties
 }
@@ -26,6 +28,7 @@ export function LiveLessonPreview({
   draftContent,
   moduleId,
   courseId,
+  onRegisterTutorNav,
   className,
   style,
 }: LiveLessonPreviewProps) {
@@ -112,7 +115,7 @@ export function LiveLessonPreview({
             moduleEditorPreviewCardWidth,
             'rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5 shadow-[var(--shadow-card)] sm:p-6',
             !interactive &&
-              '[&_button]:pointer-events-none [&_input]:pointer-events-none [&_textarea]:pointer-events-none',
+              '[&_button:not([data-tutor-page-nav]_button)]:pointer-events-none [&_input]:pointer-events-none [&_textarea]:pointer-events-none',
           )}
         >
           <BlockPreview
@@ -120,6 +123,7 @@ export function LiveLessonPreview({
             block={adapted}
             moduleId={moduleId}
             courseId={courseId}
+            onRegisterTutorNav={onRegisterTutorNav}
             preview={!interactive}
             previewInteractive={interactive}
           />

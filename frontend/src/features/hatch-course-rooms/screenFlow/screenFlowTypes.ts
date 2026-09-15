@@ -27,6 +27,7 @@ export type LessonFooterNavHandlers = {
   onContinue: () => "consumed" | "done";
   onBack: () => "consumed" | "done";
   continueLabel?: string;
+  pageLabel?: string;
 };
 
 export type ScreenType =

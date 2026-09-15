@@ -30,10 +30,7 @@ import { renderActivityScreen } from "../renderActivityScreen";
 import { PracticeActivityHost } from "../PracticeActivityHost";
 import { isReadScreenType } from "../standardReadTypes";
 import { normalizeReadPayload } from "../normalizeReadPayload";
-import { StandardReadLesson } from "./StandardReadLesson";
-import { StaticReadLesson } from "./StaticReadLesson";
 import { TutorReadShell } from "../tutorShell/TutorReadShell";
-import { contentHasSpokenBeats } from "../tutorShell/coach";
 import {
   FillInTheBlankCheckpoint,
   PredictThenRevealCheckpoint,
@@ -143,60 +140,34 @@ export function ScreenContent({
   overviewProgressPercent = 0,
   nextScreenType = null,
 }: ScreenContentProps) {
+  void tutorReadShellEnabled;
+  void interactiveReadEnabled;
   if (isReadScreenType(screen.type)) {
     const rawContent =
       screen.payload && typeof screen.payload === "object" && !Array.isArray(screen.payload)
         ? (screen.payload as Record<string, unknown>)
         : {};
-    // Learner path always uses the mascot tutor shell (admin can still preview via same shell).
-    if (variant === "learner" || tutorReadShellEnabled || contentHasSpokenBeats(rawContent)) {
-      const blockTitle =
-        typeof rawContent.__blockTitle === "string"
-          ? rawContent.__blockTitle
-          : null;
-      return (
-        <TutorReadShell
-          key={screen.id}
-          payload={normalizeReadPayload(screen.type, rawContent, {
-            blockTitle,
-          })}
-          onComplete={onStepComplete}
-          variant={variant}
-          moduleId={moduleId}
-          blockId={screen.id}
-          blockType={screen.type}
-          rawContent={rawContent}
-          blockTitle={blockTitle}
-          onRegisterTutorNav={onRegisterTutorNav}
-          courseId={courseId}
-          onLessonContentGenerated={onLessonContentGenerated}
-          nextScreenType={nextScreenType}
-        />
-      );
-    }
-    const payload = normalizeReadPayload(screen.type, rawContent);
-    if (!interactiveReadEnabled) {
-      return (
-        <StaticReadLesson
-          key={screen.id}
-          payload={payload}
-          onComplete={onStepComplete}
-          variant={variant}
-          moduleId={moduleId}
-          blockId={screen.id}
-        />
-      );
-    }
+    const blockTitle =
+      typeof rawContent.__blockTitle === "string"
+        ? rawContent.__blockTitle
+        : null;
     return (
-      <StandardReadLesson
+      <TutorReadShell
         key={screen.id}
-        payload={payload}
+        payload={normalizeReadPayload(screen.type, rawContent, {
+          blockTitle,
+        })}
         onComplete={onStepComplete}
         variant={variant}
-        blockType={screen.type}
-        rawContent={rawContent}
         moduleId={moduleId}
         blockId={screen.id}
+        blockType={screen.type}
+        rawContent={rawContent}
+        blockTitle={blockTitle}
+        onRegisterTutorNav={onRegisterTutorNav}
+        courseId={courseId}
+        onLessonContentGenerated={onLessonContentGenerated}
+        nextScreenType={nextScreenType}
       />
     );
   }

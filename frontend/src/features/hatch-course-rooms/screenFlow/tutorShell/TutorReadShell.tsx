@@ -57,6 +57,7 @@ export interface TutorReadShellProps {
       onContinue: () => 'consumed' | 'done';
       onBack: () => 'consumed' | 'done';
       continueLabel?: string;
+      pageLabel?: string;
     } | null,
   ) => void;
   /** Course id for per-lesson regenerate when content is a placeholder. */
@@ -526,9 +527,13 @@ export function TutorReadShell({
     onRegisterTutorNav({
       onContinue: advanceSection,
       onBack: retreatSection,
+      continueLabel:
+        sectionIndex < sections.length - 1 ? 'Continue' : undefined,
+      pageLabel:
+        sections.length > 1 ? `${sectionIndex + 1} / ${sections.length}` : undefined,
     });
     return () => onRegisterTutorNav(null);
-  }, [onRegisterTutorNav, advanceSection, retreatSection]);
+  }, [onRegisterTutorNav, advanceSection, retreatSection, sectionIndex, sections.length]);
 
   const displayHeading = title;
   const tutorResetKey = `${blockId ?? blockType}-${sectionIndex}`;
@@ -563,6 +568,36 @@ export function TutorReadShell({
   }, [blockId]);
 
   const canManageLessons = useAuthStore((s) => s.role !== 'salesrep');
+  const showInShellPageNav = !onRegisterTutorNav && sections.length > 1;
+
+  const pageNav = showInShellPageNav ? (
+    <div
+      data-tutor-page-nav
+      className="mt-10 flex items-center justify-between gap-3"
+    >
+      <button
+        type="button"
+        disabled={sectionIndex <= 0}
+        onClick={() => retreatSection()}
+        className="h-10 rounded-xl px-3 text-[13px] font-medium text-[color:var(--t2)] disabled:opacity-30"
+      >
+        Back
+      </button>
+      <span className="text-[12px] tabular-nums text-[color:var(--t3)]">
+        {sectionIndex + 1} / {sections.length}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          const result = advanceSection();
+          if (result === 'done') onComplete();
+        }}
+        className="h-10 rounded-xl bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white"
+      >
+        Continue
+      </button>
+    </div>
+  ) : null;
 
   const handleAvatarStateChange = useCallback((s: TutorAvatarState) => {
     setAvatarState((prev) =>
@@ -671,6 +706,8 @@ export function TutorReadShell({
                 showGenerateButton={canManageLessons}
               />
             ) : null}
+
+            {pageNav}
 
             <div className="min-h-[4rem]" aria-hidden />
           </motion.div>
@@ -846,6 +883,8 @@ export function TutorReadShell({
                 showGenerateButton={canManageLessons}
               />
             ) : null}
+
+            {pageNav}
           </motion.div>
         </AnimatePresence>
       </article>

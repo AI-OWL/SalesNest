@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowUp, RefreshCw } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { getModuleAssessmentSessionId } from "../../progressStorage";
 import type { ModuleAssessmentReportScreen } from "../screenFlowTypes";
 import { hrefWithoutAssessmentQuery } from "../clearAssessmentQueryParams";
+import { SectionTypePill } from "../sectionTypeLabel";
 
 const fontApp = "var(--font-app)";
 
@@ -38,34 +39,48 @@ function splitCoachSections(text: string): string[] {
   return parts.length > 0 ? parts : [trimmed];
 }
 
+function headingLabel(children: ReactNode): string {
+  if (typeof children === "string") return children;
+  if (Array.isArray(children)) {
+    return children.map((c) => (typeof c === "string" ? c : "")).join("");
+  }
+  return "";
+}
+
 const coachMarkdownComponents: Partial<Components> = {
-  h1: ({ children }) => (
-    <h2 className="mb-3 mt-8 text-[1.125rem] font-semibold tracking-tight text-[color:var(--t1)] first:mt-0">
-      {children}
-    </h2>
-  ),
-  h2: ({ children }) => (
-    <h2 className="mb-3 mt-8 text-[1.125rem] font-semibold tracking-tight text-[color:var(--t1)] first:mt-0">
-      {children}
-    </h2>
-  ),
+  h1: ({ children }) => {
+    const label = headingLabel(children).trim();
+    return (
+      <div className="mb-3 mt-1 first:mt-0">
+        {label ? <SectionTypePill label={label} /> : null}
+      </div>
+    );
+  },
+  h2: ({ children }) => {
+    const label = headingLabel(children).trim();
+    return (
+      <div className="mb-3 mt-1 first:mt-0">
+        {label ? <SectionTypePill label={label} /> : null}
+      </div>
+    );
+  },
   h3: ({ children }) => (
-    <h3 className="mb-2 mt-6 text-[1rem] font-semibold tracking-tight text-[color:var(--t1)] first:mt-0">
+    <h3 className="mb-2 mt-5 text-[0.95rem] font-semibold tracking-tight text-[color:var(--t1)] first:mt-0">
       {children}
     </h3>
   ),
   p: ({ children }) => (
-    <p className="mb-4 text-[15px] leading-[1.75] text-[color:var(--t1)] last:mb-0">
+    <p className="mb-3 text-[15px] leading-[1.7] text-[color:var(--t1)] last:mb-0">
       {children}
     </p>
   ),
   ul: ({ children }) => (
-    <ul className="mb-4 list-disc space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[color:var(--t1)] marker:text-[color:var(--t3)] last:mb-0">
+    <ul className="mb-3 list-disc space-y-2 pl-5 text-[15px] leading-[1.7] text-[color:var(--t1)] marker:text-[color:var(--blue)] last:mb-0">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="mb-4 list-decimal space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[color:var(--t1)] marker:font-medium marker:text-[color:var(--t3)] last:mb-0">
+    <ol className="mb-3 list-decimal space-y-2 pl-5 text-[15px] leading-[1.7] text-[color:var(--t1)] marker:font-medium marker:text-[color:var(--blue)] last:mb-0">
       {children}
     </ol>
   ),
@@ -78,7 +93,7 @@ const coachMarkdownComponents: Partial<Components> = {
     <strong className="font-semibold text-[color:var(--t1)]">{children}</strong>
   ),
   em: ({ children }) => (
-    <em className="italic text-[color:var(--t1)]">{children}</em>
+    <em className="italic text-[color:var(--t2)]">{children}</em>
   ),
   a: ({ children, href }) => (
     <a
@@ -89,11 +104,11 @@ const coachMarkdownComponents: Partial<Components> = {
     </a>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="mb-4 border-l-2 border-[color:var(--line2)] pl-4 text-[15px] leading-[1.75] text-[color:var(--t2)] last:mb-0">
+    <blockquote className="mb-3 rounded-r-xl border-l-2 border-[color:var(--blue)] bg-[color:var(--bt)]/40 py-2 pl-4 pr-3 text-[15px] leading-[1.7] text-[color:var(--t2)] last:mb-0">
       {children}
     </blockquote>
   ),
-  hr: () => <hr className="my-6 border-0 border-t border-[color:var(--line2)]" />,
+  hr: () => <hr className="my-5 border-0 border-t border-[color:var(--line2)]" />,
   code: ({ children, className }) => {
     const isBlock = Boolean(className?.includes("language-"));
     if (isBlock) {
@@ -104,13 +119,13 @@ const coachMarkdownComponents: Partial<Components> = {
       );
     }
     return (
-      <code className="rounded-md bg-[color:var(--s2)] px-1.5 py-0.5 text-[13px] text-[color:var(--t1)]">
+      <code className="rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-[13px] text-[color:var(--t1)]">
         {children}
       </code>
     );
   },
   pre: ({ children }) => (
-    <pre className="mb-4 overflow-x-auto last:mb-0">{children}</pre>
+    <pre className="mb-3 overflow-x-auto last:mb-0">{children}</pre>
   ),
 };
 
@@ -189,98 +204,137 @@ function ChatChrome({
   chatScrollRef,
 }: ChatChromeProps) {
   const canSend = !footerDisabled && !readOnly && Boolean(inputVal.trim());
+  const waitingOnOpener = Boolean(typing && messages.length === 0);
 
   return (
     <div
       className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]"
       style={{ fontFamily: fontApp }}
     >
-      {/* Messages — take remaining height; never sit under composer */}
       <div
-        ref={chatScrollRef}
-        className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto"
-      >
-        <div className="mx-auto flex w-full max-w-[56rem] flex-col gap-7 px-4 pb-4 pt-10 sm:px-6">
-          <div className="flex flex-col items-center gap-1.5">
-            <p className="text-[13px] font-medium text-[color:var(--t3)]">
-              Hatch Mentor
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 80% 50% at 50% -8%, color-mix(in oklab, var(--blue) 10%, transparent), transparent 55%), radial-gradient(ellipse 70% 40% at 50% 100%, color-mix(in oklab, var(--blue) 6%, transparent), transparent 50%)",
+        }}
+      />
+
+      <header className="relative z-[1] shrink-0 border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--bg)_88%,transparent)] px-4 py-3.5 backdrop-blur-md sm:px-6">
+        <div className="mx-auto flex w-full max-w-[40rem] items-center gap-3">
+          <div className="min-w-0 flex-1 text-left">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
+              Mentor debrief
               {typeof passingScore === "number" ? (
-                <span> · pass {Math.round(passingScore)}</span>
+                <span className="font-medium tracking-normal text-[color:var(--t3)]">
+                  {" "}
+                  · pass {Math.round(passingScore)}
+                </span>
               ) : null}
             </p>
-            <p className="text-[12px] text-[color:var(--t3)]/80">Debrief · {moduleTitle}</p>
+            <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+              {moduleTitle}
+            </p>
           </div>
+        </div>
+      </header>
+
+      <div
+        ref={chatScrollRef}
+        className="sn-scrollbar-none relative z-[1] min-h-0 flex-1 overflow-y-auto"
+      >
+        <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-4 px-4 pb-5 pt-6 sm:px-6">
+          {waitingOnOpener ? (
+            <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-5 shadow-[0_10px_28px_-18px_hsl(var(--foreground)/0.18)]">
+              <div className="mb-4 h-2.5 w-28 animate-pulse rounded-full bg-[color:var(--s3)]" />
+              <div className="space-y-2.5">
+                <div className="h-3 w-full animate-pulse rounded-full bg-[color:var(--s3)]" />
+                <div className="h-3 w-[92%] animate-pulse rounded-full bg-[color:var(--s3)]" />
+                <div className="h-3 w-[74%] animate-pulse rounded-full bg-[color:var(--s3)]" />
+              </div>
+              <p className="mt-4 text-[13px] text-[color:var(--t3)]">
+                Listening to your call and writing notes…
+              </p>
+            </div>
+          ) : null}
 
           <AnimatePresence initial={false}>
             {messages.map((msg) => (
               <motion.div
                 key={msg.id}
-                initial={{ opacity: 0, y: 6 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 className={cn(
                   "flex w-full",
                   msg.role === "you" ? "justify-end" : "justify-start",
                 )}
               >
                 {msg.role === "coach" ? (
-                  <div className="min-w-0 max-w-[min(100%,42rem)] text-[color:var(--t1)]">
-                    <CoachBody text={msg.text} />
-                  </div>
+                  <div className="min-w-0 max-w-full rounded-2xl rounded-tl-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4 shadow-[0_10px_28px_-20px_hsl(var(--foreground)/0.22)] sm:px-5">
+                      <CoachBody text={msg.text} />
+                    </div>
                 ) : (
-                  <div className="min-w-0 max-w-[min(85%,34rem)] rounded-[1.35rem] bg-[color:var(--s3)] px-4 py-3 text-[color:var(--t1)] sm:px-5 sm:py-3.5">
-                    <p className="whitespace-pre-wrap text-[15px] leading-[1.65]">{msg.text}</p>
+                  <div className="min-w-0 max-w-[min(88%,32rem)] rounded-2xl rounded-tr-md bg-[color:var(--blue)] px-4 py-3 text-white sm:px-5">
+                    <p className="whitespace-pre-wrap text-[15px] leading-[1.6]">{msg.text}</p>
                   </div>
                 )}
               </motion.div>
             ))}
           </AnimatePresence>
 
-          {typing ? (
-            <div className="flex items-center gap-1.5 py-1">
-              <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--t3)] [animation-delay:0ms]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--t3)] [animation-delay:150ms]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--t3)] [animation-delay:300ms]" />
+          {typing && messages.length > 0 ? (
+            <div className="flex items-center gap-2.5">
+              <span className="flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2">
+                <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--blue)] [animation-delay:0ms]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--blue)] [animation-delay:150ms]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--blue)] [animation-delay:300ms]" />
+              </span>
+              <span className="text-[12px] text-[color:var(--t3)]">Mentor is writing…</span>
             </div>
           ) : null}
         </div>
       </div>
 
-      {/* Composer in normal flow — sits above ActionBar via bottom padding */}
       <div
-        className="shrink-0 bg-[color:var(--bg)] px-3 pt-2 sm:px-4"
+        className="relative z-[1] shrink-0 border-t border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--bg)_92%,transparent)] px-3 pt-3 backdrop-blur-md sm:px-4"
         style={{
           paddingBottom: "calc(4.5rem + env(safe-area-inset-bottom, 0px))",
         }}
       >
-        <div className="mx-auto flex w-full max-w-[56rem] flex-col gap-3">
+        <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-3">
           {chatError ? (
-            <p className="text-center text-xs text-destructive">{chatError}</p>
+            <p className="rounded-xl bg-[color:color-mix(in_oklab,hsl(var(--destructive))_10%,transparent)] px-3 py-2 text-center text-xs text-destructive">
+              {chatError}
+            </p>
           ) : null}
 
-          <div className="flex flex-wrap justify-center gap-2">
-            {quickQuestions.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={footerDisabled || readOnly}
-                onClick={() => !readOnly && onSend(q)}
-                className={cn(
-                  "rounded-full border border-[color:var(--line2)] bg-transparent px-3.5 py-2",
-                  "text-[13px] text-[color:var(--t2)] transition-colors",
-                  "hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]",
-                  "disabled:opacity-40",
-                )}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
+          {quickQuestions.length > 0 ? (
+            <div className="flex flex-wrap justify-center gap-2">
+              {quickQuestions.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  disabled={footerDisabled || readOnly}
+                  onClick={() => !readOnly && onSend(q)}
+                  className={cn(
+                    "rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-1.5",
+                    "text-[12px] font-medium text-[color:var(--t2)] transition-colors",
+                    "hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]",
+                    "disabled:opacity-40",
+                  )}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
           <div
             className={cn(
-              "flex items-center gap-2 rounded-full",
-              "bg-[color:var(--s2)] py-2.5 pl-5 pr-2",
+              "flex items-center gap-2 rounded-2xl border border-[color:var(--line2)]",
+              "bg-[color:var(--s1)] py-2 pl-4 pr-2 shadow-[0_8px_24px_-16px_hsl(var(--foreground)/0.2)]",
+              "focus-within:border-[color:var(--bb)]",
             )}
           >
             <input
@@ -293,7 +347,7 @@ function ChatChrome({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !readOnly) onSend(inputVal);
               }}
-              placeholder="Ask anything"
+              placeholder={waitingOnOpener ? "Debrief loading…" : "Ask about a moment from the call"}
               className="min-w-0 flex-1 bg-transparent text-[15px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] disabled:cursor-not-allowed"
             />
             <button
@@ -301,9 +355,9 @@ function ChatChrome({
               disabled={!canSend}
               onClick={() => onSend(inputVal)}
               className={cn(
-                "inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
+                "inline-flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors",
                 canSend
-                  ? "bg-[color:var(--t1)] text-[color:var(--bg)] hover:opacity-90"
+                  ? "bg-[color:var(--blue)] text-white hover:opacity-90"
                   : "bg-[color:var(--s3)] text-[color:var(--t3)]",
               )}
               aria-label="Send message"
@@ -313,7 +367,7 @@ function ChatChrome({
           </div>
 
           <p className="pb-1 text-center text-[11px] text-[color:var(--t3)]">
-            Hatch Mentor can make mistakes. Check important coaching tips.
+            Coaching from this call — double-check anything you act on.
           </p>
         </div>
       </div>
@@ -501,15 +555,25 @@ function ModuleAssessmentReportInner({
   if (!sessionId || !moduleId) {
     return (
       <div
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 bg-[color:var(--bg)] px-4 text-center"
+        className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-hidden bg-[color:var(--bg)] px-6 text-center"
         style={{ fontFamily: fontApp }}
       >
-        <p className="text-sm text-[color:var(--t2)]">
-          {!sessionId ? "No assessment session found." : "Could not resolve module for mentor debrief."}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 70% 50% at 50% 40%, color-mix(in oklab, var(--blue) 10%, transparent), transparent 65%)",
+          }}
+        />
+        <p className="relative max-w-sm text-[15px] leading-relaxed text-[color:var(--t2)]">
+          {!sessionId
+            ? "No call session is attached to this debrief yet."
+            : "Could not resolve this module for mentor debrief."}
         </p>
         <Button
           type="button"
-          className="rounded-full bg-[color:var(--blue)] px-5 font-semibold text-white hover:bg-[color:var(--blue-h)]"
+          className="relative rounded-full bg-[color:var(--blue)] px-5 font-semibold text-white hover:bg-[color:var(--blue-h)]"
           onClick={() => finish()}
         >
           Continue
@@ -533,20 +597,30 @@ function ModuleAssessmentReportInner({
   if (phase === "error" && chatMessages.length === 0) {
     return (
       <div
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-[color:var(--bg)] px-4 text-center"
+        className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden bg-[color:var(--bg)] px-6 text-center"
         style={{ fontFamily: fontApp }}
       >
-        <p className="text-sm text-destructive">{chatError ?? "Something went wrong."}</p>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 70% 50% at 50% 40%, color-mix(in oklab, var(--blue) 8%, transparent), transparent 65%)",
+          }}
+        />
+        <p className="relative max-w-sm text-[15px] leading-relaxed text-[color:var(--t1)]">
+          {chatError ?? "The debrief didn’t load."}
+        </p>
         <Button
           type="button"
           variant="outline"
-          className="gap-2 rounded-full"
+          className="relative gap-2 rounded-full"
           onClick={() => void loadOpener()}
         >
           <RefreshCw className="size-4" aria-hidden />
           Try again
         </Button>
-        <Button type="button" variant="ghost" onClick={() => finish()}>
+        <Button type="button" variant="ghost" className="relative" onClick={() => finish()}>
           Skip debrief
         </Button>
       </div>

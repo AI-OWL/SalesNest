@@ -4,26 +4,8 @@ import { renderInlineMarkup } from './renderInlineMarkup';
 
 const fontApp = 'var(--font-app)';
 
-/** Three tones from existing tokens — same mapping on every read module. */
-export type SectionLabelTone = 'context' | 'why' | 'focus';
-
-export function sectionLabelTone(label: string): SectionLabelTone {
-  const t = label.trim().toLowerCase();
-  if (/\bwhy\b|matters|explain|because/.test(t)) return 'why';
-  if (
-    /\bfocus\b|\bkey\b|offer|outcome|value|takeaway|tip|points|list/.test(t)
-  ) {
-    return 'focus';
-  }
-  return 'context';
-}
-
-const TONE_PILL: Record<SectionLabelTone, string> = {
-  context:
-    'bg-[color:var(--bt)] text-[color:var(--blue)] border-[color:var(--bb)]',
-  why: 'bg-[color:var(--at)] text-[color:var(--a)] border-[color:var(--ab)]',
-  focus: 'bg-[color:var(--gt)] text-[color:var(--g)] border-[color:var(--gb)]',
-};
+const BLUE_PILL =
+  'bg-[color:var(--bt)] text-[color:var(--blue)] border-[color:var(--bb)]';
 
 export function SectionTypePill({
   label,
@@ -39,7 +21,7 @@ export function SectionTypePill({
       className={cn(
         'inline-flex max-w-full items-center rounded-full border px-2.5 py-1',
         'text-[11px] font-semibold uppercase tracking-[0.14em]',
-        TONE_PILL[sectionLabelTone(text)],
+        BLUE_PILL,
         className,
       )}
       style={{ fontFamily: fontApp }}

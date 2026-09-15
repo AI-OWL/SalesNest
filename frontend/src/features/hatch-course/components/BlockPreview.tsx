@@ -1,5 +1,6 @@
 import type { Block } from '@/features/hatch-course-rooms/types';
 import { ScreenContent } from '@/features/hatch-course-rooms/screenFlow/screens/ScreenContent';
+import type { LessonFooterNavHandlers } from '@/features/hatch-course-rooms/screenFlow/screenFlowTypes';
 
 const noop = () => {};
 
@@ -20,6 +21,7 @@ export function BlockPreview({
   preview = false,
   previewInteractive = false,
   onLessonContentGenerated,
+  onRegisterTutorNav,
 }: {
   block: Block;
   moduleId?: string;
@@ -27,6 +29,7 @@ export function BlockPreview({
   preview?: boolean;
   previewInteractive?: boolean;
   onLessonContentGenerated?: () => void | Promise<void>;
+  onRegisterTutorNav?: (handlers: LessonFooterNavHandlers | null) => void;
 }) {
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col text-foreground">
@@ -41,6 +44,7 @@ export function BlockPreview({
         moduleId={moduleId}
         courseId={courseId}
         onLessonContentGenerated={onLessonContentGenerated}
+        onRegisterTutorNav={onRegisterTutorNav}
         preview={preview}
         previewInteractive={previewInteractive}
       />

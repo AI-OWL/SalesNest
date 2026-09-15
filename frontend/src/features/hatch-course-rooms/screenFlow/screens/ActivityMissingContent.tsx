@@ -22,7 +22,7 @@ export function ActivityMissingContent({
   moduleId,
   blockId,
   onLessonContentGenerated,
-  showGenerateButton = false,
+  showGenerateButton = true,
 }: ActivityMissingContentProps) {
   const label = blockLabel(activityType);
 

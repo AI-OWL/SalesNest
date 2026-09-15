@@ -16,13 +16,17 @@ const noop = () => {};
 export function BlockPreview({
   block,
   moduleId,
+  courseId,
   preview = false,
   previewInteractive = false,
+  onLessonContentGenerated,
 }: {
   block: Block;
   moduleId?: string;
+  courseId?: string | null;
   preview?: boolean;
   previewInteractive?: boolean;
+  onLessonContentGenerated?: () => void | Promise<void>;
 }) {
   return (
     <div className="flex h-full min-h-0 w-full flex-1 flex-col text-foreground">
@@ -35,6 +39,8 @@ export function BlockPreview({
         onEnterBuilding={noop}
         variant="admin"
         moduleId={moduleId}
+        courseId={courseId}
+        onLessonContentGenerated={onLessonContentGenerated}
         preview={preview}
         previewInteractive={previewInteractive}
       />

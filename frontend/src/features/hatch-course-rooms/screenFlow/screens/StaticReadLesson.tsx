@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { StandardReadMoment, StandardReadPayload } from "../standardReadTypes";
 import { renderInlineMarkup, renderStyledBlock } from "../renderInlineMarkup";
+import { SectionTypePill, withFilledSectionLabels } from "../sectionTypeLabel";
 import { SayThisNotThat } from "../components/SayThisNotThat";
 
 const fontApp = "var(--font-app)";
@@ -101,19 +102,11 @@ function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string 
 
 function PointMomentBlock({ moment }: { moment: StandardReadMoment }) {
   const label = moment.label?.trim();
-  const showLabel =
-    !!label && !/^(key\s*point|note|tip|point|body|text)s?:?$/i.test(label);
+  const showLabel = Boolean(label);
 
   return (
     <div className="space-y-3">
-      {showLabel ? (
-        <p
-          className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(label)}
-        </p>
-      ) : null}
+      {showLabel ? <SectionTypePill label={label} /> : null}
       {renderStyledBlock(moment.text, {
         className: 'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem]',
         style: { fontFamily: fontApp },
@@ -123,19 +116,17 @@ function PointMomentBlock({ moment }: { moment: StandardReadMoment }) {
 }
 
 function PointMomentsFlow({ moments }: { moments: StandardReadMoment[] }) {
+  const labeled = withFilledSectionLabels(moments);
   return (
     <motion.div
       variants={{
         hidden: { opacity: 0, y: 8 },
         visible: { opacity: 1, y: 0 },
       }}
-      className={cn(moments.length > 1 ? 'divide-y divide-[color:var(--line2)]' : 'space-y-6')}
+      className="space-y-8"
     >
-      {moments.map((moment, i) => (
-        <div
-          key={`point-${i}-${moment.text.slice(0, 24)}`}
-          className={cn(moments.length > 1 && 'py-8 first:pt-0 last:pb-0')}
-        >
+      {labeled.map((moment, i) => (
+        <div key={`point-${i}-${moment.text.slice(0, 24)}`}>
           <PointMomentBlock moment={moment} />
         </div>
       ))}

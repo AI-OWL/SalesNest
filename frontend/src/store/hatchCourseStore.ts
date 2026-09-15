@@ -12,6 +12,7 @@
 
 import { create } from 'zustand';
 import { api, authSSE } from '@/lib/api/authFetch';
+import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug';
 
 // Generation counter to prevent stale SSE stream callbacks from clobbering state
 let editStreamGeneration = 0;
@@ -847,6 +848,7 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
     const mid = moduleId?.trim();
     if (!mid) { set({ error: 'Choose a module before regenerating content.' }); return false; }
     const bid = blockId?.trim();
+    hatchGenerateLog('store generateContent start', { courseId, moduleId: mid, blockId: bid || null });
     set({ generatingContent: true, generationProgress: null, error: null });
     try {
       const body: Record<string, string> = { module_id: mid };
@@ -855,14 +857,59 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
       const result = await api.post<any>(
         `/api/hatch/courses/${courseId}/generate-content`, body
       );
-      if (result.error) { set({ error: result.error, generatingContent: false }); return false; }
+      if (result.error) {
+        console.error('[hatch-generate] store generateContent API error', result.error);
+        set({ error: result.error, generatingContent: false });
+        return false;
+      }
 
       const status = result.data?.status;
+      hatchGenerateLog('store generateContent response', {
+        status,
+        httpOk: !result.error,
+        moduleCount: Array.isArray(result.data?.modules) ? result.data.modules.length : 0,
+        message: result.data?.message,
+      });
+
+      const applyReturnedModules = () => {
+        const mods = result.data?.modules;
+        if (!Array.isArray(mods) || mods.length === 0) {
+          console.warn('[hatch-generate] store: no modules on generate response');
+          return;
+        }
+        const { course } = get();
+        if (!course) {
+          console.warn('[hatch-generate] store: no course in state to merge into');
+          return;
+        }
+        const byId = new Map(mods.map((m: { id: string }) => [m.id, m]));
+        const updatedModules = course.modules.map((m) => byId.get(m.id) ?? m);
+        const nextCurrent =
+          updatedModules.find((m) => m.id === mid) ?? get().currentModule;
+        const targetBlock = bid
+          ? nextCurrent?.content_blocks?.find((b) => b.id === bid)
+          : null;
+        hatchGenerateLog('store merged returned modules', {
+          currentModuleId: nextCurrent?.id,
+          blockCount: nextCurrent?.content_blocks?.length ?? 0,
+          targetBlock: targetBlock ? summarizeLessonContent(targetBlock.content) : null,
+        });
+        set({
+          course: { ...course, modules: updatedModules },
+          currentModule: nextCurrent,
+        });
+      };
 
       // Single block regen — returns immediately with complete data
       if (status === 'complete' || bid) {
+        applyReturnedModules();
         await get().fetchCourse(courseId);
-        await get().fetchModule(mid);
+        await get().fetchModule(mid, { force: true });
+        const after = get().currentModule?.content_blocks?.find((b) => !bid || b.id === bid);
+        hatchGenerateLog('store after refetch', {
+          moduleId: get().currentModule?.id,
+          block: after ? summarizeLessonContent(after.content) : 'block-not-found',
+        });
         set({ generatingContent: false, generationProgress: null });
         return true;
       }

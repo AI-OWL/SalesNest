@@ -15,6 +15,7 @@ import {
   waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
 import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete'
+import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug'
 import {
   isLessonVideoBlockType,
   resolveVisibleLessonBlockId,
@@ -109,18 +110,28 @@ export function LibraryLessonDetailClient({
     try {
       const res = await fetchLibraryCourseById<CachedLibraryCoursePayload>(courseId)
       if (res.error || !res.data) {
+        console.error('[hatch-generate] library load failed', { silent, error: res.error, status: res.status })
         if (!silent) {
           setErr(res.error ?? 'Could not load course')
           setData(null)
         }
         return
       }
+      const mod = res.data.modules?.find((m) => m.id === moduleId)
+      const lesson = mod?.content_blocks?.find((b) => b.id === lessonId)
+      hatchGenerateLog('library load ok', {
+        silent,
+        lessonId,
+        moduleId,
+        blockCount: mod?.content_blocks?.length ?? 0,
+        lesson: lesson ? summarizeLessonContent(lesson.content) : 'lesson-not-in-payload',
+      })
       setCachedLibraryCourse(courseId, res.data)
       setData(res.data)
     } finally {
       setLoading(false)
     }
-  }, [courseId])
+  }, [courseId, lessonId, moduleId])
 
   useEffect(() => {
     const cached = getCachedLibraryCourse(courseId)
@@ -436,7 +447,7 @@ export function LibraryLessonDetailClient({
           ) : null}
 
           <div className={cn('w-full', canManage && 'select-text')}>
-            <LibraryLessonBlockPreview lesson={lesson} lessonIndex={lessonIndex} moduleId={moduleId} />
+            <LibraryLessonBlockPreview lesson={lesson} lessonIndex={lessonIndex} moduleId={moduleId} courseId={courseId} />
           </div>
 
           {lessonBodyEmpty && canManage ? (
@@ -446,7 +457,7 @@ export function LibraryLessonDetailClient({
               blockId={lesson.id}
               title={title}
               onGenerated={async () => {
-                await load({ silent: true })
+                await load({ silent: false })
                 setToast('Lesson generated')
               }}
             />

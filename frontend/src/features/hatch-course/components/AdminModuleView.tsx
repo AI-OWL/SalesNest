@@ -60,6 +60,7 @@ import { ModuleEditorStepsSidebar } from './ModuleEditorStepsSidebar';
 import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
 import { MODULE_EDITOR_ADD_STEP_TYPES } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -603,8 +604,11 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     const runRegenerate = () => {
       void (async () => {
         const ok = await generateContent(courseId, moduleId);
+        hatchGenerateLog('admin regenerate module done', { ok, courseId, moduleId });
         if (ok) {
           await fetchModule(moduleId, { force: true });
+          setDraftContent(null);
+          draftBaselineRef.current = null;
         }
       })();
     };
@@ -616,6 +620,8 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       confirmLabel: lessonDirtyRef.current ? 'Discard & regenerate' : 'Regenerate',
       onConfirm: () => {
         setLessonDirty(false);
+        setDraftContent(null);
+        draftBaselineRef.current = null;
         setConfirmDialog(null);
         runRegenerate();
       },
@@ -628,8 +634,17 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     const runRegenerate = () => {
       void (async () => {
         const ok = await generateContent(courseId, moduleId, blockId);
+        hatchGenerateLog('admin regenerate lesson done', {
+          ok,
+          courseId,
+          moduleId,
+          blockId,
+          before: summarizeLessonContent(activeBlock?.content),
+        });
         if (ok) {
           await fetchModule(moduleId, { force: true });
+          setDraftContent(null);
+          draftBaselineRef.current = null;
           setSaveToast('Lesson regenerated');
           window.setTimeout(() => setSaveToast(null), 4000);
         }
@@ -643,6 +658,8 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       confirmLabel: lessonDirtyRef.current ? 'Discard & regenerate' : 'Regenerate',
       onConfirm: () => {
         setLessonDirty(false);
+        setDraftContent(null);
+        draftBaselineRef.current = null;
         setConfirmDialog(null);
         runRegenerate();
       },
@@ -955,7 +972,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                           )}
                         >
                           <ContentBlockEditor
-                            key={`${activeBlock.id}:${activeBlock.updated_at}`}
+                            key={`${activeBlock.id}:${activeBlock.updated_at}:${JSON.stringify(activeBlock.content ?? {}).length}`}
                             block={activeBlock}
                             moduleId={moduleId}
                             courseId={courseId}
@@ -1031,6 +1048,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     block={activeBlock}
                     draftContent={draftContent}
                     moduleId={moduleId}
+                    courseId={courseId}
                     className="min-w-0"
                     style={{ width: `${100 - editorSplitPct}%`, flex: '0 0 auto' }}
                   />

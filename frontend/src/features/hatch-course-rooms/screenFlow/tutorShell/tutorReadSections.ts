@@ -205,7 +205,7 @@ function listToSections(
     out.push({
       id: `${idPrefix}-${i}`,
       heading: moment.label,
-      moments: [{ ...moment, label: undefined }],
+      moments: [moment],
       ...(localGb ? { goodBad: localGb } : {}),
       ...(spokenBeats ? { spokenBeats } : {}),
     });
@@ -228,21 +228,20 @@ function columnsToSections(cols: unknown[]): TutorReadSection[] {
       });
     }
     const groups: Array<[string, unknown]> = [
-      [str(row.introduceLabel), row.introduceItems],
-      [str(row.explainLabel), row.explainItems],
-      [str(row.focusLabel), row.focusItems],
+      [str(row.introduceLabel) || 'Key points', row.introduceItems],
+      [str(row.explainLabel) || 'Why this matters', row.explainItems],
+      [str(row.focusLabel) || 'Key focus areas', row.focusItems],
     ];
-    groups.forEach(([label, rawItems], g) => {
+    groups.forEach(([label, rawItems]) => {
       const items = asList(rawItems)
         .map((item) => str(item))
         .filter(Boolean);
       if (!items.length) return;
       moments.push({
         kind: 'point',
-        ...(label ? { label } : {}),
+        label,
         text: items.map((item) => `• ${item.replace(/^\s*[•*-]\s+/, '')}`).join('\n'),
       });
-      void g;
     });
     if (!moments.length) return;
     out.push({
@@ -739,12 +738,12 @@ function chunkTeachingMoments(
   const chunks: StandardReadMoment[][] = [];
   for (const point of points) {
     const parts = splitLongText(point.text);
-    parts.forEach((part, partIdx) => {
+    parts.forEach((part) => {
       chunks.push([
         {
           ...point,
           text: part,
-          label: partIdx === 0 ? point.label : undefined,
+          label: point.label,
         },
       ]);
     });

@@ -5,9 +5,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { StandardReadMoment, StandardReadPayload } from '../standardReadTypes';
 import { renderInlineMarkup, renderStyledBlock } from '../renderInlineMarkup';
+import { SectionTypePill, withFilledSectionLabels } from '../sectionTypeLabel';
 import { SayThisNotThat } from '../components/SayThisNotThat';
 import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore';
 import { useTutorSessionXpStore } from './tutorSessionXp';
+import { useAuthStore } from '@/store/authStore';
 import { useBlockNarration } from './useBlockNarration';
 import { resolveTutorReadSections } from './tutorReadSections';
 import {
@@ -31,6 +33,7 @@ import {
 } from './coach';
 import { TUTOR_ASK_HINT, TUTOR_POST_EXPLAIN_INVITE } from './coach/tutorInvites';
 import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete';
+import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug';
 import { PendingLessonGenerateCard } from '../PendingLessonGenerateCard';
 import { parseReadLessonPartId } from '../expandReadLessons';
 const fontApp = 'var(--font-app)';
@@ -119,60 +122,22 @@ function readableTeachingText(text: string): string {
 function PointMomentBlock({
   moment,
   large,
-  lead,
 }: {
   moment: StandardReadMoment;
   large?: boolean;
-  lead?: boolean;
 }) {
   const label = moment.label?.trim();
-  const showLabel =
-    !!label &&
-    !/^(key\s*point|note|tip|point|body|text)s?:?$/i.test(label);
+  const showLabel = Boolean(label);
   const caption = moment.caption?.trim();
   const showCaption =
     !!caption && !/^(key\s*point|note|tip|focus on)/i.test(caption);
-  const tone = (label || '').toLowerCase();
-  const isLead =
-    lead ||
-    /intro|who we are|identity|overview/.test(tone);
-  const isWhy = /why|matters/.test(tone);
-  const isListish = /focus|key|offer|outcome|value/.test(tone);
 
   return (
-    <div
-      className={cn(
-        large ? 'space-y-3.5' : 'space-y-2',
-        isWhy && 'pt-2',
-        isListish && 'pt-1',
-      )}
-    >
-      {showLabel ? (
-        isLead ? (
-          <h2
-            className="text-[1.05rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.15rem]"
-            style={{ fontFamily: fontApp }}
-          >
-            {renderInlineMarkup(label)}
-          </h2>
-        ) : (
-          <p
-            className={cn(
-              'text-[11px] font-semibold uppercase tracking-[0.14em]',
-              isWhy ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
-            )}
-            style={{ fontFamily: fontApp }}
-          >
-            {renderInlineMarkup(label)}
-          </p>
-        )
-      ) : null}
+    <div className={cn(large ? 'space-y-3.5' : 'space-y-2')}>
+      {showLabel ? <SectionTypePill label={label} /> : null}
       {renderStyledBlock(readableTeachingText(moment.text), {
         className: large
-          ? cn(
-              'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem] sm:leading-[1.82]',
-              isLead && 'sm:text-[1.175rem] sm:leading-[1.8]',
-            )
+          ? 'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem] sm:leading-[1.82]'
           : 'text-[15px] leading-[1.75] text-[color:var(--t1)]',
         style: { fontFamily: fontApp },
       })}
@@ -193,6 +158,7 @@ function TutorSectionBody({
   large,
 }: {
   section: {
+    heading?: string;
     moments: StandardReadMoment[];
     goodBad?: {
       good: string;
@@ -206,17 +172,16 @@ function TutorSectionBody({
   const points = section.moments.filter((m) => m.kind === 'point');
   const avoids = section.moments.filter((m) => m.kind === 'avoid');
   const quotes = section.moments.filter((m) => m.kind === 'quote');
+  const pageHeading = section.heading?.trim();
+  const labeledPoints = withFilledSectionLabels(points, pageHeading);
 
   return (
     <div className={cn('space-y-8', large && 'space-y-10')}>
       {points.length ? (
-        <div className={cn(points.length > 1 && large ? 'divide-y divide-[color:var(--line2)]' : 'space-y-6')}>
-          {points.map((m, j) => (
-            <div
-              key={`p-${j}`}
-              className={cn(points.length > 1 && large && 'py-8 first:pt-0 last:pb-0')}
-            >
-              <PointMomentBlock moment={m} large={large} lead={j === 0} />
+        <div className={cn(large ? 'space-y-8' : 'space-y-6')}>
+          {labeledPoints.map((m, j) => (
+            <div key={`p-${j}`}>
+              <PointMomentBlock moment={m} large={large} />
             </div>
           ))}
         </div>
@@ -577,10 +542,27 @@ export function TutorReadShell({
     return texts.some((t) => /is being prepared/i.test(t));
   }, [rawContent, sections]);
 
+  useEffect(() => {
+    hatchGenerateLog('tutor-read render', {
+      variant,
+      blockType,
+      blockId,
+      courseId: courseId ?? null,
+      moduleId: moduleId ?? null,
+      sectionCount: sections.length,
+      momentTexts: sections.flatMap((s) => (s.moments ?? []).map((m) => (m.text || '').slice(0, 40))),
+      needsGeneration,
+      canGenerateUi: Boolean(courseId && moduleId && blockId),
+      content: summarizeLessonContent(rawContent),
+    });
+  }, [blockId, blockType, courseId, moduleId, needsGeneration, rawContent, sections, variant]);
+
   const generateBlockId = useMemo(() => {
     if (!blockId) return null;
     return parseReadLessonPartId(blockId)?.parentId ?? blockId;
   }, [blockId]);
+
+  const canManageLessons = useAuthStore((s) => s.role !== 'salesrep');
 
   const handleAvatarStateChange = useCallback((s: TutorAvatarState) => {
     setAvatarState((prev) =>
@@ -673,18 +655,7 @@ export function TutorReadShell({
 
             <div className="space-y-12">
               {section ? (
-                <section key={section.id} className="space-y-5">
-                  {(() => {
-                    const sub = (section.heading || '').trim();
-                    const showSub =
-                      !!sub &&
-                      sub.toLowerCase() !== displayHeading.trim().toLowerCase();
-                    return showSub ? (
-                      <h2 className="text-[1.05rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.15rem]">
-                        {renderInlineMarkup(sub.replace(/^#{1,2}\s+/, ''))}
-                      </h2>
-                    ) : null;
-                  })()}
+                <section key={section.id}>
                   <TutorSectionBody section={section} large />
                 </section>
               ) : null}
@@ -697,7 +668,7 @@ export function TutorReadShell({
                 blockId={generateBlockId}
                 title={displayHeading}
                 onGenerated={onLessonContentGenerated}
-                showGenerateButton={false}
+                showGenerateButton={canManageLessons}
               />
             ) : null}
 
@@ -859,18 +830,7 @@ export function TutorReadShell({
 
             <div className="space-y-10">
               {section ? (
-                <section key={section.id} className="space-y-4">
-                  {(() => {
-                    const sub = (section.heading || '').trim();
-                    const showSub =
-                      !!sub &&
-                      sub.toLowerCase() !== displayHeading.trim().toLowerCase();
-                    return showSub ? (
-                      <h2 className="text-[1.05rem] font-semibold tracking-tight text-[color:var(--t1)]">
-                        {renderInlineMarkup(sub.replace(/^#{1,2}\s+/, ''))}
-                      </h2>
-                    ) : null;
-                  })()}
+                <section key={section.id}>
                   <TutorSectionBody section={section} />
                 </section>
               ) : null}
@@ -883,7 +843,7 @@ export function TutorReadShell({
                 blockId={generateBlockId}
                 title={displayHeading}
                 onGenerated={onLessonContentGenerated}
-                showGenerateButton={variant === 'admin'}
+                showGenerateButton={canManageLessons}
               />
             ) : null}
           </motion.div>

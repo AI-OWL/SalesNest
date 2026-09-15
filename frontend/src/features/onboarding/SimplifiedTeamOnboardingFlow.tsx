@@ -178,11 +178,16 @@ export function SimplifiedTeamOnboardingFlow({
 
   useEffect(() => {
     if (uploadModeHydratedRef.current || isTestFlow || !profile) return;
+    if (ownerStoreMode) {
+      setUploadMode('sections');
+      uploadModeHydratedRef.current = true;
+      return;
+    }
     const draft = getTeamOnboardingDraft(profile as Record<string, unknown>);
     const saved = parseTeamUploadMode(draft);
     if (saved) setUploadMode(saved);
     uploadModeHydratedRef.current = true;
-  }, [profile, isTestFlow]);
+  }, [profile, isTestFlow, ownerStoreMode]);
 
   const handleUploadModeChange = useCallback(
     (mode: TeamUploadMode) => {
@@ -909,8 +914,8 @@ export function SimplifiedTeamOnboardingFlow({
               visitedTabIndices={visitedTabIndices}
               onTabVisited={markTabVisited}
               onContinue={handleUploadContinue}
-              uploadMode={uploadMode}
-              onUploadModeChange={handleUploadModeChange}
+              uploadMode={ownerStoreMode ? 'sections' : uploadMode}
+              onUploadModeChange={ownerStoreMode ? undefined : handleUploadModeChange}
               pipelineBusy={pipelineBusy}
               gapSectionIds={uploadGapSectionIds.size > 0 ? uploadGapSectionIds : undefined}
               gapReport={mergedGapReport}

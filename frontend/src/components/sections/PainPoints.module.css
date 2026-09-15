@@ -1,0 +1,194 @@
+.stage {
+  position: relative;
+  height: 168px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+/* Inconsistent training — overlapping playbooks */
+.scripts {
+  position: relative;
+  height: 100%;
+}
+.script {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 148px;
+  height: 108px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in oklab, var(--line2) 80%, #4f8ef7);
+  background: color-mix(in oklab, var(--s2) 70%, var(--bg, #0d1117));
+  padding: 12px 14px;
+  box-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.55);
+}
+.scriptLine {
+  height: 5px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--text) 10%, transparent);
+  margin-top: 8px;
+}
+.scriptLine:first-of-type {
+  margin-top: 10px;
+  width: 72%;
+}
+.scriptName {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-40);
+}
+
+/* Visibility — fogged forecast */
+.forecast {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  gap: 10px;
+  height: 100%;
+  padding: 12px 8px 8px;
+}
+.bar {
+  border-radius: 8px 8px 4px 4px;
+  background: linear-gradient(180deg, #4f8ef7 0%, rgba(79, 142, 247, 0.2) 100%);
+}
+.barFog {
+  filter: blur(4px);
+  opacity: 0.35;
+  background: color-mix(in oklab, var(--text) 18%, transparent);
+}
+.qMark {
+  position: absolute;
+  right: 18%;
+  top: 18%;
+  font-family: var(--font-display);
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  color: color-mix(in oklab, var(--text) 18%, transparent);
+}
+
+/* Coaching — one manager, many reps */
+.orbit {
+  position: relative;
+  height: 100%;
+}
+.hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  border: 1px solid rgba(79, 142, 247, 0.4);
+  background: rgba(79, 142, 247, 0.14);
+  color: #4f8ef7;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.node {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border-radius: 50%;
+  border: 1px solid var(--line2);
+  background: color-mix(in oklab, var(--text) 8%, var(--s2));
+}
+.nodeOn {
+  border-color: rgba(79, 142, 247, 0.45);
+  background: rgba(79, 142, 247, 0.18);
+  box-shadow: 0 0 0 4px rgba(79, 142, 247, 0.08);
+}
+.nodeOff {
+  opacity: 0.38;
+}
+
+/* Live revenue — deal at risk */
+.deal {
+  position: absolute;
+  inset: 12px 8%;
+  border-radius: 16px;
+  border: 1px solid color-mix(in oklab, #f59e0b 35%, var(--line2));
+  background: color-mix(in oklab, var(--s2) 88%, #f59e0b);
+  padding: 16px 18px;
+}
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f59e0b;
+}
+.liveDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+.dealTitle {
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text);
+}
+.meter {
+  margin-top: 16px;
+  height: 6px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--text) 8%, transparent);
+  overflow: hidden;
+}
+.meterFill {
+  height: 100%;
+  width: 38%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+  animation: drain 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes drain {
+  from {
+    width: 28%;
+  }
+  to {
+    width: 72%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveDot,
+  .meterFill {
+    animation: none;
+  }
+}

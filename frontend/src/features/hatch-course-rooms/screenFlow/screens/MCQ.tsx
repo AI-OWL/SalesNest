@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Loader2, X } from "lucide-react";
 import {
@@ -9,9 +9,22 @@ import {
   submitPersonalizedQuiz,
 } from "@/features/hatch-learning/api";
 import { cn } from "@/lib/utils";
-import type { QuizQuestionPayload, QuizScreen } from "../screenFlowTypes";
+import type { LessonFooterNavHandlers, QuizQuestionPayload, QuizScreen } from "../screenFlowTypes";
 
 type OptionItem = { text: string; correct?: boolean };
+
+function quizHasFollowUp(
+  questionCount: number,
+  qIdx: number,
+  missed: number,
+  wasCorrect: boolean,
+): boolean {
+  const asked = qIdx + 1;
+  const nextMissed = missed + (wasCorrect ? 0 : 1);
+  const remaining = questionCount - asked;
+  const wantFifth = asked >= 4 && nextMissed >= 2 && remaining > 0;
+  return (asked < 4 && remaining > 0) || wantFifth;
+}
 
 export interface MCQProps {
   screen: QuizScreen;
@@ -19,6 +32,10 @@ export interface MCQProps {
   /** Called when step is done. Pass false when user picked wrong (nav bar shows red). */
   onComplete: (passed?: boolean) => void;
   onWrong?: () => void;
+  onCorrect?: () => void;
+  /** Unlock the lesson footer after this question is answered. */
+  onAnswered?: () => void;
+  onRegisterTutorNav?: (handlers: LessonFooterNavHandlers | null) => void;
 }
 
 /** Drop dash/hyphen punctuation from feedback copy. */
@@ -84,7 +101,15 @@ function groundedFallback(
  * MCQ — choose one answer.
  * Feedback is always a concrete why-correct / why-wrong explanation.
  */
-export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
+export function MCQ({
+  screen,
+  onComplete,
+  onWrong,
+  onCorrect,
+  onAnswered,
+  onRegisterTutorNav,
+  moduleId,
+}: MCQProps) {
   const isDynamic = Boolean(screen.payload.dynamicPerLearner);
   const [loading, setLoading] = useState(isDynamic);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -188,6 +213,14 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
   const answeredCorrect = chosen !== null && Boolean(options[chosen]?.correct);
   const answeredWrongReveal = wrongThenReveal !== null;
   const answered = answeredCorrect || answeredWrongReveal;
+  const qIdxRef = useRef(qIdx);
+  const missedRef = useRef(missed);
+  const questionCountRef = useRef(questionSet.length);
+  const answeredCorrectRef = useRef(answeredCorrect);
+  qIdxRef.current = qIdx;
+  missedRef.current = missed;
+  questionCountRef.current = questionSet.length;
+  answeredCorrectRef.current = answeredCorrect;
 
   const resolvedCorrectIndex = useMemo(() => {
     const fromFlags = options.findIndex((o) => o.correct);
@@ -265,16 +298,56 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     const asked = qIdx + 1;
     const nextMissed = missed + (wasCorrect ? 0 : 1);
     setMissed(nextMissed);
-    const remaining = questionSet.length - asked;
-    const wantFifth = asked >= 4 && nextMissed >= 2 && remaining > 0;
-
-    if ((asked < 4 && remaining > 0) || wantFifth) {
+    if (quizHasFollowUp(questionSet.length, qIdx, missed, wasCorrect)) {
       setQIdx(asked);
       resetQuestionState();
       return;
     }
     onComplete(nextMissed === 0);
   }
+
+  const finishOrAdvanceRef = useRef(finishOrAdvance);
+  finishOrAdvanceRef.current = finishOrAdvance;
+
+  useEffect(() => {
+    if (answered) onAnswered?.();
+  }, [answered, qIdx, onAnswered]);
+
+  useEffect(() => {
+    if (!onRegisterTutorNav) return undefined;
+    if (!answered) {
+      onRegisterTutorNav(null);
+      return undefined;
+    }
+    const more = quizHasFollowUp(
+      questionSet.length,
+      qIdx,
+      missed,
+      answeredCorrect,
+    );
+    onRegisterTutorNav({
+      continueLabel: more ? "Next question" : "Continue",
+      onContinue: () => {
+        const willMore = quizHasFollowUp(
+          questionCountRef.current,
+          qIdxRef.current,
+          missedRef.current,
+          answeredCorrectRef.current,
+        );
+        finishOrAdvanceRef.current(answeredCorrectRef.current);
+        return willMore ? "consumed" : "done";
+      },
+      onBack: () => "done",
+    });
+    return () => onRegisterTutorNav(null);
+  }, [
+    answered,
+    answeredCorrect,
+    qIdx,
+    missed,
+    questionSet.length,
+    onRegisterTutorNav,
+  ]);
 
   function pick(idx: number) {
     if (answeredCorrect || answeredWrongReveal) return;
@@ -285,6 +358,8 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
     if (!isCorrect) {
       setWrongThenReveal(idx);
       onWrong?.();
+    } else {
+      onCorrect?.();
     }
     if (isDynamic && moduleId?.trim()) {
       void submitPersonalizedQuiz(moduleId, screen.id, idx).catch(() => undefined);
@@ -351,20 +426,11 @@ export function MCQ({ screen, onComplete, onWrong, moduleId }: MCQProps) {
       </div>
 
       {answered ? (
-        <>
-          <QuizFeedback
-            tone={answeredCorrect ? "correct" : "wrong"}
-            body={liveExplain || ""}
-            pending={explainPending && !liveExplain}
-          />
-          <button
-            type="button"
-            onClick={() => finishOrAdvance(answeredCorrect)}
-            className="mt-6 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sm font-semibold text-white"
-          >
-            {qIdx + 1 < Math.min(Math.max(questionSet.length, 1), 5) ? "Next question" : "Continue"}
-          </button>
-        </>
+        <QuizFeedback
+          tone={answeredCorrect ? "correct" : "wrong"}
+          body={liveExplain || ""}
+          pending={explainPending && !liveExplain}
+        />
       ) : null}
     </motion.div>
   );
@@ -391,8 +457,8 @@ function QuizFeedback({
       className={cn(
         "mt-8 w-full max-w-[34rem] rounded-2xl border text-left",
         isCorrect
-          ? "border-[color:color-mix(in_oklab,var(--blue)_32%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))]"
-          : "border-[color:color-mix(in_srgb,var(--r)_32%,var(--line2))] bg-[color:var(--rt)]",
+          ? "border-[color:var(--gb)] bg-[color:var(--gt)]"
+          : "border-[color:color-mix(in_oklab,var(--r)_32%,var(--line2))] bg-[color:var(--rt)]",
       )}
       role="status"
       aria-live="polite"
@@ -403,8 +469,8 @@ function QuizFeedback({
             className={cn(
               "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
               isCorrect
-                ? "bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s2))] text-[color:var(--blue)]"
-                : "bg-[color:var(--rt)] text-[color:var(--r)] ring-1 ring-[color:color-mix(in_srgb,var(--r)_28%,transparent)]",
+                ? "bg-[color:var(--gt)] text-[color:var(--g)] ring-1 ring-[color:var(--gb)]"
+                : "bg-[color:var(--rt)] text-[color:var(--r)] ring-1 ring-[color:color-mix(in_oklab,var(--r)_28%,transparent)]",
             )}
           >
             {isCorrect ? (
@@ -417,7 +483,7 @@ function QuizFeedback({
             <p
               className={cn(
                 "text-[11px] font-semibold uppercase tracking-[0.14em]",
-                isCorrect ? "text-[color:var(--blue)]" : "text-[color:var(--r)]",
+                isCorrect ? "text-[color:var(--g)]" : "text-[color:var(--r)]",
               )}
             >
               {isCorrect ? "Why it's correct" : "Why that's wrong"}
@@ -471,9 +537,9 @@ function Option({ letter, text, isCorrect, isWrong, isOff, disabled, onClick }: 
         "flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35",
         isCorrect &&
-          "border-[color:color-mix(in_oklab,var(--blue)_40%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s1))]",
+          "border-[color:var(--gb)] bg-[color:var(--gt)]",
         isWrong &&
-          "border-[color:hsl(var(--destructive)/0.35)] bg-[color:hsl(var(--destructive)/0.06)]",
+          "border-[color:color-mix(in_oklab,var(--r)_40%,var(--line2))] bg-[color:var(--rt)]",
         !isCorrect &&
           !isWrong &&
           "border-[color:var(--line2)] bg-[color:var(--s1)] hover:border-[color:var(--line1)] hover:bg-[color:var(--s2)]",
@@ -484,8 +550,8 @@ function Option({ letter, text, isCorrect, isWrong, isOff, disabled, onClick }: 
       <span
         className={cn(
           "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold",
-          isCorrect && "bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s2))] text-[color:var(--blue)]",
-          isWrong && "bg-[color:hsl(var(--destructive)/0.16)] text-[color:hsl(var(--destructive))]",
+          isCorrect && "bg-[color:var(--g)] text-white",
+          isWrong && "bg-[color:var(--r)] text-white",
           !isCorrect && !isWrong && "bg-[color:var(--s2)] text-[color:var(--t2)]",
         )}
       >

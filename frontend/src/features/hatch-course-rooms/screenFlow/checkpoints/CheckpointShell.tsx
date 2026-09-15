@@ -48,7 +48,9 @@ export function CheckpointShell({
   void _successMessage;
   const ensureModule = useTutorSessionXpStore((s) => s.ensureModule);
   const awardCheckpointXp = useTutorSessionXpStore((s) => s.awardCheckpointXp);
+  const recordWrong = useTutorSessionXpStore((s) => s.recordWrong);
   const awardedRef = useRef(false);
+  const prevStatusRef = useRef(status);
   const { eyebrow, heading } = splitCheckpointTitle(title);
 
   useEffect(() => {
@@ -62,6 +64,14 @@ export function CheckpointShell({
     awardedRef.current = true;
     awardCheckpointXp();
   }, [status, awardCheckpointXp]);
+
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = status;
+    if (status === 'wrong' && prev !== 'wrong') {
+      recordWrong();
+    }
+  }, [status, recordWrong]);
 
   const body = (
     <div
@@ -87,7 +97,7 @@ export function CheckpointShell({
       <div>{children}</div>
 
       {status === 'wrong' && nudge ? (
-        <p className="mt-6 text-sm leading-relaxed text-[color:var(--a)]">{nudge}</p>
+        <p className="mt-6 text-sm leading-relaxed text-[color:var(--r)]">{nudge}</p>
       ) : null}
     </div>
   );

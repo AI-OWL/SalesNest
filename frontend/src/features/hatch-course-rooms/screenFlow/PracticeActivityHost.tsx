@@ -7,6 +7,7 @@ import {
   type PracticeCoachStatus,
 } from './tutorShell/coach';
 import { parentBlockIdOfScreen } from './expandReadLessons';
+import { useTutorSessionXpStore } from './tutorShell/tutorSessionXp';
 
 /**
  * Wraps an activity so the coach frames the task and praises completion.
@@ -30,6 +31,8 @@ export function PracticeActivityHost({
     onCorrect: (choice?: string) => void;
   }) => ReactNode;
 }) {
+  const awardCorrect = useTutorSessionXpStore((s) => s.awardCorrect);
+  const recordWrong = useTutorSessionXpStore((s) => s.recordWrong);
   const [status, setStatus] = useState<PracticeCoachStatus>('idle');
   const [reactionKey, setReactionKey] = useState(0);
   const [choice, setChoice] = useState('');
@@ -58,13 +61,15 @@ export function PracticeActivityHost({
 
   const onWrong = useCallback((picked?: string) => {
     if (picked?.trim()) setChoice(picked.trim());
+    recordWrong();
     bumpReaction('wrong');
-  }, [bumpReaction]);
+  }, [bumpReaction, recordWrong]);
 
   const onCorrect = useCallback((picked?: string) => {
     if (picked?.trim()) setChoice(picked.trim());
+    awardCorrect();
     bumpReaction('correct');
-  }, [bumpReaction]);
+  }, [awardCorrect, bumpReaction]);
 
   return (
     <CoachPracticeChrome

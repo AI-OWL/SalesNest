@@ -104,7 +104,7 @@ export function TuneTheLineCheckpoint({
         className={cn(
           'mt-5 overflow-hidden transition-colors duration-300',
           locked ? cpSurfaceSuccess : cpSurface,
-          status === 'wrong' && 'border-[color:var(--ab)]',
+          status === 'wrong' && 'border-[color:color-mix(in_oklab,var(--r)_40%,var(--line2))]',
         )}
       >
         <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-5 py-3">

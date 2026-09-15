@@ -3,6 +3,11 @@
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { CompleteScreen as CompleteScreenType } from "../screenFlowTypes";
+import {
+  PRACTICE_PASS_PERCENT,
+  practiceMeetsMinimum,
+  useTutorSessionXpStore,
+} from "../tutorShell/tutorSessionXp";
 
 export interface CompleteScreenProps {
   screen: CompleteScreenType;
@@ -71,11 +76,20 @@ function ConfettiBurst() {
  */
 export function CompleteScreen({ screen }: CompleteScreenProps) {
   const p = screen.payload ?? {};
-  const badge = p.badge ?? "✓";
-  const title = p.title ?? "Complete";
-  const subtitle = p.subtitle ?? p.message ?? "You've completed this module.";
-  const accentColor = p.accentColor ?? "green";
-  const isSuccess = accentColor !== "cyan";
+  const xp = useTutorSessionXpStore((s) => s.xp);
+  const score = useTutorSessionXpStore((s) => s.score);
+  const correctCount = useTutorSessionXpStore((s) => s.correctCount);
+  const wrongCount = useTutorSessionXpStore((s) => s.wrongCount);
+  const passedPractice = practiceMeetsMinimum(correctCount, wrongCount);
+  const badge = passedPractice ? (p.badge ?? "✓") : "!";
+  const title = passedPractice
+    ? (p.title ?? "Complete")
+    : "Not quite";
+  const subtitle = passedPractice
+    ? (p.subtitle ?? p.message ?? "You've completed this module.")
+    : `You need at least ${PRACTICE_PASS_PERCENT}% on quizzes and activities to pass. Retry this module, then try again.`;
+  const accentColor = passedPractice ? (p.accentColor ?? "green") : "cyan";
+  const isSuccess = passedPractice && accentColor !== "cyan";
 
   return (
     <motion.div
@@ -93,7 +107,7 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
         position: "relative",
       }}
     >
-      <ConfettiBurst />
+      {isSuccess ? <ConfettiBurst /> : null}
 
       <div
         aria-hidden
@@ -176,6 +190,58 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
       >
         {subtitle}
       </motion.p>
+
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.38, duration: 0.4 }}
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "center",
+          gap: 10,
+          maxWidth: 420,
+        }}
+      >
+        {[
+          { label: "Score", value: String(score) },
+          { label: "XP", value: String(xp) },
+          { label: "Correct", value: String(correctCount) },
+        ].map((stat) => (
+          <div
+            key={stat.label}
+            style={{
+              minWidth: 88,
+              borderRadius: 12,
+              border: "1px solid hsl(var(--border-strong))",
+              background: "hsl(var(--card))",
+              padding: "10px 12px",
+            }}
+          >
+            <div
+              style={{
+                fontSize: "0.68rem",
+                fontWeight: 700,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                color: "hsl(var(--muted-foreground))",
+              }}
+            >
+              {stat.label}
+            </div>
+            <div
+              style={{
+                marginTop: 4,
+                fontSize: "1.15rem",
+                fontWeight: 800,
+                color: "hsl(var(--foreground))",
+              }}
+            >
+              {stat.value}
+            </div>
+          </div>
+        ))}
+      </motion.div>
 
     </motion.div>
   );

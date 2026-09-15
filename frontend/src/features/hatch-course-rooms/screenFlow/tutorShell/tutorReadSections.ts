@@ -353,11 +353,16 @@ export function resolveTutorReadSections(
 }
 
 /**
- * Soft visual cap for one Continue-step teaching page.
- * Pack greedily up to this budget — do not open a new page early for
- * beat-count or sentence boundaries while content still fits.
+ * Soft visual cap for one Continue-step teaching page (~3–6 sentences).
+ * Long CMS bodies split here so a wall of text is not one screen.
  */
-const MAX_TEACHING_CHARS = 1600;
+const MAX_TEACHING_CHARS = 720;
+
+/**
+ * Merge adjacent stub teaching pages until they reach this size
+ * (even when headings differ), so Continue is not one sentence each.
+ */
+const MIN_TEACHING_CHARS = 280;
 
 /**
  * One clean coach teach beat (narration). Used when slicing spoken lines
@@ -372,24 +377,16 @@ const MAX_NARRATABLE_CHARS = COACH_CLEAN_BEAT_MAX_LEN;
 const MAX_SPOKEN_TEACH_BEATS = 6;
 
 /**
- * Turn long sections into short pages:
- * - teaching body packed greedily under the visual char budget
- * - Say this / Not this stay paired on one Example page when both exist
- * - quote/avoid moments become example pages
+ * Keep CMS sections as one scrollable block — do not split into Continue pages.
  */
 export function paginateTutorSections(sections: TutorReadSection[]): TutorReadSection[] {
-  const merged = mergeShortTeachingSections(sections);
-  const out: TutorReadSection[] = [];
-  for (const section of merged) {
-    out.push(...splitOneTutorSection(section));
-  }
-  return out.length ? out : sections;
+  return sections;
 }
 
 /**
- * Adjacent CMS sections are often tiny one-liners with the same heading.
- * Merge consecutive teaching-only sections while under the visual budget
- * so Continue steps aren't one stub paragraph each.
+ * Adjacent CMS sections are often tiny one-liners.
+ * Merge consecutive teaching-only stubs under the visual budget so Continue
+ * isn't one paragraph each. Different headings stay as moment labels.
  */
 function mergeShortTeachingSections(
   sections: TutorReadSection[],
@@ -422,6 +419,19 @@ function mergeShortTeachingSections(
     return left === right;
   };
 
+  const labeledPoints = (
+    section: TutorReadSection,
+    points: StandardReadMoment[],
+    keepHeadingAsLabel: boolean,
+  ): StandardReadMoment[] =>
+    points.map((p) => {
+      if (p.label?.trim()) return { ...p };
+      if (keepHeadingAsLabel && section.heading?.trim()) {
+        return { ...p, label: section.heading };
+      }
+      return { ...p };
+    });
+
   for (const section of sections) {
     if (!isTeachOnly(section)) {
       if (bucket) {
@@ -441,15 +451,24 @@ function mergeShortTeachingSections(
       continue;
     }
 
-    const nextLen = pointsLen(bucket.moments) + pointsLen(points);
-    if (
+    const incomingLen = pointsLen(points);
+    const bucketLen = pointsLen(bucket.moments);
+    const nextLen = bucketLen + incomingLen;
+    const sameHeading = headingsCompatible(bucket.heading, section.heading);
+    const shouldMergeStubs =
       nextLen <= MAX_TEACHING_CHARS &&
-      headingsCompatible(bucket.heading, section.heading)
-    ) {
+      (sameHeading ||
+        bucketLen < MIN_TEACHING_CHARS ||
+        incomingLen < MIN_TEACHING_CHARS);
+
+    if (shouldMergeStubs) {
       bucket = {
         ...bucket,
         heading: bucket.heading || section.heading,
-        moments: [...bucket.moments, ...points.map((p) => ({ ...p }))],
+        moments: [
+          ...bucket.moments,
+          ...labeledPoints(section, points, !sameHeading),
+        ],
         // Keep first section's beats; later stubs often repeat block closes.
         spokenBeats: bucket.spokenBeats || section.spokenBeats,
       };

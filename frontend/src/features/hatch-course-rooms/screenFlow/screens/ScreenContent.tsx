@@ -1,6 +1,6 @@
 "use client";
 
-import type { Screen } from "../screenFlowTypes";
+import type { LessonFooterNavHandlers, Screen } from "../screenFlowTypes";
 import { IntroCard } from "./IntroCard";
 import { TutorWelcome } from "./TutorWelcome";
 import { MCQ } from "./MCQ";
@@ -78,13 +78,8 @@ export interface ScreenContentProps {
   tutorReadShellEnabled?: boolean;
   /** DB block title fallback for tutor shell / normalize. */
   blockTitle?: string | null;
-  /** Tutor shell registers Continue/Back to paginate sections inside a block. */
-  onRegisterTutorNav?: (
-    handlers: {
-      onContinue: () => 'consumed' | 'done';
-      onBack: () => 'consumed' | 'done';
-    } | null,
-  ) => void;
+  /** Footer Continue: paginate tutor reads / quiz questions before leaving the block. */
+  onRegisterTutorNav?: (handlers: LessonFooterNavHandlers | null) => void;
   /**
    * When true, read blocks use the interactive orchestrator (pilot modules only).
    * When false/undefined, StaticReadLesson (scroll-to-complete).
@@ -287,13 +282,13 @@ export function ScreenContent({
                 coach.onWrong?.();
                 onWrong?.();
               }}
+              onCorrect={() => {
+                coach.onCorrect?.();
+              }}
+              onAnswered={() => onStepComplete()}
+              onRegisterTutorNav={onRegisterTutorNav}
               onComplete={(passed) => {
-                if (passed === false) {
-                  coach.onWrong?.();
-                } else {
-                  coach.onCorrect?.();
-                }
-                onStepComplete(passed);
+                coach.onComplete(passed);
               }}
             />
           )}

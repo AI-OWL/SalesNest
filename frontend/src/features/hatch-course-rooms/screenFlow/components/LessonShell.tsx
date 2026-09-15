@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { TopProgress } from "./TopProgress";
 import { ActionBar } from "./ActionBar";
 import { LessonTopActions } from "./LessonTopActions";
+import { LessonXpToast } from "./LessonXpToast";
 import { cn } from "@/lib/utils";
 
 export interface LessonShellProps {
@@ -186,6 +187,7 @@ export function LessonShell({
           overlayHeader && "pt-20 sm:pt-24",
         )}
       >
+        {showLessonChrome && !minimalHeader ? <LessonXpToast /> : null}
         {children}
       </main>
       {!hideFooter && (

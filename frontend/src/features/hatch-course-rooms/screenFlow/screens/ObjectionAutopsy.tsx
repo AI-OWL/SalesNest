@@ -392,12 +392,12 @@ export function ObjectionAutopsy({
               style={{
                 padding: "10px 14px",
                 borderRadius: 10,
-                background: "var(--at)",
-                border: "1px solid var(--ab)",
+                background: "var(--rt)",
+                border: "1px solid color-mix(in oklab, var(--r) 36%, var(--line2))",
                 fontFamily: fontApp,
                 fontSize: "0.82rem",
                 fontWeight: 600,
-                color: "var(--a)",
+                color: "var(--r)",
                 textAlign: "center",
               }}
             >
@@ -682,7 +682,7 @@ function TranscriptBubble({
           border: isKilled
             ? "1.5px solid hsl(var(--destructive)/0.55)"
             : isWrong
-            ? "1.5px solid var(--ab)"
+            ? "1.5px solid color-mix(in oklab, var(--r) 40%, var(--line2))"
             : "1px solid var(--line2)",
           borderLeft: !isRep
             ? isKilled
@@ -697,7 +697,7 @@ function TranscriptBubble({
           background: isKilled
             ? "hsl(var(--destructive)/0.1)"
             : isWrong
-            ? "var(--at)"
+            ? "var(--rt)"
             : isRep
             ? "color-mix(in oklab, var(--blue) 8%, var(--s1))"
             : "var(--s2)",

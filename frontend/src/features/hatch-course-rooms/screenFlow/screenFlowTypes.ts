@@ -23,6 +23,12 @@ import type {
 // Screen type discriminants
 // ---------------------------------------------------------------------------
 
+export type LessonFooterNavHandlers = {
+  onContinue: () => "consumed" | "done";
+  onBack: () => "consumed" | "done";
+  continueLabel?: string;
+};
+
 export type ScreenType =
   | "intro"
   | "tutor_welcome"

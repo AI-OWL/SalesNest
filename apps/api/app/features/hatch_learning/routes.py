@@ -547,6 +547,29 @@ async def complete_module(
                     "then continue — that unlocks the next module."
                 ),
             ) from e
+        if str(e) == "module_assessment_failed":
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Your module assessment score is below the passing bar. "
+                    "Retry the assessment call, then continue."
+                ),
+            ) from e
+        if str(e) == "module_assessment_scoring":
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "We're still scoring your assessment. Wait a moment, then try Continue again."
+                ),
+            ) from e
+        if str(e) == "module_score_failed":
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "You need a higher score on this module's quizzes and activities "
+                    "before you can pass. Retry the module, then continue."
+                ),
+            ) from e
         raise
     if not result:
         raise HTTPException(status_code=404, detail="Module not found or no enrollment")
@@ -1139,6 +1162,7 @@ async def hatch_module_assessment_voice_session(
                 )
             ),
             "lesson_digest": lesson_digest[:8000] if lesson_digest else None,
+            "scenario_brief": str(payload.get("scenarioBrief") or "").strip() or None,
             "certification_questions": payload.get("certificationQuestions"),
         }
 

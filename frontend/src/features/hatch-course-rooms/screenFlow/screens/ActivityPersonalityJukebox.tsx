@@ -16,11 +16,18 @@ const THEME = {
   hoverGlow: "0 0 20px color-mix(in oklab, var(--blue) 30%, transparent)",
 } as const;
 
+const CORRECT_THEME = {
+  color: "var(--g)",
+  border: "var(--gb)",
+  bg: "var(--gt)",
+  glow: "color-mix(in oklab, var(--g) 24%, transparent)",
+} as const;
+
 const WRONG_THEME = {
-  color: "var(--a)",
-  border: "var(--ab)",
-  bg: "var(--at)",
-  glow: "color-mix(in oklab, var(--a) 22%, transparent)",
+  color: "var(--r)",
+  border: "color-mix(in oklab, var(--r) 36%, var(--line2))",
+  bg: "var(--rt)",
+  glow: "color-mix(in oklab, var(--r) 22%, transparent)",
 } as const;
 
 const PERSONALITY_META: Record<string, { label: string; tagline: string }> = {
@@ -595,7 +602,7 @@ export function ActivityPersonalityJukebox({
             const isWrong = revealed && sel && t.id !== r.correctTrackId;
             const dimmed = revealed && t.id !== r.correctTrackId && !sel;
             const isActive = sel || isCorrect || isWrong;
-            const accent = isWrong ? WRONG_THEME.color : THEME.color;
+            const accent = isWrong ? WRONG_THEME.color : isCorrect ? CORRECT_THEME.color : THEME.color;
 
             return (
               <motion.button
@@ -612,10 +619,18 @@ export function ActivityPersonalityJukebox({
                   borderRadius: 14,
                   border: isWrong
                     ? `1.5px solid ${WRONG_THEME.border}`
-                    : sel || isCorrect
-                      ? `1.5px solid ${THEME.border}`
-                      : "1px solid var(--line2)",
-                  background: isWrong ? WRONG_THEME.bg : sel || isCorrect ? THEME.bg : "var(--s1)",
+                    : isCorrect
+                      ? `1.5px solid ${CORRECT_THEME.border}`
+                      : sel
+                        ? `1.5px solid ${THEME.border}`
+                        : "1px solid var(--line2)",
+                  background: isWrong
+                    ? WRONG_THEME.bg
+                    : isCorrect
+                      ? CORRECT_THEME.bg
+                      : sel
+                        ? THEME.bg
+                        : "var(--s1)",
                   cursor: locked ? "default" : "pointer",
                   outline: "none",
                   boxShadow: sel && !revealed ? THEME.hoverGlow : "none",
@@ -639,13 +654,13 @@ export function ActivityPersonalityJukebox({
                         marginTop: 5,
                         padding: "3px 8px",
                         borderRadius: 99,
-                        background: isWrong ? WRONG_THEME.bg : THEME.bg,
-                        border: `1px solid ${isWrong ? WRONG_THEME.border : THEME.border}`,
+                        background: isWrong ? WRONG_THEME.bg : isCorrect ? CORRECT_THEME.bg : THEME.bg,
+                        border: `1px solid ${isWrong ? WRONG_THEME.border : isCorrect ? CORRECT_THEME.border : THEME.border}`,
                         fontFamily: f,
                         fontSize: "0.58rem",
                         fontWeight: 700,
                         letterSpacing: "0.06em",
-                        color: isWrong ? WRONG_THEME.color : THEME.color,
+                        color: isWrong ? WRONG_THEME.color : isCorrect ? CORRECT_THEME.color : THEME.color,
                         textTransform: "uppercase",
                       }}
                     >
@@ -699,8 +714,8 @@ export function ActivityPersonalityJukebox({
                 marginTop: 14,
                 padding: "16px 18px",
                 borderRadius: 14,
-                border: `1px solid ${selectedId === r.correctTrackId ? THEME.border : WRONG_THEME.border}`,
-                background: selectedId === r.correctTrackId ? THEME.bg : WRONG_THEME.bg,
+                border: `1px solid ${selectedId === r.correctTrackId ? CORRECT_THEME.border : WRONG_THEME.border}`,
+                background: selectedId === r.correctTrackId ? CORRECT_THEME.bg : WRONG_THEME.bg,
               }}
             >
               <div
@@ -709,7 +724,7 @@ export function ActivityPersonalityJukebox({
                   fontSize: "0.65rem",
                   letterSpacing: "0.1em",
                   fontWeight: 800,
-                  color: selectedId === r.correctTrackId ? THEME.color : WRONG_THEME.color,
+                  color: selectedId === r.correctTrackId ? CORRECT_THEME.color : WRONG_THEME.color,
                   textTransform: "uppercase",
                   marginBottom: 10,
                 }}

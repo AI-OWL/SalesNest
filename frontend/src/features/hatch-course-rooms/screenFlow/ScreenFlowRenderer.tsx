@@ -30,8 +30,14 @@ import {
 import { prefetchCoachBeat, peekSpokenBeatsFromPayload, LessonCoachFrame } from "./tutorShell/coach";
 import {
   filterLessonVideoScreens,
+  filterTutorWelcomeIfCoachOff,
   mapFullFlowIndexToLearnerIndex,
 } from "./skipLessonVideoScreens";
+import { useHatchLearnerPreferencesStore } from "@/store/hatchLearnerPreferencesStore";
+import {
+  practiceMeetsMinimum,
+  useTutorSessionXpStore,
+} from "./tutorShell/tutorSessionXp";
 
 function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
   if (
@@ -172,10 +178,15 @@ export function ScreenFlowRenderer({
   totalModules = null,
 }: ScreenFlowRendererProps) {
   const router = useRouter();
+  const coachEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
+  const correctCount = useTutorSessionXpStore((s) => s.correctCount);
+  const wrongCount = useTutorSessionXpStore((s) => s.wrongCount);
+  const resetXpStats = useTutorSessionXpStore((s) => s.resetStats);
+  const practiceOk = practiceMeetsMinimum(correctCount, wrongCount);
   const fullScreens = flow.screens;
   const screens = useMemo(
-    () => filterLessonVideoScreens(fullScreens),
-    [fullScreens],
+    () => filterTutorWelcomeIfCoachOff(filterLessonVideoScreens(fullScreens), coachEnabled),
+    [fullScreens, coachEnabled],
   );
   const completedSet = useMemo(
     () => new Set((completedBlockIds ?? []).map((id) => id.trim()).filter(Boolean)),
@@ -199,7 +210,9 @@ export function ScreenFlowRenderer({
   const tutorNavRef = useRef<{
     onContinue: () => "consumed" | "done";
     onBack: () => "consumed" | "done";
+    continueLabel?: string;
   } | null>(null);
+  const [navContinueLabel, setNavContinueLabel] = useState<string | null>(null);
   const wasCoachReadRef = useRef(false);
   /** Prevents double Continue (intro CTA + footer / rapid clicks) skipping a screen. */
   const continueLockRef = useRef(false);
@@ -226,9 +239,11 @@ export function ScreenFlowRenderer({
       handlers: {
         onContinue: () => "consumed" | "done";
         onBack: () => "consumed" | "done";
+        continueLabel?: string;
       } | null,
     ) => {
       tutorNavRef.current = handlers;
+      setNavContinueLabel(handlers?.continueLabel ?? null);
     },
     [],
   );
@@ -370,12 +385,14 @@ export function ScreenFlowRenderer({
   const continueLabel = uiTestMode
     ? "Skip"
     : isCompleteScreen
-      ? moduleCompleteLabel
+      ? practiceOk
+        ? moduleCompleteLabel
+        : "Try again"
       : isModuleAssessmentScreen &&
           assessmentUiPhase === "brief" &&
           !screenAlreadyCompleted
         ? "Start assessment"
-        : "Continue";
+        : navContinueLabel ?? "Continue";
 
   useEffect(() => {
     if (!isModuleAssessmentScreen) {
@@ -423,10 +440,14 @@ export function ScreenFlowRenderer({
     const tutorContinue = tutorNavRef.current?.onContinue;
     if (tutorContinue) {
       const result = tutorContinue();
-      if (result === "consumed") return;
+      if (result === "consumed") {
+        setStepComplete(false);
+        return;
+      }
       // Leaving the tutor block — drop handlers so AnimatePresence exit
       // cleanup can't leave a stale "consumed" consumer on the next screen.
       tutorNavRef.current = null;
+      setNavContinueLabel(null);
     }
 
     // Assessment briefing: start the call — unless this block was already completed
@@ -467,8 +488,14 @@ export function ScreenFlowRenderer({
       onBlockComplete(leavingId);
     }
 
-    // Celebration screen → finish module and go to next module (or course hub).
+    // Celebration screen → finish module only when practice score meets the bar.
     if (leaving?.type === "complete") {
+      if (!practiceOk) {
+        resetXpStats();
+        setCurrentIndex(0);
+        setStepComplete(false);
+        return;
+      }
       clearModuleFlowIndex(flow.moduleId);
       // Keep assessment session id until complete succeeds (parent clears on success path).
       onCompleteModule();
@@ -481,6 +508,12 @@ export function ScreenFlowRenderer({
       clearAssessmentQueryParams(router);
     }
     if (currentIndex >= total - 1) {
+      if (!practiceOk) {
+        resetXpStats();
+        setCurrentIndex(0);
+        setStepComplete(false);
+        return;
+      }
       clearModuleFlowIndex(flow.moduleId);
       onCompleteModule();
       return;
@@ -523,6 +556,8 @@ export function ScreenFlowRenderer({
     moduleAssessmentSessionId,
     router,
     clearTutorNav,
+    practiceOk,
+    resetXpStats,
   ]);
 
   const handleStepBack = useCallback(() => {
@@ -627,6 +662,7 @@ export function ScreenFlowRenderer({
     >
       <LessonCoachFrame
         enabled={
+          coachEnabled &&
           !isIntroScreen &&
           !isTutorWelcomeScreen &&
           !isCompleteScreen &&
@@ -690,6 +726,7 @@ export function ScreenFlowRenderer({
                 moduleId={flow.moduleId}
                 courseId={flow.courseId}
                 onLessonContentGenerated={onLessonContentGenerated}
+                onRegisterTutorNav={registerTutorNav}
                 moduleAssessmentSessionId={moduleAssessmentSessionId}
                 onModuleAssessmentCallFinished={handleAssessmentCallFinished}
                 onRegisterAssessmentStartCall={registerAssessmentStartCall}

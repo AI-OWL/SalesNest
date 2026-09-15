@@ -12,7 +12,8 @@ const PAIN_POINTS = [
     icon: GraduationCap,
     title: 'Inconsistent Training',
     body: 'Every rep may receive a different version of what great performance looks like.',
-    relate: 'Same company. Same product. Four different “right” ways to sell — depending on who trained them that week.',
+    relate:
+      'Same company. Same product. Four different “right” ways to sell — depending on who trained them that week.',
   },
   {
     id: 'visibility',
@@ -33,29 +34,33 @@ const PAIN_POINTS = [
     icon: PhoneOff,
     title: 'Live-Revenue Risk',
     body: 'Reps often develop critical skills while real opportunities are already on the line.',
-    relate: 'Discovery, objections, qualification — practiced in the one place you cannot afford to practice: with the buyer.',
+    relate:
+      'Discovery, objections, qualification — practiced in the one place you cannot afford to practice: with the buyer.',
   },
 ] as const
 
 function PainVisual({ id }: { id: (typeof PAIN_POINTS)[number]['id'] }) {
   if (id === 'training') {
+    const cards = [
+      { rot: -10, x: -92, y: -4, name: 'Alex', tag: 'Always discount' },
+      { rot: 1, x: 0, y: 10, name: 'The standard?', tag: 'Discovery first', front: true },
+      { rot: 12, x: 92, y: -8, name: 'Jordan', tag: 'Jump to demo' },
+    ]
     return (
       <div className={styles.stage} aria-hidden>
         <div className={styles.scripts}>
-          {[
-            { rot: -12, x: -78, y: -8, name: 'Alex’s version' },
-            { rot: 4, x: -8, y: 10, name: 'Sam’s version' },
-            { rot: 14, x: 62, y: -16, name: 'Jordan’s version' },
-          ].map((card) => (
+          {cards.map((card) => (
             <div
               key={card.name}
-              className={styles.script}
-              style={{ transform: `translate(calc(-50% + ${card.x}px), calc(-50% + ${card.y}px)) rotate(${card.rot}deg)` }}
+              className={cn(styles.script, card.front && styles.scriptFront)}
+              style={{
+                transform: `translate(calc(-50% + ${card.x}px), calc(-50% + ${card.y}px)) rotate(${card.rot}deg)`,
+              }}
             >
               <p className={styles.scriptName}>{card.name}</p>
+              <p className={styles.scriptTag}>{card.tag}</p>
               <div className={styles.scriptLine} style={{ width: '78%' }} />
-              <div className={styles.scriptLine} style={{ width: '52%' }} />
-              <div className={styles.scriptLine} style={{ width: '64%' }} />
+              <div className={styles.scriptLine} style={{ width: '54%' }} />
             </div>
           ))}
         </div>
@@ -64,17 +69,28 @@ function PainVisual({ id }: { id: (typeof PAIN_POINTS)[number]['id'] }) {
   }
 
   if (id === 'visibility') {
+    const bars = [
+      { h: 48, label: 'Disc.', fog: false },
+      { h: 74, label: 'Qual.', fog: false },
+      { h: 36, label: 'Obj.', fog: true },
+      { h: 60, label: 'Close', fog: true },
+      { h: 26, label: 'Next', fog: true },
+    ]
     return (
       <div className={styles.stage} aria-hidden>
-        <span className={styles.qMark}>?</span>
-        <div className={styles.forecast}>
-          {[42, 68, 31, 54, 22].map((h, i) => (
-            <div
-              key={i}
-              className={cn(styles.bar, i > 1 && styles.barFog)}
-              style={{ height: `${h}%` }}
-            />
-          ))}
+        <div className={styles.forecastCard}>
+          <div className={styles.forecastHead}>
+            <p className={styles.forecastTitle}>Team skill view</p>
+            <span className={styles.chip}>Blind spots</span>
+          </div>
+          <div className={styles.forecast}>
+            {bars.map((bar) => (
+              <div key={bar.label} className={styles.barWrap}>
+                <div className={cn(styles.bar, bar.fog && styles.barFog)} style={{ height: `${bar.h}%` }} />
+                <span className={styles.barLabel}>{bar.label}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     )
@@ -82,23 +98,36 @@ function PainVisual({ id }: { id: (typeof PAIN_POINTS)[number]['id'] }) {
 
   if (id === 'coaching') {
     const nodes = [
-      { x: -110, y: -48, on: true },
-      { x: 108, y: -36, on: true },
-      { x: -96, y: 52, on: false },
-      { x: 4, y: 78, on: false },
-      { x: 102, y: 48, on: false },
-      { x: -4, y: -82, on: false },
+      { x: -112, y: -40, on: true, label: 'A1' },
+      { x: 108, y: -28, on: true, label: 'A2' },
+      { x: -94, y: 52, on: false, label: 'B1' },
+      { x: 10, y: 76, on: false, label: 'B2' },
+      { x: 100, y: 48, on: false, label: 'B3' },
+      { x: -8, y: -80, on: false, label: 'C1' },
     ]
     return (
       <div className={styles.stage} aria-hidden>
         <div className={styles.orbit}>
-          <div className={styles.hub}>Mgr</div>
+          {nodes.map((node) => {
+            const len = Math.hypot(node.x, node.y)
+            const deg = (Math.atan2(node.y, node.x) * 180) / Math.PI
+            return (
+              <span
+                key={`spoke-${node.label}`}
+                className={cn(styles.spoke, !node.on && styles.spokeOff)}
+                style={{ width: len, transform: `rotate(${deg}deg)` }}
+              />
+            )
+          })}
+          <div className={styles.hub}>You</div>
           {nodes.map((node) => (
             <span
-              key={`${node.x}-${node.y}`}
+              key={node.label}
               className={cn(styles.node, node.on ? styles.nodeOn : styles.nodeOff)}
               style={{ transform: `translate(${node.x}px, ${node.y}px)` }}
-            />
+            >
+              {node.label}
+            </span>
           ))}
         </div>
       </div>
@@ -108,13 +137,25 @@ function PainVisual({ id }: { id: (typeof PAIN_POINTS)[number]['id'] }) {
   return (
     <div className={styles.stage} aria-hidden>
       <div className={styles.deal}>
-        <p className={styles.live}>
-          <span className={styles.liveDot} />
-          Live opportunity
-        </p>
-        <p className={styles.dealTitle}>Skills still forming on the call</p>
-        <div className={styles.meter}>
-          <div className={styles.meterFill} />
+        <div>
+          <div className={styles.dealTop}>
+            <p className={styles.live}>
+              <span className={styles.liveDot} />
+              Live opportunity
+            </p>
+            <p className={styles.dealValue}>$48k</p>
+          </div>
+          <p className={styles.dealTitle}>Skills still forming on the call</p>
+          <p className={styles.dealMeta}>Discovery · first real objection</p>
+        </div>
+        <div>
+          <div className={styles.meterLabel}>
+            <span>Readiness</span>
+            <span>At risk</span>
+          </div>
+          <div className={styles.meter}>
+            <div className={styles.meterFill} />
+          </div>
         </div>
       </div>
     </div>
@@ -125,13 +166,12 @@ export function PainPoints() {
   const [activeIndex, setActiveIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const active = PAIN_POINTS[activeIndex]
-  const ActiveIcon = active.icon
 
   useEffect(() => {
     if (paused) return
     const id = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % PAIN_POINTS.length)
-    }, 4200)
+    }, 4800)
     return () => window.clearInterval(id)
   }, [paused])
 
@@ -150,92 +190,68 @@ export function PainPoints() {
             <em className="not-italic text-[#4f8ef7] [font-style:italic]">It just does not repeat.</em>
           </h2>
           <p className="mt-3 font-[family-name:var(--font-body)] text-[15px] leading-relaxed text-[color:var(--text-40)]">
-            Four frictions every sales leader already knows. Click through — this is the system
-            problem, not a talent one.
+            Four frictions every sales leader already knows. Click through — this is the system problem, not a talent
+            one.
           </p>
         </div>
 
         <div
-          className="grid overflow-hidden rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] md:h-[440px] md:grid-cols-[minmax(280px,0.38fr)_minmax(0,1fr)]"
+          className={styles.panel}
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
         >
-          <nav aria-label="Pain points" className="relative min-h-0 border-b border-[color:var(--line2)] md:border-b-0 md:border-r">
-            <div className="sn-scrollbar-none flex gap-1 overflow-x-auto p-2 md:h-[440px] md:flex-col md:overflow-y-auto md:p-0 md:py-2">
-              {PAIN_POINTS.map((item, index) => {
-                const TabIcon = item.icon
-                const selected = index === activeIndex
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveIndex(index)}
-                    className={cn(
-                      'flex min-w-[210px] items-center gap-3.5 px-4 py-3 text-left font-[family-name:var(--font-body)] transition-colors md:min-w-0 md:w-full md:px-5',
-                      selected
-                        ? 'rounded-xl bg-[#4f8ef7]/[0.10] text-[color:var(--text)] shadow-[inset_3px_0_0_#4f8ef7] md:rounded-none'
-                        : 'rounded-xl text-[color:var(--text-60)] hover:bg-white/[0.03] hover:text-[color:var(--text)] md:rounded-none',
-                    )}
-                  >
-                    <TabIcon
-                      className={cn(
-                        'h-[18px] w-[18px] shrink-0',
-                        selected ? 'text-[#4f8ef7]' : 'text-[color:var(--text-40)]',
-                      )}
-                    />
-                    <span className="text-[16px] font-medium leading-snug tracking-[-0.01em]">
-                      {item.title}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
+          <nav aria-label="Pain points" className={styles.rail}>
+            {PAIN_POINTS.map((item, index) => {
+              const TabIcon = item.icon
+              const selected = index === activeIndex
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveIndex(index)}
+                  className={cn(styles.tab, selected && styles.tabActive)}
+                >
+                  <span className={styles.tabIcon}>
+                    <TabIcon className="size-[16px]" strokeWidth={1.75} />
+                  </span>
+                  <span className={styles.tabCopy}>
+                    <span className={styles.tabIndex}>{String(index + 1).padStart(2, '0')}</span>
+                    <span className={styles.tabTitle}>{item.title}</span>
+                  </span>
+                </button>
+              )
+            })}
           </nav>
 
-          <div className="grid min-h-[400px] grid-rows-[auto_minmax(0,1fr)_auto] px-6 pb-6 pt-5 sm:px-8 md:h-[440px] md:min-h-0">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--text)]">
-                  <ActiveIcon className="size-4 shrink-0 text-[#4f8ef7]" strokeWidth={1.75} />
-                  {active.title}
-                </p>
-                <p className="mt-1 font-[family-name:var(--font-mono)] text-[12px] text-[color:var(--text-40)]">
-                  {String(activeIndex + 1).padStart(2, '0')} / 04
-                </p>
-              </div>
-              <div className="flex gap-1.5" aria-hidden>
-                {PAIN_POINTS.map((item, index) => (
-                  <span
-                    key={item.id}
-                    className={cn(
-                      'h-1 w-6 rounded-full transition-colors',
-                      index === activeIndex ? 'bg-[#4f8ef7]' : 'bg-[color:var(--line2)]',
-                    )}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="grid min-h-0 place-items-center overflow-hidden py-3">
+          <div className={styles.stageWrap}>
+            <div className={styles.glow} aria-hidden />
+            <div className={styles.visualSlot}>
               <AnimatePresence mode="wait">
                 <motion.div
                   key={active.id}
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
                   className="w-full"
                 >
                   <PainVisual id={active.id} />
                 </motion.div>
               </AnimatePresence>
             </div>
-
-            <div className="mx-auto max-w-md text-center font-[family-name:var(--font-body)]">
-              <p className="text-[15px] font-medium leading-relaxed tracking-[-0.01em] text-[color:var(--text)]">
-                {active.body}
-              </p>
-              <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--text-60)]">{active.relate}</p>
+            <div className={styles.caption}>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${active.id}-copy`}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.24 }}
+                >
+                  <p className={styles.captionBody}>{active.body}</p>
+                  <p className={styles.captionRelate}>{active.relate}</p>
+                </motion.div>
+              </AnimatePresence>
             </div>
           </div>
         </div>

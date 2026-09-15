@@ -15,6 +15,8 @@ from app.features.hatch_admin.admin_analytics_schemas import (
     RampStage,
     RepTrendRow,
     SkillBar,
+    SkillBarDetail,
+    SkillBarRep,
     SkillLeakBlock,
     SnapshotSeriesPoint,
     SnapshotStat,
@@ -179,6 +181,39 @@ def _ramp_distribution(reps: list[RepLike]) -> list[RampBucket]:
     return [RampBucket(label=label, count=counts[label]) for label, _, _ in buckets]
 
 
+def _skill_details_from_samples(
+    samples: list[tuple[str, str, str, float]],
+) -> list[SkillBarDetail]:
+    """(title, user_id, name, score) → weakest objections first."""
+    by_title: dict[str, dict[str, Any]] = {}
+    for title, uid, name, score in samples:
+        label = (title or "").strip() or "Untitled objection"
+        bucket = by_title.setdefault(label, {"scores": [], "people": {}})
+        bucket["scores"].append(float(score))
+        prev = bucket["people"].get(uid)
+        if prev is None or score < prev["score"]:
+            bucket["people"][uid] = {"name": name or "Rep", "score": round(float(score))}
+    rows: list[SkillBarDetail] = []
+    for title, bucket in by_title.items():
+        scores = bucket["scores"]
+        if not scores:
+            continue
+        rows.append(
+            SkillBarDetail(
+                module_title=title,
+                avg_score=round(sum(scores) / len(scores)),
+                sample_count=len(scores),
+                kind="objection",
+                weakest_reps=[
+                    SkillBarRep(name=p["name"], score=int(p["score"]))
+                    for p in sorted(bucket["people"].values(), key=lambda x: x["score"])[:4]
+                ],
+            )
+        )
+    rows.sort(key=lambda d: d.avg_score)
+    return rows
+
+
 def build_manager_brief(
     reps_input: list[RepLike],
     heatmap: list[HeatmapLike],
@@ -188,6 +223,8 @@ def build_manager_brief(
     windowed_call_avg: Optional[float] = None,
     windowed_call_by_rep: Optional[list[tuple[str, str, float]]] = None,
     rep_trends: Optional[list[RepTrendRow]] = None,
+    objection_samples: Optional[list[tuple[str, str, str, float]]] = None,
+    hub_skill_samples: Optional[list[tuple[str, str, str, str, float]]] = None,
 ) -> ManagerBriefResponse:
     # Upstream queries have been observed returning more than one row for the
     # same rep (e.g. a join fan-out). Dedupe once at the entry point.
@@ -421,7 +458,7 @@ def build_manager_brief(
         for key, row in repeat_misses
     ]
 
-    by_format: dict[str, list[float]] = {}
+    by_format: dict[str, dict[str, Any]] = {}
     for h in heatmap:
         score_val = _get(h, "score")
         if score_val is None:
@@ -441,19 +478,109 @@ def build_manager_brief(
             key = "Closing"
         else:
             key = "Discovery"
-        by_format.setdefault(key, []).append(score_num)
+        bucket = by_format.setdefault(key, {"scores": [], "by_module": {}})
+        bucket["scores"].append(score_num)
+        title = (str(_get(h, "module_title") or "") or "Untitled").strip() or "Untitled"
+        mod = bucket["by_module"].setdefault(title, {"scores": [], "people": {}})
+        mod["scores"].append(score_num)
+        uid = str(_get(h, "user_id", ""))
+        prev = mod["people"].get(uid)
+        if prev is None or score_num < prev["score"]:
+            mod["people"][uid] = {
+                "name": _get(h, "rep_name") or "Rep",
+                "score": round(score_num),
+            }
+
+    allowed_users = {_user_id(r) for r in reps}
+    hub_rows = [s for s in (hub_skill_samples or []) if not allowed_users or s[2] in allowed_users]
+    for skill, title, uid, name, score in hub_rows:
+        bucket = by_format.setdefault(skill, {"scores": [], "by_module": {}, "hub_by_title": {}})
+        bucket["scores"].append(float(score))
+        hub_map = bucket.setdefault("hub_by_title", {})
+        row = hub_map.setdefault(title, {"scores": [], "people": {}})
+        row["scores"].append(float(score))
+        prev = row["people"].get(uid)
+        if prev is None or score < prev["score"]:
+            row["people"][uid] = {"name": name or "Rep", "score": round(float(score))}
+
+    objection_details = _skill_details_from_samples(
+        [s for s in (objection_samples or []) if not allowed_users or s[1] in allowed_users]
+    )
+
+    def _module_details(bucket: dict[str, Any]) -> list[SkillBarDetail]:
+        rows: list[SkillBarDetail] = []
+        for title, mod in bucket.get("by_module", {}).items():
+            scores = mod["scores"]
+            if not scores:
+                continue
+            rows.append(
+                SkillBarDetail(
+                    module_title=title,
+                    avg_score=round(sum(scores) / len(scores)),
+                    sample_count=len(scores),
+                    kind="module",
+                    weakest_reps=[
+                        SkillBarRep(name=p["name"], score=int(p["score"]))
+                        for p in sorted(mod["people"].values(), key=lambda x: x["score"])[:4]
+                    ],
+                )
+            )
+        rows.sort(key=lambda d: d.avg_score)
+        return rows
+
+    def _hub_details(bucket: dict[str, Any]) -> list[SkillBarDetail]:
+        rows: list[SkillBarDetail] = []
+        for title, mod in (bucket.get("hub_by_title") or {}).items():
+            scores = mod["scores"]
+            if not scores:
+                continue
+            rows.append(
+                SkillBarDetail(
+                    module_title=title,
+                    avg_score=round(sum(scores) / len(scores)),
+                    sample_count=len(scores),
+                    kind="hub",
+                    weakest_reps=[
+                        SkillBarRep(name=p["name"], score=int(p["score"]))
+                        for p in sorted(mod["people"].values(), key=lambda x: x["score"])[:4]
+                    ],
+                )
+            )
+        rows.sort(key=lambda d: d.avg_score)
+        return rows
+
+    def _compose_details(name: str, bucket: dict[str, Any]) -> list[SkillBarDetail]:
+        hubs = _hub_details(bucket)
+        mods = _module_details(bucket)
+        objs: list[SkillBarDetail] = []
+        if name == "Objections":
+            hub_titles = {d.module_title.lower() for d in hubs}
+            objs = [d for d in objection_details if d.module_title.lower() not in hub_titles]
+        return [*objs, *hubs, *mods]
 
     skill_bars: list[SkillBar] = sorted(
         (
             SkillBar(
                 name=name,
-                score=round(sum(scores) / len(scores)),
+                score=round(sum(bucket["scores"]) / len(bucket["scores"])),
+                details=_compose_details(name, bucket),
             )
-            for name, scores in by_format.items()
+            for name, bucket in by_format.items()
+            if bucket.get("scores")
         ),
         key=lambda bar: bar.score,
         reverse=True,
     )
+    if objection_details and not any(bar.name == "Objections" for bar in skill_bars):
+        obj_scores = [d.avg_score for d in objection_details]
+        skill_bars.append(
+            SkillBar(
+                name="Objections",
+                score=round(sum(obj_scores) / len(obj_scores)),
+                details=objection_details,
+            )
+        )
+        skill_bars.sort(key=lambda bar: bar.score, reverse=True)
 
     skill_leak: Optional[SkillLeakBlock] = None
     if skill_bars:
@@ -466,11 +593,12 @@ def build_manager_brief(
         )
         week_scoped = idle_threshold <= 7 and "7" in period_caption
         if len(skill_bars) == 1:
-            sentence = f"Only scored skill so far is {strongest.name} at {strongest.score}."
+            sentence = f"Only scored skill so far is {strongest.name} at {strongest.score} (Training Hub + modules)."
         elif weakest.score < 70:
             sentence = (
                 f"Fix {weakest.name} first ({weakest.score}). "
-                f"{strongest.name} is fine ({strongest.score})."
+                f"{strongest.name} is fine ({strongest.score}). "
+                f"Averages mix Training Hub calls and Hatch modules."
             )
         elif week_scoped:
             sentence = f"No leak this week. Weakest is {weakest.name} at {weakest.score}."

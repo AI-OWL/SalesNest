@@ -937,6 +937,140 @@ def get_org_windowed_call_scores(
         return org_avg_f, by_rep
 
 
+_GENERIC_SCENARIO_TITLES = {
+    "",
+    "voice training",
+    "hatch certification call",
+    "practice",
+    "live sim",
+    "live simulation",
+    "objections",
+    "objection handling",
+    "arena",
+    "module",
+    "untitled",
+    "untitled objection",
+}
+
+
+def _objection_label_from_session(title: str | None, meta: Any) -> str:
+    raw = (title or "").strip()
+    if raw and raw.lower() not in _GENERIC_SCENARIO_TITLES:
+        return raw
+    md = meta if isinstance(meta, dict) else {}
+    for key in ("objection", "objection_title", "scenario_title", "title"):
+        val = str(md.get(key) or "").strip()
+        if val and val.lower() not in _GENERIC_SCENARIO_TITLES:
+            return val
+    patterns = md.get("objection_patterns") or md.get("objection_triggers") or []
+    if isinstance(patterns, list) and patterns:
+        first = patterns[0]
+        if isinstance(first, dict):
+            val = str(first.get("objection") or first.get("text") or "").strip()
+        else:
+            val = str(first).strip()
+        if val:
+            return val
+    return raw or "Untitled objection"
+
+
+def get_objection_practice_breakdown(
+    organization_id: UUID,
+    start_dt: datetime,
+    end_dt: datetime,
+) -> list[tuple[str, str, str, float]]:
+    """Scored practice rows as (objection_name, user_id, full_name, score)."""
+    score = _score_expr()
+    with get_db_session() as db:
+        rows = (
+            _voice_base(db, organization_id, start_dt, end_dt)
+            .filter(score.isnot(None))
+            .with_entities(
+                SessionReportCard.scenario_title,
+                TrainingSession.session_metadata,
+                Profile.id,
+                Profile.full_name,
+                score,
+            )
+            .all()
+        )
+    out: list[tuple[str, str, str, float]] = []
+    for title, meta, uid, full_name, avg in rows:
+        if avg is None:
+            continue
+        label = _objection_label_from_session(title, meta)
+        name = (full_name or "").strip() or "Rep"
+        out.append((label, str(uid), name, round(float(avg), 1)))
+    return out
+
+
+_HUB_SKILL_FROM_KEY = {
+    "tonality": "Tonality",
+    "pacing": "Pacing",
+    "objection_handling": "Objections",
+    "objections": "Objections",
+    "discovery": "Discovery",
+    "closing": "Closing",
+    "product_knowledge": "Product knowledge",
+    "knowledge": "Product knowledge",
+    "listening": "Listening",
+}
+
+
+def _hub_call_title(title: str | None, meta: Any) -> str:
+    label = _objection_label_from_session(title, meta)
+    if label.lower() in _GENERIC_SCENARIO_TITLES or label == "Untitled objection":
+        return "Training Hub calls"
+    return label
+
+
+def get_training_hub_skill_samples(
+    organization_id: UUID,
+    start_dt: datetime,
+    end_dt: datetime,
+) -> list[tuple[str, str, str, str, float]]:
+    """Training Hub call analysis as (skill, title, user_id, full_name, score)."""
+    with get_db_session() as db:
+        rows = (
+            _voice_base(db, organization_id, start_dt, end_dt)
+            .with_entities(
+                SessionReportCard.scenario_title,
+                TrainingSession.session_metadata,
+                Profile.id,
+                Profile.full_name,
+                SessionScore.tonality_score,
+                SessionScore.pacing_score,
+                SessionScore.objection_handling_score,
+                SessionReportCard.growth_insights_json,
+            )
+            .all()
+        )
+    out: list[tuple[str, str, str, str, float]] = []
+    for title, meta, uid, full_name, tonality, pacing, objections, insights in rows:
+        name = (full_name or "").strip() or "Rep"
+        call_title = _hub_call_title(title, meta)
+        emitted: set[str] = set()
+
+        def _push(skill: str, raw: Any) -> None:
+            val = _as_float(raw)
+            if val is None:
+                return
+            out.append((skill, call_title, str(uid), name, round(val, 1)))
+            emitted.add(skill)
+
+        _push("Tonality", tonality)
+        _push("Pacing", pacing)
+        _push("Objections", objections)
+        for key, label, sc in _radar_points(insights):
+            skill = _HUB_SKILL_FROM_KEY.get(key) or _HUB_SKILL_FROM_KEY.get(_norm_key(label))
+            if not skill:
+                skill = (label or "").strip()
+            if not skill or skill in emitted:
+                continue
+            _push(skill, sc)
+    return out
+
+
 def get_rep_score_trends(
     organization_id: UUID,
     start_dt: datetime,

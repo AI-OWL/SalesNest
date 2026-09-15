@@ -92,9 +92,7 @@ def _slim_profile_for_session(profile: Optional[dict]) -> Optional[dict]:
         "must_change_password": bool(
             profile.get("must_change_password") or slim_od.get("must_change_password")
         ),
-        "app_tour_seen": bool(
-            profile.get("app_tour_seen") or slim_od.get("app_tour_seen")
-        ),
+        "app_tour_seen": bool(profile.get("app_tour_seen") or slim_od.get("app_tour_seen")),
     }
     if slim_od:
         out["onboarding_data"] = slim_od

@@ -1061,9 +1061,7 @@ class HatchLearningService:
             if has_assessment:
                 best = self._module_assessment_best_score(db, user_id, module_id)
                 if best is not None:
-                    self._record_voice_score(
-                        progress, float(best), source="module_assessment"
-                    )
+                    self._record_voice_score(progress, float(best), source="module_assessment")
                 attempted = self._module_assessment_attempted(db, user_id, module_id)
                 passed = self._module_assessment_passed(db, user_id, module_id, passing)
                 if not attempted:

@@ -1,7 +1,7 @@
 /** Map snake_case admin analytics API payloads to frontend camelCase types. */
 
 import type { AdminSectionInsight } from '@/lib/analytics/adminSectionInsights';
-import type { ManagerBrief } from '@/lib/analytics/buildManagerBrief';
+import type { ManagerBrief, SkillBar } from '@/lib/analytics/buildManagerBrief';
 import type { CrmSyncSummary, ConnectionHealthBucket } from '@/lib/analytics/crmAnalyticsDerived';
 import type {
   CourseSummary,
@@ -45,6 +45,24 @@ type ApiRecord = Record<string, unknown>;
 
 function asRecordArray(value: unknown): ApiRecord[] {
   return Array.isArray(value) ? (value as ApiRecord[]) : [];
+}
+
+function mapSkillBar(raw: unknown): SkillBar {
+  const r = raw && typeof raw === 'object' ? (raw as ApiRecord) : {};
+  return {
+    name: String(r.name ?? ''),
+    score: Number(r.score ?? 0),
+    details: asRecordArray(r.details).map((d) => ({
+      moduleTitle: String(d.module_title ?? d.moduleTitle ?? ''),
+      avgScore: Number(d.avg_score ?? d.avgScore ?? 0),
+      sampleCount: Number(d.sample_count ?? d.sampleCount ?? 0),
+      kind: d.kind === 'objection' ? 'objection' : d.kind === 'hub' ? 'hub' : 'module',
+      weakestReps: asRecordArray(d.weakest_reps ?? d.weakestReps).map((p) => ({
+        name: String(p.name ?? ''),
+        score: Number(p.score ?? 0),
+      })),
+    })),
+  };
 }
 
 export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBrief {
@@ -95,12 +113,9 @@ export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBri
   const skillLeak = skillRaw
     ? {
         sentence: String(skillRaw.sentence ?? ''),
-        strongest: skillRaw.strongest as { name: string; score: number },
-        weakest: skillRaw.weakest as { name: string; score: number },
-        ok:
-          skillRaw.ok != null
-            ? (skillRaw.ok as { name: string; score: number })
-            : null,
+        strongest: mapSkillBar(skillRaw.strongest),
+        weakest: mapSkillBar(skillRaw.weakest),
+        ok: skillRaw.ok != null ? mapSkillBar(skillRaw.ok) : null,
       }
     : null;
 

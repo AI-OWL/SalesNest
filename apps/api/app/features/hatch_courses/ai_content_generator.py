@@ -2234,7 +2234,11 @@ class ContentGenerator:
             existing_preview = block.content if isinstance(block.content, dict) else {}
             logger.info(
                 "[hatch-generate] existing content keys=%s placeholder_like=%s",
-                list(existing_preview.keys()) if isinstance(existing_preview, dict) else type(existing_preview),
+                (
+                    list(existing_preview.keys())
+                    if isinstance(existing_preview, dict)
+                    else type(existing_preview)
+                ),
                 _payload_looks_placeholder(existing_preview),
             )
 
@@ -2242,7 +2246,9 @@ class ContentGenerator:
                 from hatch.new_hire_bundles.registry import clear_module_bundle_cache
 
                 clear_module_bundle_cache(self.organization_id, module.title)
-                logger.info("[hatch-generate] cleared DNA bundle cache for module title=%s", module.title)
+                logger.info(
+                    "[hatch-generate] cleared DNA bundle cache for module title=%s", module.title
+                )
             except Exception as e:
                 logger.warning("[hatch-generate] Could not clear DNA bundle cache: %s", e)
 

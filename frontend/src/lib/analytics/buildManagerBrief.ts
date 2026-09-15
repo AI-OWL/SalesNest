@@ -28,6 +28,7 @@ export type SkillBarDetail = {
   avgScore: number;
   sampleCount: number;
   weakestReps: { name: string; score: number }[];
+  kind?: 'objection' | 'module' | 'hub';
 };
 
 export type SkillBar = {
@@ -426,6 +427,7 @@ export function buildManagerBrief(
           weakestReps: [...mod.people.values()]
             .sort((a, b) => a.score - b.score)
             .slice(0, 4),
+          kind: 'module' as const,
         }))
         .sort((a, b) => a.avgScore - b.avgScore),
     }))

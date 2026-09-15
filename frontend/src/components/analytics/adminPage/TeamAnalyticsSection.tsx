@@ -28,6 +28,8 @@ import {
   CountPill,
   EmptyPanel,
   ListPanel,
+  ProgressBar,
+  ToneChip,
   ViewMotion,
   SparseChartSummary,
   TrendSparkline,
@@ -56,6 +58,13 @@ import {
 import { ManagerIndividualPanel } from '@/components/analytics/manager/ManagerIndividualPanel';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import type { HatchRepProgressRow, HatchTeamHeatmapCell } from '@/features/hatch-admin/api';
 import {
@@ -156,31 +165,256 @@ function scoreFill(score: number, tone: string): string {
   return 'var(--blue)';
 }
 
-function skillBarDetailLines(
-  bar: {
-    name: string;
-    details?: {
-      moduleTitle: string;
-      avgScore: number;
-      sampleCount: number;
-      weakestReps: { name: string; score: number }[];
-    }[];
-  },
-  tone: string,
-): string[] {
-  const details = bar.details ?? [];
-  const modules =
-    tone === 'Weakest'
-      ? details.slice(0, 6)
-      : [...details].sort((a, b) => b.avgScore - a.avgScore).slice(0, 6);
-  const noun = bar.name === 'Objections' ? 'objection' : 'module';
-  return modules.map((d) => {
-    const people = d.weakestReps
-      .slice(0, 3)
-      .map((p) => `${p.name} ${p.score}`)
-      .join(' · ');
-    return `${d.moduleTitle} · ${noun} avg ${d.avgScore} (${d.sampleCount})${people ? ` · ${people}` : ''}`;
-  });
+function skillDetailsFromHeatmap(
+  heatmap: HatchTeamHeatmapCell[],
+  skillName: string,
+): {
+  moduleTitle: string;
+  avgScore: number;
+  sampleCount: number;
+  weakestReps: { name: string; score: number }[];
+  kind: 'module';
+}[] {
+  const byModule = new Map<
+    string,
+    { scores: number[]; people: Map<string, { name: string; score: number }> }
+  >();
+  for (const h of heatmap) {
+    if (h.score == null || !Number.isFinite(h.score)) continue;
+    const key =
+      h.format === 'live_sim'
+        ? 'Objections'
+        : h.format === 'quiz'
+          ? 'Product knowledge'
+          : h.format === 'milestone'
+            ? 'Closing'
+            : 'Discovery';
+    if (key !== skillName) continue;
+    const title = (h.module_title || 'Untitled module').trim() || 'Untitled module';
+    const mod = byModule.get(title) ?? { scores: [], people: new Map() };
+    mod.scores.push(h.score);
+    const prev = mod.people.get(h.user_id);
+    if (!prev || h.score < prev.score) {
+      mod.people.set(h.user_id, { name: h.rep_name || 'Rep', score: Math.round(h.score) });
+    }
+    byModule.set(title, mod);
+  }
+  return [...byModule.entries()]
+    .map(([moduleTitle, mod]) => ({
+      moduleTitle,
+      avgScore: Math.round(mod.scores.reduce((a, b) => a + b, 0) / mod.scores.length),
+      sampleCount: mod.scores.length,
+      weakestReps: [...mod.people.values()].sort((a, b) => a.score - b.score).slice(0, 4),
+      kind: 'module' as const,
+    }))
+    .sort((a, b) => a.avgScore - b.avgScore);
+}
+
+type SkillMixBar = {
+  tone: string;
+  name: string;
+  score: number;
+  details: {
+    moduleTitle: string;
+    avgScore: number;
+    sampleCount: number;
+    weakestReps: { name: string; score: number }[];
+    kind?: 'objection' | 'module' | 'hub';
+  }[];
+};
+
+function skillScoreTone(score: number): AnalyticsTone {
+  if (score < 60) return 'red';
+  if (score < 70) return 'amber';
+  if (score < 80) return 'info';
+  return 'green';
+}
+
+function SkillMixMetricTile({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
+  return (
+    <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-3.5 py-3">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
+      <p className="mt-1 text-[20px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
+        {value}
+      </p>
+      {hint ? <p className="mt-1 text-[11px] text-[color:var(--t2)]">{hint}</p> : null}
+    </div>
+  );
+}
+
+function SkillMixDetailDialog({
+  bar,
+  onClose,
+}: {
+  bar: SkillMixBar | null;
+  onClose: () => void;
+}) {
+  const open = Boolean(bar);
+  if (!bar) return null;
+  const isObjections = bar.name === 'Objections';
+  const rows =
+    bar.tone === 'Weakest'
+      ? bar.details
+      : [...bar.details].sort((a, b) => b.avgScore - a.avgScore);
+  const pillTone: AnalyticsTone =
+    bar.tone === 'Weakest' ? 'amber' : bar.tone === 'Strongest' ? 'green' : 'info';
+  const hubCount = rows.filter((d) => d.kind === 'hub').length;
+  const moduleCount = rows.filter((d) => d.kind !== 'hub').length;
+  const caption =
+    hubCount > 0
+      ? 'Combined Training Hub call analysis and Hatch module averages for your team.'
+      : isObjections
+        ? 'Average of live simulation and end-of-module voice scores.'
+        : 'Hatch module averages for this skill.';
+  const lowest = rows[0];
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent
+        className="flex max-h-[min(90vh,820px)] w-[calc(100%-2rem)] max-w-lg flex-col gap-0 overflow-hidden border-[color:var(--line2)] bg-[color:var(--s1)] p-0 sm:max-w-lg"
+        overlayClassName="bg-black/60 backdrop-blur-md"
+      >
+        <div className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-5 sm:px-6">
+          <DialogHeader className="space-y-3 text-left">
+            <div className="flex items-start gap-3 pr-8">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--bt)]">
+                <Target className="size-5 text-[color:var(--blue)]" aria-hidden />
+              </div>
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                  {bar.name}
+                </DialogTitle>
+                <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  {caption}
+                </DialogDescription>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <AdminPill tone={pillTone}>{bar.tone}</AdminPill>
+                  <ToneChip tone={skillScoreTone(bar.score)}>Avg {bar.score}</ToneChip>
+                </div>
+              </div>
+            </div>
+          </DialogHeader>
+        </div>
+
+        <div className="sn-scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-5 py-5 sm:px-6">
+          <div className="space-y-4 pb-1">
+            <div className="grid grid-cols-2 gap-3">
+              <SkillMixMetricTile label="Team avg" value={String(bar.score)} hint="Across this skill" />
+              <SkillMixMetricTile
+                label="Breakdown"
+                value={String(rows.length)}
+                hint={
+                  hubCount > 0
+                    ? `${hubCount} Training Hub · ${moduleCount} module`
+                    : isObjections
+                      ? 'Live modules'
+                      : 'Modules scored'
+                }
+              />
+              <SkillMixMetricTile
+                label="Lowest row"
+                value={lowest ? String(lowest.avgScore) : '—'}
+                hint={lowest?.moduleTitle ?? 'No rows yet'}
+              />
+              <SkillMixMetricTile
+                label="Samples"
+                value={String(rows.reduce((n, d) => n + d.sampleCount, 0))}
+                hint="Scored attempts in range"
+              />
+            </div>
+
+            <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Skill average</h3>
+                  <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                    {bar.tone === 'Weakest'
+                      ? 'This is the weakest skill on the mix chart.'
+                      : bar.tone === 'Strongest'
+                        ? 'This is the strongest skill on the mix chart.'
+                        : 'Typical skill on the mix chart.'}
+                  </p>
+                </div>
+                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                  {bar.score}
+                </span>
+              </div>
+              <ProgressBar value={bar.score} tone={skillScoreTone(bar.score)} size="md" />
+            </section>
+
+            <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
+              <div className="mb-3">
+                <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">
+                  What is behind this score
+                </h3>
+                <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                  {rows.length === 0
+                    ? 'No scored rows in this range yet.'
+                    : `${rows.length} item${rows.length === 1 ? '' : 's'} · Training Hub calls and Hatch modules.`}
+                </p>
+              </div>
+
+              {rows.length === 0 ? (
+                <p className="text-[13px] text-[color:var(--t2)]">None listed.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {rows.map((d) => {
+                    const rowTone = skillScoreTone(d.avgScore);
+                    const kindLabel =
+                      d.kind === 'hub' ? 'Training Hub' : d.kind === 'objection' ? 'Objection' : 'Hatch module';
+                    return (
+                      <li
+                        key={`${d.kind ?? 'module'}-${d.moduleTitle}`}
+                        className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3.5 py-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">
+                              {d.moduleTitle}
+                            </p>
+                            <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                              {kindLabel} · {d.sampleCount} score{d.sampleCount === 1 ? '' : 's'}
+                            </p>
+                          </div>
+                          <ToneChip tone={rowTone}>{d.avgScore}</ToneChip>
+                        </div>
+                        <div className="mt-2.5">
+                          <ProgressBar value={d.avgScore} tone={rowTone} size="sm" />
+                        </div>
+                        {d.weakestReps.length > 0 ? (
+                          <ul className="mt-3 space-y-1.5">
+                            {d.weakestReps.map((p) => (
+                              <li
+                                key={`${p.name}-${p.score}`}
+                                className="flex items-center justify-between gap-2 text-[12.5px]"
+                              >
+                                <span className="min-w-0 truncate text-[color:var(--t2)]">{p.name}</span>
+                                <span className="shrink-0 font-medium tabular-nums text-[color:var(--t1)]">
+                                  {p.score}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 type WorkspaceKpis = {
@@ -265,34 +499,30 @@ export function TeamAnalyticsSection({
   const skillBars = useMemo(() => {
     const leak = brief?.skillLeak;
     if (!leak) return [];
+    const withFallback = (
+      tone: string,
+      bar: { name: string; score: number; details?: typeof leak.strongest.details },
+    ) => {
+      const details =
+        bar.details && bar.details.length > 0
+          ? bar.details
+          : skillDetailsFromHeatmap(heatmap, bar.name);
+      return { tone, name: bar.name, score: bar.score, details };
+    };
     if (leak.strongest.name === leak.weakest.name && !leak.ok) {
-      return [
-        {
-          tone: 'Scored',
-          name: leak.strongest.name,
-          score: leak.strongest.score,
-          details: leak.strongest.details ?? [],
-        },
-      ];
+      return [withFallback('Scored', leak.strongest)];
     }
     return [
-      {
-        tone: 'Strongest',
-        name: leak.strongest.name,
-        score: leak.strongest.score,
-        details: leak.strongest.details ?? [],
-      },
-      ...(leak.ok
-        ? [{ tone: 'Typical', name: leak.ok.name, score: leak.ok.score, details: leak.ok.details ?? [] }]
-        : []),
-      {
-        tone: 'Weakest',
-        name: leak.weakest.name,
-        score: leak.weakest.score,
-        details: leak.weakest.details ?? [],
-      },
+      withFallback('Strongest', leak.strongest),
+      ...(leak.ok ? [withFallback('Typical', leak.ok)] : []),
+      withFallback('Weakest', leak.weakest),
     ];
-  }, [brief?.skillLeak]);
+  }, [brief?.skillLeak, heatmap]);
+
+  const focusedSkill = useMemo(() => {
+    if (!skillFocus) return null;
+    return skillBars.find((b) => b.name === skillFocus) ?? null;
+  }, [skillBars, skillFocus]);
 
   const rampDistChart = useMemo(
     () =>
@@ -663,20 +893,27 @@ export function TeamAnalyticsSection({
           icon={Target}
           iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
           title="Skill mix"
-          subtitle={brief.skillLeak?.sentence ?? 'Graded modules fill strongest vs weakest.'}
-          className="h-full min-h-[320px]"
+          subtitle={
+            brief.skillLeak?.sentence ??
+            'Training Hub call scores plus Hatch module averages.'
+          }
+          className="h-full min-h-[360px]"
         >
           {skillBars.length === 0 ? (
-            <EmptyPanel title="No skill mix yet" hint="Graded modules fill this chart." minHeight={0} />
+            <EmptyPanel
+              title="No skill mix yet"
+              hint="Training Hub calls and Hatch modules fill this chart."
+              minHeight={0}
+            />
           ) : (
             <>
-              <div className="h-[220px] w-full">
+              <div className="h-[260px] w-full">
                 <AdminHBarChart
                   data={skillBars.map((b) => ({
                     name: b.name,
                     full: `${b.name} · ${b.tone}`,
                     score: b.score,
-                    extraLines: skillBarDetailLines(b, b.tone),
+                    extraLines: ['Click for full details'],
                   }))}
                   xDomain={[0, 100]}
                   yWidth={88}
@@ -690,59 +927,24 @@ export function TeamAnalyticsSection({
                     background={ADMIN_BAR_TRACK}
                     isAnimationActive={false}
                     cursor="pointer"
-                    onClick={(data) => {
-                      const row = data as { name?: string; payload?: { name?: string } };
-                      const name = row.payload?.name ?? row.name ?? null;
-                      if (!name) return;
-                      setSkillFocus((cur) => (cur === name ? null : name));
+                    onClick={(_, index) => {
+                      const name = skillBars[index]?.name;
+                      if (name) setSkillFocus(name);
                     }}
                   >
                     {skillBars.map((b) => (
-                      <Cell key={b.name} fill={scoreFill(b.score, b.tone)} />
+                      <Cell
+                        key={b.name}
+                        fill={scoreFill(b.score, b.tone)}
+                        cursor="pointer"
+                        onClick={() => setSkillFocus(b.name)}
+                      />
                     ))}
                   </Bar>
                 </AdminHBarChart>
               </div>
-              {(() => {
-                const focused = skillBars.find((b) => b.name === skillFocus);
-                if (!focused) {
-                  return (
-                    <p className={cn('mt-3', A_META)}>
-                      Hover or click a bar for modules, objections, and who is behind the score.
-                    </p>
-                  );
-                }
-                const rows =
-                  focused.tone === 'Weakest'
-                    ? focused.details
-                    : [...focused.details].sort((a, b) => b.avgScore - a.avgScore);
-                const itemLabel = focused.name === 'Objections' ? 'Objection' : 'Module';
-                return (
-                  <div className="mt-3 space-y-2">
-                    <p className="text-[12px] font-medium text-[color:var(--t1)]">
-                      {focused.tone} · {focused.name} · {focused.score}
-                    </p>
-                    <ul className="max-h-[160px] space-y-2 overflow-y-auto pr-1">
-                      {rows.slice(0, 8).map((d) => (
-                        <li key={d.moduleTitle} className="min-w-0">
-                          <p className="truncate text-[12.5px] font-medium text-[color:var(--t1)]">
-                            {d.moduleTitle}
-                          </p>
-                          <p className={cn('mt-0.5', A_META)}>
-                            {itemLabel} avg {d.avgScore} · {d.sampleCount} scores
-                            {d.weakestReps.length > 0
-                              ? ` · ${d.weakestReps
-                                  .slice(0, 4)
-                                  .map((p) => `${p.name} ${p.score}`)
-                                  .join(' · ')}`
-                              : ''}
-                          </p>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })()}
+              <p className={cn('mt-3', A_META)}>Click a bar for the full breakdown.</p>
+              <SkillMixDetailDialog bar={focusedSkill} onClose={() => setSkillFocus(null)} />
             </>
           )}
         </AdminSurfacePanel>

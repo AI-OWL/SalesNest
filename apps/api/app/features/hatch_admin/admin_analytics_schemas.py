@@ -49,9 +49,23 @@ class MorningQueueRow(BaseModel):
     priority: QueuePriority
 
 
+class SkillBarRep(BaseModel):
+    name: str
+    score: int
+
+
+class SkillBarDetail(BaseModel):
+    module_title: str
+    avg_score: int
+    sample_count: int
+    weakest_reps: list[SkillBarRep] = []
+    kind: str = "module"
+
+
 class SkillBar(BaseModel):
     name: str
     score: int
+    details: list[SkillBarDetail] = []
 
 
 class RampRow(BaseModel):

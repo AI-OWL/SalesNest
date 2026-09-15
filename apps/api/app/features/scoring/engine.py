@@ -76,7 +76,9 @@ class ScoringEngine:
                     if text:
                         lines.append(f"- {text}")
             if lines:
-                parts.append("Listen for how they handled these certification prompts:\n" + "\n".join(lines))
+                parts.append(
+                    "Listen for how they handled these certification prompts:\n" + "\n".join(lines)
+                )
         return "\n\n".join(parts)
 
     async def score_session(

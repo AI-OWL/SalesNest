@@ -100,21 +100,26 @@ function readableTeachingText(text: string): string {
 function PointMomentBlock({
   moment,
   large,
+  lead,
 }: {
   moment: StandardReadMoment;
   large?: boolean;
+  lead?: boolean;
 }) {
   const label = moment.label?.trim();
   // Skip generic labels that just restate the page ("Key point", "Note") — less chrome.
   const showLabel =
     !!label &&
     !/^(key\s*point|note|tip|point|body|text)s?:?$/i.test(label);
+  const caption = moment.caption?.trim();
+  const showCaption =
+    !!caption && !/^(key\s*point|note|tip|focus on)/i.test(caption);
 
   return (
-    <div className={large ? 'space-y-3' : 'space-y-2'}>
+    <div className={cn(large ? 'space-y-3.5' : 'space-y-2')}>
       {showLabel ? (
         <p
-          className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]"
+          className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
           style={{ fontFamily: fontApp }}
         >
           {renderInlineMarkup(label)}
@@ -122,10 +127,21 @@ function PointMomentBlock({
       ) : null}
       {renderStyledBlock(readableTeachingText(moment.text), {
         className: large
-          ? 'text-[1.05rem] leading-[1.75] text-[color:var(--t1)] sm:text-[1.125rem]'
-          : 'text-[15px] leading-relaxed text-[color:var(--t1)]',
+          ? cn(
+              'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem] sm:leading-[1.82]',
+              lead && 'sm:text-[1.175rem] sm:leading-[1.8]',
+            )
+          : 'text-[15px] leading-[1.75] text-[color:var(--t1)]',
         style: { fontFamily: fontApp },
       })}
+      {showCaption ? (
+        <p
+          className="text-[14px] leading-relaxed text-[color:var(--t2)]"
+          style={{ fontFamily: fontApp }}
+        >
+          {renderInlineMarkup(caption)}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -150,16 +166,16 @@ function TutorSectionBody({
   const quotes = section.moments.filter((m) => m.kind === 'quote');
 
   return (
-    <div className={cn('space-y-7', large && 'space-y-8')}>
+    <div className={cn('space-y-8', large && 'space-y-10')}>
       {points.length ? (
-        <div
-          className={cn(
-            'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]',
-            large ? 'space-y-6 px-5 py-6 sm:px-7 sm:py-8' : 'space-y-4 px-4 py-5',
-          )}
-        >
+        <div className={cn(points.length > 1 && large ? 'divide-y divide-[color:var(--line2)]' : 'space-y-6')}>
           {points.map((m, j) => (
-            <PointMomentBlock key={`p-${j}`} moment={m} large={large} />
+            <div
+              key={`p-${j}`}
+              className={cn(points.length > 1 && large && 'py-8 first:pt-0 last:pb-0')}
+            >
+              <PointMomentBlock moment={m} large={large} lead={j === 0} />
+            </div>
           ))}
         </div>
       ) : null}
@@ -583,27 +599,27 @@ export function TutorReadShell({
             exit={{ opacity: 0, transition: { duration: 0 } }}
             transition={{ duration: 0.12, ease: 'easeOut' }}
           >
-            <header className="mb-8">
-              <h1 className="text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
+            <header className="mb-11">
+              <h1 className="text-[1.7rem] font-semibold leading-[1.22] tracking-[-0.022em] text-[color:var(--t1)] sm:text-[2rem]">
                 {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
               </h1>
             </header>
 
-            <div className="space-y-10">
+            <div className="space-y-12">
               {sections.map((sec) => {
                 const sub = (sec.heading || '').trim();
                 const showSub =
                   !!sub &&
                   sub.toLowerCase() !== displayHeading.trim().toLowerCase();
                 return (
-                  <div key={sec.id} className="space-y-4">
+                  <section key={sec.id} className="space-y-5">
                     {showSub ? (
-                      <h2 className="text-[1.05rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.15rem]">
+                      <h2 className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
                         {renderInlineMarkup(sub.replace(/^#{1,2}\s+/, ''))}
                       </h2>
                     ) : null}
                     <TutorSectionBody section={sec} large />
-                  </div>
+                  </section>
                 );
               })}
             </div>
@@ -759,7 +775,7 @@ export function TutorReadShell({
       className="flex w-full shrink-0 flex-col items-center px-6 pb-6 pt-16 sm:pt-20"
       style={{ fontFamily: fontApp }}
     >
-      <article className="w-full max-w-2xl rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-6 shadow-[0_8px_28px_hsl(var(--foreground)/0.04)] sm:p-8">
+      <article className="w-full max-w-2xl px-1 py-2 sm:px-2">
         <AnimatePresence initial={false} mode="wait">
           <motion.div
             key={tutorResetKey}
@@ -768,27 +784,27 @@ export function TutorReadShell({
             exit={{ opacity: 0, transition: { duration: 0 } }}
             transition={{ duration: 0.12, ease: 'easeOut' }}
           >
-            <header className="mb-6 border-b border-[color:var(--line2)] pb-5">
-              <h1 className="text-[1.5rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.75rem]">
+            <header className="mb-8">
+              <h1 className="text-[1.55rem] font-semibold leading-[1.22] tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.8rem]">
                 {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
               </h1>
             </header>
 
-            <div className="space-y-8">
+            <div className="space-y-10">
               {sections.map((sec) => {
                 const sub = (sec.heading || '').trim();
                 const showSub =
                   !!sub &&
                   sub.toLowerCase() !== displayHeading.trim().toLowerCase();
                 return (
-                  <div key={sec.id} className="space-y-3">
+                  <section key={sec.id} className="space-y-4">
                     {showSub ? (
-                      <h2 className="text-[1.05rem] font-semibold text-[color:var(--t1)]">
+                      <h2 className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
                         {renderInlineMarkup(sub.replace(/^#{1,2}\s+/, ''))}
                       </h2>
                     ) : null}
                     <TutorSectionBody section={sec} />
-                  </div>
+                  </section>
                 );
               })}
             </div>

@@ -12,6 +12,7 @@ import type { ModuleAssessmentScreen } from "../screenFlowTypes";
 import { setModuleAssessmentSessionId, clearModuleAssessmentSessionId } from "../../progressStorage";
 import { clearAssessmentQueryParams } from "../clearAssessmentQueryParams";
 import { ModuleAssessmentVoiceSession } from "./ModuleAssessmentVoiceSession";
+import { ModuleAssessmentDebriefPending } from "./ModuleAssessmentReport";
 
 const fontApp = "var(--font-app)";
 
@@ -260,18 +261,7 @@ function ModuleAssessmentInner({
   );
 
   if (assessmentDone && sessionIdFromUrl) {
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden"
-        style={{ fontFamily: fontApp }}
-      >
-        <AmbientBg />
-        <Loader2 className="relative z-10 h-10 w-10 animate-spin text-[color:var(--blue)]" />
-        <p className="relative z-10 mt-4 text-sm text-muted-foreground">Opening your assessment report…</p>
-      </motion.div>
-    );
+    return <ModuleAssessmentDebriefPending moduleTitle={p.scenarioTitle?.trim() || "Module"} />;
   }
 
   if (voicePhase === "voice" && voiceSessionId && !assessmentDone) {

@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowUp, Loader2, RefreshCw } from "lucide-react";
+import { ArrowUp, RefreshCw } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
@@ -385,30 +385,41 @@ function ModuleAssessmentReportInner({
     onComplete();
   }, [router, pathname, searchParams, onComplete]);
 
-  const loadOpener = useCallback(async () => {
+  const loadOpener = useCallback(async (signal?: { cancelled: boolean }) => {
     if (!sessionId || !moduleId) return;
     setPhase("loading_open");
+    setChatMessages([]);
     setChatError(null);
     const res = await moduleAssessmentMentorChat(moduleId, sessionId, "");
+    if (signal?.cancelled) return;
     if (res.error || !res.data?.answer) {
       setChatError(res.error ?? "Mentor is unavailable right now.");
       setPhase("error");
       return;
     }
     const sections = splitCoachSections(res.data.answer);
-    setChatMessages(
-      sections.map((text) => ({
-        id: nextId(),
-        role: "coach" as const,
-        text,
-      })),
-    );
+    for (let i = 0; i < sections.length; i += 1) {
+      if (signal?.cancelled) return;
+      const text = sections[i];
+      if (i > 0) {
+        await new Promise((resolve) => {
+          window.setTimeout(resolve, 420);
+        });
+        if (signal?.cancelled) return;
+      }
+      setChatMessages((prev) => [...prev, { id: nextId(), role: "coach", text }]);
+    }
+    if (signal?.cancelled) return;
     setPhase("ready");
   }, [sessionId, moduleId]);
 
   useEffect(() => {
     if (!sessionId || !moduleId) return;
-    void loadOpener();
+    const signal = { cancelled: false };
+    void loadOpener(signal);
+    return () => {
+      signal.cancelled = true;
+    };
   }, [sessionId, moduleId, loadOpener]);
 
   useEffect(() => {
@@ -477,13 +488,13 @@ function ModuleAssessmentReportInner({
 
   if (!sessionId && !storageChecked) {
     return (
-      <div
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-[color:var(--bg)]"
-        style={{ fontFamily: fontApp }}
-      >
-        <Loader2 className="size-7 animate-spin text-[color:var(--blue)]" />
-        <p className="text-sm text-[color:var(--t2)]">Preparing your debrief…</p>
-      </div>
+      <ChatChrome
+        {...chromeProps}
+        messages={[]}
+        typing
+        footerDisabled
+        chatError={null}
+      />
     );
   }
 
@@ -509,13 +520,13 @@ function ModuleAssessmentReportInner({
 
   if (phase === "loading_open") {
     return (
-      <div
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-[color:var(--bg)]"
-        style={{ fontFamily: fontApp }}
-      >
-        <Loader2 className="size-7 animate-spin text-[color:var(--blue)]" />
-        <p className="text-sm text-[color:var(--t2)]">Preparing your debrief…</p>
-      </div>
+      <ChatChrome
+        {...chromeProps}
+        messages={chatMessages}
+        typing
+        footerDisabled
+        chatError={null}
+      />
     );
   }
 
@@ -553,18 +564,25 @@ function ModuleAssessmentReportInner({
   );
 }
 
+export function ModuleAssessmentDebriefPending({ moduleTitle = "Module" }: { moduleTitle?: string }) {
+  return (
+    <ChatChrome
+      moduleTitle={moduleTitle}
+      messages={[]}
+      typing
+      footerDisabled
+      inputVal=""
+      onInputChange={() => undefined}
+      onSend={() => undefined}
+      quickQuestions={[]}
+      chatError={null}
+    />
+  );
+}
+
 export function ModuleAssessmentReport(props: ModuleAssessmentReportProps) {
   return (
-    <Suspense
-      fallback={
-        <div
-          className="flex min-h-[40vh] flex-1 items-center justify-center bg-background"
-          style={{ fontFamily: fontApp }}
-        >
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      }
-    >
+    <Suspense fallback={<ModuleAssessmentDebriefPending />}>
       <ModuleAssessmentReportInner {...props} />
     </Suspense>
   );

@@ -118,7 +118,7 @@ export function renderStyledBlock(
       nodes.push(
         <h2
           key={`h-${key++}`}
-          className="text-xl font-bold tracking-tight text-[color:var(--t1)] md:text-2xl"
+          className="text-[1.05rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.15rem]"
           style={opts?.style}
         >
           {renderInlineMarkup(classified.text)}
@@ -155,5 +155,5 @@ export function renderStyledBlock(
   flushPara()
   if (nodes.length === 0) return null
   if (nodes.length === 1) return nodes[0]
-  return <div className="space-y-3">{nodes}</div>
+  return <div className="space-y-4">{nodes}</div>
 }

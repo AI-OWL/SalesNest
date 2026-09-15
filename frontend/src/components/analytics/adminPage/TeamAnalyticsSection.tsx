@@ -191,7 +191,10 @@ function skillDetailsFromHeatmap(
             : 'Discovery';
     if (key !== skillName) continue;
     const title = (h.module_title || 'Untitled module').trim() || 'Untitled module';
-    const mod = byModule.get(title) ?? { scores: [], people: new Map() };
+    const mod = byModule.get(title) ?? {
+      scores: [] as number[],
+      people: new Map<string, { name: string; score: number }>(),
+    };
     mod.scores.push(h.score);
     const prev = mod.people.get(h.user_id);
     if (!prev || h.score < prev.score) {

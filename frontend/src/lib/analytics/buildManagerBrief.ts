@@ -403,10 +403,18 @@ export function buildManagerBrief(
           : h.format === 'milestone'
             ? 'Closing'
             : 'Discovery';
-    const bucket = byFormat.get(key) ?? { scores: [], byModule: new Map() };
+    const bucket =
+      byFormat.get(key) ?? {
+        scores: [] as number[],
+        byModule: new Map<string, { scores: number[]; people: Map<string, { name: string; score: number }> }>(),
+      };
     bucket.scores.push(h.score);
     const title = (h.module_title || 'Untitled').trim() || 'Untitled';
-    const mod = bucket.byModule.get(title) ?? { scores: [], people: new Map() };
+    const mod =
+      bucket.byModule.get(title) ?? {
+        scores: [] as number[],
+        people: new Map<string, { name: string; score: number }>(),
+      };
     mod.scores.push(h.score);
     const prev = mod.people.get(h.user_id);
     if (!prev || h.score < prev.score) {

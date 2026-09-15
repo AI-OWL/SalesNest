@@ -10,7 +10,7 @@ type SeenResponse = {
 export async function persistAppTourSeenOnServer(): Promise<void> {
   try {
     const res = await api.post<SeenResponse>('/api/auth/me/app-tour-seen');
-    const next = res.profile;
+    const next = res.data?.profile;
     if (!next || typeof next !== 'object') {
       const current = useAuthStore.getState().profile;
       if (current && typeof current === 'object') {

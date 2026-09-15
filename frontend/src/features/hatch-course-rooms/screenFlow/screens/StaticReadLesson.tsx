@@ -102,11 +102,10 @@ function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string 
 
 function PointMomentBlock({ moment }: { moment: StandardReadMoment }) {
   const label = moment.label?.trim();
-  const showLabel = Boolean(label);
 
   return (
     <div className="space-y-3">
-      {showLabel ? <SectionTypePill label={label} /> : null}
+      {label ? <SectionTypePill label={label} /> : null}
       {renderStyledBlock(moment.text, {
         className: 'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem]',
         style: { fontFamily: fontApp },

@@ -882,7 +882,9 @@ export const useHatchCourseStore = create<HatchCourseState>((set, get) => ({
           console.warn('[hatch-generate] store: no course in state to merge into');
           return;
         }
-        const byId = new Map(mods.map((m: { id: string }) => [m.id, m]));
+        const byId = new Map<string, Module>(
+          (mods as Module[]).map((m) => [m.id, m]),
+        );
         const updatedModules = course.modules.map((m) => byId.get(m.id) ?? m);
         const nextCurrent =
           updatedModules.find((m) => m.id === mid) ?? get().currentModule;

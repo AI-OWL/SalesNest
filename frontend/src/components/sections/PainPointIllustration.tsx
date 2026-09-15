@@ -5,19 +5,6 @@ import styles from './PainPoints.module.css'
 
 export type PainPointIllustrationId = 'training' | 'visibility' | 'coaching' | 'revenue'
 
-function WindowChrome({ title }: { title: string }) {
-  return (
-    <div className={styles.chrome}>
-      <span className={styles.dots} aria-hidden>
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className={styles.chromeTitle}>{title}</span>
-    </div>
-  )
-}
-
 export function PainPointIllustration({ id }: { id: PainPointIllustrationId }) {
   if (id === 'training') {
     const cards = [
@@ -69,7 +56,6 @@ export function PainPointIllustration({ id }: { id: PainPointIllustrationId }) {
       <div className={styles.stage} aria-hidden>
         <div className={styles.glow} />
         <div className={styles.forecastCard}>
-          <WindowChrome title="Team skill view" />
           <div className={styles.forecastHead}>
             <p className={styles.forecastTitle}>Readiness by motion</p>
             <span className={styles.chip}>Blind spots</span>
@@ -141,7 +127,6 @@ export function PainPointIllustration({ id }: { id: PainPointIllustrationId }) {
     <div className={styles.stage} aria-hidden>
       <div className={styles.glowWarn} />
       <div className={styles.deal}>
-        <WindowChrome title="Live call" />
         <div className={styles.dealTop}>
           <p className={styles.live}>
             <span className={styles.liveDot} />

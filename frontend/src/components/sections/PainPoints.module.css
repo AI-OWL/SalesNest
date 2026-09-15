@@ -157,16 +157,11 @@
 
 .forecastCard {
   position: absolute;
-  inset: 18px 20px;
+  inset: 20px 24px 16px;
   display: flex;
   flex-direction: column;
-  border-radius: 22px;
-  border: 1px solid var(--line2);
-  background:
-    linear-gradient(180deg, color-mix(in oklab, var(--brand) 8%, transparent), transparent 36%),
-    var(--bg2);
-  padding: 16px 18px 14px;
-  box-shadow: 0 22px 50px -24px rgba(0, 0, 0, 0.55);
+  background: transparent;
+  padding: 0;
 }
 
 .forecastHead {
@@ -373,16 +368,11 @@
 
 .deal {
   position: absolute;
-  inset: 18px 20px;
+  inset: 20px 24px 16px;
   display: flex;
   flex-direction: column;
-  border-radius: 22px;
-  border: 1px solid color-mix(in oklab, #f59e0b 32%, var(--line2));
-  background:
-    linear-gradient(180deg, color-mix(in oklab, #f59e0b 12%, transparent), transparent 42%),
-    var(--bg2);
-  padding: 16px 18px 16px;
-  box-shadow: 0 22px 50px -20px rgba(245, 158, 11, 0.28);
+  background: transparent;
+  padding: 0;
 }
 
 .dealTop {

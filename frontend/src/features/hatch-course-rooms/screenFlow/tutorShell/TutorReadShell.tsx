@@ -128,21 +128,20 @@ function PointMomentBlock({
   large?: boolean;
 }) {
   const label = moment.label?.trim();
-  const showLabel = Boolean(label);
   const caption = moment.caption?.trim();
   const showCaption =
     !!caption && !/^(key\s*point|note|tip|focus on)/i.test(caption);
 
   return (
     <div className={cn(large ? 'space-y-3.5' : 'space-y-2')}>
-      {showLabel ? <SectionTypePill label={label} /> : null}
+      {label ? <SectionTypePill label={label} /> : null}
       {renderStyledBlock(readableTeachingText(moment.text), {
         className: large
           ? 'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem] sm:leading-[1.82]'
           : 'text-[15px] leading-[1.75] text-[color:var(--t1)]',
         style: { fontFamily: fontApp },
       })}
-      {showCaption ? (
+      {caption && showCaption ? (
         <p
           className="text-[14px] leading-relaxed text-[color:var(--t2)]"
           style={{ fontFamily: fontApp }}

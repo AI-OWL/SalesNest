@@ -85,7 +85,14 @@ export function PendingLessonGenerateCard({
           modules: cached.modules.map((m) => {
             const next = byId.get(m.id);
             return next
-              ? { ...m, ...next, content_blocks: next.content_blocks ?? m.content_blocks }
+              ? {
+                  ...m,
+                  ...next,
+                  content_blocks: m.content_blocks.map((block) => {
+                    const nb = next.content_blocks?.find((b) => b.id === block.id);
+                    return nb ? { ...block, content: nb.content ?? block.content } : block;
+                  }),
+                }
               : m;
           }),
         });

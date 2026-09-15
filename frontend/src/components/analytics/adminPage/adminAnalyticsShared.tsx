@@ -61,23 +61,23 @@ export const ADMIN_SECTION_TITLE =
  */
 const ADMIN_TABLE_SURFACE = cn(
   'overflow-hidden rounded-[12px]',
-  'border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
-  'bg-[color:var(--s3)]',
+  'border border-[color:var(--line2)]',
+  'bg-[color:var(--s1)]',
 );
 const ADMIN_TABLE_SURFACE_EMBEDDED = cn(
   'overflow-hidden rounded-[10px]',
-  'border border-[color:color-mix(in_oklab,var(--t3)_26%,var(--s3))]',
-  'bg-[color:color-mix(in_oklab,var(--s2)_35%,var(--s3))]',
+  'border border-[color:var(--line)]',
+  'bg-[color:color-mix(in_oklab,var(--s2)_35%,var(--s1))]',
 );
 const ADMIN_TABLE_TOOLBAR = cn(
   'flex flex-wrap items-center gap-3 border-b',
-  'border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
-  'bg-[color:color-mix(in_oklab,var(--s2)_45%,var(--s3))] px-3.5 py-2.5 sm:px-4',
+  'border-[color:var(--line2)]',
+  'bg-[color:color-mix(in_oklab,var(--s2)_70%,var(--s1))] px-3.5 py-2.5 sm:px-4',
 );
 const ADMIN_TABLE_HEAD = cn(
   'sticky top-0 z-10 border-b',
-  'border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
-  'bg-[color:color-mix(in_oklab,var(--s2)_72%,var(--s3))]',
+  'border-[color:var(--line2)]',
+  'bg-[color:color-mix(in_oklab,var(--s2)_88%,var(--s1))]',
 );
 const ADMIN_TABLE_HEAD_CELL = cn(
   'h-10 px-4 align-middle sm:px-5',
@@ -105,7 +105,7 @@ const ADMIN_TABLE_HEAD_CELL_TIGHT = cn(
 );
 const ADMIN_TABLE_ROW = cn(
   'group/row border-b last:border-b-0',
-  'border-[color:color-mix(in_oklab,var(--t3)_22%,var(--s3))]',
+  'border-[color:var(--line)]',
   'transition-colors duration-125',
 );
 const ADMIN_TABLE_ROW_INTERACTIVE = cn(
@@ -115,12 +115,12 @@ const ADMIN_TABLE_ROW_INTERACTIVE = cn(
   'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--blue)]/25',
 );
 const ADMIN_TABLE_ROW_SELECTED = cn(
-  'bg-[color:color-mix(in_oklab,var(--blue)_9%,var(--s3))]',
-  'hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))]',
+  'bg-[color:color-mix(in_oklab,var(--blue)_9%,var(--s1))]',
+  'hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))]',
 );
 const ADMIN_TABLE_FOOTER = cn(
   'flex items-center justify-between gap-3 border-t',
-  'border-[color:color-mix(in_oklab,var(--t3)_28%,var(--s3))]',
+  'border-[color:var(--line)]',
   'bg-transparent px-3.5 py-2 sm:px-4',
   'text-[12px] tabular-nums text-[color:var(--t2)]',
 );
@@ -146,6 +146,7 @@ export function AdminHBarChart({
   tooltipSuffix,
   tooltipValueLabel,
   tooltipTitleKey = 'full',
+  tooltipExtraLinesKey,
 }: {
   data: object[];
   children: ReactNode;
@@ -155,6 +156,7 @@ export function AdminHBarChart({
   tooltipSuffix?: string;
   tooltipValueLabel?: string;
   tooltipTitleKey?: string;
+  tooltipExtraLinesKey?: string;
 }) {
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -197,6 +199,7 @@ export function AdminHBarChart({
               suffix={tooltipSuffix}
               valueLabel={tooltipValueLabel}
               titleKey={tooltipTitleKey}
+              extraLinesKey={tooltipExtraLinesKey}
             />
           }
         />
@@ -556,7 +559,9 @@ export function AdminDetailTable({
   return (
     <div
       className={cn(
-        variant === 'embedded' ? ADMIN_TABLE_SURFACE_EMBEDDED : ADMIN_TABLE_SURFACE,
+        variant === 'embedded'
+          ? ADMIN_TABLE_SURFACE_EMBEDDED
+          : ADMIN_TABLE_SURFACE,
         fillHeight && 'flex h-full min-h-[280px] flex-col',
         className,
       )}

@@ -82,7 +82,7 @@ export function VoiceSessionFunnelChart({
           return (
             <li
               key={step.key}
-              className="rounded-[12px] border border-[color:color-mix(in_oklab,var(--t3)_32%,var(--s3))] bg-[color:var(--s2)]/35 px-3.5 py-3"
+              className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-3.5 py-3"
             >
               <div className="mb-2 flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -119,7 +119,7 @@ export function VoiceSessionFunnelChart({
         })}
       </ol>
 
-      <div className="mt-4 flex flex-wrap gap-2 border-t border-[color:color-mix(in_oklab,var(--t3)_32%,var(--s3))] pt-3">
+      <div className="mt-4 flex flex-wrap gap-2 border-t border-[color:var(--line2)] pt-3">
         <AdminPill tone={inProgress > 0 ? 'amber' : 'neutral'}>
           {inProgress > 0 ? `${inProgress} in progress` : 'None in progress'}
         </AdminPill>

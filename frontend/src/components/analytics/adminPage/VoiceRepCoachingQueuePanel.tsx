@@ -182,7 +182,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search reps or skills"
-                className="h-9 rounded-[10px] border-[color:color-mix(in_oklab,var(--t3)_38%,var(--s3))] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
+                className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
                 aria-label="Search coaching queue"
               />
             </div>

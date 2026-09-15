@@ -94,8 +94,8 @@ export function AdminInsightsPanel({
           <dl
             className={cn(
               'grid shrink-0 gap-px overflow-hidden rounded-[12px]',
-              'border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
-              'bg-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
+              'border border-[color:var(--line2)]',
+              'bg-[color:var(--line2)]',
               highlights.length === 1 && 'grid-cols-1',
               highlights.length === 2 && 'grid-cols-2',
               highlights.length === 3 && 'grid-cols-3',

@@ -67,7 +67,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
         <div
           className={cn(
             'flex min-h-0 flex-1 flex-col justify-center overflow-hidden rounded-[12px] px-4 py-5',
-            'border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
+            'border border-[color:var(--line2)]',
             'bg-[color:var(--s3)]',
           )}
         >
@@ -88,7 +88,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
       <div
         className={cn(
           'min-h-0 flex-1 overflow-hidden rounded-[12px]',
-          'border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
+          'border border-[color:var(--line2)]',
           'bg-[color:var(--s3)]',
         )}
       >
@@ -97,7 +97,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
             <thead
               className={cn(
                 'border-b',
-                'border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
+                'border-[color:var(--line2)]',
                 'bg-[color:color-mix(in_oklab,var(--s2)_72%,var(--s3))]',
               )}
             >
@@ -142,7 +142,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                         }
                       }}
                       className={cn(
-                        'cursor-pointer border-b border-[color:color-mix(in_oklab,var(--t3)_22%,var(--s3))]',
+                        'cursor-pointer border-b border-[color:var(--line)]',
                         'transition-colors hover:bg-[color:color-mix(in_oklab,var(--s2)_55%,transparent)]',
                         open && 'bg-[color:var(--bt)]/25',
                         A_FOCUS,
@@ -215,7 +215,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                       </td>
                     </tr>
                     {open ? (
-                      <tr className="border-b border-[color:color-mix(in_oklab,var(--t3)_22%,var(--s3))] bg-[color:color-mix(in_oklab,var(--s2)_40%,var(--s3))]">
+                      <tr className="border-b border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s2)_40%,var(--s3))]">
                         <td colSpan={6} className="px-3 py-2">
                           <p className="mb-1.5 text-[11px] leading-snug text-[color:var(--t2)]">
                             <span className="font-semibold text-[color:var(--blue)]">

@@ -211,7 +211,7 @@ export function VoicePerformanceBoard({
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <AdminBlock title="Bottom performers" subtitle="Lowest avg scores — coach these first.">
-          <ul className="divide-y divide-[color:color-mix(in_oklab,var(--t3)_22%,var(--s3))] overflow-hidden rounded-[14px] border border-[color:color-mix(in_oklab,var(--t3)_32%,var(--s3))] bg-[color:var(--s3)]">
+          <ul className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s3)]">
             {bottom.map((r, i) => (
               <li key={r.userId}>
                 <button
@@ -238,7 +238,7 @@ export function VoicePerformanceBoard({
         </AdminBlock>
 
         <AdminBlock title="Top performers" subtitle="Peer models for drills and pairing.">
-          <ul className="divide-y divide-[color:color-mix(in_oklab,var(--t3)_22%,var(--s3))] overflow-hidden rounded-[14px] border border-[color:color-mix(in_oklab,var(--t3)_32%,var(--s3))] bg-[color:var(--s3)]">
+          <ul className="divide-y divide-[color:var(--line)] overflow-hidden rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s3)]">
             {top.map((r, i) => (
               <li key={r.userId}>
                 <button
@@ -319,7 +319,7 @@ export function VoicePerformanceBoard({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search reps or skills"
-                  className="h-9 rounded-[10px] border-[color:color-mix(in_oklab,var(--t3)_38%,var(--s3))] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
+                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
                   aria-label="Search rep roster"
                 />
               </div>

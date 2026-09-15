@@ -43,7 +43,7 @@ const WS_LABEL: Record<string, string> = {
 };
 
 const CARD =
-  'min-w-[200px] flex-1 rounded-[12px] border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)] px-4 py-3.5';
+  'min-w-[200px] flex-1 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3.5';
 
 function providerKey(provider: string): string {
   return provider.trim().toLowerCase().replace(/\s+/g, '_');
@@ -213,7 +213,7 @@ function EnrichmentStatusSection({ data }: { data: CrmIntegrationsAnalyticsPaylo
       <div
         className={cn(
           'rounded-[12px] border px-4 py-4',
-          'border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)]',
+          'border-[color:var(--line2)] bg-[color:var(--s3)]',
         )}
       >
         {lastAt == null ? (

@@ -38,7 +38,7 @@ const CRM_LABEL: Record<string, string> = {
 };
 
 const SURFACE =
-  'rounded-[12px] border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)]';
+  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]';
 
 function formatDate(iso: string | null | undefined): string | null {
   if (!iso) return null;

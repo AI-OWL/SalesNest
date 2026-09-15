@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 
 function DnaStat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)] px-4 py-3">
+    <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3">
       <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
         {label}
       </p>
@@ -44,7 +44,7 @@ export function CrmDnaEnrichmentPanel({
       }
     >
       {!hasCrm ? (
-        <div className="rounded-[12px] border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)] px-4 py-4">
+        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4">
           <p className="text-[13px] font-semibold text-[color:var(--t1)]">No CRM connected</p>
           <p className={cn('mt-1.5 max-w-[52ch]', A_META)}>
             Connect a CRM to sync pipeline deals and objection patterns into Company DNA.

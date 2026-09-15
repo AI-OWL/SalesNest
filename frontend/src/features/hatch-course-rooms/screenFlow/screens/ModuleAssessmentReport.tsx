@@ -39,10 +39,18 @@ function splitCoachSections(text: string): string[] {
   return parts.length > 0 ? parts : [trimmed];
 }
 
+function withoutHyphens(text: string): string {
+  return text
+    .replace(/[—–−]/g, " ")
+    .replace(/(\w)-(\w)/g, "$1 $2")
+    .replace(/ {2,}/g, " ")
+    .trim();
+}
+
 function headingLabel(children: ReactNode): string {
-  if (typeof children === "string") return children;
+  if (typeof children === "string") return withoutHyphens(children);
   if (Array.isArray(children)) {
-    return children.map((c) => (typeof c === "string" ? c : "")).join("");
+    return withoutHyphens(children.map((c) => (typeof c === "string" ? c : "")).join(""));
   }
   return "";
 }
@@ -131,11 +139,12 @@ const coachMarkdownComponents: Partial<Components> = {
 
 /** Normalize common mentor text into markdown-friendly structure. */
 function normalizeCoachMarkdown(text: string): string {
-  return text
-    .replace(/\r\n/g, "\n")
-    .replace(/([^\n])\n(#{1,3}\s)/g, "$1\n\n$2")
-    .replace(/(#{1,3}\s[^\n]+)\n(?!\n)/g, "$1\n\n")
-    .trim();
+  return withoutHyphens(
+    text
+      .replace(/\r\n/g, "\n")
+      .replace(/([^\n])\n(#{1,3}\s)/g, "$1\n\n$2")
+      .replace(/(#{1,3}\s[^\n]+)\n(?!\n)/g, "$1\n\n"),
+  );
 }
 
 function CoachBody({ text }: { text: string }) {
@@ -148,7 +157,7 @@ function CoachBody({ text }: { text: string }) {
 
   if (looksLikeMarkdown) {
     return (
-      <div className="coach-md max-w-none">
+      <div className="coach-md max-w-none hyphens-none">
         <ReactMarkdown components={coachMarkdownComponents}>{trimmed}</ReactMarkdown>
       </div>
     );
@@ -157,7 +166,7 @@ function CoachBody({ text }: { text: string }) {
   // Plain text: paragraphs on blank lines; single newlines become soft breaks
   const chunks = trimmed.split(/\n{2,}/).filter(Boolean);
   return (
-    <div className="max-w-none space-y-4">
+    <div className="max-w-none space-y-4 hyphens-none">
       {chunks.map((chunk, idx) => (
         <p key={idx} className="text-[15px] leading-[1.75] text-[color:var(--t1)]">
           {chunk.split("\n").map((line, lineIdx, arr) => (
@@ -208,7 +217,7 @@ function ChatChrome({
 
   return (
     <div
-      className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]"
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] hyphens-none"
       style={{ fontFamily: fontApp }}
     >
       <div
@@ -367,7 +376,7 @@ function ChatChrome({
           </div>
 
           <p className="pb-1 text-center text-[11px] text-[color:var(--t3)]">
-            Coaching from this call — double-check anything you act on.
+            Coaching from this call. Check anything you act on.
           </p>
         </div>
       </div>
@@ -524,7 +533,7 @@ function ModuleAssessmentReportInner({
   };
 
   if (preview) {
-    const sample = `## Rapport & listening\nYou kept the tone open and asked clarifying questions.\n\n## What went well\n**You showed intent to connect** — strong opener.\n\n## Top improvement\nGet concrete signals from the buyer before pitching.`;
+    const sample = `## Rapport and listening\nYou kept the tone open and asked clarifying questions.\n\n## What went well\n**You showed intent to connect.** Strong opener.\n\n## Top improvement\nGet concrete signals from the buyer before pitching.`;
     const previewMsgs: ChatMsg[] = splitCoachSections(sample).map((text, i) => ({
       id: `preview-${i}`,
       role: "coach",

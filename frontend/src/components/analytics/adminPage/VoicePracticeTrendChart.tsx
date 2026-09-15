@@ -165,7 +165,7 @@ export function VoicePracticeTrendChart({ series }: Props) {
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[color:color-mix(in_oklab,var(--t3)_32%,var(--s3))] pt-3">
+          <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[color:var(--line2)] pt-3">
             <InsightStat label="Sessions" value={totalSessions.toLocaleString()} />
             <InsightStat label="Active days" value={String(activeDays.length)} />
             <InsightStat

@@ -64,7 +64,7 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
 
   const shell = cn(
     'flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px]',
-    'border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))]',
+    'border border-[color:var(--line2)]',
     'bg-[color:var(--s3)]',
   );
 

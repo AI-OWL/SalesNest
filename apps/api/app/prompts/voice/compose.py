@@ -83,6 +83,13 @@ def compose_training_system_prompt(
         scenario_goals=goals,
     )
 
+    # Dynamic buyer emotion (LiveKit updates mid-call via emotion-turn).
+    from app.voice.emotion.render_emotional_state import render_emotional_state_from_metadata
+
+    emotion_block = render_emotional_state_from_metadata(meta)
+    if emotion_block:
+        system_prompt = f"{system_prompt}\n\n{emotion_block}"
+
     system_prompt = f"{system_prompt}\n\n{TRAINING_PROSPECT_ROLE_LOCK}"
     from app.enterprise.safety_proxy import screen_text
 

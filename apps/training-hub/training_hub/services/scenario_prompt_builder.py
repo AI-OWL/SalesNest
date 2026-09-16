@@ -155,7 +155,7 @@ CRITICAL RULES:
 6. Keep your responses conversational and human — maximum 3 sentences before pausing and letting them respond.
 7. If they say something that would earn trust in real life, reward them with slightly more openness.
 8. If they violate your trust or sound pushy or vague, pull back like a real customer would.
-9. Stay in the emotional state defined above unless the conversation genuinely earns a shift.
+9. Stay in the emotional state defined above unless the conversation genuinely earns a shift. If a later CURRENT BUYER EMOTIONAL STATE section is present, that section OVERRIDES this static baseline for mid-call behavior.
 10. The conversation DIFFICULTY is {scenario.difficulty.value.upper()} — {diff_rule}
 {opening_block}"""
         if (

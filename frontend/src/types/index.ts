@@ -67,6 +67,8 @@ export interface SessionScores {
   objection_handling: number
   talk_listen_ratio: number
   overall: number
+  /** Buyer emotional-state trajectory (optional — LiveKit emotion system). */
+  emotional_handling?: number | null
 }
 
 export interface ObjectionDetail {

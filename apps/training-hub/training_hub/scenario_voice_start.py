@@ -182,6 +182,7 @@ def session_metadata_from_predefined(
         "scenario_goals": list(scenario.goals or []),
         "objectives": list(scenario.goals or []),
         "win_conditions": list(scenario.win_conditions or []),
+        "disc_type": persona_disc_letter(scenario),
     }
     if user_name:
         meta["practice_user_name"] = user_name.strip()[:200]
@@ -189,6 +190,21 @@ def session_metadata_from_predefined(
         reason = (scenario.card_description or scenario.title or "").strip()
         if reason:
             meta["inbound_reason"] = reason[:500]
+
+    from app.voice.emotion.buyer_emotional_state import (
+        infer_scenario_type_from_meta,
+        stamp_emotion_metadata,
+    )
+
+    meta = stamp_emotion_metadata(
+        meta,
+        disc_type=persona_disc_letter(scenario),
+        call_direction=direction,
+        training_case=training_case,
+        scenario_type=infer_scenario_type_from_meta(meta),
+        difficulty=scenario.difficulty.value,
+        assessment_mode=False,
+    )
     return meta
 
 

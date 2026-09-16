@@ -15,6 +15,10 @@ class ScoreBreakdown(BaseModel):
     objection_handling: int = Field(..., ge=0, le=100, description="Objection handling score")
     talk_listen_ratio: int = Field(..., ge=0, le=100, description="Talk/listen balance score")
     overall: int = Field(..., ge=0, le=100, description="Overall weighted score")
+    # Optional — populated when buyer emotion timeline was tracked on the call.
+    emotional_handling: Optional[int] = Field(
+        None, ge=0, le=100, description="Emotional handling score (buyer state trajectory)"
+    )
 
 
 class ObjectionDetail(BaseModel):

@@ -39,6 +39,28 @@ async def build_agent_config_for_session(
     call_direction = normalize_call_direction(meta.get("call_direction"))
     training_case = normalize_training_case(meta.get("training_case"))
 
+    # Ensure emotion fields exist (legacy sessions started before emotion system).
+    from app.features.training.data import TrainingData
+    from app.voice.emotion.buyer_emotional_state import (
+        infer_scenario_type_from_meta,
+        stamp_emotion_metadata,
+    )
+
+    disc_guess = str(meta.get("emotion_disc_type") or meta.get("disc_type") or "S")
+    stamped = stamp_emotion_metadata(
+        dict(meta),
+        disc_type=disc_guess,
+        call_direction=call_direction,
+        training_case=training_case,
+        scenario_type=infer_scenario_type_from_meta(meta),
+        difficulty=str(meta.get("difficulty") or meta.get("emotion_difficulty") or "medium"),
+        assessment_mode=str(meta.get("mode") or "") == "hatch_module_assessment",
+    )
+    if stamped != meta:
+        TrainingData.merge_session_metadata(session_id, stamped)
+        meta = stamped
+        prep["session_metadata"] = meta
+
     system_prompt = build_system_prompt(
         persona, voice_params, context=None, training_sales_counterpart=True
     )
@@ -90,6 +112,12 @@ async def build_agent_config_for_session(
         "llm_model": voice_settings.LLM_MODEL or "gpt-4o-mini",
         "call_direction": call_direction,
         "training_case": training_case,
+        "emotional_state": meta.get("emotional_state"),
+        "initial_emotional_state": meta.get("initial_emotional_state"),
+        "disc_type": meta.get("emotion_disc_type") or meta.get("disc_type"),
+        "difficulty": meta.get("emotion_difficulty") or meta.get("difficulty") or "medium",
+        "emotion_ceiling": meta.get("emotion_ceiling"),
+        "emotion_enabled": True,
     }
 
 

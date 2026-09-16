@@ -112,6 +112,9 @@ class ScoringData:
                     "objections": objections
                     or {"total_raised": 0, "total_overcome": 0, "details": []},
                 }
+                if scores.get("emotional_handling") is not None:
+                    feedback_data["emotional_handling"] = int(scores["emotional_handling"])
+
 
                 ts = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
                 if ts and str(ts.status or "").lower() == "in_progress":
@@ -288,6 +291,19 @@ class ScoringData:
                     int(float(score.talk_listen_ratio)) if score.talk_listen_ratio else 0
                 ),
                 overall=int(float(score.overall_score)) if score.overall_score else 0,
+                emotional_handling=(
+                    int(feedback.get("emotional_handling"))
+                    if feedback.get("emotional_handling") is not None
+                    else (
+                        int(feedback.get("metrics", {}).get("emotional_handling", {}).get("emotional_handling"))
+                        if isinstance(feedback.get("metrics", {}).get("emotional_handling"), dict)
+                        and feedback.get("metrics", {}).get("emotional_handling", {}).get(
+                            "emotional_handling"
+                        )
+                        is not None
+                        else None
+                    )
+                ),
             ),
             objections=ObjectionAnalysis(
                 total_raised=objections_data.get("total_raised", 0),

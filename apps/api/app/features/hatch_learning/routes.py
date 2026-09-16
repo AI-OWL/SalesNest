@@ -1145,12 +1145,14 @@ async def hatch_module_assessment_voice_session(
         prospect_nm = str(payload.get("prospectName") or "").strip() or "Prospect"
         prospect_rl = sanitize_prospect_role(str(payload.get("prospectRole") or ""))
 
+        disc_raw = str(payload.get("discType") or payload.get("disc_type") or "C").strip()
         meta = {
             "mode": "hatch_module_assessment",
             "module_id": str(module_id),
             "module_title": module_title,
             "call_direction": "outbound",
             "training_case": "typical",
+            "scenario_type": "cold",
             "hatch_curriculum_digest": digest,
             "scenario_title": scenario_title,
             "capstone_passing_score": passing,
@@ -1169,7 +1171,20 @@ async def hatch_module_assessment_voice_session(
             "lesson_digest": lesson_digest[:8000] if lesson_digest else None,
             "scenario_brief": str(payload.get("scenarioBrief") or "").strip() or None,
             "certification_questions": payload.get("certificationQuestions"),
+            "disc_type": disc_raw,
         }
+        from app.voice.emotion.buyer_emotional_state import stamp_emotion_metadata
+
+        # Assessment ceiling is OPEN (no ENGAGED) — structured, shorter cert calls.
+        meta = stamp_emotion_metadata(
+            meta,
+            disc_type=disc_raw,
+            call_direction="outbound",
+            training_case="typical",
+            scenario_type="cold",
+            difficulty="medium",
+            assessment_mode=True,
+        )
 
     engine = TrainingEngine(token=token)
     created = await engine.create_session(

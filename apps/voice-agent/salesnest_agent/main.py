@@ -184,14 +184,18 @@ async def entrypoint(ctx: JobContext) -> None:
     started = time.monotonic()
     transcript_entries: list[dict[str, str]] = []
     session = build_agent_session(config, console=is_console)
-    attach_transcript_collector(session, transcript_entries)
+    agent = SalesNestProspectAgent(config, session_id=session_id)
+    attach_transcript_collector(
+        session,
+        transcript_entries,
+        on_assistant_text=agent.note_assistant_text,
+    )
     if is_console:
         logger.info(
             "console_mode: allow mic for Terminal/Cursor in System Settings → Privacy → Microphone"
         )
         attach_console_debug(session)
 
-    agent = SalesNestProspectAgent(config)
     _wire_pickup_handler(ctx.room, agent)
 
     completed = False
@@ -208,12 +212,14 @@ async def entrypoint(ctx: JobContext) -> None:
                 session_id or "",
                 transcript=transcript_entries,
                 duration_sec=duration,
+                emotion_summary=agent.emotion_summary(),
             )
             logger.info(
-                "session_complete_ok session_id=%s turns=%s duration_sec=%.1f",
+                "session_complete_ok session_id=%s turns=%s duration_sec=%.1f emotion=%s",
                 session_id,
                 len(transcript_entries),
                 duration,
+                agent.emotion_summary().get("emotional_state"),
             )
         except Exception:
             completed = False  # allow shutdown retry

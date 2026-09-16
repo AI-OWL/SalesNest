@@ -119,6 +119,7 @@ const SCORE_META: { key: keyof SessionScores; label: string; color: string }[] =
   { key: 'pacing',            label: 'Pacing',                color: '#0D9488' },
   { key: 'objection_handling',label: 'Objection handling',  color: '#E53935' },
   { key: 'talk_listen_ratio', label: 'Talk listen balance', color: '#22C55E' },
+  { key: 'emotional_handling',label: 'Emotional handling',  color: '#A855F7' },
   { key: 'overall',           label: 'Overall score',       color: '#F59E0B' },
 ];
 
@@ -194,10 +195,12 @@ function coachingByTranscriptIndex(
 }
 
 function computeSkillSpread(scores: SessionScores) {
-  const dims = SCORE_META.filter((m) => m.key !== 'overall').map((m) => ({
-    ...m,
-    value: Math.round(scores[m.key] ?? 0),
-  }));
+  const dims = SCORE_META.filter((m) => m.key !== 'overall')
+    .filter((m) => m.key !== 'emotional_handling' || scores.emotional_handling != null)
+    .map((m) => ({
+      ...m,
+      value: Math.round(Number(scores[m.key] ?? 0)),
+    }));
   dims.sort((a, b) => b.value - a.value);
   return { strongest: dims[0]!, stretch: dims[dims.length - 1]!, dims };
 }

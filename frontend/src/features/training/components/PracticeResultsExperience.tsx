@@ -35,6 +35,7 @@ const SCORE_LABELS: { key: keyof SessionScores; label: string }[] = [
   { key: 'pacing', label: 'Pacing' },
   { key: 'objection_handling', label: 'Objections' },
   { key: 'talk_listen_ratio', label: 'Talk / listen' },
+  { key: 'emotional_handling', label: 'Emotional handling' },
 ];
 
 export function PracticeResultsExperience({
@@ -151,10 +152,14 @@ export function PracticeResultsExperience({
             </div>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {SCORE_LABELS.map(({ key, label }) => (
+              {SCORE_LABELS.filter(
+                ({ key }) => key !== 'emotional_handling' || scores.emotional_handling != null,
+              ).map(({ key, label }) => (
                 <div key={key} className="rounded-xl bg-[color:var(--s2)]/70 px-4 py-3">
                   <p className="text-[11px] text-[color:var(--t3)]">{label}</p>
-                  <p className="mt-1 text-xl font-semibold tabular-nums">{Math.round(scores[key] ?? 0)}</p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums">
+                    {Math.round(Number(scores[key] ?? 0))}
+                  </p>
                 </div>
               ))}
             </div>

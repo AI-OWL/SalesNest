@@ -81,6 +81,34 @@ class ScoringEngine:
                 )
         return "\n\n".join(parts)
 
+    @staticmethod
+    def _emotional_handling_from_session(session: Any) -> Optional[Dict[str, Any]]:
+        """Compute Emotional Handling from persisted buyer emotion timeline."""
+        meta = getattr(session, "metadata", None)
+        if not isinstance(meta, dict):
+            meta = getattr(session, "session_metadata", None)
+        if not isinstance(meta, dict):
+            return None
+        turn_log = meta.get("emotion_turn_log") or []
+        moment_events = meta.get("moment_events") or []
+        if not turn_log and not moment_events and not meta.get("emotional_state"):
+            return None
+        from app.voice.emotion.buyer_emotional_state import (
+            normalize_state,
+            score_emotional_handling,
+        )
+
+        initial = normalize_state(meta.get("initial_emotional_state") or meta.get("emotional_state"))
+        final = normalize_state(meta.get("emotional_state") or initial)
+        peak = normalize_state(meta.get("emotion_peak_state") or final)
+        return score_emotional_handling(
+            initial_state=initial,
+            peak_state=peak,
+            final_state=final,
+            turn_log=turn_log if isinstance(turn_log, list) else [],
+            moment_events=moment_events if isinstance(moment_events, list) else [],
+        )
+
     async def score_session(
         self, session_id: str, *, force: bool = False
     ) -> Optional[SessionScoreResponse]:
@@ -159,20 +187,47 @@ class ScoringEngine:
         # 3. Combine scores from both analyses (always 0–100 dimensions)
         combined_scores = self._combine_scores(transcript_analysis, audio_analysis)
 
+        # 3b. Emotional Handling from live buyer-state timeline (does not replace other dims)
+        emotion_score = self._emotional_handling_from_session(session)
+        if emotion_score:
+            combined_scores["emotional_handling"] = emotion_score["emotional_handling"]
+
         # 4. Merge strengths, improvements, and next steps
-        all_strengths = transcript_analysis.get("strengths", [])
-        all_improvements = transcript_analysis.get("improvements", [])
-        all_next_steps = transcript_analysis.get("next_steps", [])
+        all_strengths = list(transcript_analysis.get("strengths", []) or [])
+        all_improvements = list(transcript_analysis.get("improvements", []) or [])
+        all_next_steps = list(transcript_analysis.get("next_steps", []) or [])
+
+        if emotion_score:
+            for obs in emotion_score.get("debrief_observations") or []:
+                if not obs:
+                    continue
+                et_hint = obs.lower()
+                if any(
+                    k in et_hint
+                    for k in (
+                        "good instinct",
+                        "recovery",
+                        "opened up",
+                        "peak engagement",
+                        "handled well",
+                    )
+                ):
+                    if obs not in all_strengths:
+                        all_strengths.append(obs)
+                elif obs not in all_improvements:
+                    all_improvements.insert(0, obs)
 
         if audio_analysis and not audio_analysis.get("analysis_error"):
             all_strengths.extend(audio_analysis.get("vocal_strengths", []))
             all_improvements.extend(audio_analysis.get("vocal_improvements", []))
 
         # 5. Combine metrics
-        combined_metrics = transcript_analysis.get("metrics", {})
+        combined_metrics = dict(transcript_analysis.get("metrics", {}) or {})
         if audio_analysis:
             combined_metrics["audio"] = audio_analysis.get("metrics", {})
             combined_metrics["audio_scores"] = audio_analysis.get("scores", {})
+        if emotion_score:
+            combined_metrics["emotional_handling"] = emotion_score
 
         # 6. Get objection analysis
         objections = transcript_analysis.get(

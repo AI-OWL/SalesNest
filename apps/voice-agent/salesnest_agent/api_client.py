@@ -78,15 +78,41 @@ async def complete_session(
     *,
     transcript: list[dict[str, str]] | None = None,
     duration_sec: float | None = None,
+    emotion_summary: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {}
     if transcript:
         payload["transcript"] = transcript
     if duration_sec is not None:
         payload["duration_sec"] = duration_sec
+    if emotion_summary:
+        payload["emotion_summary"] = emotion_summary
     async with httpx.AsyncClient(timeout=60.0, follow_redirects=True) as client:
         r = await client.post(
             f"{API_URL}/api/voice/livekit/internal/sessions/{session_id}/complete",
+            headers={**_headers(), "Content-Type": "application/json"},
+            json=payload,
+        )
+        r.raise_for_status()
+        return r.json()
+
+
+async def assess_emotion_turn(
+    session_id: str,
+    *,
+    user_text: str,
+    recent_history: list[dict[str, str]] | None = None,
+    buyer_text: str | None = None,
+) -> dict[str, Any]:
+    """Classify rep utterance → update buyer emotional state (API-side)."""
+    payload: dict[str, Any] = {"user_text": user_text}
+    if recent_history:
+        payload["recent_history"] = recent_history
+    if buyer_text:
+        payload["buyer_text"] = buyer_text
+    async with httpx.AsyncClient(timeout=2.0, follow_redirects=True) as client:
+        r = await client.post(
+            f"{API_URL}/api/voice/livekit/internal/sessions/{session_id}/emotion-turn",
             headers={**_headers(), "Content-Type": "application/json"},
             json=payload,
         )

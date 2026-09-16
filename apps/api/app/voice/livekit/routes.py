@@ -19,6 +19,8 @@ from app.voice.livekit.config import livekit_settings
 from app.voice.livekit.schemas import (
     LiveKitCompleteRequest,
     LiveKitCompleteResponse,
+    LiveKitEmotionTurnRequest,
+    LiveKitEmotionTurnResponse,
     LiveKitTokenResponse,
 )
 from app.voice.livekit.session_bridge import build_agent_config_for_session
@@ -94,6 +96,34 @@ async def internal_agent_config(
 
 
 @router.post(
+    "/internal/sessions/{session_id}/emotion-turn",
+    response_model=LiveKitEmotionTurnResponse,
+)
+async def internal_emotion_turn(
+    session_id: UUID,
+    body: LiveKitEmotionTurnRequest,
+    _: None = Depends(_require_agent_secret),
+):
+    """
+    Worker-only: classify the latest rep utterance and update buyer emotional_state.
+
+    Called from on_user_turn_completed before generating the buyer reply when latency
+    allows; the worker falls back to one-turn-behind injection on timeout.
+    """
+    from app.voice.livekit.emotion_turn import process_emotion_turn
+
+    out = await process_emotion_turn(
+        str(session_id),
+        user_text=body.user_text,
+        recent_history=body.recent_history,
+        buyer_text=body.buyer_text,
+    )
+    if not out.get("ok"):
+        return LiveKitEmotionTurnResponse(ok=False, error=out.get("error") or "emotion_turn_failed")
+    return LiveKitEmotionTurnResponse(**{k: v for k, v in out.items() if k in LiveKitEmotionTurnResponse.model_fields})
+
+
+@router.post(
     "/internal/sessions/{session_id}/complete",
     response_model=LiveKitCompleteResponse,
 )
@@ -126,6 +156,14 @@ async def internal_session_complete(
             )
     except Exception as exc:
         log.warning("session.abandon_check_skip session_id=%s error=%s", sid, exc)
+
+    if body.emotion_summary:
+        try:
+            from app.voice.livekit.emotion_turn import persist_emotion_summary_from_complete
+
+            persist_emotion_summary_from_complete(sid, emotion_summary=body.emotion_summary)
+        except Exception as exc:
+            log.warning("emotion_summary.persist_skip session_id=%s error=%s", sid, exc)
 
     persist_voice_transcript_to_db(sid, entries)
 

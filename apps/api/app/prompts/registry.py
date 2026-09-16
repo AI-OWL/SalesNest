@@ -18,6 +18,7 @@ class PromptKey(str, Enum):
     VOICE_TRAINING_FRAME = "voice.training_frame"
     VOICE_CLIENT_DESCRIPTION = "voice.client_description_context"
     VOICE_PROSPECT_BACKSTORY = "voice.prospect_backstory"
+    VOICE_EMOTIONAL_STATE = "voice.emotional_state_instructions"
     VOICE_COMPOSE = "voice.compose"
 
     # Hatch learning / certification / generation / arena / lessons
@@ -67,6 +68,7 @@ PROMPT_CATALOG: dict[PromptKey, str] = {
     PromptKey.VOICE_TRAINING_FRAME: "voice/training_frame.j2",
     PromptKey.VOICE_CLIENT_DESCRIPTION: "voice/client_description_context.j2",
     PromptKey.VOICE_PROSPECT_BACKSTORY: "voice/prospect_backstory.j2",
+    PromptKey.VOICE_EMOTIONAL_STATE: "voice/emotional_state_instructions.j2",
     PromptKey.VOICE_COMPOSE: "voice/compose.py",
     PromptKey.HATCH_CURRICULUM_DIGEST: "hatch/hatch_curriculum_digest.j2",
     PromptKey.HATCH_MODULE_ASSESSMENT_CERT: "hatch/module_assessment_certification.j2",

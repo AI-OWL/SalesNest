@@ -224,6 +224,11 @@ async def get_practice_session_detail(session_id: str, current_user=Depends(get_
                     objection_handling=int(session.scores.objection_handling_score or 0),
                     talk_listen_ratio=int(session.scores.talk_listen_ratio or 0),
                     overall=int(session.scores.overall_score or 0),
+                    emotional_handling=(
+                        int(feedback["emotional_handling"])
+                        if feedback.get("emotional_handling") is not None
+                        else None
+                    ),
                 ),
                 objections=ObjectionAnalysis(
                     total_raised=objections_data.get("total_raised", 0),

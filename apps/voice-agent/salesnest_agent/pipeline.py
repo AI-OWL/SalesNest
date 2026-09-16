@@ -53,6 +53,8 @@ def build_agent_session(config: dict[str, Any], *, console: bool = False) -> Age
 def attach_transcript_collector(
     session: AgentSession,
     transcript_entries: list[dict[str, str]],
+    *,
+    on_assistant_text=None,
 ) -> None:
     """Persist user/assistant lines for POST .../complete on hang-up."""
 
@@ -62,6 +64,11 @@ def attach_transcript_collector(
         text = (getattr(ev.item, "text_content", None) or "").strip()
         if role in ("user", "assistant") and text:
             transcript_entries.append({"role": str(role), "content": text})
+            if role == "assistant" and callable(on_assistant_text):
+                try:
+                    on_assistant_text(text)
+                except Exception:
+                    logger.exception("on_assistant_text_failed")
 
 
 def attach_console_debug(session: AgentSession) -> None:

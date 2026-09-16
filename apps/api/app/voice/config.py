@@ -115,6 +115,9 @@ class VoiceAgentSettings(BaseSettings):
     LLM_FALLBACK_MODEL: str = "gemini-1.5-flash"
     LLM_MAX_TOKENS: int = 100
     LLM_TEMPERATURE: float = 0.72
+    # Buyer emotional-state turn classifier (LiveKit emotion-turn endpoint).
+    EMOTION_ASSESS_MODEL: str = "gpt-4o-mini"
+    EMOTION_ASSESS_TIMEOUT_SEC: float = 1.2
     # Smaller window = faster LLM (less prompt to process each turn).
     LLM_HISTORY_WINDOW: int = 6  # last N messages kept in context (non-training)
     # Training compat WS: tighter window → faster chat completions each turn.

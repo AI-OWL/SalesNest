@@ -1,8 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { Check } from "lucide-react";
+import Confetti from "@/components/ui/motion-confetti";
 import type { CompleteScreen as CompleteScreenType } from "../screenFlowTypes";
+import {
+  PRACTICE_PASS_PERCENT,
+  practiceMeetsMinimum,
+  sessionAccuracyPercent,
+  useTutorSessionXpStore,
+} from "../tutorShell/tutorSessionXp";
+import { cn } from "@/lib/utils";
 
 export interface CompleteScreenProps {
   screen: CompleteScreenType;
@@ -11,172 +20,203 @@ export interface CompleteScreenProps {
   preview?: boolean;
 }
 
-const CONFETTI_COLORS = [
-  "hsl(var(--success))",
-  "hsl(var(--success) / 0.8)",
-  "hsl(var(--hatch-flow-accent))",
-  "hsl(var(--hatch-flow-highlight))",
-  "hsl(var(--hatch-flow-accent-foreground))",
-];
+function usePrefersReducedMotion() {
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReduce(mq.matches);
+    const onChange = () => setReduce(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return reduce;
+}
 
-function ConfettiBurst() {
-  const [reduceMotion] = useState(() =>
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-  const particles = useMemo(() => {
-    if (reduceMotion) return [];
-    return Array.from({ length: 14 }, (_, i) => ({
-      id: i,
-      angle: (i / 14) * 360 + Math.random() * 40,
-      color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-      size: 6 + Math.random() * 6,
-      delay: Math.random() * 0.1,
-    }));
-  }, [reduceMotion]);
-
-  if (particles.length === 0) return null;
-
-  return (
-    <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }}>
-      <AnimatePresence>
-        {particles.map((p) => (
-          <motion.div
-            key={p.id}
-            initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
-            animate={{
-              x: Math.cos((p.angle * Math.PI) / 180) * 180,
-              y: Math.sin((p.angle * Math.PI) / 180) * 180,
-              opacity: 0,
-              scale: 0.3,
-            }}
-            transition={{ duration: 0.8, delay: p.delay, ease: "easeOut" }}
-            style={{
-              position: "absolute",
-              left: "50%",
-              top: "40%",
-              width: p.size,
-              height: p.size,
-              borderRadius: p.size > 8 ? 2 : "50%",
-              background: p.color,
-            }}
-          />
-        ))}
-      </AnimatePresence>
-    </div>
-  );
+function useCountUp(target: number, enabled: boolean) {
+  const [value, setValue] = useState(enabled ? 0 : target);
+  useEffect(() => {
+    if (!enabled) {
+      setValue(target);
+      return;
+    }
+    const t0 = performance.now();
+    const dur = 780;
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / dur);
+      const eased = 1 - (1 - p) ** 3;
+      setValue(Math.round(target * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, enabled]);
+  return value;
 }
 
 /**
- * CompleteScreen — Module done celebration. Uses global design tokens.
+ * CompleteScreen — Module done celebration.
  */
 export function CompleteScreen({ screen }: CompleteScreenProps) {
   const p = screen.payload ?? {};
-  const badge = p.badge ?? "✓";
-  const title = p.title ?? "Complete";
-  const subtitle = p.subtitle ?? p.message ?? "You've completed this module.";
-  const accentColor = p.accentColor ?? "green";
-  const isSuccess = accentColor !== "cyan";
+  const xp = useTutorSessionXpStore((s) => s.xp);
+  const score = useTutorSessionXpStore((s) => s.score);
+  const correctCount = useTutorSessionXpStore((s) => s.correctCount);
+  const wrongCount = useTutorSessionXpStore((s) => s.wrongCount);
+  const passedPractice = practiceMeetsMinimum(correctCount, wrongCount);
+  const accuracy = sessionAccuracyPercent(correctCount, wrongCount);
+  const reduceMotion = usePrefersReducedMotion();
+  const title = passedPractice ? (p.title ?? "Module complete") : "Not quite yet";
+  const subtitle = passedPractice
+    ? (p.subtitle ?? p.message ?? "You finished this module. Keep the momentum.")
+    : `Hit at least ${PRACTICE_PASS_PERCENT}% on quizzes and activities to pass. Retry the module, then come back.`;
+
+  const shownScore = useCountUp(score, passedPractice && !reduceMotion);
+  const shownXp = useCountUp(xp, passedPractice && !reduceMotion);
+  const shownCorrect = useCountUp(correctCount, passedPractice && !reduceMotion);
+
+  const stats = [
+    { label: "Score", value: String(shownScore) },
+    { label: "XP", value: String(shownXp) },
+    { label: "Correct", value: String(shownCorrect) },
+    ...(accuracy != null ? [{ label: "Accuracy", value: `${accuracy}%` }] : []),
+  ];
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.85 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ type: "spring", stiffness: 260, damping: 18 }}
-      style={{
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "60px 24px 100px",
-        textAlign: "center",
-        position: "relative",
-      }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.35 }}
+      className="relative flex flex-1 flex-col items-center justify-center overflow-hidden px-6 pb-[6.5rem] pt-16 text-center"
+      style={{ fontFamily: "var(--font-app)" }}
     >
-      <ConfettiBurst />
-
       <div
         aria-hidden
+        className="pointer-events-none absolute inset-0"
         style={{
-          position: "absolute",
-          width: 400,
-          height: 400,
-          borderRadius: "50%",
-          background: isSuccess
-            ? "radial-gradient(circle, hsl(var(--success) / 0.15) 0%, transparent 70%)"
-            : "radial-gradient(circle, hsl(var(--hatch-flow-accent) / 0.12) 0%, transparent 70%)",
-          pointerEvents: "none",
+          background: passedPractice
+            ? "radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in oklab, hsl(var(--success)) 18%, transparent), transparent 68%)"
+            : "radial-gradient(ellipse 70% 55% at 50% 38%, color-mix(in oklab, hsl(var(--blue)) 12%, transparent), transparent 68%)",
         }}
       />
 
-      <motion.div
-        initial={{ scale: 0, rotate: -10 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: "spring", stiffness: 300, damping: 16, delay: 0.1 }}
-        style={{
-          position: "relative",
-          width: 90,
-          height: 90,
-          borderRadius: 12,
-          background: "hsl(var(--card))",
-          border: "1px solid hsl(var(--border-strong))",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontSize: "3rem",
-          marginBottom: 24,
-          boxShadow: "var(--sf-card-shadow)",
-        }}
-      >
-        {badge}
-        <span
-          aria-hidden
-          style={{
-            position: "absolute",
-            inset: -10,
-            borderRadius: 16,
-            border: `1px solid ${isSuccess ? "hsl(var(--success) / 0.4)" : "hsl(var(--hatch-flow-accent) / 0.3)"}`,
-            animation: "glow-pulse 2s ease infinite",
-            pointerEvents: "none",
-          }}
+      {passedPractice ? (
+        <Confetti
+          autoFire
+          fill
+          showTrigger={false}
+          particleCount={70}
+          startVelocity={28}
+          spread={110}
+          duration={2.6}
         />
+      ) : null}
+
+      {passedPractice ? (
+        <>
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-[38%] h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color:color-mix(in_oklab,hsl(var(--success))_35%,transparent)]"
+            initial={{ scale: 0.4, opacity: 0.55 }}
+            animate={{ scale: 2.4, opacity: 0 }}
+            transition={{ duration: 1.15, ease: [0.22, 1, 0.36, 1] }}
+          />
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-[38%] h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[color:color-mix(in_oklab,hsl(var(--success))_25%,transparent)]"
+            initial={{ scale: 0.45, opacity: 0.4 }}
+            animate={{ scale: 1.85, opacity: 0 }}
+            transition={{ duration: 1.35, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          />
+        </>
+      ) : null}
+
+      <motion.div
+        initial={reduceMotion ? false : { scale: 0.55, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 280, damping: 16, delay: 0.06 }}
+        className={cn(
+          "relative mb-7 flex h-[5.5rem] w-[5.5rem] items-center justify-center rounded-full",
+          passedPractice
+            ? "bg-[color:color-mix(in_oklab,hsl(var(--success))_18%,var(--s2))] text-[color:hsl(var(--success))] shadow-[0_18px_40px_-18px_color-mix(in_oklab,hsl(var(--success))_55%,transparent)]"
+            : "bg-[color:var(--s2)] text-[color:var(--t2)]",
+        )}
+      >
+        {passedPractice ? (
+          <motion.span
+            className="absolute inset-0 rounded-full"
+            animate={reduceMotion ? undefined : { scale: [1, 1.08, 1] }}
+            transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+            style={{
+              boxShadow: "inset 0 0 0 1px color-mix(in oklab, hsl(var(--success)) 40%, transparent)",
+            }}
+          />
+        ) : null}
+        {passedPractice ? (
+          <motion.span
+            initial={reduceMotion ? false : { scale: 0.2, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 420, damping: 18, delay: 0.18 }}
+          >
+            <Check className="h-10 w-10" strokeWidth={2.6} />
+          </motion.span>
+        ) : (
+          <span className="text-3xl font-bold leading-none">!</span>
+        )}
       </motion.div>
 
+      {passedPractice ? (
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.22 }}
+          className="mb-3 inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
+        >
+          Module cleared
+        </motion.div>
+      ) : null}
+
       <motion.h1
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2, duration: 0.5, ease: [0.34, 1.1, 0.64, 1] }}
-        style={{
-          fontFamily: "var(--font-app)",
-          fontWeight: 900,
-          fontSize: "clamp(1.9rem, 3.5vw, 2.8rem)",
-          letterSpacing: "0.02em",
-          textTransform: "uppercase",
-          marginBottom: 10,
-          color: "hsl(var(--foreground))",
-          lineHeight: 1,
-          width: "100%",
-          maxWidth: 640,
-        }}
+        transition={{ delay: 0.2, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="max-w-[22rem] text-[1.85rem] font-bold leading-[1.15] tracking-tight text-[color:var(--t1)] sm:text-[2.15rem]"
       >
         {title}
       </motion.h1>
 
       <motion.p
-        initial={{ opacity: 0, y: 16 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3, duration: 0.5 }}
-        style={{
-          fontSize: "0.88rem",
-          color: "hsl(var(--muted-foreground))",
-          marginBottom: 32,
-          maxWidth: 420,
-          lineHeight: 1.7,
-        }}
+        transition={{ delay: 0.3, duration: 0.4 }}
+        className="mt-3 max-w-[26rem] text-[15px] leading-[1.7] text-[color:var(--t2)]"
       >
         {subtitle}
       </motion.p>
 
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.4, duration: 0.4 }}
+        className="mt-8 flex flex-wrap justify-center gap-2.5"
+      >
+        {stats.map((stat, i) => (
+          <motion.div
+            key={stat.label}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.44 + i * 0.06, duration: 0.35 }}
+            className="min-w-[5.5rem] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-3"
+          >
+            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+              {stat.label}
+            </div>
+            <div className="mt-1 text-[1.2rem] font-bold tabular-nums text-[color:var(--t1)]">
+              {stat.value}
+            </div>
+          </motion.div>
+        ))}
+      </motion.div>
     </motion.div>
   );
 }

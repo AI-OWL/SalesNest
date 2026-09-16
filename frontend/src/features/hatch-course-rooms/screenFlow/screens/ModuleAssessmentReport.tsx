@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowUp, Loader2, RefreshCw } from "lucide-react";
+import { ArrowUp, RefreshCw } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import type { Components } from "react-markdown";
@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { getModuleAssessmentSessionId } from "../../progressStorage";
 import type { ModuleAssessmentReportScreen } from "../screenFlowTypes";
 import { hrefWithoutAssessmentQuery } from "../clearAssessmentQueryParams";
+import { SectionTypePill } from "../sectionTypeLabel";
 
 const fontApp = "var(--font-app)";
 
@@ -38,34 +39,56 @@ function splitCoachSections(text: string): string[] {
   return parts.length > 0 ? parts : [trimmed];
 }
 
+function withoutHyphens(text: string): string {
+  return text
+    .replace(/[—–−]/g, " ")
+    .replace(/(\w)-(\w)/g, "$1 $2")
+    .replace(/ {2,}/g, " ")
+    .trim();
+}
+
+function headingLabel(children: ReactNode): string {
+  if (typeof children === "string") return withoutHyphens(children);
+  if (Array.isArray(children)) {
+    return withoutHyphens(children.map((c) => (typeof c === "string" ? c : "")).join(""));
+  }
+  return "";
+}
+
 const coachMarkdownComponents: Partial<Components> = {
-  h1: ({ children }) => (
-    <h2 className="mb-3 mt-8 text-[1.125rem] font-semibold tracking-tight text-[color:var(--t1)] first:mt-0">
-      {children}
-    </h2>
-  ),
-  h2: ({ children }) => (
-    <h2 className="mb-3 mt-8 text-[1.125rem] font-semibold tracking-tight text-[color:var(--t1)] first:mt-0">
-      {children}
-    </h2>
-  ),
+  h1: ({ children }) => {
+    const label = headingLabel(children).trim();
+    return (
+      <div className="mb-3 mt-1 first:mt-0">
+        {label ? <SectionTypePill label={label} /> : null}
+      </div>
+    );
+  },
+  h2: ({ children }) => {
+    const label = headingLabel(children).trim();
+    return (
+      <div className="mb-3 mt-1 first:mt-0">
+        {label ? <SectionTypePill label={label} /> : null}
+      </div>
+    );
+  },
   h3: ({ children }) => (
-    <h3 className="mb-2 mt-6 text-[1rem] font-semibold tracking-tight text-[color:var(--t1)] first:mt-0">
+    <h3 className="mb-2 mt-5 text-[0.95rem] font-semibold tracking-tight text-[color:var(--t1)] first:mt-0">
       {children}
     </h3>
   ),
   p: ({ children }) => (
-    <p className="mb-4 text-[15px] leading-[1.75] text-[color:var(--t1)] last:mb-0">
+    <p className="mb-3 text-[15px] leading-[1.7] text-[color:var(--t1)] last:mb-0">
       {children}
     </p>
   ),
   ul: ({ children }) => (
-    <ul className="mb-4 list-disc space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[color:var(--t1)] marker:text-[color:var(--t3)] last:mb-0">
+    <ul className="mb-3 list-disc space-y-2 pl-5 text-[15px] leading-[1.7] text-[color:var(--t1)] marker:text-[color:var(--blue)] last:mb-0">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="mb-4 list-decimal space-y-2.5 pl-6 text-[15px] leading-[1.75] text-[color:var(--t1)] marker:font-medium marker:text-[color:var(--t3)] last:mb-0">
+    <ol className="mb-3 list-decimal space-y-2 pl-5 text-[15px] leading-[1.7] text-[color:var(--t1)] marker:font-medium marker:text-[color:var(--blue)] last:mb-0">
       {children}
     </ol>
   ),
@@ -78,7 +101,7 @@ const coachMarkdownComponents: Partial<Components> = {
     <strong className="font-semibold text-[color:var(--t1)]">{children}</strong>
   ),
   em: ({ children }) => (
-    <em className="italic text-[color:var(--t1)]">{children}</em>
+    <em className="italic text-[color:var(--t2)]">{children}</em>
   ),
   a: ({ children, href }) => (
     <a
@@ -89,11 +112,11 @@ const coachMarkdownComponents: Partial<Components> = {
     </a>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="mb-4 border-l-2 border-[color:var(--line2)] pl-4 text-[15px] leading-[1.75] text-[color:var(--t2)] last:mb-0">
+    <blockquote className="mb-3 rounded-r-xl border-l-2 border-[color:var(--blue)] bg-[color:var(--bt)]/40 py-2 pl-4 pr-3 text-[15px] leading-[1.7] text-[color:var(--t2)] last:mb-0">
       {children}
     </blockquote>
   ),
-  hr: () => <hr className="my-6 border-0 border-t border-[color:var(--line2)]" />,
+  hr: () => <hr className="my-5 border-0 border-t border-[color:var(--line2)]" />,
   code: ({ children, className }) => {
     const isBlock = Boolean(className?.includes("language-"));
     if (isBlock) {
@@ -104,23 +127,24 @@ const coachMarkdownComponents: Partial<Components> = {
       );
     }
     return (
-      <code className="rounded-md bg-[color:var(--s2)] px-1.5 py-0.5 text-[13px] text-[color:var(--t1)]">
+      <code className="rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-[13px] text-[color:var(--t1)]">
         {children}
       </code>
     );
   },
   pre: ({ children }) => (
-    <pre className="mb-4 overflow-x-auto last:mb-0">{children}</pre>
+    <pre className="mb-3 overflow-x-auto last:mb-0">{children}</pre>
   ),
 };
 
 /** Normalize common mentor text into markdown-friendly structure. */
 function normalizeCoachMarkdown(text: string): string {
-  return text
-    .replace(/\r\n/g, "\n")
-    .replace(/([^\n])\n(#{1,3}\s)/g, "$1\n\n$2")
-    .replace(/(#{1,3}\s[^\n]+)\n(?!\n)/g, "$1\n\n")
-    .trim();
+  return withoutHyphens(
+    text
+      .replace(/\r\n/g, "\n")
+      .replace(/([^\n])\n(#{1,3}\s)/g, "$1\n\n$2")
+      .replace(/(#{1,3}\s[^\n]+)\n(?!\n)/g, "$1\n\n"),
+  );
 }
 
 function CoachBody({ text }: { text: string }) {
@@ -133,7 +157,7 @@ function CoachBody({ text }: { text: string }) {
 
   if (looksLikeMarkdown) {
     return (
-      <div className="coach-md max-w-none">
+      <div className="coach-md max-w-none hyphens-none">
         <ReactMarkdown components={coachMarkdownComponents}>{trimmed}</ReactMarkdown>
       </div>
     );
@@ -142,7 +166,7 @@ function CoachBody({ text }: { text: string }) {
   // Plain text: paragraphs on blank lines; single newlines become soft breaks
   const chunks = trimmed.split(/\n{2,}/).filter(Boolean);
   return (
-    <div className="max-w-none space-y-4">
+    <div className="max-w-none space-y-4 hyphens-none">
       {chunks.map((chunk, idx) => (
         <p key={idx} className="text-[15px] leading-[1.75] text-[color:var(--t1)]">
           {chunk.split("\n").map((line, lineIdx, arr) => (
@@ -159,7 +183,7 @@ function CoachBody({ text }: { text: string }) {
 
 type ChatChromeProps = {
   moduleTitle: string;
-  passingScore?: number;
+  callScore?: number | null;
   messages: ChatMsg[];
   typing?: boolean;
   chatError?: string | null;
@@ -175,7 +199,7 @@ type ChatChromeProps = {
 
 function ChatChrome({
   moduleTitle,
-  passingScore,
+  callScore = null,
   messages,
   typing,
   chatError,
@@ -189,98 +213,160 @@ function ChatChrome({
   chatScrollRef,
 }: ChatChromeProps) {
   const canSend = !footerDisabled && !readOnly && Boolean(inputVal.trim());
+  const waitingOnOpener = Boolean(typing && messages.length === 0);
 
   return (
     <div
-      className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]"
+      className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] hyphens-none"
       style={{ fontFamily: fontApp }}
     >
-      {/* Messages — take remaining height; never sit under composer */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 80% 50% at 50% -8%, color-mix(in oklab, var(--blue) 10%, transparent), transparent 55%), radial-gradient(ellipse 70% 40% at 50% 100%, color-mix(in oklab, var(--blue) 6%, transparent), transparent 50%)",
+        }}
+      />
+
+      <header className="relative z-[1] shrink-0 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[40rem] items-center gap-3">
+          <div className="min-w-0 flex-1 text-left">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
+              Mentor debrief
+            </p>
+            <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+              {moduleTitle}
+            </p>
+          </div>
+          {typeof callScore === "number" ? (
+            <div
+              className={cn(
+                "shrink-0 rounded-2xl px-3 py-1.5 text-right",
+                callScore >= 70
+                  ? "bg-[color:color-mix(in_oklab,var(--g)_16%,var(--s2))]"
+                  : callScore >= 50
+                    ? "bg-[color:color-mix(in_oklab,var(--a)_16%,var(--s2))]"
+                    : "bg-[color:color-mix(in_oklab,var(--r)_14%,var(--s2))]",
+              )}
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                Call score
+              </p>
+              <p
+                className={cn(
+                  "text-[1.35rem] font-semibold tabular-nums leading-none",
+                  callScore >= 70
+                    ? "text-[color:color-mix(in_oklab,var(--g)_70%,#16352c)]"
+                    : callScore >= 50
+                      ? "text-[color:var(--a)]"
+                      : "text-[color:var(--r)]",
+                )}
+              >
+                {Math.round(callScore)}
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </header>
+
       <div
         ref={chatScrollRef}
-        className="sn-scrollbar-none min-h-0 flex-1 overflow-y-auto"
+        className="sn-scrollbar-none relative z-[1] min-h-0 flex-1 overflow-y-auto"
       >
-        <div className="mx-auto flex w-full max-w-[56rem] flex-col gap-7 px-4 pb-4 pt-10 sm:px-6">
-          <div className="flex flex-col items-center gap-1.5">
-            <p className="text-[13px] font-medium text-[color:var(--t3)]">
-              Hatch Mentor
-              {typeof passingScore === "number" ? (
-                <span> · pass {Math.round(passingScore)}</span>
-              ) : null}
-            </p>
-            <p className="text-[12px] text-[color:var(--t3)]/80">Debrief · {moduleTitle}</p>
-          </div>
+        <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-4 px-4 pb-5 pt-6 sm:px-6">
+          {waitingOnOpener ? (
+            <div className="px-0.5 py-2">
+              <div className="mb-4 h-2.5 w-28 animate-pulse rounded-full bg-[color:var(--s3)]" />
+              <div className="space-y-2.5">
+                <div className="h-3 w-full animate-pulse rounded-full bg-[color:var(--s3)]" />
+                <div className="h-3 w-[92%] animate-pulse rounded-full bg-[color:var(--s3)]" />
+                <div className="h-3 w-[74%] animate-pulse rounded-full bg-[color:var(--s3)]" />
+              </div>
+              <p className="mt-4 text-[13px] text-[color:var(--t3)]">
+                Listening to your call and writing notes…
+              </p>
+            </div>
+          ) : null}
 
           <AnimatePresence initial={false}>
             {messages.map((msg) => (
               <motion.div
                 key={msg.id}
-                initial={{ opacity: 0, y: 6 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.2 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 className={cn(
                   "flex w-full",
                   msg.role === "you" ? "justify-end" : "justify-start",
                 )}
               >
                 {msg.role === "coach" ? (
-                  <div className="min-w-0 max-w-[min(100%,42rem)] text-[color:var(--t1)]">
+                  <div className="min-w-0 max-w-full">
                     <CoachBody text={msg.text} />
                   </div>
                 ) : (
-                  <div className="min-w-0 max-w-[min(85%,34rem)] rounded-[1.35rem] bg-[color:var(--s3)] px-4 py-3 text-[color:var(--t1)] sm:px-5 sm:py-3.5">
-                    <p className="whitespace-pre-wrap text-[15px] leading-[1.65]">{msg.text}</p>
+                  <div className="min-w-0 max-w-[min(88%,32rem)] rounded-2xl rounded-tr-md bg-[color:var(--blue)] px-4 py-3 text-white sm:px-5">
+                    <p className="whitespace-pre-wrap text-[15px] leading-[1.6]">{msg.text}</p>
                   </div>
                 )}
               </motion.div>
             ))}
           </AnimatePresence>
 
-          {typing ? (
-            <div className="flex items-center gap-1.5 py-1">
-              <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--t3)] [animation-delay:0ms]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--t3)] [animation-delay:150ms]" />
-              <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--t3)] [animation-delay:300ms]" />
+          {typing && messages.length > 0 ? (
+            <div className="flex items-center gap-2.5">
+              <span className="flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2">
+                <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--blue)] [animation-delay:0ms]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--blue)] [animation-delay:150ms]" />
+                <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--blue)] [animation-delay:300ms]" />
+              </span>
+              <span className="text-[12px] text-[color:var(--t3)]">Mentor is writing…</span>
             </div>
           ) : null}
         </div>
       </div>
 
-      {/* Composer in normal flow — sits above ActionBar via bottom padding */}
       <div
-        className="shrink-0 bg-[color:var(--bg)] px-3 pt-2 sm:px-4"
+        className="relative z-[1] shrink-0 bg-[color:color-mix(in_oklab,var(--bg)_96%,transparent)] px-3 pt-2 backdrop-blur-md sm:px-4"
         style={{
-          paddingBottom: "calc(4.5rem + env(safe-area-inset-bottom, 0px))",
+          paddingBottom: "calc(4.75rem + env(safe-area-inset-bottom, 0px))",
         }}
       >
-        <div className="mx-auto flex w-full max-w-[56rem] flex-col gap-3">
+        <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-2.5">
           {chatError ? (
-            <p className="text-center text-xs text-destructive">{chatError}</p>
+            <p className="rounded-xl bg-[color:color-mix(in_oklab,hsl(var(--destructive))_10%,transparent)] px-3 py-2 text-center text-xs text-destructive">
+              {chatError}
+            </p>
           ) : null}
 
-          <div className="flex flex-wrap justify-center gap-2">
-            {quickQuestions.map((q) => (
-              <button
-                key={q}
-                type="button"
-                disabled={footerDisabled || readOnly}
-                onClick={() => !readOnly && onSend(q)}
-                className={cn(
-                  "rounded-full border border-[color:var(--line2)] bg-transparent px-3.5 py-2",
-                  "text-[13px] text-[color:var(--t2)] transition-colors",
-                  "hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]",
-                  "disabled:opacity-40",
-                )}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
+          {quickQuestions.length > 0 ? (
+            <div className="flex flex-wrap justify-center gap-2">
+              {quickQuestions.map((q) => (
+                <button
+                  key={q}
+                  type="button"
+                  disabled={footerDisabled || readOnly}
+                  onClick={() => !readOnly && onSend(q)}
+                  className={cn(
+                    "rounded-full bg-[color:var(--s2)] px-3.5 py-1.5",
+                    "text-[12px] font-medium text-[color:var(--t2)] transition-colors",
+                    "hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]",
+                    "disabled:opacity-40",
+                  )}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
           <div
             className={cn(
-              "flex items-center gap-2 rounded-full",
-              "bg-[color:var(--s2)] py-2.5 pl-5 pr-2",
+              "flex items-center gap-2 rounded-2xl",
+              "bg-[color:var(--s2)] py-2 pl-4 pr-2",
+              "ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--line2)_70%,transparent)]",
+              "focus-within:ring-[color:var(--bb)]",
             )}
           >
             <input
@@ -293,7 +379,7 @@ function ChatChrome({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !readOnly) onSend(inputVal);
               }}
-              placeholder="Ask anything"
+              placeholder={waitingOnOpener ? "Debrief loading…" : "Ask about a moment from the call"}
               className="min-w-0 flex-1 bg-transparent text-[15px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] disabled:cursor-not-allowed"
             />
             <button
@@ -301,9 +387,9 @@ function ChatChrome({
               disabled={!canSend}
               onClick={() => onSend(inputVal)}
               className={cn(
-                "inline-flex size-9 shrink-0 items-center justify-center rounded-full transition-colors",
+                "inline-flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors",
                 canSend
-                  ? "bg-[color:var(--t1)] text-[color:var(--bg)] hover:opacity-90"
+                  ? "bg-[color:var(--blue)] text-white hover:opacity-90"
                   : "bg-[color:var(--s3)] text-[color:var(--t3)]",
               )}
               aria-label="Send message"
@@ -311,10 +397,6 @@ function ChatChrome({
               <ArrowUp className="size-4" strokeWidth={2.5} aria-hidden />
             </button>
           </div>
-
-          <p className="pb-1 text-center text-[11px] text-[color:var(--t3)]">
-            Hatch Mentor can make mistakes. Check important coaching tips.
-          </p>
         </div>
       </div>
     </div>
@@ -360,16 +442,13 @@ function ModuleAssessmentReportInner({
   const sessionId = fromFlow || fromUrl || fromStorage;
 
   const moduleTitle = screen.payload.moduleTitle?.trim() || "Module";
-  const passingScore =
-    typeof screen.payload.passingScore === "number" && !Number.isNaN(screen.payload.passingScore)
-      ? screen.payload.passingScore
-      : undefined;
 
   const [phase, setPhase] = useState<"loading_open" | "ready" | "error">("loading_open");
   const [chatMessages, setChatMessages] = useState<ChatMsg[]>([]);
   const [inputVal, setInputVal] = useState("");
   const [mentorTyping, setMentorTyping] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [callScore, setCallScore] = useState<number | null>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const msgIdRef = useRef(0);
@@ -385,30 +464,46 @@ function ModuleAssessmentReportInner({
     onComplete();
   }, [router, pathname, searchParams, onComplete]);
 
-  const loadOpener = useCallback(async () => {
+  const loadOpener = useCallback(async (signal?: { cancelled: boolean }) => {
     if (!sessionId || !moduleId) return;
     setPhase("loading_open");
+    setChatMessages([]);
     setChatError(null);
+    setCallScore(null);
     const res = await moduleAssessmentMentorChat(moduleId, sessionId, "");
+    if (signal?.cancelled) return;
+    const scored = res.data?.overall_score;
+    if (typeof scored === "number" && Number.isFinite(scored)) {
+      setCallScore(Math.round(scored));
+    }
     if (res.error || !res.data?.answer) {
       setChatError(res.error ?? "Mentor is unavailable right now.");
       setPhase("error");
       return;
     }
     const sections = splitCoachSections(res.data.answer);
-    setChatMessages(
-      sections.map((text) => ({
-        id: nextId(),
-        role: "coach" as const,
-        text,
-      })),
-    );
+    for (let i = 0; i < sections.length; i += 1) {
+      if (signal?.cancelled) return;
+      const text = sections[i];
+      if (i > 0) {
+        await new Promise((resolve) => {
+          window.setTimeout(resolve, 420);
+        });
+        if (signal?.cancelled) return;
+      }
+      setChatMessages((prev) => [...prev, { id: nextId(), role: "coach", text }]);
+    }
+    if (signal?.cancelled) return;
     setPhase("ready");
   }, [sessionId, moduleId]);
 
   useEffect(() => {
     if (!sessionId || !moduleId) return;
-    void loadOpener();
+    const signal = { cancelled: false };
+    void loadOpener(signal);
+    return () => {
+      signal.cancelled = true;
+    };
   }, [sessionId, moduleId, loadOpener]);
 
   useEffect(() => {
@@ -426,6 +521,10 @@ function ModuleAssessmentReportInner({
     try {
       const res = await moduleAssessmentMentorChat(moduleId, sessionId, trimmed);
       const answer = res.data?.answer;
+      const scored = res.data?.overall_score;
+      if (typeof scored === "number" && Number.isFinite(scored)) {
+        setCallScore(Math.round(scored));
+      }
       if (res.error || !answer) {
         setChatError(res.error ?? "Mentor is unavailable right now.");
       } else {
@@ -449,7 +548,7 @@ function ModuleAssessmentReportInner({
 
   const chromeProps = {
     moduleTitle,
-    passingScore,
+    callScore,
     inputVal,
     onInputChange: setInputVal,
     onSend: (t: string) => void sendMessage(t),
@@ -459,7 +558,7 @@ function ModuleAssessmentReportInner({
   };
 
   if (preview) {
-    const sample = `## Rapport & listening\nYou kept the tone open and asked clarifying questions.\n\n## What went well\n**You showed intent to connect** — strong opener.\n\n## Top improvement\nGet concrete signals from the buyer before pitching.`;
+    const sample = `## Rapport and listening\nYou kept the tone open and asked clarifying questions.\n\n## What went well\n**You showed intent to connect.** Strong opener.\n\n## Top improvement\nGet concrete signals from the buyer before pitching.`;
     const previewMsgs: ChatMsg[] = splitCoachSections(sample).map((text, i) => ({
       id: `preview-${i}`,
       role: "coach",
@@ -477,28 +576,38 @@ function ModuleAssessmentReportInner({
 
   if (!sessionId && !storageChecked) {
     return (
-      <div
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-[color:var(--bg)]"
-        style={{ fontFamily: fontApp }}
-      >
-        <Loader2 className="size-7 animate-spin text-[color:var(--blue)]" />
-        <p className="text-sm text-[color:var(--t2)]">Preparing your debrief…</p>
-      </div>
+      <ChatChrome
+        {...chromeProps}
+        messages={[]}
+        typing
+        footerDisabled
+        chatError={null}
+      />
     );
   }
 
   if (!sessionId || !moduleId) {
     return (
       <div
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 bg-[color:var(--bg)] px-4 text-center"
+        className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-4 overflow-hidden bg-[color:var(--bg)] px-6 text-center"
         style={{ fontFamily: fontApp }}
       >
-        <p className="text-sm text-[color:var(--t2)]">
-          {!sessionId ? "No assessment session found." : "Could not resolve module for mentor debrief."}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 70% 50% at 50% 40%, color-mix(in oklab, var(--blue) 10%, transparent), transparent 65%)",
+          }}
+        />
+        <p className="relative max-w-sm text-[15px] leading-relaxed text-[color:var(--t2)]">
+          {!sessionId
+            ? "No call session is attached to this debrief yet."
+            : "Could not resolve this module for mentor debrief."}
         </p>
         <Button
           type="button"
-          className="rounded-full bg-[color:var(--blue)] px-5 font-semibold text-white hover:bg-[color:var(--blue-h)]"
+          className="relative rounded-full bg-[color:var(--blue)] px-5 font-semibold text-white hover:bg-[color:var(--blue-h)]"
           onClick={() => finish()}
         >
           Continue
@@ -509,33 +618,43 @@ function ModuleAssessmentReportInner({
 
   if (phase === "loading_open") {
     return (
-      <div
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-[color:var(--bg)]"
-        style={{ fontFamily: fontApp }}
-      >
-        <Loader2 className="size-7 animate-spin text-[color:var(--blue)]" />
-        <p className="text-sm text-[color:var(--t2)]">Preparing your debrief…</p>
-      </div>
+      <ChatChrome
+        {...chromeProps}
+        messages={chatMessages}
+        typing
+        footerDisabled
+        chatError={null}
+      />
     );
   }
 
   if (phase === "error" && chatMessages.length === 0) {
     return (
       <div
-        className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 bg-[color:var(--bg)] px-4 text-center"
+        className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden bg-[color:var(--bg)] px-6 text-center"
         style={{ fontFamily: fontApp }}
       >
-        <p className="text-sm text-destructive">{chatError ?? "Something went wrong."}</p>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(ellipse 70% 50% at 50% 40%, color-mix(in oklab, var(--blue) 8%, transparent), transparent 65%)",
+          }}
+        />
+        <p className="relative max-w-sm text-[15px] leading-relaxed text-[color:var(--t1)]">
+          {chatError ?? "The debrief didn’t load."}
+        </p>
         <Button
           type="button"
           variant="outline"
-          className="gap-2 rounded-full"
+          className="relative gap-2 rounded-full"
           onClick={() => void loadOpener()}
         >
           <RefreshCw className="size-4" aria-hidden />
           Try again
         </Button>
-        <Button type="button" variant="ghost" onClick={() => finish()}>
+        <Button type="button" variant="ghost" className="relative" onClick={() => finish()}>
           Skip debrief
         </Button>
       </div>
@@ -553,18 +672,25 @@ function ModuleAssessmentReportInner({
   );
 }
 
+export function ModuleAssessmentDebriefPending({ moduleTitle = "Module" }: { moduleTitle?: string }) {
+  return (
+    <ChatChrome
+      moduleTitle={moduleTitle}
+      messages={[]}
+      typing
+      footerDisabled
+      inputVal=""
+      onInputChange={() => undefined}
+      onSend={() => undefined}
+      quickQuestions={[]}
+      chatError={null}
+    />
+  );
+}
+
 export function ModuleAssessmentReport(props: ModuleAssessmentReportProps) {
   return (
-    <Suspense
-      fallback={
-        <div
-          className="flex min-h-[40vh] flex-1 items-center justify-center bg-background"
-          style={{ fontFamily: fontApp }}
-        >
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </div>
-      }
-    >
+    <Suspense fallback={<ModuleAssessmentDebriefPending />}>
       <ModuleAssessmentReportInner {...props} />
     </Suspense>
   );

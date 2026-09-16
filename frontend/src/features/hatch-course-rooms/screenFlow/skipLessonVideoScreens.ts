@@ -16,6 +16,15 @@ export function filterLessonVideoScreens(screens: Screen[]): Screen[] {
   return screens.filter((s) => !isLessonVideoScreen(s));
 }
 
+/** Coach intro is only shown when Hatch Coach is on. */
+export function filterTutorWelcomeIfCoachOff(
+  screens: Screen[],
+  coachEnabled: boolean,
+): Screen[] {
+  if (coachEnabled) return screens;
+  return screens.filter((s) => s.type !== "tutor_welcome");
+}
+
 /**
  * Map an index from the full module screen list (including videos) to the
  * learner-visible list. When the target is a lesson_video, land on the next

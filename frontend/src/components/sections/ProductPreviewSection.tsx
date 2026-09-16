@@ -60,7 +60,7 @@ export function ProductPreviewSection({
           </div>
 
           <h1 className="mt-6 font-display text-[clamp(2rem,4.2vw,3.35rem)] font-bold leading-[1.08] tracking-[-0.035em] text-[color:var(--text)]">
-            Train reps with AI before they touch real leads
+            Make Great Sales Performance Repeatable
           </h1>
 
           <p className="mt-4 max-w-md text-[clamp(0.95rem,1.3vw,1.1rem)] leading-relaxed text-[color:var(--text-subhead)]">

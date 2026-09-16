@@ -243,7 +243,7 @@ export function ProgramTrendExplorer({
                 const v = row.value;
                 const d = row.deltaPrev;
                 return (
-                  <div className="min-w-[10rem] rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2.5 shadow-xl ring-1 ring-black/20">
+                  <div className="min-w-[10rem] rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2.5 shadow-xl ring-1 ring-[color:var(--line)]">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Period</p>
                     <p className="mt-0.5 text-[13px] font-semibold text-[color:var(--t1)]">{label}</p>
                     <div className="mt-2 border-t border-[color:var(--line2)] pt-2">

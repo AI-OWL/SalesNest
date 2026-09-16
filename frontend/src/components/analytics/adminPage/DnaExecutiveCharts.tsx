@@ -21,7 +21,7 @@ const QUALITY_THRESHOLD = 70;
 const ACTIVATION_THRESHOLD = 50;
 
 const SURFACE =
-  'rounded-[12px] border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)]';
+  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]';
 
 type AreaPoint = {
   key: string;

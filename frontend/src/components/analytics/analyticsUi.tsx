@@ -688,6 +688,7 @@ export function ChartTooltip({
   valueLabel,
   suffix = '',
   titleKey,
+  extraLinesKey,
 }: {
   active?: boolean;
   payload?: TooltipRow[];
@@ -697,14 +698,20 @@ export function ChartTooltip({
   suffix?: string;
   /** Datum field to use as the tooltip title instead of the axis label. */
   titleKey?: string;
+  /** Datum field (string[]) for extra detail lines under the value. */
+  extraLinesKey?: string;
 }) {
   if (!active || !payload?.length) return null;
   const datum = payload[0]?.payload;
   const titleFromKey = titleKey && datum ? datum[titleKey] : undefined;
   const title = typeof titleFromKey === 'string' && titleFromKey ? titleFromKey : label;
+  const extra =
+    extraLinesKey && datum && Array.isArray(datum[extraLinesKey])
+      ? (datum[extraLinesKey] as unknown[]).filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+      : [];
 
   return (
-    <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
+    <div className="max-w-[280px] rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
       {title != null && title !== '' ? (
         <p className="mb-1 text-[11px] font-medium text-[color:var(--t2)]">{String(title)}</p>
       ) : null}
@@ -725,6 +732,15 @@ export function ChartTooltip({
           </span>
         </p>
       ))}
+      {extra.length > 0 ? (
+        <ul className="mt-2 space-y-1 border-t border-[color:var(--line2)] pt-2">
+          {extra.slice(0, 8).map((line) => (
+            <li key={line} className="text-[11px] leading-snug text-[color:var(--t2)]">
+              {line}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

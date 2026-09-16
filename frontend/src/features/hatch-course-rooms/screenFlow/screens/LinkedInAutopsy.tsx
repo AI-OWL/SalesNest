@@ -8,17 +8,17 @@ import type { LinkedInAutopsyScreen } from "../screenFlowTypes";
 const fontApp = "var(--font-app)";
 
 const SIGNAL_THEME = {
-  color: "var(--blue)",
-  border: "var(--bb)",
-  bg: "var(--bt)",
-  glow: "0 0 18px color-mix(in oklab, var(--blue) 22%, transparent)",
+  color: "var(--g)",
+  border: "var(--gb)",
+  bg: "var(--gt)",
+  glow: "0 0 18px color-mix(in oklab, var(--g) 22%, transparent)",
 } as const;
 
 const WRONG_THEME = {
-  color: "var(--a)",
-  border: "var(--ab)",
-  bg: "var(--at)",
-  glow: "0 0 14px color-mix(in oklab, var(--a) 18%, transparent)",
+  color: "var(--r)",
+  border: "color-mix(in oklab, var(--r) 36%, var(--line2))",
+  bg: "var(--rt)",
+  glow: "0 0 14px color-mix(in oklab, var(--r) 18%, transparent)",
 } as const;
 
 export interface LinkedInAutopsyProps {

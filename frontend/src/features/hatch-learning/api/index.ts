@@ -655,12 +655,29 @@ export async function arenaMentorChat(moduleId: string, question: string) {
   );
 }
 
+export interface ModuleAssessmentStatus {
+  completed: boolean;
+  best_score: number | null;
+  session_id: string | null;
+}
+
+export async function fetchModuleAssessmentStatus(moduleId: string) {
+  return api.get<ModuleAssessmentStatus>(
+    `/api/hatch/learn/modules/${moduleId}/assessment-status`,
+  );
+}
+
+export interface ModuleAssessmentMentorChatResponse {
+  answer: string;
+  overall_score?: number | null;
+}
+
 export async function moduleAssessmentMentorChat(
   moduleId: string,
   sessionId: string,
   question: string,
 ) {
-  return api.post<ArenaMentorChatResponse>(
+  return api.post<ModuleAssessmentMentorChatResponse>(
     `/api/hatch/learn/modules/${moduleId}/module-assessment/mentor-chat`,
     { session_id: sessionId, question },
   );
@@ -695,6 +712,7 @@ export async function readBlockTutorChat(
   question: string,
   recentCoachLines: string[] = [],
   priorChat: Array<{ role: 'user' | 'tutor'; text: string }> = [],
+  screen?: { title?: string; text?: string },
 ) {
   return api.post<ReadBlockTutorChatResponse>(
     `/api/hatch/learn/modules/${moduleId}/read-block/tutor-chat`,
@@ -706,6 +724,8 @@ export async function readBlockTutorChat(
         .filter((t) => t.text.trim())
         .slice(-12)
         .map((t) => ({ role: t.role, text: t.text.trim().slice(0, 500) })),
+      ...(screen?.title?.trim() ? { screen_title: screen.title.trim().slice(0, 240) } : {}),
+      ...(screen?.text?.trim() ? { screen_text: screen.text.trim().slice(0, 4000) } : {}),
     },
   );
 }

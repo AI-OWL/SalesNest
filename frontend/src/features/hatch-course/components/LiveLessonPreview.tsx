@@ -4,8 +4,11 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { adaptBlock } from '@/features/hatch-course-rooms/adapter'
 import { supportsInteractiveAdminPreview } from '@/features/hatch-course-rooms/screenFlow/supportsInteractiveAdminPreview'
+import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete'
+import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug'
 import { BlockPreview } from './BlockPreview'
 import type { ContentBlock } from '@/store/hatchCourseStore'
+import type { LessonFooterNavHandlers } from '@/features/hatch-course-rooms/screenFlow/screenFlowTypes'
 import { cn } from '@/lib/utils'
 import { editorGhostBtnClass, moduleEditorPreviewCardWidth } from './adminEditorStyles'
 
@@ -13,6 +16,8 @@ type LiveLessonPreviewProps = {
   block: ContentBlock
   draftContent: Record<string, unknown> | null
   moduleId: string
+  courseId?: string
+  onRegisterTutorNav?: (handlers: LessonFooterNavHandlers | null) => void
   className?: string
   style?: CSSProperties
 }
@@ -22,10 +27,37 @@ export function LiveLessonPreview({
   block,
   draftContent,
   moduleId,
+  courseId,
+  onRegisterTutorNav,
   className,
   style,
 }: LiveLessonPreviewProps) {
   const [remountKey, setRemountKey] = useState(0)
+
+  const previewContent = useMemo(() => {
+    const persisted = (block.content ?? {}) as Record<string, unknown>
+    if (!draftContent) {
+      if (lessonContentNeedsGeneration(persisted)) {
+        hatchGenerateLog('preview persisted still empty', {
+          blockId: block.id,
+          ...summarizeLessonContent(persisted),
+        })
+      }
+      return persisted
+    }
+    if (
+      lessonContentNeedsGeneration(draftContent) &&
+      !lessonContentNeedsGeneration(persisted)
+    ) {
+      hatchGenerateLog('preview ignoring empty draft, using persisted', {
+        blockId: block.id,
+        draft: summarizeLessonContent(draftContent),
+        persisted: summarizeLessonContent(persisted),
+      })
+      return persisted
+    }
+    return draftContent
+  }, [block.content, block.id, draftContent])
 
   const adapted = useMemo(
     () =>
@@ -34,9 +66,9 @@ export function LiveLessonPreview({
         block_type: block.block_type,
         order_index: block.order_index,
         title: null,
-        content: draftContent ?? block.content ?? {},
+        content: previewContent,
       }),
-    [block.id, block.block_type, block.order_index, block.content, draftContent],
+    [block.id, block.block_type, block.order_index, previewContent],
   )
 
   const interactive = supportsInteractiveAdminPreview(adapted.type)
@@ -44,7 +76,7 @@ export function LiveLessonPreview({
   // New lesson / content identity → fresh preview instance
   useEffect(() => {
     setRemountKey(0)
-  }, [block.id, adapted.type])
+  }, [block.id, adapted.type, block.content])
 
   return (
     <aside
@@ -83,13 +115,15 @@ export function LiveLessonPreview({
             moduleEditorPreviewCardWidth,
             'rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5 shadow-[var(--shadow-card)] sm:p-6',
             !interactive &&
-              '[&_button]:pointer-events-none [&_input]:pointer-events-none [&_textarea]:pointer-events-none',
+              '[&_button:not([data-tutor-page-nav]_button)]:pointer-events-none [&_input]:pointer-events-none [&_textarea]:pointer-events-none',
           )}
         >
           <BlockPreview
             key={`${block.id}-${adapted.type}-${remountKey}`}
             block={adapted}
             moduleId={moduleId}
+            courseId={courseId}
+            onRegisterTutorNav={onRegisterTutorNav}
             preview={!interactive}
             previewInteractive={interactive}
           />

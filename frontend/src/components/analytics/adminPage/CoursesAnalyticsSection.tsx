@@ -97,7 +97,7 @@ function CoursesTableSearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-9 rounded-[10px] border-[color:color-mix(in_oklab,var(--t3)_38%,var(--s3))] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
+        className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
         aria-label={placeholder}
       />
     </div>
@@ -510,7 +510,7 @@ export function CoursesAnalyticsSection({
                 key: r.userId,
                 cells: [
                   <div key="n" className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:color-mix(in_oklab,var(--t3)_38%,var(--s3))] bg-[color:var(--s1)] text-[10px] font-semibold tracking-wide text-[color:var(--t2)]">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-[10px] font-semibold tracking-wide text-[color:var(--t2)]">
                       {r.name
                         .split(' ')
                         .map((p) => p[0])

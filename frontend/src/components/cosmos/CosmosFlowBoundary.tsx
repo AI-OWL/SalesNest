@@ -40,7 +40,7 @@ export function CosmosFlowBoundary({
     >
       {children}
       <div className={styles.overlay} aria-hidden>
-        <span className={styles.flowLabel}>{label}</span>
+        {label ? <span className={styles.flowLabel}>{label}</span> : null}
         <span className={`${styles.corner} ${styles.cornerTl}`} />
         <span className={`${styles.corner} ${styles.cornerTr}`} />
         <span className={`${styles.corner} ${styles.cornerBl}`} />

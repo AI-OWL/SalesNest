@@ -181,7 +181,7 @@ export function AnnotateExample({
                     'bg-[color:color-mix(in_oklab,var(--blue)_22%,transparent)] ring-[color:var(--blue)]',
                   isSel &&
                     status === 'wrong' &&
-                    'bg-[color:var(--at)] ring-[color:var(--ab)]',
+                    'bg-[color:var(--rt)] ring-[color:color-mix(in_oklab,var(--r)_40%,var(--line2))]',
                 )}
               >
                 {piece.text}
@@ -194,10 +194,10 @@ export function AnnotateExample({
         ) : null}
       </div>
       {status === 'wrong' ? (
-        <p className="text-sm text-[color:var(--a)]">Not that one — try another phrase.</p>
+        <p className="text-sm text-[color:var(--r)]">Not that one — try another phrase.</p>
       ) : null}
       {status === 'correct' ? (
-        <p className="text-sm text-[color:var(--blue)]">That’s the lever in this line.</p>
+        <p className="text-sm text-[color:var(--g)]">That’s the lever in this line.</p>
       ) : null}
     </div>
   );

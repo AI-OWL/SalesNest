@@ -1,117 +1,167 @@
 'use client'
 
-import * as React from 'react'
-import { motion } from 'framer-motion'
-import { Bell, DollarSign, Users, Share2, FileBarChart } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
+import { useEffect, useState, type ReactNode } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import Image from 'next/image'
+import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-type FeatureTask = {
-  title: string
-  subtitle: string
-  icon: React.ReactNode
-}
-
-interface FeatureSectionProps {
-  id?: string
-  badgeText?: string
+export interface FeatureStepItem {
+  step: string
   title?: string
-  description?: string
-  chips?: string[]
-  tasks?: FeatureTask[]
-  className?: string
+  content: string
+  image?: string
+  illustration?: ReactNode
 }
 
-const defaultTasks: FeatureTask[] = [
-  { title: 'Hatch-powered notifications', subtitle: 'Smart alerts for critical events', icon: <Bell className="h-4 w-4" /> },
-  { title: 'Automated payroll', subtitle: 'Error-free salary processing', icon: <DollarSign className="h-4 w-4" /> },
-  { title: 'Employee insights', subtitle: 'Track productivity in real-time', icon: <Users className="h-4 w-4" /> },
-  { title: 'Social campaigns', subtitle: 'Hatch-curated content suggestions', icon: <Share2 className="h-4 w-4" /> },
-  { title: 'Hatch-driven reports', subtitle: 'Weekly insights and performance', icon: <FileBarChart className="h-4 w-4" /> },
-]
+interface FeatureStepsProps {
+  features: FeatureStepItem[]
+  className?: string
+  title?: ReactNode
+  autoPlayInterval?: number
+  imageHeight?: string
+}
 
-export default function FeatureSection({
-  id,
-  badgeText = 'Workflow Automation',
-  title = 'Automate repetitive tasks',
-  description = 'We help you streamline operations with Hatch-driven automation, from payroll and reporting to employee tracking and smart notifications.',
-  chips = ['Hatch Task Bots', '100+ Automations', 'Enterprise Ready'],
-  tasks = defaultTasks,
+export function FeatureSteps({
+  features,
   className,
-}: FeatureSectionProps) {
-  const loopTasks = React.useMemo(() => [...tasks, ...tasks], [tasks])
-  const chipPalette = [
-    'border-[color:var(--border)] bg-[color:var(--bg3)] text-[color:var(--text-subhead)]',
-    'border-[color:var(--border)] bg-[color:var(--bg3)] text-[color:var(--text-subhead)]',
-    'border-[color:var(--border)] bg-[color:var(--bg3)] text-[color:var(--text-subhead)]',
-  ]
+  title = 'How to get Started',
+  autoPlayInterval = 3000,
+  imageHeight = 'h-[400px]',
+}: FeatureStepsProps) {
+  const [currentFeature, setCurrentFeature] = useState(0)
+  const [progress, setProgress] = useState(0)
+  const [paused, setPaused] = useState(false)
+
+  useEffect(() => {
+    if (paused || features.length === 0) return
+    const tickMs = 100
+    const increment = 100 / (autoPlayInterval / tickMs)
+    const timer = window.setInterval(() => {
+      setProgress((prev) => {
+        if (prev + increment >= 100) {
+          setCurrentFeature((cur) => (cur + 1) % features.length)
+          return 0
+        }
+        return prev + increment
+      })
+    }, tickMs)
+    return () => window.clearInterval(timer)
+  }, [paused, features.length, autoPlayInterval])
 
   return (
-    <section id={id} className={cn('relative flex w-full min-h-[70vh] items-center overflow-hidden px-4 py-20 text-foreground', className)}>
-      <div className="pointer-events-none absolute left-[8%] top-[22%] h-52 w-52 rounded-full bg-[color:color-mix(in_oklab,var(--brand)_10%,transparent)] blur-3xl" />
-      <div className="pointer-events-none absolute right-[10%] top-[14%] h-64 w-64 rounded-full bg-[color:color-mix(in_oklab,var(--brand)_8%,transparent)] blur-3xl" />
-      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 md:grid-cols-2 md:gap-14">
-        <div className="relative w-full max-w-md">
-          <Card className="overflow-hidden rounded-2xl border border-[color:var(--border)] bg-[color:var(--bg2)] shadow-[0_24px_70px_color-mix(in_oklab,var(--text)_10%,transparent)] backdrop-blur-xl">
-            <CardContent className="relative h-[330px] overflow-hidden p-0">
-              <div className="relative h-full overflow-hidden">
-                <div className="pointer-events-none absolute inset-y-0 left-0 w-[2px] bg-gradient-to-b from-transparent via-[color:var(--border)] to-transparent" />
-                <motion.div
-                  className="absolute flex w-full flex-col gap-2"
-                  animate={{ y: ['0%', '-50%'] }}
-                  transition={{ repeat: Infinity, repeatType: 'loop', duration: 14, ease: 'linear' }}
+    <div
+      className={cn('px-[clamp(20px,4vw,48px)] py-[clamp(2.5rem,6vh,4.5rem)]', className)}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <div className="mx-auto w-full max-w-6xl">
+        <h2 className="mb-10 text-center font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[color:var(--text)] md:text-4xl lg:text-5xl">
+          {title}
+        </h2>
+
+        <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:gap-10">
+          <div className="order-2 space-y-6 md:order-1 md:space-y-8">
+            {features.map((feature, index) => {
+              const active = index === currentFeature
+              return (
+                <motion.button
+                  key={feature.step}
+                  type="button"
+                  onClick={() => {
+                    setCurrentFeature(index)
+                    setProgress(0)
+                  }}
+                  className="flex w-full items-start gap-5 text-left md:gap-8"
+                  initial={{ opacity: 0.3 }}
+                  animate={{ opacity: active ? 1 : 0.38 }}
+                  transition={{ duration: 0.45 }}
                 >
-                  {loopTasks.map((task, i) => (
-                    <div
-                      key={`${task.title}-${i}`}
-                      className="group relative flex items-center gap-3 border-b border-[color:var(--border)] bg-[color:var(--bg3)] px-4 py-3 transition-colors hover:bg-[color:var(--bg4)]"
+                  <motion.div
+                    className={cn(
+                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 md:h-10 md:w-10',
+                      active
+                        ? 'scale-110 border-primary bg-primary text-primary-foreground'
+                        : 'border-muted-foreground/40 bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {index <= currentFeature ? (
+                      <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden />
+                    ) : (
+                      <span className="text-sm font-semibold">{index + 1}</span>
+                    )}
+                  </motion.div>
+
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[color:var(--text)] md:text-2xl">
+                      {feature.title || feature.step}
+                    </h3>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground md:text-base">
+                      {feature.content}
+                    </p>
+                    {active ? (
+                      <span
+                        className="mt-3 block h-0.5 overflow-hidden rounded-full bg-muted"
+                        aria-hidden
+                      >
+                        <span
+                          className="block h-full bg-primary transition-[width] duration-100 ease-linear"
+                          style={{ width: `${paused ? progress : progress}%` }}
+                        />
+                      </span>
+                    ) : null}
+                  </div>
+                </motion.button>
+              )
+            })}
+          </div>
+
+          <div
+            className={cn(
+              'relative order-1 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] md:order-2',
+              'h-[220px] md:h-[320px] lg:h-[420px]',
+              imageHeight,
+            )}
+          >
+            <AnimatePresence mode="wait">
+              {features.map(
+                (feature, index) =>
+                  index === currentFeature && (
+                    <motion.div
+                      key={feature.step}
+                      className="absolute inset-0 overflow-hidden rounded-2xl"
+                      initial={{ y: 80, opacity: 0, rotateX: -12 }}
+                      animate={{ y: 0, opacity: 1, rotateX: 0 }}
+                      exit={{ y: -80, opacity: 0, rotateX: 12 }}
+                      transition={{ duration: 0.45, ease: 'easeInOut' }}
                     >
-                      <div className="flex flex-1 items-center justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-xl border border-[color:var(--border)] bg-[color:var(--bg4)]" />
-                          <div>
-                            <p className="text-sm font-medium text-[color:var(--text)] transition-colors">{task.title}</p>
-                            <p className="text-xs text-[color:var(--text-40)]">{task.subtitle}</p>
-                          </div>
+                      {feature.illustration ? (
+                        <div className="relative flex h-full w-full items-center justify-center overflow-hidden px-2 py-3 sm:px-4 sm:py-5">
+                          <div
+                            className="pointer-events-none absolute inset-0 opacity-50 [background-image:linear-gradient(color-mix(in_oklab,var(--text)_9%,transparent)_1px,transparent_1px),linear-gradient(90deg,color-mix(in_oklab,var(--text)_9%,transparent)_1px,transparent_1px)] [background-size:28px_28px] [mask-image:radial-gradient(ellipse_70%_70%_at_50%_50%,#000_20%,transparent_75%)]"
+                          />
+                          {feature.illustration}
                         </div>
-                        <span className="text-[color:var(--text-40)] transition-colors group-hover:text-[color:var(--brand)]">{task.icon}</span>
-                      </div>
-                    </div>
-                  ))}
-                </motion.div>
-
-                <div className="pointer-events-none absolute left-0 top-0 h-14 w-full bg-gradient-to-b from-[color:var(--bg2)] via-[color:color-mix(in_oklab,var(--bg2)_86%,transparent)] to-transparent" />
-                <div className="pointer-events-none absolute bottom-0 left-0 h-14 w-full bg-gradient-to-t from-[color:var(--bg2)] via-[color:color-mix(in_oklab,var(--bg2)_86%,transparent)] to-transparent" />
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="space-y-6">
-          <Badge variant="secondary" className="border border-[color:color-mix(in_oklab,var(--brand)_24%,var(--border))] bg-[color:color-mix(in_oklab,var(--brand)_9%,transparent)] px-3 py-1 text-sm text-[color:var(--brand)]">
-            {badgeText}
-          </Badge>
-          <h3 className="text-balance text-[clamp(1.55rem,2.5vw,2.35rem)] font-semibold leading-tight text-[color:var(--text)]">
-            {title}
-          </h3>
-          <p className="max-w-xl text-sm leading-relaxed text-[color:var(--text-40)] md:text-base">{description}</p>
-
-          <div className="flex flex-wrap gap-3">
-            {chips.map((chip, index) => (
-              <Badge
-                key={chip}
-                  className={cn(
-                    'border px-4 py-2 text-sm backdrop-blur-sm',
-                  chipPalette[index % chipPalette.length],
-                )}
-              >
-                {chip}
-              </Badge>
-            ))}
+                      ) : feature.image ? (
+                        <>
+                          <Image
+                            src={feature.image}
+                            alt={feature.step}
+                            className="h-full w-full object-cover"
+                            width={1200}
+                            height={800}
+                            sizes="(max-width: 768px) 100vw, 50vw"
+                          />
+                          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-background via-background/50 to-transparent" />
+                        </>
+                      ) : null}
+                    </motion.div>
+                  ),
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>
-    </section>
+    </div>
   )
 }

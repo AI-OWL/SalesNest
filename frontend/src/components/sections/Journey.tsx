@@ -57,10 +57,26 @@ const useCases = [
 ]
 
 const flow = [
-  { icon: BrainCircuit, title: 'Input', body: 'Upload docs, URLs, call notes, and CRM context into Company DNA.' },
-  { icon: BookOpenCheck, title: 'Generate', body: 'Create role-specific onboarding, drills, quizzes, and roleplays.' },
-  { icon: Mic2, title: 'Practice', body: 'Reps rehearse with Hatch buyers and get scored on real skills.' },
-  { icon: ShieldCheck, title: 'Prove', body: 'Managers see readiness, gaps, and what to coach next.' },
+  {
+    icon: BrainCircuit,
+    title: 'Build Your Standard',
+    body: 'Add your playbooks, products, processes, buyer profiles, and real sales conversations.',
+  },
+  {
+    icon: BookOpenCheck,
+    title: 'Create the Training',
+    body: 'Turn company knowledge into role-specific modules, drills, assessments, and practice scenarios.',
+  },
+  {
+    icon: Mic2,
+    title: 'Develop the Skills',
+    body: 'Reps rehearse realistic conversations and receive immediate, targeted feedback.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Measure Readiness',
+    body: 'Managers see progress, identify skill gaps, and know exactly where coaching is needed.',
+  },
 ]
 
 /** Duplicated for seamless CSS loop (translateX -50%). */
@@ -77,12 +93,20 @@ export function Journey() {
           viewport={viewportOnce}
           className={styles.header}
         >
+          <motion.p
+            variants={fadeUp}
+            className="font-[family-name:var(--font-mono)] text-[10px] font-medium uppercase tracking-[0.32em] text-[#4f8ef7]"
+          >
+            How SalesNest works
+          </motion.p>
           <motion.h2 variants={fadeUp} className={styles.h2}>
-            What SalesNest helps your team solve
+            Turn Your Sales Playbook
+            <br />
+            Into Repeatable Performance.
           </motion.h2>
           <motion.p variants={fadeUp} className={styles.sub}>
-            SalesNest connects Company DNA, Hatch modules, voice roleplay, tactical feedback, and manager reporting into
-            one training system.
+            SalesNest transforms your company knowledge into structured training, realistic practice, and measurable
+            readiness—so every rep learns and performs to the same standard.
           </motion.p>
         </motion.div>
 

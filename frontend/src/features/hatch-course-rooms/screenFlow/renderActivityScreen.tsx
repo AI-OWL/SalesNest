@@ -23,6 +23,7 @@ export function renderActivityScreen<T extends Screen>(
     moduleId?: string;
     courseId?: string | null;
     onLessonContentGenerated?: () => void | Promise<void>;
+    reviewLocked?: boolean;
   },
 ): ReactNode {
   const type = screen.type;
@@ -44,7 +45,7 @@ export function renderActivityScreen<T extends Screen>(
         moduleId={opts?.moduleId}
         blockId={parentBlockIdOfScreen(screen) ?? screen.id}
         onLessonContentGenerated={opts?.onLessonContentGenerated}
-        showGenerateButton={opts?.variant === "admin"}
+        showGenerateButton
       />
     );
   }
@@ -58,6 +59,7 @@ export function renderActivityScreen<T extends Screen>(
       variant={opts?.variant ?? "learner"}
       moduleId={opts?.moduleId}
       onStepComplete={onContinue}
+      reviewLocked={opts?.reviewLocked}
     >
       {(coach) =>
         render(normalized, {
@@ -80,7 +82,7 @@ export function renderActivityScreen<T extends Screen>(
           moduleId={opts?.moduleId}
           blockId={parentBlockIdOfScreen(screen) ?? screen.id}
           onGenerated={opts?.onLessonContentGenerated}
-          showGenerateButton={opts?.variant === "admin"}
+          showGenerateButton
         />
       </div>
     </div>

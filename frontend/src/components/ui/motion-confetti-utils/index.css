@@ -1,0 +1,58 @@
+.confetti-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 4.5rem;
+}
+
+.confetti-stage[data-fill="true"] {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti-root {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.confetti-stage[data-fill="true"] .confetti-root {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 0;
+  height: 0;
+}
+
+.confetti-burst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.confetti-trigger {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid color-mix(in oklab, var(--line2) 80%, transparent);
+  border-radius: 0.75rem;
+  background: var(--s2);
+  color: var(--t1);
+  font-family: var(--font-app);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}

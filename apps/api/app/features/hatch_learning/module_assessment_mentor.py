@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, Optional
 
 from app.features.hatch_learning.arena_engine import _call_llm
 from app.prompts.coach_voice import COACH_PERSONA, COACH_TEACHER_MOVES, COACH_VOICE_RULES
@@ -25,6 +25,30 @@ def format_voice_transcript(rows: list[Any]) -> str:
     return "\n".join(lines)
 
 
+def resolve_session_overall_score(db: Any, session_id: Any) -> Optional[int]:
+    """Call score from this session (report card, then session_scores)."""
+    from app.models.session_report_cards import SessionReportCard
+    from app.models.session_scores import SessionScore
+
+    card = (
+        db.query(SessionReportCard.overall_score)
+        .filter(SessionReportCard.session_id == session_id)
+        .first()
+    )
+    if card is not None and card[0] is not None:
+        try:
+            return int(round(float(card[0])))
+        except (TypeError, ValueError):
+            pass
+    row = db.query(SessionScore.overall_score).filter(SessionScore.session_id == session_id).first()
+    if row is not None and row[0] is not None:
+        try:
+            return int(round(float(row[0])))
+        except (TypeError, ValueError):
+            pass
+    return None
+
+
 async def run_module_assessment_mentor_turn(
     *,
     api_key: str,
@@ -35,12 +59,21 @@ async def run_module_assessment_mentor_turn(
     prospect_role: str,
     transcript_text: str,
     question: str,
+    overall_score: Optional[int] = None,
 ) -> str:
     """Opening debrief when question is blank; otherwise answer the follow-up."""
     opening = not (question or "").strip()
     scenario_bits = f"Module: {module_title}\nScenario: {scenario_title}\nProspect: {prospect_name}"
     if prospect_role:
         scenario_bits += f" ({prospect_role})"
+    if overall_score is not None:
+        scenario_bits += (
+            f"\nCall score for this conversation: {overall_score}/100. "
+            "Tie the debrief to that score and to what actually happened on the call. "
+            "Do not invent a different number."
+        )
+    else:
+        scenario_bits += "\nCall score is still processing. Do not invent a numeric score."
 
     ctx = (company_context or "").strip()
     system_parts = [
@@ -70,9 +103,10 @@ async def run_module_assessment_mentor_turn(
     if opening:
         user_content = (
             f"{scenario_bits}\n\nTranscript:\n{transcript_text}\n\n"
-            "Give a concise debrief in under 220 words covering: rapport/listening, 1-2 strengths with "
-            "brief anchors to the transcript, the single highest-leverage improvement, one tactic for the "
-            "next attempt, and a short reflective question in the last section.\n\n"
+            "Give a concise debrief in under 220 words covering: how this call scored given the "
+            "situation and what was said, rapport/listening, 1-2 strengths with brief anchors to "
+            "the transcript, the single highest-leverage improvement, one tactic for the next "
+            "attempt, and a short reflective question in the last section.\n\n"
             + md_rules
             + 'Return ONLY valid JSON: {"answer": "<markdown string>"}'
         )

@@ -41,6 +41,46 @@ class ScoringEngine:
         self.persona_engine = PersonaEngine()
         self.storage = StorageEngine()
 
+    @staticmethod
+    def _hatch_assessment_scoring_context(session: Any) -> str:
+        meta = getattr(session, "metadata", None)
+        if not isinstance(meta, dict):
+            return ""
+        if meta.get("mode") != "hatch_module_assessment":
+            return ""
+        parts: list[str] = []
+        title = str(meta.get("scenario_title") or "").strip()
+        if title:
+            parts.append(f"Scenario title: {title}")
+        brief = str(meta.get("scenario_brief") or "").strip()
+        if brief:
+            parts.append(f"Situation given to the trainee:\n{brief}")
+        digest = str(meta.get("hatch_curriculum_digest") or "").strip()
+        if digest:
+            parts.append(digest)
+        passing = meta.get("capstone_passing_score")
+        if passing is not None:
+            parts.append(
+                f"Passing score for this certification is {passing}/100. "
+                "Score the call against this situation and the module skills, not a generic sales checklist. "
+                "If they ignore the scenario, skip the objectives, or invent facts, that must lower the score."
+            )
+        questions = meta.get("certification_questions")
+        if isinstance(questions, list) and questions:
+            lines = []
+            for q in questions[:12]:
+                if isinstance(q, str) and q.strip():
+                    lines.append(f"- {q.strip()}")
+                elif isinstance(q, dict):
+                    text = str(q.get("prompt") or q.get("question") or "").strip()
+                    if text:
+                        lines.append(f"- {text}")
+            if lines:
+                parts.append(
+                    "Listen for how they handled these certification prompts:\n" + "\n".join(lines)
+                )
+        return "\n\n".join(parts)
+
     async def score_session(
         self, session_id: str, *, force: bool = False
     ) -> Optional[SessionScoreResponse]:
@@ -103,12 +143,15 @@ class ScoringEngine:
             )
             persona = SimpleNamespace(name="Customer", disc_type="S")
 
+        extra_context = self._hatch_assessment_scoring_context(session)
+
         # 1 & 2. Analyze transcript and audio in parallel
         transcript_analysis, audio_analysis = await asyncio.gather(
             self.transcript_analyzer.analyze_transcript(
                 transcript=transcript,
                 persona_name=persona.name,
                 persona_disc_type=persona.disc_type,
+                extra_context=extra_context,
             ),
             self._analyze_session_audio(session_id, session.duration_seconds),
         )

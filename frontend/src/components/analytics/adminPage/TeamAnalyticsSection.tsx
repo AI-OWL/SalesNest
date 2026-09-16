@@ -29,6 +29,7 @@ import {
   EmptyPanel,
   ListPanel,
   ProgressBar,
+  ToneChip,
   ViewMotion,
   SparseChartSummary,
   TrendSparkline,
@@ -45,6 +46,7 @@ import {
   ADMIN_DENSE_STACK,
   ADMIN_EMPTY,
   ADMIN_SECTION_TITLE,
+  AdminBlock,
   AdminDenseDelta,
   AdminDenseKpi,
   AdminDetailTable,
@@ -56,6 +58,13 @@ import {
 import { ManagerIndividualPanel } from '@/components/analytics/manager/ManagerIndividualPanel';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import type { HatchRepProgressRow, HatchTeamHeatmapCell } from '@/features/hatch-admin/api';
 import {
@@ -66,17 +75,14 @@ import {
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import {
   type ManagerBrief,
-  type SnapshotStat,
   type TrafficTile,
   stageFor,
 } from '@/lib/analytics/buildManagerBrief';
 import { cn } from '@/lib/utils';
 import {
-  Activity,
   AlertTriangle,
   ArrowRight,
   BarChart3,
-  BookOpen,
   Clock,
   Gauge,
   GraduationCap,
@@ -100,13 +106,6 @@ const KPI_META: Record<
   live_score: { icon: Gauge, shell: WORKSPACE_KPI_ICON_SHELL.sky },
   ramp: { icon: UserPlus, shell: WORKSPACE_KPI_ICON_SHELL.violet },
   coaching: { icon: Target, shell: WORKSPACE_KPI_ICON_SHELL.amber },
-};
-
-const SNAP_META: Record<string, { icon: LucideIcon; shell: string }> = {
-  practiced: { icon: Activity, shell: WORKSPACE_KPI_ICON_SHELL.sky },
-  idle_certified: { icon: Clock, shell: WORKSPACE_KPI_ICON_SHELL.amber },
-  drills: { icon: Target, shell: WORKSPACE_KPI_ICON_SHELL.orange },
-  repeat: { icon: TrendingUp, shell: WORKSPACE_KPI_ICON_SHELL.violet },
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -166,128 +165,258 @@ function scoreFill(score: number, tone: string): string {
   return 'var(--blue)';
 }
 
-/** Labeled distribution for sparse snapshot series (e.g. Open drills with 1–2 reps). */
-function LabeledMiniSeries({
-  series,
-  tone,
-}: {
-  series: { label: string; value: number; display: string }[];
-  tone: AnalyticsTone;
-}) {
-  const peak = Math.max(...series.map((s) => s.value), 1);
-  const shown = series.slice(0, 3);
-  if (shown.length === 0) {
-    return <p className="text-[11px] text-[color:var(--t2)]">No activity yet</p>;
+function skillDetailsFromHeatmap(
+  heatmap: HatchTeamHeatmapCell[],
+  skillName: string,
+): {
+  moduleTitle: string;
+  avgScore: number;
+  sampleCount: number;
+  weakestReps: { name: string; score: number }[];
+  kind: 'module';
+}[] {
+  const byModule = new Map<
+    string,
+    { scores: number[]; people: Map<string, { name: string; score: number }> }
+  >();
+  for (const h of heatmap) {
+    if (h.score == null || !Number.isFinite(h.score)) continue;
+    const key =
+      h.format === 'live_sim'
+        ? 'Objections'
+        : h.format === 'quiz'
+          ? 'Product knowledge'
+          : h.format === 'milestone'
+            ? 'Closing'
+            : 'Discovery';
+    if (key !== skillName) continue;
+    const title = (h.module_title || 'Untitled module').trim() || 'Untitled module';
+    const mod = byModule.get(title) ?? {
+      scores: [] as number[],
+      people: new Map<string, { name: string; score: number }>(),
+    };
+    mod.scores.push(h.score);
+    const prev = mod.people.get(h.user_id);
+    if (!prev || h.score < prev.score) {
+      mod.people.set(h.user_id, { name: h.rep_name || 'Rep', score: Math.round(h.score) });
+    }
+    byModule.set(title, mod);
   }
+  return [...byModule.entries()]
+    .map(([moduleTitle, mod]) => ({
+      moduleTitle,
+      avgScore: Math.round(mod.scores.reduce((a, b) => a + b, 0) / mod.scores.length),
+      sampleCount: mod.scores.length,
+      weakestReps: [...mod.people.values()].sort((a, b) => a.score - b.score).slice(0, 4),
+      kind: 'module' as const,
+    }))
+    .sort((a, b) => a.avgScore - b.avgScore);
+}
+
+type SkillMixBar = {
+  tone: string;
+  name: string;
+  score: number;
+  details: {
+    moduleTitle: string;
+    avgScore: number;
+    sampleCount: number;
+    weakestReps: { name: string; score: number }[];
+    kind?: 'objection' | 'module' | 'hub';
+  }[];
+};
+
+function skillScoreTone(score: number): AnalyticsTone {
+  if (score < 60) return 'red';
+  if (score < 70) return 'amber';
+  if (score < 80) return 'info';
+  return 'green';
+}
+
+function SkillMixMetricTile({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
   return (
-    <ul className="space-y-1.5">
-      {shown.map((s) => (
-        <li key={`${s.label}-${s.display}`} className="min-w-0">
-          <div className="mb-1 flex items-center justify-between gap-2 text-[11px] leading-none">
-            <span className="truncate text-[color:var(--t2)]">{s.label}</span>
-            <span className="shrink-0 font-medium tabular-nums text-[color:var(--t1)]">{s.display}</span>
-          </div>
-          <ProgressBar value={Math.round((s.value / peak) * 100)} tone={tone} size="xs" />
-        </li>
-      ))}
-    </ul>
+    <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-3.5 py-3">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
+      <p className="mt-1 text-[20px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
+        {value}
+      </p>
+      {hint ? <p className="mt-1 text-[11px] text-[color:var(--t2)]">{hint}</p> : null}
+    </div>
   );
 }
 
-/** Activity pulse — equal signal cards with always-on mini distribution. */
-function ActivitySnapshotList({
-  snapshot,
-  openId,
-  onSelect,
+function SkillMixDetailDialog({
+  bar,
+  onClose,
 }: {
-  snapshot: SnapshotStat[];
-  openId: string | null;
-  onSelect: (id: string | null) => void;
+  bar: SkillMixBar | null;
+  onClose: () => void;
 }) {
+  const open = Boolean(bar);
+  if (!bar) return null;
+  const isObjections = bar.name === 'Objections';
+  const rows =
+    bar.tone === 'Weakest'
+      ? bar.details
+      : [...bar.details].sort((a, b) => b.avgScore - a.avgScore);
+  const pillTone: AnalyticsTone =
+    bar.tone === 'Weakest' ? 'amber' : bar.tone === 'Strongest' ? 'green' : 'info';
+  const hubCount = rows.filter((d) => d.kind === 'hub').length;
+  const moduleCount = rows.filter((d) => d.kind !== 'hub').length;
+  const caption =
+    hubCount > 0
+      ? 'Combined Training Hub call analysis and Hatch module averages for your team.'
+      : isObjections
+        ? 'Average of live simulation and end-of-module voice scores.'
+        : 'Hatch module averages for this skill.';
+  const lowest = rows[0];
+
   return (
-    <div>
-      <div className="mb-3 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className={ADMIN_SECTION_TITLE}>Activity pulse</h3>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-[color:var(--t2)]">
-            Engagement signals this period — tap a card to see who is behind it
-          </p>
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent
+        className="flex max-h-[min(90vh,820px)] w-[calc(100%-2rem)] max-w-lg flex-col gap-0 overflow-hidden border-[color:var(--line2)] bg-[color:var(--s1)] p-0 sm:max-w-lg"
+        overlayClassName="bg-black/60 backdrop-blur-md"
+      >
+        <div className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-5 sm:px-6">
+          <DialogHeader className="space-y-3 text-left">
+            <div className="flex items-start gap-3 pr-8">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--bt)]">
+                <Target className="size-5 text-[color:var(--blue)]" aria-hidden />
+              </div>
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                  {bar.name}
+                </DialogTitle>
+                <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  {caption}
+                </DialogDescription>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <AdminPill tone={pillTone}>{bar.tone}</AdminPill>
+                  <ToneChip tone={skillScoreTone(bar.score)}>Avg {bar.score}</ToneChip>
+                </div>
+              </div>
+            </div>
+          </DialogHeader>
         </div>
-      </div>
-      <div className={cn('grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4', ADMIN_DENSE_GAP)}>
-        {snapshot.map((snap) => {
-          const selected = openId === snap.id;
-          const visual = SNAP_META[snap.id] ?? {
-            icon: Activity,
-            shell: WORKSPACE_KPI_ICON_SHELL.neutral,
-          };
-          const Icon = visual.icon;
-          const tone = TILE_TONE[snap.tone];
-          const peoplePreview = snap.people.slice(0, 3);
-          return (
-            <button
-              key={snap.id}
-              type="button"
-              onClick={() => onSelect(selected ? null : snap.id)}
-              aria-pressed={selected}
-              className={cn(
-                ENTERPRISE_SURFACE_STATIC,
-                'flex h-full min-h-[168px] flex-col p-4 text-left transition-[box-shadow,background-color,border-color] sm:p-5',
-                selected
-                  ? 'border-[color:var(--blue)]/45 bg-[color:var(--bt)] shadow-[0_0_0_1px_color-mix(in_srgb,var(--blue)_28%,transparent)]'
-                  : 'hover:bg-[color:var(--s2)]/40',
-                A_FOCUS,
-              )}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span
-                  className={cn(
-                    'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
-                    visual.shell,
-                  )}
-                  aria-hidden
-                >
-                  <Icon className="size-[17px]" strokeWidth={2} />
-                </span>
-                <AdminPill tone={tone}>
-                  {snap.tone === 'green' ? 'Healthy' : snap.tone === 'yellow' ? 'Watch' : snap.tone === 'red' ? 'Act' : '—'}
-                </AdminPill>
-              </div>
 
-              <div className="mt-3 min-w-0 flex-1">
-                <p className="text-[12px] font-medium text-[color:var(--t2)]">{snap.label}</p>
-                <p className="mt-1 text-[28px] font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--t1)]">
-                  {snap.value}
-                </p>
-                <p className={cn('mt-2 line-clamp-2 text-[11.5px] leading-snug', A_META)}>
-                  {snap.hint}
-                </p>
-              </div>
+        <div className="sn-scrollbar-visible min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-5 py-5 sm:px-6">
+          <div className="space-y-4 pb-1">
+            <div className="grid grid-cols-2 gap-3">
+              <SkillMixMetricTile label="Team avg" value={String(bar.score)} hint="Across this skill" />
+              <SkillMixMetricTile
+                label="Breakdown"
+                value={String(rows.length)}
+                hint={
+                  hubCount > 0
+                    ? `${hubCount} Training Hub · ${moduleCount} module`
+                    : isObjections
+                      ? 'Live modules'
+                      : 'Modules scored'
+                }
+              />
+              <SkillMixMetricTile
+                label="Lowest row"
+                value={lowest ? String(lowest.avgScore) : '—'}
+                hint={lowest?.moduleTitle ?? 'No rows yet'}
+              />
+              <SkillMixMetricTile
+                label="Samples"
+                value={String(rows.reduce((n, d) => n + d.sampleCount, 0))}
+                hint="Scored attempts in range"
+              />
+            </div>
 
-              <div className="mt-3 border-t border-[color:var(--line2)]/80 pt-3">
-                {snap.series.length > 0 ? (
-                  <LabeledMiniSeries
-                    series={snap.series.slice(0, 3).map((s) => ({
-                      label: s.label,
-                      value: s.value,
-                      display: s.display,
-                    }))}
-                    tone={tone}
-                  />
-                ) : peoplePreview.length > 0 ? (
-                  <p className="truncate text-[11px] text-[color:var(--t2)]">
-                    {peoplePreview.map((p) => p.name.split(' ')[0]).join(' · ')}
-                    {snap.people.length > 3 ? ` +${snap.people.length - 3}` : ''}
+            <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Skill average</h3>
+                  <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                    {bar.tone === 'Weakest'
+                      ? 'This is the weakest skill on the mix chart.'
+                      : bar.tone === 'Strongest'
+                        ? 'This is the strongest skill on the mix chart.'
+                        : 'Typical skill on the mix chart.'}
                   </p>
-                ) : (
-                  <p className="text-[11px] text-[color:var(--t3)]">No one in this bucket</p>
-                )}
+                </div>
+                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                  {bar.score}
+                </span>
               </div>
-            </button>
-          );
-        })}
-      </div>
-    </div>
+              <ProgressBar value={bar.score} tone={skillScoreTone(bar.score)} size="md" />
+            </section>
+
+            <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
+              <div className="mb-3">
+                <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">
+                  What is behind this score
+                </h3>
+                <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                  {rows.length === 0
+                    ? 'No scored rows in this range yet.'
+                    : `${rows.length} item${rows.length === 1 ? '' : 's'} · Training Hub calls and Hatch modules.`}
+                </p>
+              </div>
+
+              {rows.length === 0 ? (
+                <p className="text-[13px] text-[color:var(--t2)]">None listed.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {rows.map((d) => {
+                    const rowTone = skillScoreTone(d.avgScore);
+                    const kindLabel =
+                      d.kind === 'hub' ? 'Training Hub' : d.kind === 'objection' ? 'Objection' : 'Hatch module';
+                    return (
+                      <li
+                        key={`${d.kind ?? 'module'}-${d.moduleTitle}`}
+                        className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3.5 py-3"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">
+                              {d.moduleTitle}
+                            </p>
+                            <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                              {kindLabel} · {d.sampleCount} score{d.sampleCount === 1 ? '' : 's'}
+                            </p>
+                          </div>
+                          <ToneChip tone={rowTone}>{d.avgScore}</ToneChip>
+                        </div>
+                        <div className="mt-2.5">
+                          <ProgressBar value={d.avgScore} tone={rowTone} size="sm" />
+                        </div>
+                        {d.weakestReps.length > 0 ? (
+                          <ul className="mt-3 space-y-1.5">
+                            {d.weakestReps.map((p) => (
+                              <li
+                                key={`${p.name}-${p.score}`}
+                                className="flex items-center justify-between gap-2 text-[12.5px]"
+                              >
+                                <span className="min-w-0 truncate text-[color:var(--t2)]">{p.name}</span>
+                                <span className="shrink-0 font-medium tabular-nums text-[color:var(--t1)]">
+                                  {p.score}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -325,7 +454,7 @@ export function TeamAnalyticsSection({
   const [rosterQuery, setRosterQuery] = useState('');
   const [rosterFilter, setRosterFilter] = useState<'all' | 'attention' | 'pending'>('all');
   const [openTile, setOpenTile] = useState<TrafficTile['id'] | null>(null);
-  const [openSnap, setOpenSnap] = useState<string | null>(null);
+  const [skillFocus, setSkillFocus] = useState<string | null>(null);
 
   const memberQuery = useQuery({
     queryKey: analyticsMemberQueryKey(selectedMemberId ?? '', dateRange),
@@ -338,7 +467,6 @@ export function TeamAnalyticsSection({
   const brief = managerBrief;
   const selectedRep = reps.find((r) => r.user_id === selectedMemberId) ?? null;
   const activeTile = brief?.tiles.find((t) => t.id === openTile) ?? null;
-  const activeSnap: SnapshotStat | null = brief?.snapshot.find((s) => s.id === openSnap) ?? null;
 
   const attentionIds = useMemo(() => {
     const ids = new Set<string>();
@@ -374,16 +502,30 @@ export function TeamAnalyticsSection({
   const skillBars = useMemo(() => {
     const leak = brief?.skillLeak;
     if (!leak) return [];
+    const withFallback = (
+      tone: string,
+      bar: { name: string; score: number; details?: typeof leak.strongest.details },
+    ) => {
+      const details =
+        bar.details && bar.details.length > 0
+          ? bar.details
+          : skillDetailsFromHeatmap(heatmap, bar.name);
+      return { tone, name: bar.name, score: bar.score, details };
+    };
     if (leak.strongest.name === leak.weakest.name && !leak.ok) {
-      return [{ tone: 'Scored', name: leak.strongest.name, score: leak.strongest.score }];
+      return [withFallback('Scored', leak.strongest)];
     }
-    const raw = [
-      { tone: 'Strongest', name: leak.strongest.name, score: leak.strongest.score },
-      ...(leak.ok ? [{ tone: 'Typical', name: leak.ok.name, score: leak.ok.score }] : []),
-      { tone: 'Weakest', name: leak.weakest.name, score: leak.weakest.score },
+    return [
+      withFallback('Strongest', leak.strongest),
+      ...(leak.ok ? [withFallback('Typical', leak.ok)] : []),
+      withFallback('Weakest', leak.weakest),
     ];
-    return raw;
-  }, [brief?.skillLeak]);
+  }, [brief?.skillLeak, heatmap]);
+
+  const focusedSkill = useMemo(() => {
+    if (!skillFocus) return null;
+    return skillBars.find((b) => b.name === skillFocus) ?? null;
+  }, [skillBars, skillFocus]);
 
   const rampDistChart = useMemo(
     () =>
@@ -637,8 +779,7 @@ export function TeamAnalyticsSection({
                 iconShell={visual?.shell}
                 active={openTile === tile.id}
                 onClick={() => {
-                  setOpenSnap(null);
-                  setOpenTile(openTile === tile.id ? null : tile.id);
+                  setOpenTile((cur) => (cur === tile.id ? null : tile.id));
                 }}
               />
             );
@@ -654,7 +795,7 @@ export function TeamAnalyticsSection({
           <div className="overflow-hidden">
             {activeTile ? (
               <ListPanel
-                icon={Activity}
+                icon={Users}
                 iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
                 title={activeTile.label}
                 description={activeTile.actionHint}
@@ -704,77 +845,9 @@ export function TeamAnalyticsSection({
         </div>
       </motion.section>
 
-      {/* Activity pulse — equal signal cards */}
-      <motion.section aria-label="Activity pulse" variants={A_ITEM}>
-        <ActivitySnapshotList
-          snapshot={brief.snapshot}
-          openId={openSnap}
-          onSelect={(id) => {
-            setOpenTile(null);
-            setOpenSnap(id);
-          }}
-        />
-
-        <div
-          className={cn(
-            'grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
-            activeSnap ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-          )}
-        >
-          <div className="overflow-hidden">
-            {activeSnap ? (
-              <ListPanel
-                icon={Activity}
-                iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
-                title={activeSnap.label}
-                description={activeSnap.seriesCaption}
-                count={activeSnap.people.length}
-                className="mt-4"
-              >
-                {activeSnap.people.length === 0 ? (
-                  <p className={cn('px-5 py-6 sm:px-6', A_META)}>All clear.</p>
-                ) : (
-                  <ul>
-                    {activeSnap.people.slice(0, 10).map((p) => (
-                      <li
-                        key={p.userId}
-                        className="border-b border-[color:var(--line2)] last:border-b-0"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedMemberId(p.userId)}
-                          className={cn(
-                            'group flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors sm:px-6',
-                            'hover:bg-[color:var(--s2)]/55',
-                            A_FOCUS,
-                          )}
-                        >
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-semibold text-[color:var(--t1)]">
-                              {p.name}
-                            </span>
-                            <span className={cn('mt-0.5 block truncate', A_META)}>{p.why}</span>
-                          </span>
-                          <ArrowRight
-                            className="size-4 shrink-0 text-[color:var(--t3)] transition-colors group-hover:text-[color:var(--blue)]"
-                            aria-hidden
-                          />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </ListPanel>
-            ) : null}
-          </div>
-        </div>
-      </motion.section>
-
       {/* Certification blockers — owner-critical lagging modules */}
       {(brief.lackingCourses?.length ?? 0) > 0 ? (
-        <AdminSurfacePanel
-          icon={BookOpen}
-          iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
+        <AdminBlock
           title="Certification blockers"
           subtitle="Modules with the most reps stuck — fix content or coach these first"
         >
@@ -809,7 +882,7 @@ export function TeamAnalyticsSection({
               ],
             }))}
           />
-        </AdminSurfacePanel>
+        </AdminBlock>
       ) : null}
 
       {/* Charts — 2×2 equal panels */}
@@ -823,36 +896,59 @@ export function TeamAnalyticsSection({
           icon={Target}
           iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
           title="Skill mix"
-          subtitle={brief.skillLeak?.sentence ?? 'Graded modules fill strongest vs weakest.'}
-          className="h-full min-h-[320px]"
+          subtitle={
+            brief.skillLeak?.sentence ??
+            'Training Hub call scores plus Hatch module averages.'
+          }
+          className="h-full min-h-[360px]"
         >
           {skillBars.length === 0 ? (
-            <EmptyPanel title="No skill mix yet" hint="Graded modules fill this chart." minHeight={0} />
+            <EmptyPanel
+              title="No skill mix yet"
+              hint="Training Hub calls and Hatch modules fill this chart."
+              minHeight={0}
+            />
           ) : (
-            <div className="h-[220px] w-full">
-              <AdminHBarChart
-                data={skillBars.map((b) => ({
-                  name: b.name,
-                  full: `${b.name} · ${b.tone}`,
-                  score: b.score,
-                }))}
-                xDomain={[0, 100]}
-                yWidth={88}
-                tooltipValueLabel="Score"
-              >
-                <Bar
-                  dataKey="score"
-                  maxBarSize={14}
-                  radius={[0, 6, 6, 0]}
-                  background={ADMIN_BAR_TRACK}
-                  isAnimationActive={false}
+            <>
+              <div className="h-[260px] w-full">
+                <AdminHBarChart
+                  data={skillBars.map((b) => ({
+                    name: b.name,
+                    full: `${b.name} · ${b.tone}`,
+                    score: b.score,
+                    extraLines: ['Click for full details'],
+                  }))}
+                  xDomain={[0, 100]}
+                  yWidth={88}
+                  tooltipValueLabel="Score"
+                  tooltipExtraLinesKey="extraLines"
                 >
-                  {skillBars.map((b) => (
-                    <Cell key={b.name} fill={scoreFill(b.score, b.tone)} />
-                  ))}
-                </Bar>
-              </AdminHBarChart>
-            </div>
+                  <Bar
+                    dataKey="score"
+                    maxBarSize={14}
+                    radius={[0, 6, 6, 0]}
+                    background={ADMIN_BAR_TRACK}
+                    isAnimationActive={false}
+                    cursor="pointer"
+                    onClick={(_, index) => {
+                      const name = skillBars[index]?.name;
+                      if (name) setSkillFocus(name);
+                    }}
+                  >
+                    {skillBars.map((b) => (
+                      <Cell
+                        key={b.name}
+                        fill={scoreFill(b.score, b.tone)}
+                        cursor="pointer"
+                        onClick={() => setSkillFocus(b.name)}
+                      />
+                    ))}
+                  </Bar>
+                </AdminHBarChart>
+              </div>
+              <p className={cn('mt-3', A_META)}>Click a bar for the full breakdown.</p>
+              <SkillMixDetailDialog bar={focusedSkill} onClose={() => setSkillFocus(null)} />
+            </>
           )}
         </AdminSurfacePanel>
 
@@ -994,9 +1090,7 @@ export function TeamAnalyticsSection({
       </div>
 
       {/* Roster — full width */}
-      <AdminSurfacePanel
-        icon={Users}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
+      <AdminBlock
         title="Roster"
         subtitle="Attention first · progress, pending drills, stuck modules"
       >
@@ -1041,7 +1135,7 @@ export function TeamAnalyticsSection({
                   value={rosterQuery}
                   onChange={(e) => setRosterQuery(e.target.value)}
                   placeholder="Search reps"
-                  className="h-9 rounded-[10px] border-[color:color-mix(in_oklab,var(--t3)_38%,var(--s3))] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
+                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
                   aria-label="Search roster"
                 />
               </div>
@@ -1158,7 +1252,7 @@ export function TeamAnalyticsSection({
             };
           })}
         />
-      </AdminSurfacePanel>
+      </AdminBlock>
     </ViewMotion>
   );
 }

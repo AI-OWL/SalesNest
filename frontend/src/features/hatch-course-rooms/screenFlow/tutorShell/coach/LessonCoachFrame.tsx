@@ -36,6 +36,8 @@ export type LessonCoachSync = {
   moduleId?: string;
   blockId?: string;
   sectionHeading?: string;
+  /** Current paginated page body — tutor Q&A must not use the rest of the block. */
+  screenText?: string;
   voiceBeats: string[];
   activeBeatIndex: number;
   avatarState: TutorAvatarState;
@@ -212,6 +214,7 @@ export function LessonCoachFrame({
                   moduleId={sync.moduleId ?? moduleId}
                   blockId={sync.blockId}
                   sectionHeading={heading}
+                  screenText={sync.screenText}
                   open={tutorOpen}
                   onClose={() => setTutorOpen(false)}
                   voiceBeats={beats}

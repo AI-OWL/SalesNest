@@ -102,8 +102,8 @@ export function OrderTheFlow({
             className={cn(
               'cursor-grab rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3 text-sm active:cursor-grabbing',
               dragIndex === i && 'opacity-60',
-              checked && isCorrect && 'border-[color:var(--blue)]',
-              checked && !isCorrect && 'border-[color:var(--a)]',
+              checked && isCorrect && 'border-[color:var(--g)] bg-[color:var(--gt)]',
+              checked && !isCorrect && 'border-[color:color-mix(in_oklab,var(--r)_40%,var(--line2))] bg-[color:var(--rt)]',
             )}
           >
             <span className="mr-2 font-semibold text-[color:var(--t2)]">{i + 1}.</span>
@@ -121,10 +121,10 @@ export function OrderTheFlow({
           Check order
         </button>
         {checked && !isCorrect ? (
-          <p className="text-sm text-[color:var(--a)]">Not quite. Rethink the order, then lock it in.</p>
+          <p className="text-sm text-[color:var(--r)]">Not quite. Rethink the order, then lock it in.</p>
         ) : null}
         {checked && isCorrect ? (
-          <p className="text-sm text-[color:var(--blue)]">Correct sequence.</p>
+          <p className="text-sm text-[color:var(--g)]">Correct sequence.</p>
         ) : null}
       </div>
     </div>

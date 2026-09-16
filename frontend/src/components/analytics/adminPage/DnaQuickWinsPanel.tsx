@@ -51,7 +51,7 @@ export function DnaQuickWinsPanel({ summary, gaps }: Props) {
           {quickWins.map((gap, index) => (
             <li
               key={gap.dimension}
-              className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--t3)_34%,var(--s3))] bg-[color:var(--s3)] px-3.5 py-3"
+              className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">

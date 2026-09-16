@@ -25,6 +25,7 @@ import copy
 import json
 import logging
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
@@ -2223,11 +2224,33 @@ class ContentGenerator:
             preceding = "\n".join(preceding_parts[-3:]) if preceding_parts else ""
 
             logger.info(
-                "Regenerating single block %s (%s) in module '%s'",
+                "[hatch-generate] Regenerating single block %s (%s) in module '%s' org=%s",
                 block_id,
                 block_type,
                 module.title,
+                self.organization_id,
             )
+
+            existing_preview = block.content if isinstance(block.content, dict) else {}
+            logger.info(
+                "[hatch-generate] existing content keys=%s placeholder_like=%s",
+                (
+                    list(existing_preview.keys())
+                    if isinstance(existing_preview, dict)
+                    else type(existing_preview)
+                ),
+                _payload_looks_placeholder(existing_preview),
+            )
+
+            try:
+                from hatch.new_hire_bundles.registry import clear_module_bundle_cache
+
+                clear_module_bundle_cache(self.organization_id, module.title)
+                logger.info(
+                    "[hatch-generate] cleared DNA bundle cache for module title=%s", module.title
+                )
+            except Exception as e:
+                logger.warning("[hatch-generate] Could not clear DNA bundle cache: %s", e)
 
             from app.features.hatch_courses.course_pedagogy import is_custom_add_module_shell
             from app.features.hatch_courses.custom_module_plan import load_course_prior_material
@@ -2288,11 +2311,29 @@ class ContentGenerator:
                 source_document=getattr(module, "source_document", None),
                 admin_lesson_note=admin_note,
             )
+            if not isinstance(payload, dict):
+                logger.error(
+                    "[hatch-generate] generate_single_screen returned non-dict: %s — wrapping",
+                    type(payload),
+                )
+                payload = {"title": block_type, "body": payload} if payload else {}
+            else:
+                logger.info(
+                    "[hatch-generate] generated payload keys=%s title=%r placeholder_like=%s sample=%s",
+                    list(payload.keys()),
+                    payload.get("title"),
+                    _payload_looks_placeholder(payload),
+                    str(payload)[:400],
+                )
             if admin_note:
                 payload = dict(payload)
                 payload["library_admin_context"] = admin_note
 
+            from sqlalchemy.orm.attributes import flag_modified
+
             block.content = _strip_null_bytes(payload)
+            flag_modified(block, "content")
+            block.updated_at = datetime.utcnow()
             if isinstance(payload, dict):
                 t = payload.get("title")
                 if isinstance(t, str) and t.strip():
@@ -2304,8 +2345,28 @@ class ContentGenerator:
             db.flush()
             db.refresh(block)
             db.refresh(module)
+            stored = block.content if isinstance(block.content, dict) else {}
+            logger.info(
+                "[hatch-generate] after flush stored keys=%s updated_at=%s",
+                list(stored.keys()) if isinstance(stored, dict) else type(stored),
+                block.updated_at,
+            )
 
             serialized = HatchCourseService._serialize_module(module)
+            ser_blocks = serialized.get("content_blocks") or []
+            ser_block = next(
+                (
+                    b
+                    for b in ser_blocks
+                    if isinstance(b, dict) and str(b.get("id")) == str(block_id)
+                ),
+                None,
+            )
+            ser_content = ser_block.get("content") if isinstance(ser_block, dict) else None
+            logger.info(
+                "[hatch-generate] serialized block keys=%s",
+                list(ser_content.keys()) if isinstance(ser_content, dict) else type(ser_content),
+            )
 
         return {
             "modules_generated": 1,

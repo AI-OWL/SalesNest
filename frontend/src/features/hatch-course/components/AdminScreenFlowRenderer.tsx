@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { setModuleAssessmentSessionId as persistModuleAssessmentSessionId } from "@/features/hatch-course-rooms/progressStorage";
 import { LessonShell } from "@/features/hatch-course-rooms/screenFlow";
 import { ScreenContent } from "@/features/hatch-course-rooms/screenFlow/screens/ScreenContent";
 import type { ModuleFlowConfig, Screen } from "@/features/hatch-course-rooms/screenFlow/screenFlowTypes";
+import { filterTutorWelcomeIfCoachOff } from "@/features/hatch-course-rooms/screenFlow/skipLessonVideoScreens";
+import { useHatchLearnerPreferencesStore } from "@/store/hatchLearnerPreferencesStore";
 
 export interface AdminScreenFlowRendererProps {
   flow: ModuleFlowConfig;
@@ -42,8 +44,36 @@ export function AdminScreenFlowRenderer({
   const [stepComplete, setStepComplete] = useState(false);
   const [moduleAssessmentSessionId, setModuleAssessmentSessionId] = useState<string | null>(null);
 
-  const screens = flow.screens;
+  const coachEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
+  const screens = useMemo(
+    () => filterTutorWelcomeIfCoachOff(flow.screens, coachEnabled),
+    [flow.screens, coachEnabled],
+  );
   const total = screens.length;
+  const tutorNavRef = useRef<{
+    onContinue: () => "consumed" | "done";
+    onBack: () => "consumed" | "done";
+    continueLabel?: string;
+  } | null>(null);
+  const [navContinueLabel, setNavContinueLabel] = useState<string | null>(null);
+
+  const registerTutorNav = useCallback(
+    (
+      handlers: {
+        onContinue: () => "consumed" | "done";
+        onBack: () => "consumed" | "done";
+        continueLabel?: string;
+      } | null,
+    ) => {
+      tutorNavRef.current = handlers;
+      setNavContinueLabel(handlers?.continueLabel ?? null);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    setCurrentIndex((i) => Math.min(Math.max(0, i), Math.max(0, total - 1)));
+  }, [total]);
   const screen = screens[currentIndex];
   const isCompleteScreen = screen?.type === "complete";
   const isReadScreen = screen?.type === "read";
@@ -88,6 +118,16 @@ export function AdminScreenFlowRenderer({
   );
 
   const handleContinue = useCallback(() => {
+    const tutorContinue = tutorNavRef.current?.onContinue;
+    if (tutorContinue) {
+      const result = tutorContinue();
+      if (result === "consumed") {
+        setStepComplete(false);
+        return;
+      }
+      tutorNavRef.current = null;
+      setNavContinueLabel(null);
+    }
     const leavingReport = screens[currentIndex]?.type === "module_assessment_report";
     if (currentIndex >= total - 1) {
       if (leavingReport) setModuleAssessmentSessionId(null);
@@ -153,6 +193,7 @@ export function AdminScreenFlowRenderer({
       onContinue={handleContinue}
       onStepBack={currentIndex > 0 ? handleStepBack : undefined}
       continueDisabled={!canContinue}
+      continueLabel={navContinueLabel ?? "Continue"}
       showBackButton={currentIndex > 0}
       hideFooter={
         (isIntroScreen && !isArenaIntroScreen) ||
@@ -207,6 +248,7 @@ export function AdminScreenFlowRenderer({
                       : undefined
                   }
                   moduleId={flow.moduleId}
+                  onRegisterTutorNav={registerTutorNav}
                   variant="learner"
                   moduleAssessmentSessionId={moduleAssessmentSessionId}
                   onModuleAssessmentCallFinished={handleAssessmentCallFinished}

@@ -33,7 +33,11 @@ from app.voice.persona.prospect_role import DEFAULT_PROSPECT_ROLE, sanitize_pros
 from .arena_engine import ArenaOrchestrator, ArenaState, StageScore, merge_arena_state_dict
 from .capstone import DEFAULT_CAPSTONE_PASS_SCORE, build_curriculum_digest_from_modules
 from .data import AmbiguousEnrollmentError, HatchLearningData
-from .module_assessment_mentor import format_voice_transcript, run_module_assessment_mentor_turn
+from .module_assessment_mentor import (
+    format_voice_transcript,
+    resolve_session_overall_score,
+    run_module_assessment_mentor_turn,
+)
 from .read_block_flatten import flatten_read_block_content
 from .read_block_tutor import build_module_content_digest, run_read_block_tutor_turn
 from .sandbox_spoken_script import beats_to_spoken_script, generate_sandbox_spoken_script
@@ -61,6 +65,7 @@ from .schemas import (
     InlineQuizSubmitRequest,
     LearnTtsRequest,
     ModuleAssessmentMentorChatRequest,
+    ModuleAssessmentMentorChatResponse,
     ModuleAssessmentStatusResponse,
     ModuleAssessmentVoiceSessionResponse,
     ModuleCompleteResponse,
@@ -545,6 +550,29 @@ async def complete_module(
                 detail=(
                     "Finish the live voice assessment for this module first, "
                     "then continue — that unlocks the next module."
+                ),
+            ) from e
+        if str(e) == "module_assessment_failed":
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Your module assessment score is below the passing bar. "
+                    "Retry the assessment call, then continue."
+                ),
+            ) from e
+        if str(e) == "module_assessment_scoring":
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "We're still scoring your assessment. Wait a moment, then try Continue again."
+                ),
+            ) from e
+        if str(e) == "module_score_failed":
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "You need a higher score on this module's quizzes and activities "
+                    "before you can pass. Retry the module, then continue."
                 ),
             ) from e
         raise
@@ -1139,6 +1167,7 @@ async def hatch_module_assessment_voice_session(
                 )
             ),
             "lesson_digest": lesson_digest[:8000] if lesson_digest else None,
+            "scenario_brief": str(payload.get("scenarioBrief") or "").strip() or None,
             "certification_questions": payload.get("certificationQuestions"),
         }
 
@@ -1234,7 +1263,7 @@ async def hatch_module_assessment_status(
 
 @router.post(
     "/modules/{module_id}/module-assessment/mentor-chat",
-    response_model=ArenaMentorChatResponse,
+    response_model=ModuleAssessmentMentorChatResponse,
 )
 async def hatch_module_assessment_mentor_chat(
     module_id: UUID,
@@ -1324,6 +1353,18 @@ async def hatch_module_assessment_mentor_chat(
             await asyncio.sleep(0.5)
 
     company_context = build_company_context(org_id) if org_id else ""
+
+    overall_score: Optional[int] = None
+    opening = not (payload.question or "").strip()
+    score_attempts = 12 if opening else 1
+    for attempt in range(score_attempts):
+        with get_db_session() as db:
+            overall_score = resolve_session_overall_score(db, sid)
+        if overall_score is not None:
+            break
+        if attempt < score_attempts - 1:
+            await asyncio.sleep(0.6)
+
     answer = await run_module_assessment_mentor_turn(
         api_key=api_key,
         company_context=company_context,
@@ -1333,8 +1374,9 @@ async def hatch_module_assessment_mentor_chat(
         prospect_role=prospect_role,
         transcript_text=transcript_text,
         question=payload.question,
+        overall_score=overall_score,
     )
-    return ArenaMentorChatResponse(answer=answer)
+    return ModuleAssessmentMentorChatResponse(answer=answer, overall_score=overall_score)
 
 
 @router.post(
@@ -1372,7 +1414,13 @@ async def hatch_read_block_tutor_chat(
             block_title=block.title,
             content=block.content,
         )
-        block_content = block.content
+        page_title = (payload.screen_title or "").strip()
+        page_text = (payload.screen_text or "").strip()
+        if page_title:
+            block_title = page_title
+        if page_text:
+            block_text = page_text
+        block_content = None if page_text else block.content
         # Same-module blocks only (narrow generation input — not full course).
         module_blocks = (
             db.query(HatchModuleContentBlock)

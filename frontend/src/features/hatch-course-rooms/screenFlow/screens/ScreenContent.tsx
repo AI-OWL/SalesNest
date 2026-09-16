@@ -1,6 +1,6 @@
 "use client";
 
-import type { Screen } from "../screenFlowTypes";
+import type { LessonFooterNavHandlers, Screen } from "../screenFlowTypes";
 import { IntroCard } from "./IntroCard";
 import { TutorWelcome } from "./TutorWelcome";
 import { MCQ } from "./MCQ";
@@ -30,10 +30,7 @@ import { renderActivityScreen } from "../renderActivityScreen";
 import { PracticeActivityHost } from "../PracticeActivityHost";
 import { isReadScreenType } from "../standardReadTypes";
 import { normalizeReadPayload } from "../normalizeReadPayload";
-import { StandardReadLesson } from "./StandardReadLesson";
-import { StaticReadLesson } from "./StaticReadLesson";
 import { TutorReadShell } from "../tutorShell/TutorReadShell";
-import { contentHasSpokenBeats } from "../tutorShell/coach";
 import {
   FillInTheBlankCheckpoint,
   PredictThenRevealCheckpoint,
@@ -78,13 +75,8 @@ export interface ScreenContentProps {
   tutorReadShellEnabled?: boolean;
   /** DB block title fallback for tutor shell / normalize. */
   blockTitle?: string | null;
-  /** Tutor shell registers Continue/Back to paginate sections inside a block. */
-  onRegisterTutorNav?: (
-    handlers: {
-      onContinue: () => 'consumed' | 'done';
-      onBack: () => 'consumed' | 'done';
-    } | null,
-  ) => void;
+  /** Footer Continue: paginate tutor reads / quiz questions before leaving the block. */
+  onRegisterTutorNav?: (handlers: LessonFooterNavHandlers | null) => void;
   /**
    * When true, read blocks use the interactive orchestrator (pilot modules only).
    * When false/undefined, StaticReadLesson (scroll-to-complete).
@@ -116,6 +108,10 @@ export interface ScreenContentProps {
   onAssessmentUiPhaseChange?: (phase: ModuleAssessmentUiPhase) => void;
   /** Actual next flow screen type for coach close-beat honesty. */
   nextScreenType?: string | null;
+  /** When remounting a paginated read after Back, open the last page. */
+  resumeReadAtLastPage?: boolean;
+  /** Answered practice: show the saved attempt, no new scoring. */
+  reviewLocked?: boolean;
 }
 
 export function ScreenContent({
@@ -147,61 +143,38 @@ export function ScreenContent({
   videoMinutes = null,
   overviewProgressPercent = 0,
   nextScreenType = null,
+  resumeReadAtLastPage = false,
+  reviewLocked = false,
 }: ScreenContentProps) {
+  void tutorReadShellEnabled;
+  void interactiveReadEnabled;
   if (isReadScreenType(screen.type)) {
     const rawContent =
       screen.payload && typeof screen.payload === "object" && !Array.isArray(screen.payload)
         ? (screen.payload as Record<string, unknown>)
         : {};
-    // Learner path always uses the mascot tutor shell (admin can still preview via same shell).
-    if (variant === "learner" || tutorReadShellEnabled || contentHasSpokenBeats(rawContent)) {
-      const blockTitle =
-        typeof rawContent.__blockTitle === "string"
-          ? rawContent.__blockTitle
-          : null;
-      return (
-        <TutorReadShell
-          key={screen.id}
-          payload={normalizeReadPayload(screen.type, rawContent, {
-            blockTitle,
-          })}
-          onComplete={onStepComplete}
-          variant={variant}
-          moduleId={moduleId}
-          blockId={screen.id}
-          blockType={screen.type}
-          rawContent={rawContent}
-          blockTitle={blockTitle}
-          onRegisterTutorNav={onRegisterTutorNav}
-          courseId={courseId}
-          onLessonContentGenerated={onLessonContentGenerated}
-          nextScreenType={nextScreenType}
-        />
-      );
-    }
-    const payload = normalizeReadPayload(screen.type, rawContent);
-    if (!interactiveReadEnabled) {
-      return (
-        <StaticReadLesson
-          key={screen.id}
-          payload={payload}
-          onComplete={onStepComplete}
-          variant={variant}
-          moduleId={moduleId}
-          blockId={screen.id}
-        />
-      );
-    }
+    const blockTitle =
+      typeof rawContent.__blockTitle === "string"
+        ? rawContent.__blockTitle
+        : null;
     return (
-      <StandardReadLesson
+      <TutorReadShell
         key={screen.id}
-        payload={payload}
+        payload={normalizeReadPayload(screen.type, rawContent, {
+          blockTitle,
+        })}
         onComplete={onStepComplete}
         variant={variant}
-        blockType={screen.type}
-        rawContent={rawContent}
         moduleId={moduleId}
         blockId={screen.id}
+        blockType={screen.type}
+        rawContent={rawContent}
+        blockTitle={blockTitle}
+        onRegisterTutorNav={onRegisterTutorNav}
+        courseId={courseId}
+        onLessonContentGenerated={onLessonContentGenerated}
+        nextScreenType={nextScreenType}
+        resumeAtLastPage={resumeReadAtLastPage}
       />
     );
   }
@@ -241,6 +214,7 @@ export function ScreenContent({
           variant={variant}
           moduleId={moduleId}
           onStepComplete={() => onStepComplete()}
+          reviewLocked={reviewLocked}
         >
           {(coach) => (
             <NoteIcpVerify
@@ -260,6 +234,7 @@ export function ScreenContent({
           variant={variant}
           moduleId={moduleId}
           onStepComplete={() => onStepComplete()}
+          reviewLocked={reviewLocked}
         >
           {(coach) => (
             <NotePersonalityAdapt
@@ -278,6 +253,7 @@ export function ScreenContent({
           variant={variant}
           moduleId={moduleId}
           onStepComplete={() => onStepComplete()}
+          reviewLocked={reviewLocked}
         >
           {(coach) => (
             <MCQ
@@ -287,13 +263,14 @@ export function ScreenContent({
                 coach.onWrong?.();
                 onWrong?.();
               }}
+              onCorrect={() => {
+                coach.onCorrect?.();
+              }}
+              onAnswered={() => onStepComplete()}
+              onRegisterTutorNav={onRegisterTutorNav}
+              reviewLocked={reviewLocked}
               onComplete={(passed) => {
-                if (passed === false) {
-                  coach.onWrong?.();
-                } else {
-                  coach.onCorrect?.();
-                }
-                onStepComplete(passed);
+                coach.onComplete(passed);
               }}
             />
           )}
@@ -313,7 +290,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_pitch_judge":
       return renderActivityScreen(
@@ -333,7 +310,7 @@ export function ScreenContent({
             }}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_signal_decoder":
       return renderActivityScreen(
@@ -347,7 +324,7 @@ export function ScreenContent({
             onCorrect={coach.onCorrect}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_call_kill":
       return renderActivityScreen(
@@ -369,7 +346,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_objection_autopsy":
       return renderActivityScreen(
@@ -384,7 +361,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_qualification_funnel":
       return renderActivityScreen(
@@ -404,7 +381,7 @@ export function ScreenContent({
             }}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_linkedin_autopsy":
       return renderActivityScreen(
@@ -419,7 +396,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_personality_jukebox":
       return renderActivityScreen(
@@ -434,7 +411,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_iceberg_dig":
       return renderActivityScreen(
@@ -455,7 +432,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_push_or_pause":
       return renderActivityScreen(
@@ -469,7 +446,7 @@ export function ScreenContent({
             onCorrect={coach.onCorrect}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_wire_tap":
       return renderActivityScreen(
@@ -478,7 +455,7 @@ export function ScreenContent({
         (s, coach) => (
           <ActivityWireTap screen={s} onComplete={coach.onComplete} variant={variant} />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "activity_conversation_mix":
       return renderActivityScreen(
@@ -493,7 +470,7 @@ export function ScreenContent({
             variant={variant}
           />
         ),
-        { variant, moduleId, courseId, onLessonContentGenerated },
+        { variant, moduleId, courseId, onLessonContentGenerated, reviewLocked },
       );
     case "checkpoint_fill_blank":
       return (

@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
 import { BookDemoButton } from '@/components/landing/BookDemoButton'
@@ -35,41 +34,34 @@ export function CtaBlock() {
             variants={fadeUp}
             className="font-mono text-[10px] font-medium uppercase tracking-[0.36em] text-[#4f8ef7]"
           >
-            SalesNest
+            Get started
           </motion.p>
 
           <motion.h2
             variants={fadeUp}
             className="mt-5 font-display text-[clamp(32px,5.2vw,56px)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--text)]"
           >
-            Train like the deal is already on the line.
+            Ready to Make Performance
+            <br />
+            Repeatable?
           </motion.h2>
 
           <motion.p
             variants={fadeUp}
             className="mx-auto mt-5 max-w-[28rem] text-[clamp(15px,1.5vw,17px)] leading-relaxed text-[color:var(--text-40)]"
           >
-            Company DNA in. Hatch practice out. Book a demo and see how your team
-            ramps with real buyer moments.
+            See what consistent sales
+            <br />
+            training could look like for your team.
           </motion.p>
 
-          <motion.div
-            variants={fadeUp}
-            className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4"
-          >
+          <motion.div variants={fadeUp} className="mt-10 flex flex-col items-center justify-center">
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <BookDemoButton className="inline-flex items-center gap-2 rounded-xl border-0 bg-[#4f8ef7] px-7 py-3.5 text-[15px] font-bold text-white no-underline shadow-[0_0_0_1px_rgba(79,142,247,0.28),0_14px_44px_-10px_rgba(79,142,247,0.55)] transition-[background,box-shadow] hover:bg-[#3d7de0] hover:shadow-[0_0_0_1px_rgba(79,142,247,0.4),0_18px_52px_-8px_rgba(79,142,247,0.6)]">
                 Book a demo
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </BookDemoButton>
             </motion.div>
-
-            <Link
-              href="/auth/login"
-              className="inline-flex items-center rounded-xl border border-[color:var(--border)] bg-transparent px-6 py-3.5 text-[15px] font-semibold text-[color:var(--text-subhead)] no-underline transition-colors hover:border-[color:var(--border-hover)] hover:text-[color:var(--text)]"
-            >
-              Log in
-            </Link>
           </motion.div>
         </motion.div>
       </div>

@@ -64,7 +64,7 @@ import {
 const SECTION_TABS = [
   { id: 'team' as const, label: 'Team' },
   { id: 'courses' as const, label: 'Courses' },
-  { id: 'voice' as const, label: 'Voice' },
+  { id: 'voice' as const, label: 'Training Hub' },
   { id: 'crm' as const, label: 'CRM' },
   { id: 'onboarding' as const, label: 'Onboarding' },
 ] as const;

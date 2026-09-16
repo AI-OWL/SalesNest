@@ -1,15 +1,9 @@
 /**
- * Expand long read_* blocks into separate flow screens ("lessons")
- * so each chunk advances module progress like its own lesson.
+ * Read-block helpers. One DB block stays one flow screen; TutorReadShell paginates
+ * Continue pages in-memory (MAX_TEACHING_CHARS), matching other read modules.
  */
 
 import type { Screen } from './screenFlowTypes';
-import { isReadScreenType } from './standardReadTypes';
-import { normalizeReadPayload } from './normalizeReadPayload';
-import {
-  resolveTutorReadSections,
-  type TutorReadSection,
-} from './tutorShell/tutorReadSections';
 
 export const READ_LESSON_PART_SUFFIX = '__part_';
 
@@ -55,102 +49,11 @@ export function isLastReadLessonPart(screen: Screen | undefined): boolean {
   return index >= count - 1;
 }
 
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-
-/** Strip list keys so resolveTutorReadSections won't rebuild the full block. */
-function lessonPayloadForPart(
-  raw: Record<string, unknown>,
-  parentId: string,
-  title: string,
-  section: TutorReadSection,
-  partIndex: number,
-  partCount: number,
-): Record<string, unknown> {
-  const next: Record<string, unknown> = { ...raw };
-  for (const key of [
-    'sections',
-    'reading_sections',
-    'lesson_content',
-    'body',
-    'key_points',
-    'tips',
-    'good_example',
-    'bad_example',
-    'goodExample',
-    'badExample',
-    'good_examples',
-    'bad_examples',
-    'good_response',
-    'bad_response',
-    'examples',
-    'spokenBeats',
-  ] as const) {
-    delete next[key];
-  }
-  if (Array.isArray(next.content)) delete next.content;
-
-  next.__blockTitle = title;
-  next.__parentBlockId = parentId;
-  next.__lessonPartIndex = partIndex;
-  next.__lessonPartCount = partCount;
-  next.__tutorLessonLocked = true;
-  next.__tutorLessonSections = [section];
-  if (section.spokenBeats?.length) next.spokenBeats = section.spokenBeats;
-  return next;
-}
-
 /**
- * One DB read block → N screens when content paginates into multiple lessons.
+ * Keep one DB read block as one learner screen (scroll, no extra Continue pages).
  */
 export function expandReadBlocksIntoLessons(screens: Screen[]): Screen[] {
-  const out: Screen[] = [];
-
-  for (const screen of screens) {
-    if (!isReadScreenType(screen.type)) {
-      out.push(screen);
-      continue;
-    }
-
-    const raw = { ...asRecord(screen.payload) };
-    if (raw.__tutorLessonLocked === true) {
-      out.push(screen);
-      continue;
-    }
-
-    const blockTitle = typeof raw.__blockTitle === 'string' ? raw.__blockTitle : null;
-    const normalized = normalizeReadPayload(screen.type, raw, { blockTitle });
-    const { blockTitle: title, sections } = resolveTutorReadSections(
-      normalized,
-      raw,
-      blockTitle,
-    );
-
-    if (sections.length <= 1) {
-      out.push(screen);
-      continue;
-    }
-
-    sections.forEach((section, i) => {
-      out.push({
-        ...screen,
-        id: makeReadLessonPartId(screen.id, i),
-        payload: lessonPayloadForPart(
-          raw,
-          screen.id,
-          title,
-          section,
-          i,
-          sections.length,
-        ),
-      } as Screen);
-    });
-  }
-
-  return out;
+  return screens;
 }
 
 export function findScreenIndexForBlockId(

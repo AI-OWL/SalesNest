@@ -2,9 +2,8 @@
 
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, Loader2, Mic } from "lucide-react";
+import { CheckCircle2, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
 import { authFetch } from "@/lib/api/authFetch";
 import { resolveHatchModuleId } from "@/lib/hatch/resolveHatchModuleId";
 import { cn } from "@/lib/utils";
@@ -12,6 +11,7 @@ import type { ModuleAssessmentScreen } from "../screenFlowTypes";
 import { setModuleAssessmentSessionId, clearModuleAssessmentSessionId } from "../../progressStorage";
 import { clearAssessmentQueryParams } from "../clearAssessmentQueryParams";
 import { ModuleAssessmentVoiceSession } from "./ModuleAssessmentVoiceSession";
+import { ModuleAssessmentDebriefPending } from "./ModuleAssessmentReport";
 
 const fontApp = "var(--font-app)";
 
@@ -71,7 +71,7 @@ export interface ModuleAssessmentProps {
   onAssessmentCallFinished?: (sessionId: string) => void;
   /** Admin editor: show brief UI without starting a voice session. */
   preview?: boolean;
-  /** Register start-call so footer Continue matches the in-screen Start assessment button. */
+  /** Register start-call so footer Continue starts the voice session. */
   onRegisterStartCall?: (start: (() => void) | null) => void;
   /**
    * Register leave/abort while mic gate or live call is up so footer Back
@@ -260,18 +260,7 @@ function ModuleAssessmentInner({
   );
 
   if (assessmentDone && sessionIdFromUrl) {
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden"
-        style={{ fontFamily: fontApp }}
-      >
-        <AmbientBg />
-        <Loader2 className="relative z-10 h-10 w-10 animate-spin text-[color:var(--blue)]" />
-        <p className="relative z-10 mt-4 text-sm text-muted-foreground">Opening your assessment report…</p>
-      </motion.div>
-    );
+    return <ModuleAssessmentDebriefPending moduleTitle={p.scenarioTitle?.trim() || "Module"} />;
   }
 
   if (voicePhase === "voice" && voiceSessionId && !assessmentDone) {
@@ -376,27 +365,6 @@ function ModuleAssessmentInner({
             {error}
           </div>
         )}
-
-        <div className="mt-auto flex flex-col gap-3 pb-2 pt-10">
-          <Button
-            size="lg"
-            disabled={posting || preview}
-            className="h-14 w-full rounded-2xl bg-[color:var(--blue)] text-[15px] font-semibold tracking-wide text-white shadow-[0_10px_28px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] hover:bg-[color:var(--blue-h)]"
-            onClick={() => void startCall()}
-          >
-            {posting ? (
-              <>
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Starting…
-              </>
-            ) : (
-              <>
-                <Mic className="mr-2 h-5 w-5" />
-                Start assessment call
-              </>
-            )}
-          </Button>
-        </div>
       </div>
     </motion.div>
   );

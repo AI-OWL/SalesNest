@@ -23,7 +23,19 @@ export type MorningQueueRow = {
   priority: QueuePriority;
 };
 
-export type SkillBar = { name: string; score: number };
+export type SkillBarDetail = {
+  moduleTitle: string;
+  avgScore: number;
+  sampleCount: number;
+  weakestReps: { name: string; score: number }[];
+  kind?: 'objection' | 'module' | 'hub';
+};
+
+export type SkillBar = {
+  name: string;
+  score: number;
+  details: SkillBarDetail[];
+};
 
 export type RampRow = {
   userId: string;
@@ -374,7 +386,13 @@ export function buildManagerBrief(
     why: `${row.title} · ${row.attempts} attempts`,
   }));
 
-  const byFormat = new Map<string, number[]>();
+  const byFormat = new Map<
+    string,
+    {
+      scores: number[];
+      byModule: Map<string, { scores: number[]; people: Map<string, { name: string; score: number }> }>;
+    }
+  >();
   for (const h of heatmap) {
     if (h.score == null || !Number.isFinite(h.score)) continue;
     const key =
@@ -385,14 +403,41 @@ export function buildManagerBrief(
           : h.format === 'milestone'
             ? 'Closing'
             : 'Discovery';
-    const list = byFormat.get(key) ?? [];
-    list.push(h.score);
-    byFormat.set(key, list);
+    const bucket =
+      byFormat.get(key) ?? {
+        scores: [] as number[],
+        byModule: new Map<string, { scores: number[]; people: Map<string, { name: string; score: number }> }>(),
+      };
+    bucket.scores.push(h.score);
+    const title = (h.module_title || 'Untitled').trim() || 'Untitled';
+    const mod =
+      bucket.byModule.get(title) ?? {
+        scores: [] as number[],
+        people: new Map<string, { name: string; score: number }>(),
+      };
+    mod.scores.push(h.score);
+    const prev = mod.people.get(h.user_id);
+    if (!prev || h.score < prev.score) {
+      mod.people.set(h.user_id, { name: h.rep_name || 'Rep', score: h.score });
+    }
+    bucket.byModule.set(title, mod);
+    byFormat.set(key, bucket);
   }
   const skillBars: SkillBar[] = [...byFormat.entries()]
-    .map(([name, scores]) => ({
+    .map(([name, bucket]) => ({
       name,
-      score: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
+      score: Math.round(bucket.scores.reduce((a, b) => a + b, 0) / bucket.scores.length),
+      details: [...bucket.byModule.entries()]
+        .map(([moduleTitle, mod]) => ({
+          moduleTitle,
+          avgScore: Math.round(mod.scores.reduce((a, b) => a + b, 0) / mod.scores.length),
+          sampleCount: mod.scores.length,
+          weakestReps: [...mod.people.values()]
+            .sort((a, b) => a.score - b.score)
+            .slice(0, 4),
+          kind: 'module' as const,
+        }))
+        .sort((a, b) => a.avgScore - b.avgScore),
     }))
     .sort((a, b) => b.score - a.score);
 

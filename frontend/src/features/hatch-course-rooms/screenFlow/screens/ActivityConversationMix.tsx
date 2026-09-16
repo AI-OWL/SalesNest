@@ -16,10 +16,16 @@ const THEME = {
   hoverGlow: "0 0 16px color-mix(in oklab, var(--blue) 24%, transparent)",
 } as const;
 
+const CORRECT_THEME = {
+  color: "var(--g)",
+  border: "var(--gb)",
+  bg: "var(--gt)",
+} as const;
+
 const WRONG_THEME = {
-  color: "var(--a)",
-  border: "var(--ab)",
-  bg: "var(--at)",
+  color: "var(--r)",
+  border: "color-mix(in oklab, var(--r) 36%, var(--line2))",
+  bg: "var(--rt)",
 } as const;
 
 const PANEL: CSSProperties = {
@@ -499,7 +505,7 @@ export function ActivityConversationMix({
                   <p style={{ margin: 0, fontFamily: f, fontSize: "0.88rem", fontWeight: 700, color: "hsl(var(--foreground))" }}>{rr.prospectName}</p>
                   <p style={{ margin: 0, fontFamily: f, fontSize: "0.75rem", color: "hsl(var(--muted-foreground))" }}>{rp.label}</p>
                 </div>
-                <span style={{ fontFamily: f, fontSize: "0.82rem", fontWeight: 700, color: pts === 3 ? THEME.color : WRONG_THEME.color, flexShrink: 0 }}>{pts}/3</span>
+                <span style={{ fontFamily: f, fontSize: "0.82rem", fontWeight: 700, color: pts === 3 ? CORRECT_THEME.color : WRONG_THEME.color, flexShrink: 0 }}>{pts}/3</span>
               </div>
             );
           })}
@@ -514,7 +520,7 @@ export function ActivityConversationMix({
   if (!round) return null;
 
   const mixLabel = result?.mix === "sync" ? "They open up" : result?.mix === "drift" ? "Mixed signal" : "Approach missed";
-  const mixTheme = result?.mix === "sync" ? THEME : WRONG_THEME;
+  const mixTheme = result?.mix === "sync" ? CORRECT_THEME : WRONG_THEME;
   const isMix = roundPhase === "mix";
 
   function renderSlot(i: number, slotId: string | null, stretch = false) {
@@ -522,14 +528,19 @@ export function ActivityConversationMix({
     const isHover = hoverSlot === i && isMix;
     const slotBg =
       roundPhase === "reveal" && status === "wrong" ? WRONG_THEME.bg
-        : roundPhase === "reveal" && status === "right" ? THEME.bg
+        : roundPhase === "reveal" && status === "right" ? CORRECT_THEME.bg
           : slotId ? THEME.bg
             : isHover ? "color-mix(in oklab, var(--blue) 6%, var(--s2))" : "var(--s2)";
     const slotBorder =
       roundPhase === "reveal" && status === "wrong" ? WRONG_THEME.border
+        : roundPhase === "reveal" && status === "right" ? CORRECT_THEME.border
         : isHover ? THEME.border
           : slotId ? THEME.border : "var(--line2)";
-    const accent = roundPhase === "reveal" && status === "wrong" ? WRONG_THEME.color : THEME.color;
+    const accent = roundPhase === "reveal" && status === "wrong"
+      ? WRONG_THEME.color
+      : roundPhase === "reveal" && status === "right"
+        ? CORRECT_THEME.color
+        : THEME.color;
 
     return (
       <div
@@ -833,8 +844,8 @@ export function ActivityConversationMix({
                     style={{
                       padding: "11px 13px",
                       borderRadius: 10,
-                      border: `1px solid ${isRight ? THEME.border : WRONG_THEME.border}`,
-                      background: isRight ? THEME.bg : b.status === "wrong" ? WRONG_THEME.bg : "var(--s2)",
+                      border: `1px solid ${isRight ? CORRECT_THEME.border : WRONG_THEME.border}`,
+                      background: isRight ? CORRECT_THEME.bg : b.status === "wrong" ? WRONG_THEME.bg : "var(--s2)",
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
@@ -842,7 +853,7 @@ export function ActivityConversationMix({
                         <p style={{ margin: "0 0 2px", fontFamily: f, fontSize: "0.84rem", fontWeight: 600, color: "hsl(var(--foreground))" }}>{wLabel(b.id)}</p>
                         <p style={{ margin: 0, fontFamily: f, fontSize: "0.72rem", color: "hsl(var(--muted-foreground))" }}>{wDesc(b.id)}</p>
                       </div>
-                      <span style={{ fontFamily: f, fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: isRight ? THEME.color : WRONG_THEME.color, flexShrink: 0 }}>
+                      <span style={{ fontFamily: f, fontSize: "0.58rem", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: isRight ? CORRECT_THEME.color : WRONG_THEME.color, flexShrink: 0 }}>
                         {b.status === "missed" ? "needed" : b.status}
                       </span>
                     </div>

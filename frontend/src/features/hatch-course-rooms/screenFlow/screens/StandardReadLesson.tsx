@@ -45,34 +45,27 @@ export interface StandardReadLessonProps {
 
 function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string }) {
   return (
-    <header className="mb-8 border-b border-[color:var(--line2)] pb-6">
+    <header className="mb-11">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
+        {eyebrow?.trim() ? (
           <p
-            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]"
+            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
             style={{ fontFamily: fontApp }}
           >
-            {eyebrow?.trim() || "Read"}
+            {eyebrow.trim()}
           </p>
-        </div>
+        ) : (
+          <span />
+        )}
         <NarrationToggle className="shrink-0" />
       </div>
 
       <h1
-        className="mt-1 text-3xl font-extrabold tracking-tight text-[color:var(--t1)] md:text-4xl"
+        className="text-[1.7rem] font-semibold leading-[1.22] tracking-[-0.022em] text-[color:var(--t1)] sm:text-[2rem]"
         style={{ fontFamily: fontApp }}
       >
         {renderInlineMarkup(title.replace(/^#{1,2}\s+/, ""))}
       </h1>
-
-      <motion.div
-        aria-hidden
-        className="mt-3 h-[3px] w-14 rounded-full bg-[color:var(--blue)]"
-        initial={{ scaleX: 0 }}
-        animate={{ scaleX: 1 }}
-        transition={{ duration: 0.4, delay: 0.08 }}
-        style={{ originX: 0 }}
-      />
     </header>
   );
 }
@@ -240,11 +233,11 @@ export function StandardReadLesson({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       className={cn(
-        "flex w-full shrink-0 flex-col items-center px-6 pt-8",
+        "flex w-full shrink-0 flex-col items-center px-6 pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24",
         variant === "learner" ? "pb-28" : "pb-6",
       )}
     >
-      <div className="w-full max-w-4xl">
+      <div className="w-full max-w-[var(--lesson-content-max,640px)]">
         <ReadLessonHeader eyebrow={eyebrow} title={title} />
 
         <motion.div

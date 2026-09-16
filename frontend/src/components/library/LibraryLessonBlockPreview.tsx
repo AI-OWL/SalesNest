@@ -52,13 +52,14 @@ type LibraryLessonBlockPreviewProps = {
   lesson: LessonBlock
   lessonIndex: number
   moduleId: string
+  courseId?: string
 }
 
 /**
  * Library admin preview: same learner UI as other blocks (IntroCard, reads, activities).
  * Curriculum-aligned headings for non-intro blocks (not internal Lesson 1/2 DNA labels).
  */
-export function LibraryLessonBlockPreview({ lesson, lessonIndex, moduleId }: LibraryLessonBlockPreviewProps) {
+export function LibraryLessonBlockPreview({ lesson, lessonIndex, moduleId, courseId }: LibraryLessonBlockPreviewProps) {
   const blockType = lesson.block_type.toLowerCase()
 
   const adapted = useMemo(
@@ -88,7 +89,7 @@ export function LibraryLessonBlockPreview({ lesson, lessonIndex, moduleId }: Lib
           certification.
         </p>
       ) : null}
-      <BlockPreview block={block} moduleId={moduleId} preview={isVoiceAssessmentStep} />
+      <BlockPreview block={block} moduleId={moduleId} courseId={courseId} preview={isVoiceAssessmentStep} />
     </div>
   )
 }

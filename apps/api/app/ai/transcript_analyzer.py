@@ -122,6 +122,7 @@ Respond in JSON format only:
         transcript: List[Dict[str, Any]],
         persona_name: str,
         persona_disc_type: str,
+        extra_context: str = "",
     ) -> Dict[str, Any]:
         """
         Analyze a conversation transcript and generate scores.
@@ -140,17 +141,20 @@ Respond in JSON format only:
         # Calculate basic metrics
         basic_metrics = self._calculate_basic_metrics(transcript)
 
+        extra = (extra_context or "").strip()
+        extra_block = f"\n\nModule / situation grading brief:\n{extra}\n" if extra else ""
+
         # Build analysis prompt
         analysis_prompt = f"""Persona: {persona_name} ({persona_disc_type} type - {'Dominant' if persona_disc_type == 'D' else 'Influential' if persona_disc_type == 'I' else 'Steady' if persona_disc_type == 'S' else 'Conscientious'})
 
 Talk Time: User {basic_metrics['user_word_count']} words, AI {basic_metrics['ai_word_count']} words
 Turn Count: {basic_metrics['turn_count']} exchanges
 Duration: {basic_metrics.get('duration_seconds', 0)} seconds
-
+{extra_block}
 Transcript:
 {formatted_transcript}
 
-Analyze this sales conversation and provide scores."""
+Analyze this sales conversation and provide scores. If a module brief was provided, grade the rep against THAT situation, the skills they studied, and how they actually performed on the call — not a generic sales script."""
 
         try:
             # Call OpenAI for analysis

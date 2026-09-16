@@ -195,8 +195,16 @@ export async function generateHatchBlockContent(
   courseId: string,
   moduleId: string,
   blockId: string,
-): Promise<{ ok: boolean; error: string | null }> {
-  const res = await authFetch<{ status?: string }>(
+): Promise<{
+  ok: boolean
+  error: string | null
+  modules?: Array<{ id: string; content_blocks?: Array<{ id: string; content?: unknown }> }>
+}> {
+  console.log('[hatch-generate] POST generate-content', { courseId, moduleId, blockId })
+  const res = await authFetch<{
+    status?: string
+    modules?: Array<{ id: string; content_blocks?: Array<{ id: string; content?: unknown }> }>
+  }>(
     `/api/hatch/courses/${encodeURIComponent(courseId)}/generate-content`,
     {
       method: 'POST',
@@ -204,8 +212,26 @@ export async function generateHatchBlockContent(
       timeoutMs: 120_000,
     },
   )
-  if (res.error) return { ok: false, error: res.error }
-  return { ok: true, error: null }
+  if (res.error) {
+    console.error('[hatch-generate] POST generate-content failed', {
+      status: res.status,
+      error: res.error,
+    })
+    return { ok: false, error: res.error }
+  }
+  const returnedBlock = res.data?.modules
+    ?.flatMap((m) => m.content_blocks ?? [])
+    .find((b) => b.id === blockId)
+  console.log('[hatch-generate] POST generate-content ok', {
+    apiStatus: res.data?.status,
+    moduleCount: res.data?.modules?.length ?? 0,
+    returnedBlockId: returnedBlock?.id ?? null,
+    contentKeys:
+      returnedBlock?.content && typeof returnedBlock.content === 'object'
+        ? Object.keys(returnedBlock.content as object)
+        : [],
+  })
+  return { ok: true, error: null, modules: res.data?.modules }
 }
 
 /** Poll until a module has lessons. For regenerate, pass previousBlockIds so we wait for a rewrite. */
@@ -232,11 +258,20 @@ export async function waitForModuleLessons(
       const mod = res.data.modules.find((m) => m.id === moduleId)
       const blocks = mod?.content_blocks ?? []
       if (blocks.length > 0) {
-        if (!requireRewrite) return true
         const ids = blocks.map((b) => b.id)
         const rewritten =
-          ids.length !== previous.size || ids.some((id) => !previous.has(id))
-        if (rewritten) return true
+          !requireRewrite ||
+          ids.length !== previous.size ||
+          ids.some((id) => !previous.has(id))
+        const populated = blocks.some((b) => {
+          const c = (b as { content?: unknown }).content
+          if (c == null) return false
+          if (typeof c === 'object' && !Array.isArray(c) && Object.keys(c as object).length === 0) {
+            return false
+          }
+          return true
+        })
+        if (rewritten && populated) return true
       }
     }
     await new Promise((r) => setTimeout(r, interval))

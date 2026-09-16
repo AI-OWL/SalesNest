@@ -62,8 +62,10 @@ from app.features.hatch_admin.org_section_analytics import (
     get_crm_integrations_analytics,
     get_module_attempts_to_pass,
     get_module_time_spent,
+    get_objection_practice_breakdown,
     get_org_windowed_call_scores,
     get_rep_score_trends,
+    get_training_hub_skill_samples,
     get_voice_live_analytics,
 )
 from app.features.hatch_admin.voice_analytics_computed import build_voice_summary
@@ -118,6 +120,12 @@ class AdminAnalyticsService:
         windowed_avg, windowed_by_rep = get_org_windowed_call_scores(
             organization_id, window.start_dt, window.end_dt
         )
+        objection_samples = get_objection_practice_breakdown(
+            organization_id, window.start_dt, window.end_dt
+        )
+        hub_skill_samples = get_training_hub_skill_samples(
+            organization_id, window.start_dt, window.end_dt
+        )
         brief = build_manager_brief(
             reps,
             heatmap,
@@ -125,6 +133,8 @@ class AdminAnalyticsService:
             period_caption=period_metrics_caption(window),
             windowed_call_avg=windowed_avg,
             windowed_call_by_rep=windowed_by_rep,
+            objection_samples=objection_samples,
+            hub_skill_samples=hub_skill_samples,
         )
         trends = get_rep_score_trends(organization_id, window.start_dt, window.end_dt)
         return brief.model_copy(update={"rep_trends": trends})
@@ -483,6 +493,8 @@ class AdminAnalyticsService:
         windowed_avg, windowed_by_rep = get_org_windowed_call_scores(
             organization_id, start_dt, end_dt
         )
+        objection_samples = get_objection_practice_breakdown(organization_id, start_dt, end_dt)
+        hub_skill_samples = get_training_hub_skill_samples(organization_id, start_dt, end_dt)
         brief = build_manager_brief(
             reps,
             heatmap,
@@ -490,6 +502,8 @@ class AdminAnalyticsService:
             period_caption=period_caption,
             windowed_call_avg=windowed_avg,
             windowed_call_by_rep=windowed_by_rep,
+            objection_samples=objection_samples,
+            hub_skill_samples=hub_skill_samples,
         )
         trends = get_rep_score_trends(organization_id, start_dt, end_dt)
         brief = brief.model_copy(update={"rep_trends": trends})

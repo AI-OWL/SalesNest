@@ -16,7 +16,7 @@ const TONE_BG: Record<ReturnType<typeof cellStatusTone>, string> = {
   blue: 'bg-[color:var(--blue)]/25 ring-1 ring-inset ring-[color:var(--blue)]/30',
   amber: 'bg-[color:var(--a)]/30 ring-1 ring-inset ring-[color:var(--a)]/35',
   red: 'bg-[color:var(--r)]/25 ring-1 ring-inset ring-[color:var(--r)]/35',
-  neutral: 'bg-[color:var(--s2)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--t3)_38%,var(--s3))]',
+  neutral: 'bg-[color:var(--s2)] ring-1 ring-inset ring-[color:var(--line2)]',
 };
 
 const MAX_REPS = 14;
@@ -86,7 +86,7 @@ export function CoursesProgressMatrixPanel({
               </thead>
               <tbody>
                 {modules.map((mod) => (
-                  <tr key={mod.id} className="border-t border-[color:color-mix(in_oklab,var(--t3)_32%,var(--s3))]">
+                  <tr key={mod.id} className="border-t border-[color:var(--line2)]">
                     <td
                       className="sticky left-0 z-10 max-w-[160px] truncate bg-[color:var(--s1)] px-2 py-1.5 font-medium text-[color:var(--t1)]"
                       title={mod.title}

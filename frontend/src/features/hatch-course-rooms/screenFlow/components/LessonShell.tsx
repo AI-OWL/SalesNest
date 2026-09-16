@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { TopProgress } from "./TopProgress";
 import { ActionBar } from "./ActionBar";
 import { LessonTopActions } from "./LessonTopActions";
+import { LessonXpToast } from "./LessonXpToast";
 import { cn } from "@/lib/utils";
 
 export interface LessonShellProps {
@@ -53,6 +54,7 @@ export interface LessonShellProps {
   embeddedBackLabel?: string;
   /** Override top back label (e.g. library preview: "Back to lesson"). */
   backLabel?: string;
+  footerClassName?: string;
   /** @deprecated Prefer headerTitle. */
   screenTitle?: string;
   /** @deprecated Screen index is not used for the progress bar. */
@@ -85,6 +87,7 @@ export function LessonShell({
   embeddedBackLabel,
   backLabel,
   hideHeader = false,
+  footerClassName,
 }: LessonShellProps) {
   const title = headerTitle ?? screenTitle;
   const shellRef = useRef<HTMLDivElement>(null);
@@ -186,6 +189,7 @@ export function LessonShell({
           overlayHeader && "pt-20 sm:pt-24",
         )}
       >
+        {showLessonChrome && !minimalHeader ? <LessonXpToast /> : null}
         {children}
       </main>
       {!hideFooter && (
@@ -196,6 +200,7 @@ export function LessonShell({
           continueLabel={continueLabel}
           showBack={showBackButton}
           showContinue={showContinue}
+          className={footerClassName}
         />
       )}
     </div>

@@ -5,9 +5,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { StandardReadMoment, StandardReadPayload } from '../standardReadTypes';
 import { renderInlineMarkup, renderStyledBlock } from '../renderInlineMarkup';
+import { SectionTypePill, withFilledSectionLabels } from '../sectionTypeLabel';
 import { SayThisNotThat } from '../components/SayThisNotThat';
 import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore';
 import { useTutorSessionXpStore } from './tutorSessionXp';
+import { useAuthStore } from '@/store/authStore';
 import { useBlockNarration } from './useBlockNarration';
 import { resolveTutorReadSections } from './tutorReadSections';
 import {
@@ -31,9 +33,17 @@ import {
 } from './coach';
 import { TUTOR_ASK_HINT, TUTOR_POST_EXPLAIN_INVITE } from './coach/tutorInvites';
 import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete';
+import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug';
 import { PendingLessonGenerateCard } from '../PendingLessonGenerateCard';
 import { parseReadLessonPartId } from '../expandReadLessons';
 const fontApp = 'var(--font-app)';
+
+/** Last in-block page, so Back can restore it after the shell remounts. */
+const tutorReadPageMemory = new Map<string, number>();
+
+function tutorReadPageKey(moduleId?: string, blockId?: string, blockType?: string) {
+  return `${moduleId ?? ''}::${blockId ?? blockType ?? ''}`;
+}
 
 export interface TutorReadShellProps {
   payload: StandardReadPayload;
@@ -53,6 +63,8 @@ export interface TutorReadShellProps {
     handlers: {
       onContinue: () => 'consumed' | 'done';
       onBack: () => 'consumed' | 'done';
+      continueLabel?: string;
+      pageLabel?: string;
     } | null,
   ) => void;
   /** Course id for per-lesson regenerate when content is a placeholder. */
@@ -61,6 +73,27 @@ export interface TutorReadShellProps {
   onLessonContentGenerated?: () => void | Promise<void>;
   /** Actual next flow screen type — used to keep close beats honest. */
   nextScreenType?: string | null;
+  /** Restore the last paginated page when returning via Back. */
+  resumeAtLastPage?: boolean;
+}
+
+function sectionGroundingText(section: {
+  heading?: string;
+  moments: StandardReadMoment[];
+  goodBad?: { good?: string; bad?: string; goodWhy?: string; badWhy?: string };
+}): string {
+  const parts: string[] = [];
+  if (section.heading?.trim()) parts.push(section.heading.trim());
+  for (const m of section.moments) {
+    const chunk = [m.label, m.text, m.caption]
+      .map((x) => (x || '').trim())
+      .filter(Boolean)
+      .join('\n');
+    if (chunk) parts.push(chunk);
+  }
+  if (section.goodBad?.good?.trim()) parts.push(`Say this: ${section.goodBad.good.trim()}`);
+  if (section.goodBad?.bad?.trim()) parts.push(`Not this: ${section.goodBad.bad.trim()}`);
+  return parts.join('\n\n');
 }
 
 function momentsToNarrationText(
@@ -78,6 +111,24 @@ function momentsToNarrationText(
   return parts.filter(Boolean).join('. ');
 }
 
+/** Break a wall-of-text CMS body into 2-sentence paragraphs for the reader. */
+function readableTeachingText(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return trimmed;
+  if (/\n\s*\n/.test(trimmed) || trimmed.split('\n').length > 3) return trimmed;
+  if (trimmed.length < 280) return trimmed;
+  const sentences = trimmed
+    .split(/(?<=[.!?])\s+(?=[A-Z0-9"“‘])/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (sentences.length < 3) return trimmed;
+  const paras: string[] = [];
+  for (let i = 0; i < sentences.length; i += 2) {
+    paras.push(sentences.slice(i, i + 2).join(' '));
+  }
+  return paras.join('\n\n');
+}
+
 function PointMomentBlock({
   moment,
   large,
@@ -86,27 +137,27 @@ function PointMomentBlock({
   large?: boolean;
 }) {
   const label = moment.label?.trim();
-  // Skip generic labels that just restate the page ("Key point", "Note") — less chrome.
-  const showLabel =
-    !!label &&
-    !/^(key\s*point|note|tip|point|body|text)s?:?$/i.test(label);
+  const caption = moment.caption?.trim();
+  const showCaption =
+    !!caption && !/^(key\s*point|note|tip|focus on)/i.test(caption);
 
   return (
-    <div className={large ? 'space-y-2.5' : 'space-y-2'}>
-      {showLabel ? (
-        <p
-          className="text-sm font-medium text-[color:var(--t2)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(label)}
-        </p>
-      ) : null}
-      {renderStyledBlock(moment.text, {
+    <div className={cn(large ? 'space-y-3.5' : 'space-y-2')}>
+      {label ? <SectionTypePill label={label} /> : null}
+      {renderStyledBlock(readableTeachingText(moment.text), {
         className: large
-          ? 'text-[1.05rem] leading-[1.7] text-[color:var(--t1)] sm:text-[1.125rem]'
-          : 'text-[15px] leading-relaxed text-[color:var(--t1)]',
+          ? 'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem] sm:leading-[1.82]'
+          : 'text-[15px] leading-[1.75] text-[color:var(--t1)]',
         style: { fontFamily: fontApp },
       })}
+      {caption && showCaption ? (
+        <p
+          className="text-[14px] leading-relaxed text-[color:var(--t2)]"
+          style={{ fontFamily: fontApp }}
+        >
+          {renderInlineMarkup(caption)}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -116,6 +167,7 @@ function TutorSectionBody({
   large,
 }: {
   section: {
+    heading?: string;
     moments: StandardReadMoment[];
     goodBad?: {
       good: string;
@@ -129,12 +181,20 @@ function TutorSectionBody({
   const points = section.moments.filter((m) => m.kind === 'point');
   const avoids = section.moments.filter((m) => m.kind === 'avoid');
   const quotes = section.moments.filter((m) => m.kind === 'quote');
+  const pageHeading = section.heading?.trim();
+  const labeledPoints = withFilledSectionLabels(points, pageHeading);
 
   return (
-    <div className={cn('space-y-7', large && 'space-y-9')}>
-      {points.map((m, j) => (
-        <PointMomentBlock key={`p-${j}`} moment={m} large={large} />
-      ))}
+    <div className={cn('space-y-8', large && 'space-y-10')}>
+      {points.length ? (
+        <div className={cn(large ? 'space-y-8' : 'space-y-6')}>
+          {labeledPoints.map((m, j) => (
+            <div key={`p-${j}`}>
+              <PointMomentBlock moment={m} large={large} />
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {section.goodBad?.good || section.goodBad?.bad ? (
         <SayThisNotThat
@@ -173,8 +233,8 @@ function TutorSectionBody({
 }
 
 /**
- * Tutor-read shell — one section per screen, Continue paginates.
- * When spokenBeats are present (new courses), uses sandbox-matched coach player.
+ * Tutor-read shell — paginates packed teaching pages via Continue.
+ * Coach speech and tutor chat are scoped to the current page.
  */
 export function TutorReadShell({
   payload,
@@ -189,13 +249,21 @@ export function TutorReadShell({
   courseId,
   onLessonContentGenerated,
   nextScreenType = null,
+  resumeAtLastPage = false,
 }: TutorReadShellProps) {
   const { blockTitle: title, sections } = useMemo(
     () => resolveTutorReadSections(payload, rawContent, blockTitle),
     [payload, rawContent, blockTitle],
   );
 
-  const [sectionIndex, setSectionIndex] = useState(0);
+  const pageMemoryKey = tutorReadPageKey(moduleId, blockId, blockType);
+  const [sectionIndex, setSectionIndex] = useState(() => {
+    const last = Math.max(0, sections.length - 1);
+    if (!resumeAtLastPage) return 0;
+    const saved = tutorReadPageMemory.get(pageMemoryKey);
+    if (saved == null) return last;
+    return Math.min(Math.max(0, saved), last);
+  });
   const [tutorOpen, setTutorOpen] = useState(false);
   const [tutorMounted, setTutorMounted] = useState(false);
   const [activeBeatIndex, setActiveBeatIndex] = useState(0);
@@ -212,7 +280,8 @@ export function TutorReadShell({
   const chatOwnsVoiceRef = useRef(false);
   chatOwnsVoiceRef.current = chatOwnsVoice;
 
-  const section = sections[Math.min(sectionIndex, Math.max(sections.length - 1, 0))];
+  const section =
+    sections[Math.min(Math.max(sectionIndex, 0), Math.max(sections.length - 1, 0))];
 
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
   const ensureModule = useTutorSessionXpStore((s) => s.ensureModule);
@@ -222,24 +291,24 @@ export function TutorReadShell({
   const completedRef = useRef(false);
 
   const spokenBeats = useMemo(() => {
-    const stored = (section?.spokenBeats ?? [])
+    const page = section;
+    const stored = (page?.spokenBeats ?? [])
       .map((b) => b.trim())
       .filter(Boolean);
-    const isExample =
-      Boolean(section?.goodBad?.good || section?.goodBad?.bad) ||
-      (section?.heading || '').toLowerCase().includes('example');
+    const isExampleOnly =
+      Boolean(page?.goodBad?.good || page?.goodBad?.bad) &&
+      !(page?.moments ?? []).some((m) => m.kind === 'point' && m.text.trim());
 
-    // Example / Say-this / Not-this: teacher explains the contrast around each line.
-    if (isExample) {
-      const good = section?.goodBad?.good?.trim() || '';
-      const bad = section?.goodBad?.bad?.trim() || '';
+    if (isExampleOnly && page) {
+      const good = page.goodBad?.good?.trim() || '';
+      const bad = page.goodBad?.bad?.trim() || '';
       const goodWhy =
-        section?.goodBad?.goodWhy?.trim() ||
-        section?.moments.find((m) => m.kind === 'quote')?.caption?.trim() ||
+        page.goodBad?.goodWhy?.trim() ||
+        page.moments.find((m) => m.kind === 'quote')?.caption?.trim() ||
         '';
       const badWhy =
-        section?.goodBad?.badWhy?.trim() ||
-        section?.moments.find((m) => m.kind === 'avoid')?.caption?.trim() ||
+        page.goodBad?.badWhy?.trim() ||
+        page.moments.find((m) => m.kind === 'avoid')?.caption?.trim() ||
         '';
       const built = buildExamplePageSpokenBeats({
         good,
@@ -249,10 +318,12 @@ export function TutorReadShell({
         stored,
         side: good && bad ? 'pair' : bad && !good ? 'bad' : 'good',
       });
-      return alignSpokenCloseToNext(built, nextScreenType);
+      const nextType =
+        sectionIndex < sections.length - 1 ? 'read' : nextScreenType;
+      return alignSpokenCloseToNext(built, nextType);
     }
 
-    const bodyParts = (section?.moments ?? [])
+    const bodyParts = (page?.moments ?? [])
       .map((m) =>
         [m.label, m.text, m.caption]
           .map((x) => (x || '').trim())
@@ -269,12 +340,12 @@ export function TutorReadShell({
             'Focus on the key point here.',
           ];
 
-    // Prefer page-scoped stored beats (pagination stamps open+teach+close).
-    // Repair bookend-only threads by inserting on-screen body highlights.
     const expanded = expandSpokenBeatsWithBody(bookends, bodyText);
     const base = expanded.length >= 2 ? expanded : bookends.slice(0, 2);
-    return alignSpokenCloseToNext(base, nextScreenType);
-  }, [section, nextScreenType]);
+    const nextType =
+      sectionIndex < sections.length - 1 ? 'read' : nextScreenType;
+    return alignSpokenCloseToNext(base, nextType);
+  }, [section, sectionIndex, sections.length, nextScreenType]);
 
   // Learner always uses the coach mascot dock (voice still needs beats + narration on).
   const useCoachPlayer = variant === 'learner';
@@ -283,8 +354,7 @@ export function TutorReadShell({
     console.log('[coach-tts]', 'read_shell.beats', {
       variant,
       blockId,
-      sectionIndex,
-      storedBeatCount: (section?.spokenBeats ?? []).length,
+      storedBeatCount: sections.flatMap((s) => s.spokenBeats ?? []).length,
       spokenBeatCount: spokenBeats.length,
       useCoachPlayer,
       narrationEnabled,
@@ -292,13 +362,12 @@ export function TutorReadShell({
     });
     warnOverlongCoachBeats(
       spokenBeats,
-      `read:${blockId || 'unknown'}:sec${sectionIndex}`,
+      `read:${blockId || 'unknown'}`,
     );
   }, [
     variant,
     blockId,
-    sectionIndex,
-    section?.spokenBeats,
+    sections,
     spokenBeats,
     useCoachPlayer,
     narrationEnabled,
@@ -309,7 +378,6 @@ export function TutorReadShell({
   }, [moduleId, ensureModule]);
 
   useEffect(() => {
-    setSectionIndex(0);
     completedRef.current = false;
     setTutorOpen(false);
     setTutorMounted(false);
@@ -319,6 +387,26 @@ export function TutorReadShell({
     // CoachNarrationController, so a mount-time stop kills speech that just started.
   }, [blockId, blockType]);
 
+  useEffect(() => {
+    const last = Math.max(0, sections.length - 1);
+    if (resumeAtLastPage) {
+      const saved = tutorReadPageMemory.get(pageMemoryKey);
+      setSectionIndex(saved == null ? last : Math.min(Math.max(0, saved), last));
+      return;
+    }
+    setSectionIndex(0);
+    // resumeAtLastPage / pageMemoryKey captured from the block mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [blockId, blockType]);
+
+  useEffect(() => {
+    setSectionIndex((i) => Math.min(i, Math.max(sections.length - 1, 0)));
+  }, [sections.length]);
+
+  useEffect(() => {
+    tutorReadPageMemory.set(pageMemoryKey, sectionIndex);
+  }, [pageMemoryKey, sectionIndex]);
+
   // Keep chat mounted after first open so closing X does not wipe the conversation.
   useEffect(() => {
     if (tutorOpen) setTutorMounted(true);
@@ -326,10 +414,9 @@ export function TutorReadShell({
 
   const narrationText = useMemo(
     () =>
-      momentsToNarrationText(
-        section?.heading || title,
-        section?.moments ?? [],
-      ),
+      section
+        ? momentsToNarrationText(section.heading || title, section.moments ?? [])
+        : '',
     [section, title],
   );
 
@@ -444,16 +531,20 @@ export function TutorReadShell({
     stopCoachSpeech();
     if (sectionIndex < sections.length - 1) {
       setSectionIndex((i) => i + 1);
+      setOfferChatInvite(false);
+      inviteSpokenRef.current = false;
       return 'consumed';
     }
-    // Stop pulse before parent AnimatePresence begins exiting this tree.
     setShellExiting(true);
     return 'done';
   }, [sectionIndex, sections.length]);
 
   const retreatSection = useCallback((): 'consumed' | 'done' => {
     if (sectionIndex > 0) {
+      stopCoachSpeech();
       setSectionIndex((i) => i - 1);
+      setOfferChatInvite(false);
+      inviteSpokenRef.current = false;
       return 'consumed';
     }
     return 'done';
@@ -464,24 +555,77 @@ export function TutorReadShell({
     onRegisterTutorNav({
       onContinue: advanceSection,
       onBack: retreatSection,
+      continueLabel:
+        sectionIndex < sections.length - 1 ? 'Continue' : undefined,
+      pageLabel:
+        sections.length > 1 ? `${sectionIndex + 1} / ${sections.length}` : undefined,
     });
     return () => onRegisterTutorNav(null);
-  }, [onRegisterTutorNav, advanceSection, retreatSection]);
+  }, [onRegisterTutorNav, advanceSection, retreatSection, sectionIndex, sections.length]);
 
-  const displayHeading = section?.heading || title;
+  const displayHeading = title;
   const tutorResetKey = `${blockId ?? blockType}-${sectionIndex}`;
+  const screenText = section ? sectionGroundingText(section) : '';
 
   const needsGeneration = useMemo(() => {
     if (lessonContentNeedsGeneration(rawContent)) return true;
-    const texts = (section?.moments ?? []).map((m) => m.text || '');
-    if (!texts.length && !section?.goodBad) return true;
+    const texts = sections.flatMap((s) => (s.moments ?? []).map((m) => m.text || ''));
+    const hasPair = sections.some((s) => s.goodBad?.good || s.goodBad?.bad);
+    if (!texts.length && !hasPair) return true;
     return texts.some((t) => /is being prepared/i.test(t));
-  }, [rawContent, section]);
+  }, [rawContent, sections]);
+
+  useEffect(() => {
+    hatchGenerateLog('tutor-read render', {
+      variant,
+      blockType,
+      blockId,
+      courseId: courseId ?? null,
+      moduleId: moduleId ?? null,
+      sectionCount: sections.length,
+      momentTexts: sections.flatMap((s) => (s.moments ?? []).map((m) => (m.text || '').slice(0, 40))),
+      needsGeneration,
+      canGenerateUi: Boolean(courseId && moduleId && blockId),
+      content: summarizeLessonContent(rawContent),
+    });
+  }, [blockId, blockType, courseId, moduleId, needsGeneration, rawContent, sections, variant]);
 
   const generateBlockId = useMemo(() => {
     if (!blockId) return null;
     return parseReadLessonPartId(blockId)?.parentId ?? blockId;
   }, [blockId]);
+
+  const canManageLessons = useAuthStore((s) => s.role !== 'salesrep');
+  const showInShellPageNav = !onRegisterTutorNav && sections.length > 1;
+
+  const pageNav = showInShellPageNav ? (
+    <div
+      data-tutor-page-nav
+      className="mt-10 flex items-center justify-between gap-3"
+    >
+      <button
+        type="button"
+        disabled={sectionIndex <= 0}
+        onClick={() => retreatSection()}
+        className="h-10 rounded-xl px-3 text-[13px] font-medium text-[color:var(--t2)] disabled:opacity-30"
+      >
+        Back
+      </button>
+      <span className="text-[12px] tabular-nums text-[color:var(--t3)]">
+        {sectionIndex + 1} / {sections.length}
+      </span>
+      <button
+        type="button"
+        onClick={() => {
+          const result = advanceSection();
+          if (result === 'done') onComplete();
+        }}
+        className="h-10 rounded-xl bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white"
+      >
+        Continue
+      </button>
+    </div>
+  ) : null;
 
   const handleAvatarStateChange = useCallback((s: TutorAvatarState) => {
     setAvatarState((prev) =>
@@ -510,6 +654,7 @@ export function TutorReadShell({
       moduleId,
       blockId: generateBlockId ?? blockId,
       sectionHeading: section?.heading || displayHeading,
+      screenText,
       voiceBeats: spokenBeats,
       activeBeatIndex,
       avatarState,
@@ -530,6 +675,7 @@ export function TutorReadShell({
     blockId,
     section?.heading,
     displayHeading,
+    screenText,
     offerChatInvite,
     spokenBeats,
     activeBeatIndex,
@@ -564,18 +710,19 @@ export function TutorReadShell({
             exit={{ opacity: 0, transition: { duration: 0 } }}
             transition={{ duration: 0.12, ease: 'easeOut' }}
           >
-            <header className="mb-7">
-              {sections.length > 1 ? (
-                <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
-                  {sectionIndex + 1} of {sections.length}
-                </p>
-              ) : null}
-              <h1 className="text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
+            <header className="mb-11">
+              <h1 className="text-[1.7rem] font-semibold leading-[1.22] tracking-[-0.022em] text-[color:var(--t1)] sm:text-[2rem]">
                 {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
               </h1>
             </header>
 
-            {section ? <TutorSectionBody section={section} large /> : null}
+            <div className="space-y-12">
+              {section ? (
+                <section key={section.id}>
+                  <TutorSectionBody section={section} large />
+                </section>
+              ) : null}
+            </div>
 
             {needsGeneration ? (
               <PendingLessonGenerateCard
@@ -584,9 +731,11 @@ export function TutorReadShell({
                 blockId={generateBlockId}
                 title={displayHeading}
                 onGenerated={onLessonContentGenerated}
-                showGenerateButton={false}
+                showGenerateButton={canManageLessons}
               />
             ) : null}
+
+            {pageNav}
 
             <div className="min-h-[4rem]" aria-hidden />
           </motion.div>
@@ -682,6 +831,7 @@ export function TutorReadShell({
                   moduleId={moduleId}
                   blockId={generateBlockId ?? blockId}
                   sectionHeading={section?.heading || displayHeading}
+                  screenText={screenText}
                   open={tutorOpen}
                   onClose={() => setTutorOpen(false)}
                   voiceBeats={spokenBeats}
@@ -697,7 +847,7 @@ export function TutorReadShell({
 
           {narration}
 
-          {!tutorOpen ? (
+          {!tutorOpen && narrationEnabled ? (
             <CoachDock
               beats={offerChatInvite ? [] : spokenBeats}
               activeBeatIndex={offerChatInvite ? 0 : activeBeatIndex}
@@ -728,7 +878,7 @@ export function TutorReadShell({
       className="flex w-full shrink-0 flex-col items-center px-6 pb-6 pt-16 sm:pt-20"
       style={{ fontFamily: fontApp }}
     >
-      <article className="w-full max-w-2xl rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-6 shadow-[0_8px_28px_hsl(var(--foreground)/0.04)] sm:p-8">
+      <article className="w-full max-w-2xl px-1 py-2 sm:px-2">
         <AnimatePresence initial={false} mode="wait">
           <motion.div
             key={tutorResetKey}
@@ -737,18 +887,19 @@ export function TutorReadShell({
             exit={{ opacity: 0, transition: { duration: 0 } }}
             transition={{ duration: 0.12, ease: 'easeOut' }}
           >
-            <header className="mb-6 border-b border-[color:var(--line2)] pb-5">
-              {sections.length > 1 ? (
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
-                  {sectionIndex + 1} of {sections.length}
-                </p>
-              ) : null}
-              <h1 className="text-[1.5rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.75rem]">
+            <header className="mb-8">
+              <h1 className="text-[1.55rem] font-semibold leading-[1.22] tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.8rem]">
                 {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
               </h1>
             </header>
 
-            {section ? <TutorSectionBody section={section} /> : null}
+            <div className="space-y-10">
+              {section ? (
+                <section key={section.id}>
+                  <TutorSectionBody section={section} />
+                </section>
+              ) : null}
+            </div>
 
             {needsGeneration ? (
               <PendingLessonGenerateCard
@@ -757,9 +908,11 @@ export function TutorReadShell({
                 blockId={generateBlockId}
                 title={displayHeading}
                 onGenerated={onLessonContentGenerated}
-                showGenerateButton={variant === 'admin'}
+                showGenerateButton={canManageLessons}
               />
             ) : null}
+
+            {pageNav}
           </motion.div>
         </AnimatePresence>
       </article>

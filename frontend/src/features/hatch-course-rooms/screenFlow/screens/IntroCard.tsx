@@ -28,10 +28,19 @@ export interface IntroCardProps {
 type ObjectiveItem = { num: string; text: string; tag: string };
 
 const DEFAULT_STEPS: ObjectiveItem[] = [
-  { num: "01", text: "Watch the short lesson video", tag: "read" },
+  { num: "01", text: "Read the short lesson", tag: "read" },
   { num: "02", text: "Practice what you just learned", tag: "apply" },
   { num: "03", text: "Finish with a quick voice check", tag: "voice" },
 ];
+
+function rewriteVideoStepCopy(text: string): string {
+  const t = text.trim();
+  if (/watch the short lesson video/i.test(t)) return "Read the short lesson";
+  if (/watch the lesson video/i.test(t)) return "Read the lesson";
+  if (/watch a short (lesson )?video/i.test(t)) return "Read the short lesson";
+  if (/watch the (short )?lesson/i.test(t)) return "Read the lesson";
+  return t.replace(/\blesson video\b/gi, "lesson");
+}
 
 function deriveLearningObjectives(p: ReturnType<typeof normalizeIntroPayload>): string[] {
   const fromOutcomes = p.companyOverview?.outcomes ?? [];
@@ -43,7 +52,7 @@ function deriveLearningObjectives(p: ReturnType<typeof normalizeIntroPayload>): 
   // Fall back to objective texts when CMS didn't ship a separate outcomes list.
   const fromObjectives = (p.objectives ?? [])
     .map((o) => o.text.trim())
-    .filter((t) => t.length > 12 && !/^watch the lesson/i.test(t));
+    .filter((t) => t.length > 12 && !/^watch the lesson|^read the (short )?lesson/i.test(t));
   if (fromObjectives.length) return fromObjectives.slice(0, 4);
   return [
     "Explain the key ideas in plain language",
@@ -56,7 +65,7 @@ function deriveSteps(p: ReturnType<typeof normalizeIntroPayload>): ObjectiveItem
   if (p.objectives?.length) {
     return p.objectives.slice(0, 3).map((o, i) => ({
       num: o.num || String(i + 1).padStart(2, "0"),
-      text: o.text,
+      text: rewriteVideoStepCopy(o.text),
       tag: o.tag || (i === 0 ? "read" : i === 1 ? "apply" : "voice"),
     }));
   }

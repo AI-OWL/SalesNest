@@ -43,7 +43,7 @@ export function VoiceTrainingHubInsightsPanel({ gaps, onGapClick, onOpenCoaching
         title="Training hub health"
         subtitle="No critical gaps in this period — keep volume and scoring up."
       >
-        <p className="rounded-[12px] border border-[color:color-mix(in_oklab,var(--t3)_32%,var(--s3))] bg-[color:var(--s2)]/30 px-4 py-5 text-[13px] text-[color:var(--t2)]">
+        <p className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-4 py-5 text-[13px] text-[color:var(--t2)]">
           Reps are practicing, finishing, and scoring at healthy levels. Use the roster below to spot
           individual skill gaps early.
         </p>
@@ -85,7 +85,7 @@ export function VoiceTrainingHubInsightsPanel({ gaps, onGapClick, onOpenCoaching
                 onClick={() => onGapClick?.(gap)}
                 className={cn(
                   'flex w-full items-start gap-3 rounded-[12px] border px-3.5 py-3 text-left transition-colors',
-                  'border-[color:color-mix(in_oklab,var(--t3)_32%,var(--s3))]',
+                  'border-[color:var(--line2)]',
                   'bg-[color:var(--s2)]/30 hover:bg-[color:var(--s2)]/55',
                   A_FOCUS,
                 )}

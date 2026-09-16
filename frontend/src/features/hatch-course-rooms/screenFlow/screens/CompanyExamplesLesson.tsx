@@ -101,7 +101,7 @@ export function CompanyExamplesLesson({
       )}
     >
       <div className="w-full max-w-[var(--lesson-content-max,640px)]" style={{ fontFamily: fontApp }}>
-        <h1 className="mb-10 text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
+        <h1 className="mb-11 text-[1.7rem] font-semibold leading-[1.22] tracking-[-0.022em] text-[color:var(--t1)] sm:text-[2rem]">
           {p.title}
         </h1>
         {cards.map((card, i) => (

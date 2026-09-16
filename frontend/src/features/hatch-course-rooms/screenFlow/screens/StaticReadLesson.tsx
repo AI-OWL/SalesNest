@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { StandardReadMoment, StandardReadPayload } from "../standardReadTypes";
 import { renderInlineMarkup, renderStyledBlock } from "../renderInlineMarkup";
+import { SectionTypePill, withFilledSectionLabels } from "../sectionTypeLabel";
 import { SayThisNotThat } from "../components/SayThisNotThat";
 
 const fontApp = "var(--font-app)";
@@ -79,10 +80,10 @@ function groupMoments(moments: StandardReadMoment[]): MomentGroup[] {
 
 function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string }) {
   return (
-    <header className="mb-8 border-b border-[color:var(--line2)] pb-6">
+    <header className="mb-11">
       {eyebrow ? (
         <p
-          className="text-sm font-medium text-[color:var(--t2)]"
+          className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
           style={{ fontFamily: fontApp }}
         >
           {eyebrow}
@@ -90,23 +91,11 @@ function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string 
       ) : null}
 
       <h1
-        className={cn(
-          'text-3xl font-extrabold tracking-tight text-[color:var(--t1)] md:text-4xl',
-          eyebrow && 'mt-1',
-        )}
+        className="text-[1.7rem] font-semibold leading-[1.22] tracking-[-0.022em] text-[color:var(--t1)] sm:text-[2rem]"
         style={{ fontFamily: fontApp }}
       >
         {renderInlineMarkup(title.replace(/^#{1,2}\s+/, ''))}
       </h1>
-
-      <motion.div
-        aria-hidden
-        className="mt-3 h-[3px] w-14 rounded-full bg-[color:var(--blue)]"
-        initial={{ scaleX: 0 }}
-        animate={{ scaleX: 1 }}
-        transition={{ duration: 0.4, delay: 0.08 }}
-        style={{ originX: 0 }}
-      />
     </header>
   );
 }
@@ -115,31 +104,30 @@ function PointMomentBlock({ moment }: { moment: StandardReadMoment }) {
   const label = moment.label?.trim();
 
   return (
-    <div className="space-y-2">
-      {label ? (
-        <p
-          className="text-sm font-semibold text-[color:var(--blue)]"
-          style={{ fontFamily: fontApp }}
-        >
-          {renderInlineMarkup(label)}
-        </p>
-      ) : null}
-      {renderStyledBlock(moment.text, { style: { fontFamily: fontApp } })}
+    <div className="space-y-3">
+      {label ? <SectionTypePill label={label} /> : null}
+      {renderStyledBlock(moment.text, {
+        className: 'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem]',
+        style: { fontFamily: fontApp },
+      })}
     </div>
   );
 }
 
 function PointMomentsFlow({ moments }: { moments: StandardReadMoment[] }) {
+  const labeled = withFilledSectionLabels(moments);
   return (
     <motion.div
       variants={{
         hidden: { opacity: 0, y: 8 },
         visible: { opacity: 1, y: 0 },
       }}
-      className="space-y-6"
+      className="space-y-8"
     >
-      {moments.map((moment, i) => (
-        <PointMomentBlock key={`point-${i}-${moment.text.slice(0, 24)}`} moment={moment} />
+      {labeled.map((moment, i) => (
+        <div key={`point-${i}-${moment.text.slice(0, 24)}`}>
+          <PointMomentBlock moment={moment} />
+        </div>
       ))}
     </motion.div>
   );
@@ -300,11 +288,11 @@ export function StaticReadLesson({
       data-tutor-module-id={moduleId || undefined}
       data-tutor-block-id={blockId || undefined}
       className={cn(
-        "flex w-full shrink-0 flex-col items-center px-6 pt-8",
+        "flex w-full shrink-0 flex-col items-center px-6 pt-16 sm:px-10 sm:pt-20 lg:px-12 lg:pt-24",
         variant === "learner" ? "pb-28" : "pb-6",
       )}
     >
-      <div className="w-full max-w-4xl">
+      <div className="w-full max-w-[var(--lesson-content-max,640px)]">
         <ReadLessonHeader eyebrow={eyebrow} title={title} />
 
         <motion.div

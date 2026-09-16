@@ -409,7 +409,11 @@ def build_cost_analysis(db: Session, auth: AuthContext) -> CostAnalysisOut:
         {e.user_id for e in enrollments if e.status in ("enrolled", "in_progress")}
     )
 
-    seats_qty = int(entitlement.seat_quantity) if entitlement else (int(account.seat_quantity) if account else 0)
+    seats_qty = (
+        int(entitlement.seat_quantity)
+        if entitlement
+        else (int(account.seat_quantity) if account else 0)
+    )
     voice_used = _minutes(period_seconds)
     voice_limit = (
         float(entitlement.voice_minutes_per_rep * seats_qty) if entitlement and seats_qty else None

@@ -62,13 +62,14 @@ def _aware(value: datetime | None) -> datetime | None:
     return value
 
 
-def period_voice_minutes(db: Session, org_id: UUID, start: datetime | None, end: datetime | None) -> float:
+def period_voice_minutes(
+    db: Session, org_id: UUID, start: datetime | None, end: datetime | None
+) -> float:
     """Voice + practice minutes from completed training sessions in this org."""
     from app.models.profiles import Profile
 
     profile_ids = [
-        row[0]
-        for row in db.query(Profile.id).filter(Profile.organization_id == org_id).all()
+        row[0] for row in db.query(Profile.id).filter(Profile.organization_id == org_id).all()
     ]
     if not profile_ids:
         return 0.0
@@ -85,7 +86,9 @@ def period_voice_minutes(db: Session, org_id: UUID, start: datetime | None, end:
     return round(float(seconds) / 60, 1)
 
 
-def period_call_captures(db: Session, org_id: UUID, start: datetime | None, end: datetime | None) -> int:
+def period_call_captures(
+    db: Session, org_id: UUID, start: datetime | None, end: datetime | None
+) -> int:
     from app.models.hatch_enrollments import HatchEnrollment
     from app.models.hatch_module_progress import HatchModuleProgress
 
@@ -141,22 +144,28 @@ def usage_for_resolved(db: Session, resolved: ResolvedBilling) -> dict:
     start = _aware(account.current_period_start) if account else None
     end = _aware(account.current_period_end) if account else None
     org_id = resolved.org.id
-    seats = int(entitlement.seat_quantity) if entitlement else (account.seat_quantity if account else 0)
+    seats = (
+        int(entitlement.seat_quantity) if entitlement else (account.seat_quantity if account else 0)
+    )
 
     voice_used = period_voice_minutes(db, org_id, start, end)
     calls_used = period_call_captures(db, org_id, start, end)
     courses_used = period_courses(db, org_id, start, end)
 
-    voice_included = (
-        (entitlement.voice_minutes_per_rep * seats) if entitlement and seats else None
-    )
-    calls_included = (
-        (entitlement.call_capture_per_rep * seats) if entitlement and seats else None
-    )
+    voice_included = (entitlement.voice_minutes_per_rep * seats) if entitlement and seats else None
+    calls_included = (entitlement.call_capture_per_rep * seats) if entitlement and seats else None
     courses_included = entitlement.hatch_courses_per_org if entitlement else None
 
     return {
         "voice": meter(voice_used, voice_included, "minutes"),
-        "call_capture": meter(float(calls_used), float(calls_included) if calls_included is not None else None, "calls"),
-        "courses": meter(float(courses_used), float(courses_included) if courses_included is not None else None, "courses"),
+        "call_capture": meter(
+            float(calls_used),
+            float(calls_included) if calls_included is not None else None,
+            "calls",
+        ),
+        "courses": meter(
+            float(courses_used),
+            float(courses_included) if courses_included is not None else None,
+            "courses",
+        ),
     }

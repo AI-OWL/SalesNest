@@ -90,11 +90,7 @@ def current_entitlement(account: BillingAccount | None) -> PlanEntitlement | Non
 
 
 def _account_for_org(db: Session, org_id: UUID) -> BillingAccount | None:
-    return (
-        db.query(BillingAccount)
-        .filter(BillingAccount.organization_id == org_id)
-        .first()
-    )
+    return db.query(BillingAccount).filter(BillingAccount.organization_id == org_id).first()
 
 
 def _coverage_ids(account: BillingAccount | None) -> list[UUID]:
@@ -205,7 +201,9 @@ def require_paid_access(db: Session, organization_id: UUID) -> ResolvedBilling:
     return resolved
 
 
-def replace_entitlement(db: Session, account: BillingAccount, plan_type: str, seats: int) -> PlanEntitlement:
+def replace_entitlement(
+    db: Session, account: BillingAccount, plan_type: str, seats: int
+) -> PlanEntitlement:
     now = _now()
     for row in list(account.entitlements or []):
         if row.effective_until is None:

@@ -11,7 +11,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Crown, Sparkles, X } from 'lucide-react';
-import { STRIPE_PLANS, PlanType } from '@/config/stripe-config';
+import { getPlanConfig, PlanType } from '@/config/stripe-config';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -29,7 +29,7 @@ export function UpgradeModal({
   message,
 }: UpgradeModalProps) {
   const router = useRouter();
-  const plan = STRIPE_PLANS[requiredPlan];
+  const plan = getPlanConfig(requiredPlan);
 
   const handleUpgrade = () => {
     router.push('/billing');

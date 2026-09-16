@@ -1,16 +1,13 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
-import { ArrowRight, CircleCheck } from "lucide-react"
+import { CircleCheck } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { ANNUAL_DISCOUNT_PCT, LANDING_PLANS } from "@/content/landingPricing"
-import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -33,7 +30,6 @@ export interface PricingPlan {
   /** Dollars billed once per year, per seat. Null = custom. */
   yearlyBilledPerSeat?: number | null
   features: PricingFeature[]
-  button: { text: string; href: string }
   /** Featured plan — teal ring + slight lift */
   featured?: boolean
   badge?: string
@@ -57,7 +53,6 @@ const defaultPlans: PricingPlan[] = LANDING_PLANS.map((plan) => ({
   featured: plan.featured,
   badge: plan.badge,
   features: plan.features.map((text) => ({ text })),
-  button: { text: plan.cta, href: plan.href },
 }))
 
 function formatUsd(n: number) {
@@ -161,7 +156,7 @@ function Pricing2({
       id={id}
       data-pricing-cards
       className={cn(
-        "relative isolate overflow-hidden bg-[color:var(--cosmos-base)] py-24 text-[color:var(--text)] md:py-32",
+        "relative isolate overflow-hidden bg-[color:var(--cosmos-base)] py-24 text-[color:var(--text-40)] md:py-32",
         className,
       )}
     >
@@ -239,7 +234,7 @@ function Pricing2({
                 <Card
                   key={plan.id}
                   className={cn(
-                    "sn-pr-card-animate relative flex w-full flex-col justify-between border text-left",
+                    "sn-pr-card-animate relative flex w-full flex-col border text-left",
                     isFeatured
                       ? "border-[color:color-mix(in_oklab,var(--brand)_35%,var(--border))] bg-[color:color-mix(in_oklab,var(--bg2)_82%,transparent)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--brand)_12%,transparent),0_24px_80px_-24px_color-mix(in_oklab,var(--text)_22%,transparent)] backdrop-blur-md md:translate-y-1"
                       : "border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_52%,transparent)] backdrop-blur-md",
@@ -253,12 +248,12 @@ function Pricing2({
                   ) : null}
 
                   <CardHeader className="gap-2 pb-2">
-                    <CardTitle className="text-xl font-bold text-[color:var(--text)] md:text-2xl">
+                    <CardTitle className="text-xl font-bold text-[color:var(--text-subhead)] md:text-2xl">
                       {plan.name}
                     </CardTitle>
                     <p className="text-sm text-[color:var(--text-40)]">{plan.description}</p>
                     <div className="pt-2">
-                      <span className="text-4xl font-extrabold tracking-tight text-[color:var(--text)] md:text-[2.6rem]">
+                      <span className="text-4xl font-extrabold tracking-tight text-[color:var(--text-subhead)] md:text-[2.6rem]">
                         {custom || perMonth == null ? "Custom" : formatUsd(perMonth)}
                       </span>
                       {!custom ? (
@@ -279,37 +274,19 @@ function Pricing2({
                   <CardContent className="flex-1">
                     <Separator className="mb-6 bg-[color:var(--border)]" />
                     {plan.id === "growth" || plan.id === "pro" ? (
-                      <p className="mb-3 text-sm font-semibold text-[color:var(--text)]">
+                      <p className="mb-3 text-sm font-semibold text-[color:var(--text-subhead)]">
                         {plan.id === "growth" ? "When call review becomes a habit:" : "When coaching has to happen the same day:"}
                       </p>
                     ) : null}
                     <ul className="space-y-3.5">
                       {plan.features.map((feature, index) => (
-                        <li key={index} className="flex items-start gap-2.5 text-sm text-[color:var(--text)] md:text-[15px]">
+                        <li key={index} className="flex items-start gap-2.5 text-sm text-[color:var(--text-40)] md:text-[15px]">
                           <CircleCheck className="mt-0.5 size-4 shrink-0 text-[color:var(--brand)]" aria-hidden />
                           <span>{feature.text}</span>
                         </li>
                       ))}
                     </ul>
                   </CardContent>
-
-                  <CardFooter className="mt-auto pt-2">
-                    <Button
-                      asChild
-                      className={cn(
-                        "h-11 w-full rounded-xl text-sm font-semibold",
-                        isFeatured
-                          ? "bg-[color:var(--brand)] text-white hover:bg-[color:var(--brand-hover)]"
-                          : "border border-[color:var(--border)] bg-transparent text-[color:var(--text)] hover:bg-[color:var(--bg3)]",
-                      )}
-                      variant={isFeatured ? "default" : "outline"}
-                    >
-                      <Link href={plan.button.href} className="inline-flex items-center justify-center gap-2">
-                        {plan.button.text}
-                        <ArrowRight className="size-4" />
-                      </Link>
-                    </Button>
-                  </CardFooter>
                 </Card>
               )
             })}

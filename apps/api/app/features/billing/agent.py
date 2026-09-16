@@ -37,7 +37,9 @@ except ImportError:  # pragma: no cover - fallback uses StreamingResponse
 
 def _assert_paid(db: Session, org_id: UUID) -> None:
     resolved = resolve_billing_for_org(db, org_id)
-    status = (resolved.account.subscription_status if resolved and resolved.account else "none") or "none"
+    status = (
+        resolved.account.subscription_status if resolved and resolved.account else "none"
+    ) or "none"
     if not is_access_allowed(status):
         raise HTTPException(
             status_code=402,

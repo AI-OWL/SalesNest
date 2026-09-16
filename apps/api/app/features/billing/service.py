@@ -17,12 +17,7 @@ from app.models.billing import BillingAccount, Invoice
 from app.models.organizations import Organization
 from app.models.profiles import Profile
 
-from .catalog import (
-    MIN_SEATS,
-    PLANS,
-    list_checkout_plans,
-    stripe_price_id,
-)
+from .catalog import MIN_SEATS, PLANS, list_checkout_plans, stripe_price_id
 from .entitlements import (
     allowed_location_ids,
     clamp_seat_quantity,
@@ -72,9 +67,9 @@ def _plans_out() -> list[dict]:
                 "hatch_courses_per_org": plan.hatch_courses_per_org,
                 "features": list(plan.features),
                 "contact_sales": plan.contact_sales,
-                "stripe_price_ready": bool(stripe_price_id(plan.id, "month"))
-                if not plan.contact_sales
-                else False,
+                "stripe_price_ready": (
+                    bool(stripe_price_id(plan.id, "month")) if not plan.contact_sales else False
+                ),
             }
         )
     return rows
@@ -88,11 +83,7 @@ def _ensure_account(
     billed_email: str,
     billed_name: str,
 ) -> BillingAccount:
-    account = (
-        db.query(BillingAccount)
-        .filter(BillingAccount.organization_id == payer.id)
-        .first()
-    )
+    account = db.query(BillingAccount).filter(BillingAccount.organization_id == payer.id).first()
     if account is None:
         account = BillingAccount(
             organization_id=payer.id,
@@ -124,11 +115,33 @@ def get_subscription_snapshot(db: Session, auth: AuthContext) -> dict:
 
     account = resolved.account
     org = resolved.org
-    usage = usage_for_resolved(db, resolved) if account else {
-        "voice": {"used": 0, "included": None, "remaining": None, "overage": 0, "unit": "minutes"},
-        "call_capture": {"used": 0, "included": None, "remaining": None, "overage": 0, "unit": "calls"},
-        "courses": {"used": 0, "included": None, "remaining": None, "overage": 0, "unit": "courses"},
-    }
+    usage = (
+        usage_for_resolved(db, resolved)
+        if account
+        else {
+            "voice": {
+                "used": 0,
+                "included": None,
+                "remaining": None,
+                "overage": 0,
+                "unit": "minutes",
+            },
+            "call_capture": {
+                "used": 0,
+                "included": None,
+                "remaining": None,
+                "overage": 0,
+                "unit": "calls",
+            },
+            "courses": {
+                "used": 0,
+                "included": None,
+                "remaining": None,
+                "overage": 0,
+                "unit": "courses",
+            },
+        }
+    )
 
     locations = []
     group = org
@@ -196,7 +209,11 @@ def get_subscription_snapshot(db: Session, auth: AuthContext) -> dict:
         "billing_account_id": account.id if account else None,
         "organization_id": org.id,
         "organization_name": org.name,
-        "billing_mode": (account.billing_mode if account else ("portfolio" if is_owner_role(auth.role) else "dealership")),
+        "billing_mode": (
+            account.billing_mode
+            if account
+            else ("portfolio" if is_owner_role(auth.role) else "dealership")
+        ),
         "payer_role": "owner" if is_owner_role(auth.role) else "admin",
         "inherited": inherited,
         "inherited_from_name": resolved.inherited_from.name if resolved.inherited_from else None,
@@ -356,7 +373,9 @@ def start_portal(db: Session, auth: AuthContext) -> dict:
     return {"url": session.url}
 
 
-def get_invoice(db: Session, auth: AuthContext, invoice_id: UUID, include_html: bool = True) -> dict:
+def get_invoice(
+    db: Session, auth: AuthContext, invoice_id: UUID, include_html: bool = True
+) -> dict:
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
     resolved = resolve_billing_for_org(db, auth.org_id)

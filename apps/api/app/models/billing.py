@@ -205,7 +205,9 @@ class UsageEvent(Base):
         ForeignKey("billing_accounts.id", ondelete="SET NULL"),
         nullable=True,
     )
-    rep_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True)
+    rep_id = Column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
     event_type = Column(String, nullable=False)
     unit_count = Column(Numeric(12, 4), nullable=False, default=1)
     cogs_cents_at_event = Column(Integer, nullable=True)
@@ -232,7 +234,9 @@ class BillingPeriodRollup(Base):
         ForeignKey("billing_accounts.id", ondelete="SET NULL"),
         nullable=True,
     )
-    rep_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True)
+    rep_id = Column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL"), nullable=True
+    )
     period_start = Column(DateTime(timezone=True), nullable=False)
     period_end = Column(DateTime(timezone=True), nullable=False)
     voice_minutes = Column(Numeric(12, 4), nullable=False, default=0)

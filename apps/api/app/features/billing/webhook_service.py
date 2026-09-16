@@ -22,11 +22,7 @@ from app.models.profiles import Profile
 from app.models.subscriptions import Subscription
 
 from .catalog import interval_from_price_id, plan_id_from_price_id
-from .entitlements import (
-    replace_entitlement,
-    set_location_coverage,
-    sync_org_stripe_fields,
-)
+from .entitlements import replace_entitlement, set_location_coverage, sync_org_stripe_fields
 from .invoices import buyer_snapshot_from_account, send_invoice_email, upsert_invoice
 from .stripe_client import retrieve_subscription
 
@@ -132,12 +128,18 @@ def _sync_legacy_subscription(db: Session, account: BillingAccount) -> None:
     row.canceled_at = account.canceled_at
 
 
-def apply_subscription_object(db: Session, subscription: Any, metadata: dict[str, str] | None = None) -> BillingAccount | None:
+def apply_subscription_object(
+    db: Session, subscription: Any, metadata: dict[str, str] | None = None
+) -> BillingAccount | None:
     meta = metadata or {}
     stripe_meta = dict(getattr(subscription, "metadata", None) or {})
     merged = {**stripe_meta, **meta}
 
-    items = list(getattr(subscription, "items", None).data or []) if getattr(subscription, "items", None) else []
+    items = (
+        list(getattr(subscription, "items", None).data or [])
+        if getattr(subscription, "items", None)
+        else []
+    )
     first_item = items[0] if items else None
     price = getattr(first_item, "price", None) if first_item else None
     price_id = _as_id(getattr(price, "id", None) if price is not None else None)
@@ -157,7 +159,9 @@ def apply_subscription_object(db: Session, subscription: Any, metadata: dict[str
         return None
 
     account.stripe_subscription_id = _as_id(getattr(subscription, "id", None))
-    account.stripe_customer_id = _as_id(getattr(subscription, "customer", None)) or account.stripe_customer_id
+    account.stripe_customer_id = (
+        _as_id(getattr(subscription, "customer", None)) or account.stripe_customer_id
+    )
     account.plan_type = plan_type
     account.billing_interval = interval
     account.subscription_status = str(getattr(subscription, "status", None) or "active")
@@ -257,7 +261,9 @@ def _kind_from_description(description: str, plan_type: str | None) -> str:
     return "seat"
 
 
-def handle_invoice_payment(db: Session, stripe_invoice: Any, *, failed: bool = False) -> Invoice | None:
+def handle_invoice_payment(
+    db: Session, stripe_invoice: Any, *, failed: bool = False
+) -> Invoice | None:
     subscription_id = _as_id(getattr(stripe_invoice, "subscription", None))
     customer_id = _as_id(getattr(stripe_invoice, "customer", None))
     meta = dict(getattr(stripe_invoice, "metadata", None) or {})
@@ -268,7 +274,9 @@ def handle_invoice_payment(db: Session, stripe_invoice: Any, *, failed: bool = F
         billing_account_id=meta.get("billing_account_id"),
     )
     if account is None:
-        logger.info("invoice_without_account stripe_invoice=%s", getattr(stripe_invoice, "id", None))
+        logger.info(
+            "invoice_without_account stripe_invoice=%s", getattr(stripe_invoice, "id", None)
+        )
         return None
 
     if failed:
@@ -285,8 +293,10 @@ def handle_invoice_payment(db: Session, stripe_invoice: Any, *, failed: bool = F
         if org and account.subscription_status == "active":
             org.subscription_status = "active"
         _sync_legacy_subscription(db, account)
-        status = "paid" if int(getattr(stripe_invoice, "amount_paid", 0) or 0) > 0 else str(
-            getattr(stripe_invoice, "status", None) or "open"
+        status = (
+            "paid"
+            if int(getattr(stripe_invoice, "amount_paid", 0) or 0) > 0
+            else str(getattr(stripe_invoice, "status", None) or "open")
         )
 
     org = db.query(Organization).filter(Organization.id == account.organization_id).first()

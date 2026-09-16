@@ -200,9 +200,7 @@ def render_invoice_html(
     status_color = "#059669" if status_upper == "PAID" else "#b45309"
     paid_line = ""
     if status_upper == "PAID":
-        paid_line = (
-            f"<div style='margin-top:4px;font-size:12px;color:#059669;'>Paid {_fmt_date(paid_at)}</div>"
-        )
+        paid_line = f"<div style='margin-top:4px;font-size:12px;color:#059669;'>Paid {_fmt_date(paid_at)}</div>"
 
     view_btn = ""
     if hosted_invoice_url:
@@ -382,11 +380,7 @@ def upsert_invoice(
 
     existing = None
     if stripe_invoice_id:
-        existing = (
-            db.query(Invoice)
-            .filter(Invoice.stripe_invoice_id == stripe_invoice_id)
-            .first()
-        )
+        existing = db.query(Invoice).filter(Invoice.stripe_invoice_id == stripe_invoice_id).first()
 
     if existing:
         invoice = existing
@@ -452,8 +446,7 @@ def send_invoice_email(invoice: Invoice) -> bool:
         return False
 
     subject = (
-        f"SalesNest invoice {invoice.invoice_number} "
-        f"({(invoice.status or 'open').upper()})"
+        f"SalesNest invoice {invoice.invoice_number} " f"({(invoice.status or 'open').upper()})"
     )
     html = invoice_html(invoice)
     api_key = (settings.RESEND_API_KEY or "").strip()

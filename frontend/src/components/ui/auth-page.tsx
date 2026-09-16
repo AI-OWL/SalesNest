@@ -256,16 +256,10 @@ export function AuthPage() {
         return
       }
 
-      // Without a profile yet, land on /home (role redirect happens once profile hydrates).
-      // Do not run onboarding resolvers on a null profile — that wrongly sends completed users to /onboarding.
+      // Wait for profile + onboarding routing. Landing on /home here lets incomplete
+      // admins into the app shell before ProtectedRoute can gate them.
       if (!st.profile) {
-        const safe =
-          typeof redirectTo === 'string' &&
-          redirectTo.startsWith('/') &&
-          !redirectTo.startsWith('//')
-            ? redirectTo
-            : '/home'
-        router.replace(safe)
+        router.replace('/auth/post-login')
         return
       }
 

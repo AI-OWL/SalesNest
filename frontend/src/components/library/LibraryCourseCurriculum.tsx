@@ -44,10 +44,14 @@ import {
 } from '@/features/hatch-learning/sequentialAccess'
 import {
   getCompletedBlocks,
-  getModuleFlowIndex,
+  getModuleFlowBlockId,
 } from '@/features/hatch-course-rooms/progressStorage'
-import { motion } from 'framer-motion'
-import { humanizeDisplayText } from '@/lib/copy/humanize'
+import {
+  buildExpandedVisibleLessons,
+  lessonOutlineHint,
+  lessonOutlineKindShort,
+  lessonOutlineTitle,
+} from '@/lib/curriculum/visibleLessons'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,20 +69,19 @@ import {
 import { Button } from '@/components/ui/button'
 import {
   addHatchModule,
+  DEFAULT_MODULE_BLOCK_FLOW,
   generateHatchModuleContent,
-  pollHatchGenerationStatus,
+  planHatchModuleStructure,
   waitForHatchGeneration,
+  waitForModuleLessons,
 } from '@/lib/library/courseAdminApi'
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
 import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete'
+import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
-import {
-  pollUntilComplete,
-  useHatchCourseStore,
-  type CreationStep,
-} from '@/store/hatchCourseStore'
+import { useHatchCourseStore, type CreationStep } from '@/store/hatchCourseStore'
 import { HairlineField, hairlineTextarea } from '@/features/hatch-course/components/HairlineField'
 import { EditorField } from '@/features/hatch-course/components/EditorField'
 
@@ -211,38 +214,24 @@ function learnerStartLabel(prog: ModuleSummary | undefined): 'Start' | 'Continue
 }
 
 function lessonTypeMeta(blockType: string): { label: string; className: string } {
+  const label = lessonOutlineKindShort(blockType)
   const type = blockType.toLowerCase()
   if (type === 'intro') {
-    return { label: 'Intro', className: 'bg-[color:var(--bt)] text-[color:var(--blue)]' }
+    return { label, className: 'bg-[color:var(--bt)] text-[color:var(--blue)]' }
+  }
+  if (type.includes('example')) {
+    return { label, className: 'bg-[color:var(--put)] text-[color:var(--pu)]' }
   }
   if (type.includes('quiz')) {
-    return { label: 'Quiz', className: 'bg-[color:var(--at)] text-[color:var(--a)]' }
+    return { label, className: 'bg-[color:var(--at)] text-[color:var(--a)]' }
   }
   if (type.startsWith('activity_')) {
-    return { label: 'Practice', className: 'bg-[color:var(--put)] text-[color:var(--pu)]' }
+    return { label, className: 'bg-[color:var(--put)] text-[color:var(--pu)]' }
   }
   if (type.includes('assessment')) {
-    return { label: 'Cert', className: 'bg-[color:var(--gt)] text-[color:var(--g)]' }
+    return { label, className: 'bg-[color:var(--gt)] text-[color:var(--g)]' }
   }
-  return { label: 'Learn', className: 'bg-[color:var(--s4)] text-[color:var(--t2)]' }
-}
-
-function lessonRowTitle(
-  block: CurriculumModule['content_blocks'][number],
-  index: number,
-): string {
-  const title =
-    typeof block.title === 'string' ? humanizeDisplayText(block.title.trim()) : ''
-  return title || `Lesson ${index + 1} · ${lessonTypeMeta(block.block_type).label}`
-}
-
-function lessonRowHint(
-  block: CurriculumModule['content_blocks'][number],
-  index: number,
-): string | null {
-  const title =
-    typeof block.title === 'string' ? humanizeDisplayText(block.title.trim()) : ''
-  return title ? `${lessonTypeMeta(block.block_type).label} · Lesson ${index + 1}` : null
+  return { label, className: 'bg-[color:var(--s4)] text-[color:var(--t2)]' }
 }
 
 export function LibraryCourseCurriculum({
@@ -276,6 +265,17 @@ export function LibraryCourseCurriculum({
   const [dialog, setDialog] = useState<ModuleDialog>(null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  /** Add-module wizard: 1 = description, 2 = structure preview; generate uses a separate dialog. */
+  const [addModuleStep, setAddModuleStep] = useState<1 | 2>(1)
+  const [structurePreview, setStructurePreview] = useState<{
+    blockFlow: string[]
+    previewLines: string[]
+    rationale: string
+    usedFallback: boolean
+    siblingCount: number
+  } | null>(null)
+  const [structureLoading, setStructureLoading] = useState(false)
+  const [structureError, setStructureError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [expandedModuleId, setExpandedModuleId] = useState<string | null>(null)
@@ -292,15 +292,27 @@ export function LibraryCourseCurriculum({
     if (!dialog) {
       setTitle('')
       setDescription('')
+      setAddModuleStep(1)
+      setStructurePreview(null)
+      setStructureLoading(false)
+      setStructureError(null)
       return
     }
     if (dialog.type === 'rename') {
       setTitle(dialog.module.title)
       setDescription('')
+      setAddModuleStep(1)
+      setStructurePreview(null)
+      setStructureLoading(false)
+      setStructureError(null)
       return
     }
     setTitle('')
     setDescription('')
+    setAddModuleStep(1)
+    setStructurePreview(null)
+    setStructureLoading(false)
+    setStructureError(null)
   }, [dialog])
 
   const sensors = useSensors(
@@ -311,7 +323,11 @@ export function LibraryCourseCurriculum({
   const sortableIds = useMemo(() => displayModules.map((module) => module.id), [displayModules])
 
   const lessonTotal = useMemo(
-    () => displayModules.reduce((total, module) => total + module.content_blocks.length, 0),
+    () =>
+      displayModules.reduce(
+        (total, module) => total + buildExpandedVisibleLessons(module.content_blocks).length,
+        0,
+      ),
     [displayModules],
   )
 
@@ -357,7 +373,13 @@ export function LibraryCourseCurriculum({
   }, [generateTickAt, generateStep, generateHasError])
 
   const runGenerationForModule = useCallback(
-    async (moduleId: string, moduleTitle: string, baselineReady: number) => {
+    async (
+      moduleId: string,
+      moduleTitle: string,
+      baselineReady: number,
+      opts?: { regenerate?: boolean; previousBlockIds?: string[] },
+    ) => {
+      const isRegen = Boolean(opts?.regenerate)
       const startedAt = Date.now()
       setGenerateState({
         moduleId,
@@ -365,7 +387,9 @@ export function LibraryCourseCurriculum({
         steps: advanceSteps(ADD_MODULE_GEN_STEPS, 1),
         currentStepIndex: 1,
         progressPercent: phaseProgressPercent(1, startedAt, startedAt),
-        statusMessage: 'Writing lessons from your description…',
+        statusMessage: isRegen
+          ? 'Regenerating all lessons in this module…'
+          : 'Writing lessons from your description…',
         error: null,
         baselineReady,
         generateStartedAt: startedAt,
@@ -387,15 +411,11 @@ export function LibraryCourseCurriculum({
         return
       }
 
-      const completed = await pollUntilComplete(
-        courseId,
-        () => {
-          // Progress is driven by elapsed time — ignore course-wide API percent.
-        },
-        undefined,
-        (status) =>
-          status.status === 'complete' || status.modules_ready > baselineReady,
-      )
+      const completed = await waitForModuleLessons(courseId, moduleId, {
+        maxAttempts: 90,
+        intervalMs: 2000,
+        previousBlockIds: isRegen ? opts?.previousBlockIds : undefined,
+      })
 
       await ensureDraftStatus(moduleId)
 
@@ -423,7 +443,7 @@ export function LibraryCourseCurriculum({
               steps: ADD_MODULE_GEN_STEPS.map((step) => ({ ...step, status: 'completed' as const })),
               currentStepIndex: 2,
               progressPercent: 100,
-              statusMessage: 'Lessons ready.',
+              statusMessage: isRegen ? 'Module regenerated.' : 'Lessons ready.',
               error: null,
               generateStartedAt: null,
             }
@@ -438,10 +458,21 @@ export function LibraryCourseCurriculum({
   )
 
   const createModuleShell = useCallback(
-    async (nextTitle: string, nextDescription: string) => {
+    async (
+      nextTitle: string,
+      nextDescription: string,
+      planned?: {
+        blockFlow: string[]
+        rationale: string
+      } | null,
+    ) => {
       const { module, error } = await addHatchModule(courseId, {
         title: nextTitle,
         description: nextDescription,
+        block_flow: planned?.blockFlow,
+        module_metadata: planned
+          ? { structure_planned: true, structure_rationale: planned.rationale }
+          : undefined,
       })
       if (!module || error) {
         return { module: null as null, error: error ?? 'Could not add the module.' }
@@ -451,17 +482,49 @@ export function LibraryCourseCurriculum({
     [courseId],
   )
 
+  const previewAddModuleStructure = async () => {
+    const nextTitle = title.trim()
+    const nextDescription = description.trim()
+    if (!nextTitle || !nextDescription || structureLoading) return
+
+    setStructureLoading(true)
+    setStructureError(null)
+    const plan = await planHatchModuleStructure(courseId, {
+      title: nextTitle,
+      description: nextDescription,
+    })
+    setStructureLoading(false)
+
+    if (plan.error) {
+      setStructurePreview(null)
+      setStructureError(plan.error)
+      return
+    }
+
+    setStructurePreview({
+      blockFlow: plan.blockFlow,
+      previewLines: plan.previewLines,
+      rationale: plan.rationale,
+      usedFallback: plan.usedFallback,
+      siblingCount: plan.siblingCount,
+    })
+    setAddModuleStep(2)
+  }
+
   const submitAddWithGenerate = async () => {
     const nextTitle = title.trim()
     const nextDescription = description.trim()
     if (!nextTitle || !nextDescription) return
+    if (!structurePreview?.blockFlow?.length) {
+      setStructureError('Preview the lesson structure before generating.')
+      setAddModuleStep(1)
+      return
+    }
 
+    const planned = structurePreview
     setBusy('add')
     setMessage(null)
     setDialog(null)
-
-    const baseline = await pollHatchGenerationStatus(courseId)
-    const baselineReady = baseline.error ? 0 : baseline.modulesReady
 
     setGenerateState({
       moduleId: '',
@@ -471,11 +534,14 @@ export function LibraryCourseCurriculum({
       progressPercent: phaseProgressPercent(0, null),
       statusMessage: 'Saving this module to the course…',
       error: null,
-      baselineReady,
+      baselineReady: 0,
       generateStartedAt: null,
     })
 
-    const { module, error } = await createModuleShell(nextTitle, nextDescription)
+    const { module, error } = await createModuleShell(nextTitle, nextDescription, {
+      blockFlow: planned.blockFlow,
+      rationale: planned.rationale,
+    })
     if (!module || error) {
       setGenerateState(null)
       setMessage(error ?? 'Could not add the module.')
@@ -497,7 +563,7 @@ export function LibraryCourseCurriculum({
     )
     onChanged()
     setBusy(null)
-    await runGenerationForModule(module.id, nextTitle, baselineReady)
+    await runGenerationForModule(module.id, nextTitle, 0)
   }
 
   const submitAddManual = async () => {
@@ -507,7 +573,12 @@ export function LibraryCourseCurriculum({
 
     setBusy('add-manual')
     setMessage(null)
-    const { module, error } = await createModuleShell(nextTitle, nextDescription)
+    // No plan-structure call — empty shell with the default block flow for manual editing.
+    const { module, error } = await addHatchModule(courseId, {
+      title: nextTitle,
+      description: nextDescription,
+      block_flow: [...DEFAULT_MODULE_BLOCK_FLOW],
+    })
     if (!module || error) {
       setMessage(error ?? 'Could not add the module.')
       setBusy(null)
@@ -520,11 +591,26 @@ export function LibraryCourseCurriculum({
 
   const retryGeneration = async () => {
     if (!generateState?.moduleId) return
+    const mod = displayModules.find((m) => m.id === generateState.moduleId)
+    const previousBlockIds = (mod?.content_blocks ?? []).map((b) => b.id)
     await runGenerationForModule(
       generateState.moduleId,
       generateState.moduleTitle,
       generateState.baselineReady,
+      previousBlockIds.length
+        ? { regenerate: true, previousBlockIds }
+        : undefined,
     )
+  }
+
+  const regenerateModule = async (module: CurriculumModule) => {
+    if (generateState || busy) return
+    setMessage(null)
+    const previousBlockIds = (module.content_blocks ?? []).map((b) => b.id)
+    await runGenerationForModule(module.id, module.title, 0, {
+      regenerate: true,
+      previousBlockIds,
+    })
   }
 
   const handleDragEnd = useCallback(
@@ -695,7 +781,7 @@ export function LibraryCourseCurriculum({
                   module={module}
                   index={index}
                   expanded={expandedModuleId === module.id}
-                  disabled={!canEdit || busy !== null}
+                  disabled={!canEdit || busy !== null || generateState !== null}
                   showEditChrome={canEdit}
                   learnerMode={learnerMode}
                   learnerProgress={prog}
@@ -706,6 +792,7 @@ export function LibraryCourseCurriculum({
                     setExpandedModuleId((current) => (current === module.id ? null : module.id))
                   }
                   onDuplicate={(item) => void duplicate(item)}
+                  onRegenerate={(item) => void regenerateModule(item)}
                   onRename={(item) => setDialog({ type: 'rename', module: item })}
                   onDelete={(item) => setDialog({ type: 'delete', module: item })}
                 />
@@ -735,25 +822,27 @@ export function LibraryCourseCurriculum({
 
       <Dialog
         open={dialog?.type === 'add' || dialog?.type === 'rename'}
-        onOpenChange={(open) => !open && !busy && setDialog(null)}
+        onOpenChange={(open) => !open && !busy && !structureLoading && setDialog(null)}
       >
         <DialogContent
           overlayClassName="bg-black/55 backdrop-blur-md"
-          className="gap-0 overflow-hidden rounded-2xl border-0 bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[480px]"
+          className="flex max-h-[min(90vh,calc(100%-2rem))] flex-col gap-0 overflow-hidden rounded-2xl border-0 bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[480px]"
         >
           {dialog?.type === 'add' ? (
-            <div className="relative border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-5 pt-6">
+            <div className="relative shrink-0 border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-5 pt-6">
               <DialogHeader className="gap-1.5 space-y-0 pr-8 text-left">
                 <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
-                  Add a module
+                  {addModuleStep === 2 ? 'Review lesson structure' : 'Add a module'}
                 </DialogTitle>
                 <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  Name it, describe what reps should learn, and we&apos;ll draft the lessons on this course.
+                  {addModuleStep === 2
+                    ? 'Confirm these screens before we create the module and generate lessons.'
+                    : 'Name it, describe what reps should learn, then preview the lesson structure for this course.'}
                 </DialogDescription>
               </DialogHeader>
             </div>
           ) : (
-            <DialogHeader className="gap-2 px-6 pb-0 pt-6 pr-12">
+            <DialogHeader className="shrink-0 gap-2 px-6 pb-0 pt-6 pr-12">
               <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
                 Rename module
               </DialogTitle>
@@ -763,7 +852,7 @@ export function LibraryCourseCurriculum({
             </DialogHeader>
           )}
 
-          <div className="space-y-5 px-6 py-5">
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
             {dialog?.type === 'rename' ? (
               <HairlineField
                 label="Module title"
@@ -771,7 +860,7 @@ export function LibraryCourseCurriculum({
                 onChange={setTitle}
                 placeholder="e.g. Presenting Solutions"
               />
-            ) : (
+            ) : addModuleStep === 1 ? (
               <>
                 <div className="space-y-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3.5 py-3">
                   <HairlineField
@@ -787,7 +876,10 @@ export function LibraryCourseCurriculum({
                       className={cn(hairlineTextarea, 'min-h-[108px] text-[15px]')}
                       rows={4}
                       value={description}
-                      onChange={(event) => setDescription(event.target.value)}
+                      onChange={(event) => {
+                        setDescription(event.target.value)
+                        if (structureError) setStructureError(null)
+                      }}
                       placeholder="e.g. Teach reps how to handle mid-funnel pricing pushback without discounting too early."
                     />
                   </EditorField>
@@ -797,7 +889,44 @@ export function LibraryCourseCurriculum({
                       : 'A clear description produces better lessons'}
                   </p>
                 </div>
+                {structureError ? (
+                  <p className="rounded-lg bg-[color:var(--at)] px-3 py-2 text-[12px] text-[color:var(--a)]" role="alert">
+                    {structureError}
+                  </p>
+                ) : null}
               </>
+            ) : (
+              <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-3.5 py-3">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                  Lesson structure
+                </p>
+                {structurePreview ? (
+                  <>
+                    <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                      {structurePreview.rationale}
+                    </p>
+                    <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-[color:var(--t1)]">
+                      {structurePreview.previewLines.map((line, index) => (
+                        <li key={`${line}-${index}`}>{line}</li>
+                      ))}
+                    </ol>
+                    {structurePreview.siblingCount > 0 ? (
+                      <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+                        Grounded in {structurePreview.siblingCount} existing module
+                        {structurePreview.siblingCount === 1 ? '' : 's'} on this course.
+                      </p>
+                    ) : (
+                      <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+                        This is the first module. Later modules will be able to test against it.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+                    No structure preview yet. Go back and preview again.
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
@@ -822,25 +951,56 @@ export function LibraryCourseCurriculum({
                   Save name
                 </Button>
               </div>
-            ) : (
+            ) : addModuleStep === 1 ? (
               <>
                 <Button
                   type="button"
-                  disabled={!title.trim() || !description.trim() || busy !== null}
-                  onClick={() => void submitAddWithGenerate()}
+                  disabled={!title.trim() || !description.trim() || structureLoading || busy !== null}
+                  onClick={() => void previewAddModuleStructure()}
                   className="h-11 w-full rounded-xl bg-[color:var(--blue)] px-5 text-[14px] font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
                 >
-                  {busy === 'add' ? <Loader2 className="size-4 animate-spin" /> : null}
-                  Create & generate lessons
+                  {structureLoading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
+                  {structureLoading ? 'Planning structure…' : 'Preview structure'}
                 </Button>
                 <Button
                   type="button"
-                  disabled={!title.trim() || !description.trim() || busy !== null}
+                  disabled={!title.trim() || !description.trim() || structureLoading || busy !== null}
                   onClick={() => void submitAddManual()}
                   className="h-10 w-full rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] text-[13px] font-semibold text-[color:var(--blue)] hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)]"
                 >
                   {busy === 'add-manual' ? <Loader2 className="size-4 animate-spin" /> : null}
                   Skip. I&apos;ll build this myself
+                </Button>
+                <button
+                  type="button"
+                  className="mx-auto pt-0.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)] disabled:opacity-50"
+                  onClick={() => setDialog(null)}
+                  disabled={busy !== null || structureLoading}
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  disabled={!structurePreview?.blockFlow?.length || busy !== null}
+                  onClick={() => void submitAddWithGenerate()}
+                  className="h-11 w-full rounded-xl bg-[color:var(--blue)] px-5 text-[14px] font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
+                >
+                  {busy === 'add' ? <Loader2 className="size-4 animate-spin" /> : null}
+                  Looks good — generate lessons
+                </Button>
+                <Button
+                  type="button"
+                  disabled={busy !== null}
+                  onClick={() => {
+                    setAddModuleStep(1)
+                    setStructureError(null)
+                  }}
+                  className="h-10 w-full rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] text-[13px] font-semibold text-[color:var(--blue)] hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)]"
+                >
+                  Edit description
                 </Button>
                 <button
                   type="button"
@@ -1081,6 +1241,7 @@ function SortableModuleRow({
   onOpen,
   onToggle,
   onDuplicate,
+  onRegenerate,
   onRename,
   onDelete,
 }: {
@@ -1097,6 +1258,7 @@ function SortableModuleRow({
   onOpen: (moduleId: string) => void
   onToggle: () => void
   onDuplicate: (module: CurriculumModule) => void
+  onRegenerate: (module: CurriculumModule) => void
   onRename: (module: CurriculumModule) => void
   onDelete: (module: CurriculumModule) => void
 }) {
@@ -1110,7 +1272,7 @@ function SortableModuleRow({
     isOver,
   } = useSortable({ id: module.id, disabled })
   const lessons = useMemo(
-    () => [...module.content_blocks].sort((a, b) => a.order_index - b.order_index),
+    () => buildExpandedVisibleLessons(module.content_blocks),
     [module.content_blocks],
   )
   const incomplete = !moduleHasCompleteLessons(module)
@@ -1258,7 +1420,10 @@ function SortableModuleRow({
                   <MoreHorizontal className="size-4" aria-hidden />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-40 border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[var(--shadow-modal)]">
+              <DropdownMenuContent align="end" className="w-44 border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[var(--shadow-modal)]">
+                <DropdownMenuItem onSelect={() => onRegenerate(module)}>
+                  <Wand2 className="size-3.5" /> Regenerate module
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => onDuplicate(module)}>
                   <Copy className="size-3.5" /> Duplicate
                 </DropdownMenuItem>
@@ -1291,7 +1456,7 @@ function SortableModuleRow({
               <ul className="space-y-0.5">
                 {lessons.map((lesson, lessonIndex) => {
                   const typeMeta = lessonTypeMeta(lesson.block_type)
-                  const hint = lessonRowHint(lesson, lessonIndex)
+                  const hint = lessonOutlineHint(lesson, lessonIndex)
                   const href = lessonHref
                     ? lessonHref(module.id, lesson.id)
                     : libraryLessonDetailHref(courseId, module.id, lesson.id)
@@ -1301,7 +1466,7 @@ function SortableModuleRow({
                         lessonIndex,
                         lessons,
                         completedBlockIds: getCompletedBlocks(courseId, module.id),
-                        flowIndex: getModuleFlowIndex(module.id),
+                        currentBlockId: getModuleFlowBlockId(module.id),
                         apiBlocksCompleted: learnerProgress?.blocks_completed ?? 0,
                         moduleProgressStatus: learnerProgress?.progress_status,
                         moduleUnlocked: !moduleLocked,
@@ -1338,7 +1503,7 @@ function SortableModuleRow({
                               lessonLocked ? 'text-[color:var(--t3)]' : 'text-[color:var(--t1)]',
                             )}
                           >
-                            {lessonRowTitle(lesson, lessonIndex)}
+                            {lessonOutlineTitle(lesson, lessonIndex)}
                           </p>
                           {hint && !lessonLocked ? (
                             <p className="mt-0.5 line-clamp-1 text-[12px] leading-relaxed text-[color:var(--t2)]">

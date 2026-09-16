@@ -111,7 +111,7 @@ function SkillsPreview() {
         />
       </div>
 
-      <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-5 pb-5 pt-5 shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
+      <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 pb-5 pt-5 shadow-[0_1px_2px_rgba(16,24,40,0.05)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
         <div className="mb-5 flex items-center gap-3">
           <span className="flex size-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300 ring-1 ring-inset ring-violet-500/25">
             <Users className="size-[18px]" strokeWidth={2} />

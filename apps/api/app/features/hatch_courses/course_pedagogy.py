@@ -24,8 +24,8 @@ def slugify(text: str, max_len: int = 32) -> str:
     return (t[:max_len] or "module").strip("_")
 
 
-def pick_module_activity(module_title: str) -> str:
-    t = (module_title or "").lower()
+def pick_module_activity(module_title: str, description: str = "") -> str:
+    t = f"{module_title or ''} {description or ''}".lower()
     if any(k in t for k in ("objection", "pushback", "resistance")):
         return "activity_objection_autopsy"
     if any(k in t for k in ("discovery", "question", "qualif")):
@@ -48,7 +48,7 @@ def build_module_block_flow(
     module_title: str = "",
 ) -> List[str]:
     """
-    intro → (video → lesson read) × N → (video → examples read) → quiz → activity → cert → complete.
+    intro → (lesson read) × N → examples read → quiz → activity → cert → complete.
     """
     # Local import avoids circular imports with new_hire_course helpers.
     from app.features.hatch_courses.new_hire_course import ensure_checkpoints_in_content_types
@@ -58,8 +58,8 @@ def build_module_block_flow(
     act = activity or pick_module_activity(module_title)
     inner: List[str] = []
     for _ in range(n):
-        inner.extend(["lesson_video", "read"])
-    inner.extend(["lesson_video", "read"])  # good/bad examples
+        inner.extend(["read"])
+    inner.extend(["read"])  # good/bad examples
     inner.extend(["quiz", act])
     flow = ["intro", *inner, *PEDAGOGY_SUFFIX]
     # Hash title so modules get a stable checkpoint rotation variety.
@@ -93,6 +93,79 @@ def module_uses_sales_ramp_pedagogy(module_metadata: Optional[Dict[str, Any]]) -
     if not isinstance(module_metadata, dict):
         return False
     return module_metadata.get("pedagogy") == PEDAGOGY_MARKER
+
+
+def admin_subject_text(
+    module_description: str = "",
+    module_metadata: Optional[Dict[str, Any]] = None,
+) -> str:
+    """Admin description + creation brief that generation must treat as the subject."""
+    parts: List[str] = []
+    desc = (module_description or "").strip()
+    if desc:
+        parts.append(desc)
+    meta = module_metadata if isinstance(module_metadata, dict) else {}
+    brief = str(meta.get("creation_brief") or "").strip()
+    if brief and brief not in desc:
+        parts.append(brief)
+    topics = meta.get("lesson_topics")
+    if isinstance(topics, list):
+        topic_line = "; ".join(str(t).strip() for t in topics if str(t).strip())
+        if topic_line:
+            parts.append(f"Lesson topics: {topic_line}")
+    return "\n\n".join(parts)
+
+
+def skips_dna_title_bundle(module_metadata: Optional[Dict[str, Any]] = None) -> bool:
+    """Custom add-module / wizard courses must not use new-hire DNA title templates."""
+    meta = module_metadata if isinstance(module_metadata, dict) else {}
+    if meta.get("admin_authored") is True:
+        return True
+    return meta.get("pedagogy") == PEDAGOGY_MARKER
+
+
+# Library "Add module" default shell (frontend DEFAULT_MODULE_BLOCK_FLOW).
+CUSTOM_ADD_MODULE_BLOCK_FLOW: List[str] = [
+    "intro",
+    "read",
+    "quiz",
+    "activity_so_what",
+    "module_assessment",
+    "module_assessment_report",
+    "complete",
+]
+
+
+def is_custom_add_module_shell(
+    *,
+    description: str = "",
+    block_flow: Optional[Sequence[str]] = None,
+    module_metadata: Optional[Dict[str, Any]] = None,
+) -> bool:
+    """True when generate-content should honor the admin description, not a DNA title bundle."""
+    if skips_dna_title_bundle(module_metadata):
+        return True
+    flow = [str(x).strip() for x in (block_flow or []) if str(x).strip()]
+    if flow == CUSTOM_ADD_MODULE_BLOCK_FLOW and (description or "").strip():
+        return True
+    return False
+
+
+def attach_admin_authored_metadata(
+    module_metadata: Optional[Dict[str, Any]],
+    *,
+    description: str,
+) -> Dict[str, Any]:
+    """Persist the admin description so generate-content can honor it later."""
+    meta = dict(module_metadata) if isinstance(module_metadata, dict) else {}
+    desc = (description or "").strip()
+    if not desc:
+        return meta
+    if not str(meta.get("creation_brief") or "").strip():
+        meta["creation_brief"] = desc[:12000]
+    if meta.get("pedagogy") != PEDAGOGY_MARKER:
+        meta["admin_authored"] = True
+    return meta
 
 
 def classify_read_screen(

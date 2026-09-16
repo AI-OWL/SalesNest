@@ -25,6 +25,7 @@ import copy
 import json
 import logging
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
@@ -34,6 +35,10 @@ from app.config import settings
 from app.database import get_db_session
 from app.models.hatch_module_content_blocks import HatchModuleContentBlock, clamp_hatch_block_title
 from app.models.hatch_modules import HatchModule
+
+
+def _strip_lesson_video_from_flow(content_types: List[str]) -> List[str]:
+    return [str(x) for x in content_types if str(x).strip().lower() != "lesson_video"]
 
 
 @dataclass(frozen=True)
@@ -48,11 +53,13 @@ class _ModuleGenPlan:
     has_milestone_call: bool
     has_assessment_quiz: bool
     module_metadata: Dict[str, Any]
+    course_prior_material: str = ""
 
 
 from .activity_payload_coerce import coerce_activity_payload
 from .block_registry import build_single_block_prompt, get_block_prompt
 from .context_builder import build_company_context
+from .course_pedagogy import admin_subject_text
 from .generation_prompts import planner_system_prompt, screen_system_prompt
 
 logger = logging.getLogger(__name__)
@@ -341,6 +348,28 @@ async def _call_llm(
 
 PLANNER_SYSTEM_PROMPT = planner_system_prompt(new_hire=False)
 
+_ADMIN_SUBJECT_PLANNER_ADDENDUM = (
+    "\n\nAn ADMIN MODULE DESCRIPTION is included. That description IS the subject of "
+    "the module — not a generic sales-ramp lesson inferred from the title. "
+    "Every brief topic and key_points must deliver what the admin asked for. "
+    "Company context only supplies real product names, buyers, objections, and proof. "
+    "Never substitute a stock Discovery, Pitch, ICP, or Company DNA lesson when the "
+    "admin described a different skill or scenario."
+    "\nIf COURSE CONTEXT (prior modules) is present, treat it as what reps already "
+    "learned in THIS course. Do not reteach it. Reference those exact module names "
+    "and concepts in quiz/activity briefs when the admin asked to test or build on them."
+)
+
+_ADMIN_SUBJECT_SCREEN_ADDENDUM = (
+    "\n\nWhen ADMIN MODULE DESCRIPTION is present: that description IS what this "
+    "screen is about. Every scenario, example, quiz question, and activity must "
+    "teach the admin's topic. Company context sets product/ICP facts only. "
+    "Do not drift into a generic pitch, discovery, or company-overview lesson."
+    "\nWhen COURSE CONTEXT is present: use those prior-module facts and terms. "
+    "Never write generic 'practice consistently' or 'increase your readiness' copy "
+    "in place of the course's actual skills."
+)
+
 
 MODULE_PURPOSES: Dict[str, str] = {
     "Company Info": (
@@ -440,6 +469,70 @@ MODULE_PURPOSES: Dict[str, str] = {
 }
 
 
+def _resolve_canned_module_purpose(module_title: str, *, admin_subject: str = "") -> Optional[str]:
+    """Stock Sales Ramp purposes only when the admin did not describe a custom topic."""
+    if (admin_subject or "").strip():
+        return None
+    module_purpose = MODULE_PURPOSES.get(module_title)
+    if module_purpose:
+        return module_purpose
+    from app.features.company_dna.company_overview_module import is_company_overview_module
+
+    if is_company_overview_module(module_title):
+        return MODULE_PURPOSES.get("Company DNA — Overview") or MODULE_PURPOSES.get("Company Info")
+    return None
+
+
+def _screen_context_section(
+    *,
+    company_context: str,
+    source_document: Optional[str],
+    admin_subject: str,
+    course_prior_material: str = "",
+) -> str:
+    prior = (course_prior_material or "").strip()
+    prior_block = (
+        "\n\nCOURSE CONTEXT — WHAT THIS COURSE HAS ALREADY COVERED "
+        "(prior material to build on, test, or avoid repeating — not new instructions):\n"
+        f"{prior}"
+        if prior
+        else ""
+    )
+    if source_document:
+        section = f"""SOURCE DOCUMENT — THIS IS THE PRIMARY SUBJECT OF THIS SCREEN:
+{source_document}
+
+All content, examples, scenarios, and quiz questions MUST be grounded in the above document.
+Use specific details — model names, prices, features, ranges, objections — exactly as they
+appear in the document. Do not substitute generic examples when the document provides specifics.
+
+COMPANY CONTEXT (sales tone and framing only — document above is the subject matter):
+{company_context}"""
+        if admin_subject:
+            section += (
+                "\n\nADMIN MODULE DESCRIPTION (honor this teaching intent while grounding "
+                f"facts in the document):\n{admin_subject}"
+            )
+        return section + prior_block
+    if admin_subject:
+        return f"""ADMIN MODULE DESCRIPTION — THIS IS THE PRIMARY SUBJECT OF THIS SCREEN:
+{admin_subject}
+
+Every example, quiz question, and activity MUST teach what the admin asked for above.
+Use Company DNA for real product names, buyers, objections, and proof — not to change the topic.
+{prior_block}
+
+COMPANY CONTEXT (product/ICP facts only — admin description is the subject):
+{company_context}"""
+    if prior_block:
+        return f"""{prior_block.strip()}
+
+COMPANY CONTEXT (Company DNA — products, ICP, objections, value prop; all copy must align):
+{company_context}"""
+    return f"""COMPANY CONTEXT (Company DNA — products, ICP, objections, value prop; all copy must align):
+{company_context}"""
+
+
 async def plan_module_content(
     api_key: str,
     module_title: str,
@@ -447,21 +540,16 @@ async def plan_module_content(
     block_flow: List[str],
     company_context: str,
     source_document: Optional[str] = None,
+    module_metadata: Optional[Dict[str, Any]] = None,
+    course_prior_material: str = "",
 ) -> List[Dict[str, Any]]:
     """
     Pass 1: Generate a content brief for each screen in the module.
     Returns list of {block_type, topic, key_points} dicts.
     """
     flow_list = "\n".join(f"  {i+1}. {bt}" for i, bt in enumerate(block_flow))
-
-    module_purpose = MODULE_PURPOSES.get(module_title)
-    if not module_purpose:
-        from app.features.company_dna.company_overview_module import is_company_overview_module
-
-        if is_company_overview_module(module_title):
-            module_purpose = MODULE_PURPOSES.get("Company DNA — Overview") or MODULE_PURPOSES.get(
-                "Company Info"
-            )
+    admin_subject = admin_subject_text(module_description, module_metadata)
+    module_purpose = _resolve_canned_module_purpose(module_title, admin_subject=admin_subject)
 
     user_lines: List[str] = [
         f"MODULE: {module_title}",
@@ -483,6 +571,17 @@ async def plan_module_content(
             "",
         ]
     )
+    prior = (course_prior_material or "").strip()
+    if prior:
+        user_lines.extend(
+            [
+                "COURSE CONTEXT — WHAT THIS COURSE HAS ALREADY COVERED.",
+                "This is prior material in the same course. Do not reteach it.",
+                "Build on it, and if the admin asked to test or review, use these named topics in quizzes and activities.",
+                prior,
+                "",
+            ]
+        )
 
     if source_document:
         user_lines.extend(
@@ -494,7 +593,33 @@ async def plan_module_content(
                 "Company context below is for sales tone and framing only — NOT the subject matter:",
                 source_document,
                 "",
+            ]
+        )
+        if admin_subject:
+            user_lines.extend(
+                [
+                    "ADMIN MODULE DESCRIPTION (honor this intent while grounding facts in the document):",
+                    admin_subject,
+                    "",
+                ]
+            )
+        user_lines.extend(
+            [
                 "COMPANY CONTEXT (tone and sales framing only — document above is the subject):",
+                company_context,
+                "",
+            ]
+        )
+    elif admin_subject:
+        user_lines.extend(
+            [
+                "ADMIN MODULE DESCRIPTION — THIS IS WHAT THE MODULE MUST TEACH.",
+                "Every brief topic and key_points must deliver this description.",
+                "Use Company DNA only for real product names, buyers, objections, and proof.",
+                "Do not replace the admin's topic with a generic Discovery, Pitch, or ICP lesson.",
+                admin_subject,
+                "",
+                "COMPANY CONTEXT (product, ICP, and sales framing only — admin description is the subject):",
                 company_context,
                 "",
             ]
@@ -521,6 +646,13 @@ async def plan_module_content(
             "If the document is about a Kia EV9, every screen must be about the Kia EV9 "
             "— its price, range, features, and buyer objections. "
             "Never substitute generic sales examples when the document provides specifics."
+        )
+    elif admin_subject:
+        system_prompt += _ADMIN_SUBJECT_PLANNER_ADDENDUM
+    if (course_prior_material or "").strip() and not admin_subject:
+        system_prompt += (
+            "\n\nCOURSE CONTEXT lists modules already in this course. Do not repeat them. "
+            "Use those names and concepts when the new module is a review or test."
         )
 
     result = await _call_llm(
@@ -631,11 +763,13 @@ async def _fact_check_screen_payload(
     )
     from app.llm_guardrails.fact_judge import tighten_text
 
+    admin_subject = admin_subject_text(module_description, module_metadata)
     objective_parts = [
         module_title,
         topic,
         module_description,
-        MODULE_PURPOSES.get(module_title, ""),
+        admin_subject,
+        _resolve_canned_module_purpose(module_title, admin_subject=admin_subject) or "",
     ]
     key_points = (brief or {}).get("key_points") or []
     if isinstance(key_points, list):
@@ -863,34 +997,19 @@ async def _generate_single_screen_raw(
     if block_type == "module_assessment_report":
         return _get_placeholder("module_assessment_report", module_title)
 
-    if block_type == "lesson_video":
-        # Pipeline attaches the real MP4 later; keep ordered slot in the flow.
-        return {
-            "title": f"Watch: {module_title}",
-            "videoUrl": "",
-            "durationSec": 0,
-            "source": "course_video_pipeline",
-        }
-
     screen_prompt = build_single_block_prompt(block_type)
 
     topic = brief.get("topic", f"Content for {block_type}")
     key_points = brief.get("key_points", [])
     kp_text = "\n".join(f"  - {kp}" for kp in key_points) if key_points else "  (none specified)"
-
-    if source_document:
-        context_section = f"""SOURCE DOCUMENT — THIS IS THE PRIMARY SUBJECT OF THIS SCREEN:
-{source_document}
-
-All content, examples, scenarios, and quiz questions MUST be grounded in the above document.
-Use specific details — model names, prices, features, ranges, objections — exactly as they
-appear in the document. Do not substitute generic examples when the document provides specifics.
-
-COMPANY CONTEXT (sales tone and framing only — document above is the subject matter):
-{company_context}"""
-    else:
-        context_section = f"""COMPANY CONTEXT (Company DNA — products, ICP, objections, value prop; all copy must align):
-{company_context}"""
+    admin_subject = admin_subject_text(module_description, module_metadata)
+    meta_for_prior = module_metadata if isinstance(module_metadata, dict) else {}
+    context_section = _screen_context_section(
+        company_context=company_context,
+        source_document=source_document,
+        admin_subject=admin_subject,
+        course_prior_material=str(meta_for_prior.get("_course_prior_material") or ""),
+    )
 
     admin_note_section = ""
     note = (admin_lesson_note or "").strip()
@@ -902,7 +1021,7 @@ COMPANY CONTEXT (sales tone and framing only — document above is the subject m
 
     module_purpose_section = ""
     if block_type == "module_assessment":
-        mp = MODULE_PURPOSES.get(module_title)
+        mp = _resolve_canned_module_purpose(module_title, admin_subject=admin_subject)
         if mp:
             module_purpose_section = (
                 "\nMODULE PURPOSE FOR THIS MODULE TITLE (strict constraint — scenarioTitle, prospectRole, "
@@ -937,6 +1056,8 @@ KEY POINTS TO COVER:
             "Company context sets tone only. "
             "If the document mentions '$54,900' or '305 miles', use those exact figures."
         )
+    elif admin_subject:
+        screen_system += _ADMIN_SUBJECT_SCREEN_ADDENDUM
 
     quiz_schema = None
     quiz_schema_name = None
@@ -1469,11 +1590,35 @@ class ContentGenerator:
             raise ValueError("OPENAI_API_KEY not configured")
 
     def _get_company_context(self) -> str:
-        return build_company_context(self.organization_id)
+        try:
+            return build_company_context(self.organization_id)
+        except Exception as exc:
+            logger.warning(
+                "Company DNA/context unavailable for org %s: %s",
+                self.organization_id,
+                exc,
+            )
+            return (
+                "Company DNA could not be loaded. Teach from the admin module description. "
+                "Use realistic B2B sales language without inventing a specific product catalog."
+            )
+
+    @staticmethod
+    def _fallback_briefs(plan: _ModuleGenPlan) -> List[Dict[str, Any]]:
+        desc = (plan.description or plan.title or "this module").strip()
+        return [
+            {
+                "block_type": bt,
+                "topic": f"{plan.title}: {str(bt).replace('_', ' ')}",
+                "key_points": [desc[:400]],
+            }
+            for bt in plan.block_flow
+        ]
 
     async def generate_content(
         self, module_id: Optional[UUID] = None, *, include_videos: bool = True
     ) -> dict:
+        del include_videos  # deprecated — course video pipeline removed
         """
         Generate content for all modules or a specific module.
 
@@ -1493,30 +1638,46 @@ class ContentGenerator:
 
         from collections import defaultdict
 
+        from sqlalchemy.orm import joinedload
+
+        from app.features.hatch_courses.course_pedagogy import is_custom_add_module_shell
+        from app.features.hatch_courses.custom_module_plan import (
+            load_course_prior_material,
+            plan_custom_module_structure,
+        )
         from app.features.hatch_courses.service import HatchCourseService
 
-        company_context = self._get_company_context()
+        try:
+            company_context = await asyncio.wait_for(
+                asyncio.to_thread(self._get_company_context),
+                timeout=25.0,
+            )
+        except Exception as exc:
+            logger.warning(
+                "[generate_content] Company context timed out or failed (%s); "
+                "generating from module description",
+                exc,
+            )
+            company_context = (
+                "Company DNA could not be loaded. Teach from the admin module description. "
+                "Use realistic B2B sales language without inventing a specific product catalog."
+            )
 
         with get_db_session() as db:
+            all_mods = (
+                db.query(HatchModule)
+                .options(joinedload(HatchModule.content_blocks))
+                .filter(HatchModule.course_id == self.course_id)
+                .order_by(HatchModule.order_index)
+                .all()
+            )
             if module_id:
-                mod = (
-                    db.query(HatchModule)
-                    .filter(
-                        HatchModule.id == module_id,
-                        HatchModule.course_id == self.course_id,
-                    )
-                    .first()
-                )
+                mod = next((m for m in all_mods if m.id == module_id), None)
                 if not mod:
                     raise ValueError("Module not found for this course")
                 modules = [mod]
             else:
-                modules = (
-                    db.query(HatchModule)
-                    .filter(HatchModule.course_id == self.course_id)
-                    .order_by(HatchModule.order_index)
-                    .all()
-                )
+                modules = list(all_mods)
 
             service = HatchCourseService()
             for m in modules:
@@ -1525,6 +1686,42 @@ class ContentGenerator:
                         service.create_snapshot(m.id, trigger="content_regeneration")
                     except Exception as e:
                         logger.warning(f"Failed to snapshot module: {e}")
+
+            prior_by_id: Dict[Any, str] = {}
+            for m in modules:
+                meta = dict(m.module_metadata or {}) if isinstance(m.module_metadata, dict) else {}
+                custom = is_custom_add_module_shell(
+                    description=m.description or "",
+                    block_flow=self._get_block_flow(m),
+                    module_metadata=meta,
+                )
+                prior_text = ""
+                if custom:
+                    prior = load_course_prior_material(db, self.course_id, exclude_module_id=m.id)
+                    prior_text = prior.text
+                    logger.info(
+                        "[generate_content] Course prior material for '%s': "
+                        "%s sibling(s), %s chars",
+                        m.title,
+                        prior.sibling_count,
+                        prior.char_count,
+                    )
+                    if meta.get("admin_authored") and (
+                        not meta.get("structure_planned") or module_id is not None
+                    ):
+                        # Single-module regenerate always refreshes block_flow from the
+                        # current admin description (tests-only, teaching, etc.).
+                        planned = plan_custom_module_structure(
+                            title=m.title or "",
+                            description=m.description or "",
+                            prior=prior,
+                        )
+                        m.block_flow = list(planned.block_flow)
+                        meta["structure_planned"] = True
+                        meta["structure_rationale"] = planned.rationale
+                        m.module_metadata = meta
+                        db.flush()
+                prior_by_id[m.id] = prior_text
 
             module_plans = [
                 _ModuleGenPlan(
@@ -1536,8 +1733,20 @@ class ContentGenerator:
                     has_milestone_call=bool(getattr(m, "has_milestone_call", False)),
                     has_assessment_quiz=bool(getattr(m, "has_assessment_quiz", False)),
                     module_metadata=(
-                        dict(m.module_metadata or {}) if isinstance(m.module_metadata, dict) else {}
+                        {
+                            **(
+                                dict(m.module_metadata or {})
+                                if isinstance(m.module_metadata, dict)
+                                else {}
+                            ),
+                            **(
+                                {"_course_prior_material": prior_by_id.get(m.id, "")}
+                                if prior_by_id.get(m.id)
+                                else {}
+                            ),
+                        }
                     ),
+                    course_prior_material=prior_by_id.get(m.id, ""),
                 )
                 for m in modules
             ]
@@ -1546,14 +1755,22 @@ class ContentGenerator:
         logger.info(f"[Phase 1] Planning {len(module_plans)} modules in parallel...")
 
         async def _plan_module(plan: _ModuleGenPlan):
-            briefs = await plan_module_content(
-                api_key=self.api_key,
-                module_title=plan.title,
-                module_description=plan.description,
-                block_flow=plan.block_flow,
-                company_context=company_context,
-                source_document=plan.source_document,
-            )
+            try:
+                briefs = await plan_module_content(
+                    api_key=self.api_key,
+                    module_title=plan.title,
+                    module_description=plan.description,
+                    block_flow=plan.block_flow,
+                    company_context=company_context,
+                    source_document=plan.source_document,
+                    module_metadata=plan.module_metadata,
+                    course_prior_material=plan.course_prior_material,
+                )
+                if not briefs:
+                    briefs = self._fallback_briefs(plan)
+            except Exception as exc:
+                logger.error("Module planning failed for '%s': %s", plan.title, exc)
+                briefs = self._fallback_briefs(plan)
             return plan, plan.block_flow, briefs, plan.source_document
 
         plan_results = await asyncio.gather(
@@ -1796,41 +2013,6 @@ class ContentGenerator:
 
         logger.info(f"[Phase 3] Done — {len(generated_modules)} modules written to DB")
 
-        # Ensure Watch slots exist, then enqueue videos without blocking on render.
-        if include_videos:
-            try:
-                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
-                from app.features.course_video.ensure_slots import ensure_lesson_video_slots
-
-                with get_db_session() as db:
-                    for mid in written_module_ids:
-                        try:
-                            ensure_lesson_video_slots(db, mid, heal_existing=False)
-                        except Exception:
-                            logger.exception(
-                                "[generate_content] ensure_lesson_video_slots failed module=%s",
-                                mid,
-                            )
-
-                video_jobs = await enqueue_module_videos_async(
-                    organization_id=self.organization_id,
-                    course_id=self.course_id,
-                    module_ids=written_module_ids or None,
-                    force=True,
-                    run_inline=False,
-                )
-                if video_jobs:
-                    logger.info(
-                        "[generate_content] Auto-enqueued %d course video job(s) for course %s",
-                        len(video_jobs),
-                        self.course_id,
-                    )
-            except Exception as video_err:
-                logger.warning(
-                    "[generate_content] Course video auto-enqueue failed (non-fatal): %s",
-                    video_err,
-                )
-
         return {
             "modules_generated": len(generated_modules),
             "modules": generated_modules,
@@ -1855,6 +2037,24 @@ class ContentGenerator:
         )
 
         logger.info(f"[{module.title}] Pass 1: Planning")
+        mod_meta = (
+            dict(module.module_metadata or {}) if isinstance(module.module_metadata, dict) else {}
+        )
+        from app.features.hatch_courses.course_pedagogy import is_custom_add_module_shell
+        from app.features.hatch_courses.custom_module_plan import load_course_prior_material
+
+        prior_text = ""
+        if is_custom_add_module_shell(
+            description=module.description or "",
+            block_flow=block_flow,
+            module_metadata=mod_meta,
+        ):
+            with get_db_session() as db:
+                prior_text = load_course_prior_material(
+                    db, self.course_id, exclude_module_id=module.id
+                ).text
+            if prior_text:
+                mod_meta = {**mod_meta, "_course_prior_material": prior_text}
         briefs = await plan_module_content(
             api_key=self.api_key,
             module_title=module.title,
@@ -1862,14 +2062,12 @@ class ContentGenerator:
             block_flow=block_flow,
             company_context=company_context,
             source_document=source_document,
+            module_metadata=mod_meta,
+            course_prior_material=prior_text,
         )
 
         logger.info(f"[{module.title}] Pass 2: Generating {len(block_flow)} screens in parallel")
         screen_semaphore = asyncio.Semaphore(5)
-
-        mod_meta = (
-            dict(module.module_metadata or {}) if isinstance(module.module_metadata, dict) else {}
-        )
 
         existing_blocks = list(module.content_blocks or [])
 
@@ -2026,11 +2224,53 @@ class ContentGenerator:
             preceding = "\n".join(preceding_parts[-3:]) if preceding_parts else ""
 
             logger.info(
-                "Regenerating single block %s (%s) in module '%s'",
+                "[hatch-generate] Regenerating single block %s (%s) in module '%s' org=%s",
                 block_id,
                 block_type,
                 module.title,
+                self.organization_id,
             )
+
+            existing_preview = block.content if isinstance(block.content, dict) else {}
+            logger.info(
+                "[hatch-generate] existing content keys=%s placeholder_like=%s",
+                (
+                    list(existing_preview.keys())
+                    if isinstance(existing_preview, dict)
+                    else type(existing_preview)
+                ),
+                _payload_looks_placeholder(existing_preview),
+            )
+
+            try:
+                from hatch.new_hire_bundles.registry import clear_module_bundle_cache
+
+                clear_module_bundle_cache(self.organization_id, module.title)
+                logger.info(
+                    "[hatch-generate] cleared DNA bundle cache for module title=%s", module.title
+                )
+            except Exception as e:
+                logger.warning("[hatch-generate] Could not clear DNA bundle cache: %s", e)
+
+            from app.features.hatch_courses.course_pedagogy import is_custom_add_module_shell
+            from app.features.hatch_courses.custom_module_plan import load_course_prior_material
+
+            regen_meta = (
+                dict(module.module_metadata or {})
+                if isinstance(module.module_metadata, dict)
+                else {}
+            )
+            prior_text = ""
+            if is_custom_add_module_shell(
+                description=module.description or "",
+                block_flow=self._get_block_flow(module),
+                module_metadata=regen_meta,
+            ):
+                prior_text = load_course_prior_material(
+                    db, self.course_id, exclude_module_id=module.id
+                ).text
+                if prior_text:
+                    regen_meta["_course_prior_material"] = prior_text
 
             briefs = await plan_module_content(
                 api_key=self.api_key,
@@ -2038,16 +2278,15 @@ class ContentGenerator:
                 module_description=module.description or "",
                 block_flow=[block_type],
                 company_context=company_context,
+                source_document=getattr(module, "source_document", None),
+                module_metadata=regen_meta,
+                course_prior_material=prior_text,
             )
             brief = (
                 briefs[0] if briefs else {"topic": f"Content for {block_type}", "key_points": []}
             )
 
-            mod_meta = (
-                dict(module.module_metadata or {})
-                if isinstance(module.module_metadata, dict)
-                else {}
-            )
+            mod_meta = regen_meta
             flow = self._get_block_flow(module)
             semaphore = asyncio.Semaphore(3)
             existing_content = block.content if isinstance(block.content, dict) else {}
@@ -2069,13 +2308,32 @@ class ContentGenerator:
                 preceding_context=preceding,
                 semaphore=semaphore,
                 organization_id=self.organization_id,
+                source_document=getattr(module, "source_document", None),
                 admin_lesson_note=admin_note,
             )
+            if not isinstance(payload, dict):
+                logger.error(
+                    "[hatch-generate] generate_single_screen returned non-dict: %s — wrapping",
+                    type(payload),
+                )
+                payload = {"title": block_type, "body": payload} if payload else {}
+            else:
+                logger.info(
+                    "[hatch-generate] generated payload keys=%s title=%r placeholder_like=%s sample=%s",
+                    list(payload.keys()),
+                    payload.get("title"),
+                    _payload_looks_placeholder(payload),
+                    str(payload)[:400],
+                )
             if admin_note:
                 payload = dict(payload)
                 payload["library_admin_context"] = admin_note
 
+            from sqlalchemy.orm.attributes import flag_modified
+
             block.content = _strip_null_bytes(payload)
+            flag_modified(block, "content")
+            block.updated_at = datetime.utcnow()
             if isinstance(payload, dict):
                 t = payload.get("title")
                 if isinstance(t, str) and t.strip():
@@ -2087,28 +2345,28 @@ class ContentGenerator:
             db.flush()
             db.refresh(block)
             db.refresh(module)
+            stored = block.content if isinstance(block.content, dict) else {}
+            logger.info(
+                "[hatch-generate] after flush stored keys=%s updated_at=%s",
+                list(stored.keys()) if isinstance(stored, dict) else type(stored),
+                block.updated_at,
+            )
 
             serialized = HatchCourseService._serialize_module(module)
-
-        from app.features.course_video.lesson_targets import is_theory_lesson_type
-
-        if is_theory_lesson_type(block_type):
-            try:
-                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
-
-                await enqueue_module_videos_async(
-                    organization_id=self.organization_id,
-                    course_id=self.course_id,
-                    module_ids=[module_id],
-                    force=True,
-                    source_block_ids=[block_id],
-                    run_inline=False,
-                )
-            except Exception as video_err:
-                logger.warning(
-                    "[regenerate_single_block] Video enqueue failed (non-fatal): %s",
-                    video_err,
-                )
+            ser_blocks = serialized.get("content_blocks") or []
+            ser_block = next(
+                (
+                    b
+                    for b in ser_blocks
+                    if isinstance(b, dict) and str(b.get("id")) == str(block_id)
+                ),
+                None,
+            )
+            ser_content = ser_block.get("content") if isinstance(ser_block, dict) else None
+            logger.info(
+                "[hatch-generate] serialized block keys=%s",
+                list(ser_content.keys()) if isinstance(ser_content, dict) else type(ser_content),
+            )
 
         return {
             "modules_generated": 1,
@@ -2137,22 +2395,18 @@ class ContentGenerator:
         at outline time). Only fall back to the fixed new-hire template when no flow is
         stored — otherwise titles like "Discovery" would pick the 13-module template
         instead of the admin outline and lesson generation would fail completion checks.
-
-        Always ensure a lesson_video Watch step precedes each theory/read lesson.
         """
-        from app.features.course_video.lesson_targets import ensure_video_before_each_read_in_flow
-
         persisted = getattr(module, "block_flow", None)
         if isinstance(persisted, list) and len(persisted) > 0:
-            return ensure_video_before_each_read_in_flow([str(x) for x in persisted])
+            return _strip_lesson_video_from_flow([str(x) for x in persisted])
 
         from app.features.hatch_courses.new_hire_course import default_content_types_for_title
 
         title = module.title or ""
         flow = default_content_types_for_title(title)
         if flow:
-            return ensure_video_before_each_read_in_flow([str(x) for x in flow])
-        return ensure_video_before_each_read_in_flow(["intro", "read", "read", "quiz", "complete"])
+            return _strip_lesson_video_from_flow([str(x) for x in flow])
+        return _strip_lesson_video_from_flow(["intro", "read", "read", "quiz", "complete"])
 
     async def _generate_milestone_config_for_plan(
         self, plan: _ModuleGenPlan, company_context: str

@@ -21,6 +21,8 @@ def test_heuristic_who_we_are_three_columns():
     assert payload["title"] == "Lesson 1 — Who We Are"
     assert len(payload["columns"]) == 3
     assert payload["columns"][0]["heading"] == "Company Introduction"
+    assert isinstance(payload.get("sections"), list)
+    assert len(payload["sections"]) >= 3
 
 
 @pytest.mark.asyncio

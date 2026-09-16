@@ -28,6 +28,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
+import { normalizeTranscriptMessages } from '@/features/training/normalizeTranscript';
 import { cn } from '@/lib/utils';
 import { humanizeDisplayList, PRACTICE_AGAIN_WITH_HATCH } from '@/lib/copy/humanize';
 import { PracticeTranscriptReplay } from '@/components/training/PracticeTranscriptReplay';
@@ -770,7 +771,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             });
             if (tRes.ok) {
               const tData = await tRes.json();
-              setTranscript(tData.transcript || []);
+              const lines = normalizeTranscriptMessages(tData.transcript);
+              if (lines.length) setTranscript(lines);
             }
           } catch {
             /* transcript best-effort */
@@ -921,7 +923,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         });
         if (tRes.ok) {
           const tData = await tRes.json();
-          const rows = tData.transcript || [];
+          const rows = normalizeTranscriptMessages(tData.transcript);
           if (rows.length > 0) {
             setTranscript(rows);
             clearInterval(id);

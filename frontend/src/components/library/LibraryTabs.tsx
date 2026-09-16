@@ -19,7 +19,7 @@ const TABS: { key: LibraryMainTab; label: string }[] = [
 
 export function LibraryTabs({ counts, activeTab, onTabChange }: LibraryTabsProps) {
   return (
-    <div className="border-b border-[color:var(--line)] px-7" role="tablist" aria-label="Library views">
+    <div className="border-b border-[color:var(--line2)]" role="tablist" aria-label="Library views">
       <div className="-mb-px flex min-h-[48px] flex-wrap gap-1 sm:gap-2">
         {TABS.map((t) => {
           const active = activeTab === t.key
@@ -35,7 +35,7 @@ export function LibraryTabs({ counts, activeTab, onTabChange }: LibraryTabsProps
                 'relative flex items-center gap-2 rounded-t-lg px-3 py-3 text-[14px] transition-colors duration-150 sm:px-3.5',
                 active
                   ? 'font-semibold text-[color:var(--t1)] after:pointer-events-none after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[color:var(--blue)]'
-                  : 'font-medium text-[color:var(--t1)]/[0.55] hover:text-[color:var(--t1)]',
+                  : 'font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]',
               )}
               onClick={() => onTabChange(t.key)}
             >
@@ -46,8 +46,8 @@ export function LibraryTabs({ counts, activeTab, onTabChange }: LibraryTabsProps
                   active
                     ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
                     : zero
-                      ? 'bg-[color:var(--s2)] text-[color:var(--t1)]/[0.45]'
-                      : 'bg-[color:var(--s3)] text-[color:var(--t1)]/[0.75]',
+                      ? 'bg-[color:var(--s2)] text-[color:var(--t3)]'
+                      : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
                 )}
               >
                 {c}

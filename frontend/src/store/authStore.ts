@@ -172,19 +172,21 @@ async function refreshAuthUserAfterPasswordChange(
 export { isLocalMode };
 
 // RBAC Roles - Canonical: admin | salesrep
-export type UserRole = 'admin' | 'salesrep';
+export type UserRole = 'owner' | 'admin' | 'salesrep';
 
-const ADMIN_ROLES: UserRole[] = ['admin'];
+const ADMIN_ROLES: UserRole[] = ['owner', 'admin'];
 
 /** Normalize legacy role strings to the canonical set. */
 function normalizeRole(role: string | null | undefined): UserRole {
   if (!role) return 'salesrep';
   const map: Record<string, UserRole> = {
     superadmin: 'admin',
-    owner: 'admin',
+    owner: 'owner',
+    group_owner: 'owner',
     admin: 'admin',
     manager: 'admin',
     salesrep: 'salesrep',
+    learner: 'salesrep',
     rep: 'salesrep',
   };
   return map[role.toLowerCase()] ?? 'salesrep';
@@ -562,7 +564,22 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           if (!token || isLocalMode) {
             const role = get().role;
             const defaultPermissions: Record<UserRole, string[]> = {
-              admin: ['admin_panel', 'manage_users', 'manage_roles', 'view_audit_logs', 'manage_hatch', 'manage_teams'],
+              owner: [
+                'admin_panel',
+                'manage_users',
+                'manage_roles',
+                'view_audit_logs',
+                'manage_hatch',
+                'manage_teams',
+              ],
+              admin: [
+                'admin_panel',
+                'manage_users',
+                'manage_roles',
+                'view_audit_logs',
+                'manage_hatch',
+                'manage_teams',
+              ],
               salesrep: ['view_own_data'],
             };
             set({ permissions: defaultPermissions[role] || [] });

@@ -127,7 +127,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
   const [assignScenario, setAssignScenario] = useState<PlaygroundScenario | null>(null);
   const [previewStarting, setPreviewStarting] = useState(false);
-  const [scenarioDraft, setScenarioDraft] = useState<PlaygroundScenarioDraft | null>(null);
+  const [scenarioDrafts, setScenarioDrafts] = useState<PlaygroundScenarioDraft[]>([]);
   const [draftReviewOpen, setDraftReviewOpen] = useState(false);
   const [draftConfirming, setDraftConfirming] = useState(false);
   const [currentScenarioPage, setCurrentScenarioPage] = useState(1);
@@ -415,15 +415,15 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   const handleCustomSubmit = useCallback(async (prompt: string) => {
     if (isAdmin) {
-      const draft = await createPlaygroundScenarioDraft({ userPrompt: prompt });
-      setScenarioDraft(draft);
+      const result = await createPlaygroundScenarioDraft({ userPrompt: prompt });
+      setScenarioDrafts(result.drafts);
       setDraftReviewOpen(true);
       return;
     }
     const token = await getToken();
     if (!token) throw new Error('Not signed in');
     useVoiceSessionStore.getState().disconnect();
-    const result = await startPlaygroundSession(
+    const session = await startPlaygroundSession(
       {
         custom_prompt: prompt,
         call_direction: callPracticeDirection,
@@ -432,40 +432,46 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       },
       token,
     );
-    await beginPracticeCall(result.session_id);
+    await beginPracticeCall(session.session_id);
   }, [isAdmin, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase, dnaFocusSessionOpts]);
 
   const handleBuildFromDocument = useCallback(async (input: { prompt: string; file: File }) => {
-    const draft = await createPlaygroundScenarioDraft({
+    const result = await createPlaygroundScenarioDraft({
       userPrompt: input.prompt,
       file: input.file,
     });
-    setScenarioDraft(draft);
+    setScenarioDrafts(result.drafts);
     setDraftReviewOpen(true);
   }, []);
 
-  const handleConfirmDraft = useCallback(async (confirmed: PlaygroundConfirmedScenario) => {
+  const handleConfirmDraft = useCallback(async (confirmedList: PlaygroundConfirmedScenario[]) => {
+    if (!confirmedList.length) return;
     setDraftConfirming(true);
     try {
       if (isAdmin) {
-        const res = await postAdminTrainingScenario({
-          confirmed_scenario: confirmed,
-          assignee_ids: [],
-        });
-        if (res.error || !res.data) throw new Error(res.error ?? 'Could not create scenario');
+        let lastCreated: ReturnType<typeof adminRowToPlaygroundScenario> | null = null;
+        for (const confirmed of confirmedList) {
+          const res = await postAdminTrainingScenario({
+            confirmed_scenario: confirmed,
+            assignee_ids: [],
+          });
+          if (res.error || !res.data) throw new Error(res.error ?? 'Could not create scenario');
+          lastCreated = adminRowToPlaygroundScenario(res.data.scenario);
+        }
         setDraftReviewOpen(false);
-        setScenarioDraft(null);
+        setScenarioDrafts([]);
         void queryClient.invalidateQueries({ queryKey: ADMIN_TRAINING_SCENARIOS_QUERY_KEY });
         void queryClient.invalidateQueries({ queryKey: [...PLAYGROUND_QUERY_KEY, user?.id] });
-        setPreviewScenario(adminRowToPlaygroundScenario(res.data.scenario));
+        if (lastCreated) setPreviewScenario(lastCreated);
         return;
       }
       const token = await getToken();
       if (!token) throw new Error('Not signed in');
       useVoiceSessionStore.getState().disconnect();
+      // Reps start the first selected scenario as a practice call.
       const result = await startPlaygroundSession(
         {
-          confirmed_scenario: confirmed,
+          confirmed_scenario: confirmedList[0],
           call_direction: callPracticeDirection,
           training_case: trainingPracticeCase,
           ...dnaFocusSessionOpts,
@@ -473,7 +479,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         token,
       );
       setDraftReviewOpen(false);
-      setScenarioDraft(null);
+      setScenarioDrafts([]);
       await beginPracticeCall(result.session_id);
     } finally {
       setDraftConfirming(false);
@@ -607,10 +613,11 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               Scenario library
             </p>
             <h2 className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
-              Predefined scenarios
+              Scenarios built from your Company DNA
             </h2>
             <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Filter by Company DNA and industry motion, then open a card to preview and start.
+              Generated from your Company DNA and industry — filter and open a card to preview and
+              start.
             </p>
           </div>
 
@@ -855,19 +862,17 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       />
 
       <DocumentScenarioReviewDialog
-        draft={scenarioDraft}
+        drafts={scenarioDrafts}
         open={draftReviewOpen}
         onOpenChange={(open) => {
           setDraftReviewOpen(open);
-          if (!open) setScenarioDraft(null);
+          if (!open) setScenarioDrafts([]);
         }}
         onConfirm={handleConfirmDraft}
         confirming={draftConfirming}
         confirmLabel={isAdmin ? 'Create scenario' : 'Start practice call'}
         confirmingLabel={isAdmin ? 'Creating…' : 'Starting…'}
-        dialogTitle={
-          isAdmin ? 'Review before saving to your team' : 'Check details before your practice call'
-        }
+        dialogTitle={isAdmin ? 'Review scenario' : 'Review before practice'}
       />
 
       <PracticeVoiceCallOverlay

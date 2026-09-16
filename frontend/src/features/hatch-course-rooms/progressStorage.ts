@@ -184,6 +184,7 @@ export function clearCourseProgress(courseId: string, moduleIds: string[]): void
       localStorage.removeItem(callStatusKey(courseId, moduleId));
       localStorage.removeItem(flowIndexKey(moduleId));
       localStorage.removeItem(flowTotalKey(moduleId));
+      localStorage.removeItem(flowBlockKey(moduleId));
       localStorage.removeItem(assessmentSessionKey(moduleId));
     });
   } catch {
@@ -197,6 +198,7 @@ export function clearCourseProgress(courseId: string, moduleIds: string[]): void
 
 const FLOW_INDEX_KEY_PREFIX = 'hatch-module-flow-index-';
 const FLOW_TOTAL_KEY_PREFIX = 'hatch-module-flow-total-';
+const FLOW_BLOCK_KEY_PREFIX = 'hatch-module-flow-block-';
 
 function flowIndexKey(moduleId: string): string {
   return `${FLOW_INDEX_KEY_PREFIX}${moduleId}`;
@@ -204,6 +206,10 @@ function flowIndexKey(moduleId: string): string {
 
 function flowTotalKey(moduleId: string): string {
   return `${FLOW_TOTAL_KEY_PREFIX}${moduleId}`;
+}
+
+function flowBlockKey(moduleId: string): string {
+  return `${FLOW_BLOCK_KEY_PREFIX}${moduleId}`;
 }
 
 /** Current screen/lesson index for a module (0-based), from the learn experience. */
@@ -244,11 +250,37 @@ export function setModuleFlowIndex(moduleId: string, index: number, total?: numb
   }
 }
 
+/** Outline block id for the learner's current screen (parent block when read parts expand). */
+export function getModuleFlowBlockId(moduleId: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(flowBlockKey(moduleId))?.trim() || '';
+    return raw || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setModuleFlowBlockId(moduleId: string, blockId: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const id = blockId?.trim() || '';
+    if (!id) {
+      localStorage.removeItem(flowBlockKey(moduleId));
+      return;
+    }
+    localStorage.setItem(flowBlockKey(moduleId), id);
+  } catch {
+    // ignore
+  }
+}
+
 export function clearModuleFlowIndex(moduleId: string): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.removeItem(flowIndexKey(moduleId));
     localStorage.removeItem(flowTotalKey(moduleId));
+    localStorage.removeItem(flowBlockKey(moduleId));
   } catch {
     // ignore
   }

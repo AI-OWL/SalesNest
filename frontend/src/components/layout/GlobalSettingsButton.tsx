@@ -3,12 +3,17 @@
 import Link from 'next/link';
 import { Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isOwnerRole } from '@/lib/auth/roles';
+import { useAuthStore } from '@/store/authStore';
 
 /** Same chrome as {@link GlobalNotificationButton} — links to app settings. */
 export function GlobalSettingsButton({ className }: { className?: string }) {
+  const role = useAuthStore((s) => s.role);
+  const href = isOwnerRole(role) ? '/settings?tab=owner_users' : '/settings';
+
   return (
     <Link
-      href="/settings"
+      href={href}
       prefetch
       data-tour-id="nav-settings"
       aria-label="Settings"

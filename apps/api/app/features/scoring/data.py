@@ -2,12 +2,12 @@
 Scoring Data Layer (Database Operations using SQLAlchemy)
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from app.database import get_db_session
-from app.models import SessionScore
+from app.models import SessionScore, TrainingSession
 
 from .dto import ObjectionAnalysis, ObjectionDetail, ScoreBreakdown, SessionScoreResponse
 
@@ -112,6 +112,12 @@ class ScoringData:
                     "objections": objections
                     or {"total_raised": 0, "total_overcome": 0, "details": []},
                 }
+
+                ts = db.query(TrainingSession).filter(TrainingSession.id == sid).first()
+                if ts and str(ts.status or "").lower() == "in_progress":
+                    ts.status = "completed"
+                    if ts.completed_at is None:
+                        ts.completed_at = datetime.now(timezone.utc)
 
                 if existing_score:
                     # Update existing

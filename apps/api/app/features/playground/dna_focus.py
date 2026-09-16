@@ -254,15 +254,17 @@ def focus_dna_context(wire: CompanyDnaWire, area: PlaygroundFocusArea) -> str:
 
     if aid == "icp-role":
         if buyer:
-            lines.append(f"BUYER ROLE: {buyer}")
+            # Prefer the full writeup; do not clip mid-persona (legacy rows truncated at 500).
+            role_text = buyer if len(buyer) >= 80 else (icp_desc or buyer)
+            lines.append(f"BUYER ROLE: {_clip_context(role_text, 4000)}")
         if icp_desc:
-            lines.append(f"ICP DESCRIPTION: {_clip_context(icp_desc)}")
+            lines.append(f"ICP DESCRIPTION: {_clip_context(icp_desc, 4000)}")
         if icp.company_size:
             lines.append(f"ICP COMPANY SIZE: {icp.company_size}")
-        for goal in (icp.goals or [])[:5]:
+        for goal in (icp.goals or [])[:8]:
             g = str(goal).strip()
             if g:
-                lines.append(f"ICP GOAL: {g}")
+                lines.append(f"ICP GOAL / TRIGGER: {g}")
 
     elif aid.startswith("pain-"):
         suffix = aid.split("-", 1)[1] if "-" in aid else ""

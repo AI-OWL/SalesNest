@@ -436,18 +436,35 @@ def acknowledge_dna_review(
     """Step 9 — user confirmed Company DNA review; clears layout gate to step 10."""
     user_id = str(user.id)
     client_pct = body.dna_pct if body else None
+    target_org = body.target_organization_id if body else None
+    copy_ids = body.copy_to_organization_ids if body else None
     try:
-        result = engine.acknowledge_dna_review(user_id, client_dna_pct=client_pct)
+        result = engine.acknowledge_dna_review(
+            user_id,
+            client_dna_pct=client_pct,
+            target_organization_id=target_org,
+            copy_to_organization_ids=copy_ids,
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     oid = result.get("organization_id")
-    if oid:
+    if oid and result.get("newly_completed"):
+        org_uuid = UUID(oid)
+        user_uuid = UUID(user_id)
         try:
             from hatch.new_hire_program import schedule_new_hire_program_sync
 
-            schedule_new_hire_program_sync(background_tasks, UUID(oid), UUID(user_id))
+            schedule_new_hire_program_sync(background_tasks, org_uuid, user_uuid)
         except Exception as e:  # noqa: BLE001
             logger.warning("Failed to schedule Sales Ramp after DNA review: %s", e)
+        try:
+            from app.features.playground.service import schedule_playground_scenario_generation
+
+            schedule_playground_scenario_generation(background_tasks, org_uuid, user_uuid)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(
+                "Failed to schedule playground scenario generation after DNA review: %s", e
+            )
     return result
 
 

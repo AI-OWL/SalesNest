@@ -41,7 +41,7 @@ def _company_name_from_ctx(ctx: str) -> str:
 
 
 def _heuristic_who_we_are(name: str, ctx: str) -> Dict[str, Any]:
-    return {
+    return _with_paginated_sections({
         "title": "Lesson 1 — Who We Are",
         "lessonLabel": "Lesson 1",
         "adminCustomizationArea": True,
@@ -79,7 +79,7 @@ def _heuristic_who_we_are(name: str, ctx: str) -> Dict[str, Any]:
                 "adminCustomizationArea": True,
             },
         ],
-    }
+    })
 
 
 def _clip_ctx_summary(ctx: str, name: str, topic: str) -> str:
@@ -230,6 +230,39 @@ def _heuristic_assessment(name: str) -> Dict[str, Any]:
     }
 
 
+def _column_groups_to_sections(columns: list) -> list[dict]:
+    """Paginated teaching pages: one CMS section per intro/body or labeled list."""
+    sections: list[dict] = []
+    for col in columns:
+        if not isinstance(col, dict):
+            continue
+        heading = str(col.get("heading") or "").strip()
+        body = str(col.get("body") or "").strip()
+        if body:
+            sections.append({"heading": heading or "Intro", "body": body, "items": []})
+        for label_key, items_key in (
+            ("introduceLabel", "introduceItems"),
+            ("explainLabel", "explainItems"),
+            ("focusLabel", "focusItems"),
+        ):
+            raw_items = col.get(items_key) or []
+            items = [str(x).strip() for x in raw_items if str(x).strip()]
+            if not items:
+                continue
+            label = str(col.get(label_key) or heading or "Key points").strip()
+            sections.append({"heading": label, "body": "", "items": items})
+    return sections
+
+
+def _with_paginated_sections(payload: Dict[str, Any]) -> Dict[str, Any]:
+    cols = payload.get("columns")
+    if isinstance(cols, list) and cols:
+        derived = _column_groups_to_sections(cols)
+        if derived:
+            payload = {**payload, "sections": derived}
+    return payload
+
+
 async def generate_company_dna_bundle(organization_id: UUID) -> Dict[str, Any]:
     """Generate all Company DNA block payloads; cached per org for one generation run."""
     cache_key = str(organization_id)
@@ -364,7 +397,7 @@ def clear_company_dna_bundle_cache(organization_id: Optional[UUID] = None) -> No
 def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
     who = parsed.get("whoWeAre")
     if isinstance(who, dict) and isinstance(who.get("columns"), list) and len(who["columns"]) >= 2:
-        bundle["read_company_who_we_are"] = {
+        bundle["read_company_who_we_are"] = _with_paginated_sections({
             "title": "Lesson 1 — Who We Are",
             "lessonLabel": "Lesson 1",
             "adminCustomizationArea": True,
@@ -373,7 +406,7 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
                 for col in who["columns"][:3]
                 if isinstance(col, dict)
             ],
-        }
+        })
 
     ex = parsed.get("examples")
     if isinstance(ex, dict):

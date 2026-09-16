@@ -10,6 +10,7 @@ import {
   ChevronRight, Clock, X, ArrowRight
 } from 'lucide-react'
 import { useAuthStore, type UserRole } from '@/store/authStore'
+import { isOwnerRole } from '@/lib/auth/roles'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface PaletteItem {
@@ -54,7 +55,16 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     nav('Daily Challenge', Zap, '/daily-challenge', "Today's scenario"),
     nav('Certifications', Award, '/certifications', 'Earn verified certs'),
     nav('Notifications', Bell, '/notifications', 'Alerts & updates'),
-    nav('Settings', Settings, '/settings', role === 'salesrep' ? 'Profile and security' : 'Profile, security, and team'),
+    nav(
+      'Settings',
+      Settings,
+      isOwnerRole(role) ? '/settings?tab=owner_users' : '/settings',
+      isOwnerRole(role)
+        ? 'Account, stores, alerts, CRM'
+        : role === 'salesrep'
+          ? 'Profile and security'
+          : 'Profile, security, and team',
+    ),
     nav('Training courses', GraduationCap, '/hatch/learn', 'Hatch-powered learning'),
   ]
 
@@ -95,6 +105,19 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
       action: () => router.push('/settings?tab=security'),
       keywords: 'security password account 2fa',
     },
+    ...(isOwnerRole(role)
+      ? [
+          {
+            id: 'settings-portfolio',
+            label: 'Portfolio settings',
+            sublabel: 'Users, stores, alerts, CRM',
+            icon: Settings,
+            section: 'settings' as const,
+            action: () => router.push('/settings?tab=owner_users'),
+            keywords: 'portfolio admin stores crm users owner',
+          },
+        ]
+      : []),
   ]
 
   return [...navigation, ...actions, ...settingsShortcuts]

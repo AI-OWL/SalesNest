@@ -19,6 +19,8 @@ const BODY_KEYS = new Set([
   'body',
   'text',
   'cards',
+  'columns',
+  'learningContentItems',
   'items',
   'question',
   'options',

@@ -4,20 +4,15 @@ import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Download, User, Bot, Clock3, MessageSquareText } from 'lucide-react';
-import { useAuthStore } from '@/store/authStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
-
-interface TranscriptMessage {
-  speaker: 'user' | 'ai';
-  text: string;
-  timestamp: string;
-  duration?: number;
-}
+import { authFetch } from '@/lib/api/authFetch';
+import { normalizeTranscriptMessages } from '@/features/training/normalizeTranscript';
+import type { TranscriptLine } from '@/components/training/SessionTranscriptView';
 
 interface TranscriptData {
   session_id: string;
-  transcript: TranscriptMessage[];
+  transcript: TranscriptLine[];
   duration_seconds: number;
   created_at: string;
 }
@@ -25,7 +20,6 @@ interface TranscriptData {
 export default function HatchLearnTranscriptPage() {
   const router = useRouter();
   const params = useParams();
-  const { getToken } = useAuthStore();
   const sessionId = params.sessionId as string;
 
   const [transcript, setTranscript] = useState<TranscriptData | null>(null);
@@ -40,13 +34,34 @@ export default function HatchLearnTranscriptPage() {
         return;
       }
       try {
-        const token = await getToken();
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-        const response = await fetch(`${apiUrl}/api/training/sessions/${sessionId}/transcript`, {
-          headers: { Authorization: `Bearer ${token}` },
+        const res = await authFetch<{
+          session_id?: string;
+          transcript?: unknown[];
+          duration_seconds?: number;
+          created_at?: string;
+        }>(`/api/training/sessions/${sessionId}/transcript`);
+        let lines = normalizeTranscriptMessages(res.data?.transcript);
+        let duration = typeof res.data?.duration_seconds === 'number' ? res.data.duration_seconds : 0;
+        if (!lines.length) {
+          const detail = await authFetch<{
+            transcript?: unknown[];
+            duration_seconds?: number;
+            completed_at?: string;
+          }>(`/api/scoring/sessions/${sessionId}/detail`);
+          lines = normalizeTranscriptMessages(detail.data?.transcript);
+          if (typeof detail.data?.duration_seconds === 'number') {
+            duration = detail.data.duration_seconds;
+          }
+        }
+        if (res.error && !lines.length) {
+          throw new Error(res.error);
+        }
+        setTranscript({
+          session_id: res.data?.session_id || sessionId,
+          transcript: lines,
+          duration_seconds: duration,
+          created_at: res.data?.created_at || new Date().toISOString(),
         });
-        if (!response.ok) throw new Error('Failed to fetch transcript');
-        setTranscript(await response.json());
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load transcript');
       } finally {
@@ -54,7 +69,7 @@ export default function HatchLearnTranscriptPage() {
       }
     };
     fetchTranscript();
-  }, [sessionId, getToken]);
+  }, [sessionId]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);

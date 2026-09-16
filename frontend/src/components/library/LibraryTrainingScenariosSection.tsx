@@ -117,7 +117,7 @@ export function LibraryTrainingScenariosSection({
           </div>
           <h3 className="text-[16px] font-semibold tracking-tight text-[color:var(--t1)]">No scenarios yet</h3>
           <p className="mx-auto mt-2 max-w-[44ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-            Describe a buyer below to create a scenario, or assign one from the predefined library.
+            Describe a buyer below to create a scenario, or pick one from your scenario library.
           </p>
         </div>
       ) : filtered.length === 0 ? (

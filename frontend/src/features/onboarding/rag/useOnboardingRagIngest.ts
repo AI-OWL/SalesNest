@@ -71,6 +71,7 @@ export function useOnboardingRagIngest() {
   });
 
   const pollRef = useRef<number | null>(null);
+  const pollInFlightRef = useRef(false);
   const seededRef = useRef<Set<string>>(new Set());
   const activeRef = useRef(true);
 
@@ -91,41 +92,45 @@ export function useOnboardingRagIngest() {
 
   const pollOnce = useCallback(
     async (jobId: string, sessionId: string) => {
-      const [status, map, gapReport] = await Promise.all([
-        getRagJobStatus(jobId),
-        getRagAutofillMap(sessionId),
-        getRagGapReport(sessionId),
-      ]);
-      if (!activeRef.current) return;
+      if (pollInFlightRef.current) return;
+      pollInFlightRef.current = true;
+      try {
+        const [status, map] = await Promise.all([
+          getRagJobStatus(jobId),
+          getRagAutofillMap(sessionId),
+        ]);
+        if (!activeRef.current) return;
 
-      if (map && map.fields) {
-        seedFromMap(map, seededRef.current);
-        const fields = Object.values(map.fields);
-        setState((s) => ({
-          ...s,
-          filledCount: seededRef.current.size,
-          fields,
-          gapReport: map.gap_report ?? gapReport ?? s.gapReport,
-        }));
-      } else if (gapReport) {
-        setState((s) => ({ ...s, gapReport }));
-      }
-
-      if (status) {
-        setState((s) => ({
-          ...s,
-          status: status.status,
-          progress: normalizeRagProgress(status.progress),
-          error: status.error ?? null,
-        }));
-        if (TERMINAL.includes(status.status)) {
-          stopPolling();
-          // Final gap report fetch after pipeline completes.
-          const finalGap = await getRagGapReport(sessionId);
-          if (finalGap && activeRef.current) {
-            setState((s) => ({ ...s, gapReport: finalGap }));
-          }
+        const terminal = Boolean(status && TERMINAL.includes(status.status));
+        let gapReport = map?.gap_report ?? null;
+        if (terminal && !gapReport) {
+          gapReport = await getRagGapReport(sessionId);
         }
+
+        if (map && map.fields) {
+          seedFromMap(map, seededRef.current);
+          const fields = Object.values(map.fields);
+          setState((s) => ({
+            ...s,
+            filledCount: seededRef.current.size,
+            fields,
+            gapReport: gapReport ?? s.gapReport,
+          }));
+        } else if (gapReport) {
+          setState((s) => ({ ...s, gapReport }));
+        }
+
+        if (status) {
+          setState((s) => ({
+            ...s,
+            status: status.status,
+            progress: normalizeRagProgress(status.progress),
+            error: status.error ?? null,
+          }));
+          if (terminal) stopPolling();
+        }
+      } finally {
+        pollInFlightRef.current = false;
       }
     },
     [stopPolling],
@@ -140,6 +145,8 @@ export function useOnboardingRagIngest() {
         sessionId?: string;
         fileSections?: Record<string, string>;
         sectionNotes?: Record<string, string>;
+        /** When true, caller waits on the job (e.g. waitForRagAutofill) — avoid a second poll loop. */
+        skipPoll?: boolean;
       },
     ) => {
       if (!files.length && !opts?.notes && !opts?.websiteText) return null;
@@ -170,11 +177,12 @@ export function useOnboardingRagIngest() {
 
       const jobId = data.job_id;
       setState((s) => ({ ...s, jobId }));
-      // Poll immediately, then on an interval until terminal.
-      void pollOnce(jobId, sessionId);
-      pollRef.current = window.setInterval(() => {
+      if (!opts?.skipPoll) {
         void pollOnce(jobId, sessionId);
-      }, 1500);
+        pollRef.current = window.setInterval(() => {
+          void pollOnce(jobId, sessionId);
+        }, 2500);
+      }
 
       return { jobId, sessionId };
     },

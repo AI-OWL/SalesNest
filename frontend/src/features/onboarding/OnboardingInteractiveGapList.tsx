@@ -102,7 +102,12 @@ export function OnboardingInteractiveGapList({
       return;
     }
     setDocError(null);
-    await onSubmit(field, { text: draft.text, files: draft.files });
+    try {
+      await onSubmit(field, { text: draft.text, files: draft.files });
+    } catch (e) {
+      setDocError(e instanceof Error ? e.message : 'Could not save. Please try again.');
+      return;
+    }
     setDrafts((prev) => {
       const next = { ...prev };
       delete next[field.fieldId];

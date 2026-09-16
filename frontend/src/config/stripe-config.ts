@@ -1,67 +1,127 @@
-// Stripe Configuration
-// Update price IDs when actual pricing is decided
+/**
+ * SalesNest published plans (source of truth for the UI).
+ * Live Stripe Price IDs live on the API (STRIPE_PRICE_*). Checkout never
+ * trusts these dollar amounts as paid — FastAPI + Stripe webhooks do.
+ */
 
 export const STRIPE_API_VERSION = '2024-12-18.acacia';
 
-// Plan Configuration (Update price IDs when ready)
+export type PlanId = 'none' | 'starter' | 'growth' | 'pro' | 'enterprise';
+/** @deprecated Use PlanId. Kept so older UpgradeModal callers still type-check. */
+export type PlanType = PlanId | 'FREE' | 'PRO' | 'ENTERPRISE';
+
+export const MIN_SEATS = 3;
+export const ANNUAL_DISCOUNT_PCT = 10;
+
+export const SALESNEST_PLANS = {
+  starter: {
+    id: 'starter' as const,
+    name: 'Starter',
+    price: 69,
+    annualPrice: 745.2,
+    annualEffective: 62.1,
+    minSeats: MIN_SEATS,
+    voiceMinutes: 50,
+    callCapture: 4,
+    courses: 3,
+    contactSales: false,
+    features: [
+      'Full product: Company DNA, onboarding, AI course generation',
+      '50 voice minutes per rep / month',
+      '4 call-capture reviews per rep / month',
+      '3 Hatch courses per organization / month',
+      'No setup or onboarding fee',
+    ],
+  },
+  growth: {
+    id: 'growth' as const,
+    name: 'Growth',
+    price: 99,
+    annualPrice: 1069.2,
+    annualEffective: 89.1,
+    minSeats: MIN_SEATS,
+    voiceMinutes: 100,
+    callCapture: 8,
+    courses: 8,
+    contactSales: false,
+    features: [
+      'Everything in Starter',
+      '100 voice minutes per rep / month',
+      '8 call-capture reviews per rep / month',
+      '8 Hatch courses per organization / month',
+      'No setup or onboarding fee',
+    ],
+  },
+  pro: {
+    id: 'pro' as const,
+    name: 'Pro',
+    price: 149,
+    annualPrice: 1609.2,
+    annualEffective: 134.1,
+    minSeats: MIN_SEATS,
+    voiceMinutes: 175,
+    callCapture: 15,
+    courses: 20,
+    contactSales: false,
+    features: [
+      'Everything in Growth',
+      '175 voice minutes per rep / month',
+      '15 call-capture reviews per rep / month, priority analysis',
+      'Full Hatch generation (soft cap 20 / org / month)',
+      'No setup or onboarding fee',
+    ],
+  },
+  enterprise: {
+    id: 'enterprise' as const,
+    name: 'Enterprise',
+    price: 0,
+    annualPrice: 0,
+    annualEffective: 0,
+    minSeats: MIN_SEATS,
+    voiceMinutes: 175,
+    callCapture: 15,
+    courses: null as number | null,
+    contactSales: true,
+    features: [
+      'Custom seats, minutes, and call-capture volume',
+      'SSO, SLA, and dedicated capacity',
+      'One contract across every location',
+      'No setup or onboarding fee',
+    ],
+  },
+} as const;
+
+/** Legacy catalog shape used by UpgradeModal. Maps onto Growth / Pro / Enterprise. */
 export const STRIPE_PLANS = {
   FREE: {
-    id: 'free',
-    name: 'Free',
-    priceId: null, // No Stripe price for free tier
+    id: 'none',
+    name: 'No plan',
+    priceId: null,
     price: 0,
     interval: null,
-    features: [
-      '3 Skills Available',
-      '5 Difficulty Levels per skill',
-      'Basic Analytics',
-      'Community Support',
-    ],
-    limits: {
-      maxSkills: 3,
-      maxLevels: 5,
-      advancedAnalytics: false,
-      prioritySupport: false,
-    },
+    features: SALESNEST_PLANS.starter.features.slice(0, 3),
+    limits: { maxSkills: 3, maxLevels: 5, advancedAnalytics: false, prioritySupport: false },
   },
   PRO: {
     id: 'pro',
-    name: 'Pro',
-    priceId: 'price_PRO_MONTHLY_PLACEHOLDER', // TODO: Replace with real Stripe price ID
-    annualPriceId: 'price_PRO_ANNUAL_PLACEHOLDER', // TODO: Replace with real Stripe price ID
-    price: 29, // Placeholder price
-    annualPrice: 290, // Placeholder (save $58/year)
+    name: SALESNEST_PLANS.pro.name,
+    priceId: null,
+    annualPriceId: null,
+    price: SALESNEST_PLANS.pro.price,
+    annualPrice: SALESNEST_PLANS.pro.annualPrice,
     interval: 'month',
-    features: [
-      'All 6 Skills Unlocked',
-      'All 10 Difficulty Levels',
-      'Advanced Analytics & Reports',
-      'Performance Tracking',
-      'Email Support',
-    ],
-    limits: {
-      maxSkills: 6,
-      maxLevels: 10,
-      advancedAnalytics: true,
-      prioritySupport: false,
-    },
+    features: SALESNEST_PLANS.pro.features,
+    limits: { maxSkills: 6, maxLevels: 10, advancedAnalytics: true, prioritySupport: false },
   },
   ENTERPRISE: {
     id: 'enterprise',
-    name: 'Enterprise',
-    priceId: 'price_ENT_MONTHLY_PLACEHOLDER', // TODO: Replace with real Stripe price ID
-    annualPriceId: 'price_ENT_ANNUAL_PLACEHOLDER', // TODO: Replace with real Stripe price ID
-    price: 99, // Placeholder price
-    annualPrice: 990, // Placeholder (save $198/year)
+    name: SALESNEST_PLANS.enterprise.name,
+    priceId: null,
+    annualPriceId: null,
+    price: SALESNEST_PLANS.enterprise.price,
+    annualPrice: SALESNEST_PLANS.enterprise.annualPrice,
     interval: 'month',
-    features: [
-      'Everything in Pro',
-      'Team Management (up to 10 users)',
-      'Custom Personas',
-      'API Access',
-      'Priority Support',
-      'Dedicated Account Manager',
-    ],
+    features: SALESNEST_PLANS.enterprise.features,
     limits: {
       maxSkills: 6,
       maxLevels: 10,
@@ -74,23 +134,29 @@ export const STRIPE_PLANS = {
   },
 } as const;
 
-// Type exports
-export type PlanType = keyof typeof STRIPE_PLANS;
-export type PlanConfig = (typeof STRIPE_PLANS)[PlanType];
+export type LegacyPlanConfig = (typeof STRIPE_PLANS)[keyof typeof STRIPE_PLANS];
+export type PlanConfig = LegacyPlanConfig;
 
-// Helper functions
+export function normalizePlanId(value?: string | null): PlanId {
+  const raw = (value || 'none').toLowerCase();
+  if (raw === 'free') return 'none';
+  if (raw === 'starter' || raw === 'growth' || raw === 'pro' || raw === 'enterprise') return raw;
+  if (raw === 'none') return 'none';
+  return 'none';
+}
+
 export function getPlanConfig(planType: PlanType): PlanConfig {
-  return STRIPE_PLANS[planType];
+  if (planType === 'FREE' || planType === 'none') return STRIPE_PLANS.FREE;
+  if (planType === 'ENTERPRISE' || planType === 'enterprise') return STRIPE_PLANS.ENTERPRISE;
+  return STRIPE_PLANS.PRO;
 }
 
 export function isPremiumPlan(planType: PlanType): boolean {
-  return planType === 'PRO' || planType === 'ENTERPRISE';
+  const id = normalizePlanId(String(planType));
+  return id === 'starter' || id === 'growth' || id === 'pro' || id === 'enterprise';
 }
 
-export function canAccessFeature(
-  planType: PlanType,
-  feature: keyof PlanConfig['limits']
-): boolean {
+export function canAccessFeature(planType: PlanType, feature: keyof PlanConfig['limits']): boolean {
   const plan = getPlanConfig(planType);
   return plan.limits[feature] === true || typeof plan.limits[feature] === 'number';
 }
@@ -103,26 +169,6 @@ export function getMaxSkills(planType: PlanType): number {
   return getPlanConfig(planType).limits.maxSkills;
 }
 
-// Stripe price ID lookup (for webhooks)
-export function getPlanTypeFromPriceId(priceId?: string): PlanType | null {
-  if (!priceId) return null;
-
-  // Check PRO plan
-  if (
-    priceId === STRIPE_PLANS.PRO.priceId ||
-    priceId === STRIPE_PLANS.PRO.annualPriceId
-  ) {
-    return 'PRO';
-  }
-
-  // Check ENTERPRISE plan
-  if (
-    priceId === STRIPE_PLANS.ENTERPRISE.priceId ||
-    priceId === STRIPE_PLANS.ENTERPRISE.annualPriceId
-  ) {
-    return 'ENTERPRISE';
-  }
-
-  // Default to FREE for any unrecognized price ID
-  return 'FREE';
+export function getPlanTypeFromPriceId(_priceId?: string): PlanType | null {
+  return null;
 }

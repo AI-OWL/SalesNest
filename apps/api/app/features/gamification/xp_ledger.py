@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.models import SessionScore, TrainingSession, UserGamification, XpEvent
+from app.models import SessionReportCard, SessionScore, TrainingSession, UserGamification, XpEvent
 
 
 def coerce_user_uuid(user_id: object) -> UUID:
@@ -80,17 +80,40 @@ def xp_totals_for_users(db: Session, user_ids: Iterable[object]) -> Dict[UUID, i
         .all()
     )
     from_scores: Dict[UUID, int] = defaultdict(int)
+    scored_session_ids: set[UUID] = set()
+    # Count any scored practice row — status often stays in_progress after hang-up.
     score_rows = (
-        db.query(TrainingSession.user_id, SessionScore.overall_score)
+        db.query(TrainingSession.id, TrainingSession.user_id, SessionScore.overall_score)
         .join(SessionScore, SessionScore.session_id == TrainingSession.id)
         .filter(
             TrainingSession.user_id.in_(uids),
-            TrainingSession.status == "completed",
+            TrainingSession.status != "abandoned",
             SessionScore.overall_score.isnot(None),
         )
         .all()
     )
-    for raw_uid, overall in score_rows:
+    for sid, raw_uid, overall in score_rows:
+        try:
+            uid = coerce_user_uuid(raw_uid)
+        except ValueError:
+            continue
+        from_scores[uid] += xp_from_overall_score(overall)
+        if sid is not None:
+            scored_session_ids.add(sid)
+
+    card_rows = (
+        db.query(TrainingSession.id, TrainingSession.user_id, SessionReportCard.overall_score)
+        .join(SessionReportCard, SessionReportCard.session_id == TrainingSession.id)
+        .filter(
+            TrainingSession.user_id.in_(uids),
+            TrainingSession.status != "abandoned",
+            SessionReportCard.overall_score.isnot(None),
+        )
+        .all()
+    )
+    for sid, raw_uid, overall in card_rows:
+        if sid in scored_session_ids:
+            continue
         try:
             uid = coerce_user_uuid(raw_uid)
         except ValueError:

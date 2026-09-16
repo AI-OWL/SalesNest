@@ -200,11 +200,16 @@ async def get_practice_session_detail(session_id: str, current_user=Depends(get_
             # Build transcript entries
             transcript_entries = [
                 TranscriptEntry(
-                    speaker=t.speaker,
-                    message=t.message,
+                    speaker=(
+                        "user"
+                        if str(t.speaker or "").lower() in ("user", "rep", "salesrep")
+                        else "ai"
+                    ),
+                    message=(t.message or "").strip(),
                     timestamp=t.timestamp.isoformat() if t.timestamp else None,
                 )
                 for t in sorted(session.transcripts, key=lambda x: x.timestamp or x.created_at)
+                if (t.message or "").strip()
             ]
 
             return PracticeSessionDetailResponse(

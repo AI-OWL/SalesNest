@@ -345,6 +345,14 @@ function normalizeCanonicalMoments(raw: JsonRecord): StandardReadMoment[] | null
   });
 }
 
+function joinListItems(items: string[]): string {
+  return items
+    .map((item) => item.replace(/^\s*[•*-]\s+/, '').trim())
+    .filter(Boolean)
+    .map((item) => `• ${item}`)
+    .join('\n');
+}
+
 function pushLabeledItems(
   moments: StandardReadMoment[],
   label: string | undefined,
@@ -355,7 +363,7 @@ function pushLabeledItems(
   moments.push({
     kind: 'point',
     ...(label ? { label } : {}),
-    text: lines.join(' · '),
+    text: joinListItems(lines),
   });
 }
 
@@ -473,7 +481,7 @@ function normalizeLegacySinglePair(raw: JsonRecord): StandardReadMoment[] {
       asList(raw.badWhyItems)
         .map((x) => str(x))
         .filter(Boolean)
-        .join(' · ') || undefined,
+        .join('\n') || undefined,
     );
     moments.push({
       kind: 'avoid',
@@ -557,7 +565,7 @@ function normalizeCardsArray(cards: unknown[], _raw: JsonRecord): StandardReadMo
             asList(card.goodWhyItems)
               .map((x) => str(x))
               .filter(Boolean)
-              .join(' · ') || undefined,
+              .join('\n') || undefined,
         });
       }
       if (str(card.badResponse)) {
@@ -569,7 +577,7 @@ function normalizeCardsArray(cards: unknown[], _raw: JsonRecord): StandardReadMo
             asList(card.badWhyItems)
               .map((x) => str(x))
               .filter(Boolean)
-              .join(' · ') || undefined,
+              .join('\n') || undefined,
         });
       }
       continue;
@@ -674,7 +682,7 @@ function normalizeSections(raw: JsonRecord): StandardReadMoment[] {
     const items = asList(row.items)
       .map((x) => str(x))
       .filter(Boolean);
-    const text = joinLines([body, items.length ? items.join(' · ') : ''].filter(Boolean));
+    const text = joinLines([body, items.length ? joinListItems(items) : ''].filter(Boolean));
     if (text) {
       moments.push({
         kind: 'point',
@@ -751,7 +759,7 @@ function normalizePersonality(raw: JsonRecord): StandardReadMoment[] {
       label,
       text: multiline
         ? items.map((line) => line.replace(/^["']|["']$/g, '')).join('\n')
-        : items.join(' · '),
+        : joinListItems(items),
     });
   }
   return moments;

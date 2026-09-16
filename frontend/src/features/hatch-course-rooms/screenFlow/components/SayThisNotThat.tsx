@@ -85,36 +85,36 @@ function ExampleCard({
   return (
     <article
       className={cn(
-        'flex h-full flex-col rounded-2xl border px-5 py-4 sm:px-5 sm:py-5',
+        'flex h-full flex-col rounded-[1.35rem] px-5 py-5 sm:px-6 sm:py-6',
         isGood
-          ? 'border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))]'
-          : 'border-[color:var(--line2)] bg-[color:var(--s1)]',
+          ? 'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]'
+          : 'bg-[color:var(--s2)] ring-1 ring-inset ring-[color:var(--line2)]',
       )}
     >
       <p
         className={cn(
-          'text-sm font-medium',
-          isGood ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]',
+          'text-[11px] font-semibold uppercase tracking-[0.12em]',
+          isGood ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
         )}
       >
         {label.replace(/:\s*$/, '')}
       </p>
       <div
         className={cn(
-          'mt-2.5 flex-1 text-[0.98rem] leading-[1.65] sm:text-[1.05rem]',
+          'mt-3 flex-1 text-[1.02rem] leading-[1.7] sm:text-[1.06rem] sm:leading-[1.72]',
           isGood ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
         )}
       >
         {renderStyledBlock(text, {
           className: cn(
-            'text-[0.98rem] leading-[1.65] sm:text-[1.05rem]',
+            'text-[1.02rem] leading-[1.7] sm:text-[1.06rem] sm:leading-[1.72]',
             isGood ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
           ),
           style: { fontFamily: fontApp },
         })}
       </div>
       {why ? (
-        <p className="mt-3 text-[0.9rem] leading-relaxed text-[color:var(--t2)]">
+        <p className="mt-4 border-t border-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] pt-3 text-[13.5px] leading-relaxed text-[color:var(--t2)]">
           {renderInlineMarkup(why)}
         </p>
       ) : null}

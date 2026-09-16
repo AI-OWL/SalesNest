@@ -13,3 +13,11 @@ def test_resolve_xp_never_drops_a_known_total():
     assert resolve_xp_total(ledger=0, persisted=0, from_scores=900) == 900
     assert resolve_xp_total(ledger=1100, persisted=1000, from_scores=800) == 1100
     assert resolve_xp_total(ledger=0, persisted=0, from_scores=0) == 0
+
+
+def test_resolve_xp_reconstructs_from_scored_sessions_even_if_ledger_empty():
+    # 27 sessions at avg 25 ≈ 506 XP; never lose a higher persisted total.
+    reconstructed = 27 * xp_from_overall_score(25)
+    assert reconstructed == 27 * 19
+    assert resolve_xp_total(ledger=0, persisted=0, from_scores=reconstructed) == reconstructed
+    assert resolve_xp_total(ledger=0, persisted=1320, from_scores=reconstructed) == 1320

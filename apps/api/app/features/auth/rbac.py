@@ -14,11 +14,13 @@ logger = logging.getLogger(__name__)
 
 
 class UserRole(str, enum.Enum):
+    OWNER = "owner"
     ADMIN = "admin"
     SALESREP = "salesrep"
 
 
 ROLE_HIERARCHY = [
+    UserRole.OWNER,
     UserRole.ADMIN,
     UserRole.SALESREP,
 ]

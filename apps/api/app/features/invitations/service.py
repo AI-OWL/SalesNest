@@ -12,7 +12,9 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.models import Organization, Profile, RepPersonalSetup, Subscription, TeamInvitation
+from app.features.auth.context import AuthContext
+from app.features.auth.role_model import is_owner_role
+from app.models import Organization, Profile, RepPersonalSetup, TeamInvitation
 from app.models.team_invite_links import TeamInviteLink
 from app.services.email_service import _inviter_title_label, send_invite_email
 
@@ -24,11 +26,15 @@ from .invite_auth import (
 
 logger = logging.getLogger(__name__)
 
-# Plan limits for team members (including owner)
+# Plan caps used by invite paywall. Purchased seat_quantity on the billing
+# account wins when the org has an active subscription (see billing.entitlements).
 PLAN_LIMITS = {
-    "free": 10,
-    "pro": 25,
-    "enterprise": 50,
+    "none": 3,
+    "free": 3,
+    "starter": 3,
+    "growth": 3,
+    "pro": 3,
+    "enterprise": 3,
 }
 
 INVITE_EXPIRY_DAYS = 7
@@ -42,6 +48,33 @@ ROLE_ALIASES = {
     "owner": "admin",
     "superadmin": "admin",
 }
+
+
+def resolve_invite_org_id(db: Session, auth: AuthContext, requested: Optional[UUID]) -> UUID:
+    """Invite into the caller's org, or a child dealership if the caller is the group owner."""
+    if requested is None:
+        if not auth.org_id:
+            raise ValueError("No organization on this account")
+        return auth.org_id
+    if str(requested) == str(auth.org_id):
+        return requested
+    if not is_owner_role(auth.role):
+        raise PermissionError("Only owners can invite into another location")
+    from app.features.owner_portfolio.tenancy import is_unit_in_group, list_child_dealerships
+
+    group_id = auth.home_org_id or auth.org_id
+    profile_home = getattr(auth.profile, "organization_id", None) or group_id
+    homes = [h for h in (profile_home, group_id, auth.org_id) if h]
+    for home in homes:
+        if is_unit_in_group(db, home, requested) or str(home) == str(requested):
+            return requested
+        org = db.query(Organization).filter(Organization.id == home).first()
+        if org and org.parent_id and is_unit_in_group(db, org.parent_id, requested):
+            return requested
+        for child in list_child_dealerships(db, home):
+            if str(child.id) == str(requested):
+                return requested
+    raise PermissionError("That location is not in your group")
 
 
 def _now_utc() -> datetime:
@@ -577,6 +610,12 @@ def accept_invitation(
                     profile.onboarding_path = profile.onboarding_path or "team"
                     if role == "salesrep":
                         _skip_onboarding_for_invited_salesrep(profile)
+                    elif role == "admin":
+                        from app.features.owner_portfolio.store_dna import (
+                            maybe_skip_admin_onboarding_if_store_dna_complete,
+                        )
+
+                        maybe_skip_admin_onboarding_if_store_dna_complete(db, profile)
                     sync_invitee_profile_identity(
                         profile,
                         invite_email=invite_email,
@@ -611,6 +650,12 @@ def accept_invitation(
             profile.role = role
             if role == "salesrep":
                 _skip_onboarding_for_invited_salesrep(profile)
+            elif role == "admin":
+                from app.features.owner_portfolio.store_dna import (
+                    maybe_skip_admin_onboarding_if_store_dna_complete,
+                )
+
+                maybe_skip_admin_onboarding_if_store_dna_complete(db, profile)
             sync_invitee_profile_identity(
                 profile,
                 invite_email=invite_email,
@@ -638,6 +683,12 @@ def accept_invitation(
         profile.onboarding_path = profile.onboarding_path or "team"
         if role == "salesrep":
             _skip_onboarding_for_invited_salesrep(profile)
+        elif role == "admin":
+            from app.features.owner_portfolio.store_dna import (
+                maybe_skip_admin_onboarding_if_store_dna_complete,
+            )
+
+            maybe_skip_admin_onboarding_if_store_dna_complete(db, profile)
         sync_invitee_profile_identity(
             profile,
             invite_email=invite_email,
@@ -712,6 +763,12 @@ def accept_invitation(
     profile.onboarding_path = profile.onboarding_path or "team"
     if role == "salesrep":
         _skip_onboarding_for_invited_salesrep(profile)
+    elif role == "admin":
+        from app.features.owner_portfolio.store_dna import (
+            maybe_skip_admin_onboarding_if_store_dna_complete,
+        )
+
+        maybe_skip_admin_onboarding_if_store_dna_complete(db, profile)
     sync_invitee_profile_identity(
         profile,
         jwt_email=jwt_email,
@@ -745,7 +802,12 @@ def accept_invitation(
 
 def check_paywall(db: Session, organization_id: UUID) -> dict:
     """Check subscription limits for team invitations."""
-    # Count current active team members
+    from app.features.billing.entitlements import (
+        plan_type_for_org,
+        resolve_billing_for_org,
+        seat_limit_for_org,
+    )
+
     member_count = db.query(Profile).filter(Profile.organization_id == organization_id).count()
     pending_count = (
         db.query(TeamInvitation)
@@ -757,30 +819,16 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
         .count()
     )
 
-    # Find org owner's subscription
-    owner = (
-        db.query(Profile)
-        .filter(
-            Profile.organization_id == organization_id,
-            Profile.role.in_(["admin"]),
-        )
-        .first()
-    )
+    resolved = resolve_billing_for_org(db, organization_id)
+    plan_type = plan_type_for_org(db, organization_id)
+    status = "none"
+    if resolved and resolved.account:
+        status = resolved.account.subscription_status or "none"
 
-    plan_type = "free"
-    status = "active"
-
-    if owner:
-        subscription = db.query(Subscription).filter(Subscription.user_id == owner.id).first()
-        if subscription:
-            plan_type = subscription.plan_type or "free"
-            status = subscription.status or "active"
-
-    plan_limit = PLAN_LIMITS.get(plan_type, 10)
-    limit = plan_limit
+    limit = seat_limit_for_org(db, organization_id)
     org = db.query(Organization).filter(Organization.id == organization_id).first()
     if org and org.team_size and org.team_size > 0:
-        limit = min(plan_limit, int(org.team_size))
+        limit = min(limit, int(org.team_size))
 
     projected_count = member_count + pending_count
     requires_payment = projected_count >= limit
@@ -790,7 +838,7 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
         message = (
             f"Your seat limit is {limit} (plan and workspace size). "
             f"Active members: {member_count}, pending invites: {pending_count}. "
-            "Revoke pending invites or upgrade your plan to add more."
+            "Revoke pending invites or add seats on Billing to invite more."
         )
 
     return {
@@ -799,6 +847,8 @@ def check_paywall(db: Session, organization_id: UUID) -> dict:
         "subscription_status": status,
         "team_member_count": projected_count,
         "team_member_limit": limit,
+        "active_member_count": member_count,
+        "pending_invite_count": pending_count,
         "message": message,
     }
 

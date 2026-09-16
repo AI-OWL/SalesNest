@@ -1,6 +1,15 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
+import {
+  AnimatedTableRow,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/animated-table';
 import { XCircle } from 'lucide-react';
 import type { InvitationResponse } from '@/features/invitations/api';
 import { formatRoleLabel } from '@/features/team/teamMemberUtils';
@@ -36,52 +45,52 @@ function StatusBadge({ status }: { status: string }) {
 export function InvitationTable({ invitations, onRevoke }: InvitationTableProps) {
   if (invitations.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground py-4 text-center">
+      <p className="py-4 text-center text-sm text-muted-foreground">
         No invitations sent yet.
       </p>
     );
   }
 
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-border">
-            <th className="text-left py-2 px-3 font-medium text-muted-foreground">Email</th>
-            <th className="text-left py-2 px-3 font-medium text-muted-foreground">Role</th>
-            <th className="text-left py-2 px-3 font-medium text-muted-foreground">Status</th>
-            <th className="text-left py-2 px-3 font-medium text-muted-foreground">Sent</th>
-            <th className="text-right py-2 px-3 font-medium text-muted-foreground">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invitations.map((inv) => (
-            <tr key={inv.id} className="border-b border-border/50">
-              <td className="py-2 px-3">{inv.email}</td>
-              <td className="py-2 px-3">{roleLabel(inv.role)}</td>
-              <td className="py-2 px-3">
+    <div className="overflow-hidden rounded-[10px] border border-[color:var(--line2)]">
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead>Email</TableHead>
+            <TableHead>Role</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Sent</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {invitations.map((inv, index) => (
+            <AnimatedTableRow key={inv.id} index={index}>
+              <TableCell className="font-medium">{inv.email}</TableCell>
+              <TableCell>{roleLabel(inv.role)}</TableCell>
+              <TableCell>
                 <StatusBadge status={inv.status} />
-              </td>
-              <td className="py-2 px-3 text-muted-foreground">
+              </TableCell>
+              <TableCell className="text-muted-foreground text-[color:var(--t2)]">
                 {new Date(inv.created_at).toLocaleDateString()}
-              </td>
-              <td className="py-2 px-3 text-right">
-                {inv.status === 'pending' && (
+              </TableCell>
+              <TableCell className="text-right">
+                {inv.status === 'pending' ? (
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => onRevoke(inv.id)}
                     className="text-destructive hover:text-destructive"
                   >
-                    <XCircle className="w-4 h-4 mr-1" />
+                    <XCircle className="mr-1 h-4 w-4" />
                     Revoke
                   </Button>
-                )}
-              </td>
-            </tr>
+                ) : null}
+              </TableCell>
+            </AnimatedTableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 }

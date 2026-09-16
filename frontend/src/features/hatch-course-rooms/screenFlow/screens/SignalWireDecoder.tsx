@@ -243,12 +243,30 @@ const LeftNode = forwardRef<
   { text: string; isActive: boolean; isMatched: boolean; isWrong?: boolean; onClick: () => void; }
 >(function LeftNode({ text, isActive, isMatched, isWrong, onClick }, ref) {
 
-  const bg          = isMatched ? "color-mix(in oklab, var(--blue) 10%, var(--s1))" : isActive ? "color-mix(in oklab, var(--blue) 12%, var(--s1))" : "hsl(var(--muted) / 0.5)";
-  const borderColor = isMatched ? "color-mix(in oklab, var(--blue) 50%, var(--line2))" : isActive ? "var(--blue)" : "var(--line2)";
-  const color       = isMatched ? "hsl(var(--foreground))" : isActive ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))";
-  const dotBg       = isMatched ? "var(--blue)" : isActive ? "var(--blue)" : "hsl(var(--muted))";
-  const dotBorder   = isMatched ? "var(--blue)" : isActive ? "var(--blue)" : "var(--line2)";
-  const dotGlow     = isMatched ? "0 0 8px color-mix(in oklab, var(--blue) 50%, transparent)" : isActive ? "0 0 8px color-mix(in oklab, var(--blue) 50%, transparent)" : "none";
+  const bg          = isWrong
+    ? "var(--rt)"
+    : isMatched
+      ? "var(--gt)"
+      : isActive
+        ? "color-mix(in oklab, var(--blue) 12%, var(--s1))"
+        : "hsl(var(--muted) / 0.5)";
+  const borderColor = isWrong
+    ? "color-mix(in oklab, var(--r) 40%, var(--line2))"
+    : isMatched
+      ? "var(--gb)"
+      : isActive
+        ? "var(--blue)"
+        : "var(--line2)";
+  const color       = isMatched || isActive || isWrong ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))";
+  const dotBg       = isWrong ? "var(--r)" : isMatched ? "var(--g)" : isActive ? "var(--blue)" : "hsl(var(--muted))";
+  const dotBorder   = isWrong ? "var(--r)" : isMatched ? "var(--g)" : isActive ? "var(--blue)" : "var(--line2)";
+  const dotGlow     = isWrong
+    ? "0 0 8px color-mix(in oklab, var(--r) 50%, transparent)"
+    : isMatched
+      ? "0 0 8px color-mix(in oklab, var(--g) 50%, transparent)"
+      : isActive
+        ? "0 0 8px color-mix(in oklab, var(--blue) 50%, transparent)"
+        : "none";
 
   return (
     <motion.div
@@ -314,12 +332,24 @@ const RightNode = forwardRef<
   { text: string; isMatched: boolean; isWrong?: boolean; onClick: () => void; }
 >(function RightNode({ text, isMatched, isWrong, onClick }, ref) {
 
-  const bg          = isMatched ? "color-mix(in oklab, var(--blue) 10%, var(--s1))" : "hsl(var(--muted) / 0.5)";
-  const borderColor = isMatched ? "color-mix(in oklab, var(--blue) 50%, var(--line2))" : "var(--line2)";
-  const color       = isMatched ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))";
-  const dotBg       = isMatched ? "var(--blue)" : "hsl(var(--muted))";
-  const dotBorder   = isMatched ? "var(--blue)" : "var(--line2)";
-  const dotGlow     = isMatched ? "0 0 8px color-mix(in oklab, var(--blue) 50%, transparent)" : "none";
+  const bg          = isWrong
+    ? "var(--rt)"
+    : isMatched
+      ? "var(--gt)"
+      : "hsl(var(--muted) / 0.5)";
+  const borderColor = isWrong
+    ? "color-mix(in oklab, var(--r) 40%, var(--line2))"
+    : isMatched
+      ? "var(--gb)"
+      : "var(--line2)";
+  const color       = isMatched || isWrong ? "hsl(var(--foreground))" : "hsl(var(--muted-foreground))";
+  const dotBg       = isWrong ? "var(--r)" : isMatched ? "var(--g)" : "hsl(var(--muted))";
+  const dotBorder   = isWrong ? "var(--r)" : isMatched ? "var(--g)" : "var(--line2)";
+  const dotGlow     = isWrong
+    ? "0 0 8px color-mix(in oklab, var(--r) 50%, transparent)"
+    : isMatched
+      ? "0 0 8px color-mix(in oklab, var(--g) 50%, transparent)"
+      : "none";
 
   return (
     <motion.div

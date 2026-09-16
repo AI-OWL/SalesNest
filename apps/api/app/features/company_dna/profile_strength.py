@@ -123,14 +123,21 @@ def _competitors_missing_hints(wire: CompanyDnaWire) -> List[str]:
     if not comps:
         hints.append("Name your top 2–3 competitors")
         return hints
-    thin = [
+    missing_diff = [c for c in comps if not (getattr(c, "our_differentiator", "") or "").strip()]
+    thin_intel = [
         c
         for c in comps
-        if not (getattr(c, "our_differentiator", "") or "").strip()
-        or int(getattr(c, "intel_score", 0) or 0) < 60
+        if (getattr(c, "our_differentiator", "") or "").strip()
+        and int(getattr(c, "intel_score", 0) or 0) < 60
     ]
-    if thin:
-        hints.append(f"Add differentiators for {len(thin)} competitor(s)")
+    if missing_diff:
+        names = ", ".join(c.name for c in missing_diff[:3] if c.name)
+        hints.append(
+            f"Add differentiators for {len(missing_diff)} competitor(s)"
+            + (f" ({names})" if names else "")
+        )
+    elif thin_intel:
+        hints.append("Deepen competitive intel (positioning / win themes) for listed rivals")
     if len(comps) < 2:
         hints.append("Add at least one more competitor you lose to")
     return hints[:5]
@@ -161,11 +168,17 @@ def compute_profile_strength_gaps(wire: CompanyDnaWire) -> ProfileStrengthGapsRe
 
     for dim, weight in _DIMENSION_WEIGHTS.items():
         score = max(0, min(100, int(getattr(hs, dim, 0) or 0)))
-        if score >= 100:
-            continue
         hints_fn = _HINT_BUILDERS.get(dim)
         missing = hints_fn(wire) if hints_fn else []
+        # Skip dimensions that are both fully scored and have nothing missing.
+        if score >= 100 and not missing:
+            continue
+        if score >= 100:
+            continue
         if not missing:
+            # Soft-complete: high score with no concrete missing hints — don't keep nagging.
+            if score >= 85:
+                continue
             missing = [f"Strengthen {_DIMENSION_LABELS.get(dim, dim)}"]
         potential = int(round(weight * (100 - score)))
         gaps.append(
@@ -251,15 +264,53 @@ def _merge_competitors(
             continue
         key = name.lower()
         prev = by_name.get(key)
+        prev_diff = (prev.our_differentiator if prev else "") or ""
+        new_diff = str(raw.get("our_differentiator") or prev_diff)[:800]
+        prev_intel = int(prev.intel_score if prev else 0)
+        try:
+            incoming_intel = int(raw.get("intel_score") or 0)
+        except (TypeError, ValueError):
+            incoming_intel = 0
+        intel = max(prev_intel, incoming_intel)
+        # Filling a differentiator should raise intel so health_scores move.
+        if new_diff.strip() and (not prev_diff.strip() or intel < 72):
+            intel = max(intel, 78)
+        if intel <= 0:
+            intel = 72
         by_name[key] = CompetitorItem(
             name=name[:160],
             positioning=str(raw.get("positioning") or (prev.positioning if prev else ""))[:800],
-            our_differentiator=str(
-                raw.get("our_differentiator") or (prev.our_differentiator if prev else "")
-            )[:800],
-            intel_score=int(raw.get("intel_score") or (prev.intel_score if prev else 72)),
+            our_differentiator=new_diff,
+            intel_score=min(100, intel),
         )
     return list(by_name.values())[:12]
+
+
+def _heuristic_competitor_diff_patch(
+    wire: CompanyDnaWire,
+    last_user_text: str,
+) -> Optional[CompanyDnaPatch]:
+    """If the user answered a differentiator question but the LLM omitted dna_updates, apply it."""
+    text = (last_user_text or "").strip()
+    if len(text) < 8:
+        return None
+    comps = list(wire.competitors or [])
+    if not comps:
+        return None
+    need = [c for c in comps if not (c.our_differentiator or "").strip()]
+    targets = need if need else comps[:1]
+    incoming = []
+    for c in targets:
+        incoming.append(
+            {
+                "name": c.name,
+                "positioning": c.positioning,
+                "our_differentiator": text[:800],
+                "intel_score": max(int(c.intel_score or 0), 78),
+            }
+        )
+    merged = _merge_competitors(comps, incoming)
+    return CompanyDnaPatch(competitors=merged)
 
 
 def _patch_from_llm_payload(raw: dict, wire: CompanyDnaWire) -> CompanyDnaPatch:
@@ -291,14 +342,23 @@ _SYSTEM = """You help a sales leader strengthen their Company DNA profile in Sal
 You receive COMPANY_DNA (existing answers — never ask them to repeat what is already clear) and GAPS (what is weak).
 
 Your job each turn:
-1) If the latest user message contains new factual answers, extract them into **dna_updates** (merge-friendly; do not wipe existing lists).
-2) Ask **one** focused follow-up question targeting the current **focus_dimension** (weakest gap), unless profile is complete.
-3) When the user has supplied enough for the focus dimension OR all gaps are effectively covered, set **complete=true**.
+1) If the latest user message contains new factual answers, extract them into **dna_updates** (merge-friendly; do not wipe existing lists). ALWAYS extract when the user answered the prior ask — empty dna_updates is a failure.
+2) Ask **one** focused follow-up question.
+3) When the user has supplied enough for the prior gap OR all gaps are effectively covered, set **complete=true**.
 
-Rules:
+CRITICAL — do not loop the same topic:
+- If USER_TURN_COUNT >= 1 and the latest user message addressed FOCUS_MISSING (even briefly), your NEXT question MUST target the **next** priority gap from "Priority gaps" that is NOT the same FOCUS_DIMENSION.
+- Never rephrase the same differentiator / same missing hint three times. Move on.
+- For competitor answers: write dna_updates.competitors with name + our_differentiator (and intel_score >= 78 when a differentiator is provided).
+
+Rules for questions (critical — be specific, never generic):
+- BAD: "Tell us more about your company" / "Describe your product" / "What else should we know?"
+- GOOD: Name the exact missing field from GAPS.missing and use company context.
+- headline must reference the missing gap (e.g. "Buyer pain points still empty").
+- subline should cite what already exists so the leader knows you read their DNA.
+- suggested_replies: 3–5 short chips grounded in THEIR company/industry/competitors — not generic filler.
 - One ask per turn. headline ~8–14 words; subline one helpful hint ~12–22 words.
 - question field: empty unless it adds a new constraint beyond headline+subline.
-- suggested_replies: 3–5 short optional chips grounded in their company context.
 - ui_kind: usually "free_text"; use "multi_select" when listing objections/competitors to pick from.
 - dna_updates: only fields you can confidently fill from CONVERSATION + existing DNA. Use:
   - product_description, pricing_context, value_propositions (array of strings)
@@ -370,16 +430,40 @@ async def run_profile_strength_step(
             None,
         )
 
+    # After the first answer, stop pinning the opening focus so we advance to the
+    # next weakest gap instead of looping the same topic.
+    if user_turns >= 1:
+        focus = _top_focus_dimension(gaps)
+
     ctx = _dna_context_for_wizard(wire, gaps)
     convo_lines: List[str] = []
     for m in body.messages[-24:]:
         convo_lines.append(f"{m.role.upper()}: {m.content[:4000]}")
 
+    focus_gap = next(
+        (g for g in gaps.gaps if g.dimension == focus), gaps.gaps[0] if gaps.gaps else None
+    )
+    focus_missing = (
+        "; ".join((focus_gap.missing if focus_gap else [])[:4]) or "strengthen this area"
+    )
+    focus_label = focus_gap.label if focus_gap else focus
+    next_gaps = [g for g in gaps.gaps if g.dimension != focus][:3]
+    next_gap_lines = (
+        "\n".join(f"- {g.dimension} / {g.label}: " + "; ".join(g.missing[:2]) for g in next_gaps)
+        or "- (none — profile nearly complete)"
+    )
+
     user_blob = f"""COMPANY_DNA:
 {ctx}
 
-FOCUS_DIMENSION: {focus}
+FOCUS_DIMENSION: {focus} ({focus_label})
+FOCUS_MISSING: {focus_missing}
 USER_TURN_COUNT: {user_turns}
+NEXT_GAPS_IF_FOCUS_ADDRESSED:
+{next_gap_lines}
+
+If USER_TURN_COUNT is 0: ask about FOCUS_MISSING.
+If USER_TURN_COUNT >= 1: extract dna_updates from the latest user answer, then ask about the first NEXT_GAPS item (do not repeat FOCUS_DIMENSION).
 
 CONVERSATION:
 {chr(10).join(convo_lines) if convo_lines else "(starting — no user answers yet)"}"""
@@ -421,6 +505,46 @@ CONVERSATION:
             logger.warning("profile_strength_patch_parse_failed", exc_info=True)
             patch = None
 
+    # Safety net: user answered a competitor/differentiator ask but LLM omitted dna_updates.
+    if user_turns >= 1 and (focus == "competitors" or body.focus_dimension == "competitors"):
+        last_user = next((m.content for m in reversed(body.messages) if m.role == "user"), "")
+        needs_diff = any(not (c.our_differentiator or "").strip() for c in (wire.competitors or []))
+        patch_has_comps = bool(patch and patch.competitors)
+        if last_user and needs_diff and not patch_has_comps:
+            heuristic = _heuristic_competitor_diff_patch(wire, last_user)
+            if heuristic is not None:
+                patch = heuristic
+                if not str(raw.get("applied_summary") or "").strip():
+                    raw["applied_summary"] = "Saved competitor differentiator from your answer."
+
+    # Also apply heuristic when LLM returned competitors without differentiators filled
+    # but the user clearly provided differentiator text while focused on competitors.
+    if (
+        user_turns >= 1
+        and patch
+        and patch.competitors
+        and (focus == "competitors" or body.focus_dimension == "competitors")
+    ):
+        last_user = next((m.content for m in reversed(body.messages) if m.role == "user"), "")
+        if last_user and len(last_user.strip()) >= 8:
+            still_empty = [c for c in patch.competitors if not (c.our_differentiator or "").strip()]
+            if still_empty:
+                incoming = [
+                    {
+                        "name": c.name,
+                        "positioning": c.positioning,
+                        "our_differentiator": last_user.strip()[:800],
+                        "intel_score": max(int(c.intel_score or 0), 78),
+                    }
+                    for c in patch.competitors
+                ]
+                patch = CompanyDnaPatch(
+                    **{
+                        **patch.model_dump(exclude_none=True),
+                        "competitors": _merge_competitors(wire.competitors or [], incoming),
+                    }
+                )
+
     complete = bool(raw.get("complete")) and (gaps.remaining <= 5 or user_turns >= 3)
 
     ui_kind = raw.get("ui_kind") or "free_text"
@@ -431,6 +555,11 @@ CONVERSATION:
     replies: List[str] = []
     if isinstance(replies_raw, list):
         replies = [str(r).strip() for r in replies_raw if str(r).strip()][:6]
+
+    # Prefer advancing the reported focus when we already have a user answer.
+    response_focus = focus
+    if user_turns >= 1 and next_gaps:
+        response_focus = next_gaps[0].dimension
 
     return (
         ProfileStrengthStepResponse(
@@ -445,7 +574,7 @@ CONVERSATION:
             applied_summary=str(raw.get("applied_summary") or "")[:240],
             overall=gaps.overall,
             remaining=gaps.remaining,
-            focus_dimension=focus,
+            focus_dimension=response_focus,  # type: ignore[arg-type]
         ),
         patch,
     )

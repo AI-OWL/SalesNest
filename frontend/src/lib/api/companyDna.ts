@@ -13,12 +13,16 @@ import type {
 
 const BASE = '/api/company-dna'
 
-export async function fetchCompanyDna() {
-  return authFetch<CompanyDnaWire>(BASE)
+export async function fetchCompanyDna(opts?: { timeoutMs?: number }) {
+  return authFetch<CompanyDnaWire>(BASE, opts?.timeoutMs ? { timeoutMs: opts.timeoutMs } : {})
 }
 
-export async function patchCompanyDna(body: Record<string, unknown>) {
-  return authFetch<CompanyDnaWire>(BASE, { method: 'PATCH', body: JSON.stringify(body) })
+export async function patchCompanyDna(body: Record<string, unknown>, opts?: { timeoutMs?: number }) {
+  return authFetch<CompanyDnaWire>(BASE, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+    ...(opts?.timeoutMs ? { timeoutMs: opts.timeoutMs } : {}),
+  })
 }
 
 export async function postRegenerateDna() {
@@ -32,10 +36,22 @@ export async function fetchDnaJob(jobId: string) {
 export async function analyzeDnaFile(file: File) {
   const fd = new FormData()
   fd.set('file', file)
-  return authFetch<{ company_dna: CompanyDnaWire; extracted_sections: string[]; new_objections_found: number }>(
-    `${BASE}/analyze-file`,
-    { method: 'POST', body: fd },
-  )
+  return authFetch<{
+    company_dna: CompanyDnaWire
+    extracted_sections: string[]
+    new_objections_found: number
+    new_competitors_found?: number
+    section_details?: Array<{
+      section: string
+      label: string
+      snippet: string
+      written_to: string
+      card_id: string
+      card_label: string
+      applied: boolean
+    }>
+    uncategorized_note?: string | null
+  }>(`${BASE}/analyze-file`, { method: 'POST', body: fd })
 }
 
 export async function addDnaText(text: string, label?: string) {
@@ -50,6 +66,12 @@ export async function addDnaUrl(url: string) {
   return authFetch<CompanyDnaWire>(`${BASE}/add-url`, {
     method: 'POST',
     body: JSON.stringify({ url: trimmed }),
+  })
+}
+
+export async function deleteDnaSource(sourceId: string) {
+  return authFetch<CompanyDnaWire>(`${BASE}/sources/${encodeURIComponent(sourceId)}`, {
+    method: 'DELETE',
   })
 }
 
@@ -91,7 +113,7 @@ export async function postOnboardingGapFillEvaluate(body: {
   return authFetch<OnboardingGapFillEvalWire>(`${BASE}/onboarding-gap-fill/evaluate`, {
     method: 'POST',
     body: JSON.stringify(body),
-    timeoutMs: 45000,
+    timeoutMs: 90_000,
   });
 }
 

@@ -49,20 +49,16 @@ def _default_flow_for_module(manifest_mod: dict) -> List[str]:
     title = manifest_mod.get("title") or ""
     defaults = default_content_types_for_title(title)
     if defaults:
-        return _ensure_module_assessment_before_complete(
-            _ensure_lesson_video_before_each_read(list(defaults))
-        )
+        return _ensure_module_assessment_before_complete(list(defaults))
     activities = list(manifest_mod.get("activities") or [])
     blocks: List[str] = ["intro", "read", "read", "quiz"]
     blocks.extend(activities)
-    return _ensure_module_assessment_before_complete(_ensure_lesson_video_before_each_read(blocks))
+    return _ensure_module_assessment_before_complete(blocks)
 
 
 def _ensure_lesson_video_before_each_read(content_types: List[str]) -> List[str]:
-    """Each theory/read lesson is preceded by its own animated video."""
-    from app.features.course_video.lesson_targets import ensure_video_before_each_read_in_flow
-
-    return ensure_video_before_each_read_in_flow([str(x) for x in content_types])
+    """Deprecated — course video pipeline no longer injects Watch steps into flows."""
+    return [str(x) for x in content_types]
 
 
 # Back-compat alias used by older call sites / tests
@@ -388,7 +384,6 @@ Rules for EVERY non-arena module's content_types array:
         content_types_raw = llm_mod.get("content_types")
         if isinstance(content_types_raw, list) and content_types_raw:
             content_types = [str(x) for x in content_types_raw]
-            content_types = _ensure_lesson_video_before_each_read(content_types)
             content_types = _ensure_module_assessment_before_complete(content_types)
             try:
                 _validate_intro_complete_boundaries(content_types, manifest_mod["title"])

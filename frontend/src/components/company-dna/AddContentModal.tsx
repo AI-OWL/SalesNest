@@ -38,17 +38,104 @@ export type SavedWebSource = {
   addedAt?: string | null
 }
 
+export type AnalyzeSectionDetail = {
+  section: string
+  label: string
+  snippet: string
+  writtenTo: string
+  cardId: string
+  cardLabel: string
+  applied: boolean
+}
+
+export type AnalyzeSuccessDetail = {
+  kind: 'url' | 'file' | 'paste'
+  count: number
+  /** Human-readable lines explaining what the analysis looked for / found. */
+  analysisLines: string[]
+  /** Structured extraction rows for document uploads. */
+  sectionDetails?: AnalyzeSectionDetail[]
+  uncategorizedNote?: string | null
+  newObjectionsFound?: number
+  newCompetitorsFound?: number
+  companyDna?: CompanyDnaWire
+}
+
 type Props = {
   open: boolean
   onClose: () => void
   /** Refetch DNA after ingest (parent usually invalidates TanStack queries). */
-  onUpdated?: (dna?: CompanyDnaWire) => void
+  onUpdated?: (dna?: CompanyDnaWire, detail?: AnalyzeSuccessDetail) => void
   initialTab?: AddContentTab
   /** When the documents tab opens, optionally land on pasted text instead of uploads. */
   initialFileSubview?: FileSubview
   /** URLs / web-derived rows already tied to DNA — shown inside the Website flow. */
   savedWebSources?: SavedWebSource[]
 }
+
+function mapSectionDetails(
+  raw: Array<{
+    section: string
+    label: string
+    snippet: string
+    written_to: string
+    card_id: string
+    card_label: string
+    applied: boolean
+  }> | undefined,
+): AnalyzeSectionDetail[] {
+  if (!raw?.length) return []
+  return raw.map((d) => ({
+    section: d.section,
+    label: d.label,
+    snippet: d.snippet,
+    writtenTo: d.written_to,
+    cardId: d.card_id,
+    cardLabel: d.card_label,
+    applied: d.applied,
+  }))
+}
+
+function explainFromSectionDetails(
+  details: AnalyzeSectionDetail[],
+  newObjections: number,
+  newCompetitors: number,
+  uncategorized: string | null | undefined,
+): string[] {
+  const lines: string[] = []
+  if (details.length === 0) {
+    lines.push('We saved the file to your sources library.')
+  } else {
+    lines.push('Here’s what we found and where it landed:')
+  }
+  for (const d of details) {
+    const status = d.applied ? 'saved to' : 'detected (already covered or not applied) for'
+    lines.push(`• ${d.label} → ${status} “${d.cardLabel}”`)
+  }
+  if (newCompetitors > 0) {
+    lines.push(
+      newCompetitors === 1
+        ? '• Added 1 competitor name to your profile'
+        : `• Added ${newCompetitors} competitor names to your profile`,
+    )
+  }
+  if (newObjections > 0) {
+    lines.push(
+      newObjections === 1
+        ? '• Added 1 new objection pattern'
+        : `• Added ${newObjections} new objection patterns`,
+    )
+  }
+  if (uncategorized) lines.push(uncategorized)
+  lines.push('Open the matching profile cards below — their progress updates from this DNA content.')
+  return lines
+}
+
+const URL_ANALYSIS_LINES = [
+  'We read on-page copy for positioning, offer language, buyer phrases, pricing hints, and proof signals.',
+  'Matching excerpts were merged into your product narrative (and objections/pricing when detected).',
+  'Profile strength and the “What you sell” / ICP cards update from this DNA content.',
+]
 
 /** Narrow source_files[] to plausible website rows for UX display. */
 export function extractSavedWebSources(files: Record<string, unknown>[]): SavedWebSource[] {
@@ -137,7 +224,7 @@ export function AddContentModal({
   const [activeFacet, setActiveFacet] = useState(0)
   const [importStepLabel, setImportStepLabel] = useState<string | null>(null)
   const [perUrlStatuses, setPerUrlStatuses] = useState<{ url: string; state: 'pending' | 'running' | 'ok' | 'err'; note?: string }[]>([])
-  const [successBanner, setSuccessBanner] = useState<{ count: number } | null>(null)
+  const [successBanner, setSuccessBanner] = useState<AnalyzeSuccessDetail | null>(null)
 
   /** PDF / Word queue (Ark FileUpload, controlled). */
   const [docQueue, setDocQueue] = useState<File[]>([])
@@ -207,6 +294,7 @@ export function AddContentModal({
 
     setBusy(true)
     setError(null)
+    setSuccessBanner(null)
     try {
       const label = pasteLabel.trim() || undefined
       const r = await addDnaText(t, label)
@@ -214,15 +302,24 @@ export function AddContentModal({
         setError(r.error)
         return
       }
-      if (r.data) onUpdated?.(r.data)
-      else onUpdated?.()
-      onClose()
+      const detail: AnalyzeSuccessDetail = {
+        kind: 'paste',
+        count: 1,
+        analysisLines: [
+          'We saved your notes into Company DNA and used them to strengthen buyer / ICP context where fields were empty.',
+          'Profile strength updates when this content fills gaps the health score tracks.',
+        ],
+        companyDna: r.data ?? undefined,
+      }
+      setSuccessBanner(detail)
+      setPasteText('')
+      onUpdated?.(r.data ?? undefined, detail)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Request failed')
     } finally {
       setBusy(false)
     }
-  }, [onClose, onUpdated, pasteLabel, pasteText])
+  }, [onUpdated, pasteLabel, pasteText])
 
   useEffect(() => {
     if (!open || initialTab !== 'url') return
@@ -236,6 +333,14 @@ export function AddContentModal({
     setBusy(true)
     setError(null)
     setFileUploadHint(null)
+    setSuccessBanner(null)
+
+    const allDetails: AnalyzeSectionDetail[] = []
+    let objectionsFound = 0
+    let competitorsFound = 0
+    let lastDna: CompanyDnaWire | undefined
+    let okCount = 0
+    let uncategorized: string | null = null
 
     try {
       for (let i = 0; i < files.length; i++) {
@@ -243,7 +348,7 @@ export function AddContentModal({
         setFileSteps([
           `Analyzing “${file.name}” (${i + 1} of ${files.length})…`,
           'Extracting text from your document…',
-          'Surfacing objections & positioning cues…',
+          'Surfacing objections, competitors & positioning cues…',
           'Merging findings into DNA…',
         ])
         const r = await analyzeDnaFile(file)
@@ -251,18 +356,38 @@ export function AddContentModal({
           setError(r.error)
           return
         }
-        if (r.data?.company_dna) onUpdated?.(r.data.company_dna)
-        else onUpdated?.()
+        okCount += 1
+        if (r.data?.company_dna) lastDna = r.data.company_dna
+        allDetails.push(...mapSectionDetails(r.data?.section_details))
+        objectionsFound += r.data?.new_objections_found ?? 0
+        competitorsFound += r.data?.new_competitors_found ?? 0
+        if (r.data?.uncategorized_note) uncategorized = r.data.uncategorized_note
       }
       setDocQueue([])
-      onClose()
+      const detail: AnalyzeSuccessDetail = {
+        kind: 'file',
+        count: okCount,
+        analysisLines: explainFromSectionDetails(
+          allDetails,
+          objectionsFound,
+          competitorsFound,
+          uncategorized,
+        ),
+        sectionDetails: allDetails,
+        uncategorizedNote: uncategorized,
+        newObjectionsFound: objectionsFound,
+        newCompetitorsFound: competitorsFound,
+        companyDna: lastDna,
+      }
+      setSuccessBanner(detail)
+      onUpdated?.(lastDna, detail)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Request failed')
     } finally {
       setBusy(false)
       setFileSteps([])
     }
-  }, [docQueue, onClose, onUpdated])
+  }, [docQueue, onUpdated])
 
   const addToQueue = useCallback(() => {
     const n = normalizeUrl(urlDraft)
@@ -299,6 +424,7 @@ export function AddContentModal({
 
     let okCount = 0
     let failCount = 0
+    let lastDna: CompanyDnaWire | undefined
 
     for (let i = 0; i < targets.length; i++) {
       const u = targets[i]
@@ -316,8 +442,7 @@ export function AddContentModal({
           )
         } else {
           okCount += 1
-          if (r.data) onUpdated?.(r.data)
-          else onUpdated?.()
+          if (r.data) lastDna = r.data
           setPerUrlStatuses((rows) =>
             rows.map((row) => (row.url === u ? { ...row, state: 'ok' } : row)),
           )
@@ -337,7 +462,14 @@ export function AddContentModal({
     setQueuedUrls([])
 
     if (okCount > 0) {
-      setSuccessBanner({ count: okCount })
+      const detail: AnalyzeSuccessDetail = {
+        kind: 'url',
+        count: okCount,
+        analysisLines: URL_ANALYSIS_LINES,
+        companyDna: lastDna,
+      }
+      setSuccessBanner(detail)
+      onUpdated?.(lastDna, detail)
       if (failCount > 0) {
         setError(`${failCount} link${failCount === 1 ? '' : 's'} could not be imported. Check statuses above — successful sites are already merged.`)
       }
@@ -398,12 +530,62 @@ export function AddContentModal({
 
         <div className="sn-scrollbar-none flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
           {successBanner ? (
-            <div className="mb-4 flex items-start gap-2 rounded-xl border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_10%,var(--s4))] px-3.5 py-3 text-[13px] text-[color:var(--t1)]">
+            <div
+              className="mb-4 flex items-start gap-2 rounded-xl border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_10%,var(--s4))] px-3.5 py-3 text-[13px] text-[color:var(--t1)]"
+              role="status"
+            >
               <Check className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
-              <div>
-                <p className="font-semibold">Profile updated</p>
-                <p className={cn('mt-0.5 text-[12px]', TXT_BODY)}>
-                  Incorporated {successBanner.count} website{successBanner.count === 1 ? '' : 's'}. You can close this window or add more links.
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">
+                  {successBanner.kind === 'url'
+                    ? `Analysis complete — ${successBanner.count} website${successBanner.count === 1 ? '' : 's'} incorporated`
+                    : successBanner.kind === 'file'
+                      ? `Analysis complete — ${successBanner.count} document${successBanner.count === 1 ? '' : 's'} analyzed`
+                      : 'Notes added to your profile'}
+                </p>
+                {successBanner.sectionDetails && successBanner.sectionDetails.length > 0 ? (
+                  <ul className="mt-2 space-y-2">
+                    {successBanner.sectionDetails.map((d) => (
+                      <li
+                        key={`${d.section}-${d.cardId}-${d.snippet.slice(0, 24)}`}
+                        className="rounded-lg border border-[color:color-mix(in_oklab,var(--g)_18%,var(--line2))] bg-[color:var(--s2)] px-3 py-2"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-[12px] font-semibold text-[color:var(--t1)]">{d.label}</p>
+                          <span
+                            className={cn(
+                              'rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                              d.applied
+                                ? 'bg-[color:color-mix(in_oklab,var(--g)_14%,var(--s3))] text-[color:var(--g)]'
+                                : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
+                            )}
+                          >
+                            {d.applied ? 'Saved' : 'Detected'}
+                          </span>
+                          {d.cardLabel ? (
+                            <span className={cn('text-[11px]', TXT_MUTED)}>→ {d.cardLabel}</span>
+                          ) : null}
+                        </div>
+                        {d.snippet ? (
+                          <p className={cn('mt-1 text-[12px] leading-snug', TXT_BODY)}>{d.snippet}</p>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <ul className={cn('mt-1.5 space-y-1 text-[12px] leading-snug', TXT_BODY)}>
+                    {successBanner.analysisLines.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                )}
+                {successBanner.uncategorizedNote ? (
+                  <p className={cn('mt-2 text-[12px] leading-snug', TXT_MUTED)}>
+                    {successBanner.uncategorizedNote}
+                  </p>
+                ) : null}
+                <p className={cn('mt-2 text-[12px]', TXT_MUTED)}>
+                  Close this window to see updated card progress on Company DNA.
                 </p>
               </div>
             </div>

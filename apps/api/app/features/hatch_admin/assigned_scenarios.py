@@ -349,7 +349,8 @@ class AssignedScenarioService:
         playground = PlaygroundService()
         hub_id = playground._hub_id_from_company_dna(organization_id) or "automobile"
         practice_prompt = confirmed.practice_prompt.strip()
-        persona_data = _persona_payload_from_confirmed(confirmed, practice_prompt, hub_id)
+        user_described = (confirmed.user_notes or "").strip() or practice_prompt
+        persona_data = _persona_payload_from_confirmed(confirmed, user_described, hub_id)
 
         description = (confirmed.description or "").strip()[:4000] or None
         situation_brief = (confirmed.situation_brief or "").strip()[:8000] or None

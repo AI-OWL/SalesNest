@@ -1264,6 +1264,53 @@ def _streak_at_risk_email_html(*, streak_days: int, practice_url: str) -> str:
     return _email_wrapper(body, app)
 
 
+def send_owner_portfolio_alert_email(
+    *,
+    to_email: str,
+    title: str,
+    body: str,
+    action_url: str = "/owner/briefing",
+) -> Optional[str]:
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "Invalid recipient email"
+    base = (settings.FRONTEND_URL or "").strip().rstrip("/")
+    path = action_url if action_url.startswith("/") else f"/{action_url}"
+    url = f"{base}{path}" if base else path
+    app_label = _public_app_label()
+    if not settings.RESEND_API_KEY:
+        logger.info(
+            "Owner portfolio alert (not sent - RESEND_API_KEY unset): to=%s title=%s",
+            to_addr,
+            title,
+        )
+        return None
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        html = _email_wrapper(
+            f"""
+      <h1 style="margin:0 0 12px;font-size:20px;">{_html_escape(title)}</h1>
+      <p style="margin:0 0 16px;color:#374151;line-height:1.5;">{_html_escape(body)}</p>
+      <p><a href="{_html_escape(url)}" style="color:#2563eb;">Open Agent Briefing</a></p>
+            """,
+            app_label,
+        )
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"[{app_label}] {title}",
+                "html": html,
+            }
+        )
+        return None
+    except Exception as e:
+        logger.exception("Failed owner portfolio alert email to %s: %s", to_addr, e)
+        return str(e)
+
+
 def send_streak_at_risk_user_email(*, to_email: str, streak_days: int) -> Optional[str]:
     to_addr = _normalize_email_address(to_email)
     if not to_addr or "@" not in to_addr:

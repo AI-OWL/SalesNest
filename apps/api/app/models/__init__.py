@@ -6,6 +6,18 @@ from app.database import Base
 
 from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnswerAnalysis
 from .audit_logs import AuditLog
+from .billing import (
+    BillingAccount,
+    BillingAccountLocation,
+    BillingPeriodRollup,
+    Invoice,
+    MeetingAnalysis,
+    PinnedUnitCost,
+    PlanEntitlement,
+    ProcessedEvent,
+    ProcessingError,
+    UsageEvent,
+)
 from .call_capture import (
     CallCaptureConnection,
     CallCaptureOAuthState,
@@ -27,7 +39,6 @@ from .hatch_module_content_blocks import HatchModuleContentBlock
 from .hatch_module_generation_job import HatchModuleGenerationJob
 from .hatch_module_progress import HatchModuleProgress
 from .hatch_module_snapshots import HatchModuleSnapshot
-from .hatch_module_video_job import HatchModuleVideoJob
 from .hatch_modules import HatchModule
 from .hatch_placement_attempts import HatchPlacementAttempt
 from .hatch_placement_config import HatchPlacementConfig
@@ -37,6 +48,7 @@ from .organization_onboarding import OrganizationOnboarding
 
 # Import ALL models so SQLAlchemy registers tables
 from .organizations import Organization
+from .owner_portfolio import OwnerAnnouncement, OwnerStoreKpi
 from .personality_profiles import PersonalityProfile
 from .personas import Persona
 from .playground_scenario_assignments import PlaygroundScenarioAssignment
@@ -72,6 +84,16 @@ from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
 
 __all__ = [
     "AuditLog",
+    "BillingAccount",
+    "BillingAccountLocation",
+    "BillingPeriodRollup",
+    "Invoice",
+    "MeetingAnalysis",
+    "PinnedUnitCost",
+    "PlanEntitlement",
+    "ProcessedEvent",
+    "ProcessingError",
+    "UsageEvent",
     "Base",
     "BlockEngagement",
     "CallCaptureConnection",

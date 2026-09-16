@@ -36,9 +36,15 @@ import {
   type HatchModuleStatus,
 } from '@/store/hatchCourseStore';
 import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete';
+import {
+  filterLessonVideoBlocks,
+  resolveVisibleLessonBlockId,
+} from '@/features/hatch-course/lib/filterLessonVideoBlocks';
+import { lessonOutlineTitle } from '@/lib/curriculum/visibleLessons';
 import { ContentBlockEditor } from './ContentBlockEditor';
 import { EditorStyleNotepad } from './EditorStyleNotepad';
 import { LiveLessonPreview } from './LiveLessonPreview';
+import type { LessonFooterNavHandlers } from '@/features/hatch-course-rooms/screenFlow/screenFlowTypes';
 import { blockLabel } from './moduleStepLabels';
 import {
   editorOutlineBtnClass,
@@ -53,8 +59,9 @@ import {
 import { ModuleAiChat } from './ModuleAiChat';
 import { ModuleEditorStepsSidebar } from './ModuleEditorStepsSidebar';
 import { ModuleEditorStepHeader } from './ModuleEditorStepHeader';
-import { MODULE_EDITOR_ADD_STEP_TYPES, stepDisplayTitle } from './moduleEditorStepTypes';
+import { MODULE_EDITOR_ADD_STEP_TYPES } from './moduleEditorStepTypes';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -181,6 +188,15 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   const [confirmDialog, setConfirmDialog] = useState<ConfirmDialogState | null>(null);
   const outlineTriggerRef = useRef<HTMLButtonElement>(null);
   const lessonDirtyRef = useRef(false);
+  const tutorNavRef = useRef<LessonFooterNavHandlers | null>(null);
+  const [tutorPageLabel, setTutorPageLabel] = useState<string | null>(null);
+  const [tutorContinueLabel, setTutorContinueLabel] = useState<string | null>(null);
+
+  const registerTutorNav = useCallback((handlers: LessonFooterNavHandlers | null) => {
+    tutorNavRef.current = handlers;
+    setTutorPageLabel(handlers?.pageLabel ?? null);
+    setTutorContinueLabel(handlers?.continueLabel ?? null);
+  }, []);
 
   const courseDetailHref = libraryCourseDetailHref(courseId, { moduleId });
 
@@ -250,15 +266,19 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     });
   }, [debouncedTitle, debouncedDescription, courseId, moduleId, updateModule]);
 
-  const sortedBlocks = useMemo(
-    () => [...(editorModule?.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index),
+  const allBlocksSorted = useMemo(
+    () =>
+      [...(editorModule?.content_blocks ?? [])].sort((a, b) => a.order_index - b.order_index),
     [editorModule?.content_blocks],
+  );
+  const sortedBlocks = useMemo(
+    () => filterLessonVideoBlocks(allBlocksSorted),
+    [allBlocksSorted],
   );
   const activeBlock = useMemo(
     () => sortedBlocks.find((b) => b.id === editingBlockId) ?? null,
     [sortedBlocks, editingBlockId],
   );
-  const activeIsVideo = (activeBlock?.block_type || '').toLowerCase() === 'lesson_video';
 
   const activeIndex = useMemo(
     () => sortedBlocks.findIndex((b) => b.id === editingBlockId),
@@ -273,10 +293,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   useEffect(() => {
     lessonDirtyRef.current = lessonDirty;
   }, [lessonDirty]);
-
-  useEffect(() => {
-    if (activeIsVideo) setStyleOpen(false);
-  }, [activeIsVideo]);
 
   useEffect(() => {
     setEditorSplitPct(readStoredEditorSplitPct());
@@ -394,6 +410,16 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     [editingBlockId, runAfterDiscardConfirm],
   );
 
+  const handlePreviewBack = useCallback(() => {
+    if (tutorNavRef.current?.onBack() === 'consumed') return;
+    if (prevLesson) goToLesson(prevLesson.id);
+  }, [goToLesson, prevLesson]);
+
+  const handlePreviewContinue = useCallback(() => {
+    if (tutorNavRef.current?.onContinue() === 'consumed') return;
+    if (nextLesson) goToLesson(nextLesson.id);
+  }, [goToLesson, nextLesson]);
+
   const appliedInitialBlock = useRef(false);
 
   useEffect(() => {
@@ -405,6 +431,9 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     draftBaselineRef.current = null;
     setLessonDirty(false);
     setStyleOpen(false);
+    tutorNavRef.current = null;
+    setTutorPageLabel(null);
+    setTutorContinueLabel(null);
   }, [editingBlockId]);
 
   const handleDraftChange = useCallback((content: Record<string, unknown>) => {
@@ -506,19 +535,20 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       setEditingBlockId(null);
       return;
     }
-    if (
-      initialBlockId &&
-      !appliedInitialBlock.current &&
-      sortedBlocks.some((b) => b.id === initialBlockId)
-    ) {
-      setEditingBlockId(initialBlockId);
+    if (initialBlockId && !appliedInitialBlock.current) {
       appliedInitialBlock.current = true;
+      const resolvedId =
+        resolveVisibleLessonBlockId(allBlocksSorted, initialBlockId) ?? sortedBlocks[0]!.id;
+      setEditingBlockId(resolvedId);
+      if (resolvedId !== initialBlockId) {
+        router.replace(libraryModuleEditorHref(moduleId, courseId, resolvedId), { scroll: false });
+      }
       return;
     }
     if (!editingBlockId || !sortedBlocks.some((b) => b.id === editingBlockId)) {
       setEditingBlockId(sortedBlocks[0]!.id);
     }
-  }, [moduleId, sortedBlocks, editingBlockId, initialBlockId]);
+  }, [moduleId, sortedBlocks, allBlocksSorted, editingBlockId, initialBlockId, courseId, router]);
 
   const handleStatusToggle = async () => {
     const next: HatchModuleStatus = status === 'ready' ? 'draft' : 'ready';
@@ -597,8 +627,11 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     const runRegenerate = () => {
       void (async () => {
         const ok = await generateContent(courseId, moduleId);
+        hatchGenerateLog('admin regenerate module done', { ok, courseId, moduleId });
         if (ok) {
           await fetchModule(moduleId, { force: true });
+          setDraftContent(null);
+          draftBaselineRef.current = null;
         }
       })();
     };
@@ -610,6 +643,8 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       confirmLabel: lessonDirtyRef.current ? 'Discard & regenerate' : 'Regenerate',
       onConfirm: () => {
         setLessonDirty(false);
+        setDraftContent(null);
+        draftBaselineRef.current = null;
         setConfirmDialog(null);
         runRegenerate();
       },
@@ -617,13 +652,22 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   }, [courseId, fetchModule, generateContent, moduleId, openConfirm]);
 
   const handleRegenerateLesson = useCallback(() => {
-    if (!activeBlock || activeIsVideo) return;
+    if (!activeBlock) return;
     const blockId = activeBlock.id;
     const runRegenerate = () => {
       void (async () => {
         const ok = await generateContent(courseId, moduleId, blockId);
+        hatchGenerateLog('admin regenerate lesson done', {
+          ok,
+          courseId,
+          moduleId,
+          blockId,
+          before: summarizeLessonContent(activeBlock?.content),
+        });
         if (ok) {
           await fetchModule(moduleId, { force: true });
+          setDraftContent(null);
+          draftBaselineRef.current = null;
           setSaveToast('Lesson regenerated');
           window.setTimeout(() => setSaveToast(null), 4000);
         }
@@ -637,16 +681,13 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       confirmLabel: lessonDirtyRef.current ? 'Discard & regenerate' : 'Regenerate',
       onConfirm: () => {
         setLessonDirty(false);
+        setDraftContent(null);
+        draftBaselineRef.current = null;
         setConfirmDialog(null);
         runRegenerate();
       },
     });
-  }, [activeBlock, activeIsVideo, courseId, fetchModule, generateContent, moduleId, openConfirm]);
-
-  const handleVideoGenerated = useCallback(async () => {
-    setDraftContent(null);
-    await fetchModule(moduleId, { force: true });
-  }, [fetchModule, moduleId]);
+  }, [activeBlock, courseId, fetchModule, generateContent, moduleId, openConfirm]);
 
   if (moduleLoadPhase === 'loading') {
     return (
@@ -888,25 +929,6 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             </div>
           ) : (
             <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden">
-              {activeIsVideo && activeBlock ? (
-                <>
-                  <div className="flex h-14 shrink-0 items-center px-6">
-                    <ModuleEditorStepHeader
-                      blockType={activeBlock.block_type}
-                      stepIndex={activeIndex + 1}
-                      totalSteps={sortedBlocks.length}
-                    />
-                  </div>
-                  <LiveLessonPreview
-                    block={activeBlock}
-                    draftContent={null}
-                    moduleId={moduleId}
-                    fullBleed
-                    onVideoGenerated={handleVideoGenerated}
-                    className="min-h-0 min-w-0 flex-1"
-                  />
-                </>
-              ) : (
               <div
                 ref={splitRowRef}
                 className="flex min-h-0 w-full flex-1 overflow-hidden"
@@ -973,7 +995,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                           )}
                         >
                           <ContentBlockEditor
-                            key={`${activeBlock.id}:${activeBlock.updated_at}`}
+                            key={`${activeBlock.id}:${activeBlock.updated_at}:${JSON.stringify(activeBlock.content ?? {}).length}`}
                             block={activeBlock}
                             moduleId={moduleId}
                             courseId={courseId}
@@ -1049,6 +1071,8 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     block={activeBlock}
                     draftContent={draftContent}
                     moduleId={moduleId}
+                    courseId={courseId}
+                    onRegisterTutorNav={registerTutorNav}
                     className="min-w-0"
                     style={{ width: `${100 - editorSplitPct}%`, flex: '0 0 auto' }}
                   />
@@ -1061,35 +1085,42 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                   </div>
                 )}
               </div>
-              )}
 
               {(prevLesson || nextLesson || nextModule) && activeBlock ? (
                 <footer className="flex shrink-0 items-center justify-between gap-3 bg-[color:var(--bg)] px-4 py-2.5">
-                  {prevLesson ? (
+                  {prevLesson || tutorPageLabel ? (
                     <button
                       type="button"
-                      onClick={() => goToLesson(prevLesson.id)}
-                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                      onClick={handlePreviewBack}
+                      disabled={!prevLesson && !tutorPageLabel}
+                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
                     >
                       <ChevronLeft className="size-4 shrink-0" aria-hidden />
                       <span className="truncate">
-                        Previous · {stepDisplayTitle(prevLesson.content, prevLesson.block_type)}
+                        {tutorPageLabel && tutorNavRef.current
+                          ? 'Back'
+                          : prevLesson
+                            ? `Previous · ${lessonOutlineTitle(prevLesson, activeIndex - 1)}`
+                            : 'Back'}
                       </span>
                     </button>
                   ) : (
                     <span />
                   )}
                   <span className="shrink-0 text-[12px] tabular-nums text-[color:var(--t3)]">
-                    {activeIndex + 1} / {sortedBlocks.length}
+                    {tutorPageLabel ?? `${activeIndex + 1} / ${sortedBlocks.length}`}
                   </span>
-                  {nextLesson ? (
+                  {nextLesson || tutorContinueLabel ? (
                     <button
                       type="button"
-                      onClick={() => goToLesson(nextLesson.id)}
+                      onClick={handlePreviewContinue}
                       className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
                     >
                       <span className="truncate">
-                        Next · {stepDisplayTitle(nextLesson.content, nextLesson.block_type)}
+                        {tutorContinueLabel ??
+                          (nextLesson
+                            ? `Next · ${lessonOutlineTitle(nextLesson, activeIndex + 1)}`
+                            : 'Continue')}
                       </span>
                       <ChevronRight className="size-4 shrink-0" aria-hidden />
                     </button>

@@ -151,7 +151,7 @@ def _skill_snapshot_from_avgs(
 
 
 def _analytics_window(
-    range_days: int = Query(30, ge=1, le=365),
+    range_days: int = Query(30, ge=1, le=3650),
     start_date: Optional[date] = Query(None),
     end_date: Optional[date] = Query(None),
 ) -> AnalyticsWindow:
@@ -191,11 +191,23 @@ def _query_skill_score_avgs(
         .filter(SessionScore.overall_score.isnot(None))
     )
     if since is not None:
-        q = q.filter(TrainingSession.completed_at.isnot(None))
-        q = q.filter(TrainingSession.completed_at >= since)
+        q = q.filter(
+            func.coalesce(
+                TrainingSession.completed_at,
+                TrainingSession.started_at,
+                TrainingSession.created_at,
+            )
+            >= since
+        )
     if until is not None:
-        q = q.filter(TrainingSession.completed_at.isnot(None))
-        q = q.filter(TrainingSession.completed_at < until)
+        q = q.filter(
+            func.coalesce(
+                TrainingSession.completed_at,
+                TrainingSession.started_at,
+                TrainingSession.created_at,
+            )
+            < until
+        )
     return q.first()
 
 

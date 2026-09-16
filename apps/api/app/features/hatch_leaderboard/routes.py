@@ -1,3 +1,4 @@
+import logging
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -31,6 +32,7 @@ from .service import (
 )
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 def _fetch_coaching_nudge(user_id: str):
@@ -47,8 +49,12 @@ def _require_salesrep(user) -> None:
 
 @router.get("/leaderboard", response_model=List[HatchLeaderboardRowResponse])
 async def hatch_leaderboard(current_user=Depends(get_current_user)):
-    rows, _total = await run_in_threadpool(build_hatch_leaderboard, str(current_user.id))
-    return rows
+    try:
+        rows, _total = await run_in_threadpool(build_hatch_leaderboard, str(current_user.id))
+        return rows
+    except Exception:
+        logger.exception("GET /api/hatch/leaderboard failed user=%s", current_user.id)
+        raise HTTPException(status_code=500, detail="Could not load leaderboard rankings")
 
 
 @router.post("/leaderboard/insights/rank", response_model=LeaderboardRankInsightResponse)

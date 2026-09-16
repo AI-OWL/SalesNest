@@ -12,7 +12,7 @@ import { BookDemoButton } from '@/components/landing/BookDemoButton'
 const NAV_LINKS = [
   { href: '/lp/product', label: 'Product' },
   { href: '/lp/company', label: 'Company' },
-  { href: '/lp/pricing', label: 'Pricing' },
+  { href: '/#pricing', label: 'Pricing' },
   { href: '/lp/resources', label: 'Resources' },
 ] as const
 
@@ -100,7 +100,7 @@ const MEGA_MENUS = {
     eyebrow: 'Pricing',
     title: 'Packages scoped to your team and rollout.',
     cta: 'Get pricing',
-    href: '/lp/pricing',
+    href: '/#pricing',
     groups: [
       {
         label: 'Plans',
@@ -109,13 +109,13 @@ const MEGA_MENUS = {
             icon: Users,
             title: 'Seat-based pricing',
             body: 'Based on reps, voice roleplay volume, and manager seats.',
-            href: '/lp/pricing',
+            href: '/#pricing',
           },
           {
             icon: ShieldCheck,
             title: 'Enterprise rollout',
             body: 'CRM integrations, SSO, and launch support for larger teams.',
-            href: '/lp/pricing',
+            href: '/#pricing',
           },
         ],
       },

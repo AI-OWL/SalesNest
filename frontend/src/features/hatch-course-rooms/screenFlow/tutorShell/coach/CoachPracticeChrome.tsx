@@ -102,7 +102,7 @@ export function CoachPracticeChrome({
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
   const isAssessment =
     blockType === 'module_assessment' || blockType === 'module_assessment_report';
-  const showTutor = variant === 'learner' && !isAssessment;
+  const showTutor = variant === 'learner' && !isAssessment && narrationEnabled;
   const voiceOn = showTutor && narrationEnabled;
 
   const resolved = useMemo(

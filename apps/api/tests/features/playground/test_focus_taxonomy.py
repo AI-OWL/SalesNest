@@ -6,10 +6,8 @@ from types import SimpleNamespace
 
 from app.features.playground.dna_focus import PlaygroundFocusArea
 from app.features.playground.hub_subcategories import (
-    COVERAGE_SCENARIOS_PER_PAIR,
     HUB_MOTION_TAG_GROUPS,
     chunk_motion_groups,
-    expand_coverage_slots,
     force_industry_motion_tag,
     has_any_motion_tag,
     motion_tag_prompt_line,
@@ -102,19 +100,6 @@ def test_select_coverage_pairs_automobile_full_cartesian():
 def test_automobile_trade_motion_does_not_use_objections_tag():
     trade = next(g for g in HUB_MOTION_TAG_GROUPS["automobile"] if g[0] == "trade-in")
     assert "objections" not in trade
-
-
-def test_expand_coverage_slots_triples_each_pair():
-    pairs = select_coverage_pairs(["pricing", "product"], "saas")
-    assert len(pairs) == 2 * 3
-    slots = expand_coverage_slots(pairs)
-    assert COVERAGE_SCENARIOS_PER_PAIR == 3
-    assert len(slots) == len(pairs) * COVERAGE_SCENARIOS_PER_PAIR
-    # Each unique DNA×motion primary appears exactly 3 times
-    from collections import Counter
-
-    counts = Counter((aid, g[0] if g else "") for aid, g in slots)
-    assert all(n == 3 for n in counts.values())
 
 
 def test_chunk_motion_groups_respects_batch_size():

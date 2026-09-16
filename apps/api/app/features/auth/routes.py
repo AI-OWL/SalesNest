@@ -51,10 +51,17 @@ def _must_change_password_from_onboarding(onboarding_data: Any) -> bool:
     return bool(onboarding_data.get("must_change_password"))
 
 
+def _app_tour_seen_from_onboarding(onboarding_data: Any) -> bool:
+    if not isinstance(onboarding_data, dict):
+        return False
+    return bool(onboarding_data.get("app_tour_seen"))
+
+
 def _client_profile_extras(onboarding_data: Any, top_level_fallback: Any = None) -> dict:
     dd = _default_training_difficulty_for_client(onboarding_data, top_level_fallback)
     extras: dict = {
         "must_change_password": _must_change_password_from_onboarding(onboarding_data),
+        "app_tour_seen": _app_tour_seen_from_onboarding(onboarding_data),
     }
     if dd is not None:
         extras["default_difficulty"] = dd
@@ -72,6 +79,8 @@ def _slim_profile_for_session(profile: Optional[dict]) -> Optional[dict]:
             slim_od["must_change_password"] = True
         if od.get("dna_review_pending"):
             slim_od["dna_review_pending"] = od["dna_review_pending"]
+        if od.get("app_tour_seen"):
+            slim_od["app_tour_seen"] = True
     out: dict[str, Any] = {
         "id": profile.get("id"),
         "email": profile.get("email"),
@@ -79,9 +88,11 @@ def _slim_profile_for_session(profile: Optional[dict]) -> Optional[dict]:
         "role": profile.get("role"),
         "onboarding_completed": profile.get("onboarding_completed", False),
         "onboarding_path": profile.get("onboarding_path"),
+        "created_at": profile.get("created_at"),
         "must_change_password": bool(
             profile.get("must_change_password") or slim_od.get("must_change_password")
         ),
+        "app_tour_seen": bool(profile.get("app_tour_seen") or slim_od.get("app_tour_seen")),
     }
     if slim_od:
         out["onboarding_data"] = slim_od
@@ -533,6 +544,40 @@ async def complete_password_change(user=Depends(get_current_user)):
             )
 
     return {
+        "profile": profile_to_client_dict(profile_data_after) if profile_data_after else None,
+    }
+
+
+@router.post("/me/app-tour-seen")
+async def mark_app_tour_seen(user=Depends(get_current_user)):
+    """Record that the in-app product tour was shown (or skipped). First join only."""
+    user_id = str(user.id)
+    profile_data_after: Optional[dict] = None
+    try:
+        with get_db_session() as db:
+            row = db.query(Profile).filter(Profile.id == user_id).first()
+            if row is None:
+                raise HTTPException(status_code=404, detail="Profile not found")
+            od: dict[str, Any] = (
+                dict(row.onboarding_data) if isinstance(row.onboarding_data, dict) else {}
+            )
+            od["app_tour_seen"] = True
+            row.onboarding_data = od
+            from sqlalchemy.orm.attributes import flag_modified
+
+            flag_modified(row, "onboarding_data")
+            db.commit()
+        with get_db_session() as db:
+            refreshed = db.query(Profile).filter(Profile.id == user_id).first()
+            if refreshed is not None:
+                profile_data_after = _profile_to_dict_inside_session(refreshed)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"[Auth] mark_app_tour_seen failed for {user_id}: {e}")
+        raise HTTPException(status_code=400, detail="Could not update tour status")
+    return {
+        "ok": True,
         "profile": profile_to_client_dict(profile_data_after) if profile_data_after else None,
     }
 

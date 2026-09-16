@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { FillBlankScreen } from './checkpointTypes';
+import { prepareFillBlankSentence } from './fillBlankSentence';
 import { CHECKPOINT_MOTION, settleTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
 import { CheckpointShell } from './CheckpointShell';
@@ -33,14 +34,20 @@ export function FillInTheBlankCheckpoint({
   moduleId,
 }: FillInTheBlankCheckpointProps) {
   const config = screen.payload;
-  const [filled, setFilled] = useState<string | null>(null);
-  const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
-  const [nudge, setNudge] = useState<string | null>(null);
-  const doneRef = useRef(false);
-
   const options = Array.isArray(config?.options) ? config.options : [];
   const sentence = typeof config?.sentence === 'string' ? config.sentence : '';
   const correct = typeof config?.correct === 'string' ? config.correct : '';
+  const { parts, answers } = useMemo(
+    () => prepareFillBlankSentence(sentence, correct),
+    [sentence, correct],
+  );
+  const blankCount = answers.length;
+
+  const [filled, setFilled] = useState<(string | null)[]>(() => Array(blankCount).fill(null));
+  const [activeBlank, setActiveBlank] = useState(0);
+  const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
+  const [nudge, setNudge] = useState<string | null>(null);
+  const doneRef = useRef(false);
 
   if (!sentence || options.length < 2 || !correct) {
     return (
@@ -54,20 +61,33 @@ export function FillInTheBlankCheckpoint({
 
   function choose(option: string) {
     if (doneRef.current) return;
-    setFilled(option);
-    if (option === correct) {
+    const idx = activeBlank;
+    const next = filled.map((v, i) => (i === idx ? option : v));
+    setFilled(next);
+    const nextEmpty = next.findIndex((v, i) => i !== idx && v == null);
+    if (nextEmpty >= 0) setActiveBlank(nextEmpty);
+
+    const complete = next.every((v, i) => v === answers[i]);
+    if (complete) {
       setNudge(null);
       doneRef.current = true;
       pulseCheckpointOutcome(setStatus, 'correct');
       onComplete();
-    } else {
+      return;
+    }
+    if (next.every((v) => v != null)) {
       setNudge(pickCheckpointRetryNudge('tap'));
       pulseCheckpointOutcome(setStatus, 'wrong');
+    } else {
+      setStatus('idle');
+      setNudge(null);
     }
   }
 
-  const display = sentence.includes('___') ? sentence : `${sentence} ___`;
-  const parts = display.split('___');
+  const prompt =
+    blankCount > 1
+      ? 'Tap a blank, then tap the phrase that belongs there.'
+      : 'Tap the phrase that belongs in the blank.';
 
   return (
     <CheckpointShell
@@ -76,37 +96,48 @@ export function FillInTheBlankCheckpoint({
       status={status}
       nudge={nudge}
       successMessage="Nice — that lands."
-      {...checkpointCoachProps(screen, variant, 'Tap the phrase that belongs in the blank.')}
+      {...checkpointCoachProps(screen, variant, prompt)}
     >
       <p className="text-sm text-[color:var(--t2)]" style={{ fontFamily: fontApp }}>
-        Tap the phrase that belongs in the blank.
+        {prompt}
       </p>
 
       <p
         className="mt-5 text-[1.05rem] leading-[1.7] text-[color:var(--t1)] sm:text-[1.125rem]"
         style={{ fontFamily: fontApp }}
       >
-        {parts[0]}
-        <span
-          className={cn(
-            'mx-1 inline-block min-w-[5.5rem] rounded-lg border px-2.5 py-0.5 text-center font-semibold align-baseline transition-colors duration-200',
-            status === 'correct' && cpChipCorrect,
-            status === 'wrong' && cpChipWrong,
-            status === 'idle' &&
-              'border-dashed border-[color:var(--line2)] bg-transparent text-[color:var(--t2)]',
-          )}
-        >
-          {filled ?? '____'}
-        </span>
-        {parts.slice(1).join('___')}
+        {parts.map((chunk, i) => (
+          <span key={`seg-${i}`}>
+            {chunk}
+            {i < blankCount ? (
+              <button
+                type="button"
+                disabled={status === 'correct'}
+                onClick={() => setActiveBlank(i)}
+                className={cn(
+                  'mx-1 inline-block min-w-[5.5rem] rounded-lg border px-2.5 py-0.5 text-center font-semibold align-baseline transition-colors duration-200',
+                  status === 'correct' && cpChipCorrect,
+                  status === 'wrong' && filled[i] && cpChipWrong,
+                  status !== 'correct' &&
+                    (activeBlank === i
+                      ? 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)] text-[color:var(--t1)]'
+                      : 'border-dashed border-[color:var(--line2)] bg-transparent text-[color:var(--t2)]'),
+                )}
+              >
+                {filled[i] ?? '____'}
+              </button>
+            ) : null}
+          </span>
+        ))}
       </p>
 
       <div className="mt-6 flex flex-wrap gap-2.5">
-        {options.map((option) => {
-          const isCorrectPick = filled === option && status === 'correct';
+        {options.map((option, optionIndex) => {
+          const usedAt = filled.indexOf(option);
+          const isCorrectPick = status === 'correct' && usedAt >= 0;
           return (
             <motion.button
-              key={option}
+              key={`${option}-${optionIndex}`}
               type="button"
               disabled={status === 'correct'}
               onClick={() => choose(option)}
@@ -119,9 +150,9 @@ export function FillInTheBlankCheckpoint({
               className={cn(
                 cpChipBase,
                 isCorrectPick && cpChipCorrect,
-                filled === option && status === 'wrong' && cpChipWrong,
-                filled !== option && cpChipIdle,
-                status === 'correct' && filled !== option && cpChipMuted,
+                usedAt >= 0 && status === 'wrong' && cpChipWrong,
+                usedAt < 0 && cpChipIdle,
+                status === 'correct' && usedAt < 0 && cpChipMuted,
               )}
             >
               {option}

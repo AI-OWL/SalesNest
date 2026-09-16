@@ -12,6 +12,9 @@ import {
   Video,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton'
+import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore'
+import { CoachPillToggle } from '../tutorShell/coach/CoachPillToggle'
 import { renderStyledBlock } from '../renderInlineMarkup'
 
 export type ModuleOverviewStep = {
@@ -40,8 +43,8 @@ export type ModuleOverviewBriefingProps = {
 }
 
 const STEP_TAG_META: Record<string, { label: string; Icon: typeof BookOpen }> = {
-  read: { label: 'Watch', Icon: BookOpen },
-  learn: { label: 'Watch', Icon: BookOpen },
+  read: { label: 'Read', Icon: BookOpen },
+  learn: { label: 'Learn', Icon: BookOpen },
   apply: { label: 'Practice', Icon: PencilLine },
   practice: { label: 'Practice', Icon: PencilLine },
   voice: { label: 'Assess', Icon: Headphones },
@@ -125,6 +128,9 @@ export function ModuleOverviewBriefing({
     estimatedMinutes != null && estimatedMinutes > 0 ? estimatedMinutes : null
   const videoMin = videoMinutes != null && videoMinutes > 0 ? videoMinutes : null
 
+  const coachEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled)
+  const setCoachEnabled = useHatchLearnerPreferencesStore((s) => s.setNarrationEnabled)
+
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col overflow-hidden bg-[color:var(--bg)]">
       <div
@@ -151,25 +157,31 @@ export function ModuleOverviewBriefing({
           ) : (
             <span />
           )}
-          <div
-            className="flex items-center gap-2.5"
-            role="progressbar"
-            aria-valuenow={pct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={`${pct}% through course`}
-          >
-            <div className="h-1.5 w-28 overflow-hidden rounded-full bg-[color:var(--s4)] sm:w-36">
-              <motion.div
-                className="h-full rounded-full bg-[color:var(--blue)]"
-                initial={{ width: 0 }}
-                animate={{ width: `${pct}%` }}
-                transition={{ duration: 0.5, ease }}
-              />
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div
+              className="flex items-center gap-2.5"
+              role="progressbar"
+              aria-valuenow={pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`${pct}% through course`}
+            >
+              <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[color:var(--s4)] sm:w-36">
+                <motion.div
+                  className="h-full rounded-full bg-[color:var(--blue)]"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${pct}%` }}
+                  transition={{ duration: 0.5, ease }}
+                />
+              </div>
+              <span className="text-[13px] font-medium tabular-nums text-[color:var(--t2)]">
+                {pct}%
+              </span>
             </div>
-            <span className="text-[13px] font-medium tabular-nums text-[color:var(--t2)]">
-              {pct}%
-            </span>
+            <ThemeToggleButton
+              className="size-9 rounded-full text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+              iconClassName="size-4"
+            />
           </div>
         </header>
 
@@ -196,7 +208,7 @@ export function ModuleOverviewBriefing({
               </div>
             ) : (
               <p className="mt-4 max-w-3xl text-[17px] leading-relaxed text-[color:var(--t2)] sm:text-[18px]">
-                Watch a short lesson, practice what you learned, then finish with a quick voice
+                Read a short lesson, practice what you learned, then finish with a quick voice
                 check.
               </p>
             )}
@@ -219,7 +231,19 @@ export function ModuleOverviewBriefing({
                 ) : null}
               </div>
 
-              <div className="flex shrink-0 flex-col items-stretch gap-1.5 sm:items-end">
+              <div className="flex shrink-0 flex-col items-stretch gap-3 sm:items-end">
+                <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 sm:min-w-[200px]">
+                  <CoachPillToggle
+                    label="Hatch Coach"
+                    checked={coachEnabled}
+                    onChange={setCoachEnabled}
+                  />
+                  <p className="mt-1.5 text-[12px] leading-snug text-[color:var(--t3)]">
+                    {coachEnabled
+                      ? 'Voice and the coach mascot stay on for this course.'
+                      : 'Read on your own — coach voice and mascot stay off.'}
+                  </p>
+                </div>
                 <button
                   type="button"
                   onClick={onEnter}
@@ -313,7 +337,7 @@ export function ModuleOverviewBriefing({
                   </ol>
                 ) : (
                   <ol className="mt-5 space-y-4 text-[16px] text-[color:var(--t2)] sm:text-[17px]">
-                    <li>1. Watch the lesson</li>
+                    <li>1. Read the lesson</li>
                     <li>2. Practice the skill</li>
                     <li>3. Complete the voice check</li>
                   </ol>

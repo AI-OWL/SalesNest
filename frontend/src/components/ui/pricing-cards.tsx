@@ -1,15 +1,13 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
-import { ArrowRight, CircleCheck } from "lucide-react"
+import { CircleCheck } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { ANNUAL_DISCOUNT_PCT, LANDING_PLANS } from "@/content/landingPricing"
 import {
   Card,
   CardContent,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
@@ -25,12 +23,13 @@ export interface PricingPlan {
   id: string
   name: string
   description: string
-  /** Whole-dollar amount per month when on monthly billing */
-  monthlyPerMonth: number
-  /** Whole-dollar amount per month when on annual billing (effective monthly) */
-  yearlyPerMonth: number
+  /** Dollars per seat per month. Null = custom. */
+  monthlyPerMonth: number | null
+  /** Effective dollars per seat per month on annual (10% off). Null = custom. */
+  yearlyPerMonth: number | null
+  /** Dollars billed once per year, per seat. Null = custom. */
+  yearlyBilledPerSeat?: number | null
   features: PricingFeature[]
-  button: { text: string; href: string }
   /** Featured plan — teal ring + slight lift */
   featured?: boolean
   badge?: string
@@ -44,48 +43,26 @@ export interface Pricing2Props {
   plans?: PricingPlan[]
 }
 
-const defaultPlans: PricingPlan[] = [
-  {
-    id: "starter",
-    name: "Starter",
-    description: "Perfect for growing sales teams ramping fast.",
-    monthlyPerMonth: 299,
-    yearlyPerMonth: 249,
-    features: [
-      { text: "3 managers · unlimited reps" },
-      { text: "Company DNA engine" },
-      { text: "Hatch voice simulations" },
-      { text: "5 active training modules" },
-      { text: "Session scoring & feedback" },
-      { text: "Manager readiness dashboard" },
-      { text: "Email support" },
-    ],
-    button: { text: "Start free trial", href: "/auth/login?tab=create" },
-  },
-  {
-    id: "pro",
-    name: "Pro",
-    description: "For serious revenue organisations that need scale.",
-    monthlyPerMonth: 699,
-    yearlyPerMonth: 579,
-    featured: true,
-    badge: "Most popular",
-    features: [
-      { text: "Everything in Starter" },
-      { text: "Unlimited managers & modules" },
-      { text: "CRM integration (HubSpot, Salesforce)" },
-      { text: "Custom Hatch personas" },
-      { text: "Advanced skill gap analytics" },
-      { text: "Priority support + CSM" },
-      { text: "Custom onboarding" },
-      { text: "SSO + SCIM provisioning" },
-    ],
-    button: { text: "Get started now", href: "/auth/login?tab=create&plan=pro" },
-  },
-]
+const defaultPlans: PricingPlan[] = LANDING_PLANS.map((plan) => ({
+  id: plan.id,
+  name: plan.name,
+  description: plan.description,
+  monthlyPerMonth: plan.monthlyPerSeat,
+  yearlyPerMonth: plan.annualPerSeatMonth,
+  yearlyBilledPerSeat: plan.annualBilledPerSeat,
+  featured: plan.featured,
+  badge: plan.badge,
+  features: plan.features.map((text) => ({ text })),
+}))
 
 function formatUsd(n: number) {
-  return `$${n.toLocaleString("en-US")}`
+  const hasCents = Math.round(n * 100) % 100 !== 0
+  return n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: hasCents ? 2 : 0,
+    maximumFractionDigits: 2,
+  })
 }
 
 /**
@@ -95,8 +72,8 @@ function formatUsd(n: number) {
 function Pricing2({
   id = "pricing",
   className,
-  heading = "Pricing based on your success",
-  description = "One transparent price per tier. No per-seat surprises. Cancel any time.",
+  heading = "Published prices. No setup fee.",
+  description = "Every plan includes the full product. You pay per rep, with a 3-seat minimum. Annual prepay is 10% off.",
   plans = defaultPlans,
 }: Pricing2Props) {
   const [isYearly, setIsYearly] = useState(false)
@@ -179,7 +156,7 @@ function Pricing2({
       id={id}
       data-pricing-cards
       className={cn(
-        "relative isolate overflow-hidden bg-[color:var(--cosmos-base)] py-24 text-[color:var(--text)] md:py-32",
+        "relative isolate overflow-hidden bg-[color:var(--cosmos-base)] py-24 text-[color:var(--text-40)] md:py-32",
         className,
       )}
     >
@@ -218,12 +195,12 @@ function Pricing2({
         aria-hidden
       />
 
-      <div className="relative mx-auto max-w-6xl px-6 md:px-8">
+      <div className="relative mx-auto max-w-7xl px-6 md:px-8">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-5 text-center">
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.26em] text-[color:var(--brand)]">
+          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.32em] text-[#505058]">
             Pricing
           </span>
-          <h2 className="text-pretty text-3xl font-bold tracking-tight text-[color:var(--text)] md:text-5xl lg:text-[2.75rem]">
+          <h2 className="font-display text-pretty text-[clamp(28px,4vw,44px)] font-bold tracking-[-0.035em] text-[color:var(--text)]">
             {heading}
           </h2>
           <p className="max-w-xl text-base text-[color:var(--text-40)] md:text-lg">{description}</p>
@@ -242,21 +219,22 @@ function Pricing2({
               Yearly
             </Label>
             <span className="ml-1 hidden rounded-full border border-[color:var(--border)] bg-[color:var(--bg3)] px-2.5 py-0.5 text-[11px] font-medium text-[color:var(--brand)] sm:inline">
-              Save 17%
+              Save {ANNUAL_DISCOUNT_PCT}%
             </span>
           </div>
 
-          <div className="mt-4 flex w-full max-w-4xl flex-col items-stretch justify-center gap-6 md:flex-row md:items-stretch">
+          <div className="mt-6 grid w-full grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
             {plans.map((plan, i) => {
+              const custom = plan.monthlyPerMonth == null
               const perMonth = isYearly ? plan.yearlyPerMonth : plan.monthlyPerMonth
-              const annualTotal = plan.yearlyPerMonth * 12
+              const annualTotal = plan.yearlyBilledPerSeat ?? (plan.yearlyPerMonth != null ? plan.yearlyPerMonth * 12 : null)
               const isFeatured = plan.featured
 
               return (
                 <Card
                   key={plan.id}
                   className={cn(
-                    "sn-pr-card-animate relative flex w-full max-w-md flex-1 flex-col justify-between border text-left md:max-w-none",
+                    "sn-pr-card-animate relative flex w-full flex-col border text-left",
                     isFeatured
                       ? "border-[color:color-mix(in_oklab,var(--brand)_35%,var(--border))] bg-[color:color-mix(in_oklab,var(--bg2)_82%,transparent)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--brand)_12%,transparent),0_24px_80px_-24px_color-mix(in_oklab,var(--text)_22%,transparent)] backdrop-blur-md md:translate-y-1"
                       : "border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_52%,transparent)] backdrop-blur-md",
@@ -270,70 +248,52 @@ function Pricing2({
                   ) : null}
 
                   <CardHeader className="gap-2 pb-2">
-                    <CardTitle className="text-xl font-bold text-[color:var(--text)] md:text-2xl">
+                    <CardTitle className="text-xl font-bold text-[color:var(--text-subhead)] md:text-2xl">
                       {plan.name}
                     </CardTitle>
                     <p className="text-sm text-[color:var(--text-40)]">{plan.description}</p>
                     <div className="pt-2">
-                      <span className="text-4xl font-extrabold tracking-tight text-[color:var(--text)] md:text-5xl">
-                        {formatUsd(perMonth)}
+                      <span className="text-4xl font-extrabold tracking-tight text-[color:var(--text-subhead)] md:text-[2.6rem]">
+                        {custom || perMonth == null ? "Custom" : formatUsd(perMonth)}
                       </span>
-                      <span className="ml-1 text-base font-medium text-[color:var(--text-40)]">/mo</span>
+                      {!custom ? (
+                        <span className="ml-1 text-base font-medium text-[color:var(--text-40)]">/rep/mo</span>
+                      ) : null}
                     </div>
                     <p className="text-xs text-[color:var(--text-40)] md:text-sm">
-                      {isYearly ? (
-                        <>
-                          Billed {formatUsd(annualTotal)} annually · same features, lower effective rate
-                        </>
-                      ) : (
-                        <>Or {formatUsd(plan.yearlyPerMonth)}/mo billed annually — save 17%</>
-                      )}
+                      {custom ? (
+                        <>Quoted per deal. Typically an annual term.</>
+                      ) : isYearly && annualTotal != null ? (
+                        <>{formatUsd(annualTotal)} billed once per year, per rep · {ANNUAL_DISCOUNT_PCT}% off</>
+                      ) : plan.yearlyPerMonth != null ? (
+                        <>Or {formatUsd(plan.yearlyPerMonth)}/rep/mo billed annually — save {ANNUAL_DISCOUNT_PCT}%</>
+                      ) : null}
                     </p>
                   </CardHeader>
 
                   <CardContent className="flex-1">
                     <Separator className="mb-6 bg-[color:var(--border)]" />
-                    {plan.id === "pro" ? (
-                      <p className="mb-3 text-sm font-semibold text-[color:var(--text)]">Everything in Starter, plus:</p>
+                    {plan.id === "growth" || plan.id === "pro" ? (
+                      <p className="mb-3 text-sm font-semibold text-[color:var(--text-subhead)]">
+                        {plan.id === "growth" ? "When call review becomes a habit:" : "When coaching has to happen the same day:"}
+                      </p>
                     ) : null}
                     <ul className="space-y-3.5">
                       {plan.features.map((feature, index) => (
-                        <li key={index} className="flex items-start gap-2.5 text-sm text-[color:var(--text)] md:text-[15px]">
+                        <li key={index} className="flex items-start gap-2.5 text-sm text-[color:var(--text-40)] md:text-[15px]">
                           <CircleCheck className="mt-0.5 size-4 shrink-0 text-[color:var(--brand)]" aria-hidden />
                           <span>{feature.text}</span>
                         </li>
                       ))}
                     </ul>
                   </CardContent>
-
-                  <CardFooter className="mt-auto pt-2">
-                    <Button
-                      asChild
-                      className={cn(
-                        "h-11 w-full rounded-xl text-sm font-semibold",
-                        isFeatured
-                          ? "bg-[color:var(--brand)] text-white hover:bg-[color:var(--brand-hover)]"
-                          : "border border-[color:var(--border)] bg-transparent text-[color:var(--text)] hover:bg-[color:var(--bg3)]",
-                      )}
-                      variant={isFeatured ? "default" : "outline"}
-                    >
-                      <Link href={plan.button.href} className="inline-flex items-center justify-center gap-2">
-                        {plan.button.text}
-                        <ArrowRight className="size-4" />
-                      </Link>
-                    </Button>
-                  </CardFooter>
                 </Card>
               )
             })}
           </div>
 
-          <p className="mt-10 max-w-2xl border border-dashed border-[color:var(--border)] px-5 py-4 text-center text-sm text-[color:var(--text-40)] md:text-[15px]">
-            <span className="font-medium text-[color:var(--text)]">Enterprise team of 50+?</span> Custom pricing, dedicated
-            infrastructure, SLA, and white-glove onboarding.{" "}
-            <a href="mailto:enterprise@salesnest.org" className="text-[color:var(--brand)] underline-offset-4 hover:underline">
-              Talk to us →
-            </a>
+          <p className="mt-8 max-w-2xl text-center text-sm text-[color:var(--text-40)]">
+            No setup or onboarding fee on any plan. Prices are per rep. Minimum 3 seats.
           </p>
         </div>
       </div>

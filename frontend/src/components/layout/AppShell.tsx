@@ -37,7 +37,7 @@ const SupportChatWidget = dynamic(
   { ssr: false },
 );
 
-const DNA_PREFETCH_ROLES = ['admin'] as const;
+const DNA_PREFETCH_ROLES = ['admin', 'owner'] as const;
 
 export type AppShellProps = {
   children: React.ReactNode;
@@ -55,6 +55,10 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
   const immersiveHatchLearn = pathname ? hatchLearnIsImmersivePathname(pathname) : false;
   const isModuleEditor = Boolean(
     pathname && /^\/hatch\/admin\/course\/modules\//.test(pathname),
+  );
+  /** Owner location setup: full-bleed before the main shell chrome. */
+  const hideSidebarForBranchGate = Boolean(
+    pathname && pathname.startsWith('/owner/locations/setup'),
   );
   const suppressLearnerChrome = Boolean(pathname?.startsWith('/library'));
   const queryClient = useQueryClient();
@@ -109,7 +113,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
           /* home row handles errors */
         });
       }
-      if (role === 'admin') {
+      if (role === 'admin' || role === 'owner') {
         window.setTimeout(() => {
           prefetchLibraryNav();
           prefetchWorkspaceNav();
@@ -176,25 +180,31 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
         enterpriseFrame && 'sn-app-shell sn-inner-app',
       )}
     >
-      <Sidebar />
+      {!hideSidebarForBranchGate ? <Sidebar /> : null}
       <AppTourProvider />
       <SettingsModal />
-      {!suppressLearnerChrome ? <StreakAtRiskReminder /> : null}
-      {user ? <SupportChatWidget /> : null}
+      {!suppressLearnerChrome && !hideSidebarForBranchGate ? <StreakAtRiskReminder /> : null}
+      {user && !hideSidebarForBranchGate ? <SupportChatWidget /> : null}
       <main
         className={cn(
           'relative flex min-h-0 min-w-0 flex-1 flex-col font-sans not-italic',
           enterpriseFrame
             ? 'overflow-hidden bg-[var(--bg)] text-[var(--t1)]'
             : 'sn-v3-scrollbar overflow-y-auto overflow-x-hidden bg-background text-foreground',
-          !immersiveHatchLearn && !enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
-          !immersiveHatchLearn && enterpriseFrame && 'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
+          !hideSidebarForBranchGate &&
+            !immersiveHatchLearn &&
+            !enterpriseFrame &&
+            'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
+          !hideSidebarForBranchGate &&
+            !immersiveHatchLearn &&
+            enterpriseFrame &&
+            'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}
       >
-        <RepHomeLearningResumeStrip variant="banner" />
-        <CompanyDnaResumeStrip variant="banner" />
+        {!hideSidebarForBranchGate ? <RepHomeLearningResumeStrip variant="banner" /> : null}
+        {!hideSidebarForBranchGate ? <CompanyDnaResumeStrip variant="banner" /> : null}
         {mainInner}
-        {enterpriseFrame && !isModuleEditor ? (
+        {enterpriseFrame && !isModuleEditor && !hideSidebarForBranchGate ? (
           <HatchAdminFooter />
         ) : null}
       </main>

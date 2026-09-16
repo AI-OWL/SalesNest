@@ -120,7 +120,7 @@ export function AdminAssignScenarioDialog({
           {!canAssign ? (
             <div className="rounded-xl bg-[color:var(--s3)] p-4 ring-1 ring-[color:var(--line2)]">
               <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                This catalog card isn’t stored in your workspace yet, so it can’t be assigned. Generate
+                This card isn’t stored in your workspace yet, so it can’t be assigned. Generate
                 scenarios from Company DNA, then assign those cards.
               </p>
             </div>

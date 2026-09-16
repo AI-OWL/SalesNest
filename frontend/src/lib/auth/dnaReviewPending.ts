@@ -28,6 +28,7 @@ export function dnaReviewGateAllowedPath(
 ): boolean {
   const path = (pathname.split('?')[0] ?? '').trim();
   if (path.startsWith('/onboarding/team')) return true;
+  if (path.startsWith('/onboarding/owner')) return true;
   if (path.startsWith('/auth/')) return true;
   void searchParams;
   return false;

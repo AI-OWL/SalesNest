@@ -8,6 +8,7 @@ import { profileNeedsDnaReview, teamDnaReviewHref } from '@/lib/auth/dnaReviewPe
 import {
   shouldSkipAdminTeamOnboarding,
 } from '@/lib/repWorkspaceIntegrationsOnboarding';
+import { isOwnerRole } from '@/lib/auth/roles';
 
 type MinimalUser = {
   is_anonymous?: boolean;
@@ -42,6 +43,11 @@ export function resolveIncompleteOnboardingEntryHref(
 ): string {
   if (shouldSkipAdminTeamOnboarding(profile)) {
     return '/home';
+  }
+
+  const role = (profile as { role?: string } | null | undefined)?.role;
+  if (isOwnerRole(role)) {
+    return '/onboarding/owner';
   }
 
   if (profileNeedsDnaReview(profile)) {
@@ -106,6 +112,10 @@ export function resolvePostAuthOnboardingHref(opts: {
     onboarding_data?: { dna_review_pending?: boolean } | null;
   } | null;
 
+  if (!onboardingCompleted && isOwnerRole(effectiveRole)) {
+    return '/onboarding/owner';
+  }
+
   if (!onboardingCompleted && od?.onboarding_path === 'team') {
     return '/onboarding/team';
   }
@@ -123,7 +133,10 @@ export function resolvePostAuthOnboardingHref(opts: {
     if (isOnboardingPathPicker(safeRedirect) && resumeEntry !== '/onboarding') {
       return resumeEntry;
     }
-    return safeRedirect;
+    if (isOnboardingPath(safeRedirect) || safeRedirect.startsWith('/auth/') || safeRedirect.startsWith('/invite/')) {
+      return safeRedirect;
+    }
+    return resumeEntry;
   }
 
   return resumeEntry;

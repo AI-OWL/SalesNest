@@ -145,12 +145,12 @@
 }
 
 .sn-sidebar__section-label {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: color-mix(in oklab, var(--t2) 68%, var(--t3) 32%);
-  padding: 0 17px;
+  letter-spacing: 0.07em;
+  color: var(--t2);
+  padding: 0 10px;
   margin: 14px 0 4px;
   white-space: nowrap;
   overflow: hidden;
@@ -158,6 +158,50 @@
 
 .sn-sidebar__section-label:first-of-type {
   margin-top: 10px;
+}
+
+.sn-sidebar__section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 6px;
+  margin: 10px 0 2px;
+  padding: 0 4px 0 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--t2);
+  border-radius: 6px;
+}
+
+.sn-sidebar__section-toggle:hover {
+  color: var(--t1);
+}
+
+.sn-sidebar__section-toggle:hover .sn-sidebar__section-chevron {
+  color: var(--t2);
+}
+
+.sn-sidebar__section-label--toggle {
+  margin: 0;
+  padding: 4px 6px 4px 10px;
+  flex: 1;
+  text-align: left;
+}
+
+.sn-sidebar__section-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  margin-right: 6px;
+  color: var(--t3);
+  transition: transform 160ms ease;
+  transform: rotate(-90deg);
+}
+
+.sn-sidebar__section-chevron--open {
+  transform: rotate(0deg);
 }
 
 .sn-sidebar__nav-wrap {
@@ -718,4 +762,20 @@
   .c-dna-orb__ring {
     animation: none;
   }
+}
+
+/* Shared data tables (Branches, owner tabs, team roster): grey, not bright white. */
+.sn-data-table {
+  --sn-table-fg: color-mix(in oklab, var(--t1) 36%, var(--t2) 64%);
+  color: var(--sn-table-fg);
+}
+
+.sn-data-table thead th,
+.sn-data-table tbody td {
+  color: var(--sn-table-fg);
+}
+
+.sn-data-table thead th [class*='--t1'],
+.sn-data-table tbody td [class*='--t1'] {
+  color: inherit;
 }

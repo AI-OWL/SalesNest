@@ -1,12 +1,14 @@
 'use client';
 
 import { Briefcase, HardDrive, Link2, MessageSquareWarning } from 'lucide-react';
-import { AnalyticsCard, CardHeading, EmptyPanel } from '@/components/analytics/analyticsUi';
+import { A_META } from '@/components/analytics/analyticsUi';
+import { AdminBlock, AdminPill } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import type { CrmSyncSummary } from '@/lib/analytics/crmAnalyticsDerived';
+import { cn } from '@/lib/utils';
 
 function DnaStat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
-    <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-4 py-3">
+    <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3">
       <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
         {label}
       </p>
@@ -16,24 +18,40 @@ function DnaStat({ label, value, hint }: { label: string; value: string; hint: s
   );
 }
 
-export function CrmDnaEnrichmentPanel({ summary }: { summary: CrmSyncSummary }) {
+export function CrmDnaEnrichmentPanel({
+  summary,
+  className,
+}: {
+  summary: CrmSyncSummary;
+  className?: string;
+}) {
   const hasCrm = summary.connectedCrms > 0;
   const hasDna = summary.dealsInDna > 0 || summary.objectionsInDna > 0;
 
   return (
-    <AnalyticsCard className="flex h-full min-w-0 flex-col">
-      <CardHeading
-        title="CRM → Company DNA"
-        subtitle="Deals and objections pulled from HubSpot, Salesforce, or FUB into coaching context."
-      />
+    <AdminBlock
+      title="CRM → Company DNA"
+      subtitle="Deals and objections pulled from HubSpot, Salesforce, or FUB into coaching context."
+      className={cn('h-full', className)}
+      action={
+        hasDna ? (
+          <AdminPill tone="green">Enriched</AdminPill>
+        ) : hasCrm ? (
+          <AdminPill tone="amber">Needs sync</AdminPill>
+        ) : (
+          <AdminPill tone="neutral">Not connected</AdminPill>
+        )
+      }
+    >
       {!hasCrm ? (
-        <EmptyPanel
-          title="No CRM connected"
-          hint="Connect a CRM to sync pipeline deals and objection patterns into Company DNA."
-          minHeight={0}
-        />
+        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4">
+          <p className="text-[13px] font-semibold text-[color:var(--t1)]">No CRM connected</p>
+          <p className={cn('mt-1.5 max-w-[52ch]', A_META)}>
+            Connect a CRM to sync pipeline deals and objection patterns into Company DNA.
+          </p>
+        </div>
       ) : (
-        <div className="mt-4 space-y-4">
+        <div className="space-y-2.5">
           <div className="grid grid-cols-2 gap-3">
             <DnaStat
               label="Deals"
@@ -68,7 +86,8 @@ export function CrmDnaEnrichmentPanel({ summary }: { summary: CrmSyncSummary }) 
             </span>
             <span className="inline-flex items-center gap-1.5">
               <HardDrive className="size-3.5" aria-hidden />
-              {summary.connectedWorkspaces} workspace tool{summary.connectedWorkspaces === 1 ? '' : 's'}
+              {summary.connectedWorkspaces} workspace tool
+              {summary.connectedWorkspaces === 1 ? '' : 's'}
             </span>
             {summary.syncErrors > 0 ? (
               <span className="inline-flex items-center gap-1.5 text-[color:var(--a)]">
@@ -79,6 +98,6 @@ export function CrmDnaEnrichmentPanel({ summary }: { summary: CrmSyncSummary }) 
           </div>
         </div>
       )}
-    </AnalyticsCard>
+    </AdminBlock>
   );
 }

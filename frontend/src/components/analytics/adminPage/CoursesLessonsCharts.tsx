@@ -7,6 +7,7 @@ import { CoursesLessonFunnelChart } from '@/components/analytics/adminPage/Cours
 import { CoursesLessonHealthPanel } from '@/components/analytics/adminPage/CoursesLessonHealthPanel';
 import {
   ADMIN_BAR_TRACK,
+  ADMIN_DENSE_GAP,
   ADMIN_SPLIT_3_2_GRID,
   AdminChartCard,
   AdminHBarChart,
@@ -74,7 +75,7 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
     return (
       <EmptyPanel
         title="No lesson charts yet"
-        hint="Pick a course with published lessons to see analytics."
+        hint="Pick a published course with lessons to see funnel, health, and friction."
       />
     );
   }
@@ -82,7 +83,7 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
   const hasFriction = attempts.length > 0 || timeSpent.length > 0;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
       <div className={ADMIN_SPLIT_3_2_GRID}>
         <AdminSplitCol span={3}>
           <CoursesLessonFunnelChart
@@ -101,7 +102,7 @@ export function CoursesLessonsCharts({ lessons, courseTitle, onSelectLesson }: P
       </div>
 
       {hasFriction ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className={`grid grid-cols-1 lg:grid-cols-2 ${ADMIN_DENSE_GAP}`}>
           {attempts.length > 0 ? (
             <AdminChartCard
               title="Tries before pass"

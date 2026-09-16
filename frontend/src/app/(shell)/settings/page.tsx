@@ -9,6 +9,10 @@ import {
   SALES_REP_CONNECTED_APPS_PATH,
   isSettingsTabVisibleForRole,
   normalizeSettingsTabQuery,
+  settingsTabLabel,
+  adminSectionFromOwnerSettingsTab,
+  isOwnerPortfolioSettingsTab,
+  ownerSettingsTabFromAdminSection,
   type TabId,
 } from '@/components/settings/settings-menu-config';
 import {
@@ -25,6 +29,14 @@ import { SettingsTeamInvitesSection } from '@/components/settings/SettingsTeamIn
 import { SettingsAppearanceSection } from '@/components/settings/AppearanceSection';
 import { SettingsAssistantSection } from '@/components/settings/AssistantSection';
 import { SettingsPrivacySection } from '@/components/settings/PrivacySection';
+import { SettingsAdmin } from '@/features/owner-portfolio/settings-admin';
+import { BillingWorkspace } from '@/features/billing/BillingWorkspace';
+import { isOwnerRole } from '@/lib/auth/roles';
+import {
+  OWNER_PAGE_EYEBROW_CLASS,
+  OWNER_PAGE_SUBTITLE_CLASS,
+  OWNER_PAGE_TITLE_CLASS,
+} from '@/features/owner-portfolio/OwnerPageHeader';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -176,7 +188,7 @@ function ProfileSection({
 }: {
   showToast: (msg: string, type?: 'success' | 'error') => void;
 }) {
-  const { user, profile, fetchProfile } = useAuthStore();
+  const { user, profile, fetchProfile, role } = useAuthStore();
   const [fullName, setFullName] = useState('');
   const [jobTitle, setJobTitle] = useState('');
   const [phone, setPhone] = useState('');
@@ -327,6 +339,11 @@ function ProfileSection({
                   })}
                 </SelectContent>
               </Select>
+              {isOwnerRole(role) ? (
+                <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
+                  Quiet hours and the weekly digest use this timezone.
+                </p>
+              ) : null}
             </div>
 
             <div className="space-y-1.5">
@@ -724,11 +741,17 @@ const ALL_TABS = SETTINGS_MENU_SECTIONS.flatMap((s) =>
 );
 
 function getVisibleSettingsTabs(role: string | null | undefined) {
-  return ALL_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, role));
+  return ALL_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, role)).map((tab) => {
+    const label = settingsTabLabel(tab.id, role);
+    return label ? { ...tab, label } : tab;
+  });
 }
 
 function getVisibleMobileSettingsTabs(role: string | null | undefined) {
-  return MOBILE_SETTINGS_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, role));
+  return MOBILE_SETTINGS_TABS.filter((tab) => isSettingsTabVisibleForRole(tab.id, role)).map((tab) => {
+    const label = settingsTabLabel(tab.id, role);
+    return label ? { ...tab, label } : tab;
+  });
 }
 
 function SalesRepProfileSection({
@@ -1043,19 +1066,26 @@ function SettingsContent() {
   const { signOut, role } = useAuthStore();
   const { toast, show: showToast } = useToast();
   const isSalesRep = role === 'salesrep';
-  const settingsEyebrow = isSalesRep ? 'Learner' : 'Account';
+  const isOwner = isOwnerRole(role);
+  const settingsEyebrow = isSalesRep ? 'Learner' : isOwner ? 'Settings' : 'Account';
   const settingsSubtitle = isSalesRep
     ? 'Manage your profile and connected apps'
-    : 'Manage your account, team, and preferences';
+    : isOwner
+      ? 'Your account, rooftop access, alert prefs, and live CRM connections'
+      : 'Manage your account, team, and preferences';
   const visibleTabs = useMemo(() => getVisibleSettingsTabs(role), [role]);
   const visibleMobileTabs = useMemo(() => getVisibleMobileSettingsTabs(role), [role]);
 
   const searchTab = searchParams.get('tab');
   const currentTab = normalizeSettingsTabQuery(searchTab);
   const effectiveTab = useMemo<TabId>(() => {
-    if (!isSettingsTabVisibleForRole(currentTab, role)) return 'profile';
+    if (isOwner && currentTab === 'admin') {
+      return ownerSettingsTabFromAdminSection(searchParams.get('section'));
+    }
+    if (!searchTab && isOwner) return 'owner_users';
+    if (!isSettingsTabVisibleForRole(currentTab, role)) return isOwner ? 'owner_users' : 'profile';
     return currentTab;
-  }, [currentTab, role]);
+  }, [currentTab, role, isOwner, searchTab, searchParams]);
 
   const setTab = useCallback(
     (tab: TabId) => { router.push(`/settings?tab=${tab}`, { scroll: false }); },
@@ -1071,17 +1101,31 @@ function SettingsContent() {
     }
     if (searchTab === 'integrations') {
       router.replace(
-        isSalesRep ? SALES_REP_CONNECTED_APPS_PATH : '/settings?tab=profile',
+        isOwner
+          ? '/settings?tab=owner_crm'
+          : isSalesRep
+            ? SALES_REP_CONNECTED_APPS_PATH
+            : '/settings?tab=profile',
         { scroll: false },
       );
     }
-  }, [searchTab, router, isSalesRep]);
+    if (isOwner && searchTab === 'admin') {
+      router.replace(
+        `/settings?tab=${ownerSettingsTabFromAdminSection(searchParams.get('section'))}`,
+        { scroll: false },
+      );
+    }
+    if (isOwner && (!searchTab || searchTab === 'team')) {
+      router.replace('/settings?tab=owner_users', { scroll: false });
+    }
+  }, [searchTab, router, isSalesRep, isOwner, searchParams]);
 
   useEffect(() => {
+    if (isOwner && currentTab === 'admin') return;
     if (!isSettingsTabVisibleForRole(currentTab, role)) {
-      router.replace('/settings?tab=profile', { scroll: false });
+      router.replace(isOwner ? '/settings?tab=owner_users' : '/settings?tab=profile', { scroll: false });
     }
-  }, [role, currentTab, router]);
+  }, [role, currentTab, router, isOwner]);
 
   useEffect(() => {
     try {
@@ -1108,7 +1152,25 @@ function SettingsContent() {
             <SettingsTeamInvitesSection />
           </SectionLayout>
         );
+      case 'billing':
+      case 'pricing':
+        return <BillingWorkspace />;
       case 'help':          return <HelpCenterContent embedded />;
+      case 'admin':
+      case 'owner_users':
+      case 'owner_stores':
+      case 'owner_alerts':
+      case 'owner_crm':
+        return (
+          <SettingsAdmin
+            embedded
+            section={
+              isOwnerPortfolioSettingsTab(effectiveTab)
+                ? adminSectionFromOwnerSettingsTab(effectiveTab)
+                : searchParams.get('section')
+            }
+          />
+        );
       case 'appearance':    return <SettingsAppearanceSection {...sectionProps} />;
       case 'assistant':     return <SettingsAssistantSection {...sectionProps} />;
       case 'privacy':       return <SettingsPrivacySection {...sectionProps} />;
@@ -1122,15 +1184,25 @@ function SettingsContent() {
         <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-                {settingsEyebrow}
-              </p>
-              <h1 className="mt-1 text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
-                Settings
-              </h1>
-              <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                {settingsSubtitle}
-              </p>
+              {isOwner ? (
+                <>
+                  <p className={OWNER_PAGE_EYEBROW_CLASS}>Owner · {settingsEyebrow}</p>
+                  <h1 className={OWNER_PAGE_TITLE_CLASS}>Settings</h1>
+                  <p className={OWNER_PAGE_SUBTITLE_CLASS}>{settingsSubtitle}</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                    {settingsEyebrow}
+                  </p>
+                  <h1 className="mt-1 text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
+                    Settings
+                  </h1>
+                  <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+                    {settingsSubtitle}
+                  </p>
+                </>
+              )}
             </div>
             <button
               type="button"

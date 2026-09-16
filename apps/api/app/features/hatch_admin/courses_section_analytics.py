@@ -10,6 +10,8 @@ from app.features.hatch_admin.admin_analytics_schemas import (
     CourseSummaryResponse,
     LessonCardRow,
     LessonHealth,
+    ModuleDropoffRow,
+    ModuleTimeOutlierRow,
     RepCourseRowResponse,
     RepCourseStatus,
 )
@@ -248,6 +250,80 @@ def build_lesson_cards(
             )
         )
     return cards
+
+
+def build_dropoff_by_module(heatmap: list[Any]) -> list[ModuleDropoffRow]:
+    """Dropoff between consecutive lessons: started(N) vs passed(N-1)."""
+    throughput = _aggregate_throughput(heatmap)
+    if not throughput:
+        return []
+
+    rows: list[ModuleDropoffRow] = []
+    for i, cur in enumerate(throughput):
+        started = int(cur["passed"]) + int(cur["in_progress"])
+        passed = int(cur["passed"])
+        dropoff_pct: Optional[float] = None
+        if i > 0:
+            prev_passed = int(throughput[i - 1]["passed"])
+            if prev_passed > 0:
+                dropoff_pct = round(max(0.0, (1 - (started / prev_passed)) * 100), 1)
+            elif started == 0:
+                dropoff_pct = 0.0
+        rows.append(
+            ModuleDropoffRow(
+                module_id=cur["module_id"],
+                title=cur["title"],
+                order=int(cur["order_index"]),
+                started=started,
+                passed=passed,
+                dropoff_pct=dropoff_pct,
+            )
+        )
+    return rows
+
+
+def build_time_outliers(
+    lessons: list[LessonCardRow],
+    time_data: Optional[ModuleTimeSpentResponse] = None,
+) -> list[ModuleTimeOutlierRow]:
+    """Flag lessons where avg time is >1.5x org median (or expected from org avg)."""
+    minutes = [
+        float(l.avg_minutes) for l in lessons if l.avg_minutes is not None and l.avg_minutes > 0
+    ]
+    if not minutes and time_data and time_data.org_avg_seconds:
+        expected = round(float(time_data.org_avg_seconds) / 60, 1)
+    elif minutes:
+        ordered = sorted(minutes)
+        mid = len(ordered) // 2
+        expected = (
+            ordered[mid]
+            if len(ordered) % 2 == 1
+            else round((ordered[mid - 1] + ordered[mid]) / 2, 1)
+        )
+    else:
+        return []
+
+    if expected <= 0:
+        return []
+
+    outliers: list[ModuleTimeOutlierRow] = []
+    for lesson in lessons:
+        if lesson.avg_minutes is None or lesson.avg_minutes <= 0:
+            continue
+        avg_m = float(lesson.avg_minutes)
+        ratio = round(avg_m / expected, 2)
+        if ratio > 1.5 or lesson.longer_than_usual:
+            outliers.append(
+                ModuleTimeOutlierRow(
+                    module_id=lesson.module_id,
+                    title=lesson.title,
+                    avg_minutes=avg_m,
+                    expected_minutes=expected,
+                    ratio=ratio,
+                )
+            )
+    outliers.sort(key=lambda r: r.ratio, reverse=True)
+    return outliers
 
 
 def _rep_display_name(rep: Any, fallback: str = "Rep") -> str:

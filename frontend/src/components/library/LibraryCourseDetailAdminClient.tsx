@@ -17,7 +17,6 @@ import {
   Rocket,
   UserPlus,
   Users,
-  Video,
 } from 'lucide-react'
 import { fetchLibraryCourseById } from '@/lib/library/fetchLibraryCourseById'
 import { getCachedLibraryCourse, setCachedLibraryCourse } from '@/lib/library/courseLessonNavCache'
@@ -31,18 +30,6 @@ import { dispatchHatchEnrollmentsChanged } from '@/features/home/repHomeEnrollme
 import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTab'
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal'
-import {
-  COURSE_VIDEO_ACTIVE_STATUSES,
-  courseVideoJobProgress,
-  courseVideoPipelineRank,
-  courseVideoStepLabel,
-  getCourseVideoStatus,
-  getVideoJob,
-  listCourseVideoJobs,
-  startCourseVideos,
-  type CourseVideoJob,
-  type CourseVideoStatus,
-} from '@/features/hatch-course/api/courseVideoApi'
 import {
   normalizeHatchModuleStatus,
   useHatchCourseStore,
@@ -78,7 +65,7 @@ import { libraryCourseDetailHref } from '@/lib/library/moduleEditorHref'
 import { libraryAudienceReviewLabel } from '@/lib/library/libraryAudienceLabels'
 import { motion } from 'framer-motion'
 
-type RegenMode = 'content_and_videos' | 'content' | 'videos'
+type RegenMode = 'content'
 type RegenStepStatus = 'pending' | 'in_progress' | 'completed'
 type RegenStep = { id: string; label: string; status: RegenStepStatus }
 type RegenRun = {
@@ -88,7 +75,7 @@ type RegenRun = {
   steps: RegenStep[]
   error: string | null
   done: boolean
-  phase: 'content' | 'videos' | 'queue'
+  phase: 'content'
 }
 
 type HatchCourseDetailPayload = {
@@ -219,23 +206,10 @@ function modulesHaveLessons(modules: { content_blocks?: unknown[] }[]): boolean 
   return modules.length > 0 && modules.every((m) => (m.content_blocks?.length ?? 0) > 0)
 }
 
-function stepsForRegenMode(mode: RegenMode): RegenStep[] {
-  if (mode === 'content') {
-    return [
-      { id: 'start', label: 'Queue lesson rewrite', status: 'pending' },
-      { id: 'lessons', label: 'Rewrite reads, quizzes, and practice', status: 'pending' },
-    ]
-  }
-  if (mode === 'videos') {
-    return [
-      { id: 'queue', label: 'Queue video renders', status: 'pending' },
-      { id: 'render', label: 'Render lesson videos', status: 'pending' },
-    ]
-  }
+function stepsForRegenMode(): RegenStep[] {
   return [
-    { id: 'start', label: 'Queue full rebuild', status: 'pending' },
-    { id: 'lessons', label: 'Rewrite lesson content', status: 'pending' },
-    { id: 'videos', label: 'Render lesson videos', status: 'pending' },
+    { id: 'start', label: 'Queue lesson rewrite', status: 'pending' },
+    { id: 'lessons', label: 'Rewrite reads, quizzes, and practice', status: 'pending' },
   ]
 }
 
@@ -251,11 +225,7 @@ function completeAllSteps(steps: RegenStep[]): RegenStep[] {
   return steps.map((s) => ({ ...s, status: 'completed' }))
 }
 
-const REGEN_TITLES: Record<RegenMode, string> = {
-  content_and_videos: 'Regenerating course',
-  content: 'Regenerating content',
-  videos: 'Regenerating videos',
-}
+const REGEN_TITLE = 'Regenerating content'
 
 /** Admin/owner library course detail , About above curriculum on one scrollable page. */
 export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string }) {
@@ -269,12 +239,8 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const [enrollOpen, setEnrollOpen] = useState(false)
   const [goLiveOpen, setGoLiveOpen] = useState(false)
   const [restoring, setRestoring] = useState(false)
-  const [videoBusy, setVideoBusy] = useState(false)
-  const [videoStatus, setVideoStatus] = useState<CourseVideoStatus | null>(null)
-  const [videoStatusLabel, setVideoStatusLabel] = useState<string | null>(null)
   const [contentBusy, setContentBusy] = useState(false)
   const [regenOpen, setRegenOpen] = useState(false)
-  const [regenMode, setRegenMode] = useState<RegenMode>('content_and_videos')
   const [regenRun, setRegenRun] = useState<RegenRun | null>(null)
 
   const load = useCallback(async (opts?: { silent?: boolean }) => {
@@ -297,12 +263,6 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         status: res.data.status,
         modules: res.data.modules ?? [],
       })
-      try {
-        const vs = await getCourseVideoStatus(courseId)
-        setVideoStatus(vs)
-      } catch {
-        /* video status is optional if API not ready */
-      }
     } finally {
       if (!silent) setLoading(false)
     }
@@ -400,23 +360,22 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     await load({ silent: true })
   }, [courseId, load, showToast])
 
-  const regenBusy = contentBusy || videoBusy
+  const regenBusy = contentBusy
   const regenLocked = Boolean(regenRun && !regenRun.done && !regenRun.error)
 
   useEffect(() => {
     if (!regenLocked) return
-    if (regenRun?.phase === 'videos') return
-    const cap = regenRun?.phase === 'queue' ? 20 : 88
+    const cap = 88
     const id = window.setInterval(() => {
       setRegenRun((prev) => {
-        if (!prev || prev.done || prev.error || prev.phase === 'videos') return prev
+        if (!prev || prev.done || prev.error) return prev
         if (prev.percent >= cap) return prev
         const delta = prev.percent < 12 ? 3 : 1
         return { ...prev, percent: Math.min(cap, prev.percent + delta) }
       })
     }, 480)
     return () => window.clearInterval(id)
-  }, [regenLocked, regenRun?.phase])
+  }, [regenLocked])
 
   const patchRegen = useCallback((patch: Partial<RegenRun> & { replacePercent?: boolean }) => {
     setRegenRun((prev) => {
@@ -453,162 +412,26 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     [courseId, patchRegen],
   )
 
-  const waitForVideos = useCallback(
-    async (opts: {
-      seedJobs?: CourseVideoJob[]
-      startedAt: number
-      percentFrom: number
-      percentTo: number
-    }) => {
-      const seedIds = new Set((opts.seedJobs ?? []).map((j) => j.id))
-      const span = Math.max(1, opts.percentTo - opts.percentFrom)
-      const deadline = Date.now() + 20 * 60_000
-      let floorPct = opts.percentFrom
-      let appeared = seedIds.size > 0
-      let firstTick = true
-
-      while (Date.now() < deadline) {
-        if (!firstTick) await sleep(2000)
-        firstTick = false
-        const listed = await listCourseVideoJobs(courseId).catch(() => [] as CourseVideoJob[])
-        const byId = new Map(listed.map((j) => [j.id, j]))
-        const seedList = opts.seedJobs ?? []
-        const refreshIds = seedList.length > 0 ? seedList.map((j) => j.id) : [...seedIds]
-        const refreshed = await Promise.all(
-          refreshIds.map((id) => getVideoJob(id).catch(() => byId.get(id) ?? seedList.find((j) => j.id === id) ?? null)),
-        )
-        for (const job of refreshed) {
-          if (job) byId.set(job.id, job)
-        }
-        const jobs = [...byId.values()]
-        const watched = jobs.filter((job) => {
-          if (seedIds.has(job.id)) return true
-          const created = Date.parse(job.created_at)
-          return Number.isFinite(created) && created >= opts.startedAt - 8000
-        })
-        const active = watched.filter((j) => COURSE_VIDEO_ACTIVE_STATUSES.has(j.status))
-        const succeeded = watched.filter((j) => j.status === 'succeeded').length
-        if (watched.length > 0) appeared = true
-        const raw = courseVideoJobProgress(watched)
-        floorPct = Math.max(floorPct, opts.percentFrom + Math.round((raw / 100) * span))
-        const lead = [...active].sort((a, b) => {
-          const rank = courseVideoPipelineRank(b.status) - courseVideoPipelineRank(a.status)
-          if (rank !== 0) return rank
-          return (b.progress_pct ?? 0) - (a.progress_pct ?? 0)
-        })[0]
-        const renderingLead = active.find((j) => j.status !== 'queued') ?? lead
-        const total = Math.max(watched.length, 1)
-        const step = renderingLead
-          ? courseVideoStepLabel(renderingLead.status, renderingLead.step_label)
-          : null
-        patchRegen({
-          percent: Math.min(opts.percentTo, floorPct),
-          statusMessage: active.length
-            ? `${succeeded}/${total} videos ready${step ? ` · ${step}` : ''}`
-            : appeared
-              ? 'Finishing video upload…'
-              : 'Waiting for video jobs to start…',
-        })
-        const vs = await getCourseVideoStatus(courseId).catch(() => null)
-        if (vs) setVideoStatus(vs)
-        if (appeared && active.length === 0) return vs
-        if (!appeared && Date.now() - opts.startedAt > 90_000 && (vs?.jobs_in_progress ?? 0) === 0) {
-          return vs
-        }
-      }
-      return null
-    },
-    [courseId, patchRegen],
-  )
-
   const handleRegenerateCourse = useCallback(async () => {
-    if (contentBusy || videoBusy || regenLocked) return
-    const mode = regenMode
+    if (contentBusy || regenLocked) return
     const baseline = moduleBlockIdMap(data?.modules ?? [])
     setRegenRun({
-      mode,
+      mode: 'content',
       percent: 6,
       statusMessage: 'Starting…',
-      steps: withActiveStep(stepsForRegenMode(mode), mode === 'videos' ? 'queue' : 'start'),
+      steps: withActiveStep(stepsForRegenMode(), 'start'),
       error: null,
       done: false,
-      phase: mode === 'videos' ? 'queue' : 'content',
+      phase: 'content',
     })
-    if (mode === 'videos') {
-      setVideoBusy(true)
-    } else {
-      setContentBusy(true)
-    }
+    setContentBusy(true)
 
     try {
-      if (mode === 'videos') {
-        patchRegen({
-          statusMessage: 'Queuing video renders…',
-          steps: withActiveStep(stepsForRegenMode(mode), 'queue'),
-        })
-        const result = await startCourseVideos(courseId, { onlyMissing: false, force: true })
-        if (result.enqueued === 0) {
-          patchRegen({
-            error:
-              result.skipped > 0
-                ? 'No modules were ready to regenerate. Generate lessons first.'
-                : 'No modules ready for video yet — generate lessons first.',
-            statusMessage: 'Could not start video regeneration.',
-          })
-          return
-        }
-        const videoStartedAt = Date.now()
-        patchRegen({
-          percent: 18,
-          phase: 'videos',
-          replacePercent: true,
-          statusMessage: `Rendering ${result.enqueued} video${result.enqueued === 1 ? '' : 's'}…`,
-          steps: withActiveStep(stepsForRegenMode(mode), 'render'),
-        })
-        const vs = await waitForVideos({
-          seedJobs: result.jobs,
-          startedAt: videoStartedAt,
-          percentFrom: 18,
-          percentTo: 99,
-        })
-        await load({ silent: true })
-        if (!vs) {
-          patchRegen({
-            error: 'Videos are still rendering in the background. Refresh this page in a few minutes.',
-            statusMessage: 'Still rendering',
-          })
-          return
-        }
-        if (vs.modules_missing_video === 0) {
-          patchRegen({
-            percent: 100,
-            done: true,
-            statusMessage: 'Course videos replaced.',
-            steps: completeAllSteps(stepsForRegenMode(mode)),
-          })
-          showToast('Course videos replaced.', 'success')
-        } else {
-          patchRegen({
-            percent: 100,
-            done: true,
-            statusMessage: `Finished with ${vs.modules_with_video} videos; ${vs.modules_missing_video} still missing.`,
-            steps: completeAllSteps(stepsForRegenMode(mode)),
-          })
-          showToast(
-            `Finished with ${vs.modules_with_video} videos; ${vs.modules_missing_video} still missing.`,
-            'error',
-          )
-        }
-        return
-      }
-
       patchRegen({
-        statusMessage: mode === 'content_and_videos' ? 'Queuing full rebuild…' : 'Queuing lesson rewrite…',
-        steps: withActiveStep(stepsForRegenMode(mode), 'start'),
+        statusMessage: 'Queuing lesson rewrite…',
+        steps: withActiveStep(stepsForRegenMode(), 'start'),
       })
-      const started = await generateHatchModuleContent(courseId, undefined, {
-        includeVideos: false,
-      })
+      const started = await generateHatchModuleContent(courseId)
       if (!started.ok) {
         patchRegen({
           error: started.error || 'Could not start regeneration.',
@@ -620,7 +443,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
       patchRegen({
         percent: 12,
         statusMessage: 'Rewriting lessons from Company DNA…',
-        steps: withActiveStep(stepsForRegenMode(mode), 'lessons'),
+        steps: withActiveStep(stepsForRegenMode(), 'lessons'),
       })
       const contentDone = await waitForContentRebuild(baseline)
       await load({ silent: true })
@@ -632,84 +455,19 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         showToast('Content is still generating. Refresh this page in a few minutes.', 'error')
         return
       }
-      if (mode === 'content') {
-        patchRegen({
-          percent: 100,
-          done: true,
-          statusMessage: 'Course content updated.',
-          steps: completeAllSteps(stepsForRegenMode(mode)),
-        })
-        showToast('Course content updated.', 'success')
-        return
-      }
-
-      setVideoBusy(true)
       patchRegen({
-        percent: 52,
-        phase: 'videos',
-        replacePercent: true,
-        statusMessage: 'Queuing lesson videos…',
-        steps: withActiveStep(stepsForRegenMode(mode), 'videos'),
+        percent: 100,
+        done: true,
+        statusMessage: 'Course content updated.',
+        steps: completeAllSteps(stepsForRegenMode()),
       })
-      const videoStartedAt = Date.now()
-      const queued = await startCourseVideos(courseId, { onlyMissing: false, force: true })
-      if (queued.enqueued === 0) {
-        patchRegen({
-          percent: 100,
-          done: true,
-          statusMessage: 'Course content updated. No video jobs were queued.',
-          steps: completeAllSteps(stepsForRegenMode(mode)),
-        })
-        showToast('Course content updated. No video jobs were queued.', 'error')
-        return
-      }
-      patchRegen({
-        percent: 56,
-        replacePercent: true,
-        statusMessage: `Rendering ${queued.enqueued} video${queued.enqueued === 1 ? '' : 's'}…`,
-      })
-      const vs = await waitForVideos({
-        seedJobs: queued.jobs,
-        startedAt: videoStartedAt,
-        percentFrom: 56,
-        percentTo: 99,
-      })
-      await load({ silent: true })
-      if (!vs) {
-        patchRegen({
-          error: 'Videos are still rendering in the background. Refresh this page in a few minutes.',
-          statusMessage: 'Still rendering',
-        })
-        return
-      }
-      if (vs.modules_missing_video === 0) {
-        patchRegen({
-          percent: 100,
-          done: true,
-          statusMessage: 'Course content and videos updated.',
-          steps: completeAllSteps(stepsForRegenMode(mode)),
-        })
-        showToast('Course content and videos updated.', 'success')
-      } else {
-        patchRegen({
-          percent: 100,
-          done: true,
-          statusMessage: `Content ready. ${vs.modules_with_video} videos done; ${vs.modules_missing_video} still missing.`,
-          steps: completeAllSteps(stepsForRegenMode(mode)),
-        })
-        showToast(
-          `Content ready. ${vs.modules_with_video} videos done; ${vs.modules_missing_video} still missing.`,
-          'error',
-        )
-      }
+      showToast('Course content updated.', 'success')
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Could not regenerate this course.'
       patchRegen({ error: message, statusMessage: 'Regeneration paused' })
       showToast(message, 'error')
     } finally {
       setContentBusy(false)
-      setVideoBusy(false)
-      setVideoStatusLabel(null)
     }
   }, [
     contentBusy,
@@ -718,11 +476,8 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     load,
     patchRegen,
     regenLocked,
-    regenMode,
     showToast,
-    videoBusy,
     waitForContentRebuild,
-    waitForVideos,
   ])
 
   if (loading) {
@@ -766,13 +521,6 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const staleCount =
     data.stale_module_count ?? sortedMods.filter((m) => m.status === 'draft' && m.dna_stale).length
   const emptyLessonModules = sortedMods.filter((m) => (m.content_blocks?.length ?? 0) === 0).length
-  const modulesMissingVideo =
-    videoStatus?.modules_missing_video ??
-    sortedMods.filter(
-      (m) =>
-        (m.content_blocks?.length ?? 0) > 0 &&
-        !(m.content_blocks ?? []).some((b) => (b.block_type || '').toLowerCase() === 'lesson_video'),
-    ).length
   const noLessonsYet = emptyLessonModules === sortedMods.length && sortedMods.length > 0
   const showRegenCourse = !isArchived
   const publishCoursePayload = toPublishCourse(data)
@@ -830,14 +578,13 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                     className={BTN_SECONDARY}
                     disabled={regenBusy || noLessonsYet}
                     onClick={() => {
-                      setRegenMode('content_and_videos')
                       setRegenRun(null)
                       setRegenOpen(true)
                     }}
                     title={
                       noLessonsYet
                         ? 'Generate lessons before regenerating'
-                        : 'Rewrite content, videos, or both'
+                        : 'Rewrite all lessons from Company DNA'
                     }
                   >
                     {regenBusy ? (
@@ -845,13 +592,13 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                     ) : (
                       <RefreshCw className="size-3.5" aria-hidden="true" />
                     )}
-                    {regenBusy ? videoStatusLabel || 'Regenerating…' : 'Regenerate course'}
+                    {regenBusy ? 'Regenerating…' : 'Regenerate course'}
                   </button>
                 ) : null}
                 {isDraft ? (
                   <button
                     type="button"
-                    className={modulesMissingVideo > 0 ? BTN_SECONDARY : BTN_PRIMARY}
+                    className={BTN_PRIMARY}
                     onClick={() => setGoLiveOpen(true)}
                   >
                     <Rocket className="size-3.5" aria-hidden="true" />
@@ -892,48 +639,12 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
               </p>
             ) : null}
 
-            {showRegenCourse && modulesMissingVideo > 0 ? (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
-                <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">
-                    {modulesMissingVideo} module{modulesMissingVideo === 1 ? '' : 's'} need lesson videos
-                  </p>
-                  <p className="text-[12px] text-[color:var(--t2)]">
-                    Use Regenerate course → Only videos to render the missing ones, or rebuild content too.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className={BTN_PRIMARY}
-                  disabled={regenBusy || noLessonsYet}
-                  onClick={() => {
-                    setRegenMode('videos')
-                    setRegenRun(null)
-                    setRegenOpen(true)
-                  }}
-                >
-                  {regenBusy ? (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Video className="size-3.5" aria-hidden="true" />
-                  )}
-                  {regenBusy ? videoStatusLabel || 'Regenerating…' : 'Regenerate course'}
-                </button>
-              </div>
-            ) : null}
-
-            {(emptyLessonModules > 0 || staleCount > 0 || modulesMissingVideo > 0) && (
+            {(emptyLessonModules > 0 || staleCount > 0) && (
               <div className="mb-5 flex flex-wrap gap-2">
                 {emptyLessonModules > 0 && (
                   <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--blue)]">
                     <BookOpen className="size-3.5" aria-hidden="true" />
                     {emptyLessonModules} {emptyLessonModules === 1 ? 'module' : 'modules'} without lessons
-                  </span>
-                )}
-                {modulesMissingVideo > 0 && emptyLessonModules < sortedMods.length && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--blue)]">
-                    <Video className="size-3.5" aria-hidden="true" />
-                    {modulesMissingVideo} {modulesMissingVideo === 1 ? 'module' : 'modules'} without video
                   </span>
                 )}
                 {staleCount > 0 && (
@@ -1028,68 +739,10 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                   Regenerate course
                 </DialogTitle>
                 <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  Choose what to rebuild from Company DNA. Existing learner progress stays; content
-                  and videos are replaced when you pick them.
+                  Rewrite every lesson from Company DNA. Existing learner progress stays; lesson
+                  content is replaced.
                 </DialogDescription>
               </DialogHeader>
-            </div>
-            <div className="flex flex-col gap-2 p-4">
-              {(
-                [
-                  {
-                    id: 'content_and_videos' as const,
-                    title: 'Whole course',
-                    detail: 'Rewrite every lesson, then render new videos.',
-                    icon: <RefreshCw className="size-4" aria-hidden />,
-                  },
-                  {
-                    id: 'content' as const,
-                    title: 'Content only',
-                    detail: 'Rewrite reads, quizzes, and practice. Keep current videos.',
-                    icon: <FileText className="size-4" aria-hidden />,
-                  },
-                  {
-                    id: 'videos' as const,
-                    title: 'Videos only',
-                    detail: 'Replace lesson videos from the current content. Lessons stay as they are.',
-                    icon: <Video className="size-4" aria-hidden />,
-                  },
-                ] as const
-              ).map((opt) => {
-                const selected = regenMode === opt.id
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setRegenMode(opt.id)}
-                    className={cn(
-                      'flex items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors',
-                      selected
-                        ? 'border-[color:var(--blue)] bg-[color:var(--bt)]'
-                        : 'border-[color:var(--line)] bg-[color:var(--s2)] hover:bg-[color:var(--s3)]',
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg',
-                        selected
-                          ? 'bg-[color:var(--blue)] text-[color:var(--color-primary-text)]'
-                          : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
-                      )}
-                    >
-                      {opt.icon}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-[13px] font-semibold text-[color:var(--t1)]">
-                        {opt.title}
-                      </span>
-                      <span className="mt-0.5 block text-[12px] leading-relaxed text-[color:var(--t2)]">
-                        {opt.detail}
-                      </span>
-                    </span>
-                  </button>
-                )
-              })}
             </div>
             <DialogFooter className="!m-0 !gap-2 !rounded-none !border-t !border-[color:var(--line)] !bg-[color:var(--s2)]/40 !p-4 sm:!flex-row sm:!justify-end">
               <Button
@@ -1137,14 +790,14 @@ function RegenProgressPanel({
       <div className="relative space-y-5 px-6 pb-5 pt-6">
         <div className="pr-6">
           <DialogTitle className="text-[18px] font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
-            {hasError ? 'Regeneration paused' : run.done ? 'Regeneration complete' : REGEN_TITLES[run.mode]}
+            {hasError ? 'Regeneration paused' : run.done ? 'Regeneration complete' : REGEN_TITLE}
           </DialogTitle>
           <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
             {hasError
               ? 'You can retry or close this and check the course in a few minutes.'
               : run.done
-                ? 'The selected parts of this course were rebuilt from Company DNA.'
-                : 'Keep this tab open. Progress updates as lessons and videos finish.'}
+                ? 'Lesson content was rebuilt from Company DNA.'
+                : 'Keep this tab open. Progress updates as lessons finish.'}
           </DialogDescription>
         </div>
 

@@ -118,10 +118,15 @@ export interface PersonalSetupResponse {
 
 // --- API Functions ---
 
-export async function sendInvitations(emails: string[], role: string) {
+export async function sendInvitations(
+  emails: string[],
+  role: string,
+  organizationId?: string,
+) {
   return api.post<SendInvitationsResponse>('/api/invitations/send', {
     emails,
     role,
+    ...(organizationId ? { organization_id: organizationId } : {}),
   });
 }
 

@@ -2,8 +2,9 @@
 SalesNest FastAPI application entry point — initialization and lifespan hooks.
 
 Package layout: ``app/core`` (config, DB, security), ``app/features`` (routers),
-``app/voice``. Training Hub routes come from ``apps/training-hub/``;
-LangGraph / Hatch AI live in ``apps/ai-orchestrator/``.
+``app/voice``. Training Hub catalogs live in ``apps/training-hub/`` (imported by
+playground/voice — not mounted as HTTP routes). LangGraph / Hatch AI live in
+``apps/ai-orchestrator/``.
 """
 
 from app.bootstrap_paths import ensure_app_paths
@@ -35,7 +36,6 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
-from training_hub.routes import router as training_hub_router
 
 from app.core.http_helpers import (
     correlation_id_from_request,
@@ -45,10 +45,12 @@ from app.core.http_helpers import (
 from app.features.admin_dashboard import router as admin_dashboard_router
 from app.features.analytics import routes as analytics_routes
 from app.features.auth import routes as auth_routes
+from app.features.billing import router as billing_router
+from app.features.billing import v1_router as billing_v1_router
+from app.features.billing.agent import router as billing_agent_router
 from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
-from app.features.course_video import routes as course_video_routes
 from app.features.crm import routes as crm_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
@@ -70,6 +72,7 @@ from app.features.landing import routes as landing_routes
 from app.features.onboarding import routes as onboarding_routes
 from app.features.onboarding_rag import routes as onboarding_rag_routes
 from app.features.org_provision import routes as org_provision_routes
+from app.features.owner_portfolio import router as owner_portfolio_router
 from app.features.personas import routes as persona_routes
 from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
@@ -87,19 +90,6 @@ app = FastAPI(
     title="SalesNest API",
     description="AI-powered sales training platform",
     version="1.0.0",
-)
-
-# Local course-video MP4s when COURSE_VIDEO_S3_BUCKET is unset
-from pathlib import Path as _Path
-
-from fastapi.staticfiles import StaticFiles
-
-_course_video_media = _Path(__file__).resolve().parent / "storage" / "course_video_media"
-_course_video_media.mkdir(parents=True, exist_ok=True)
-app.mount(
-    "/media/course-video",
-    StaticFiles(directory=str(_course_video_media)),
-    name="course-video-media",
 )
 
 # CORS configuration - allow both ports for development
@@ -268,10 +258,14 @@ app.include_router(
     prefix="/api/admin-dashboard",
     tags=["Admin Dashboard"],
 )
+app.include_router(
+    owner_portfolio_router,
+    prefix="/api/owner",
+    tags=["Owner Portfolio"],
+)
 app.include_router(user_routes.router, prefix="/api/user", tags=["User"])
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
-app.include_router(training_hub_router, prefix="/api/training-hub", tags=["Training Hub"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(
@@ -323,6 +317,9 @@ app.include_router(
     tags=["Hatch Placement"],
 )
 app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["Team Invitations"])
+app.include_router(billing_router, prefix="/api/billing", tags=["Billing"])
+app.include_router(billing_v1_router, prefix="/api/v1", tags=["Stripe"])
+app.include_router(billing_agent_router, prefix="/api/v1/agent", tags=["Paid Agent"])
 app.include_router(
     org_provision_routes.router,
     prefix="/api/internal",
@@ -334,11 +331,6 @@ app.include_router(
     hatch_courses_routes.router,
     prefix="/api/hatch/courses",
     tags=["Hatch Courses"],
-)
-app.include_router(
-    course_video_routes.router,
-    prefix="/api/hatch/course-video",
-    tags=["Course Video"],
 )
 # Browser calls /api/landing/* (same-origin). Prod ALB routes /api/* to this
 # service, so those paths must exist here — Next.js landing proxies are local-only.

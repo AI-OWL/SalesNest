@@ -11,6 +11,9 @@ Doors, in order:
    (tighter DNA, temperature 0), then a graceful fallback.
 
 If a door fails, the content does not reach a learner or the video renderer.
+
+Product-level AI engineering (approval gates, tenancy, eval harness, confidence,
+Agent Proposes / Human Disposes) lives in ``app.ai_harness`` — compose both layers.
 """
 
 from app.llm_guardrails.fact_judge import FactCheckVerdict, score_claims
@@ -28,7 +31,6 @@ from app.llm_guardrails.shapes import (
     AssessmentQuizShape,
     ClaimCheck,
     FactJudgeScore,
-    LlmVideoScriptShape,
     ModuleQuizShape,
     QuizQuestionShape,
 )
@@ -43,7 +45,6 @@ __all__ = [
     "ModuleQuizShape",
     "AssessmentQuizShape",
     "QuizQuestionShape",
-    "LlmVideoScriptShape",
     "deliver_module_quiz",
     "deliver_assessment_quiz",
     "deliver_course_script",

@@ -56,6 +56,10 @@ export type WorkspaceKpiStatisticCardProps = {
   selected?: boolean;
   /** Accessible name when the card is interactive. */
   ariaLabel?: string;
+  /** When true, supporting line uses quieter caption styling (e.g. category descriptions). */
+  priorMuted?: boolean;
+  /** Optional class for the large metric value (e.g. danger / warning / success tones). */
+  valueClassName?: string;
 };
 
 function DeltaPill({
@@ -71,10 +75,8 @@ function DeltaPill({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums sm:text-[11.5px]',
-        neutral && 'bg-white/[0.06] text-[color:var(--t2)] [font-variant-numeric:tabular-nums]',
-        !neutral && up && 'bg-[color:color-mix(in_oklab\,var(--g)_18%\,transparent)] text-[color:var(--g)]',
-        !neutral && !up && 'bg-[color:color-mix(in_oklab\,var(--r)_18%\,transparent)] text-[color:var(--r)]',
+        'inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums text-[color:var(--t2)] sm:text-[11.5px]',
+        '[font-variant-numeric:tabular-nums] [hyphens:none]',
       )}
       aria-label={
         neutral
@@ -107,7 +109,7 @@ export type StatisticsCard1Props = {
 export function StatisticsCard1({ title, value, lastMonthValue, delta, suffix }: StatisticsCard1Props) {
   const neutral = delta == null || Number.isNaN(delta) || Math.abs(delta) < 0.05;
   const tone: WorkspaceKpiStatisticTone = neutral ? 'neutral' : delta > 0 ? 'up' : 'down';
-  const deltaDisplay = neutral ? '—' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`;
+  const deltaDisplay = neutral ? '' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`;
 
   return (
     <WorkspaceKpiStatisticCard
@@ -122,7 +124,7 @@ export function StatisticsCard1({ title, value, lastMonthValue, delta, suffix }:
 }
 
 const KPI_TILE_SURFACE =
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t1)] shadow-[0_2px_12px_rgba(0,0,0,0.22)]';
+  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]';
 
 export function WorkspaceKpiStatisticCard({
   title,
@@ -133,12 +135,14 @@ export function WorkspaceKpiStatisticCard({
   priorDisplay,
   priorClassName,
   className,
-  motionDelayMs = 0,
+  motionDelayMs: _motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
-  headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
+  headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.blue,
   onClick,
   selected = false,
   ariaLabel,
+  priorMuted = false,
+  valueClassName: _valueClassName,
 }: WorkspaceKpiStatisticCardProps) {
   const showDelta = Boolean(deltaDisplay?.trim()) && !/^[-–—]$/.test(deltaDisplay!.trim());
   const interactive = typeof onClick === 'function';
@@ -153,10 +157,8 @@ export function WorkspaceKpiStatisticCard({
 
   return (
     <motion.article
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: motionDelayMs / 1000, ease: [0.16, 1, 0.3, 1] }}
-      whileHover={{ y: -1 }}
+      initial={false}
+      whileHover={interactive ? { y: -1 } : undefined}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-pressed={interactive ? selected : undefined}
@@ -164,18 +166,19 @@ export function WorkspaceKpiStatisticCard({
       onClick={interactive ? onClick : undefined}
       onKeyDown={interactive ? handleKeyDown : undefined}
       className={cn(
-        'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden',
+        'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden [hyphens:none]',
         KPI_TILE_SURFACE,
-        'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
+        'hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
+        'dark:hover:border-[color:rgba(255,255,255,0.18)] dark:hover:shadow-[0_4px_18px_rgba(0,0,0,0.35)]',
         '[contain:layout]',
         interactive && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--bg)]',
-        selected && 'border-[color:var(--blue)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.28)]',
+        selected && 'border-[color:var(--blue)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.12)] dark:shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.28)]',
         className,
       )}
     >
       <div className="flex min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 hyphens-none text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+          <h3 className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]">
             {title}
           </h3>
           <div
@@ -192,8 +195,8 @@ export function WorkspaceKpiStatisticCard({
         <div className="flex min-w-0 flex-wrap items-baseline gap-2.5">
           <span
             className={cn(
-              'min-w-0 max-w-full truncate text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em]',
-              'text-[color:var(--t1)] [font-variant-numeric:tabular-nums]',
+              'min-w-0 max-w-full truncate text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-normal',
+              'text-[color:var(--t1)] [font-variant-numeric:tabular-nums] [hyphens:none]',
             )}
           >
             {valueDisplay}
@@ -201,14 +204,23 @@ export function WorkspaceKpiStatisticCard({
           {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
         </div>
 
-        <p className={cn('text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]', priorClassName)}>
+        <p className={cn('text-[12px] leading-snug tracking-normal text-[color:var(--t2)] [hyphens:none]', priorClassName)}>
           {comparisonLead ? (
             <>
               <span className="font-medium">Vs {comparisonLead}:</span>{' '}
               <span className="font-semibold text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{priorDisplay}</span>
             </>
           ) : (
-            <span className="font-semibold text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{priorDisplay}</span>
+            <span
+              className={cn(
+                '[font-variant-numeric:tabular-nums]',
+                priorMuted
+                  ? 'font-normal text-[color:var(--t2)]'
+                  : 'font-semibold text-[color:var(--t1)]',
+              )}
+            >
+              {priorDisplay}
+            </span>
           )}
         </p>
       </div>

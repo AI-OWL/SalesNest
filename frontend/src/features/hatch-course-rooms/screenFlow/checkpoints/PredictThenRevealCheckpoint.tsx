@@ -76,6 +76,7 @@ export function PredictThenRevealCheckpoint({
       title="Checkpoint · Predict then reveal"
       moduleId={moduleId}
       status={shellStatus}
+      showRetryHint={false}
       {...checkpointCoachProps(screen, variant, 'Make your prediction, then check the reveal.')}
     >
       <p className="text-[1.05rem] font-medium leading-snug text-[color:var(--t1)] sm:text-[1.125rem]" style={{ fontFamily: fontApp }}>

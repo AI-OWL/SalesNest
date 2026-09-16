@@ -284,7 +284,9 @@ def _append_columns(lines: list[str], columns: list[Any]) -> None:
         ):
             items = [_str(x) for x in _as_list(row.get(key)) if _str(x)]
             if items:
-                lines.append(f"{default_label}: " + " · ".join(items))
+                lines.append(default_label + ":")
+                for item in items:
+                    lines.append(f"- {item}")
         if heading or body:
             lines.append("")
 
@@ -298,7 +300,7 @@ def _append_traits(lines: list[str], raw: JsonRecord) -> None:
         if key == "whatThisSoundsLike":
             lines.extend(items)
         else:
-            lines.append(" · ".join(items))
+            lines.extend(f"- {item}" for item in items)
         lines.append("")
 
 

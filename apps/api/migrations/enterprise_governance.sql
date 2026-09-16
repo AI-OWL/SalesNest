@@ -10,6 +10,8 @@ CREATE OR REPLACE FUNCTION public.current_organization_id()
 RETURNS uuid
 LANGUAGE plpgsql
 STABLE
+SECURITY DEFINER
+SET search_path = public
 AS $$
 DECLARE
   oid uuid;
@@ -71,6 +73,18 @@ BEGIN
   IF to_regclass(format('%I.%I', 'public', p_parent)) IS NULL THEN
     RETURN;
   END IF;
+  IF NOT EXISTS (
+    SELECT 1
+      FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = p_parent
+       AND column_name = 'organization_id'
+  ) THEN
+    RAISE NOTICE
+      '_enable_parent_org_rls skipped: public.% has no organization_id (child %)',
+      p_parent, p_table;
+    RETURN;
+  END IF;
   EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', p_table);
   EXECUTE format('DROP POLICY IF EXISTS tenant_isolation ON public.%I', p_table);
   EXECUTE format(
@@ -88,6 +102,56 @@ BEGIN
     p_table,
     p_parent, p_parent_pk, p_table, p_fk,
     p_parent, p_parent_pk, p_table, p_fk
+  );
+END;
+$$;
+
+-- Child → mid table (no org column) → org parent (e.g. content_blocks → modules → courses).
+CREATE OR REPLACE FUNCTION public._enable_grandparent_org_rls(
+  p_table text,
+  p_mid text,
+  p_fk text,
+  p_org_parent text,
+  p_mid_fk text,
+  p_mid_pk text DEFAULT 'id',
+  p_org_pk text DEFAULT 'id'
+)
+RETURNS void
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF to_regclass(format('%I.%I', 'public', p_table)) IS NULL THEN
+    RETURN;
+  END IF;
+  IF to_regclass(format('%I.%I', 'public', p_mid)) IS NULL THEN
+    RETURN;
+  END IF;
+  IF to_regclass(format('%I.%I', 'public', p_org_parent)) IS NULL THEN
+    RETURN;
+  END IF;
+  EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', p_table);
+  EXECUTE format('DROP POLICY IF EXISTS tenant_isolation ON public.%I', p_table);
+  EXECUTE format(
+    'CREATE POLICY tenant_isolation ON public.%I FOR ALL
+       USING (EXISTS (
+         SELECT 1
+           FROM public.%I m
+           JOIN public.%I o ON o.%I = m.%I
+          WHERE m.%I = %I.%I
+            AND o.organization_id = public.current_organization_id()
+       ))
+       WITH CHECK (EXISTS (
+         SELECT 1
+           FROM public.%I m
+           JOIN public.%I o ON o.%I = m.%I
+          WHERE m.%I = %I.%I
+            AND o.organization_id = public.current_organization_id()
+       ))',
+    p_table,
+    p_mid, p_org_parent, p_org_pk, p_mid_fk,
+    p_mid_pk, p_table, p_fk,
+    p_mid, p_org_parent, p_org_pk, p_mid_fk,
+    p_mid_pk, p_table, p_fk
   );
 END;
 $$;
@@ -124,8 +188,12 @@ SELECT public._enable_org_rls('call_capture_connections');
 SELECT public._enable_org_rls('captured_calls');
 
 SELECT public._enable_parent_org_rls('hatch_modules', 'hatch_courses', 'course_id');
-SELECT public._enable_parent_org_rls('hatch_module_content_blocks', 'hatch_modules', 'module_id');
-SELECT public._enable_parent_org_rls('hatch_module_snapshots', 'hatch_modules', 'module_id');
+SELECT public._enable_grandparent_org_rls(
+  'hatch_module_content_blocks', 'hatch_modules', 'module_id', 'hatch_courses', 'course_id'
+);
+SELECT public._enable_grandparent_org_rls(
+  'hatch_module_snapshots', 'hatch_modules', 'module_id', 'hatch_courses', 'course_id'
+);
 SELECT public._enable_parent_org_rls('hatch_course_conversations', 'hatch_courses', 'course_id');
 SELECT public._enable_parent_org_rls('hatch_placement_attempts', 'hatch_enrollments', 'enrollment_id');
 

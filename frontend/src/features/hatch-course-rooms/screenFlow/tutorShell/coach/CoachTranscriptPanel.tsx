@@ -64,6 +64,8 @@ export interface CoachTranscriptPanelProps {
   moduleId?: string;
   blockId?: string;
   sectionHeading?: string;
+  /** Visible page body for SCREEN_METADATA / CURRENT_SCREEN_TEXT grounding. */
+  screenText?: string;
   onClose: () => void;
   /** When false, panel is hidden — pause mic but keep chat + voice ownership. */
   open?: boolean;
@@ -186,6 +188,7 @@ export function CoachTranscriptPanel({
   moduleId,
   blockId,
   sectionHeading,
+  screenText,
   onClose,
   open = true,
   voiceBeats = [],
@@ -538,6 +541,10 @@ export function CoachTranscriptPanel({
         text,
         recentLines,
         priorChat,
+        {
+          title: sectionHeading,
+          text: screenText,
+        },
       );
 
       if (reqId !== requestGenRef.current) {
@@ -585,6 +592,8 @@ export function CoachTranscriptPanel({
       messages,
       replaceMessages,
       setTalking,
+      sectionHeading,
+      screenText,
     ],
   );
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal, Optional
 
 from pydantic import BaseModel
@@ -48,9 +49,23 @@ class MorningQueueRow(BaseModel):
     priority: QueuePriority
 
 
+class SkillBarRep(BaseModel):
+    name: str
+    score: int
+
+
+class SkillBarDetail(BaseModel):
+    module_title: str
+    avg_score: int
+    sample_count: int
+    weakest_reps: list[SkillBarRep] = []
+    kind: str = "module"
+
+
 class SkillBar(BaseModel):
     name: str
     score: int
+    details: list[SkillBarDetail] = []
 
 
 class RampRow(BaseModel):
@@ -91,14 +106,34 @@ class TrafficTile(BaseModel):
 class SkillLeakBlock(BaseModel):
     sentence: str
     strongest: SkillBar
-    ok: SkillBar
     weakest: SkillBar
+    # Middle / typical — only set when 3+ distinct scored skill categories exist.
+    ok: Optional[SkillBar] = None
 
 
 class LackingCourseRow(BaseModel):
     module_title: str
     behind_count: int
     people: list[BriefPerson] = []
+
+
+class RepTrendPoint(BaseModel):
+    date: str
+    avg_score: Optional[float] = None
+    sessions: int = 0
+
+
+class RepTrendRow(BaseModel):
+    user_id: str
+    name: str
+    points: list[RepTrendPoint] = []
+    wow_score_delta: Optional[float] = None
+    wow_sessions_delta: Optional[int] = None
+
+
+class RampBucket(BaseModel):
+    label: str
+    count: int = 0
 
 
 class ManagerBriefResponse(BaseModel):
@@ -109,12 +144,17 @@ class ManagerBriefResponse(BaseModel):
     skill_leak: Optional[SkillLeakBlock] = None
     ramp: list[RampRow] = []
     lacking_courses: list[LackingCourseRow] = []
+    rep_trends: list[RepTrendRow] = []
+    ramp_distribution: list[RampBucket] = []
 
 
 class VoiceSummaryResponse(BaseModel):
     practice_sessions: int = 0
     completed_sessions: int = 0
+    in_progress_sessions: int = 0
     abandoned_sessions: int = 0
+    dropped_sessions: int = 0
+    dropped_rate_pct: Optional[float] = None
     scored_sessions: int = 0
     voice_sessions: int = 0
     text_sessions: int = 0
@@ -235,6 +275,23 @@ class DnaSummaryResponse(BaseModel):
     worst_area: Optional[DnaAreaRowResponse] = None
 
 
+class ModuleDropoffRow(BaseModel):
+    module_id: str
+    title: str
+    order: int = 0
+    started: int = 0
+    passed: int = 0
+    dropoff_pct: Optional[float] = None
+
+
+class ModuleTimeOutlierRow(BaseModel):
+    module_id: str
+    title: str
+    avg_minutes: float
+    expected_minutes: float
+    ratio: float
+
+
 class CoursesSectionResponse(BaseModel):
     courses: list[CourseOptionRow] = []
     summary: CourseSummaryResponse
@@ -242,6 +299,147 @@ class CoursesSectionResponse(BaseModel):
     rep_rows: list[RepCourseRowResponse] = []
     section_insight: AdminSectionInsightResponse
     range_days: int = 30
+    # Enrollment roster / heatmap pass rates are current-state; time + attempts
+    # metrics respect the selected analytics window when start/end are passed.
+    dropoff_by_module: list[ModuleDropoffRow] = []
+    time_outliers: list[ModuleTimeOutlierRow] = []
+
+
+class DnaHealthBucket(BaseModel):
+    label: str
+    count: int = 0
+
+
+class OnboardingDurationBucket(BaseModel):
+    label: str
+    count: int = 0
+
+
+class OnboardingTimingResponse(BaseModel):
+    """Time from onboarding start to workspace-ready (or still in progress)."""
+
+    current_org_days: Optional[int] = None
+    current_org_completed: bool = False
+    current_org_status: str = "not_started"  # not_started | in_progress | completed
+    median_days: Optional[float] = None
+    sample_size: int = 0
+    distribution: list[OnboardingDurationBucket] = []
+    scope: str = "current_org"  # current_org | platform
+
+
+class OnboardingJourneyStep(BaseModel):
+    """One stage in the org setup → first-practice journey."""
+
+    id: str
+    label: str
+    status: str = "pending"  # completed | current | in_progress | pending
+    completed_at: Optional[datetime] = None
+    detail: Optional[str] = None
+
+
+class OnboardingJourneyResponse(BaseModel):
+    steps: list[OnboardingJourneyStep] = []
+    current_step_id: Optional[str] = None
+    complete: bool = False
+    started_at: Optional[datetime] = None
+    ready_at: Optional[datetime] = None
+    duration_days: Optional[int] = None
+    dna_source: Optional[str] = None
+
+
+class OnboardingTeamSetupResponse(BaseModel):
+    """Rep + integration signals for team readiness and setup checklist."""
+
+    invites_sent: int = 0
+    invites_accepted: int = 0
+    enrolled_count: int = 0
+    active_count: int = 0
+    reps_started: int = 0
+    reps_completed_module: int = 0
+    course_status: Optional[str] = None  # none | draft | published
+    course_title: Optional[str] = None
+    connected_crms: int = 0
+    crm_providers: list[str] = []
+    connected_workspaces: int = 0
+    workspace_providers: list[str] = []
+    domain_verified: Optional[bool] = None
+
+
+class DnaQualityAreaRow(BaseModel):
+    key: str
+    label: str
+    completeness_pct: int = 0
+    quality_pct: int = 0
+    quality_label: str = "Thin"  # Detailed | Basic | Thin
+    detail: str = ""
+    metrics: dict = {}
+
+
+class DnaFixNextItem(BaseModel):
+    area: str
+    kind: str = "quality"  # quality | completeness
+    priority: int = 1
+    title: str
+    detail: str
+
+
+class DnaQualityResponse(BaseModel):
+    areas: list[DnaQualityAreaRow] = []
+    fix_next: list[DnaFixNextItem] = []
+
+
+class DnaCoverageAreaRow(BaseModel):
+    key: str
+    label: str
+    dna_items: int = 0
+    courses: int = 0
+    scenarios: int = 0
+    voice_prompts: int = 0
+    unused_items: Optional[int] = None
+
+
+class DnaCoverageResponse(BaseModel):
+    areas: list[DnaCoverageAreaRow] = []
+    highlights: list[str] = []
+    field_level_provenance: bool = False
+    notes: str = ""
+
+
+class DnaFreshnessAreaRow(BaseModel):
+    key: str
+    label: str
+    last_updated_at: Optional[datetime] = None
+    days_since_update: Optional[int] = None
+    source: str = "Manual edit"
+    stale_status: str = "unknown"  # fresh | may_be_outdated | likely_stale | unknown
+
+
+class DnaFreshnessResponse(BaseModel):
+    areas: list[DnaFreshnessAreaRow] = []
+    overall_updated_at: Optional[datetime] = None
+    dna_built_at: Optional[datetime] = None
+    crm_enrichment_at: Optional[datetime] = None
+    latest_source_file_at: Optional[datetime] = None
+    field_level_tracking: bool = False
+    notes: str = ""
+
+
+class DnaPerformanceAreaRow(BaseModel):
+    key: str
+    label: str
+    dna_score: int = 0
+    quality_pct: int = 0
+    completeness_pct: int = 0
+    team_avg_score: Optional[float] = None
+    session_count: int = 0
+    status: str = "no_practice"
+    status_label: str = "No practice yet"
+
+
+class DnaPerformanceResponse(BaseModel):
+    areas: list[DnaPerformanceAreaRow] = []
+    mismatches: list[str] = []
+    notes: str = ""
 
 
 class OnboardingSectionResponse(BaseModel):
@@ -251,3 +449,13 @@ class OnboardingSectionResponse(BaseModel):
     areas: list[DnaAreaRowResponse] = []
     gap_rows: list[DnaGapRowResponse] = []
     section_insight: AdminSectionInsightResponse
+    # Area score histogram for this org. Peer org overall DNA when platform scope.
+    dna_health_distribution: list[DnaHealthBucket] = []
+    peer_org_dna_distribution: list[DnaHealthBucket] = []
+    onboarding_timing: Optional[OnboardingTimingResponse] = None
+    journey: Optional[OnboardingJourneyResponse] = None
+    team_setup: Optional[OnboardingTeamSetupResponse] = None
+    dna_quality: Optional[DnaQualityResponse] = None
+    dna_coverage: Optional[DnaCoverageResponse] = None
+    dna_freshness: Optional[DnaFreshnessResponse] = None
+    dna_performance: Optional[DnaPerformanceResponse] = None

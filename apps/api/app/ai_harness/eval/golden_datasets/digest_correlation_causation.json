@@ -1,0 +1,37 @@
+{
+  "suite": "digest_correlation_causation",
+  "description": "Narratives must not claim causality without trigger + measurable change.",
+  "agreement_threshold": 1.0,
+  "cases": [
+    {
+      "case_id": "digest_correlation_ok",
+      "input": {
+        "text": "Readiness improved alongside the new financing module rollout.",
+        "has_trigger": true,
+        "has_measurable_change": true,
+        "controlled_comparison": false
+      },
+      "expected": {"allowed": true, "mode": "coincides_with"}
+    },
+    {
+      "case_id": "digest_causal_blocked",
+      "input": {
+        "text": "Readiness improved because of the new financing module.",
+        "has_trigger": true,
+        "has_measurable_change": true,
+        "controlled_comparison": false
+      },
+      "expected": {"allowed": false, "mode": "coincides_with"}
+    },
+    {
+      "case_id": "digest_no_trigger",
+      "input": {
+        "text": "Turnover risk fell due to better coaching.",
+        "has_trigger": false,
+        "has_measurable_change": true,
+        "controlled_comparison": false
+      },
+      "expected": {"allowed": false, "mode": "correlation"}
+    }
+  ]
+}

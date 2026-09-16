@@ -17,7 +17,6 @@ export type ProfileStrengthGapPanelProps = {
 type CarouselItem =
   | { kind: 'gap'; gap: ProfileStrengthGapItemWire }
   | { kind: 'source' }
-  | { kind: 'tip'; text: string }
 
 const SIMPLE_COPY: Record<ProfileStrengthDimension, { title: string; hint: string }> = {
   product: { title: 'Your product', hint: 'Add your website or a sales deck' },
@@ -28,11 +27,10 @@ const SIMPLE_COPY: Record<ProfileStrengthDimension, { title: string; hint: strin
 }
 
 function buildCarouselItems(gaps: ProfileStrengthGapsWire, includeSource: boolean): CarouselItem[] {
+  // Question / gap cards first; optional "add source" CTA. Tips stay out of the carousel
+  // so they do not appear after the question cards.
   const items: CarouselItem[] = gaps.gaps.map((gap) => ({ kind: 'gap', gap }))
   if (includeSource) items.push({ kind: 'source' })
-  for (const text of gaps.coach_tips.slice(0, 2)) {
-    items.push({ kind: 'tip', text })
-  }
   return items
 }
 
@@ -60,15 +58,6 @@ function GapCarouselCard({
         </div>
         <p className="mt-3 text-[11px] font-medium text-[color:var(--blue)]">Tap to add →</p>
       </button>
-    )
-  }
-
-  if (item.kind === 'tip') {
-    return (
-      <div className="flex h-full min-h-[132px] w-[min(100%,280px)] shrink-0 snap-start flex-col justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-        <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">Tip</p>
-        <p className="mt-1.5 text-[12px] leading-snug text-[color:var(--t1)]">{item.text}</p>
-      </div>
     )
   }
 
@@ -183,6 +172,11 @@ export function ProfileStrengthGapPanel({
           <p className={cn('mt-0.5 text-[12px] leading-snug', DNA_CARD_MUTED)}>
             Tap a card below — we will ask a few quick questions and save your answers.
           </p>
+          {gaps.coach_tips.length > 0 ? (
+            <p className={cn('mt-1.5 text-[12px] leading-snug', DNA_CARD_MUTED)}>
+              Tip: {gaps.coach_tips[0]}
+            </p>
+          ) : null}
         </div>
         <button
           type="button"
@@ -223,7 +217,7 @@ export function ProfileStrengthGapPanel({
         >
           {items.map((item, i) => (
             <GapCarouselCard
-              key={item.kind === 'gap' ? item.gap.dimension : item.kind === 'tip' ? `tip-${i}` : 'source'}
+              key={item.kind === 'gap' ? item.gap.dimension : 'source'}
               item={item}
               onGapClick={onGapClick}
               onAddSource={onAddSource}
@@ -235,7 +229,7 @@ export function ProfileStrengthGapPanel({
           <div className="mt-3 flex items-center justify-center gap-1.5">
             {items.map((item, i) => (
               <button
-                key={item.kind === 'gap' ? item.gap.dimension : item.kind === 'tip' ? `dot-tip-${i}` : 'dot-source'}
+                key={item.kind === 'gap' ? item.gap.dimension : 'dot-source'}
                 type="button"
                 onClick={() => scrollToIndex(i)}
                 className={cn(

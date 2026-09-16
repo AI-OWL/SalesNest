@@ -14,6 +14,8 @@ from pydantic import BaseModel, EmailStr, Field
 class SendInvitationsRequest(BaseModel):
     emails: list[EmailStr] = Field(..., max_length=50)
     role: Literal["salesrep", "rep", "admin"] = "salesrep"
+    """Owners may invite a store admin into a child dealership (not the group org)."""
+    organization_id: Optional[UUID] = None
 
 
 class CreateInviteLinkRequest(BaseModel):

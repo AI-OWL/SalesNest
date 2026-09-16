@@ -4,16 +4,17 @@ import { useEffect } from 'react'
 import { DemoBookingProvider } from '@/components/landing/DemoBookingProvider'
 import { LandingNav } from '@/components/nav/LandingNav'
 import { HeroSection3D } from '@/components/sections/HeroSection3D'
-import { Features } from '@/components/sections/Features'
+import { PainPoints } from '@/components/sections/PainPoints'
 import { Journey } from '@/components/sections/Journey'
 import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
-import { CtaBlock } from '@/components/sections/CtaBlock'
+import { PricingSection } from '@/components/sections/PricingSection'
+import { PricingClose } from '@/components/sections/PricingClose'
 import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 
-const FLOW_TOTAL = 6
+const FLOW_TOTAL = 7
 
 type CosmosLandingPageProps = {
   heroSubtitle: string
@@ -44,13 +45,13 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={2} total={FLOW_TOTAL} label="Capabilities" gridAccent chromeWeight="soft" snap={false}>
-            <Features />
+          <CosmosFlowBoundary index={2} total={FLOW_TOTAL} label="Reality" gridAccent chromeWeight="soft" snap={false}>
+            <PainPoints />
           </CosmosFlowBoundary>
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={3} total={FLOW_TOTAL} label="Pipeline" gridAccent chromeWeight="soft" snap={false}>
+          <CosmosFlowBoundary index={3} total={FLOW_TOTAL} label="System" gridAccent chromeWeight="soft" snap={false}>
             <Journey />
           </CosmosFlowBoundary>
 
@@ -66,8 +67,16 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
             <TestimonialsSection />
           </CosmosFlowBoundary>
 
-          <CosmosFlowBoundary index={6} total={FLOW_TOTAL} label="Ship" gridAccent chromeWeight="soft" snap={false}>
-            <CtaBlock />
+          <hr className="section-divider" />
+
+          <CosmosFlowBoundary index={6} total={FLOW_TOTAL} label="Pricing" gridAccent chromeWeight="soft" snap={false}>
+            <PricingSection />
+          </CosmosFlowBoundary>
+
+          <hr className="section-divider" />
+
+          <CosmosFlowBoundary index={7} total={FLOW_TOTAL} label="Included" gridAccent chromeWeight="soft" snap={false}>
+            <PricingClose />
           </CosmosFlowBoundary>
         </main>
       </div>

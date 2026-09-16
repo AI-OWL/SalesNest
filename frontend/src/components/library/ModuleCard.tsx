@@ -119,14 +119,14 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
       </div>
 
       <div className="px-5 pb-4 pt-5">
-        <p className="mb-2 inline-flex rounded-md border border-[color:var(--line)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t1)]/[0.72]">
+        <p className="mb-2 inline-flex rounded-md border border-[color:var(--line)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
           {module.type_label}
         </p>
         <h3 className="mb-2 line-clamp-1 text-[16px] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
           {module.title}
         </h3>
-        <p className="mb-4 line-clamp-2 text-[14px] leading-relaxed text-[color:var(--t1)]/[0.68]">{module.description}</p>
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] text-[color:var(--t1)]/[0.52]">
+        <p className="mb-4 line-clamp-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{module.description}</p>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] text-[color:var(--t2)]">
           <span
             className="rounded font-semibold"
             style={{
@@ -154,7 +154,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
                 {module.assigned_reps.slice(0, 3).map((r, i) => (
                   <span
                     key={r.id}
-                    className="flex size-[22px] items-center justify-center rounded-full border-2 border-[color:var(--s3)] bg-[color:var(--s4)] text-[9px] font-bold text-[color:var(--t1)]/[0.75]"
+                    className="flex size-[22px] items-center justify-center rounded-full border-2 border-[color:var(--s3)] bg-[color:var(--s4)] text-[9px] font-bold text-[color:var(--t1)]"
                     style={{ marginLeft: i ? -6 : 0 }}
                   >
                     {r.initials}
@@ -162,16 +162,16 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
                 ))}
               </div>
               {module.assigned_reps.length > 3 ? (
-                <span className="ml-1 shrink-0 text-[11px] font-semibold text-[color:var(--t1)]/[0.55]">
+                <span className="ml-1 shrink-0 text-[11px] font-semibold text-[color:var(--t2)]">
                   +{module.assigned_reps.length - 3}
                 </span>
               ) : null}
-              <span className="ml-2 shrink-0 text-[11px] text-[color:var(--t1)]/[0.5]">
+              <span className="ml-2 shrink-0 text-[11px] text-[color:var(--t2)]">
                 {module.assigned_reps.length} rep{module.assigned_reps.length === 1 ? '' : 's'}
               </span>
             </>
           ) : (
-            <span className="text-[11px] text-[color:var(--t1)]/[0.5]">Not assigned</span>
+            <span className="text-[11px] text-[color:var(--t2)]">Not assigned</span>
           )}
         </div>
 

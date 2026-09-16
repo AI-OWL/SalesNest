@@ -39,6 +39,9 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
+MODULE_ASSESSMENT_PASSING_SCORE = 65
+MODULE_PRACTICE_PASSING_SCORE = 70
+
 
 class HatchLearningService:
     def _ensure_module_practice_dict(self, progress) -> dict:
@@ -99,6 +102,35 @@ class HatchLearningService:
             mp["voice_avg_score"] = round(sum(all_scores) / len(all_scores), 1)
         self._recompute_module_score_snapshot(mp)
         progress.module_practice = mp
+
+    def _assessment_config(self, module) -> tuple[bool, int]:
+        """Whether this module has a live voice assessment, plus passing score."""
+        passing = MODULE_ASSESSMENT_PASSING_SCORE
+        found = False
+        for block in getattr(module, "content_blocks", None) or []:
+            if getattr(block, "block_type", None) != "module_assessment":
+                continue
+            found = True
+            content = getattr(block, "content", None)
+            if isinstance(content, dict):
+                raw = content.get("passingScore")
+                try:
+                    if raw is not None:
+                        passing = int(raw)
+                except (TypeError, ValueError):
+                    pass
+            break
+        return found, passing
+
+    def _practice_meets_minimum(self, progress) -> bool:
+        mp = getattr(progress, "module_practice", None)
+        if not isinstance(mp, dict):
+            return True
+        self._recompute_module_score_snapshot(mp)
+        score = mp.get("module_score")
+        if not isinstance(score, (int, float)):
+            return True
+        return float(score) >= MODULE_PRACTICE_PASSING_SCORE
 
     def _extract_module_scores(
         self, progress
@@ -307,18 +339,6 @@ class HatchLearningService:
                 [str(bid) for bid in progress.content_blocks_completed] if progress else []
             )
 
-            # Reattach S3 MP4s that rendered but never landed on lesson_video blocks.
-            try:
-                from app.features.course_video.ensure_slots import ensure_lesson_video_slots
-
-                ensure_lesson_video_slots(db, module_id)
-                db.expire(module, ["content_blocks"])
-            except Exception:
-                logger.exception(
-                    "ensure_lesson_video_slots failed module=%s",
-                    module_id,
-                )
-
             blocks = []
             for block in sorted(module.content_blocks, key=lambda b: b.order_index):
                 content = block.content
@@ -332,30 +352,6 @@ class HatchLearningService:
                     )
                     if fixed != (str(brief).strip() if brief else ""):
                         content = {**content, "scenarioBrief": fixed}
-                if block.block_type == "lesson_video" and isinstance(content, dict):
-                    from app.features.course_video.heal_attachments import (
-                        refresh_lesson_video_playback_url,
-                    )
-
-                    _before_url = str(
-                        content.get("videoUrl") or content.get("video_url") or ""
-                    ).strip()
-                    _before_key = str(
-                        content.get("storageKey") or content.get("storage_key") or ""
-                    ).strip()
-                    content = refresh_lesson_video_playback_url(content, verify_object=True)
-                    _after_url = str(
-                        content.get("videoUrl") or content.get("video_url") or ""
-                    ).strip()
-                    logger.warning(
-                        "[course-video-debug] module detail lesson_video block=%s "
-                        "before_url=%s before_key=%s after_url=%s cleared=%s",
-                        block.id,
-                        _before_url[:160],
-                        _before_key[:120],
-                        _after_url[:160],
-                        bool(_before_url) and not _after_url,
-                    )
                 blocks.append(
                     ContentBlockResponse(
                         id=block.id,
@@ -1057,18 +1053,26 @@ class HatchLearningService:
                 return None
 
             meta = getattr(module, "module_metadata", None) or {}
-            if isinstance(meta, dict):
-                # Temporarily skip end-of-module practice gate (UI modal disabled).
-                company_dna = meta.get("company_dna_module") is True
-                if company_dna:
-                    # Unlock next module once the voice assessment call finished.
-                    # Prefer a passing score when available (session_scores OR report cards);
-                    # do not hard-block learners when scoring rows are missing/late —
-                    # that was leaving module 1 stuck at in_progress forever.
-                    passed = self._module_assessment_passed(db, user_id, module_id)
-                    attempted = self._module_assessment_attempted(db, user_id, module_id)
-                    if not passed and not attempted:
-                        raise ValueError("module_assessment_required")
+            if not isinstance(meta, dict):
+                meta = {}
+            has_assessment, passing = self._assessment_config(module)
+            if meta.get("company_dna_module") is True:
+                has_assessment = True
+            if has_assessment:
+                best = self._module_assessment_best_score(db, user_id, module_id)
+                if best is not None:
+                    self._record_voice_score(progress, float(best), source="module_assessment")
+                attempted = self._module_assessment_attempted(db, user_id, module_id)
+                passed = self._module_assessment_passed(db, user_id, module_id, passing)
+                if not attempted:
+                    raise ValueError("module_assessment_required")
+                if best is None:
+                    raise ValueError("module_assessment_scoring")
+                if not passed:
+                    raise ValueError("module_assessment_failed")
+
+            if not self._practice_meets_minimum(progress):
+                raise ValueError("module_score_failed")
 
             # Mark module as completed
             progress.status = "completed"

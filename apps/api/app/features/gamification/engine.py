@@ -30,6 +30,18 @@ from app.models import (
 from .data import GamificationData
 from .xp_ledger import coerce_user_uuid, xp_from_overall_score, xp_total_for_user
 
+
+def _gamification_row(db, user_id: object) -> UserGamification:
+    """Look up UserGamification by UUID so string vs UUID filters cannot miss the row."""
+    uid = coerce_user_uuid(user_id)
+    row = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
+    if not row:
+        row = UserGamification(user_id=uid)
+        db.add(row)
+        db.flush()
+    return row
+
+
 logger = logging.getLogger(__name__)
 
 
@@ -52,9 +64,10 @@ def voice_practice_streak_from_dates(practice_dates: Set[date], today: date) -> 
 
 
 def _training_practice_dates_for_user(db, user_id: str) -> Set[date]:
+    uid = coerce_user_uuid(user_id)
     rows = (
         db.query(func.date(XpEvent.created_at))
-        .filter(XpEvent.user_id == user_id, XpEvent.event_type == "training")
+        .filter(XpEvent.user_id == uid, XpEvent.event_type == "training")
         .distinct()
         .all()
     )
@@ -76,7 +89,7 @@ def _course_practice_dates_for_user(db, user_id: str) -> Set[date]:
             HatchEnrollment.id == HatchModuleProgress.enrollment_id,
         )
         .filter(
-            HatchEnrollment.user_id == user_id,
+            HatchEnrollment.user_id == coerce_user_uuid(user_id),
             HatchModuleProgress.updated_at.isnot(None),
         )
         .distinct()
@@ -149,11 +162,7 @@ class GamificationEngine:
             with get_db_session() as session:
                 return self.sync_voice_practice_streak(user_id, db=session)
 
-        row = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
-        if not row:
-            row = UserGamification(user_id=user_id)
-            db.add(row)
-            db.flush()
+        row = _gamification_row(db, user_id)
 
         dates = _trained_dates_for_user(db, user_id)
         streak = voice_practice_streak_from_dates(dates, today)
@@ -173,14 +182,11 @@ class GamificationEngine:
                 return self._recompute_and_persist_level(user_id, db=session)
 
         uid = coerce_user_uuid(user_id)
-        row = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
-        if not row:
-            row = UserGamification(user_id=uid)
-            db.add(row)
-            db.flush()
+        row = _gamification_row(db, uid)
 
         # Ledger, saved total, and scored-session reconstruction — never write a lower value.
-        total = xp_total_for_user(db, uid)
+        computed = xp_total_for_user(db, uid)
+        total = max(computed, int(row.xp_total or 0))
 
         level, xp_in_level, xp_to_next = level_from_total_xp(total)
         row.xp_total = total
@@ -197,12 +203,10 @@ class GamificationEngine:
         """
         today = datetime.now(timezone.utc).date()
 
+        uid = coerce_user_uuid(user_id)
+
         with get_db_session() as db:
-            stats = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
-            if not stats:
-                stats = UserGamification(user_id=user_id)
-                db.add(stats)
-                db.flush()
+            stats = _gamification_row(db, uid)
 
             if stats.last_login_date != today:
                 stats.last_login_date = today
@@ -214,7 +218,7 @@ class GamificationEngine:
         with get_db_session() as db:
             previous_xp_total = int(
                 db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0))
-                .filter(XpEvent.user_id == user_id)
+                .filter(XpEvent.user_id == uid)
                 .scalar()
                 or 0
             )
@@ -241,9 +245,7 @@ class GamificationEngine:
 
         # Extract values in a new session to avoid detached instance issues
         with get_db_session() as db:
-            final_stats = (
-                db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
-            )
+            final_stats = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
             if not final_stats:
                 # Fallback if somehow stats don't exist
                 return {
@@ -275,7 +277,7 @@ class GamificationEngine:
             from app.models.profiles import Profile
 
             with get_db_session() as db:
-                rep = db.query(Profile).filter(Profile.id == user_id).first()
+                rep = db.query(Profile).filter(Profile.id == uid).first()
                 if rep:
                     maybe_notify_gamification_side_effects(
                         db,
@@ -302,6 +304,7 @@ class GamificationEngine:
             if not session:
                 return {"xp_awarded": 0, "reason": "session_not_found"}
             user_id = str(session.user_id)
+            uid = coerce_user_uuid(user_id)
 
             score = db.query(SessionScore).filter(SessionScore.session_id == session_id).first()
             overall = int(float(score.overall_score or 0)) if score else 0
@@ -311,7 +314,7 @@ class GamificationEngine:
         with get_db_session() as db:
             previous_xp_total = int(
                 db.query(func.coalesce(func.sum(XpEvent.xp_amount), 0))
-                .filter(XpEvent.user_id == user_id)
+                .filter(XpEvent.user_id == uid)
                 .scalar()
                 or 0
             )
@@ -333,9 +336,7 @@ class GamificationEngine:
             self._recompute_and_persist_level(user_id)
 
         with get_db_session() as db:
-            final_stats = (
-                db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
-            )
+            final_stats = db.query(UserGamification).filter(UserGamification.user_id == uid).first()
             if not final_stats:
                 return {
                     "xp_awarded": xp_amount if created else 0,
@@ -364,7 +365,7 @@ class GamificationEngine:
             from app.models.profiles import Profile
 
             with get_db_session() as db:
-                rep = db.query(Profile).filter(Profile.id == user_id).first()
+                rep = db.query(Profile).filter(Profile.id == uid).first()
                 if rep:
                     maybe_notify_gamification_side_effects(
                         db,
@@ -398,12 +399,8 @@ class GamificationEngine:
 
             from app.models import UserGamification, XpEvent
 
-            # Get stats within this session
-            stats = db.query(UserGamification).filter(UserGamification.user_id == user_id).first()
-            if not stats:
-                stats = UserGamification(user_id=user_id)
-                db.add(stats)
-                db.flush()
+            uid = coerce_user_uuid(user_id)
+            stats = _gamification_row(db, uid)
 
             # Access stats attributes while still in session
             current_streak = int(stats.streak_current or 0)
@@ -411,7 +408,7 @@ class GamificationEngine:
             # Get login count
             login_count = (
                 db.query(func.count(XpEvent.id))
-                .filter(XpEvent.user_id == user_id, XpEvent.event_type == "login")
+                .filter(XpEvent.user_id == uid, XpEvent.event_type == "login")
                 .scalar()
             ) or 0
 

@@ -62,6 +62,7 @@ type SessionRecord = {
   transcriptHref: string;
   feedbackHref: string;
   feedbackReady: boolean;
+  processing: boolean;
   feedbackSnippet: string;
 };
 
@@ -75,8 +76,8 @@ function scoreBadgeClass(score: number | null) {
   return 'bg-red-400/8 text-red-400 border-red-400/20';
 }
 
-function scoreBadgeLabel(score: number | null) {
-  if (score == null) return 'Pending';
+function scoreBadgeLabel(score: number | null, processing?: boolean) {
+  if (score == null) return processing ? 'Pending' : 'Unscored';
   if (score >= 80) return 'Strong';
   if (score >= 60) return 'On track';
   return 'Needs work';
@@ -106,6 +107,12 @@ function toSessionRecord(
   const scoreRaw = row.overall_score ?? row.score;
   const score = typeof scoreRaw === 'number' ? Math.round(scoreRaw) : null;
   const analysisStatus = String(row.analysis_status ?? '').toLowerCase();
+  const STALE_MS = 15 * 60 * 1000;
+  const dateMs = dt && !Number.isNaN(dt.getTime()) ? dt.getTime() : null;
+  const stale = dateMs == null || Date.now() - dateMs > STALE_MS;
+  const feedbackReady = analysisStatus === 'completed' || score != null;
+  const processing =
+    !feedbackReady && analysisStatus !== 'unscored' && analysisStatus !== 'skipped' && !stale;
   return {
     id,
     title,
@@ -113,14 +120,15 @@ function toSessionRecord(
       dt && !Number.isNaN(dt.getTime())
         ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
         : '--',
-    dateMs: dt && !Number.isNaN(dt.getTime()) ? dt.getTime() : null,
+    dateMs,
     durationLabel: formatDuration(
       typeof row.duration_seconds === 'number' ? row.duration_seconds : undefined,
     ),
     score,
     transcriptHref: paths.transcriptHref(id),
     feedbackHref: paths.feedbackHref(id),
-    feedbackReady: analysisStatus === 'completed' || score != null,
+    feedbackReady,
+    processing,
     feedbackSnippet:
       (typeof row.ai_headline === 'string' && row.ai_headline) ||
       (typeof row.summary === 'string' && row.summary) ||
@@ -687,7 +695,7 @@ export function TrainingPracticeHistoryClient({
                               </p>
                               {!session.feedbackReady && (
                                 <span className={cn('shrink-0 rounded border bg-[color:var(--s3)] px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-[color:var(--t2)]', LINE)}>
-                                  Processing
+                                  {session.processing ? 'Processing' : 'Unscored'}
                                 </span>
                               )}
                             </div>
@@ -715,7 +723,7 @@ export function TrainingPracticeHistoryClient({
                                 {session.score ?? '—'}
                               </span>
                               <span className="text-[10px] font-medium leading-none opacity-70 whitespace-nowrap">
-                                {scoreBadgeLabel(session.score)}
+                                {scoreBadgeLabel(session.score, session.processing)}
                               </span>
                             </span>
                           </div>

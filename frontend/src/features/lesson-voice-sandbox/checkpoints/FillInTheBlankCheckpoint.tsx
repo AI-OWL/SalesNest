@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { FillInTheBlankConfig } from '../sandboxCheckpoints';
+import { prepareFillBlankSentence } from '@/features/hatch-course-rooms/screenFlow/checkpoints/fillBlankSentence';
 import { SANDBOX_MOTION, settleTransition } from '../sandboxMotion';
 import { pickSandboxRetryNudge } from '../sandboxRetryFeedback';
 import { SandboxCheckpointShell } from './SandboxCheckpointShell';
@@ -23,7 +24,13 @@ export function FillInTheBlankCheckpoint({
   onOutcome,
   variant = 'learner',
 }: FillInTheBlankCheckpointProps) {
-  const [filled, setFilled] = useState<string | null>(null);
+  const { parts, answers } = useMemo(
+    () => prepareFillBlankSentence(config.sentence, config.correct),
+    [config.sentence, config.correct],
+  );
+  const blankCount = answers.length;
+  const [filled, setFilled] = useState<(string | null)[]>(() => Array(blankCount).fill(null));
+  const [activeBlank, setActiveBlank] = useState(0);
   const [status, setStatus] = useState<'idle' | 'correct' | 'wrong'>('idle');
   const [nudge, setNudge] = useState<string | null>(null);
   const doneRef = useRef(false);
@@ -32,59 +39,81 @@ export function FillInTheBlankCheckpoint({
 
   function choose(option: string) {
     if (doneRef.current) return;
-    setFilled(option);
-    if (option === config.correct) {
+    const idx = activeBlank;
+    const next = filled.map((v, i) => (i === idx ? option : v));
+    setFilled(next);
+    const nextEmpty = next.findIndex((v, i) => i !== idx && v == null);
+    if (nextEmpty >= 0) setActiveBlank(nextEmpty);
+
+    const complete = next.every((v, i) => v === answers[i]);
+    if (complete) {
       setStatus('correct');
       setNudge(null);
       doneRef.current = true;
       onOutcome?.('correct');
       onComplete();
-    } else {
+      return;
+    }
+    if (next.every((v) => v != null)) {
       setStatus('wrong');
       onOutcome?.('wrong');
       setNudge(pickSandboxRetryNudge('tap'));
+    } else {
+      setStatus('idle');
+      setNudge(null);
     }
   }
 
-  const display = config.sentence.includes('___')
-    ? config.sentence
-    : `${config.sentence} ___`;
-
-  const parts = display.split('___');
+  const prompt =
+    blankCount > 1
+      ? 'Tap a blank, then tap the phrase that belongs there.'
+      : 'Tap the phrase that belongs in the blank.';
 
   return (
     <SandboxCheckpointShell title="Checkpoint · Fill in the blank">
       <p className="text-sm font-medium text-[color:var(--t1)]" style={{ fontFamily: fontApp }}>
-        Tap the phrase that belongs in the blank.
+        {prompt}
       </p>
 
       <p
         className="mt-4 text-[15px] leading-relaxed text-[color:var(--t1)]"
         style={{ fontFamily: fontApp }}
       >
-        {parts[0]}
-        <span
-          className={cn(
-            'mx-1 inline-block min-w-[5.5rem] rounded-md border px-2 py-0.5 text-center font-semibold align-baseline transition-colors duration-200',
-            status === 'correct' &&
-              'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))] text-[color:var(--t1)]',
-            status === 'wrong' &&
-              'border-[color:var(--ab)] bg-[color:var(--at)] text-[color:var(--t1)]',
-            status === 'idle' &&
-              'border-dashed border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)]',
-          )}
-        >
-          {filled ?? '____'}
-        </span>
-        {parts.slice(1).join('___')}
+        {parts.map((chunk, i) => (
+          <span key={`seg-${i}`}>
+            {chunk}
+            {i < blankCount ? (
+              <button
+                type="button"
+                disabled={status === 'correct'}
+                onClick={() => setActiveBlank(i)}
+                className={cn(
+                  'mx-1 inline-block min-w-[5.5rem] rounded-md border px-2 py-0.5 text-center font-semibold align-baseline transition-colors duration-200',
+                  status === 'correct' &&
+                    'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))] text-[color:var(--t1)]',
+                  status === 'wrong' &&
+                    filled[i] &&
+                    'border-[color:var(--ab)] bg-[color:var(--at)] text-[color:var(--t1)]',
+                  status !== 'correct' &&
+                    (activeBlank === i
+                      ? 'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))] text-[color:var(--t1)]'
+                      : 'border-dashed border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)]'),
+                )}
+              >
+                {filled[i] ?? '____'}
+              </button>
+            ) : null}
+          </span>
+        ))}
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
-        {config.options.map((option) => {
-          const isCorrectPick = filled === option && status === 'correct';
+        {config.options.map((option, optionIndex) => {
+          const usedAt = filled.indexOf(option);
+          const isCorrectPick = status === 'correct' && usedAt >= 0;
           return (
             <motion.button
-              key={option}
+              key={`${option}-${optionIndex}`}
               type="button"
               disabled={status === 'correct'}
               onClick={() => choose(option)}
@@ -100,12 +129,12 @@ export function FillInTheBlankCheckpoint({
                 'disabled:cursor-default',
                 isCorrectPick &&
                   'border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))]',
-                filled === option &&
+                usedAt >= 0 &&
                   status === 'wrong' &&
                   'border-[color:var(--ab)] bg-[color:var(--at)]',
-                filled !== option &&
+                usedAt < 0 &&
                   'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)]',
-                status === 'correct' && filled !== option && 'opacity-45',
+                status === 'correct' && usedAt < 0 && 'opacity-45',
               )}
             >
               {option}

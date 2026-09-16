@@ -87,9 +87,11 @@ ADMIN_ONLY_NOTIFICATION_TYPES = frozenset(
         "invite_accepted",
         "invite_expired",
         "rep_stalled",
-        "dna_gaps",
-        "billing_seats",
-        "security",
+        "owner_nudge",
+        "owner_announcement",
+        "owner_portfolio_alert",
+        "owner_weekly_digest",
+        "crm_sync_unhealthy",
     }
 )
 
@@ -108,7 +110,7 @@ def notification_visible_for_role(ntype: str, role: Optional[str]) -> bool:
     """Role-based inbox visibility — gamification is rep-only."""
     t = str(ntype or "").lower()
     canonical = normalize_role(role)
-    if canonical == "admin":
+    if is_admin_role(role) or canonical == "admin":
         return t not in REP_INBOX_NOTIFICATION_TYPES
     if t in ADMIN_ONLY_NOTIFICATION_TYPES:
         return False
@@ -1015,6 +1017,20 @@ def build_notifications(
     return dedupe_notifications(items)
 
 
+def notification_is_read(n: Dict[str, Any]) -> bool:
+    """Treat only real true values as read — string \"false\" must not count as read."""
+    v = n.get("is_read")
+    if v is True:
+        return True
+    if v is False or v is None:
+        return False
+    if isinstance(v, (int, float)):
+        return v == 1
+    if isinstance(v, str):
+        return v.strip().lower() in ("1", "true", "yes")
+    return False
+
+
 def sort_and_filter(
     items: List[Dict[str, Any]],
     tab: str,
@@ -1025,17 +1041,19 @@ def sort_and_filter(
         nt = n.get("type") or ""
         if not tab_matches_filter(tab_l, str(nt)):
             continue
-        if tab_l == "unread" and n.get("is_read"):
+        read = notification_is_read(n)
+        if tab_l == "unread" and read:
             continue
-        if tab_l == "read" and not n.get("is_read"):
+        if tab_l == "read" and not read:
             continue
+        n["is_read"] = read
         out.append(n)
     out.sort(key=lambda x: x.get("created_at") or "", reverse=True)
     return out
 
 
 def count_unread(items: List[Dict[str, Any]]) -> int:
-    return sum(1 for n in items if not n.get("is_read"))
+    return sum(1 for n in items if not notification_is_read(n))
 
 
 def get_inbox_summary(db: Session, user_id: Any, profile: Optional[Profile]) -> Dict[str, Any]:
@@ -1085,7 +1103,7 @@ def get_inbox_summary(db: Session, user_id: Any, profile: Optional[Profile]) -> 
 
 def compute_tab_counts(all_items: List[Dict[str, Any]]) -> Dict[str, int]:
     """Unread counts per tab (for UI badges)."""
-    unread = [n for n in all_items if not n.get("is_read")]
+    unread = [n for n in all_items if not notification_is_read(n)]
     total_unread = len(unread)
     counts: Dict[str, int] = {
         "all": total_unread,

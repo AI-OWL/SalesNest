@@ -89,7 +89,7 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
         }
       />
 
-      <div className="mt-4 space-y-4">
+      <div className="mt-3 space-y-2.5">
         <div className="flex h-1.5 overflow-hidden rounded-full bg-[color:var(--s2)]">
           {ALL_BUCKETS.map((health) => {
             const bucket = bucketMap.get(health);

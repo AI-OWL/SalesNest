@@ -317,6 +317,22 @@ class ApproveScaffoldingRequest(BaseModel):
 # ============================================================
 
 
+class PlanCustomModuleRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=500)
+    description: str = Field(..., min_length=1, max_length=12000)
+    exclude_module_id: Optional[str] = None
+
+
+class PlanCustomModuleResponse(BaseModel):
+    block_flow: List[str]
+    preview_lines: List[str]
+    rationale: str
+    used_fallback: bool
+    sibling_count: int
+    course_context_chars: int
+    quiz_topics: List[str] = Field(default_factory=list)
+
+
 class GenerateContentRequest(BaseModel):
     module_id: Optional[str] = None
     block_id: Optional[str] = Field(
@@ -325,7 +341,7 @@ class GenerateContentRequest(BaseModel):
     )
     include_videos: bool = Field(
         default=True,
-        description="After rewriting lessons, enqueue course videos. False = content only.",
+        description="Deprecated — no longer enqueues course videos. Kept for API compatibility.",
     )
 
 

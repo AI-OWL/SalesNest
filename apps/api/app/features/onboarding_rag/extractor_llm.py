@@ -33,6 +33,7 @@ class ContextChunk:
     page_no: Optional[int]
     source_type: str
     text: str
+    section: Optional[str] = None
 
 
 @dataclass
@@ -58,6 +59,9 @@ def build_context(chunks: Sequence[ContextChunk]) -> str:
     for c in chunks:
         body = c.text[:_MAX_CHUNK_CHARS]
         loc = f"{c.filename}" + (f", p.{c.page_no}" if c.page_no else "")
+        section = getattr(c, "section", None)
+        if section:
+            loc = f"{loc}, {section}"
         block = f"[{c.number}] ({loc})\n{body}"
         if budget - len(block) <= 0:
             break
@@ -76,6 +80,10 @@ def _fields_prompt(
     system = (
         "You extract structured onboarding answers from a company's own documents. "
         "Use ONLY the provided context. Do not invent facts. "
+        "Headings may be nested: an H2/H3 under a different H1 still counts "
+        "(e.g. Pricing under Sales Process, Competitors under More). "
+        "Use subsection titles, tables, bullet lists, and objection/response grids. "
+        "Do not require a top-level heading that matches the field name. "
         "For every field, return the best-supported value, a confidence in [0,1], and the "
         "list of context chunk numbers you used. If the context does not support a field, "
         "return an empty value with confidence 0 and no sources. Return only valid JSON."
@@ -193,8 +201,9 @@ async def extract_group(
         fields,
         context_blocks=context_blocks,
         regenerate=_regenerate,
-        fallback={},
+        fallback=fields,
+        min_score=0.72,
         label=f"onboarding_rag:{group_name}",
         objective=objective,
     )
-    return verified if isinstance(verified, dict) else fields
+    return verified if isinstance(verified, dict) and verified else fields

@@ -41,6 +41,8 @@ from .schemas import (
     ModuleReorderRequest,
     ModuleResponse,
     ModuleUpdate,
+    PlanCustomModuleRequest,
+    PlanCustomModuleResponse,
     PublishResponse,
     ScaffoldingResponse,
     SnapshotResponse,
@@ -105,6 +107,12 @@ async def _run_course_content_generation(
     include_videos: bool = True,
 ) -> None:
     """Background task: create AI content blocks (full course or one module)."""
+    _ = include_videos  # accepted for callers; video pipeline is no longer used
+    logger.info(
+        "[generate_content] Starting background generation course=%s module=%s",
+        course_id,
+        module_id,
+    )
     try:
         from app.bootstrap_paths import ensure_hatch_importable
 
@@ -126,8 +134,15 @@ async def _run_course_content_generation(
                     .first()
                 )
             title = (mod.title or "") if mod else ""
+            from app.features.hatch_courses.course_pedagogy import is_custom_add_module_shell
 
-            if mod and is_dna_backed_module(title):
+            custom_module = bool(mod) and is_custom_add_module_shell(
+                description=getattr(mod, "description", None) or "",
+                block_flow=getattr(mod, "block_flow", None),
+                module_metadata=getattr(mod, "module_metadata", None),
+            )
+
+            if mod and is_dna_backed_module(title) and not custom_module:
                 from hatch.new_hire_program.service import regenerate_dna_backed_module
 
                 result = await regenerate_dna_backed_module(organization_id, module_id)
@@ -135,16 +150,12 @@ async def _run_course_content_generation(
                 from app.features.hatch_courses.ai_content_generator import ContentGenerator
 
                 generator = ContentGenerator(course_id, organization_id)
-                result = await generator.generate_content(
-                    module_id=module_id, include_videos=include_videos
-                )
+                result = await generator.generate_content(module_id=module_id)
         else:
             from app.features.hatch_courses.ai_content_generator import ContentGenerator
 
             generator = ContentGenerator(course_id, organization_id)
-            result = await generator.generate_content(
-                module_id=module_id, include_videos=include_videos
-            )
+            result = await generator.generate_content(module_id=module_id)
         from app.features.company_dna.crm_refresh import clear_module_dna_stale
 
         if module_id:
@@ -160,26 +171,6 @@ async def _run_course_content_generation(
             result.get("modules_generated", 0),
             course_id,
         )
-        if include_videos:
-            try:
-                from app.features.course_video.auto_enqueue import enqueue_module_videos_async
-
-                video_jobs = await enqueue_module_videos_async(
-                    organization_id=organization_id,
-                    course_id=course_id,
-                    module_ids=[module_id] if module_id else None,
-                )
-                if video_jobs:
-                    logger.info(
-                        "[generate_content] Auto-enqueued %d course video job(s) for course %s",
-                        len(video_jobs),
-                        course_id,
-                    )
-            except Exception as video_err:
-                logger.warning(
-                    "[generate_content] Course video auto-enqueue failed (non-fatal): %s",
-                    video_err,
-                )
         try:
             from app.bootstrap_paths import ensure_hatch_importable
 
@@ -242,6 +233,9 @@ async def _run_course_content_generation(
         )
 
 
+_GENERATION_TASKS: set[asyncio.Task] = set()
+
+
 def schedule_course_content_generation(
     background_tasks: BackgroundTasks,
     course_id: UUID,
@@ -251,6 +245,23 @@ def schedule_course_content_generation(
     include_videos: bool = True,
 ) -> None:
     """Queue AI content generation (same path as POST .../generate-content)."""
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+    if loop is not None and loop.is_running():
+        task = loop.create_task(
+            _run_course_content_generation(
+                course_id,
+                organization_id,
+                module_id,
+                include_videos,
+            ),
+            name=f"hatch-gen-{course_id}",
+        )
+        _GENERATION_TASKS.add(task)
+        task.add_done_callback(_GENERATION_TASKS.discard)
+        return
     background_tasks.add_task(
         _run_course_content_generation,
         course_id,
@@ -794,6 +805,7 @@ async def generate_content(
 async def generation_status(
     course_id: str,
     auth: AuthContext = Depends(require_admin()),
+    module_id: Optional[str] = Query(None),
 ):
     """Poll to check if background content generation is complete."""
     service = HatchCourseService()
@@ -801,6 +813,7 @@ async def generation_status(
     course = service.get_course_for_org(cid, auth.org_id)
     if not course:
         raise HTTPException(status_code=404, detail="Course not found")
+    target_id = _optional_uuid(module_id, "module_id") if module_id else None
 
     with get_db_session() as db:
         from app.features.hatch_courses.content_completion import module_has_complete_content
@@ -809,15 +822,28 @@ async def generation_status(
         modules = db.query(HatchModule).filter(HatchModule.course_id == cid).all()
         total = len(modules)
         ready = sum(1 for m in modules if module_has_complete_content(db, m))
+        target_ready = False
+        target_block_count = 0
+        if target_id:
+            target = next((m for m in modules if m.id == target_id), None)
+            if target is None:
+                raise HTTPException(status_code=404, detail="Module not found")
+            target_ready = module_has_complete_content(db, target)
+            target_block_count = len(list(getattr(target, "content_blocks", None) or []))
 
     percent = round((ready / total) * 100) if total > 0 else 0
-    status = "complete" if (ready >= total and total > 0) else "generating"
+    if target_id:
+        status = "complete" if target_ready else "generating"
+    else:
+        status = "complete" if (ready >= total and total > 0) else "generating"
 
     return {
         "status": status,
         "modules_ready": ready,
         "total_modules": total,
         "percent": percent,
+        "module_ready": target_ready if target_id else None,
+        "module_block_count": target_block_count if target_id else None,
     }
 
 
@@ -861,6 +887,42 @@ async def create_module_from_document(
 # ============================================================
 # Module CRUD
 # ============================================================
+
+
+@router.post("/{course_id}/modules/plan-structure", response_model=PlanCustomModuleResponse)
+async def plan_custom_module_structure_endpoint(
+    course_id: str,
+    payload: PlanCustomModuleRequest,
+    auth: AuthContext = Depends(require_admin()),
+):
+    """Preview block_flow for Add module before the module row is created."""
+    service = HatchCourseService()
+    cid = _require_uuid(course_id, "course_id")
+    course = service.get_course_for_org(cid, auth.org_id)
+    if not course:
+        raise HTTPException(status_code=404, detail="Course not found")
+    exclude = _optional_uuid(payload.exclude_module_id, "exclude_module_id")
+    from app.features.hatch_courses.custom_module_plan import (
+        load_course_prior_material,
+        plan_custom_module_structure,
+    )
+
+    with get_db_session() as db:
+        prior = load_course_prior_material(db, cid, exclude_module_id=exclude)
+    planned = plan_custom_module_structure(
+        title=payload.title,
+        description=payload.description,
+        prior=prior,
+    )
+    return PlanCustomModuleResponse(
+        block_flow=planned.block_flow,
+        preview_lines=planned.preview_lines,
+        rationale=planned.rationale,
+        used_fallback=planned.used_fallback,
+        sibling_count=prior.sibling_count,
+        course_context_chars=prior.char_count,
+        quiz_topics=planned.quiz_topics,
+    )
 
 
 @router.post("/{course_id}/modules", response_model=ModuleResponse)

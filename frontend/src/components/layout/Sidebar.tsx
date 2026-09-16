@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback, Fragment, type CSSProperties
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Dna,
@@ -11,12 +12,23 @@ import {
   Users,
   Phone,
   X,
+  Building2,
   BarChart3,
   BookOpen,
   History,
   Plus,
   Trophy,
   Plug,
+  LayoutDashboard,
+  TrendingUp,
+  UserCog,
+  Zap,
+  ShieldCheck,
+  ClipboardList,
+  Inbox,
+  MapPin,
+  ReceiptText,
+  CreditCard,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -40,6 +52,12 @@ import {
 } from '@/lib/hatchSidebarNav';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
+import { isOwnerRole, isStaffRole } from '@/lib/auth/roles';
+import {
+  fetchBriefingUnreadCount,
+  ownerBriefingUnreadQueryKey,
+} from '@/features/owner-portfolio/briefing';
+import { useAuthReadyForApi } from '@/lib/auth/useAuthReadyForApi';
 import type { UserRole } from '@/store/authStore';
 import { tourIdForNavItem } from '@/features/app-tour/tourSteps';
 import { prefetchRepHomeCourseData } from '@/features/home/repHomeQueries';
@@ -52,6 +70,15 @@ import { SidebarProfileMenu } from '@/components/layout/SidebarProfileMenu';
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo';
 const LS_COLLAPSED = 'sb-collapsed';
 const LS_LEGACY_EXPANDED = 'sn-sidebar';
+const LS_OWNER_NAV_GROUPS = 'sb-owner-nav-groups';
+
+type OwnerNavGroupId = 'executive' | 'analysis' | 'operations';
+
+const OWNER_NAV_GROUP_DEFAULTS: Record<OwnerNavGroupId, boolean> = {
+  executive: true,
+  analysis: true,
+  operations: true,
+};
 
 function IconWorkspaceGrid({ className }: { className?: string }) {
   return (
@@ -116,6 +143,46 @@ function NavIconRenderer({ kind, className }: { kind: NavIcon; className?: strin
   if (kind === 'modulesLines') return <IconModulesStaggered className={className} />;
   const I = kind as LucideIcon;
   return <I className={cn('h-[17px] w-[17px] shrink-0', className)} aria-hidden />;
+}
+
+function SidebarNavSection({
+  label,
+  collapsed,
+}: {
+  label: string;
+  collapsed: boolean;
+}) {
+  if (collapsed) return <div className="mx-auto my-1.5 h-px w-8 bg-[color:var(--line2)]" />;
+  return <p className="sn-sidebar__section-label">{label}</p>;
+}
+
+function SidebarNavGroupHeader({
+  label,
+  open,
+  onToggle,
+  collapsed,
+}: {
+  label: string;
+  open: boolean;
+  onToggle: () => void;
+  collapsed: boolean;
+}) {
+  if (collapsed) return <div className="mx-auto my-1.5 h-px w-8 bg-[color:var(--line2)]" />;
+  return (
+    <button
+      type="button"
+      className="sn-sidebar__section-toggle"
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      <span className="sn-sidebar__section-label sn-sidebar__section-label--toggle">{label}</span>
+      <ChevronDown
+        className={cn('sn-sidebar__section-chevron', open && 'sn-sidebar__section-chevron--open')}
+        strokeWidth={2}
+        aria-hidden
+      />
+    </button>
+  );
 }
 
 function SidebarNavLink({
@@ -202,6 +269,86 @@ export function Sidebar() {
     }
   }, [collapsed]);
 
+  const [ownerNavGroups, setOwnerNavGroups] = useState<Record<OwnerNavGroupId, boolean>>(() => {
+    if (typeof window === 'undefined') return { ...OWNER_NAV_GROUP_DEFAULTS };
+    try {
+      const raw = localStorage.getItem(LS_OWNER_NAV_GROUPS);
+      if (!raw) return { ...OWNER_NAV_GROUP_DEFAULTS };
+      const parsed = JSON.parse(raw) as Partial<Record<OwnerNavGroupId, boolean>>;
+      return {
+        executive: parsed.executive ?? OWNER_NAV_GROUP_DEFAULTS.executive,
+        analysis: parsed.analysis ?? OWNER_NAV_GROUP_DEFAULTS.analysis,
+        operations: parsed.operations ?? OWNER_NAV_GROUP_DEFAULTS.operations,
+      };
+    } catch {
+      return { ...OWNER_NAV_GROUP_DEFAULTS };
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_OWNER_NAV_GROUPS, JSON.stringify(ownerNavGroups));
+    } catch {
+      /* ignore */
+    }
+  }, [ownerNavGroups]);
+
+  const toggleOwnerNavGroup = useCallback((id: OwnerNavGroupId) => {
+    setOwnerNavGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  }, []);
+
+  /** Keep the active route's group open so deep links don't land in a hidden section. */
+  useEffect(() => {
+    if (!pathname) return;
+    const executiveActive =
+      pathname === '/owner' ||
+      pathname === '/owner/' ||
+      pathname === '/owner/locations' ||
+      pathname.startsWith('/owner/locations/') ||
+      pathname === '/owner/briefing' ||
+      pathname.startsWith('/owner/briefing/') ||
+      pathname === '/owner/training-dna' ||
+      pathname.startsWith('/owner/training-dna/');
+    const analysisActive =
+      pathname === '/owner/people' ||
+      pathname.startsWith('/owner/people/') ||
+      pathname === '/owner/benchmarking' ||
+      pathname.startsWith('/owner/benchmarking/') ||
+      pathname === '/owner/leaderboards' ||
+      pathname.startsWith('/owner/leaderboards/') ||
+      pathname === '/owner/coaching' ||
+      pathname.startsWith('/owner/coaching/') ||
+      pathname === '/owner/cost-analysis' ||
+      pathname.startsWith('/owner/cost-analysis/');
+    const operationsActive =
+      pathname === '/owner/managers' ||
+      pathname.startsWith('/owner/managers/') ||
+      pathname === '/library' ||
+      pathname.startsWith('/library/') ||
+      pathname === '/companydna' ||
+      pathname.startsWith('/companydna/') ||
+      pathname === '/billing' ||
+      pathname.startsWith('/billing/');
+    if (!executiveActive && !analysisActive && !operationsActive) return;
+    setOwnerNavGroups((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      if (executiveActive && !next.executive) {
+        next.executive = true;
+        changed = true;
+      }
+      if (analysisActive && !next.analysis) {
+        next.analysis = true;
+        changed = true;
+      }
+      if (operationsActive && !next.operations) {
+        next.operations = true;
+        changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, [pathname]);
+
   const isMobile = useIsMobile();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
@@ -279,14 +426,27 @@ export function Sidebar() {
     window.addEventListener('library-courses-loaded', sync);
     return () => window.removeEventListener('library-courses-loaded', sync);
   }, []);
-  const canCreateModules =
-    role === 'admin';
+  const authReady = useAuthReadyForApi();
+  const briefingUnread = useQuery({
+    queryKey: ownerBriefingUnreadQueryKey,
+    queryFn: async () => {
+      const res = await fetchBriefingUnreadCount();
+      if (res.error || !res.data) return 0;
+      return res.data.count;
+    },
+    enabled: authReady && isOwnerRole(role),
+    staleTime: 30_000,
+    refetchInterval: authReady && isOwnerRole(role) ? 60_000 : false,
+    refetchOnWindowFocus: true,
+  });
+  const briefingUnreadCount = briefingUnread.data ?? 0;
+  const canCreateModules = isStaffRole(role);
   const researchIndustry = (companyDna?.industry && companyDna.industry.trim()) || '';
 
   const showLearnNav =
     role != null &&
     (role === 'salesrep' ||
-      (role === 'admin' && Boolean(pathname?.startsWith('/hatch/learn'))));
+      (isStaffRole(role) && Boolean(pathname?.startsWith('/hatch/learn'))));
 
   const learnNavItems = useMemo(() => [...HATCH_LEARN_NAV_BASE], []);
 
@@ -299,8 +459,32 @@ export function Sidebar() {
     }
     if (href === '/module') return pathname === '/module' || pathname.startsWith('/module/');
     if (href === '/settings/integrations') return pathname.startsWith('/settings/integrations');
-    if (href === '/settings') return pathname === '/settings';
+    if (href === '/settings' || href.startsWith('/settings?')) return pathname === '/settings';
     if (href === '/hatch/team-progress') return pathname.startsWith('/hatch/team-progress');
+    if (href === '/owner') {
+      return pathname === '/owner';
+    }
+    if (href === '/owner/locations') {
+      return pathname === '/owner/locations' || pathname.startsWith('/owner/locations/');
+    }
+    if (href === '/owner/people') {
+      return pathname === '/owner/people' || pathname.startsWith('/owner/people/');
+    }
+    if (href === '/owner/benchmarking') {
+      return pathname === '/owner/benchmarking' || pathname.startsWith('/owner/benchmarking/');
+    }
+    if (href === '/owner/leaderboards') {
+      return pathname === '/owner/leaderboards' || pathname.startsWith('/owner/leaderboards/');
+    }
+    if (href === '/owner/coaching') {
+      return pathname === '/owner/coaching' || pathname.startsWith('/owner/coaching/');
+    }
+    if (href === '/owner/briefing') {
+      return pathname === '/owner/briefing' || pathname.startsWith('/owner/briefing/');
+    }
+    if (href === '/owner/training-dna') {
+      return pathname === '/owner/training-dna' || pathname.startsWith('/owner/training-dna/');
+    }
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
     if (href === '/analytics') return pathname === '/analytics' || pathname.startsWith('/analytics/');
@@ -354,7 +538,7 @@ export function Sidebar() {
 
   const { data: dnaSidebar } = useQuery({
     ...companyDnaWorkspaceQueryOptions(),
-    enabled: Boolean(user && (role === 'admin')),
+    enabled: Boolean(user && isStaffRole(role)),
   });
   
   const workspaceDnaAttention =
@@ -399,7 +583,27 @@ export function Sidebar() {
     [queryClient, user?.id],
   );
 
-  const primaryMenu = useMemo(() => {
+  type NavLinkItem = {
+    kind?: 'link';
+    label: string;
+    href: string;
+    icon: NavIcon;
+    badge?: number;
+    badgeVariant?: 'sessions' | 'alert';
+    variant?: 'default' | 'cta';
+  };
+
+  type NavItem =
+    | NavLinkItem
+    | { kind: 'section'; label: string }
+    | {
+        kind: 'group';
+        id: OwnerNavGroupId;
+        label: string;
+        items: NavLinkItem[];
+      };
+
+  const primaryMenu = useMemo((): NavItem[] => {
     if (role == null) return [];
     if (role === 'salesrep') {
       return [
@@ -410,22 +614,69 @@ export function Sidebar() {
       ];
     }
 
-    const items: Array<{
-      label: string
-      href: string
-      icon: NavIcon
-      badge?: number
-      variant?: 'default' | 'cta'
-    }> = []
+    // ── Owner: grouped nav matching the image design ──────────────────────
+    if (isOwnerRole(role)) {
+      return [
+        // Top CTA
+        { label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' as const },
+        {
+          kind: 'group',
+          id: 'executive',
+          label: 'Executive Suite',
+          items: [
+            { label: 'Branches', href: '/owner/locations', icon: MapPin },
+            { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
+            {
+              label: 'Agent Briefing',
+              href: '/owner/briefing',
+              icon: Inbox,
+              badge: briefingUnreadCount > 0 ? briefingUnreadCount : undefined,
+              badgeVariant: 'alert',
+            },
+            { label: 'Training & DNA', href: '/owner/training-dna', icon: BookOpen },
+          ],
+        },
+        {
+          kind: 'group',
+          id: 'analysis',
+          label: 'Analytics',
+          items: [
+            { label: 'People Readiness', href: '/owner/people', icon: ShieldCheck },
+            { label: 'Benchmarking', href: '/owner/benchmarking', icon: TrendingUp },
+            { label: 'Leaderboards', href: '/owner/leaderboards', icon: Trophy },
+            { label: 'Coaching & Actions', href: '/owner/coaching', icon: ClipboardList },
+            { label: 'Cost Analysis', href: '/owner/cost-analysis', icon: ReceiptText },
+          ],
+        },
+        // Operations
+        {
+          kind: 'group',
+          id: 'operations',
+          label: 'Operations',
+          items: [
+            { label: 'Billing', href: '/billing', icon: CreditCard },
+            { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
+            {
+              label: 'Content Library',
+              href: '/library',
+              icon: 'modulesLines' as const,
+              badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
+            },
+            { label: 'Company DNA Editor', href: '/companydna', icon: Dna },
+          ],
+        },
+      ];
+    }
+
+    // ── Admin nav ─────────────────────────────────────────────────────────
+    const items: NavItem[] = [];
     if (canCreateModules) {
-      items.push({ label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' })
+      items.push({ label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' as const });
     }
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Team', href: '/team', icon: Users },
-      ...(role === 'admin'
-        ? [{ label: 'Company DNA', href: '/companydna', icon: Dna }]
-        : []),
+      { label: 'Company DNA', href: '/companydna', icon: Dna },
       {
         label: 'Library',
         href: '/library',
@@ -436,9 +687,10 @@ export function Sidebar() {
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Integrations', href: '/settings/integrations', icon: Plug },
       { label: 'Practice history', href: '/training/history', icon: History },
-    )
-    return items
-  }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules]);
+      { label: 'Billing', href: '/billing', icon: CreditCard },
+    );
+    return items;
+  }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules, briefingUnreadCount]);
 
   const desktopWidth = effectiveCollapsed ? 72 : 240;
 
@@ -482,7 +734,7 @@ export function Sidebar() {
             <Menu className="h-5 w-5" />
           </button>
           {role != null ? (
-            <div className="ml-auto flex shrink-0 items-center pr-0.5">
+            <div className="ml-auto flex min-w-0 shrink items-center gap-2 pr-0.5">
               <GlobalChromeActions showAccountControls variant="floating" />
             </div>
           ) : null}
@@ -578,21 +830,75 @@ export function Sidebar() {
               ))}
             </div>
           ) : (
-            primaryMenu.map((item) => (
-              <SidebarNavLink
-                key={item.href}
-                href={item.href}
-                label={item.label}
-                icon={item.icon}
-                active={isActiveHref(item.href)}
-                collapsed={effectiveCollapsed}
-                onNavigate={isMobile ? closeMobileMenu : undefined}
-                badge={'badge' in item && typeof item.badge === 'number' ? item.badge : undefined}
-                variant={item.variant}
-                onPrefetch={() => navPrefetchForHref(item.href)}
-                tourId={tourIdForNavItem(item.href, item.label)}
-              />
-            ))
+            primaryMenu.map((item, idx) => {
+              if (item.kind === 'section') {
+                return (
+                  <SidebarNavSection
+                    key={`section-${item.label}-${idx}`}
+                    label={item.label}
+                    collapsed={effectiveCollapsed}
+                  />
+                );
+              }
+
+              if (item.kind === 'group') {
+                const open = effectiveCollapsed || ownerNavGroups[item.id];
+                return (
+                  <Fragment key={`group-${item.id}`}>
+                    <SidebarNavGroupHeader
+                      label={item.label}
+                      open={open}
+                      collapsed={effectiveCollapsed}
+                      onToggle={() => toggleOwnerNavGroup(item.id)}
+                    />
+                    {open
+                      ? item.items.map((linkItem) => (
+                          <SidebarNavLink
+                            key={linkItem.href}
+                            href={linkItem.href}
+                            label={linkItem.label}
+                            icon={linkItem.icon}
+                            active={isActiveHref(linkItem.href)}
+                            collapsed={effectiveCollapsed}
+                            onNavigate={isMobile ? closeMobileMenu : undefined}
+                            badge={
+                              'badge' in linkItem && typeof linkItem.badge === 'number'
+                                ? linkItem.badge
+                                : undefined
+                            }
+                            badgeVariant={
+                              'badgeVariant' in linkItem ? linkItem.badgeVariant : undefined
+                            }
+                            variant={'variant' in linkItem ? linkItem.variant : undefined}
+                            onPrefetch={() => navPrefetchForHref(linkItem.href)}
+                            tourId={tourIdForNavItem(linkItem.href, linkItem.label)}
+                          />
+                        ))
+                      : null}
+                  </Fragment>
+                );
+              }
+
+              const linkItem = item as Extract<typeof item, { href: string }>;
+              return (
+                <SidebarNavLink
+                  key={linkItem.href}
+                  href={linkItem.href}
+                  label={linkItem.label}
+                  icon={linkItem.icon}
+                  active={isActiveHref(linkItem.href)}
+                  collapsed={effectiveCollapsed}
+                  onNavigate={isMobile ? closeMobileMenu : undefined}
+                  badge={'badge' in linkItem && typeof linkItem.badge === 'number' ? linkItem.badge : undefined}
+                  badgeVariant={
+                    'badgeVariant' in linkItem ? linkItem.badgeVariant : undefined
+                  }
+                  variant={'variant' in linkItem ? linkItem.variant : undefined}
+                  onPrefetch={() => navPrefetchForHref(linkItem.href)}
+                  tourId={tourIdForNavItem(linkItem.href, linkItem.label)}
+                />
+              );
+            })
           )}
 
           {showLearnNav ? (

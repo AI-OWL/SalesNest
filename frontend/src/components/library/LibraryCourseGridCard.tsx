@@ -43,7 +43,7 @@ function formatDurationMinutes(moduleCount: number): string {
 }
 
 const pillClass =
-  'rounded-md border border-[color:var(--line)] bg-[color:var(--s4)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)]'
+  'rounded-md border border-[color:var(--line)] bg-[color:var(--s4)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t1)]'
 
 function statusBadge(status: string | undefined) {
   const s = (status || 'draft').toLowerCase()
@@ -255,7 +255,6 @@ export function LibraryCourseGridCard({
             ) : null}
           </div>
         ) : isRep ? undefined : (
-        <>
           <div className="flex items-start justify-between gap-2">
             {showSelect ? (
               <label
@@ -323,33 +322,6 @@ export function LibraryCourseGridCard({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          {(isNewHire || (c.dna_stale && c.status === 'draft') || hasDuplicateTitle) ? (
-            <div className="flex flex-wrap gap-1.5">
-              {isNewHire ? (
-                <span className={pillClass}>Sales ramp</span>
-              ) : null}
-              {hasDuplicateTitle ? (
-                <span
-                  className={cn(
-                    pillClass,
-                    'inline-flex items-center gap-1 text-amber-800 dark:text-amber-200',
-                  )}
-                >
-                  <AlertTriangle className="size-3 shrink-0" aria-hidden />
-                  Duplicate name
-                </span>
-              ) : null}
-              {c.dna_stale && c.status === 'draft' ? (
-                <span className={cn(pillClass, 'inline-flex items-center gap-1')}>
-                  <AlertTriangle className="size-3 shrink-0" aria-hidden />
-                  DNA stale
-                </span>
-              ) : null}
-            </div>
-          ) : (
-            <span />
-          )}
-        </>
         )
       }
       badges={
@@ -377,11 +349,29 @@ export function LibraryCourseGridCard({
           </>
         ) : (
           <>
-            {audLabel && !isNewHire ? <span className={pillClass}>{audLabel}</span> : null}
+            {audLabel ? <span className={pillClass}>{audLabel}</span> : null}
+            {isNewHire ? <span className={pillClass}>Sales ramp</span> : null}
             <span className={status.className}>{status.label}</span>
             {c.status === 'published' || c.status === 'draft' ? (
               <span className={pillClass}>
                 {c.status === 'draft' ? 'Draft' : 'Assignable'}
+              </span>
+            ) : null}
+            {hasDuplicateTitle ? (
+              <span
+                className={cn(
+                  pillClass,
+                  'inline-flex items-center gap-1 text-amber-800 dark:text-amber-200',
+                )}
+              >
+                <AlertTriangle className="size-3 shrink-0" aria-hidden />
+                Duplicate name
+              </span>
+            ) : null}
+            {c.dna_stale && c.status === 'draft' ? (
+              <span className={cn(pillClass, 'inline-flex items-center gap-1')}>
+                <AlertTriangle className="size-3 shrink-0" aria-hidden />
+                DNA stale
               </span>
             ) : null}
           </>

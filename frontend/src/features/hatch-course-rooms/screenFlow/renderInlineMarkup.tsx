@@ -65,6 +65,20 @@ type StyledLine =
   | { kind: 'empty' }
   | { kind: 'text'; text: string }
 
+function splitRunOnBullets(text: string): string {
+  if (!text.includes('·')) return text
+  const parts = text
+    .split(/\s*·\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+  if (parts.length < 2) return text
+  const looksLikeList = parts.every(
+    (p) => p.length >= 20 || /[.!?]$/.test(p) || /^[A-Z]/.test(p),
+  )
+  if (!looksLikeList) return text
+  return parts.map((p) => `• ${p.replace(/^\s*[•*-]\s+/, '')}`).join('\n')
+}
+
 function classifyLine(line: string): StyledLine {
   const heading = line.match(/^#{1,2}\s+(.*)$/)
   if (heading) return { kind: 'heading', text: heading[1] }
@@ -89,9 +103,10 @@ export function renderStyledBlock(
 ): ReactNode {
   if (!text) return null
 
-  const lines = text.split('\n')
+  const lines = splitRunOnBullets(text).split('\n')
   const nodes: ReactNode[] = []
   let paraBuf: string[] = []
+  let listBuf: StyledLine[] = []
   let key = 0
 
   const flushPara = () => {
@@ -110,15 +125,43 @@ export function renderStyledBlock(
     )
   }
 
+  const flushList = () => {
+    if (!listBuf.length) return
+    const items = listBuf
+    listBuf = []
+    const ordered = items[0]?.kind === 'number'
+    const Tag = ordered ? 'ol' : 'ul'
+    nodes.push(
+      <Tag
+        key={`l-${key++}`}
+        className={cn(
+          ordered ? 'list-decimal' : 'list-disc',
+          'my-1 space-y-2 pl-5 text-[15px] leading-[1.75] text-[color:var(--t1)] marker:text-[color:var(--t3)]',
+          opts?.className,
+        )}
+        style={opts?.style}
+      >
+        {items.map((item, i) =>
+          item.kind === 'bullet' || item.kind === 'number' ? (
+            <li key={i} className="pl-0.5">
+              {renderInlineMarkup(item.text)}
+            </li>
+          ) : null,
+        )}
+      </Tag>,
+    )
+  }
+
   for (const line of lines) {
     const classified = classifyLine(line)
 
     if (classified.kind === 'heading') {
       flushPara()
+      flushList()
       nodes.push(
         <h2
           key={`h-${key++}`}
-          className="text-xl font-bold tracking-tight text-[color:var(--t1)] md:text-2xl"
+          className="text-[1.05rem] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.15rem]"
           style={opts?.style}
         >
           {renderInlineMarkup(classified.text)}
@@ -129,31 +172,24 @@ export function renderStyledBlock(
 
     if (classified.kind === 'bullet' || classified.kind === 'number') {
       flushPara()
-      nodes.push(
-        <p
-          key={`l-${key++}`}
-          className={cn('text-[15px] leading-[1.75] text-[color:var(--t1)]', opts?.className)}
-          style={opts?.style}
-        >
-          <span className="mr-2 inline-block min-w-[1.25rem] text-[color:var(--t2)]" aria-hidden>
-            {classified.kind === 'bullet' ? '•' : `${classified.n}.`}
-          </span>
-          {renderInlineMarkup(classified.text)}
-        </p>,
-      )
+      if (listBuf.length && listBuf[0].kind !== classified.kind) flushList()
+      listBuf.push(classified)
       continue
     }
 
     if (classified.kind === 'empty') {
       flushPara()
+      flushList()
       continue
     }
 
+    flushList()
     paraBuf.push(classified.text)
   }
 
   flushPara()
+  flushList()
   if (nodes.length === 0) return null
   if (nodes.length === 1) return nodes[0]
-  return <div className="space-y-3">{nodes}</div>
+  return <div className="space-y-4">{nodes}</div>
 }

@@ -1,13 +1,15 @@
 /** Map snake_case admin analytics API payloads to frontend camelCase types. */
 
 import type { AdminSectionInsight } from '@/lib/analytics/adminSectionInsights';
-import type { ManagerBrief } from '@/lib/analytics/buildManagerBrief';
+import type { ManagerBrief, SkillBar } from '@/lib/analytics/buildManagerBrief';
 import type { CrmSyncSummary, ConnectionHealthBucket } from '@/lib/analytics/crmAnalyticsDerived';
 import type {
   CourseSummary,
   LessonCardData,
   RepCourseRow,
   CourseOption,
+  ModuleDropoffRow,
+  ModuleTimeOutlierRow,
 } from '@/lib/analytics/coursesAnalyticsDerived';
 import type {
   DnaAreaRow,
@@ -43,6 +45,24 @@ type ApiRecord = Record<string, unknown>;
 
 function asRecordArray(value: unknown): ApiRecord[] {
   return Array.isArray(value) ? (value as ApiRecord[]) : [];
+}
+
+function mapSkillBar(raw: unknown): SkillBar {
+  const r = raw && typeof raw === 'object' ? (raw as ApiRecord) : {};
+  return {
+    name: String(r.name ?? ''),
+    score: Number(r.score ?? 0),
+    details: asRecordArray(r.details).map((d) => ({
+      moduleTitle: String(d.module_title ?? d.moduleTitle ?? ''),
+      avgScore: Number(d.avg_score ?? d.avgScore ?? 0),
+      sampleCount: Number(d.sample_count ?? d.sampleCount ?? 0),
+      kind: d.kind === 'objection' ? 'objection' : d.kind === 'hub' ? 'hub' : 'module',
+      weakestReps: asRecordArray(d.weakest_reps ?? d.weakestReps).map((p) => ({
+        name: String(p.name ?? ''),
+        score: Number(p.score ?? 0),
+      })),
+    })),
+  };
 }
 
 export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBrief {
@@ -93,9 +113,9 @@ export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBri
   const skillLeak = skillRaw
     ? {
         sentence: String(skillRaw.sentence ?? ''),
-        strongest: skillRaw.strongest as { name: string; score: number },
-        ok: skillRaw.ok as { name: string; score: number },
-        weakest: skillRaw.weakest as { name: string; score: number },
+        strongest: mapSkillBar(skillRaw.strongest),
+        weakest: mapSkillBar(skillRaw.weakest),
+        ok: skillRaw.ok != null ? mapSkillBar(skillRaw.ok) : null,
       }
     : null;
 
@@ -117,6 +137,33 @@ export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBri
     })),
   }));
 
+  const repTrends = asRecordArray(raw.rep_trends).map((r) => ({
+    userId: String(r.user_id ?? r.userId ?? ''),
+    name: String(r.name ?? ''),
+    points: asRecordArray(r.points).map((pt) => ({
+      date: String(pt.date ?? ''),
+      avgScore: pt.avg_score != null ? Number(pt.avg_score) : pt.avgScore != null ? Number(pt.avgScore) : null,
+      sessions: Number(pt.sessions ?? 0),
+    })),
+    wowScoreDelta:
+      r.wow_score_delta != null
+        ? Number(r.wow_score_delta)
+        : r.wowScoreDelta != null
+          ? Number(r.wowScoreDelta)
+          : null,
+    wowSessionsDelta:
+      r.wow_sessions_delta != null
+        ? Number(r.wow_sessions_delta)
+        : r.wowSessionsDelta != null
+          ? Number(r.wowSessionsDelta)
+          : null,
+  }));
+
+  const rampDistribution = asRecordArray(raw.ramp_distribution).map((b) => ({
+    label: String(b.label ?? ''),
+    count: Number(b.count ?? 0),
+  }));
+
   return {
     headline: String(raw.headline ?? ''),
     tiles,
@@ -125,6 +172,8 @@ export function mapManagerBriefFromApi(raw: Record<string, unknown>): ManagerBri
     skillLeak,
     ramp,
     lackingCourses,
+    repTrends,
+    rampDistribution,
   };
 }
 
@@ -132,7 +181,10 @@ export function mapVoiceSummaryFromApi(raw: Record<string, unknown>): VoiceSumma
   return {
     practiceSessions: Number(raw.practice_sessions ?? 0),
     completedSessions: Number(raw.completed_sessions ?? 0),
+    inProgressSessions: Number(raw.in_progress_sessions ?? 0),
     abandonedSessions: Number(raw.abandoned_sessions ?? 0),
+    droppedSessions: Number(raw.dropped_sessions ?? 0),
+    droppedRatePct: raw.dropped_rate_pct != null ? Number(raw.dropped_rate_pct) : null,
     scoredSessions: Number(raw.scored_sessions ?? 0),
     voiceSessions: Number(raw.voice_sessions ?? 0),
     textSessions: Number(raw.text_sessions ?? 0),
@@ -231,6 +283,27 @@ export function mapCourseOptionFromApi(raw: Record<string, unknown>): CourseOpti
     id: String(raw.id ?? ''),
     title: String(raw.title ?? ''),
     lessonCount: Number(raw.lesson_count ?? 0),
+  };
+}
+
+export function mapDropoffFromApi(raw: Record<string, unknown>): ModuleDropoffRow {
+  return {
+    moduleId: String(raw.module_id ?? ''),
+    title: String(raw.title ?? ''),
+    order: Number(raw.order ?? 0),
+    started: Number(raw.started ?? 0),
+    passed: Number(raw.passed ?? 0),
+    dropoffPct: raw.dropoff_pct != null ? Number(raw.dropoff_pct) : null,
+  };
+}
+
+export function mapTimeOutlierFromApi(raw: Record<string, unknown>): ModuleTimeOutlierRow {
+  return {
+    moduleId: String(raw.module_id ?? ''),
+    title: String(raw.title ?? ''),
+    avgMinutes: Number(raw.avg_minutes ?? 0),
+    expectedMinutes: Number(raw.expected_minutes ?? 0),
+    ratio: Number(raw.ratio ?? 0),
   };
 }
 

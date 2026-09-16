@@ -268,10 +268,39 @@ def test_chunk_document_preserves_pages_and_metadata():
     assert pages == {1, 2}
     # Heading captured as section for page 1 chunks
     p1 = [c for c in chunks if c.page_no == 1]
-    assert any(c.section == "Overview" for c in p1)
-    # All chunks carry filename + a non-empty hash
+    assert any(c.section and "Overview" in c.section for c in p1)
+    assert any("[Section: Overview]" in c.content_text for c in p1)
     for c in chunks:
         assert c.filename == "deck.pdf"
+        assert len(c.content_hash) == 64
+
+
+def test_chunk_document_keeps_nested_h2_breadcrumbs():
+    doc = ExtractedDocument(
+        filename="playbook.md",
+        source_type="document",
+        pages=[
+            ExtractedPage(
+                page_no=1,
+                text=(
+                    "# Sales Process\nintro text\n"
+                    "## Pricing & deal economics\nACV is $24k annual.\n"
+                    "# More\n"
+                    "## Top competitors\nGong and Seismic.\n"
+                    "## Sales motion\nOutbound-led with inbound.\n"
+                ),
+            )
+        ],
+        num_pages=1,
+    )
+    chunks = chunking.chunk_document(doc, start_index=0)
+    sections = {c.section for c in chunks}
+    assert any(s and "Pricing" in s for s in sections)
+    assert any(s and "competitors" in (s or "").lower() for s in sections)
+    assert any(s and "motion" in (s or "").lower() for s in sections)
+    assert any("Sales Process > Pricing" in (c.section or "") for c in chunks)
+    for c in chunks:
+        assert c.filename == "playbook.md"
         assert len(c.content_hash) == 64
 
 

@@ -61,10 +61,36 @@ export type PlaygroundConfirmedScenario = {
   source?: string | null;
 };
 
+export type PlaygroundScenarioDraftList = {
+  drafts: PlaygroundScenarioDraft[];
+  filename: string | null;
+};
+
+function normalizeDraftList(body: unknown): PlaygroundScenarioDraftList {
+  if (!body || typeof body !== 'object') {
+    return { drafts: [], filename: null };
+  }
+  const obj = body as Record<string, unknown>;
+  if (Array.isArray(obj.drafts)) {
+    return {
+      drafts: obj.drafts as PlaygroundScenarioDraft[],
+      filename: (obj.filename as string | null) ?? null,
+    };
+  }
+  // Legacy single-draft response
+  if (typeof obj.title === 'string' && typeof obj.persona_name === 'string') {
+    return {
+      drafts: [obj as unknown as PlaygroundScenarioDraft],
+      filename: (obj.filename as string | null) ?? null,
+    };
+  }
+  return { drafts: [], filename: null };
+}
+
 export async function createPlaygroundScenarioDraft(input: {
   userPrompt?: string;
   file?: File | null;
-}): Promise<PlaygroundScenarioDraft> {
+}): Promise<PlaygroundScenarioDraftList> {
   const token = await getAuthToken();
   if (!token) throw new Error('Not signed in');
 
@@ -83,5 +109,10 @@ export async function createPlaygroundScenarioDraft(input: {
     throw new Error(formatFastApiDetail(errBody.detail, 'Failed to build scenario from document'));
   }
 
-  return response.json() as Promise<PlaygroundScenarioDraft>;
+  const body = await response.json();
+  const normalized = normalizeDraftList(body);
+  if (!normalized.drafts.length) {
+    throw new Error('No scenarios found in that document. Try a clearer list or add notes.');
+  }
+  return normalized;
 }

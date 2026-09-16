@@ -3,7 +3,9 @@
 from app.features.client_compat.notification_feed import (
     filter_notifications_for_profile,
     is_gamification_notification_type,
+    notification_is_read,
     notification_visible_for_role,
+    sort_and_filter,
 )
 
 
@@ -153,3 +155,23 @@ def test_sent_invite_notification_uses_stable_id():
     accepted = _serialize_sent_invite_notification(Invite(), read_ids=set(), now=now)
     assert accepted["id"] == pending["id"]
     assert accepted["type"] == "invite_accepted"
+
+
+def test_notification_is_read_ignores_string_false():
+    assert notification_is_read({"is_read": False}) is False
+    assert notification_is_read({"is_read": "false"}) is False
+    assert notification_is_read({"is_read": "true"}) is True
+    assert notification_is_read({"is_read": True}) is True
+    assert notification_is_read({}) is False
+
+
+def test_unread_tab_keeps_boolean_unread_items():
+    items = [
+        {"type": "system", "is_read": False, "created_at": "2026-01-02", "title": "new"},
+        {"type": "system", "is_read": True, "created_at": "2026-01-01", "title": "old"},
+        {"type": "system", "is_read": "false", "created_at": "2026-01-03", "title": "str-false"},
+    ]
+    unread = sort_and_filter(items, "unread")
+    read = sort_and_filter(items, "read")
+    assert [n["title"] for n in unread] == ["str-false", "new"]
+    assert [n["title"] for n in read] == ["old"]

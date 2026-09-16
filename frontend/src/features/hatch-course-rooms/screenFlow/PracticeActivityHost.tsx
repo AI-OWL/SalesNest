@@ -7,6 +7,7 @@ import {
   type PracticeCoachStatus,
 } from './tutorShell/coach';
 import { parentBlockIdOfScreen } from './expandReadLessons';
+import { useTutorSessionXpStore } from './tutorShell/tutorSessionXp';
 
 /**
  * Wraps an activity so the coach frames the task and praises completion.
@@ -18,18 +19,22 @@ export function PracticeActivityHost({
   variant = 'learner',
   moduleId,
   onStepComplete,
+  reviewLocked = false,
   children,
 }: {
   screen: Screen;
   variant?: 'learner' | 'admin';
   moduleId?: string;
   onStepComplete: () => void;
+  reviewLocked?: boolean;
   children: (helpers: {
     onComplete: (passed?: boolean) => void;
     onWrong: (choice?: string) => void;
     onCorrect: (choice?: string) => void;
   }) => ReactNode;
 }) {
+  const awardCorrect = useTutorSessionXpStore((s) => s.awardCorrect);
+  const recordWrong = useTutorSessionXpStore((s) => s.recordWrong);
   const [status, setStatus] = useState<PracticeCoachStatus>('idle');
   const [reactionKey, setReactionKey] = useState(0);
   const [choice, setChoice] = useState('');
@@ -45,6 +50,10 @@ export function PracticeActivityHost({
 
   const onComplete = useCallback(
     (passed?: boolean) => {
+      if (reviewLocked) {
+        onStepComplete();
+        return;
+      }
       if (passed === false) {
         bumpReaction('wrong');
       } else {
@@ -53,18 +62,22 @@ export function PracticeActivityHost({
       }
       onStepComplete();
     },
-    [bumpReaction, onStepComplete],
+    [bumpReaction, onStepComplete, reviewLocked],
   );
 
   const onWrong = useCallback((picked?: string) => {
+    if (reviewLocked) return;
     if (picked?.trim()) setChoice(picked.trim());
+    recordWrong();
     bumpReaction('wrong');
-  }, [bumpReaction]);
+  }, [bumpReaction, recordWrong, reviewLocked]);
 
   const onCorrect = useCallback((picked?: string) => {
+    if (reviewLocked) return;
     if (picked?.trim()) setChoice(picked.trim());
+    awardCorrect();
     bumpReaction('correct');
-  }, [bumpReaction]);
+  }, [awardCorrect, bumpReaction, reviewLocked]);
 
   return (
     <CoachPracticeChrome

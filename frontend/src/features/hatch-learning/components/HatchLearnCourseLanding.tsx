@@ -15,14 +15,14 @@ import {
   firstActiveModuleId,
   getLearnerOutlineLessonAccess,
   isModuleUnlocked,
-  sortBlocks,
 } from '@/features/hatch-learning/sequentialAccess';
 import {
   getCompletedBlocks,
-  getModuleFlowIndex,
+  getModuleFlowBlockId,
 } from '@/features/hatch-course-rooms/progressStorage';
+import { buildExpandedVisibleLessons, lessonOutlineKindShort, lessonOutlineTitle } from '@/lib/curriculum/visibleLessons';
 import { cn } from '@/lib/utils';
-import type { ContentBlockType, ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api';
+import type { ModuleSummary, ProgressOverview } from '@/features/hatch-learning/api';
 import { getModule } from '@/features/hatch-learning/api';
 import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLessonProgress';
 import { Button } from '@/components/ui/button';
@@ -36,75 +36,34 @@ function formatPracticeTime(seconds: number): string {
   return '< 1 min';
 }
 
-function blockTypeLabel(t: ContentBlockType): string {
-  const map: Partial<Record<ContentBlockType, string>> = {
-    reading: 'Reading',
-    read: 'Reading',
-    intro: 'Intro',
-    module_intro: 'Intro',
-    inline_quiz: 'Quiz',
-    quiz: 'Quiz',
-    inline_call: 'Practice call',
-    interactive_call: 'Practice call',
-    arena_call: 'Practice',
-    reflection: 'Reflection',
-    debrief: 'Debrief',
-    checkpoint: 'Checkpoint',
-    key_takeaway: 'Takeaway',
-    game_plan: 'Plan',
-    concept: 'Concept',
-    quick_answer: 'Check-in',
-    flashcard: 'Cards',
-    roleplay: 'Roleplay',
-    good_bad: 'Examples',
-    icp_profile_highlight: 'ICP',
-    signal_match: 'Signals',
-    phrase_picker: 'Phrases',
-    activity_personality_jukebox: 'Activity',
-    activity_iceberg_dig: 'Activity',
-    activity_push_or_pause: 'Activity',
-    activity_wire_tap: 'Activity',
-    activity_conversation_mix: 'Activity',
-    read_personality_types: 'Reading',
-    note_icp_verify: 'Notes',
-    note_personality_adapt: 'Notes',
-  };
-  return map[t] ?? t.replace(/_/g, ' ');
+function blockTypeLabel(t: string): string {
+  return lessonOutlineKindShort(t);
 }
 
-function isPracticeBlock(t: ContentBlockType): boolean {
+function isPracticeBlock(t: string): boolean {
   return (
     t === 'inline_call' ||
     t === 'interactive_call' ||
     t === 'arena_call' ||
-    t === 'roleplay'
+    t === 'roleplay' ||
+    t.startsWith('activity_')
   );
 }
 
 const LONG_LESSON_TITLE = 56;
 
-/** Short headline + optional detail so long prompt-style titles don’t blur together. */
+/** Short headline + optional detail aligned with library curriculum titles. */
 function lessonLabels(
-  title: string | null,
-  blockType: ContentBlockType,
+  block: { block_type: string; title?: string | null },
   lessonIndex: number,
 ): { headline: string; detail?: string; typeLabel: string } {
-  const typeLabel = blockTypeLabel(blockType);
-  const raw = title?.trim() ?? '';
-
-  if (!raw) {
-    return { headline: `${typeLabel} · ${lessonIndex}`, typeLabel };
+  const typeLabel = blockTypeLabel(block.block_type);
+  const headline = lessonOutlineTitle(block, lessonIndex - 1);
+  const titled = typeof block.title === 'string' ? block.title.trim() : '';
+  if (titled && titled.length > LONG_LESSON_TITLE) {
+    return { headline: `Lesson ${lessonIndex}`, detail: titled, typeLabel };
   }
-
-  if (raw.length > LONG_LESSON_TITLE) {
-    return {
-      headline: `Lesson ${lessonIndex}`,
-      detail: raw,
-      typeLabel,
-    };
-  }
-
-  return { headline: raw, typeLabel };
+  return { headline, typeLabel };
 }
 
 /** Muted hierarchy — avoids harsh full `--t1` on large dark surfaces. */
@@ -467,33 +426,33 @@ export function HatchLearnCourseLanding({
             const blocks = q?.data?.content_blocks
               ? [...q.data.content_blocks].sort((a, b) => a.order_index - b.order_index)
               : [];
-            const sectionLessons = mod.blocks_total ?? blocks.length ?? 0;
+            const visibleLessons = buildExpandedVisibleLessons(blocks);
+            const sectionLessons = visibleLessons.length || mod.blocks_total || 0;
             const done = mod.progress_status === 'completed';
             const inProgress = mod.progress_status === 'in_progress';
             const sectionUnlocked = isModuleUnlocked(mod, modules);
-            const sortedBlocks = sortBlocks(blocks);
             // Re-read local lesson progress when the window regains focus.
             void lessonProgressTick;
             const localCompleted = new Set(getCompletedBlocks(progress.course_id, mod.id));
-            for (const b of sortedBlocks) {
+            for (const b of blocks) {
               if (b.is_completed) localCompleted.add(b.id);
             }
-            const flowIndex = getModuleFlowIndex(mod.id);
+            const currentBlockId = getModuleFlowBlockId(mod.id);
             const lessonAccessFor = (lessonId: string, lessonIndex: number) =>
               getLearnerOutlineLessonAccess({
                 lessonId,
                 lessonIndex,
-                lessons: sortedBlocks,
+                lessons: visibleLessons,
                 completedBlockIds: localCompleted,
-                flowIndex,
+                currentBlockId,
                 apiBlocksCompleted: mod.blocks_completed ?? 0,
                 moduleProgressStatus: mod.progress_status,
                 moduleUnlocked: sectionUnlocked,
               });
             const voiceUnlocked =
               done ||
-              (sortedBlocks.length > 0 &&
-                sortedBlocks.every(
+              (visibleLessons.length > 0 &&
+                visibleLessons.every(
                   (b, i) => lessonAccessFor(b.id, i) === 'completed',
                 ));
             const sectionCtaLabel = done ? 'Review' : inProgress ? 'Continue' : 'Start';
@@ -593,18 +552,17 @@ export function HatchLearnCourseLanding({
                       </div>
                     ) : q?.isError ? (
                       <p className="py-2 text-[14px] text-destructive">Couldn&apos;t load lessons.</p>
-                    ) : blocks.length > 0 ? (
+                    ) : visibleLessons.length > 0 ? (
                       <div className="overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] shadow-sm">
                         <ul className="divide-y divide-[color:var(--line2)]">
-                          {sortedBlocks.map((b, lessonIdx) => {
+                          {visibleLessons.map((b, lessonIdx) => {
                             const lessonNum = lessonIdx + 1;
                             const access = lessonAccessFor(b.id, lessonIdx);
                             const locked = access === 'locked';
                             const current = access === 'current';
                             const lessonDone = access === 'completed';
                             const { headline, detail, typeLabel } = lessonLabels(
-                              b.title,
-                              b.block_type,
+                              b,
                               lessonNum,
                             );
                             const practice = isPracticeBlock(b.block_type);

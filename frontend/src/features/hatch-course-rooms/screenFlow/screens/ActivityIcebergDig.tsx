@@ -15,9 +15,9 @@ const THEME = {
 } as const;
 
 const WRONG_THEME = {
-  color: "var(--a)",
-  border: "var(--ab)",
-  bg: "var(--at)",
+  color: "var(--r)",
+  border: "color-mix(in oklab, var(--r) 36%, var(--line2))",
+  bg: "var(--rt)",
 } as const;
 
 const LAYER_LABELS = ["Below surface", "Deeper motive", "Bedrock truth"] as const;

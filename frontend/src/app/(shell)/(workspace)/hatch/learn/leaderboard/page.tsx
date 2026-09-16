@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { useGamificationStore } from '@/store/gamificationStore';
+import { gamificationApi } from '@/features/gamification/api';
 import { HatchLearnLeaderboardSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { api } from '@/lib/api/authFetch';
@@ -219,6 +220,36 @@ function EmptyPodiumCard({ place }: { place: 2 | 3 }) {
   );
 }
 
+function mapGamificationToHatch(
+  rows: Array<{
+    user_id: string;
+    name?: string;
+    rank?: number;
+    total_sessions?: number;
+    average_score?: number;
+    xp_total?: number;
+    streak_current?: number;
+  }>,
+): HatchLeaderboardEntry[] {
+  return rows.map((row, index) => {
+    const sessions = row.total_sessions ?? 0;
+    return {
+      user_id: row.user_id,
+      rank: row.rank || index + 1,
+      name: row.name || 'Unknown',
+      avatar: '',
+      modules_completed: sessions,
+      quiz_avg_score: row.average_score || 0,
+      hatch_xp: row.xp_total || 0,
+      blocks_completed: sessions,
+      streak: row.streak_current || 0,
+      change: 0,
+      total_modules: Math.max(1, sessions),
+      days_since_enrollment: 1,
+    };
+  });
+}
+
 export default function HatchLeaderboardPage() {
   const { user } = useAuthStore();
   const { summary } = useGamificationStore();
@@ -241,14 +272,10 @@ export default function HatchLeaderboardPage() {
       try {
         const res = await api.get<any[]>('/api/hatch/leaderboard');
         if (cancelled) return;
-        if (res.error) {
-          setLoadError(res.error);
-          setLeaderboardData([]);
-          return;
-        }
-        if (res.data?.length) {
+        const hatchRows = Array.isArray(res.data) ? res.data : [];
+        if (!res.error && hatchRows.length) {
           setLeaderboardData(
-            res.data.map((row, index) => ({
+            hatchRows.map((row, index) => ({
               ...row,
               rank: row.rank || index + 1,
               name: row.name || 'Unknown',
@@ -256,9 +283,22 @@ export default function HatchLeaderboardPage() {
               days_since_enrollment: Math.max(1, row.days_since_enrollment ?? 1),
             })),
           );
-        } else {
-          setLeaderboardData([]);
+          return;
         }
+        try {
+          const fallback = await gamificationApi.leaderboard(200);
+          if (cancelled) return;
+          if (fallback?.length) {
+            setLeaderboardData(mapGamificationToHatch(fallback));
+            setLoadError(null);
+            return;
+          }
+        } catch {
+          // Hatch error is the one we surface if both sources fail.
+        }
+        if (cancelled) return;
+        setLeaderboardData([]);
+        if (res.error) setLoadError(res.error);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -332,15 +372,23 @@ export default function HatchLeaderboardPage() {
       }
     }
 
-    const scenVal = e ? `${e.modules_completed}/${e.total_modules}` : '0';
-    const scenPct =
-      e && e.total_modules > 0 ? Math.round((e.modules_completed / e.total_modules) * 100) : 0;
-    const scenHint = e ? `${scenPct}% of catalog done` : 'Start your first scenario';
-    const scenClass = !e
+    const scenariosDone = Math.max(
+      e?.modules_completed ?? 0,
+      e?.blocks_completed ?? 0,
+      summary?.total_sessions ?? 0,
+    );
+    const scenVal = scenariosDone > 0 ? String(scenariosDone) : '0';
+    const scenHint =
+      e && e.total_modules > 0 && e.modules_completed > 0 && e.modules_completed <= e.total_modules
+        ? `${Math.round((e.modules_completed / e.total_modules) * 100)}% of catalog done`
+        : scenariosDone > 0
+          ? 'Scored practice sessions'
+          : 'Start your first scenario';
+    const scenClass = !e && scenariosDone === 0
       ? 'text-[color:var(--t2)]'
-      : scenPct >= 80
+      : scenariosDone >= 20
         ? 'text-[color:var(--g)]'
-        : scenPct >= 40
+        : scenariosDone >= 5
           ? 'text-[color:var(--t2)]'
           : 'text-amber-700 dark:text-amber-300/90';
 
@@ -359,7 +407,7 @@ export default function HatchLeaderboardPage() {
         value: xpVal,
         hint: xpHint,
         hintClass: xpClass,
-        isEmpty: !e,
+        isEmpty: xpAmount <= 0,
         Icon: Zap,
         iconShell: REP_KPI_ICON_SHELL.sky,
       },
@@ -377,12 +425,12 @@ export default function HatchLeaderboardPage() {
         value: scenVal,
         hint: scenHint,
         hintClass: scenClass,
-        isEmpty: !e,
+        isEmpty: scenariosDone === 0,
         Icon: BookOpen,
         iconShell: REP_KPI_ICON_SHELL.neutral,
       },
     ];
-  }, [myEntry, summary?.xp_total]);
+  }, [myEntry, summary?.xp_total, summary?.total_sessions]);
 
   useEffect(() => {
     setLeaderboardPage(1);

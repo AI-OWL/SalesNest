@@ -6,17 +6,64 @@ import {
   HelpCircle,
   Plug,
   Bell,
+  Building2,
+  SlidersHorizontal,
+  CreditCard,
 } from 'lucide-react';
+import { isOwnerRole } from '@/lib/auth/roles';
 
 export type TabId =
   | 'profile'
   | 'security'
   | 'team'
   | 'pricing'
+  | 'billing'
   | 'help'
   | 'appearance'
   | 'assistant'
-  | 'privacy';
+  | 'privacy'
+  | 'admin'
+  | 'owner_users'
+  | 'owner_stores'
+  | 'owner_alerts'
+  | 'owner_crm';
+
+export const OWNER_PORTFOLIO_SETTINGS_TABS: readonly TabId[] = [
+  'owner_users',
+  'owner_stores',
+  'owner_alerts',
+  'owner_crm',
+];
+
+export function isOwnerPortfolioSettingsTab(tabId: TabId): boolean {
+  return OWNER_PORTFOLIO_SETTINGS_TABS.includes(tabId);
+}
+
+export function ownerSettingsTabFromAdminSection(section: string | null | undefined): TabId {
+  switch (section) {
+    case 'stores':
+      return 'owner_stores';
+    case 'notifications':
+      return 'owner_alerts';
+    case 'integrations':
+      return 'owner_crm';
+    default:
+      return 'owner_users';
+  }
+}
+
+export function adminSectionFromOwnerSettingsTab(tab: TabId): 'users' | 'stores' | 'notifications' | 'integrations' {
+  switch (tab) {
+    case 'owner_stores':
+      return 'stores';
+    case 'owner_alerts':
+      return 'notifications';
+    case 'owner_crm':
+      return 'integrations';
+    default:
+      return 'users';
+  }
+}
 
 export type SettingsMenuRow =
   | { kind: 'tab'; id: TabId; label: string; icon: LucideIcon; badge?: string | null }
@@ -32,6 +79,12 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
       { kind: 'tab', id: 'profile', label: 'My profile', icon: User },
       { kind: 'tab', id: 'security', label: 'Account & security', icon: Shield },
       { kind: 'tab', id: 'team', label: 'Team & invites', icon: Users, badge: 'NEW' },
+      { kind: 'tab', id: 'billing', label: 'Billing', icon: CreditCard },
+      { kind: 'tab', id: 'owner_users', label: 'Users & Roles', icon: Users },
+      { kind: 'tab', id: 'owner_stores', label: 'Stores', icon: Building2 },
+      { kind: 'tab', id: 'owner_alerts', label: 'Alert prefs', icon: SlidersHorizontal },
+      { kind: 'tab', id: 'owner_crm', label: 'CRM', icon: Plug },
+      { kind: 'tab', id: 'admin', label: 'Admin', icon: Building2 },
     ],
   },
   {
@@ -68,17 +121,27 @@ export const SALES_REP_SETTINGS_LINKS: SettingsMenuRow[] = [
 export const HIDDEN_SETTINGS_TABS: readonly TabId[] = ['appearance', 'assistant', 'privacy'];
 
 /** Settings tabs hidden for sales reps (team-only or admin-style preferences). */
-export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = ['team'];
+export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = ['team', 'admin', 'billing'];
+
+/** Store-level Team & invites — owners use Users & Roles. Umbrella Portfolio tab is split. */
+export const OWNER_HIDDEN_SETTINGS_TABS: readonly TabId[] = ['team', 'admin'];
 
 export function isSettingsTabVisibleForRole(
   tabId: TabId,
   role: string | null | undefined,
 ): boolean {
   if (HIDDEN_SETTINGS_TABS.includes(tabId)) return false;
+  if (isOwnerPortfolioSettingsTab(tabId)) return isOwnerRole(role);
+  if (tabId === 'admin') return false;
+  if (isOwnerRole(role) && OWNER_HIDDEN_SETTINGS_TABS.includes(tabId)) return false;
   if (role === 'salesrep') {
     return !SALES_REP_HIDDEN_SETTINGS_TABS.includes(tabId);
   }
   return true;
+}
+
+export function settingsTabLabel(_tabId: TabId, _role: string | null | undefined): string | null {
+  return null;
 }
 
 export function filterSettingsMenuSectionsForRole(
@@ -88,9 +151,13 @@ export function filterSettingsMenuSectionsForRole(
   const filtered = sections
     .map((section) => ({
       ...section,
-      rows: section.rows.filter(
-        (row) => row.kind !== 'tab' || isSettingsTabVisibleForRole(row.id, role),
-      ),
+      rows: section.rows
+        .filter((row) => row.kind !== 'tab' || isSettingsTabVisibleForRole(row.id, role))
+        .map((row) => {
+          if (row.kind !== 'tab') return row;
+          const label = settingsTabLabel(row.id, role);
+          return label ? { ...row, label } : row;
+        }),
     }))
     .filter((section) => section.rows.length > 0);
 
@@ -114,10 +181,16 @@ const VALID_SETTINGS_TAB_QUERY: TabId[] = [
   'security',
   'team',
   'pricing',
+  'billing',
   'help',
   'appearance',
   'assistant',
   'privacy',
+  'admin',
+  'owner_users',
+  'owner_stores',
+  'owner_alerts',
+  'owner_crm',
 ];
 
 const REMOVED_SETTINGS_TAB_QUERY = new Set([

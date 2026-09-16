@@ -44,12 +44,12 @@ export function LibraryStatsStrip({
       valueDisplay: archivedCourseCount.toLocaleString(),
       priorDisplay: 'Hidden from catalog',
       icon: Archive,
-      iconClass: WORKSPACE_KPI_ICON_SHELL.neutral,
+      iconClass: WORKSPACE_KPI_ICON_SHELL.violet,
     },
   ] as const
 
   return (
-    <section aria-label="Library KPIs" className="grid grid-cols-1 gap-3 px-7 py-5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+    <section aria-label="Library KPIs" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
       {items.map((item, index) => (
         <WorkspaceKpiStatisticCard
           key={item.title}
@@ -58,6 +58,7 @@ export function LibraryStatsStrip({
           tone="neutral"
           comparisonLead=""
           priorDisplay={item.priorDisplay}
+          priorMuted
           motionDelayMs={index * 55}
           headerIcon={item.icon}
           headerIconShellClassName={item.iconClass}

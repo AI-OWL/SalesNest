@@ -440,6 +440,9 @@ export function buildOnboardingBlocksPatchFromReviewValues(
   if (changed('product_description')) {
     setBlock('what_you_sell_block', 'core_product', values.product_description);
   }
+  if (changed('additional_notes')) {
+    setBlock('company_identity', 'additional_notes', values.additional_notes);
+  }
 
   return blocks;
 }

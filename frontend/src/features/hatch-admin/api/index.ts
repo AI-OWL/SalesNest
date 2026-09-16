@@ -498,7 +498,10 @@ export async function patchModuleHealth(
 export type VoiceLiveAnalyticsPayload = {
   practice_sessions: number;
   completed_sessions: number;
+  in_progress_sessions: number;
   abandoned_sessions: number;
+  dropped_sessions: number;
+  dropped_rate_pct: number | null;
   voice_sessions: number;
   text_sessions: number;
   scored_sessions: number;
@@ -511,12 +514,16 @@ export type VoiceLiveAnalyticsPayload = {
   skill_gaps: { label: string; avg_score: number | null; sample_count: number }[];
   focus_themes: { label: string; count: number }[];
   volume_over_time: { date: string; sessions: number; avg_score: number | null }[];
+  score_trend_over_time?: { date: string; sessions: number; avg_score: number | null }[];
   per_rep: {
     user_id: string;
     full_name: string | null;
     session_count: number;
     completed_sessions: number;
+    in_progress_sessions: number;
     abandoned_sessions: number;
+    dropped_sessions: number;
+    dropped_rate_pct: number | null;
     scored_sessions: number;
     voice_sessions: number;
     text_sessions: number;
@@ -541,11 +548,81 @@ export type VoiceLiveAnalyticsPayload = {
     last_practiced_at: string | null;
     status: 'not_started' | 'in_progress' | 'completed';
   }[];
+  coaching_command?: {
+    filter_tiles: {
+      id: string;
+      label: string;
+      count: number;
+      hint: string;
+      people: string[];
+    }[];
+    priority_queue: {
+      user_id: string;
+      full_name: string | null;
+      urgency: 'red' | 'amber' | 'neutral' | string;
+      why: string;
+      suggested_action: string;
+      avg_score: number | null;
+      weakest_skill: string | null;
+      weakest_score: number | null;
+      days_since_last_scored: number | null;
+      last_scored_at: string | null;
+      filter_tags: string[];
+      severity: number;
+      moments: {
+        user_id: string;
+        full_name: string | null;
+        label: string;
+        moment_type: string;
+        quote: string | null;
+        coaching_note: string | null;
+        timestamp_seconds: number | null;
+        session_id: string | null;
+        practiced_at: string | null;
+      }[];
+    }[];
+    effectiveness: {
+      user_id: string;
+      full_name: string | null;
+      skill_label: string | null;
+      before_score: number | null;
+      after_score: number | null;
+      delta: number | null;
+      touchpoint_at: string | null;
+      improved: boolean;
+      stalled: boolean;
+      detail: string;
+    }[];
+    skill_command: {
+      label: string;
+      avg_score: number | null;
+      sample_count: number;
+      session_count: number;
+      scored_rep_count: number;
+      weak_rep_count: number;
+      trajectory: 'improving' | 'declining' | 'flat' | 'unknown' | string;
+      score_delta: number | null;
+      trend: { period: string; avg_score: number | null; sample_count: number }[];
+      recommended_action: string | null;
+      training_completion_pct: number | null;
+      training_completion_label: string | null;
+      reps: {
+        user_id: string;
+        full_name: string | null;
+        score: number | null;
+        sample_count: number;
+        last_practiced_at: string | null;
+      }[];
+    }[];
+  } | null;
   range_days: number;
   summary?: {
     practice_sessions: number;
     completed_sessions: number;
+    in_progress_sessions: number;
     abandoned_sessions: number;
+    dropped_sessions: number;
+    dropped_rate_pct: number | null;
     scored_sessions: number;
     voice_sessions: number;
     text_sessions: number;
@@ -582,9 +659,17 @@ export type CrmIntegrationsAnalyticsPayload = {
   objections_in_dna: number;
   sync_errors: number;
   sync_success_rate: number | null;
+  sync_failure_rate?: number | null;
   workspace_sync_runs: number;
   workspace_events_ingested: number;
-  sync_runs_per_day: { date: string; runs: number; failures: number; events_ingested: number }[];
+  sync_runs_per_day: {
+    date: string;
+    runs: number;
+    failures: number;
+    events_ingested: number;
+    failure_rate_pct?: number | null;
+    success_rate_pct?: number | null;
+  }[];
   connections: {
     kind: string;
     provider: string;
@@ -594,6 +679,16 @@ export type CrmIntegrationsAnalyticsPayload = {
     last_sync_error: string | null;
     last_sync_deals_count: number | null;
     last_sync_objections_count: number | null;
+  }[];
+  sync_history?: {
+    occurred_at: string;
+    provider: string;
+    kind: string;
+    status: string;
+    deals_pulled: number | null;
+    objections_extracted: number | null;
+    events_ingested: number | null;
+    duration_seconds: number | null;
   }[];
   range_days: number;
   sync_summary?: {
@@ -615,6 +710,34 @@ export type CrmIntegrationsAnalyticsPayload = {
     count: number;
     connections: { key: string; kind: string; provider: string; status: string; detail: string }[];
   }[];
+  field_intelligence?: {
+    objections: {
+      text: string;
+      frequency_label: string;
+      rank: number;
+      scenario_exists: boolean;
+      scenario_title: string | null;
+      team_avg_score: number | null;
+      gap_action: string;
+    }[];
+    objections_source: string;
+    lost_stages: { stage: string; count: number | null; rank: number }[];
+    stages_have_counts: boolean;
+    knowledge: {
+      category: string;
+      label: string;
+      event_count: number;
+      last_ingested_at: string | null;
+    }[];
+    dna_flow: {
+      id: string;
+      label: string;
+      count: number;
+      populated: boolean;
+      detail: string;
+    }[];
+    deals_analyzed?: number | null;
+  } | null;
   section_insight?: AdminSectionInsightPayload;
 };
 
@@ -658,6 +781,21 @@ export type CoursesSectionPayload = {
   rep_rows: Record<string, unknown>[];
   section_insight: AdminSectionInsightPayload;
   range_days: number;
+  dropoff_by_module?: {
+    module_id: string;
+    title: string;
+    order: number;
+    started: number;
+    passed: number;
+    dropoff_pct: number | null;
+  }[];
+  time_outliers?: {
+    module_id: string;
+    title: string;
+    avg_minutes: number;
+    expected_minutes: number;
+    ratio: number;
+  }[];
 };
 
 export async function fetchCoursesSection(
@@ -672,6 +810,117 @@ export async function fetchCoursesSection(
   );
 }
 
+export type OnboardingJourneyStep = {
+  id: string;
+  label: string;
+  status: 'completed' | 'current' | 'in_progress' | 'pending' | string;
+  completed_at: string | null;
+  detail: string | null;
+};
+
+export type OnboardingJourneyPayload = {
+  steps: OnboardingJourneyStep[];
+  current_step_id: string | null;
+  complete?: boolean;
+  started_at?: string | null;
+  ready_at?: string | null;
+  duration_days?: number | null;
+  dna_source?: string | null;
+};
+
+export type OnboardingTeamSetupPayload = {
+  invites_sent: number;
+  invites_accepted: number;
+  enrolled_count: number;
+  active_count: number;
+  reps_started: number;
+  reps_completed_module: number;
+  course_status: 'none' | 'draft' | 'published' | string | null;
+  course_title: string | null;
+  connected_crms: number;
+  crm_providers: string[];
+  connected_workspaces: number;
+  workspace_providers: string[];
+  domain_verified: boolean | null;
+};
+
+export type DnaQualityAreaRow = {
+  key: string;
+  label: string;
+  completeness_pct: number;
+  quality_pct: number;
+  quality_label: 'Detailed' | 'Basic' | 'Thin' | string;
+  detail: string;
+  metrics?: Record<string, unknown>;
+};
+
+export type DnaFixNextItem = {
+  area: string;
+  kind: string;
+  priority: number;
+  title: string;
+  detail: string;
+};
+
+export type DnaQualityPayload = {
+  areas: DnaQualityAreaRow[];
+  fix_next: DnaFixNextItem[];
+};
+
+export type DnaCoverageAreaRow = {
+  key: string;
+  label: string;
+  dna_items: number;
+  courses: number;
+  scenarios: number;
+  voice_prompts: number;
+  unused_items: number | null;
+};
+
+export type DnaCoveragePayload = {
+  areas: DnaCoverageAreaRow[];
+  highlights: string[];
+  field_level_provenance: boolean;
+  notes: string;
+};
+
+export type DnaFreshnessAreaRow = {
+  key: string;
+  label: string;
+  last_updated_at: string | null;
+  days_since_update: number | null;
+  source: string;
+  stale_status: 'fresh' | 'may_be_outdated' | 'likely_stale' | 'unknown' | string;
+};
+
+export type DnaFreshnessPayload = {
+  areas: DnaFreshnessAreaRow[];
+  overall_updated_at: string | null;
+  dna_built_at: string | null;
+  crm_enrichment_at: string | null;
+  latest_source_file_at: string | null;
+  field_level_tracking: boolean;
+  notes: string;
+};
+
+export type DnaPerformanceAreaRow = {
+  key: string;
+  label: string;
+  dna_score: number;
+  quality_pct: number;
+  completeness_pct: number;
+  team_avg_score: number | null;
+  session_count: number;
+  status: string;
+  status_label: string;
+};
+
+export type DnaPerformancePayload = {
+  areas: DnaPerformanceAreaRow[];
+  mismatches: string[];
+  notes: string;
+};
+
 export type OnboardingSectionPayload = {
   gaps: Record<string, unknown> | null;
   readiness: Record<string, unknown> | null;
@@ -679,6 +928,23 @@ export type OnboardingSectionPayload = {
   areas: Record<string, unknown>[];
   gap_rows: Record<string, unknown>[];
   section_insight: AdminSectionInsightPayload;
+  dna_health_distribution?: { label: string; count: number }[];
+  peer_org_dna_distribution?: { label: string; count: number }[];
+  onboarding_timing?: {
+    current_org_days: number | null;
+    current_org_completed: boolean;
+    current_org_status: string;
+    median_days: number | null;
+    sample_size: number;
+    distribution: { label: string; count: number }[];
+    scope: string;
+  } | null;
+  journey?: OnboardingJourneyPayload | null;
+  team_setup?: OnboardingTeamSetupPayload | null;
+  dna_quality?: DnaQualityPayload | null;
+  dna_coverage?: DnaCoveragePayload | null;
+  dna_freshness?: DnaFreshnessPayload | null;
+  dna_performance?: DnaPerformancePayload | null;
 };
 
 export async function fetchOnboardingSection() {
@@ -762,7 +1028,11 @@ function withAnalyticsRange(path: string, range: AnalyticsDateRange): string {
 
 export async function fetchTeamAnalytics(range: AnalyticsDateRange) {
   return api.get<{
-    completion_over_time: { date: string; completion_pct: number }[];
+    completion_over_time: {
+      date: string;
+      completion_pct: number;
+      new_completions?: number;
+    }[];
     score_distribution: { label: string; count: number }[];
     heatmap: HatchTeamHeatmapCell[];
     modules_published: number;
@@ -787,7 +1057,11 @@ export type AnalyticsOverviewPayload = {
   total_enrolled: number;
   total_completed: number;
   total_graduated: number;
-  completion_over_time: { date: string; completion_pct: number }[];
+  completion_over_time: {
+    date: string;
+    completion_pct: number;
+    new_completions?: number;
+  }[];
   score_distribution: { label: string; count: number }[];
   heatmap: HatchTeamHeatmapCell[];
   modules_published: number;

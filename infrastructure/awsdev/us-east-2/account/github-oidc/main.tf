@@ -99,8 +99,7 @@ data "aws_iam_policy_document" "deploy" {
     ]
     resources = ["*"]
   }
-  # Needed so deploy-course-video-worker can resolve the ASG by name
-  # (tag:aws:autoscaling:groupName targeting) without a hardcoded instance id.
+  # ASG-targeted deploys (e.g. voice-agent) resolve instances by group name tag.
   statement {
     sid    = "AutoScalingDescribe"
     effect = "Allow"

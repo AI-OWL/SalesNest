@@ -96,9 +96,13 @@ async def get_team_analytics(
     window = resolve_analytics_window(range_days, start_date, end_date)
     return admin.enrich_team_response(
         team,
+        organization_id=auth.org_id,
         reps=list(overview.reps),
         heatmap=list(team.heatmap),
         period_caption=period_metrics_caption(window),
+        period_days=window.days,
+        start_dt=window.start_dt,
+        end_dt=window.end_dt,
     )
 
 
@@ -213,7 +217,7 @@ async def get_onboarding_section_route(auth: AuthContext = Depends(require_admin
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="User has no organization")
     admin = AdminAnalyticsService()
-    return admin.get_onboarding_section(auth.org_id)
+    return admin.get_onboarding_section(auth.org_id, role=getattr(auth, "role", None))
 
 
 @router.get("/analytics/rag-jobs", response_model=RagJobsSummaryResponse)

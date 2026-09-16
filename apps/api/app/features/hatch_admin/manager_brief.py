@@ -10,9 +10,13 @@ from app.features.hatch_admin.admin_analytics_schemas import (
     LackingCourseRow,
     ManagerBriefResponse,
     MorningQueueRow,
+    RampBucket,
     RampRow,
     RampStage,
+    RepTrendRow,
     SkillBar,
+    SkillBarDetail,
+    SkillBarRep,
     SkillLeakBlock,
     SnapshotSeriesPoint,
     SnapshotStat,
@@ -137,13 +141,95 @@ def _format_locale_date(iso: Any) -> str:
     return dt.astimezone(timezone.utc).strftime("%m/%d/%Y")
 
 
+def _ramp_days(r: RepLike) -> Optional[int]:
+    """Days from enrolled_at to graduated_at (or last_active when graduated)."""
+    start = _parse_dt(_get(r, "enrolled_at"))
+    if start is None:
+        return None
+    end = _parse_dt(_get(r, "graduated_at")) or _parse_dt(_get(r, "last_active_at"))
+    if end is None:
+        return None
+    delta_ms = (
+        end.astimezone(timezone.utc) - start.astimezone(timezone.utc)
+    ).total_seconds() * 1000
+    return max(0, int(delta_ms // 86_400_000))
+
+
+def _ramp_distribution(reps: list[RepLike]) -> list[RampBucket]:
+    buckets = [
+        ("0-7d", 0, 7),
+        ("8-14d", 8, 14),
+        ("15-30d", 15, 30),
+        ("31-45d", 31, 45),
+        ("46d+", 46, None),
+    ]
+    counts = {label: 0 for label, _, _ in buckets}
+    for r in reps:
+        if not _is_graduated(r):
+            continue
+        days = _ramp_days(r)
+        if days is None:
+            continue
+        for label, lo, hi in buckets:
+            if hi is None:
+                if days >= lo:
+                    counts[label] += 1
+                    break
+            elif lo <= days <= hi:
+                counts[label] += 1
+                break
+    return [RampBucket(label=label, count=counts[label]) for label, _, _ in buckets]
+
+
+def _skill_details_from_samples(
+    samples: list[tuple[str, str, str, float]],
+) -> list[SkillBarDetail]:
+    """(title, user_id, name, score) → weakest objections first."""
+    by_title: dict[str, dict[str, Any]] = {}
+    for title, uid, name, score in samples:
+        label = (title or "").strip() or "Untitled objection"
+        bucket = by_title.setdefault(label, {"scores": [], "people": {}})
+        bucket["scores"].append(float(score))
+        prev = bucket["people"].get(uid)
+        if prev is None or score < prev["score"]:
+            bucket["people"][uid] = {"name": name or "Rep", "score": round(float(score))}
+    rows: list[SkillBarDetail] = []
+    for title, bucket in by_title.items():
+        scores = bucket["scores"]
+        if not scores:
+            continue
+        rows.append(
+            SkillBarDetail(
+                module_title=title,
+                avg_score=round(sum(scores) / len(scores)),
+                sample_count=len(scores),
+                kind="objection",
+                weakest_reps=[
+                    SkillBarRep(name=p["name"], score=int(p["score"]))
+                    for p in sorted(bucket["people"].values(), key=lambda x: x["score"])[:4]
+                ],
+            )
+        )
+    rows.sort(key=lambda d: d.avg_score)
+    return rows
+
+
 def build_manager_brief(
     reps_input: list[RepLike],
     heatmap: list[HeatmapLike],
+    *,
+    period_days: int = 7,
+    period_caption: str = "Last 7 days",
+    windowed_call_avg: Optional[float] = None,
+    windowed_call_by_rep: Optional[list[tuple[str, str, float]]] = None,
+    rep_trends: Optional[list[RepTrendRow]] = None,
+    objection_samples: Optional[list[tuple[str, str, str, float]]] = None,
+    hub_skill_samples: Optional[list[tuple[str, str, str, str, float]]] = None,
 ) -> ManagerBriefResponse:
     # Upstream queries have been observed returning more than one row for the
     # same rep (e.g. a join fan-out). Dedupe once at the entry point.
     reps = list({_user_id(r): r for r in reps_input}.values())
+    idle_threshold = max(1, int(period_days or 7))
 
     enrolled = len(reps)
     certified = [r for r in reps if _is_graduated(r)]
@@ -179,14 +265,17 @@ def build_manager_brief(
                 ),
                 True,
             )
-        elif _is_graduated(r) and _is_idle(r, 7):
+        elif _is_graduated(r) and _is_idle(r, idle_threshold):
             _push_queue(
                 queue,
                 at_risk,
                 MorningQueueRow(
                     user_id=uid,
                     name=name,
-                    why=f"Certified, no practice in {idle_days if idle_days is not None else 7} days",
+                    why=(
+                        f"Certified, no practice in "
+                        f"{idle_days if idle_days is not None else idle_threshold} days"
+                    ),
                     action="Assign 2 objection drills",
                     due="Today",
                     severity=70,
@@ -228,7 +317,7 @@ def build_manager_brief(
                 ),
                 True,
             )
-        elif voice_pending > 0 and _is_idle(r, 5):
+        elif voice_pending > 0 and _is_idle(r, min(5, idle_threshold)):
             drill_word = "drill" if voice_pending == 1 else "drills"
             _push_queue(
                 queue,
@@ -252,9 +341,28 @@ def build_manager_brief(
         reverse=True,
     )[:8]
 
-    scored = [(_get(r, "avg_score") or 0) for r in reps]
-    scored = [s for s in scored if s > 0]
-    live_score = round(sum(scored) / len(scored)) if scored else 0
+    if windowed_call_avg is not None:
+        live_score = round(windowed_call_avg)
+        live_hint = period_caption
+        live_people = [
+            BriefPerson(user_id=uid, name=name, why=f"Score {round(avg)}")
+            for uid, name, avg in (windowed_call_by_rep or [])
+            if avg < 70
+        ]
+    else:
+        scored = [(_get(r, "avg_score") or 0) for r in reps]
+        scored = [s for s in scored if s > 0]
+        live_score = round(sum(scored) / len(scored)) if scored else 0
+        live_hint = "All time"
+        live_people = [
+            BriefPerson(
+                user_id=_user_id(r),
+                name=_rep_name(r),
+                why=f"Score {round(_get(r, 'avg_score') or 0)}",
+            )
+            for r in reps
+            if (_get(r, "avg_score") or 0) > 0 and (_get(r, "avg_score") or 0) < 70
+        ]
     live_tone: TrafficTone = (
         "neutral"
         if live_score == 0
@@ -300,8 +408,8 @@ def build_manager_brief(
         for r in reps
         if (_get(r, "voice_practice_pending") or 0) > 0 or _stuck_cells_for(_user_id(r), heatmap)
     ]
-    coaching_done = sum(1 for r in coaching_open if not _is_idle(r, 7))
-    coaching_ignored = [r for r in coaching_open if _is_idle(r, 7)]
+    coaching_done = sum(1 for r in coaching_open if not _is_idle(r, idle_threshold))
+    coaching_ignored = [r for r in coaching_open if _is_idle(r, idle_threshold)]
     coaching_tone: TrafficTone = (
         "green" if not coaching_open else "yellow" if not coaching_ignored else "red"
     )
@@ -313,8 +421,8 @@ def build_manager_brief(
         "green" if not unique_risk else "yellow" if len(unique_risk) <= 2 else "red"
     )
 
-    practiced_week = [r for r in reps if not _is_idle(r, 7)]
-    certified_idle = [r for r in certified if _is_idle(r, 7)]
+    practiced_week = [r for r in reps if not _is_idle(r, idle_threshold)]
+    certified_idle = [r for r in certified if _is_idle(r, idle_threshold)]
     open_drill_people = [r for r in reps if (_get(r, "voice_practice_pending") or 0) > 0]
     open_drill_count = sum(_get(r, "voice_practice_pending") or 0 for r in open_drill_people)
 
@@ -350,7 +458,7 @@ def build_manager_brief(
         for key, row in repeat_misses
     ]
 
-    by_format: dict[str, list[float]] = {}
+    by_format: dict[str, dict[str, Any]] = {}
     for h in heatmap:
         score_val = _get(h, "score")
         if score_val is None:
@@ -370,30 +478,135 @@ def build_manager_brief(
             key = "Closing"
         else:
             key = "Discovery"
-        by_format.setdefault(key, []).append(score_num)
+        bucket = by_format.setdefault(key, {"scores": [], "by_module": {}})
+        bucket["scores"].append(score_num)
+        title = (str(_get(h, "module_title") or "") or "Untitled").strip() or "Untitled"
+        mod = bucket["by_module"].setdefault(title, {"scores": [], "people": {}})
+        mod["scores"].append(score_num)
+        uid = str(_get(h, "user_id", ""))
+        prev = mod["people"].get(uid)
+        if prev is None or score_num < prev["score"]:
+            mod["people"][uid] = {
+                "name": _get(h, "rep_name") or "Rep",
+                "score": round(score_num),
+            }
+
+    allowed_users = {_user_id(r) for r in reps}
+    hub_rows = [s for s in (hub_skill_samples or []) if not allowed_users or s[2] in allowed_users]
+    for skill, title, uid, name, score in hub_rows:
+        bucket = by_format.setdefault(skill, {"scores": [], "by_module": {}, "hub_by_title": {}})
+        bucket["scores"].append(float(score))
+        hub_map = bucket.setdefault("hub_by_title", {})
+        row = hub_map.setdefault(title, {"scores": [], "people": {}})
+        row["scores"].append(float(score))
+        prev = row["people"].get(uid)
+        if prev is None or score < prev["score"]:
+            row["people"][uid] = {"name": name or "Rep", "score": round(float(score))}
+
+    objection_details = _skill_details_from_samples(
+        [s for s in (objection_samples or []) if not allowed_users or s[1] in allowed_users]
+    )
+
+    def _module_details(bucket: dict[str, Any]) -> list[SkillBarDetail]:
+        rows: list[SkillBarDetail] = []
+        for title, mod in bucket.get("by_module", {}).items():
+            scores = mod["scores"]
+            if not scores:
+                continue
+            rows.append(
+                SkillBarDetail(
+                    module_title=title,
+                    avg_score=round(sum(scores) / len(scores)),
+                    sample_count=len(scores),
+                    kind="module",
+                    weakest_reps=[
+                        SkillBarRep(name=p["name"], score=int(p["score"]))
+                        for p in sorted(mod["people"].values(), key=lambda x: x["score"])[:4]
+                    ],
+                )
+            )
+        rows.sort(key=lambda d: d.avg_score)
+        return rows
+
+    def _hub_details(bucket: dict[str, Any]) -> list[SkillBarDetail]:
+        rows: list[SkillBarDetail] = []
+        for title, mod in (bucket.get("hub_by_title") or {}).items():
+            scores = mod["scores"]
+            if not scores:
+                continue
+            rows.append(
+                SkillBarDetail(
+                    module_title=title,
+                    avg_score=round(sum(scores) / len(scores)),
+                    sample_count=len(scores),
+                    kind="hub",
+                    weakest_reps=[
+                        SkillBarRep(name=p["name"], score=int(p["score"]))
+                        for p in sorted(mod["people"].values(), key=lambda x: x["score"])[:4]
+                    ],
+                )
+            )
+        rows.sort(key=lambda d: d.avg_score)
+        return rows
+
+    def _compose_details(name: str, bucket: dict[str, Any]) -> list[SkillBarDetail]:
+        hubs = _hub_details(bucket)
+        mods = _module_details(bucket)
+        objs: list[SkillBarDetail] = []
+        if name == "Objections":
+            hub_titles = {d.module_title.lower() for d in hubs}
+            objs = [d for d in objection_details if d.module_title.lower() not in hub_titles]
+        return [*objs, *hubs, *mods]
 
     skill_bars: list[SkillBar] = sorted(
         (
             SkillBar(
                 name=name,
-                score=round(sum(scores) / len(scores)),
+                score=round(sum(bucket["scores"]) / len(bucket["scores"])),
+                details=_compose_details(name, bucket),
             )
-            for name, scores in by_format.items()
+            for name, bucket in by_format.items()
+            if bucket.get("scores")
         ),
         key=lambda bar: bar.score,
         reverse=True,
     )
+    if objection_details and not any(bar.name == "Objections" for bar in skill_bars):
+        obj_scores = [d.avg_score for d in objection_details]
+        skill_bars.append(
+            SkillBar(
+                name="Objections",
+                score=round(sum(obj_scores) / len(obj_scores)),
+                details=objection_details,
+            )
+        )
+        skill_bars.sort(key=lambda bar: bar.score, reverse=True)
 
     skill_leak: Optional[SkillLeakBlock] = None
     if skill_bars:
         strongest = skill_bars[0]
         weakest = skill_bars[-1]
-        ok = skill_bars[(len(skill_bars) - 1) // 2]
-        sentence = (
-            f"Fix {weakest.name} first ({weakest.score}). {strongest.name} is fine ({strongest.score})."
-            if weakest.score < 70
-            else f"No leak this week. Weakest is {weakest.name} at {weakest.score}."
+        # Only fill typical when 3+ distinct scored categories exist — otherwise
+        # the middle index collides with strongest (e.g. duplicate "Closing").
+        ok: Optional[SkillBar] = (
+            skill_bars[(len(skill_bars) - 1) // 2] if len(skill_bars) >= 3 else None
         )
+        week_scoped = idle_threshold <= 7 and "7" in period_caption
+        if len(skill_bars) == 1:
+            sentence = f"Only scored skill so far is {strongest.name} at {strongest.score} (Training Hub + modules)."
+        elif weakest.score < 70:
+            sentence = (
+                f"Fix {weakest.name} first ({weakest.score}). "
+                f"{strongest.name} is fine ({strongest.score}). "
+                f"Averages mix Training Hub calls and Hatch modules."
+            )
+        elif week_scoped:
+            sentence = f"No leak this week. Weakest is {weakest.name} at {weakest.score}."
+        else:
+            sentence = (
+                f"No leak in {period_caption.lower()}. "
+                f"Weakest is {weakest.name} at {weakest.score}."
+            )
         skill_leak = SkillLeakBlock(
             sentence=sentence,
             strongest=strongest,
@@ -440,17 +653,22 @@ def build_manager_brief(
         people_word = "person needs" if len(unique_risk) == 1 else "people need"
         headline = f"{len(unique_risk)} {people_word} you today."
 
+    practiced_label = "Practiced this week" if idle_threshold == 7 else "Practiced in range"
+    practiced_hint = (
+        "Anyone active in the last 7 days" if idle_threshold == 7 else "Active in selected period"
+    )
+
     snapshot: list[SnapshotStat] = [
         SnapshotStat(
             id="practiced",
-            label="Practiced this week",
+            label=practiced_label,
             value=str(len(practiced_week)),
             tone=(
                 "green"
                 if len(practiced_week) >= max(1, -(-enrolled * 6 // 10))  # ceil(enrolled * 0.6)
                 else "yellow"
             ),
-            hint="Anyone active in the last 7 days",
+            hint=practiced_hint,
             people=[
                 BriefPerson(
                     user_id=_user_id(r),
@@ -467,10 +685,17 @@ def build_manager_brief(
                 (
                     SnapshotSeriesPoint(
                         label=_rep_name(r),
-                        value=max(1, 7 - min(7, _days_since(_get(r, "last_active_at")) or 6)),
+                        value=max(
+                            1,
+                            idle_threshold
+                            - min(
+                                idle_threshold,
+                                _days_since(_get(r, "last_active_at")) or (idle_threshold - 1),
+                            ),
+                        ),
                         display=(
                             "active today"
-                            if (_days_since(_get(r, "last_active_at")) or 6) <= 0
+                            if (_days_since(_get(r, "last_active_at")) or idle_threshold) <= 0
                             else f"active {_days_since(_get(r, 'last_active_at'))}d ago"
                         ),
                     )
@@ -491,7 +716,7 @@ def build_manager_brief(
                 BriefPerson(
                     user_id=_user_id(r),
                     name=_rep_name(r),
-                    why=f"Quiet {(_days_since(_get(r, 'last_active_at')) or 7)}+ days",
+                    why=f"Quiet {(_days_since(_get(r, 'last_active_at')) or idle_threshold)}+ days",
                 )
                 for r in certified_idle
             ],
@@ -499,8 +724,8 @@ def build_manager_brief(
                 (
                     SnapshotSeriesPoint(
                         label=_rep_name(r),
-                        value=_days_since(_get(r, "last_active_at")) or 7,
-                        display=f"{_days_since(_get(r, 'last_active_at')) or 7}d quiet",
+                        value=_days_since(_get(r, "last_active_at")) or idle_threshold,
+                        display=f"{_days_since(_get(r, 'last_active_at')) or idle_threshold}d quiet",
                     )
                     for r in certified_idle
                 ),
@@ -583,17 +808,9 @@ def build_manager_brief(
             label="Call score",
             value=str(live_score) if live_score > 0 else "0",
             tone=live_tone,
-            hint="Last 7 days",
+            hint=live_hint,
             action_hint="Training % lies. Calls do not.",
-            people=[
-                BriefPerson(
-                    user_id=_user_id(r),
-                    name=_rep_name(r),
-                    why=f"Score {round(_get(r, 'avg_score') or 0)}",
-                )
-                for r in reps
-                if (_get(r, "avg_score") or 0) > 0 and (_get(r, "avg_score") or 0) < 70
-            ],
+            people=live_people,
         ),
         TrafficTile(
             id="ramp",
@@ -623,7 +840,7 @@ def build_manager_brief(
                 BriefPerson(
                     user_id=_user_id(r),
                     name=_rep_name(r),
-                    why="Ignored 7+ days",
+                    why=f"Ignored {idle_threshold}+ days",
                 )
                 for r in coaching_ignored
             ],
@@ -640,4 +857,6 @@ def build_manager_brief(
         skill_leak=skill_leak,
         ramp=ramp_rows,
         lacking_courses=lacking_courses,
+        rep_trends=list(rep_trends or []),
+        ramp_distribution=_ramp_distribution(reps),
     )

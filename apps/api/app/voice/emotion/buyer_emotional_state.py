@@ -628,9 +628,7 @@ def stamp_emotion_metadata(
 
     # First-class scenario_type: prefer explicit arg, else keep existing, else classify.
     resolved_stype = (
-        str(scenario_type).strip()
-        if scenario_type
-        else str(out.get("scenario_type") or "").strip()
+        str(scenario_type).strip() if scenario_type else str(out.get("scenario_type") or "").strip()
     )
     if not resolved_stype:
         resolved_stype = classify_scenario_type(
@@ -638,12 +636,16 @@ def stamp_emotion_metadata(
             title=str(out.get("scenario_title") or out.get("title") or ""),
             tags=out.get("scenario_tags") or out.get("tags"),
             description=str(out.get("scenario_description") or out.get("situation_brief") or ""),
-            situation_kind=str((out.get("brief") or {}).get("situation_kind") or "")
-            if isinstance(out.get("brief"), dict)
-            else "",
-            situation_title=str((out.get("brief") or {}).get("situation_title") or "")
-            if isinstance(out.get("brief"), dict)
-            else "",
+            situation_kind=(
+                str((out.get("brief") or {}).get("situation_kind") or "")
+                if isinstance(out.get("brief"), dict)
+                else ""
+            ),
+            situation_title=(
+                str((out.get("brief") or {}).get("situation_title") or "")
+                if isinstance(out.get("brief"), dict)
+                else ""
+            ),
         )
     out["scenario_type"] = resolved_stype
 
@@ -884,7 +886,9 @@ def infer_scenario_type_from_meta(meta: Mapping[str, Any]) -> Optional[str]:
     return classify_scenario_type(
         call_direction=str(meta.get("call_direction") or "outbound"),
         title=str(meta.get("scenario_title") or meta.get("title") or ""),
-        tags=meta.get("scenario_tags") or meta.get("tags") or (brief.get("tags") if brief else None),
+        tags=meta.get("scenario_tags")
+        or meta.get("tags")
+        or (brief.get("tags") if brief else None),
         description=str(
             meta.get("scenario_description")
             or meta.get("situation_brief")

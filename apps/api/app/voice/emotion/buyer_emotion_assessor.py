@@ -108,8 +108,7 @@ _PAIN_POINT_RE = re.compile(
     re.I,
 )
 _CANNED_PAIN_RE = re.compile(
-    r"\b(i understand your pain|feel your pain|know how painful|"
-    r"i feel your pain)\b",
+    r"\b(i understand your pain|feel your pain|know how painful|" r"i feel your pain)\b",
     re.I,
 )
 _OBJECTION_DISMISS_RE = re.compile(

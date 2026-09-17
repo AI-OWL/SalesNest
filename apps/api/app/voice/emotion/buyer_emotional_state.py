@@ -82,7 +82,9 @@ SIGNAL_TRANSACTIONAL = "transactional"
 SIGNAL_QUESTION_FLOOD = "question_flood"
 
 
-def normalize_state(value: Any, *, default: EmotionalState = EmotionalState.NEUTRAL) -> EmotionalState:
+def normalize_state(
+    value: Any, *, default: EmotionalState = EmotionalState.NEUTRAL
+) -> EmotionalState:
     if isinstance(value, EmotionalState):
         return value
     raw = str(value or "").strip().lower()
@@ -433,6 +435,7 @@ def resolve_transition(
     runtime.consecutive_down = 0
     return runtime.state
 
+
 def _add_moment(
     runtime: EmotionRuntime,
     event_type: MomentEventType | str,
@@ -531,8 +534,7 @@ def detect_moment_events(
     elif (
         new_i > prev_i
         and runtime.last_drop_turn is not None
-        and turn_number - runtime.last_drop_turn
-        <= recovery_window_turns(runtime.difficulty)
+        and turn_number - runtime.last_drop_turn <= recovery_window_turns(runtime.difficulty)
     ):
         _add_moment(
             runtime,
@@ -632,12 +634,13 @@ def stamp_emotion_metadata(
         disc_type=disc,
         scenario_type=scenario_type or str(out.get("scenario_type") or "") or None,
         difficulty=diff,
-        assessment_mode=assessment_mode
-        or str(out.get("mode") or "") == "hatch_module_assessment",
+        assessment_mode=assessment_mode or str(out.get("mode") or "") == "hatch_module_assessment",
     )
-    ceiling = EmotionalState.OPEN if (
-        assessment_mode or str(out.get("mode") or "") == "hatch_module_assessment"
-    ) else EmotionalState.ENGAGED
+    ceiling = (
+        EmotionalState.OPEN
+        if (assessment_mode or str(out.get("mode") or "") == "hatch_module_assessment")
+        else EmotionalState.ENGAGED
+    )
     out["disc_type"] = disc
     out["emotion_disc_type"] = disc
     out["initial_emotional_state"] = initial.value
@@ -715,7 +718,9 @@ def score_emotional_handling(
                 0,
                 min(
                     100,
-                    0.45 * peak_component + 0.35 * trajectory_component + 0.20 * (50 + moment_delta),
+                    0.45 * peak_component
+                    + 0.35 * trajectory_component
+                    + 0.20 * (50 + moment_delta),
                 ),
             )
         )
@@ -758,11 +763,12 @@ def _observation_for_event(
     if et == MomentEventType.TRUST_SIGNAL:
         return f"The buyer opened up on turn {turn} — trust signal reached OPEN."
     if et == MomentEventType.PEAK_ENGAGEMENT:
-        return f"Peak engagement (ENGAGED) on turn {turn}. The buyer started leaning into next steps."
-    if et == MomentEventType.TRUST_BROKEN:
         return (
-            f"Trust broke around turn {turn}: the buyer dropped two levels from their peak"
-            + (f' after "{snippet}"' if snippet else ".")
+            f"Peak engagement (ENGAGED) on turn {turn}. The buyer started leaning into next steps."
+        )
+    if et == MomentEventType.TRUST_BROKEN:
+        return f"Trust broke around turn {turn}: the buyer dropped two levels from their peak" + (
+            f' after "{snippet}"' if snippet else "."
         )
     if et == MomentEventType.RECOVERY:
         return f"Recovery on turn {turn}: after a drop, you rebuilt openness within a few turns."

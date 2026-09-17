@@ -30,8 +30,8 @@ from app.voice.emotion.buyer_emotional_state import (
     SIGNAL_SOCIAL_PROOF,
     SIGNAL_TRANSACTIONAL,
     EmotionalState,
-    TurnAssessment,
     TransitionDirection,
+    TurnAssessment,
     normalize_state,
 )
 
@@ -177,7 +177,9 @@ def heuristic_assess_turn(
     if up_hit and down_hit:
         # Mixed — prefer HOLD unless pitch-heavy
         if SIGNAL_PITCH in down_hit or SIGNAL_PREMATURE_PUSH in down_hit:
-            return TurnAssessment(TransitionDirection.DOWN, "pitch/push outweighed positives", signals[:4])
+            return TurnAssessment(
+                TransitionDirection.DOWN, "pitch/push outweighed positives", signals[:4]
+            )
         return TurnAssessment(TransitionDirection.HOLD, "mixed signals", signals[:4])
     return TurnAssessment(TransitionDirection.HOLD, "normal exchange", signals[:4])
 

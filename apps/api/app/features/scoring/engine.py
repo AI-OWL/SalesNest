@@ -98,7 +98,9 @@ class ScoringEngine:
             score_emotional_handling,
         )
 
-        initial = normalize_state(meta.get("initial_emotional_state") or meta.get("emotional_state"))
+        initial = normalize_state(
+            meta.get("initial_emotional_state") or meta.get("emotional_state")
+        )
         final = normalize_state(meta.get("emotional_state") or initial)
         peak = normalize_state(meta.get("emotion_peak_state") or final)
         return score_emotional_handling(

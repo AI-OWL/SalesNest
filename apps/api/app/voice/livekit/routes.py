@@ -120,7 +120,9 @@ async def internal_emotion_turn(
     )
     if not out.get("ok"):
         return LiveKitEmotionTurnResponse(ok=False, error=out.get("error") or "emotion_turn_failed")
-    return LiveKitEmotionTurnResponse(**{k: v for k, v in out.items() if k in LiveKitEmotionTurnResponse.model_fields})
+    return LiveKitEmotionTurnResponse(
+        **{k: v for k, v in out.items() if k in LiveKitEmotionTurnResponse.model_fields}
+    )
 
 
 @router.post(

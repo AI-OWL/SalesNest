@@ -1689,13 +1689,26 @@ class PlaygroundService:
                 db.flush()
 
                 sit_id = str(raw.get("_situation_id") or "").strip()
-                brief = None
+                from app.voice.emotion.buyer_emotional_state import classify_scenario_type
+
+                stype = classify_scenario_type(
+                    title=str(p.get("title") or ""),
+                    tags=p.get("tags") or [],
+                    description=str(p.get("description") or ""),
+                    situation_kind=str(raw.get("_situation_kind") or ""),
+                    situation_title=str(raw.get("_situation_title") or ""),
+                )
+                brief = {
+                    "scenario_type": stype,
+                }
                 if sit_id:
-                    brief = {
-                        "situation_id": sit_id,
-                        "situation_kind": str(raw.get("_situation_kind") or ""),
-                        "situation_title": str(raw.get("_situation_title") or "")[:200],
-                    }
+                    brief.update(
+                        {
+                            "situation_id": sit_id,
+                            "situation_kind": str(raw.get("_situation_kind") or ""),
+                            "situation_title": str(raw.get("_situation_title") or "")[:200],
+                        }
+                    )
                 scenario = PlaygroundScenario(
                     organization_id=org_id,
                     persona_id=persona.id,
@@ -2134,6 +2147,26 @@ class PlaygroundService:
                 org_id,
                 focus_area_id=dna_focus_id,
             )
+            from app.voice.emotion.buyer_emotional_state import (
+                classify_scenario_type,
+                stamp_emotion_metadata,
+            )
+
+            stype = classify_scenario_type(
+                call_direction=call_direction,
+                title=confirmed.title or "",
+                description=f"{confirmed.description or ''} {confirmed.situation_brief or ''}",
+            )
+            session_meta["scenario_type"] = stype
+            session_meta = stamp_emotion_metadata(
+                session_meta,
+                disc_type=str(persona_data.get("disc_type") or "S"),
+                call_direction=call_direction,
+                training_case=training_case,
+                scenario_type=stype,
+                difficulty=confirmed.difficulty or "custom",
+                assessment_mode=False,
+            )
             from training_hub.kia_hidden_buyer import maybe_stamp_hidden_buyer_profile
 
             session_meta = maybe_stamp_hidden_buyer_profile(
@@ -2236,20 +2269,47 @@ class PlaygroundService:
             if not situation_brief and scenario.description:
                 situation_brief = str(scenario.description).strip() or None
 
+            from app.voice.emotion.buyer_emotional_state import (
+                classify_scenario_type,
+                stamp_emotion_metadata,
+            )
+
+            tag_list = list(tags) if isinstance(tags, list) else []
+            stype = str(brief.get("scenario_type") or "").strip() or classify_scenario_type(
+                call_direction=call_direction,
+                title=scenario.title or "",
+                tags=tag_list,
+                description=str(scenario.description or ""),
+                situation_kind=str(brief.get("situation_kind") or ""),
+                situation_title=str(brief.get("situation_title") or ""),
+            )
+
             session_meta = {
                 "mode": "playground",
                 "scenario_id": str(scenario.id),
                 "scenario_title": scenario.title,
                 "scenario_description": (scenario.description or "")[:2000],
+                "scenario_type": stype,
+                "scenario_tags": tag_list,
                 "difficulty": scenario.difficulty,
                 "call_direction": call_direction,
                 "training_case": training_case,
+                "disc_type": str(persona.disc_type or "S"),
                 **({"opening_line": opening_line[:2000]} if opening_line else {}),
                 **({"situation_brief": situation_brief[:4000]} if situation_brief else {}),
                 **({"focus_area": focus_area} if focus_area else {}),
                 **({"scenario_focus_ids": scenario_focus_ids} if scenario_focus_ids else {}),
                 **assigned_meta,
             }
+            session_meta = stamp_emotion_metadata(
+                session_meta,
+                disc_type=str(persona.disc_type or "S"),
+                call_direction=call_direction,
+                training_case=training_case,
+                scenario_type=stype,
+                difficulty=scenario.difficulty,
+                assessment_mode=False,
+            )
             session_meta = stamp_voice_dna_metadata(
                 session_meta,
                 org_id,
@@ -2329,6 +2389,26 @@ class PlaygroundService:
                 },
                 org_id,
                 focus_area_id=dna_focus_id,
+            )
+            from app.voice.emotion.buyer_emotional_state import (
+                classify_scenario_type,
+                stamp_emotion_metadata,
+            )
+
+            stype = classify_scenario_type(
+                call_direction=call_direction,
+                title=f"Custom: {persona.name}",
+                description=custom_prompt[:2000],
+            )
+            session_meta["scenario_type"] = stype
+            session_meta = stamp_emotion_metadata(
+                session_meta,
+                disc_type=str(persona_data.get("disc_type") or "S"),
+                call_direction=call_direction,
+                training_case=training_case,
+                scenario_type=stype,
+                difficulty="custom",
+                assessment_mode=False,
             )
             from training_hub.kia_hidden_buyer import maybe_stamp_hidden_buyer_profile
 

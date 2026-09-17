@@ -172,6 +172,78 @@ def test_heuristic_discovery_up():
     assert "discovery" in a.signals
 
 
+def test_heuristic_pain_point_signal():
+    a = heuristic_assess_turn(
+        user_text=(
+            "I know you're struggling with ramp time and losing deals because "
+            "of the coverage gap on your team."
+        ),
+        emotional_state=EmotionalState.GUARDED,
+    )
+    assert "pain_point" in a.signals
+    assert a.direction == TransitionDirection.UP
+
+
+def test_heuristic_canned_pain_not_pain_point():
+    a = heuristic_assess_turn(
+        user_text="I understand your pain — our platform really helps.",
+        emotional_state=EmotionalState.GUARDED,
+    )
+    assert "pain_point" not in a.signals
+
+
+def test_heuristic_objection_dismiss_on_pending_objection():
+    a = heuristic_assess_turn(
+        user_text="But actually our product is completely different.",
+        emotional_state=EmotionalState.GUARDED,
+        recent_buyer_text="We're not interested — too expensive right now.",
+    )
+    assert "objection_dismiss" in a.signals
+
+
+def test_heuristic_short_reply_dismisses_pending_objection():
+    a = heuristic_assess_turn(
+        user_text="We handle that.",
+        emotional_state=EmotionalState.GUARDED,
+        recent_buyer_text="My concern is budget — no budget this quarter.",
+    )
+    assert "objection_dismiss" in a.signals
+
+
+def test_c_disc_moves_up_on_heuristic_data_proof():
+    """C UP gate needs data_proof/social_proof — heuristic must emit those for apply_turn."""
+    a = heuristic_assess_turn(
+        user_text="Customers like you saw 30% ROI — the case study data shows a clear benchmark.",
+        emotional_state=EmotionalState.GUARDED,
+    )
+    assert "data_proof" in a.signals or "social_proof" in a.signals
+    assert a.direction == TransitionDirection.UP
+    rt = EmotionRuntime(
+        state=EmotionalState.GUARDED,
+        initial_state=EmotionalState.GUARDED,
+        disc_type="C",
+        difficulty="medium",
+    )
+    apply_turn_assessment(rt, a, trigger_text=a.reason)
+    assert rt.state == EmotionalState.NEUTRAL
+
+
+def test_d_disc_moves_up_on_heuristic_pain_point():
+    a = heuristic_assess_turn(
+        user_text="Your team is struggling with quota miss and turnover after the last reorg.",
+        emotional_state=EmotionalState.GUARDED,
+    )
+    assert "pain_point" in a.signals
+    rt = EmotionRuntime(
+        state=EmotionalState.GUARDED,
+        initial_state=EmotionalState.GUARDED,
+        disc_type="D",
+        difficulty="medium",
+    )
+    apply_turn_assessment(rt, a, trigger_text=a.reason)
+    assert rt.state == EmotionalState.NEUTRAL
+
+
 def test_stamp_metadata_idempotent():
     meta = stamp_emotion_metadata(
         {"mode": "scenario_practice", "call_direction": "outbound"},
@@ -228,6 +300,52 @@ def test_s_guarded_is_quietly_polite_not_sullen():
     assert "Quietly polite" in block or "quietly polite" in block.lower()
     assert "sullen" in block.lower()  # called out as NOT
     assert "I'll need to think about it" in block
+
+
+def test_thin_states_have_forbidden_lines():
+    for disc, state in (
+        ("I", EmotionalState.GUARDED),
+        ("I", EmotionalState.NEUTRAL),
+        ("S", EmotionalState.GUARDED),
+        ("S", EmotionalState.NEUTRAL),
+        ("C", EmotionalState.GUARDED),
+    ):
+        block = render_emotional_state_instructions(emotional_state=state, disc_type=disc)
+        assert "FORBIDDEN" in block, f"{disc} {state.value} missing FORBIDDEN"
+
+
+def test_c_guarded_has_methodology_bullets():
+    block = render_emotional_state_instructions(
+        emotional_state=EmotionalState.GUARDED,
+        disc_type="C",
+    )
+    assert "sample size" in block.lower() or "in market" in block.lower()
+    assert "FORBIDDEN" in block
+    assert "emotional warmth" in block.lower()
+
+
+def test_render_includes_scenario_type():
+    block = render_emotional_state_instructions(
+        emotional_state=EmotionalState.GUARDED,
+        disc_type="C",
+        scenario_type="demo",
+    )
+    assert "SCENARIO TYPE: demo" in block
+
+
+def test_classify_scenario_type_prefers_tags_over_quirky_title():
+    from app.voice.emotion.buyer_emotional_state import classify_scenario_type
+
+    assert (
+        classify_scenario_type(
+            title="Sunrise Pipeline Sync With Jordan",
+            tags=["follow_up", "saas"],
+            description="Second call after last week's discovery.",
+        )
+        == "follow_up"
+    )
+    assert classify_scenario_type(call_direction="inbound", title="Anything") == "inbound"
+    assert classify_scenario_type(title="Untitled practice", tags=["demo"]) == "demo"
 
 
 def test_open_and_engaged_blocks_have_samples_and_forbidden():

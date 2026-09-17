@@ -94,6 +94,58 @@ _OBJECTION_ACK_RE = re.compile(
     r"before i (answer|respond)|tell me more about)\b",
     re.I,
 )
+# Specific buyer problem references — not canned empathy ("I understand your pain").
+_PAIN_POINT_RE = re.compile(
+    r"(?:"
+    r"struggl(?:e|ing)\s+with\b|"
+    r"challenge(?:s)?\s+with\b|"
+    r"problem(?:s)?\s+with\b|"
+    r"taking\s+too\s+long\s+to\b|"
+    r"losing\s+deals\s+because\b|"
+    r"your\s+team\s+is\s+(?:falling|missing|struggling|behind|losing|under)\b|"
+    r"\b(?:ramp\s+time|quota\s+miss(?:es|ing)?|turnover|coverage\s+gap)\b"
+    r")",
+    re.I,
+)
+_CANNED_PAIN_RE = re.compile(
+    r"\b(i understand your pain|feel your pain|know how painful|"
+    r"i feel your pain)\b",
+    re.I,
+)
+_OBJECTION_DISMISS_RE = re.compile(
+    r"\b("
+    r"but actually|"
+    r"no,?\s+what i mean|"
+    r"the thing is|"
+    r"you don'?t need to worry|"
+    r"that'?s not really an issue|"
+    r"that'?s not (really )?(an )?issue|"
+    r"we handle that|"
+    r"don'?t worry about (that|it)"
+    r")\b",
+    re.I,
+)
+# Same markers as mark_buyer_objection — pending objection from last buyer turn.
+_BUYER_OBJECTION_MARKERS = (
+    "not interested",
+    "too expensive",
+    "no budget",
+    "send me",
+    "already have",
+    "not a good time",
+    "don't need",
+    "happy with",
+    "call me later",
+    "not sure",
+    "concern",
+    "worried",
+    "skeptical",
+)
+
+
+def _buyer_raised_objection(buyer_text: str) -> bool:
+    t = (buyer_text or "").lower()
+    return bool(t) and any(m in t for m in _BUYER_OBJECTION_MARKERS)
 
 
 def heuristic_assess_turn(
@@ -110,6 +162,7 @@ def heuristic_assess_turn(
     signals: list[str] = []
     lower = text.lower()
     qmarks = text.count("?")
+    word_count = len(text.split())
 
     if _CANNED_RE.search(text):
         signals.append(SIGNAL_CANNED)
@@ -132,6 +185,16 @@ def heuristic_assess_turn(
         signals.append(SIGNAL_DISCOVERY)
     if _OBJECTION_ACK_RE.search(text):
         signals.append(SIGNAL_OBJECTION_ACK)
+    if (
+        _PAIN_POINT_RE.search(text)
+        and not _CANNED_PAIN_RE.search(text)
+        and SIGNAL_CANNED not in signals
+    ):
+        signals.append(SIGNAL_PAIN_POINT)
+    pending_objection = _buyer_raised_objection(recent_buyer_text)
+    if pending_objection and SIGNAL_OBJECTION_ACK not in signals:
+        if _OBJECTION_DISMISS_RE.search(text) or word_count < 8:
+            signals.append(SIGNAL_OBJECTION_DISMISS)
     if recent_buyer_text:
         # crude callback: shared content word ≥5 chars
         buyer_words = {w for w in re.findall(r"[a-z]{5,}", recent_buyer_text.lower())}

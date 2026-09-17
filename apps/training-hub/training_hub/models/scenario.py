@@ -107,3 +107,5 @@ class PredefinedScenario:
     estimated_duration_minutes: int
     tags: list[str]
     frustration_config: FrustrationConfig = field(default_factory=FrustrationConfig)
+    # First-class call shape: cold_call | follow_up | demo | inbound (optional; derived if unset)
+    scenario_type: Optional[str] = None

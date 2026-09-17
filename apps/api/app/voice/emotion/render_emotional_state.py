@@ -19,10 +19,12 @@ def render_emotional_state_instructions(
     disc_type: str = "S",
     difficulty: str = "medium",
     assessment_ceiling: bool = False,
+    scenario_type: str = "cold_call",
 ) -> str:
     state = normalize_state(emotional_state)
     disc = normalize_disc(disc_type)
     diff = normalize_difficulty(difficulty)
+    stype = (scenario_type or "cold_call").strip() or "cold_call"
     return render_prompt(
         "voice/emotional_state_instructions.j2",
         {
@@ -30,6 +32,7 @@ def render_emotional_state_instructions(
             "disc_type": disc,
             "difficulty": diff,
             "assessment_ceiling": bool(assessment_ceiling),
+            "scenario_type": stype,
         },
     ).strip()
 
@@ -47,4 +50,5 @@ def render_emotional_state_from_metadata(meta: Optional[Mapping[str, Any]]) -> s
         disc_type=str(meta.get("emotion_disc_type") or meta.get("disc_type") or "S"),
         difficulty=str(meta.get("emotion_difficulty") or meta.get("difficulty") or "medium"),
         assessment_ceiling=assessment or ceiling_open,
+        scenario_type=str(meta.get("scenario_type") or "cold_call"),
     )

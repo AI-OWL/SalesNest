@@ -43,8 +43,16 @@ def _obj(text: str, otype: str = "need", diff: Difficulty = Difficulty.MEDIUM) -
 
 
 def _row_to_scenario(d: dict[str, Any]) -> PredefinedScenario:
+    from app.voice.emotion.buyer_emotional_state import classify_scenario_type
+
     ep = d["ep"]
     vd = d["vd"]
+    tags = list(d["tags"])
+    stype = d.get("scenario_type") or classify_scenario_type(
+        title=str(d.get("title") or ""),
+        tags=tags,
+        description=f"{d.get('card') or ''} {d.get('brief') or ''}",
+    )
     return PredefinedScenario(
         id=d["id"],
         title=d["title"],
@@ -89,7 +97,8 @@ def _row_to_scenario(d: dict[str, Any]) -> PredefinedScenario:
         topics_to_avoid=list(d["avoid"]),
         coaching_tips=list(d["tips"]),
         estimated_duration_minutes=int(d["dur"]),
-        tags=list(d["tags"]),
+        tags=tags,
+        scenario_type=stype,
     )
 
 

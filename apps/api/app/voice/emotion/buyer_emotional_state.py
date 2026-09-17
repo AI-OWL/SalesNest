@@ -10,6 +10,7 @@ mirror in memory for logging.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Mapping, Optional, Sequence
@@ -625,6 +626,27 @@ def stamp_emotion_metadata(
     out["difficulty"] = out.get("difficulty") or diff
     out["emotion_difficulty"] = diff
 
+    # First-class scenario_type: prefer explicit arg, else keep existing, else classify.
+    resolved_stype = (
+        str(scenario_type).strip()
+        if scenario_type
+        else str(out.get("scenario_type") or "").strip()
+    )
+    if not resolved_stype:
+        resolved_stype = classify_scenario_type(
+            call_direction=call_direction or str(out.get("call_direction") or "outbound"),
+            title=str(out.get("scenario_title") or out.get("title") or ""),
+            tags=out.get("scenario_tags") or out.get("tags"),
+            description=str(out.get("scenario_description") or out.get("situation_brief") or ""),
+            situation_kind=str((out.get("brief") or {}).get("situation_kind") or "")
+            if isinstance(out.get("brief"), dict)
+            else "",
+            situation_title=str((out.get("brief") or {}).get("situation_title") or "")
+            if isinstance(out.get("brief"), dict)
+            else "",
+        )
+    out["scenario_type"] = resolved_stype
+
     if out.get("emotional_state") and out.get("initial_emotional_state"):
         return out
     disc = normalize_disc(disc_type or out.get("disc_type") or "S")
@@ -632,7 +654,7 @@ def stamp_emotion_metadata(
         call_direction=call_direction or str(out.get("call_direction") or "outbound"),
         training_case=training_case or str(out.get("training_case") or "typical"),
         disc_type=disc,
-        scenario_type=scenario_type or str(out.get("scenario_type") or "") or None,
+        scenario_type=resolved_stype,
         difficulty=diff,
         assessment_mode=assessment_mode or str(out.get("mode") or "") == "hatch_module_assessment",
     )
@@ -652,8 +674,6 @@ def stamp_emotion_metadata(
     out["emotion_consecutive_down"] = 0
     out["moment_events"] = list(out.get("moment_events") or [])
     out["emotion_turn_log"] = list(out.get("emotion_turn_log") or [])
-    if scenario_type and not out.get("scenario_type"):
-        out["scenario_type"] = scenario_type
     return out
 
 
@@ -795,15 +815,83 @@ def _observation_for_event(
     return ""
 
 
-def infer_scenario_type_from_meta(meta: Mapping[str, Any]) -> Optional[str]:
-    explicit = str(meta.get("scenario_type") or "").strip()
-    if explicit:
-        return explicit
-    title = str(meta.get("scenario_title") or meta.get("title") or "").lower()
-    if "demo" in title and "follow" in title:
-        return "demo_follow_up"
-    if "follow" in title:
+def classify_scenario_type(
+    *,
+    call_direction: str = "outbound",
+    title: str = "",
+    tags: Any = None,
+    description: str = "",
+    situation_kind: str = "",
+    situation_title: str = "",
+    explicit: str = "",
+) -> str:
+    """
+    First-class scenario_type: cold_call | follow_up | demo | inbound.
+
+    Prefer an explicit value when present; otherwise classify from call direction,
+    tags, and scenario content (not title keywords alone).
+    """
+    ex = str(explicit or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if ex in ("cold", "cold_call"):
+        return "cold_call"
+    if ex in ("follow_up", "followup"):
         return "follow_up"
-    if "cold" in title:
-        return "cold"
-    return None
+    if ex in ("demo", "demo_follow_up", "demofollowup"):
+        return "demo"
+    if ex == "inbound":
+        return "inbound"
+    if ex:
+        return ex
+
+    direction = str(call_direction or "").strip().lower()
+    if direction == "inbound":
+        return "inbound"
+
+    tag_list = tags if isinstance(tags, (list, tuple, set)) else []
+    tags_l = {str(t).strip().lower().replace("-", "_") for t in tag_list if str(t).strip()}
+    blob = " ".join(
+        [
+            str(title or ""),
+            str(description or ""),
+            str(situation_kind or ""),
+            str(situation_title or ""),
+            " ".join(sorted(tags_l)),
+        ]
+    ).lower()
+
+    if "inbound" in tags_l or "inbound" in blob:
+        return "inbound"
+    if tags_l & {"demo", "demo_follow_up"} or re.search(r"\bdemo\b", blob):
+        return "demo"
+    if tags_l & {"follow_up", "followup", "callback"} or re.search(
+        r"\bfollow[\s_-]?up\b|\bcallback\b", blob
+    ):
+        return "follow_up"
+    if tags_l & {"cold", "cold_call"} or re.search(r"\bcold\b", blob):
+        return "cold_call"
+    # Discovery / outbound motion defaults to cold call.
+    if "discovery" in tags_l:
+        return "cold_call"
+    return "cold_call"
+
+
+def infer_scenario_type_from_meta(meta: Mapping[str, Any]) -> Optional[str]:
+    """Resolve scenario_type from metadata; prefers stored first-class field."""
+    brief = meta.get("brief") if isinstance(meta.get("brief"), Mapping) else {}
+    explicit = str(
+        meta.get("scenario_type") or (brief.get("scenario_type") if brief else "") or ""
+    ).strip()
+    return classify_scenario_type(
+        call_direction=str(meta.get("call_direction") or "outbound"),
+        title=str(meta.get("scenario_title") or meta.get("title") or ""),
+        tags=meta.get("scenario_tags") or meta.get("tags") or (brief.get("tags") if brief else None),
+        description=str(
+            meta.get("scenario_description")
+            or meta.get("situation_brief")
+            or meta.get("description")
+            or ""
+        ),
+        situation_kind=str((brief or {}).get("situation_kind") or ""),
+        situation_title=str((brief or {}).get("situation_title") or ""),
+        explicit=explicit,
+    )

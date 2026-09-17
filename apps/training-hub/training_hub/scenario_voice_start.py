@@ -192,16 +192,25 @@ def session_metadata_from_predefined(
             meta["inbound_reason"] = reason[:500]
 
     from app.voice.emotion.buyer_emotional_state import (
-        infer_scenario_type_from_meta,
+        classify_scenario_type,
         stamp_emotion_metadata,
     )
+
+    stype = scenario.scenario_type or classify_scenario_type(
+        call_direction=direction,
+        title=scenario.title,
+        tags=scenario.tags,
+        description=f"{scenario.card_description or ''} {scenario.situation_brief or ''}",
+    )
+    meta["scenario_type"] = stype
+    meta["scenario_tags"] = list(scenario.tags or [])
 
     meta = stamp_emotion_metadata(
         meta,
         disc_type=persona_disc_letter(scenario),
         call_direction=direction,
         training_case=training_case,
-        scenario_type=infer_scenario_type_from_meta(meta),
+        scenario_type=stype,
         difficulty=scenario.difficulty.value,
         assessment_mode=False,
     )

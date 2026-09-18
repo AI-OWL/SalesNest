@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-# Module checkpoint quizzes (the in-lesson MCQ screens).
-MODULE_QUIZ_MIN_QUESTIONS = 4
+# Module checkpoint quizzes (the in-lesson MCQ screens) — 5 Q before voice cert.
+MODULE_QUIZ_MIN_QUESTIONS = 5
 MODULE_QUIZ_MAX_QUESTIONS = 5
 QUIZ_OPTION_COUNT = 4
 QUIZ_EXPLANATION_MIN_CHARS = 24

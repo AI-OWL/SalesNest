@@ -4,7 +4,6 @@ import { useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
 import type { IntroScreen } from "../screenFlowTypes";
 import { normalizeIntroPayload } from "../normalizeIntroPayload";
-import { renderStyledBlock } from "../renderInlineMarkup";
 import { unlockCoachAudio } from "../tutorShell/coach";
 import { ModuleOverviewBriefing } from "./ModuleOverviewBriefing";
 
@@ -17,6 +16,8 @@ export interface IntroCardProps {
   onBack?: () => void;
   backLabel?: string;
   variant?: "learner" | "admin";
+  /** Canonical module title from the course (preferred over payload title split). */
+  moduleTitle?: string | null;
   moduleIndex?: number | null;
   totalModules?: number | null;
   estimatedMinutes?: number | null;
@@ -78,6 +79,30 @@ function normalizeFloorLabel(raw: string): string {
   return t;
 }
 
+/** Resolve the full module name for the intro heading. */
+function resolveIntroDisplayTitle(
+  p: ReturnType<typeof normalizeIntroPayload>,
+  moduleTitle?: string | null,
+): string {
+  const fromModule = (moduleTitle ?? "").trim();
+  if (fromModule) return fromModule;
+
+  const primary = (p.title ?? "").trim();
+  const accent = (p.titleAccent ?? "").trim();
+  if (primary && accent) {
+    if (primary.toLowerCase().includes(accent.toLowerCase())) return primary;
+    return `${primary} ${accent}`.trim();
+  }
+  if (primary && !/^module intro$/i.test(primary)) return primary;
+  if (accent) return accent;
+
+  const floor = (p.floorLabel ?? "").trim();
+  if (floor && !/^module overview$/i.test(floor) && !/^mission briefing$/i.test(floor)) {
+    return floor;
+  }
+  return primary || "Module";
+}
+
 /**
  * IntroCard — module start gate.
  * Learner always uses ModuleOverviewBriefing (never the old cinematic split).
@@ -90,6 +115,7 @@ export function IntroCard({
   onBack,
   backLabel = "Back to course",
   variant = "learner",
+  moduleTitle = null,
   moduleIndex = null,
   totalModules = null,
   estimatedMinutes = null,
@@ -100,12 +126,8 @@ export function IntroCard({
     () => normalizeIntroPayload(screen.payload as unknown as Record<string, unknown>),
     [screen.payload],
   );
-  const title = p.title ?? "";
-  const titleAccent = p.titleAccent ?? "";
-  const subtitle = p.subtitle ?? "";
-  const introBody = (p.body ?? "").trim();
+  const displayTitle = resolveIntroDisplayTitle(p, moduleTitle);
   const floorLabel = normalizeFloorLabel(p.floorLabel ?? "Module overview");
-  const missionTitle = p.missionTitle ?? "About this module";
   const objectives: ObjectiveItem[] =
     p.objectives?.length
       ? p.objectives
@@ -129,12 +151,8 @@ export function IntroCard({
   if (variant === "admin") {
     return (
       <AdminIntroPreview
-        title={title}
-        titleAccent={titleAccent}
-        subtitle={subtitle}
-        introBody={introBody}
+        title={displayTitle}
         floorLabel={floorLabel}
-        missionTitle={missionTitle}
         objectives={objectives}
         reward={reward}
       />
@@ -147,10 +165,7 @@ export function IntroCard({
 
   return (
     <ModuleOverviewBriefing
-      title={title}
-      titleAccent={titleAccent || undefined}
-      tagline={subtitle || undefined}
-      aboutBody={introBody || undefined}
+      title={displayTitle}
       learningObjectives={learningObjectives}
       steps={steps}
       rewardTitle={
@@ -178,57 +193,35 @@ export function IntroCard({
 
 function AdminIntroPreview({
   title,
-  titleAccent,
-  subtitle,
-  introBody,
   floorLabel,
-  missionTitle,
   objectives,
   reward,
 }: {
   title: string;
-  titleAccent?: string;
-  subtitle?: string;
-  introBody?: string;
   floorLabel?: string;
-  missionTitle?: string;
   objectives: ObjectiveItem[];
   reward: { icon: string; label: string; text: string };
 }) {
-  const displayTitle = [title, titleAccent].filter(Boolean).join(" ").trim() || "Module";
-  const about =
-    introBody?.trim().replace(/\s+/g, " ").slice(0, 220) ||
-    subtitle?.trim() ||
-    "";
-
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35 }}
       className="mx-auto flex w-full max-w-[560px] flex-col px-6 pb-10 pt-8"
     >
       <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
         {floorLabel || "Module overview"}
       </p>
-      <h1 className="mt-3 text-3xl font-bold tracking-[-0.03em] text-[color:var(--t1)]">
-        {displayTitle}
+      <h1 className="mt-3 text-[32px] font-bold leading-[1.12] tracking-[-0.03em] text-[color:var(--t1)]">
+        {title || "Module"}
       </h1>
-      {about ? (
-        <div className="mt-3 text-[15px] leading-relaxed text-[color:var(--t2)]">
-          {renderStyledBlock(about, {
-            className: "text-[15px] leading-relaxed text-[color:var(--t2)]",
-          })}
-        </div>
-      ) : missionTitle ? (
-        <p className="mt-2 text-[14px] text-[color:var(--t3)]">{missionTitle}</p>
-      ) : null}
 
       {objectives.length > 0 ? (
         <section className="mt-8">
           <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
             Your path
           </h2>
-          <ol className="mt-3 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]">
+          <ol className="mt-3 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
             {objectives.slice(0, 3).map((obj, i) => (
               <li
                 key={obj.num}

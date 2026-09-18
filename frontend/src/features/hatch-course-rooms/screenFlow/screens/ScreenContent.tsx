@@ -97,6 +97,8 @@ export interface ScreenContentProps {
   estimatedMinutes?: number | null;
   videoMinutes?: number | null;
   overviewProgressPercent?: number;
+  /** Full module title for the intro heading (preferred over payload title split). */
+  moduleTitle?: string | null;
   /** Intro / immersive screens: return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
@@ -142,6 +144,7 @@ export function ScreenContent({
   estimatedMinutes = null,
   videoMinutes = null,
   overviewProgressPercent = 0,
+  moduleTitle = null,
   nextScreenType = null,
   resumeReadAtLastPage = false,
   reviewLocked = false,
@@ -190,6 +193,7 @@ export function ScreenContent({
           variant={variant}
           onBack={onBack}
           backLabel={backLabel}
+          moduleTitle={moduleTitle}
           moduleIndex={moduleIndex}
           totalModules={totalModules}
           estimatedMinutes={estimatedMinutes}

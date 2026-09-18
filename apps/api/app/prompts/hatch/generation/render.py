@@ -84,3 +84,14 @@ def custom_course_llm_extra() -> str:
         f"{COACH_EXAMPLE_WHY.strip()}\n"
         f"{module_framework()}\n{custom_course_generation_rules()}"
     )
+
+
+def pre_assessment_grounding_prompt(
+    *,
+    taught_points: list,
+    block_type: str = "",
+) -> str:
+    return render_prompt(
+        "hatch/generation/pre_assessment_grounding.j2",
+        {"taught_points": taught_points, "block_type": block_type},
+    )

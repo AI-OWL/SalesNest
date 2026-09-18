@@ -31,6 +31,9 @@ import { LibraryCourseAboutTab } from '@/components/library/LibraryCourseAboutTa
 import { LibraryCourseCurriculum, type CurriculumModule } from '@/components/library/LibraryCourseCurriculum'
 import { CoursePublishModal } from '@/features/hatch-course/components/CoursePublishModal'
 import {
+  countModulesNeedingLessons,
+} from '@/features/hatch-course/lib/moduleContentComplete'
+import {
   normalizeHatchModuleStatus,
   useHatchCourseStore,
   type Course,
@@ -91,8 +94,12 @@ type HatchCourseDetailPayload = {
 
 function statusPill(status: string) {
   const s = status.toLowerCase()
-  if (s === 'published') return { label: 'Live', className: 'bg-[color:var(--gt)] text-[color:var(--g)]' }
-  if (s === 'archived') return { label: 'Archived', className: 'bg-[color:var(--s4)] text-[color:var(--t2)]' }
+  if (s === 'published') {
+    return { label: 'Live', className: 'bg-[color:var(--gt)] text-[color:var(--g)]' }
+  }
+  if (s === 'archived') {
+    return { label: 'Archived', className: 'bg-[color:var(--s4)] text-[color:var(--t2)]' }
+  }
   return { label: 'Draft', className: 'bg-[color:var(--at)] text-[color:var(--a)]' }
 }
 
@@ -520,8 +527,9 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   const isArchived = statusKey === 'archived'
   const staleCount =
     data.stale_module_count ?? sortedMods.filter((m) => m.status === 'draft' && m.dna_stale).length
-  const emptyLessonModules = sortedMods.filter((m) => (m.content_blocks?.length ?? 0) === 0).length
-  const noLessonsYet = emptyLessonModules === sortedMods.length && sortedMods.length > 0
+  const modulesNeedingLessons = countModulesNeedingLessons(sortedMods)
+  const canPublish = isDraft && modulesNeedingLessons === 0 && sortedMods.length > 0
+  const noLessonsYet = modulesNeedingLessons === sortedMods.length && sortedMods.length > 0
   const showRegenCourse = !isArchived
   const publishCoursePayload = toPublishCourse(data)
 
@@ -599,7 +607,15 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                   <button
                     type="button"
                     className={BTN_PRIMARY}
+                    disabled={!canPublish}
                     onClick={() => setGoLiveOpen(true)}
+                    title={
+                      !canPublish
+                        ? modulesNeedingLessons > 0
+                          ? `Generate content for ${modulesNeedingLessons} module${modulesNeedingLessons === 1 ? '' : 's'} before publishing`
+                          : 'Add modules before publishing'
+                        : 'Publish this course'
+                    }
                   >
                     <Rocket className="size-3.5" aria-hidden="true" />
                     Publish
@@ -635,16 +651,19 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
 
             {isDraft ? (
               <p className="mb-4 max-w-2xl text-[12px] leading-relaxed text-[color:var(--t3)]">
-                This course is a draft. You can assign reps now, or publish first so it shows as live in the library.
+                {modulesNeedingLessons > 0
+                  ? 'This course still has lessons without content. Fill every lesson before you can publish.'
+                  : 'This course is a draft. You can assign reps now, or publish first so it shows as live in the library.'}
               </p>
             ) : null}
 
-            {(emptyLessonModules > 0 || staleCount > 0) && (
+            {(modulesNeedingLessons > 0 || staleCount > 0) && (
               <div className="mb-5 flex flex-wrap gap-2">
-                {emptyLessonModules > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--blue)]">
+                {modulesNeedingLessons > 0 && (
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--ab)] bg-[color:var(--at)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--a)]">
                     <BookOpen className="size-3.5" aria-hidden="true" />
-                    {emptyLessonModules} {emptyLessonModules === 1 ? 'module' : 'modules'} without lessons
+                    {modulesNeedingLessons}{' '}
+                    {modulesNeedingLessons === 1 ? 'module needs lessons' : 'modules need lessons'}
                   </span>
                 )}
                 {staleCount > 0 && (

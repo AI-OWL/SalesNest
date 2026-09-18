@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface TopProgressProps {
@@ -22,7 +22,7 @@ export interface TopProgressProps {
    */
   overlay?: boolean;
   className?: string;
-  /** Override back button label (default: "Courses"). */
+  /** Override close button aria-label (default: "Back"). */
   backLabel?: string;
   /** When true, title wraps instead of truncating. */
   titleMultiline?: boolean;
@@ -43,7 +43,7 @@ function clampPct(n: number): number {
 
 /**
  * Calm lesson top bar:
- * Back · title · sound / XP
+ * Close (X) · title · sound / XP
  * Thin progress hairline underneath (no inline % + bar cluster).
  */
 export function TopProgress({
@@ -59,10 +59,7 @@ export function TopProgress({
 }: TopProgressProps) {
   const pct = clampPct(progressPercent);
   void overlay;
-  const rawLabel = backLabel ?? (minimal ? "Exit" : "Back");
-  // Keep the bar short — long "Back to course" labels belong in aria, not chrome.
-  const label =
-    /back to (course|lesson|editor|map)/i.test(rawLabel) ? "Back" : rawLabel;
+  const closeLabel = backLabel ?? (minimal ? "Exit" : "Close");
 
   return (
     <header
@@ -74,16 +71,16 @@ export function TopProgress({
         <button
           type="button"
           onClick={onBack}
-          aria-label={rawLabel}
+          aria-label={closeLabel}
+          title={closeLabel}
           className={cn(
-            "inline-flex shrink-0 items-center gap-1 rounded-md py-1 pl-0.5 pr-1.5",
-            "text-[13px] font-medium text-[color:var(--t3)] transition-colors",
-            "hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]",
+            "inline-flex size-9 shrink-0 items-center justify-center rounded-full",
+            "text-[color:var(--t3)] transition-colors",
+            "hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40",
           )}
         >
-          <ArrowLeft className="size-4 shrink-0" aria-hidden />
-          <span className="hidden sm:inline">{label}</span>
+          <X className="size-5" strokeWidth={2} aria-hidden />
         </button>
 
         <div className="min-w-0 flex-1 px-3 sm:px-8">

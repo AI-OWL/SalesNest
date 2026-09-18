@@ -372,7 +372,7 @@ export interface QuizQuestionPayload {
 }
 
 export interface QuizScreenPayload extends QuizQuestionPayload {
-  /** 4–5 questions when the module quiz is a set. Legacy screens omit this. */
+  /** 5 questions when the module quiz is a set. Legacy screens omit this. */
   questions?: QuizQuestionPayload[];
   /** When true, MCQ fetches a fresh LLM question set per learner (Company DNA). */
   dynamicPerLearner?: boolean;

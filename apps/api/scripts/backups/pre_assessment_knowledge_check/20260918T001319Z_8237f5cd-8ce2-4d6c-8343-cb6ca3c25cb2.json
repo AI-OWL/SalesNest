@@ -1,0 +1,633 @@
+{
+  "backed_up_at": "20260918T001319Z",
+  "module_id": "8237f5cd-8ce2-4d6c-8343-cb6ca3c25cb2",
+  "course_id": "8c561479-32f2-4ff8-9cfc-814a080fd208",
+  "title": "Your Role and Impact",
+  "original_block_flow": [
+    "intro",
+    "read_role_understanding",
+    "checkpoint_rank_priority",
+    "read_role_examples",
+    "quiz",
+    "checkpoint_build_response",
+    "read_role_business_impact",
+    "read_role_performance",
+    "read_role_kpi_examples",
+    "activity_so_what",
+    "module_assessment",
+    "module_assessment_report",
+    "complete"
+  ],
+  "proposed_block_flow": [
+    "intro",
+    "read_role_understanding",
+    "checkpoint_rank_priority",
+    "read_role_examples",
+    "quiz",
+    "checkpoint_build_response",
+    "read_role_business_impact",
+    "read_role_performance",
+    "read_role_kpi_examples",
+    "activity_so_what",
+    "quiz",
+    "module_assessment",
+    "module_assessment_report",
+    "complete"
+  ],
+  "original_content_blocks": [
+    {
+      "id": "8c2bc92c-aef1-468f-958d-747a88fa5b2d",
+      "block_type": "intro",
+      "title": "Introduction to your vital role within the SalesNest team.",
+      "content": {
+        "body": "As a sales representative at SalesNest, your work directly impacts our customers and revenue. You are the bridge between our innovative AI-powered training platform and the B2B enterprise organizations that need it. By effectively communicating the value of SalesNest, you help clients streamline their onboarding processes and improve their sales performance.\n\nYour performance is measured through various metrics, including your ability to engage prospects, handle objections, and advance conversations toward meaningful next steps. Each interaction you have is an opportunity to showcase how SalesNest can transform their sales training experience, ultimately leading to faster ramp-up times and increased pipeline growth.",
+        "title": "Your",
+        "reward": {
+          "icon": "\ud83c\udf99",
+          "text": "Live AI voice readiness check before the next module unlocks.",
+          "label": "Certification"
+        },
+        "subtitle": "Your role is key to driving success at SalesNest.",
+        "floorLabel": "Your Role and Impact",
+        "objectives": [
+          {
+            "num": "01",
+            "tag": "",
+            "text": "Understand how to articulate the value of SalesNest to potential clients."
+          },
+          {
+            "num": "02",
+            "tag": "",
+            "text": "Develop skills in handling common objections effectively."
+          },
+          {
+            "num": "03",
+            "tag": "",
+            "text": "Learn to identify and advance the conversation toward next steps."
+          }
+        ],
+        "accentColor": "cyan",
+        "titleAccent": "Role and Impact",
+        "missionTitle": "In this module, you'll learn:",
+        "companyOverview": {
+          "outcomes": [
+            "Increased confidence in your sales conversations.",
+            "Improved ability to connect with prospects and address their pain points."
+          ],
+          "learnItems": [
+            "Understand how to articulate the value of SalesNest to potential clients.",
+            "Develop skills in handling common objections effectively.",
+            "Learn to identify and advance the conversation toward next steps."
+          ],
+          "learnHeading": "In this module, you'll learn:",
+          "outcomesHeading": "By the end you should be able to:",
+          "certificationIntro": "A short live conversation with an AI buyer.",
+          "certificationHeading": "Certification preview",
+          "certificationCriteria": [
+            "clarity",
+            "confidence",
+            "customer focus",
+            "professionalism"
+          ],
+          "certificationCriteriaHeading": "The AI evaluates:"
+        }
+      },
+      "order_index": 1
+    },
+    {
+      "id": "3a16bceb-99d5-413c-b44d-804e0b0faaad",
+      "block_type": "read_role_understanding",
+      "title": "Lesson 1. Understanding Your Role",
+      "content": {
+        "title": "Lesson 1. Understanding Your Role",
+        "moments": [
+          {
+            "kind": "point",
+            "text": "Engage with potential clients, understand their needs, and provide tailored solutions using the SalesNest platform.\nYour interactions shape their understanding of how SalesNest can meet their goals.",
+            "label": "Sales Representative"
+          },
+          {
+            "kind": "point",
+            "text": "Work closely with marketing and product teams to share customer feedback, ensuring our offerings evolve based on needs.\nBy communicating client insights, you help enhance the platform, leading to greater customer satisfaction.",
+            "label": "Team Collaborator"
+          },
+          {
+            "kind": "point",
+            "text": "Focus on increasing conversion rates and nurturing long term relationships with clients.\nYour performance in closing deals directly contributes to the success and growth of the SalesNest brand.",
+            "label": "Revenue Driver"
+          }
+        ]
+      },
+      "order_index": 2
+    },
+    {
+      "id": "57845372-48a0-4dcf-9038-c89bf5e550be",
+      "block_type": "checkpoint_rank_priority",
+      "title": "Evaluate your understanding of priority tasks in your role.",
+      "content": {
+        "items": [
+          {
+            "id": "1",
+            "text": "Discovery calls"
+          },
+          {
+            "id": "2",
+            "text": "Follow-up emails"
+          },
+          {
+            "id": "3",
+            "text": "Onboarding prep"
+          }
+        ],
+        "prompt": "Rank the priority of these tasks in your role.",
+        "spokenBeats": [
+          "Alright. Your turn.",
+          "Rank these tasks in the right priority order."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Alright. Your turn."
+          },
+          {
+            "role": "open",
+            "text": "Rank these tasks in the right priority order."
+          },
+          {
+            "role": "monitor_wrong",
+            "text": "Not quite. Rethink which task has the most impact on your role."
+          },
+          {
+            "role": "monitor_correct",
+            "text": "That's it. You prioritized the tasks correctly. Nice work."
+          }
+        ],
+        "spokenBeatsOnWrong": [
+          "Not quite. Rethink which task has the most impact on your role."
+        ],
+        "spokenBeatsOnCorrect": [
+          "That's it. You prioritized the tasks correctly. Nice work."
+        ]
+      },
+      "order_index": 3
+    },
+    {
+      "id": "11a1ed76-1926-477c-bc85-609345a7b416",
+      "block_type": "read_role_examples",
+      "title": "Explore real-life examples of effective sales role behaviors.",
+      "content": {
+        "cards": [
+          {
+            "text": "I always start my calls with a targeted question about their current training challenges, like, 'What\u2019s the biggest hurdle your sales team faces during onboarding?' This approach helps me understand their pain points right from the start.",
+            "label": "Say this"
+          },
+          {
+            "text": "We have a great training tool. Let me tell you all about its features before I understand your situation. This doesn't engage the buyer effectively.",
+            "label": "Not this"
+          },
+          {
+            "text": "When I hear concerns about cost, I ask, 'What budget are you working with for training solutions?' It opens the floor for a more transparent conversation about ROI.",
+            "label": "Say this"
+          },
+          {
+            "text": "I mention our pricing right away and try to convince them it\u2019s worth it. This could end the conversation too soon without understanding their perspective.",
+            "label": "Not this"
+          },
+          {
+            "text": "I follow up my presentations with, 'What resonates with you the most about what you\u2019ve just seen?' This gets the buyer involved.",
+            "label": "Say this"
+          }
+        ],
+        "title": "Examples",
+        "spokenBeats": [
+          "Next, let's see two different ways to handle this.",
+          "Alright. Let's put that to use."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Next, let's see two different ways to handle this."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's put that to use."
+          }
+        ]
+      },
+      "order_index": 4
+    },
+    {
+      "id": "26e1d0f0-5517-45d0-9114-b38911705ba9",
+      "block_type": "quiz",
+      "title": "Test your knowledge on your role and responsibilities.",
+      "content": {
+        "options": [
+          "Improving team morale",
+          "Reducing ramp-up time for new reps",
+          "Increasing the number of sales reps",
+          "Enhancing product features"
+        ],
+        "question": "What is the primary motivation of the Economic Buyer when considering SalesNest?",
+        "questions": [
+          {
+            "options": [
+              "Improving team morale",
+              "Reducing ramp-up time for new reps",
+              "Increasing the number of sales reps",
+              "Enhancing product features"
+            ],
+            "question": "What is the primary motivation of the Economic Buyer when considering SalesNest?",
+            "explanation": "The Economic Buyer, typically the VP of Sales or CRO, is focused on ROI, which includes reducing ramp-up time for new reps to prevent missed quotas.",
+            "correctIndex": 1,
+            "correct_index": 1,
+            "feedbackRight": "The Economic Buyer, typically the VP of Sales or CRO, is focused on ROI, which includes reducing ramp-up time for new reps to prevent missed quotas.",
+            "feedbackWrong": "That misses. Stronger: The Economic Buyer, typically the VP of Sales or CRO, is focused on ROI, which includes reducing ramp-up time for new reps to prevent missed quotas.",
+            "correct_answer": 1
+          },
+          {
+            "options": [
+              "High employee turnover",
+              "Long new-hire ramp times",
+              "Ineffective marketing strategies",
+              "Low customer satisfaction"
+            ],
+            "question": "Which of the following is a primary pain point that SalesNest addresses?",
+            "explanation": "SalesNest helps to reduce long new-hire ramp times, which is a significant pain point for B2B organizations.",
+            "correctIndex": 1,
+            "correct_index": 1,
+            "feedbackRight": "SalesNest helps to reduce long new-hire ramp times, which is a significant pain point for B2B organizations.",
+            "feedbackWrong": "That misses. Stronger: SalesNest helps to reduce long new-hire ramp times, which is a significant pain point for B2B organizations.",
+            "correct_answer": 1
+          },
+          {
+            "options": [
+              "They are the ultimate decision-maker.",
+              "They manage the onboarding process and track performance analytics.",
+              "They handle customer support inquiries.",
+              "They oversee marketing strategies."
+            ],
+            "question": "What role does the Sales Enablement Manager play in using SalesNest?",
+            "explanation": "The Sales Enablement Manager is responsible for managing the onboarding process and utilizing the platform to track performance analytics.",
+            "correctIndex": 1,
+            "correct_index": 1,
+            "feedbackRight": "The Sales Enablement Manager is responsible for managing the onboarding process and utilizing the platform to track performance analytics.",
+            "feedbackWrong": "That misses. Stronger: The Sales Enablement Manager is responsible for managing the onboarding process and utilizing the platform to track performance analytics.",
+            "correct_answer": 1
+          },
+          {
+            "options": [
+              "By providing static training videos",
+              "By simulating real corporate prospect conversations",
+              "By offering peer-to-peer roleplay sessions",
+              "By focusing solely on product features"
+            ],
+            "question": "How does SalesNest improve the training experience for new sales reps?",
+            "explanation": "SalesNest uses AI to simulate real corporate prospect conversations, allowing reps to practice in a realistic environment.",
+            "correctIndex": 1,
+            "correct_index": 1,
+            "feedbackRight": "SalesNest uses AI to simulate real corporate prospect conversations, allowing reps to practice in a realistic environment.",
+            "feedbackWrong": "That misses. Stronger: SalesNest uses AI to simulate real corporate prospect conversations, allowing reps to practice in a realistic environment.",
+            "correct_answer": 1
+          },
+          {
+            "options": [
+              "It is too cheap for our budget.",
+              "We already have Gong.",
+              "It has too many features.",
+              "It is not user-friendly."
+            ],
+            "question": "What is a common objection from potential customers regarding SalesNest?",
+            "explanation": "One of the common objections is that potential customers feel they already have Gong, which they believe meets their needs.",
+            "correctIndex": 1,
+            "correct_index": 1,
+            "feedbackRight": "One of the common objections is that potential customers feel they already have Gong, which they believe meets their needs.",
+            "feedbackWrong": "That misses. Stronger: One of the common objections is that potential customers feel they already have Gong, which they believe meets their needs.",
+            "correct_answer": 1
+          }
+        ],
+        "explanation": "The Economic Buyer, typically the VP of Sales or CRO, is focused on ROI, which includes reducing ramp-up time for new reps to prevent missed quotas.",
+        "correctIndex": 1,
+        "correct_index": 1,
+        "feedbackRight": "The Economic Buyer, typically the VP of Sales or CRO, is focused on ROI, which includes reducing ramp-up time for new reps to prevent missed quotas.",
+        "feedbackWrong": "That misses. Stronger: The Economic Buyer, typically the VP of Sales or CRO, is focused on ROI, which includes reducing ramp-up time for new reps to prevent missed quotas.",
+        "correct_answer": 1
+      },
+      "order_index": 5
+    },
+    {
+      "id": "41deee2f-75ce-4995-a77d-d447532209aa",
+      "block_type": "checkpoint_build_response",
+      "title": "Craft an effective response to a common sales scenario.",
+      "content": {
+        "chips": [
+          "I understand the process seems confusing.",
+          "Could you share which part feels unclear?",
+          "Once we clarify, can we revisit the details together?"
+        ],
+        "prompt": "Build the reply in the right order.",
+        "spokenBeats": [
+          "Let's put your skills to work.",
+          "Build the strongest response using the chips provided."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's put your skills to work."
+          },
+          {
+            "role": "open",
+            "text": "Build the strongest response using the chips provided."
+          },
+          {
+            "role": "monitor_wrong",
+            "text": "Not quite. Rethink the order and how each part connects to the buyer's needs."
+          },
+          {
+            "role": "monitor_correct",
+            "text": "That's it. You arranged the response perfectly. Nice work."
+          }
+        ],
+        "spokenBeatsOnWrong": [
+          "Not quite. Rethink the order and how each part connects to the buyer's needs."
+        ],
+        "spokenBeatsOnCorrect": [
+          "That's it. You arranged the response perfectly. Nice work."
+        ]
+      },
+      "order_index": 6
+    },
+    {
+      "id": "15fb8e62-3c25-4889-85a4-a3b2c2fc5526",
+      "block_type": "read_role_business_impact",
+      "title": "Lesson 2. How Your Role Impacts the Business",
+      "content": {
+        "title": "Lesson 2. How Your Role Impacts the Business",
+        "columns": [
+          {
+            "text": "Your role goes beyond just making sales. You're the first point of contact. Every conversation creates a lasting impression. By tailoring your sales approach, you foster trust. This trust can lead to a lasting customer relationship."
+          },
+          {
+            "text": "When you engage effectively, you help convert potential prospects into loyal customers. The better you connect, the more likely they are to advocate for SalesNest. Remember, your performance directly affects our revenue. Customer satisfaction hinges on your ability to understand and address their needs."
+          }
+        ],
+        "spokenBeats": [
+          "Let's explore how your role shapes our business success.",
+          "Your role goes beyond just making sales.",
+          "You're the first point of contact.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's explore how your role shapes our business success."
+          },
+          {
+            "role": "teach",
+            "text": "Your role goes beyond just making sales."
+          },
+          {
+            "role": "teach",
+            "text": "You're the first point of contact."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ]
+      },
+      "order_index": 7
+    },
+    {
+      "id": "511ece65-95d3-4a2b-a6be-9fa7e02b99e2",
+      "block_type": "read_role_performance",
+      "title": "Explore how your performance is evaluated in your role.",
+      "content": {
+        "title": "Lesson 3. KPIs, Inputs vs Outputs, Consistency",
+        "sections": [],
+        "spokenBeats": [
+          "Let's look at how KPIs shape your role and impact.",
+          "At SalesNest, your performance hinges on key performance indicators, or KPIs.",
+          "Focus on quality over quantity.",
+          "Next, let's see two different ways to handle this."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's look at how KPIs shape your role and impact."
+          },
+          {
+            "role": "teach",
+            "text": "At SalesNest, your performance hinges on key performance indicators, or KPIs."
+          },
+          {
+            "role": "teach",
+            "text": "Focus on quality over quantity."
+          },
+          {
+            "role": "close",
+            "text": "Next, let's see two different ways to handle this."
+          }
+        ],
+        "learningContentItems": [
+          "At SalesNest, your performance hinges on key performance indicators, or KPIs. These metrics gauge how well you are doing in your role.",
+          "Focus on quality over quantity. It's about the results you drive, the relationships you build, and how you consistently meet buyer needs.",
+          "Understand that every call is a chance to improve, learn, and adjust your approach. When you track your KPIs, you can distinguish inputs like call volume from outputs like successful conversions. This clarity helps you refine your strategy."
+        ]
+      },
+      "order_index": 8
+    },
+    {
+      "id": "93240be6-6fee-4bb7-8684-c749f067442c",
+      "block_type": "read_role_kpi_examples",
+      "title": "KPI Examples",
+      "content": {
+        "cards": [
+          {
+            "title": "Strong KPI Example",
+            "content": "Achieved a 95% training completion rate among new hires within the first month. This leads to faster ramp up times and more engaged reps ready to tackle leads."
+          },
+          {
+            "title": "Weak KPI Example",
+            "content": "Reported a training completion rate of 60% without considering the reasons behind low participation. This does not provide actionable insights to improve the onboarding process."
+          },
+          {
+            "title": "Strong KPI Example",
+            "content": "Integrated SalesNest with CRM systems, streamlining data flow and reducing manual entry time by 30%. This enhances overall team efficiency."
+          },
+          {
+            "title": "Weak KPI Example",
+            "content": "Mentioned lack of integration with CRM tools without identifying specific impacts on time and data accuracy. This doesn't reflect a proactive approach to problem solving."
+          },
+          {
+            "title": "Strong KPI Example",
+            "content": "Conducted real time readiness assessments that showed a 20% increase in rep confidence before calls, aligning with customer satisfaction goals."
+          }
+        ],
+        "title": "KPI Examples",
+        "spokenBeats": [
+          "Let's dive into some key performance indicators you can use.",
+          "Alright. Let's put that to use."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's dive into some key performance indicators you can use."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's put that to use."
+          }
+        ]
+      },
+      "order_index": 9
+    },
+    {
+      "id": "273b10ee-0574-4f0f-9d3d-75840ee8c335",
+      "block_type": "activity_so_what",
+      "title": "Reflect on the practical implications of your role on a sales call.",
+      "content": {
+        "spokenBeats": [
+          "Let's dive into the activity.",
+          "Decide your choices and lock them in."
+        ],
+        "featurePrompt": "Type one feature of the SalesNest platform.",
+        "soWhatPrompts": [
+          "So what does that mean for a sales rep's training experience?",
+          "So what happens to their performance if they lack this feature?",
+          "So what's the one business outcome that directly improves with better-trained reps?"
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's dive into the activity."
+          },
+          {
+            "role": "open",
+            "text": "Decide your choices and lock them in."
+          },
+          {
+            "role": "monitor_wrong",
+            "text": "Not quite. Rethink how your choice impacts the buyer's experience."
+          },
+          {
+            "role": "monitor_correct",
+            "text": "That's it. You made a solid choice. Nice work."
+          }
+        ],
+        "spokenBeatsOnWrong": [
+          "Not quite. Rethink how your choice impacts the buyer's experience."
+        ],
+        "spokenBeatsOnCorrect": [
+          "That's it. You made a solid choice. Nice work."
+        ]
+      },
+      "order_index": 10
+    },
+    {
+      "id": "eec33946-2bc5-4a9f-a4f6-2beefbef39a1",
+      "block_type": "module_assessment",
+      "title": "Prepare for your voice certification assessment on your role's responsibilities.",
+      "content": {
+        "objectives": [
+          "Understand the buyer's current onboarding challenges.",
+          "Identify their specific needs regarding training solutions."
+        ],
+        "aiEvaluates": [
+          "clarity",
+          "confidence",
+          "professionalism",
+          "customer focus",
+          "conversational flow"
+        ],
+        "moduleTitle": "Your Role and Impact",
+        "mustExplain": [
+          "Understand the buyer's current onboarding challenges.",
+          "Identify their specific needs regarding training solutions."
+        ],
+        "botBehaviors": [
+          "ask_follow_up_questions",
+          "suggest_simplification",
+          "redirect_unclear_explanations"
+        ],
+        "passingScore": 65,
+        "prospectName": "Taylor",
+        "prospectRole": "Buyer",
+        "scenarioBrief": "You're calling a Sales Enablement Manager at a mid-sized B2B company. They are facing challenges with long ramp times for new sales hires and are looking for a solution to streamline their onboarding process. They have expressed interest in improving their training methods but are skeptical about the effectiveness of AI-powered training platforms.",
+        "scenarioTitle": "Your Role and Impact \u2014 live voice certification",
+        "durationSeconds": 300,
+        "certificationQuestions": [
+          "What are the primary challenges the buyer is facing with their current onboarding process?",
+          "How can you demonstrate the value of SalesNest in reducing ramp times?",
+          "What specific features of SalesNest can you highlight to address the buyer's skepticism about AI-powered training?"
+        ]
+      },
+      "order_index": 11
+    },
+    {
+      "id": "a5db5505-da70-4470-8893-da884340ca32",
+      "block_type": "module_assessment_report",
+      "title": "Receive feedback on your performance in the role certification.",
+      "content": {
+        "moduleTitle": "Your Role and Impact",
+        "passingScore": 65
+      },
+      "order_index": 12
+    },
+    {
+      "id": "7e1a0ff2-49ab-488e-96fd-37ba856682ad",
+      "block_type": "complete",
+      "title": "Wrap up your understanding of your role and its impact.",
+      "content": {
+        "title": "Congratulations!",
+        "message": "You now understand your vital role in driving customer success at SalesNest. Get ready for the next module on engaging effectively with clients.",
+        "subtitle": "You've completed this module.",
+        "accentColor": "green"
+      },
+      "order_index": 13
+    }
+  ],
+  "module_metadata": {
+    "pedagogy": "sales_ramp",
+    "dna_stale": false,
+    "difficulty": "standard",
+    "lesson_topics": [
+      "Foundations \u2014 Your Role and Impact",
+      "Application \u2014 Your Role and Impact",
+      "Readiness \u2014 Your Role and Impact"
+    ],
+    "creation_brief": "",
+    "dna_context_at": "2026-09-17T20:37:40.810167+00:00",
+    "dna_backed_module": true,
+    "end_of_module_practice": {
+      "enabled": true,
+      "objectives": [
+        "Demonstrate mastery of the main outcomes from \u00abYour Role and Impact\u00bb."
+      ],
+      "scenario_description": "Role-play applying key ideas from \u00abYour Role and Impact\u00bb with realistic pushback and objections."
+    }
+  },
+  "taught_points": [
+    "[read_role_understanding] Lesson 1. Understanding Your Role",
+    "Lesson 1. Understanding Your Role",
+    "Sales Representative: Engage with potential clients, understand their needs, and provide tailored solutions using the SalesNest platform. Your interactions shape their understanding of how SalesNest can meet their goals.",
+    "Team Collaborator: Work closely with marketing and product teams to share customer feedback, ensuring our offerings evolve based on needs. By communicating client insights, you help enhance the platform, leading to great",
+    "Revenue Driver: Focus on increasing conversion rates and nurturing long term relationships with clients. Your performance in closing deals directly contributes to the success and growth of the SalesNest brand.",
+    "[read_role_examples] Explore real-life examples of effective sales role behaviors.",
+    "Examples",
+    "Say this: I always start my calls with a targeted question about their current training challenges, like, 'What\u2019s the biggest hurdle your sales team faces during onboarding?' This approach helps me understand their pain",
+    "Not this: We have a great training tool. Let me tell you all about its features before I understand your situation. This doesn't engage the buyer effectively.",
+    "Say this: When I hear concerns about cost, I ask, 'What budget are you working with for training solutions?' It opens the floor for a more transparent conversation about ROI.",
+    "Not this: I mention our pricing right away and try to convince them it\u2019s worth it. This could end the conversation too soon without understanding their perspective.",
+    "[read_role_business_impact] Lesson 2. How Your Role Impacts the Business",
+    "Lesson 2. How Your Role Impacts the Business",
+    "Your role goes beyond just making sales. You're the first point of contact. Every conversation creates a lasting impression. By tailoring your sales approach, you foster trust. This trust can lead to a lasting customer r",
+    "When you engage effectively, you help convert potential prospects into loyal customers. The better you connect, the more likely they are to advocate for SalesNest. Remember, your performance directly affects our revenue.",
+    "[read_role_performance] Explore how your performance is evaluated in your role.",
+    "Lesson 3. KPIs, Inputs vs Outputs, Consistency",
+    "At SalesNest, your performance hinges on key performance indicators, or KPIs. These metrics gauge how well you are doing in your role.",
+    "Focus on quality over quantity. It's about the results you drive, the relationships you build, and how you consistently meet buyer needs.",
+    "Understand that every call is a chance to improve, learn, and adjust your approach. When you track your KPIs, you can distinguish inputs like call volume from outputs like successful conversions. This clarity helps you r",
+    "[read_role_kpi_examples] KPI Examples",
+    "KPI Examples"
+  ]
+}

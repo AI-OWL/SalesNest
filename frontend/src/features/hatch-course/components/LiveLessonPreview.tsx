@@ -18,6 +18,8 @@ type LiveLessonPreviewProps = {
   moduleId: string
   courseId?: string
   onRegisterTutorNav?: (handlers: LessonFooterNavHandlers | null) => void
+  /** Refresh editor state after Generate this lesson in the preview pane. */
+  onLessonContentGenerated?: () => void | Promise<void>
   className?: string
   style?: CSSProperties
 }
@@ -29,6 +31,7 @@ export function LiveLessonPreview({
   moduleId,
   courseId,
   onRegisterTutorNav,
+  onLessonContentGenerated,
   className,
   style,
 }: LiveLessonPreviewProps) {
@@ -37,6 +40,10 @@ export function LiveLessonPreview({
   const previewContent = useMemo(() => {
     const persisted = (block.content ?? {}) as Record<string, unknown>
     if (!draftContent) {
+      console.log('[hatch-generate] LiveLessonPreview using persisted', {
+        blockId: block.id,
+        ...summarizeLessonContent(persisted),
+      })
       if (lessonContentNeedsGeneration(persisted)) {
         hatchGenerateLog('preview persisted still empty', {
           blockId: block.id,
@@ -49,6 +56,11 @@ export function LiveLessonPreview({
       lessonContentNeedsGeneration(draftContent) &&
       !lessonContentNeedsGeneration(persisted)
     ) {
+      console.log('[hatch-generate] LiveLessonPreview ignoring empty draft → persisted', {
+        blockId: block.id,
+        draft: summarizeLessonContent(draftContent),
+        persisted: summarizeLessonContent(persisted),
+      })
       hatchGenerateLog('preview ignoring empty draft, using persisted', {
         blockId: block.id,
         draft: summarizeLessonContent(draftContent),
@@ -56,6 +68,10 @@ export function LiveLessonPreview({
       })
       return persisted
     }
+    console.log('[hatch-generate] LiveLessonPreview using draft', {
+      blockId: block.id,
+      ...summarizeLessonContent(draftContent),
+    })
     return draftContent
   }, [block.content, block.id, draftContent])
 
@@ -124,6 +140,7 @@ export function LiveLessonPreview({
             moduleId={moduleId}
             courseId={courseId}
             onRegisterTutorNav={onRegisterTutorNav}
+            onLessonContentGenerated={onLessonContentGenerated}
             preview={!interactive}
             previewInteractive={interactive}
           />

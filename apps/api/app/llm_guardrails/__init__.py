@@ -4,7 +4,7 @@ Doors, in order:
 
 1. Shape — OpenAI must return JSON that matches a Pydantic model
    (`response_format={"type": "json_schema", "strict": true}`).
-2. Fast checks — deterministic Python (word counts, 4 options, 4–5 quiz questions,
+2. Fast checks — deterministic Python (word counts, 4 options, 5 quiz questions,
    voice prompt must include objection triggers + scenario goals).
 3. Fact judge — gpt-4o scores gpt-4o-mini drafts on grounding, relevance, and
    safety/policy vs retrieved Company DNA. Below 0.95 → one constrained retry

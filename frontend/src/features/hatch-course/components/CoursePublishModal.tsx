@@ -45,7 +45,7 @@ function getChecklist(course: Course): ChecklistItemResult[] {
       passed: hasModules && allModulesHaveBlocks,
       hint:
         hasModules && !allModulesHaveBlocks
-          ? `${incomplete.length || 'Some'} module(s) still need every lesson filled — open the curriculum to finish.`
+          ? `${incomplete.length} module${incomplete.length === 1 ? '' : 's'} still tagged Needs lessons — generate missing lesson content before publishing.`
           : undefined,
     },
     {
@@ -55,7 +55,7 @@ function getChecklist(course: Course): ChecklistItemResult[] {
         hasModules && !allModulesReady
           ? `${modulesNotReady.length} module${modulesNotReady.length === 1 ? '' : 's'} still ${
               modulesNotReady.length === 1 ? 'needs' : 'need'
-            } to be marked Ready.`
+            } to be marked Ready (only available once lessons are complete).`
           : undefined,
     },
     {

@@ -163,7 +163,30 @@ function parseCardsFromContent(content: Record<string, unknown>): CompanyExample
         badResponse: typeof rec.badResponse === 'string' ? rec.badResponse : '',
         badWhyItems: getArray(rec, 'badWhyItems').filter((x) => typeof x === 'string') as string[],
       };
-    });
+    })
+    .filter(
+      (c) =>
+        Boolean(c.topic?.trim()) ||
+        Boolean(c.prospectQuestion.trim()) ||
+        Boolean(c.goodResponse.trim()) ||
+        Boolean(c.badResponse.trim()),
+    );
+}
+
+function cardsLookLikeCompanyExamples(content: Record<string, unknown>): boolean {
+  return getArray(content, 'cards').some((c) => {
+    if (!c || typeof c !== 'object') return false;
+    const rec = c as Record<string, unknown>;
+    return Boolean(
+      (typeof rec.prospectQuestion === 'string' && rec.prospectQuestion.trim()) ||
+        (typeof rec.goodResponse === 'string' && rec.goodResponse.trim()) ||
+        (typeof rec.badResponse === 'string' && rec.badResponse.trim()) ||
+        (typeof rec.topic === 'string' &&
+          rec.topic.trim() &&
+          !(typeof rec.text === 'string' && rec.text.trim()) &&
+          !(typeof rec.body === 'string' && rec.body.trim())),
+    );
+  });
 }
 
 interface ContentBlockEditorProps {
@@ -226,7 +249,15 @@ export function ContentBlockEditor({
   const [readMoments, setReadMoments] = useState<StandardReadMoment[]>(() => parseMomentsFromContent(blockContent));
   const [exampleCards, setExampleCards] = useState<CompanyExampleCard[]>(() => parseCardsFromContent(blockContent));
   const usesMomentsEditor = readMoments.length > 0 || getArray(blockContent, 'moments').length > 0;
-  const usesCardsEditor = exampleCards.length > 0 || getArray(blockContent, 'cards').length > 0;
+  const usesCardsEditor =
+    cardsLookLikeCompanyExamples(blockContent) ||
+    exampleCards.some(
+      (c) =>
+        Boolean(c.topic?.trim()) ||
+        Boolean(c.prospectQuestion.trim()) ||
+        Boolean(c.goodResponse.trim()) ||
+        Boolean(c.badResponse.trim()),
+    );
 
   const [quizQuestion, setQuizQuestion] = useState(() =>
     getString(blockContent as Record<string, unknown>, 'question')
@@ -496,23 +527,31 @@ export function ContentBlockEditor({
           moments: readMoments.filter((m) => m.text.trim()),
         };
       } else if (usesCardsEditor || exampleCards.length > 0) {
+        const filteredCards = exampleCards.filter(
+          (c) => c.prospectQuestion.trim() || c.goodResponse.trim() || c.badResponse.trim(),
+        );
+        const originalCards = getArray(content, 'cards');
         content = {
           ...content,
           title: readTitle || getString(content, 'title') || 'Read',
-          cards: exampleCards.filter(
-            (c) => c.prospectQuestion.trim() || c.goodResponse.trim() || c.badResponse.trim(),
-          ),
+          // Prefer structured company-example edits; otherwise keep generator {title,text} cards.
+          cards: filteredCards.length > 0 ? filteredCards : originalCards,
         };
       } else {
+        const preservedCards = getArray(content, 'cards');
         content = {
           ...content,
           title: readTitle || 'Read',
-          blocks: [
-            {
-              type: 'paragraph',
-              content: readBody,
-            },
-          ],
+          ...(preservedCards.length
+            ? { cards: preservedCards }
+            : {
+                blocks: [
+                  {
+                    type: 'paragraph',
+                    content: readBody,
+                  },
+                ],
+              }),
         };
       }
     } else if (blockType === 'quiz') {

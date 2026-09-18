@@ -1,12 +1,12 @@
 'use client';
 
 /**
- * Speaker-icon settings popover — Narration + Pause pill toggles.
- * Pause holds the current voice explanation without turning narration off.
+ * Settings popover in the lesson top bar.
+ * Hatch Coach on/off + pause current narration without turning coach off.
  */
 
 import { useEffect, useId, useRef } from 'react';
-import { Pause, Volume2 } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { useHatchLearnerPreferencesStore } from '@/store/hatchLearnerPreferencesStore';
@@ -21,7 +21,7 @@ export function CoachSettingsPopover({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Popover edge alignment relative to the speaker button. */
+  /** Popover edge alignment relative to the settings button. */
   align?: 'left' | 'right';
 }) {
   const popoverId = useId();
@@ -48,23 +48,32 @@ export function CoachSettingsPopover({
   }, [open, onOpenChange]);
 
   return (
-    <div ref={anchorRef} className="relative" style={{ fontFamily: fontApp }}>
+    <div
+      ref={anchorRef}
+      className="relative"
+      style={{ fontFamily: fontApp }}
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+    >
       <button
         type="button"
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
-        aria-label={
-          narrationPaused ? 'Lesson sound settings (paused)' : 'Lesson sound settings'
-        }
-        onClick={() => onOpenChange(!open)}
+        aria-label="Lesson settings"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onOpenChange(!open);
+        }}
         className={cn(
           'flex h-8 w-8 items-center justify-center rounded-md transition-colors',
-          open || narrationPaused
+          open
             ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
             : 'text-[color:var(--t3)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
         )}
       >
-        {narrationPaused ? <Pause className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+        <Settings className="h-4 w-4" aria-hidden />
       </button>
 
       <AnimatePresence>
@@ -72,7 +81,7 @@ export function CoachSettingsPopover({
           <motion.div
             id={popoverId}
             role="dialog"
-            aria-label="Sound settings"
+            aria-label="Lesson settings"
             initial={{ opacity: 0, y: -4, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
@@ -83,13 +92,15 @@ export function CoachSettingsPopover({
               'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4',
               'shadow-[0_12px_32px_hsl(var(--foreground)/0.12)]',
             )}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
           >
             <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
-              Preferences
+              Settings
             </p>
             <div className="space-y-3">
               <CoachPillToggle
-                label="Narration"
+                label="Hatch Coach"
                 checked={narrationEnabled}
                 onChange={(on) => {
                   setNarrationEnabled(on);
@@ -97,7 +108,7 @@ export function CoachSettingsPopover({
                 }}
               />
               <CoachPillToggle
-                label="Pause"
+                label="Pause narration"
                 checked={narrationPaused}
                 onChange={setNarrationPaused}
                 disabled={!narrationEnabled}

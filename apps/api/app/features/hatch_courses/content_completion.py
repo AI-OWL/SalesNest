@@ -43,6 +43,7 @@ _BODY_KEYS = (
     "body",
     "text",
     "cards",
+    "columns",
     "items",
     "question",
     "options",

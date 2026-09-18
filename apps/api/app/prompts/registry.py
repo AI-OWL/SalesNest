@@ -27,6 +27,7 @@ class PromptKey(str, Enum):
     HATCH_GEN_MODULE_FRAMEWORK = "hatch.generation.module_framework"
     HATCH_GEN_PLANNER = "hatch.generation.planner_system"
     HATCH_GEN_SCREEN = "hatch.generation.screen_system"
+    HATCH_GEN_PRE_ASSESSMENT_GROUNDING = "hatch.generation.pre_assessment_grounding"
     HATCH_ARENA_PROSPECT = "hatch.arena.generate_prospect"
     HATCH_ARENA_SESSION = "hatch.arena.generate_session"
     HATCH_ARENA_GRADE = "hatch.arena.grade_call"
@@ -74,6 +75,7 @@ PROMPT_CATALOG: dict[PromptKey, str] = {
     PromptKey.HATCH_GEN_MODULE_FRAMEWORK: "hatch/generation/module_framework.j2",
     PromptKey.HATCH_GEN_PLANNER: "hatch/generation/planner_system.j2",
     PromptKey.HATCH_GEN_SCREEN: "hatch/generation/screen_system.j2",
+    PromptKey.HATCH_GEN_PRE_ASSESSMENT_GROUNDING: "hatch/generation/pre_assessment_grounding.j2",
     PromptKey.HATCH_ARENA_PROSPECT: "hatch/arena/generate_prospect.j2",
     PromptKey.HATCH_ARENA_SESSION: "hatch/arena/generate_session.j2",
     PromptKey.HATCH_ARENA_GRADE: "hatch/arena/grade_call.j2",

@@ -356,10 +356,10 @@ BLOCK_CATALOG = {
     },
     # ── QUIZ ───────────────────────────────────────────────
     "quiz": {
-        "description": "Quiz screen with 4–5 scenario-based multiple-choice questions.",
+        "description": "Quiz screen with 5 scenario-based multiple-choice questions (pre-assessment check).",
         "content_schema": {
             "questions": (
-                "array of 4-5 objects, each with:"
+                "array of 5 objects, each with:"
                 "\n  - question: string — the scenario or question"
                 "\n  - options: string[4] — exactly 4 answer options"
                 "\n  - correct_answer: number — 0-based index of the single correct option"

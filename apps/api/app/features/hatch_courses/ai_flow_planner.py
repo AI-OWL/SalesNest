@@ -116,8 +116,10 @@ def _validate_activities_in_flow(
 def _ensure_module_assessment_before_complete(content_types: List[str]) -> List[str]:
     """
     Force `module_assessment` then `module_assessment_report` immediately before `complete`
-    for non-arena flows.
+    for non-arena flows, and guarantee a quiz before the voice call.
     """
+    from .course_pedagogy import ensure_pre_assessment_practice
+
     ct = [str(x) for x in content_types]
     if len(ct) < 2 or ct[-1] != "complete":
         return ct
@@ -127,7 +129,7 @@ def _ensure_module_assessment_before_complete(content_types: List[str]) -> List[
     idx = len(ct) - 1  # index of "complete"
     ct.insert(idx, "module_assessment_report")
     ct.insert(idx, "module_assessment")
-    return ct
+    return ensure_pre_assessment_practice(ct)
 
 
 def _validate_intro_complete_boundaries(content_types: List[str], module_title: str) -> None:

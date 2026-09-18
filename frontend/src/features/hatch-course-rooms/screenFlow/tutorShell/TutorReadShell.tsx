@@ -576,6 +576,29 @@ export function TutorReadShell({
   }, [rawContent, sections]);
 
   useEffect(() => {
+    const populated = !lessonContentNeedsGeneration(rawContent);
+    const texts = sections.flatMap((s) => (s.moments ?? []).map((m) => m.text || ''));
+    console.log('[hatch-generate] 🎨 TutorReadShell render', {
+      variant,
+      blockType,
+      blockId,
+      courseId: courseId ?? null,
+      moduleId: moduleId ?? null,
+      sectionCount: sections.length,
+      momentTextCount: texts.filter(Boolean).length,
+      momentPreviews: texts.map((t) => t.slice(0, 50)),
+      needsGeneration,
+      contentPopulated: populated,
+      rawKeys: rawContent ? Object.keys(rawContent) : [],
+      columnCount: Array.isArray(rawContent?.columns) ? rawContent.columns.length : 0,
+      firstColumnKeys:
+        Array.isArray(rawContent?.columns) &&
+        rawContent.columns[0] &&
+        typeof rawContent.columns[0] === 'object'
+          ? Object.keys(rawContent.columns[0] as object)
+          : [],
+      showingGenerateCard: needsGeneration,
+    });
     hatchGenerateLog('tutor-read render', {
       variant,
       blockType,
@@ -583,10 +606,17 @@ export function TutorReadShell({
       courseId: courseId ?? null,
       moduleId: moduleId ?? null,
       sectionCount: sections.length,
-      momentTexts: sections.flatMap((s) => (s.moments ?? []).map((m) => (m.text || '').slice(0, 40))),
+      momentTexts: texts.map((t) => t.slice(0, 40)),
       needsGeneration,
       canGenerateUi: Boolean(courseId && moduleId && blockId),
       content: summarizeLessonContent(rawContent),
+      columnCount: Array.isArray(rawContent?.columns) ? rawContent.columns.length : 0,
+      firstColumnKeys:
+        Array.isArray(rawContent?.columns) &&
+        rawContent.columns[0] &&
+        typeof rawContent.columns[0] === 'object'
+          ? Object.keys(rawContent.columns[0] as object)
+          : [],
     });
   }, [blockId, blockType, courseId, moduleId, needsGeneration, rawContent, sections, variant]);
 

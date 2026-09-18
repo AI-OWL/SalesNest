@@ -1,6 +1,6 @@
 import { authFetch } from '@/lib/api/authFetch'
 
-/** Default Hatch block shell for a new custom module (7 steps). */
+/** Default Hatch block shell for a new custom module (quiz satisfies trailing practice before voice cert). */
 export const DEFAULT_MODULE_BLOCK_FLOW = [
   'intro',
   'read',
@@ -200,9 +200,11 @@ export async function generateHatchBlockContent(
   error: string | null
   modules?: Array<{ id: string; content_blocks?: Array<{ id: string; content?: unknown }> }>
 }> {
-  console.log('[hatch-generate] POST generate-content', { courseId, moduleId, blockId })
+  console.log('[hatch-generate] API → POST /generate-content', { courseId, moduleId, blockId })
+  const started = performance.now()
   const res = await authFetch<{
     status?: string
+    message?: string
     modules?: Array<{ id: string; content_blocks?: Array<{ id: string; content?: unknown }> }>
   }>(
     `/api/hatch/courses/${encodeURIComponent(courseId)}/generate-content`,
@@ -212,8 +214,10 @@ export async function generateHatchBlockContent(
       timeoutMs: 120_000,
     },
   )
+  const elapsedMs = Math.round(performance.now() - started)
   if (res.error) {
-    console.error('[hatch-generate] POST generate-content failed', {
+    console.error('[hatch-generate] API ← FAILED', {
+      elapsedMs,
       status: res.status,
       error: res.error,
     })
@@ -222,14 +226,19 @@ export async function generateHatchBlockContent(
   const returnedBlock = res.data?.modules
     ?.flatMap((m) => m.content_blocks ?? [])
     .find((b) => b.id === blockId)
-  console.log('[hatch-generate] POST generate-content ok', {
+  const content = returnedBlock?.content
+  console.log('[hatch-generate] API ← OK', {
+    elapsedMs,
     apiStatus: res.data?.status,
+    message: res.data?.message,
     moduleCount: res.data?.modules?.length ?? 0,
     returnedBlockId: returnedBlock?.id ?? null,
     contentKeys:
-      returnedBlock?.content && typeof returnedBlock.content === 'object'
-        ? Object.keys(returnedBlock.content as object)
-        : [],
+      content && typeof content === 'object' ? Object.keys(content as object) : [],
+    contentPreview:
+      content && typeof content === 'object'
+        ? JSON.stringify(content).slice(0, 300)
+        : String(content ?? ''),
   })
   return { ok: true, error: null, modules: res.data?.modules }
 }

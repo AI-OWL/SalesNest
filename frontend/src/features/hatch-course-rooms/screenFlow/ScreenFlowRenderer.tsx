@@ -257,11 +257,20 @@ export function ScreenFlowRenderer({
   const total = screens.length;
   /** Prevents re-jumping to `initialBlockId` after the learner Continues past it. */
   const deepLinkAppliedKeyRef = useRef<string | null>(null);
+  /**
+   * Stable screen id across list reshuffles (e.g. Hatch Coach on/off filters
+   * tutor_welcome). Numeric index alone would point at the next lesson.
+   */
+  const stableScreenIdRef = useRef<string | null>(null);
+  /** Identity of the visible list — changes when coach filter adds/removes screens. */
+  const visibleScreenIdsKey = useMemo(
+    () => screens.map((s) => s.id).join("\0"),
+    [screens],
+  );
 
-  // Clamp / deep-link when module, total, or block target change — not when `screens`
-  // gets a new array identity (useModuleFlow rebuilds it every render). Re-applying
-  // initialBlockId on every screens change snapped Continue back to the intro.
-  useEffect(() => {
+  // Clamp / deep-link / remount-by-id when the visible list changes.
+  // Coach toggles must not advance the learner to a different lesson.
+  useLayoutEffect(() => {
     if (total <= 0) return;
 
     if (initialBlockId) {
@@ -273,9 +282,9 @@ export function ScreenFlowRenderer({
         }
         if (fullIdx >= 0) {
           deepLinkAppliedKeyRef.current = key;
-          setCurrentIndex(
-            mapFullFlowIndexToLearnerIndex(fullScreens, fullIdx, screens),
-          );
+          const mapped = mapFullFlowIndexToLearnerIndex(fullScreens, fullIdx, screens);
+          stableScreenIdRef.current = screens[mapped]?.id ?? null;
+          setCurrentIndex(mapped);
           return;
         }
       }
@@ -283,9 +292,39 @@ export function ScreenFlowRenderer({
       deepLinkAppliedKeyRef.current = null;
     }
 
-    setCurrentIndex((prev) => Math.min(Math.max(prev, 0), total - 1));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- omit screens identity; read latest when deps fire
-  }, [total, flow.moduleId, initialBlockId]);
+    const wantedId = stableScreenIdRef.current?.trim() || null;
+    if (wantedId) {
+      const byId = screens.findIndex((s) => s.id === wantedId);
+      if (byId >= 0) {
+        if (byId !== currentIndex) setCurrentIndex(byId);
+        return;
+      }
+      // Current screen was filtered out (tutor_welcome while coach off).
+      const fullIdx = fullScreens.findIndex((s) => s.id === wantedId);
+      const mapped = mapFullFlowIndexToLearnerIndex(
+        fullScreens,
+        fullIdx >= 0 ? fullIdx : currentIndex,
+        screens,
+      );
+      stableScreenIdRef.current = screens[mapped]?.id ?? null;
+      if (mapped !== currentIndex) setCurrentIndex(mapped);
+      return;
+    }
+
+    const fallback = Math.min(Math.max(currentIndex, 0), total - 1);
+    stableScreenIdRef.current = screens[fallback]?.id ?? null;
+    if (fallback !== currentIndex) setCurrentIndex(fallback);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- remount only when the visible id list / module / deep-link changes
+  }, [total, flow.moduleId, initialBlockId, visibleScreenIdsKey]);
+
+  // After a normal Continue/Back lands on a screen, remember it for the next reshuffle.
+  useEffect(() => {
+    const id = screens[Math.min(currentIndex, Math.max(0, total - 1))]?.id ?? null;
+    if (!id) return;
+    if (screens[currentIndex]?.id === id) {
+      stableScreenIdRef.current = id;
+    }
+  }, [screens, currentIndex, total]);
 
   useEffect(() => {
     if (total <= 0) return;
@@ -738,6 +777,7 @@ export function ScreenFlowRenderer({
                 onAssessmentUiPhaseChange={setAssessmentUiPhase}
                 onBack={onBack}
                 backLabel={backLabel ?? "Back to course"}
+                moduleTitle={progressSource?.module.title ?? null}
                 moduleIndex={moduleIndex}
                 totalModules={totalModules}
                 estimatedMinutes={progressSource?.module.estMinutes ?? null}
@@ -760,7 +800,7 @@ export function ScreenFlowRenderer({
       {!isKeepAlivePracticeScreen(screen) ? (
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
-          key={currentIndex}
+          key={screen?.id ?? currentIndex}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -821,6 +861,7 @@ export function ScreenFlowRenderer({
                 onAssessmentUiPhaseChange={setAssessmentUiPhase}
                 onBack={onBack}
                 backLabel={backLabel ?? "Back to course"}
+                moduleTitle={progressSource?.module.title ?? null}
                 moduleIndex={moduleIndex}
                 totalModules={totalModules}
                 estimatedMinutes={progressSource?.module.estMinutes ?? null}

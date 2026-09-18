@@ -35,7 +35,7 @@ import {
   useHatchCourseStore,
   type HatchModuleStatus,
 } from '@/store/hatchCourseStore';
-import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete';
+import { moduleHasCompleteLessons, hatchModuleEditorialLabel } from '@/features/hatch-course/lib/moduleContentComplete';
 import {
   filterLessonVideoBlocks,
   resolveVisibleLessonBlockId,
@@ -550,13 +550,14 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     }
   }, [moduleId, sortedBlocks, allBlocksSorted, editingBlockId, initialBlockId, courseId, router]);
 
+  const lessonsComplete = editorModule ? moduleHasCompleteLessons(editorModule) : false;
+  const editorialStatus = editorModule
+    ? hatchModuleEditorialLabel({ ...editorModule, status })
+    : { label: status === 'ready' ? 'Ready' : 'Draft', tone: status === 'ready' ? 'ready' as const : 'draft' as const };
+
   const handleStatusToggle = async () => {
     const next: HatchModuleStatus = status === 'ready' ? 'draft' : 'ready';
-    if (
-      next === 'ready' &&
-      editorModule &&
-      !moduleHasCompleteLessons(editorModule)
-    ) {
+    if (next === 'ready' && editorModule && !lessonsComplete) {
       window.alert(
         'This module cannot be marked ready until every lesson has content.',
       );
@@ -650,6 +651,19 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       },
     });
   }, [courseId, fetchModule, generateContent, moduleId, openConfirm]);
+
+  const handleLessonContentGenerated = useCallback(async () => {
+    console.log('[hatch-generate] AdminModuleView onLessonContentGenerated → fetchModule', {
+      moduleId,
+    });
+    await fetchModule(moduleId, { force: true });
+    console.log('[hatch-generate] AdminModuleView fetchModule done, clearing draft');
+    setDraftContent(null);
+    draftBaselineRef.current = null;
+    setLessonDirty(false);
+    setSaveToast('Lesson generated');
+    window.setTimeout(() => setSaveToast(null), 4000);
+  }, [fetchModule, moduleId]);
 
   const handleRegenerateLesson = useCallback(() => {
     if (!activeBlock) return;
@@ -781,15 +795,24 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           <button
             type="button"
             onClick={() => void handleStatusToggle()}
-            title={status === 'ready' ? 'Mark module as draft' : 'Mark module as ready'}
+            disabled={editorialStatus.tone === 'needs' && status !== 'ready'}
+            title={
+              editorialStatus.tone === 'needs'
+                ? 'Generate content for every lesson before marking Ready'
+                : status === 'ready'
+                  ? 'Mark module as draft'
+                  : 'Mark module as ready'
+            }
             className={cn(
               'inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-[12px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
-              status === 'ready'
+              editorialStatus.tone === 'ready'
                 ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
-                : 'bg-[color:var(--at)] text-[color:var(--a)]',
+                : editorialStatus.tone === 'needs'
+                  ? 'bg-[color:var(--at)] text-[color:var(--a)] disabled:opacity-100'
+                  : 'bg-[color:var(--at)] text-[color:var(--a)]',
             )}
           >
-            {status === 'ready' ? 'Ready' : 'Draft'}
+            {editorialStatus.label}
           </button>
 
           <button
@@ -1073,6 +1096,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                     moduleId={moduleId}
                     courseId={courseId}
                     onRegisterTutorNav={registerTutorNav}
+                    onLessonContentGenerated={handleLessonContentGenerated}
                     className="min-w-0"
                     style={{ width: `${100 - editorSplitPct}%`, flex: '0 0 auto' }}
                   />

@@ -8,11 +8,124 @@ import type {
   ModuleAssessmentReportScreen,
   ModuleAssessmentScreen,
   ModuleFlowConfig,
+  QuizQuestionPayload,
+  QuizScreen,
   Screen,
   TutorWelcomeScreen,
 } from "./screenFlowTypes";
 import { getFlowForModule } from "./screenFlowMockData";
 import { expandReadBlocksIntoLessons } from "./expandReadLessons";
+
+function isPracticeActivity(type: string): boolean {
+  return type.startsWith("activity_");
+}
+
+function isTrailingPracticeType(type: string): boolean {
+  // Backend also treats legacy inline_quiz as quiz; FE adapter remaps it to quiz
+  // before screens reach this helper, so activity_* + quiz cover the live path.
+  return type === "quiz" || isPracticeActivity(type);
+}
+
+/** Contiguous quiz/activity screens immediately before module_assessment. */
+function trailingPracticeBeforeAssessment(screens: Screen[]): Screen[] {
+  const assessIdx = screens.findIndex((s) => s.type === "module_assessment");
+  if (assessIdx < 0) return [];
+  const trail: Screen[] = [];
+  for (let i = assessIdx - 1; i >= 0; i--) {
+    const t = screens[i].type;
+    if (t.startsWith("checkpoint_")) continue;
+    if (isTrailingPracticeType(t)) {
+      trail.push(screens[i]);
+      continue;
+    }
+    break;
+  }
+  trail.reverse();
+  return trail;
+}
+
+function hasTrailingPreAssessmentPractice(screens: Screen[]): boolean {
+  const trail = trailingPracticeBeforeAssessment(screens);
+  const quizCount = trail.filter((s) => s.type === "quiz").length;
+  const activityCount = trail.filter((s) => isPracticeActivity(s.type)).length;
+  return quizCount >= 1 || activityCount >= 2;
+}
+
+function buildReviewQuizQuestions(moduleTitle: string): QuizQuestionPayload[] {
+  const t = moduleTitle.trim() || "this module";
+  return [
+    {
+      question: `A buyer asks a vague question about ${t}. What do you do first?`,
+      options: [
+        "Ask one clarifying question about their situation before you pitch",
+        "List every feature you can remember",
+        "Send a deck and wait",
+        "Talk about your quota",
+      ],
+      correctIndex: 0,
+      feedbackRight:
+        "A clarifying question keeps the call on their situation. Feature dumps skip discovery and sound like a pitch.",
+      feedbackWrong:
+        "Lead with a clarifying question about their situation before you pitch.",
+    },
+    {
+      question: `The prospect compares you to a competitor during ${t}. Best move?`,
+      options: [
+        "Ask what they liked and what was missing in the other option",
+        "Attack the competitor by name",
+        "Ignore it and continue your slide",
+        "Offer a discount immediately",
+      ],
+      correctIndex: 0,
+      feedbackRight:
+        "Asking what they liked and what was missing uncovers the real gap. Attacking a competitor or discounting early skips that insight.",
+      feedbackWrong:
+        "Ask what they liked and what was missing before you respond.",
+    },
+    {
+      question: `You explained ${t} and the buyer goes quiet. What next?`,
+      options: [
+        "Pause, then ask what landed and what still feels unclear",
+        "Fill the silence with more product detail",
+        "Ask if they can sign this week",
+        "End the call to give them space",
+      ],
+      correctIndex: 0,
+      feedbackRight:
+        "A short pause plus a check-in lets them think and tell you what is stuck. More pitching or a close in that silence usually backfires.",
+      feedbackWrong:
+        "Pause, then ask what landed and what still feels unclear.",
+    },
+    {
+      question: `Which line best applies ${t} in buyer language?`,
+      options: [
+        "Name their problem, the outcome you create, then ask if that matches",
+        "Read the product spec sheet in order",
+        "Say everyone in the industry uses you",
+        "Ask them to guess what you do",
+      ],
+      correctIndex: 0,
+      feedbackRight:
+        "Problem, outcome, then a check question is speakable and buyer-centered. Specs and social proof without their context do not prove fit.",
+      feedbackWrong:
+        "Name their problem, the outcome you create, then ask if that matches.",
+    },
+    {
+      question: `Before a live voice check on ${t}, what proves you are ready?`,
+      options: [
+        "You can explain the idea in your own words and handle light pushback",
+        "You memorized a long script word for word",
+        "You skipped practice because the call will be easy",
+        "You only know internal jargon and feature names",
+      ],
+      correctIndex: 0,
+      feedbackRight:
+        "Own-words clarity plus light pushback is what the voice check measures. Scripts and jargon without buyer language usually fall apart live.",
+      feedbackWrong:
+        "Be ready to explain in your own words and handle light pushback.",
+    },
+  ];
+}
 
 /**
  * Older modules / hand-edited flows sometimes end with `module_assessment` then `complete` and omit the
@@ -49,6 +162,46 @@ export function ensureModuleAssessmentReportInFlow(screens: Screen[], moduleTitl
     out.splice(i + 1, 0, report);
     i++;
   }
+  return out;
+}
+
+/**
+ * Immediately before the voice certification, learners need guided practice:
+ * a 5-question quiz, **or** two practice activities (`activity_*`).
+ * Mid-module quizzes do not count — practice must sit just before assessment.
+ *
+ * When trailing practice is missing, this inserts an ephemeral review **quiz**
+ * as a safe fallback (mirrors backend `ensure_pre_assessment_practice` without
+ * a Prompt A decision). It does **not** assume persisted practice is always a
+ * quiz — if two `activity_*` screens already trail the assessment, this is a no-op.
+ * Backend/backfill may insert two activities instead of a quiz when Prompt A
+ * chooses `activities`; those screens satisfy `hasTrailingPreAssessmentPractice`.
+ */
+export function ensurePreAssessmentPracticeInFlow(
+  screens: Screen[],
+  moduleTitle: string,
+): Screen[] {
+  const assessIdx = screens.findIndex((s) => s.type === "module_assessment");
+  if (assessIdx < 0) return screens;
+  if (hasTrailingPreAssessmentPractice(screens)) return screens;
+
+  const questions = buildReviewQuizQuestions(moduleTitle);
+  const first = questions[0]!;
+  const quiz: QuizScreen = {
+    type: "quiz",
+    id: `${screens[assessIdx].id}__pre_assessment_quiz`,
+    payload: {
+      question: first.question,
+      options: first.options,
+      correctIndex: first.correctIndex,
+      feedbackRight: first.feedbackRight,
+      feedbackWrong: first.feedbackWrong,
+      questions,
+    },
+  };
+
+  const out = [...screens];
+  out.splice(assessIdx, 0, quiz);
   return out;
 }
 
@@ -91,7 +244,10 @@ function finalizeModuleScreens(
 ): Screen[] {
   return expandReadBlocksIntoLessons(
     ensureTutorWelcomeInFlow(
-      ensureModuleAssessmentReportInFlow(screens, moduleTitle),
+      ensurePreAssessmentPracticeInFlow(
+        ensureModuleAssessmentReportInFlow(screens, moduleTitle),
+        moduleTitle,
+      ),
       moduleTitle,
       { isFirstModule },
     ),

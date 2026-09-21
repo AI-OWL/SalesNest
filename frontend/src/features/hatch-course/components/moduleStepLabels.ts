@@ -4,7 +4,7 @@ export const BLOCK_TYPE_LABELS: Record<string, string> = {
   intro: 'Introduction',
   read: 'Read',
   quiz: 'Quiz',
-  knowledge_check: 'Knowledge check',
+  knowledge_check: 'Checkpoint',
   complete: 'Complete',
   activity_so_what: 'Practice',
   activity_pitch_judge: 'Practice',

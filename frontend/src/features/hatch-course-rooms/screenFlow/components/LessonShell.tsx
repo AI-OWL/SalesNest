@@ -6,6 +6,7 @@ import { ActionBar } from "./ActionBar";
 import { LessonTopActions } from "./LessonTopActions";
 import { LessonXpToast } from "./LessonXpToast";
 import { cn } from "@/lib/utils";
+import { useLessonTopBarTimer } from "../checkpoints/lessonTopBarTimer";
 
 export interface LessonShellProps {
   /** Real 0–100 completion from course/module work (not screen index). */
@@ -90,6 +91,7 @@ export function LessonShell({
   footerClassName,
 }: LessonShellProps) {
   const title = headerTitle ?? screenTitle;
+  const countdown = useLessonTopBarTimer();
   const shellRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -164,6 +166,7 @@ export function LessonShell({
       {!hideHeader ? (
         <TopProgress
           progressPercent={progressPercent}
+          countdown={countdown}
           onBack={onBack}
           title={title}
           rightAction={chrome}

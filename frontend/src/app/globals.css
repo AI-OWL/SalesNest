@@ -108,6 +108,15 @@
     padding-bottom: 0;
   }
 
+  @keyframes hatch-question-countdown {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+
   /* Cal.com demo embed: always dark, independent of page theme */
   .demo-cal-embed cal-inline,
   .demo-cal-embed iframe.cal-embed {

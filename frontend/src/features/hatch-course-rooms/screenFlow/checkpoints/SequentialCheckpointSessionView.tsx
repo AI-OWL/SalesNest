@@ -1,12 +1,10 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Lightbulb } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CheckpointQuestionPlayer } from './CheckpointQuestionPlayer';
 import {
-  alternateKey,
   pickNextAlternate,
   primaryKey,
   type CheckpointQuestionItem,
@@ -16,8 +14,11 @@ import {
 } from './checkpointQuestionContract';
 import { POST_READ_CHECK_ITEM_COUNT } from './postReadCheck';
 import { cpPrimaryBtn } from './checkpointUi';
+import { useSetLessonTopBarTimer } from './lessonTopBarTimer';
 
 const fontApp = 'var(--font-app)';
+/** Seconds allowed per pre-assessment question. */
+export const KNOWLEDGE_CHECK_QUESTION_SECONDS = 45;
 
 type SlotState = {
   itemIndex: number;
@@ -39,37 +40,6 @@ function initialSlot(item: CheckpointQuestionItem, itemIndex: number): SlotState
   };
 }
 
-function ProgressDots({
-  total,
-  current,
-}: {
-  total: number;
-  current: number;
-}) {
-  return (
-    <div className="flex items-center gap-1.5" aria-hidden>
-      {Array.from({ length: total }, (_, i) => {
-        const done = i < current;
-        const active = i === current;
-        return (
-          <span
-            key={i}
-            className={cn(
-              'h-1.5 rounded-full transition-all duration-300',
-              active ? 'w-5 bg-[color:var(--blue)]' : 'w-1.5',
-              done && !active
-                ? 'bg-[color:var(--g)]'
-                : !active
-                  ? 'bg-[color:color-mix(in_oklab,var(--t2)_35%,transparent)]'
-                  : undefined,
-            )}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 /**
  * Orchestrates a SequentialCheckpointSession / PostReadCheck:
  * Q1 → (wrong: explain → alternate) → correct → Q2 → Q3 → onPassed.
@@ -81,6 +51,8 @@ export function SequentialCheckpointSessionView({
   className,
   maxItems,
   density = 'page',
+  timed = false,
+  questionSeconds = KNOWLEDGE_CHECK_QUESTION_SECONDS,
 }: {
   session: PostReadCheck;
   onPassed: () => void;
@@ -90,6 +62,9 @@ export function SequentialCheckpointSessionView({
   maxItems?: number;
   /** `modal` = denser chrome for PostReadCheckPopup. */
   density?: 'modal' | 'page';
+  /** Per-question countdown (pre-assessment). */
+  timed?: boolean;
+  questionSeconds?: number;
 }) {
   const items = useMemo(() => {
     const list = Array.isArray(session.items) ? session.items : [];
@@ -102,7 +77,6 @@ export function SequentialCheckpointSessionView({
   );
 
   const item = items[slot.itemIndex] as CheckpointQuestionItem | undefined;
-  const progressLabel = `${Math.min(slot.itemIndex + 1, items.length)} of ${items.length}`;
 
   const advanceAfterCorrect = useCallback(() => {
     const nextIndex = slot.itemIndex + 1;
@@ -119,13 +93,13 @@ export function SequentialCheckpointSessionView({
   }, [advanceAfterCorrect]);
 
   const handleIncorrect = useCallback(
-    (result: CheckpointQuestionResult) => {
+    (result?: CheckpointQuestionResult) => {
       if (!item) return;
       const explanation =
-        (result.explanation && result.explanation.trim()) ||
+        (result?.explanation && result.explanation.trim()) ||
         (typeof (slot.variant as { explanation?: string }).explanation === 'string'
           ? String((slot.variant as { explanation?: string }).explanation)
-          : 'Not quite — review the idea, then try a related question.');
+          : 'Not quite — review the idea, then try again with a different question.');
 
       setSlot((prev) => ({
         ...prev,
@@ -138,47 +112,45 @@ export function SequentialCheckpointSessionView({
 
   const continueAfterExplain = useCallback(() => {
     if (!item) return;
-    const next = pickNextAlternate(item, slot.usedKeys);
+    const next = pickNextAlternate(item, slot.usedKeys, slot.variant);
     if (next) {
-      let altIndex = -1;
-      for (let i = 0; i < item.alternates.length; i += 1) {
-        if (item.alternates[i] === next) {
-          altIndex = i;
-          break;
-        }
-      }
-      if (altIndex < 0) {
-        altIndex = item.alternates.findIndex(
-          (alt) => JSON.stringify(alt) === JSON.stringify(next),
-        );
-      }
-      const key =
-        altIndex >= 0 ? alternateKey(item.id, altIndex) : `${item.id}::alt:fallback`;
       const used = new Set(slot.usedKeys);
-      used.add(key);
+      used.add(next.key);
       setSlot({
         itemIndex: slot.itemIndex,
-        attemptKey: key,
-        variant: next as CheckpointQuestionVariant,
+        attemptKey: next.key,
+        variant: next.variant,
         usedKeys: used,
         phase: 'question',
         lastExplanation: '',
       });
       return;
     }
-    // Pool exhausted — re-ask primary with a fresh attempt key.
-    const retryKey = `${primaryKey(item.id)}::retry:${slot.usedKeys.size}`;
-    const used = new Set(slot.usedKeys);
-    used.add(retryKey);
-    setSlot({
-      itemIndex: slot.itemIndex,
-      attemptKey: retryKey,
-      variant: item.primary as CheckpointQuestionVariant,
-      usedKeys: used,
-      phase: 'question',
-      lastExplanation: '',
-    });
-  }, [item, slot.itemIndex, slot.usedKeys]);
+    // No distinct alternate — skip this slot rather than repeating the same question.
+    advanceAfterCorrect();
+  }, [advanceAfterCorrect, item, slot.itemIndex, slot.usedKeys, slot.variant]);
+
+  const setTopTimer = useSetLessonTopBarTimer();
+  const timerActive = timed && slot.phase === 'question';
+
+  useEffect(() => {
+    if (!timerActive) {
+      setTopTimer(null);
+      return;
+    }
+    setTopTimer({ runId: slot.attemptKey, seconds: questionSeconds });
+    const id = window.setTimeout(() => {
+      handleIncorrect({
+        correct: false,
+        explanation:
+          "Time’s up. Here’s the idea — then try a different question on the same concept.",
+      });
+    }, questionSeconds * 1000);
+    return () => {
+      window.clearTimeout(id);
+      setTopTimer(null);
+    };
+  }, [handleIncorrect, questionSeconds, setTopTimer, slot.attemptKey, timerActive]);
 
   if (!item || items.length === 0) {
     return (
@@ -188,30 +160,21 @@ export function SequentialCheckpointSessionView({
     );
   }
 
+  const modal = density === 'modal';
+
   return (
     <div className={cn('w-full', className)} style={{ fontFamily: fontApp }}>
       <div
         className={cn(
-          'mb-4 flex items-center justify-between gap-3',
-          density === 'modal' && 'mb-5',
+          'mb-5 flex items-center justify-between gap-3',
+          modal && 'mb-6',
         )}
       >
-        <div className="flex min-w-0 items-center gap-3">
-          <ProgressDots total={items.length} current={slot.itemIndex} />
-          <p className="text-[12px] font-semibold tabular-nums text-[color:var(--t2)]">
-            {progressLabel}
-          </p>
-        </div>
+        <p className="text-[13px] font-semibold tabular-nums text-[color:var(--t2)]">
+          {slot.itemIndex + 1} of {items.length}
+        </p>
         {fromPlaceholder ? (
-          <span
-            className={cn(
-              'shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
-              'bg-[color:color-mix(in_oklab,var(--a)_16%,var(--s1))] text-[color:var(--a)]',
-              'ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--a)_28%,transparent)]',
-            )}
-          >
-            Placeholder
-          </span>
+          <p className="text-[12px] font-medium text-[color:var(--a)]">Practice questions</p>
         ) : null}
       </div>
 
@@ -223,33 +186,17 @@ export function SequentialCheckpointSessionView({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           >
             <div
               className={cn(
                 'rounded-2xl px-4 py-4 sm:px-5',
-                'border border-[color:color-mix(in_oklab,var(--a)_32%,var(--line2))]',
-                'bg-[color:color-mix(in_oklab,var(--a)_8%,var(--s1))]',
+                'border border-[color:color-mix(in_oklab,var(--r)_32%,var(--line2))]',
+                'bg-[color:var(--rt)]',
               )}
             >
-              <div className="flex items-center gap-2">
-                <span
-                  className={cn(
-                    'flex size-7 items-center justify-center rounded-lg',
-                    'bg-[color:color-mix(in_oklab,var(--a)_18%,var(--s1))]',
-                  )}
-                >
-                  <Lightbulb
-                    className="size-3.5 text-[color:var(--a)]"
-                    strokeWidth={2.25}
-                    aria-hidden
-                  />
-                </span>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--a)]">
-                  Not quite — here&apos;s why
-                </p>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-[color:var(--t1)]">
+              <p className="text-[13px] font-semibold text-[color:var(--r)]">Not quite</p>
+              <p className="mt-2 text-sm leading-relaxed text-[color:var(--t1)]">
                 {slot.lastExplanation}
               </p>
             </div>
@@ -261,7 +208,7 @@ export function SequentialCheckpointSessionView({
                 'inline-flex h-11 w-full items-center justify-center',
               )}
             >
-              Try a related question
+              Try again
             </button>
           </motion.div>
         ) : (
@@ -270,18 +217,8 @@ export function SequentialCheckpointSessionView({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18 }}
+            transition={{ duration: 0.16 }}
           >
-            {item.taughtPoint ? (
-              <p
-                className={cn(
-                  'mb-3 text-[12px] leading-relaxed text-[color:var(--t3)]',
-                  'line-clamp-2',
-                )}
-              >
-                {item.taughtPoint}
-              </p>
-            ) : null}
             <CheckpointQuestionPlayer
               type={item.type}
               variant={slot.variant as never}

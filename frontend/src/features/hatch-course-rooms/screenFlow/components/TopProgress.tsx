@@ -10,6 +10,11 @@ export interface TopProgressProps {
    * Never invent a number — callers must pass measured progress.
    */
   progressPercent: number;
+  /**
+   * When set, the hairline becomes a countdown (pre-assessment only).
+   * Other screens keep the normal completion bar.
+   */
+  countdown?: { runId: string; seconds: number } | null;
   onBack: () => void;
   /** Module / lesson headline (e.g. "Module 1 — Introduction & Risk Landscape"). */
   title?: string;
@@ -56,16 +61,24 @@ export function TopProgress({
   className,
   backLabel,
   titleMultiline = false,
+  countdown = null,
 }: TopProgressProps) {
   const pct = clampPct(progressPercent);
   void overlay;
-  const closeLabel = backLabel ?? (minimal ? "Exit" : "Close");
+  const closeLabel = backLabel ?? (minimal ? "Exit" : "Back");
+  const timed = Boolean(countdown?.runId);
 
   return (
     <header
       data-hatch-lesson-nav
       className={cn("relative z-[50] shrink-0 bg-[color:var(--bg)]", className)}
-      aria-label={minimal ? undefined : `Course progress ${pct}%`}
+      aria-label={
+        timed
+          ? "Time remaining for this question"
+          : minimal
+            ? undefined
+            : `Course progress ${pct}%`
+      }
     >
       <div className="flex items-center gap-4 px-4 py-3.5 sm:gap-6 sm:px-6 sm:py-4">
         <button
@@ -106,17 +119,27 @@ export function TopProgress({
 
       {!minimal ? (
         <div
-          className="h-[2px] w-full bg-[color:var(--s3)]"
+          className="h-[2px] w-full overflow-hidden bg-[color:var(--s3)]"
           role="progressbar"
-          aria-valuenow={pct}
+          aria-valuenow={timed ? undefined : pct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`${pct}% complete`}
+          aria-label={timed ? "Time remaining" : `${pct}% complete`}
         >
-          <div
-            className="h-full bg-[color:var(--blue)] transition-[width] duration-500 ease-out"
-            style={{ width: `${pct}%` }}
-          />
+          {timed && countdown ? (
+            <div
+              key={countdown.runId}
+              className="h-full origin-left bg-[color:var(--blue)]"
+              style={{
+                animation: `hatch-question-countdown ${countdown.seconds}s linear forwards`,
+              }}
+            />
+          ) : (
+            <div
+              className="h-full bg-[color:var(--blue)] transition-[width] duration-500 ease-out"
+              style={{ width: `${pct}%` }}
+            />
+          )}
         </div>
       ) : (
         <div className="h-px w-full bg-[color:var(--line2)]" aria-hidden />

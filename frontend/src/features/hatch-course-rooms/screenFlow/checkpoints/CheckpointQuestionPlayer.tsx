@@ -183,17 +183,9 @@ export function CheckpointQuestionPlayer<T extends CheckpointBlockType>({
 
   return (
     <div className={className} data-checkpoint-question-player={type}>
-      <div className="mb-3.5">
-        <span
-          className={
-            'inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ' +
-            'bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s1))] text-[color:var(--blue)] ' +
-            'ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))]'
-          }
-        >
-          {CHECKPOINT_QUESTION_TYPE_LABELS[type]}
-        </span>
-      </div>
+      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+        {CHECKPOINT_QUESTION_TYPE_LABELS[type]}
+      </p>
       {body}
     </div>
   );

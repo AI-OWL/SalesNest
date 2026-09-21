@@ -28,6 +28,7 @@ import {
   parentBlockIdOfScreen,
 } from "./expandReadLessons";
 import { prefetchCoachBeat, peekSpokenBeatsFromPayload, LessonCoachFrame } from "./tutorShell/coach";
+import { LessonTopBarTimerProvider } from "./checkpoints/lessonTopBarTimer";
 import {
   filterLessonVideoScreens,
   filterTutorWelcomeIfCoachOff,
@@ -778,6 +779,7 @@ export function ScreenFlowRenderer({
   }
 
   return (
+    <LessonTopBarTimerProvider>
     <LessonShell
       progressPercent={topProgressPct}
       headerTitle={topTitle}
@@ -975,6 +977,7 @@ export function ScreenFlowRenderer({
         />
       ) : null}
     </LessonShell>
+    </LessonTopBarTimerProvider>
   );
 }
 
@@ -991,7 +994,7 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "note_icp_verify") return "ICP checkpoint";
   if (screen.type === "note_personality_adapt") return "Personality mindset";
   if (screen.type === "quiz") return "Quiz";
-  if (screen.type === "knowledge_check") return "Knowledge check";
+  if (screen.type === "knowledge_check") return "Checkpoint";
   if (screen.type === "module_assessment") return "Module assessment";
   if (screen.type === "module_assessment_report") return "Mentor debrief";
   if (screen.type === "complete") return "Complete";

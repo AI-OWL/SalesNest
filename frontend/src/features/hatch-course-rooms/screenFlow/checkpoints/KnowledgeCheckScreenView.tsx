@@ -53,7 +53,6 @@ function resolveKnowledgeCheckSession(
     return { session: buildPlaceholderKnowledgeCheck(), fromPlaceholder: true };
   }
   if (payload.version !== 1 || !Array.isArray(payload.items)) {
-    // Tolerate Feature 1-shaped packs of length 3 only as last resort.
     if (isValidPostReadCheck(payload)) {
       return { session: payload, fromPlaceholder: false };
     }
@@ -68,7 +67,6 @@ function resolveKnowledgeCheckSession(
     return { session: { version: 1, items }, fromPlaceholder: false };
   }
   if (items.length >= 3) {
-    // Partial pack — still playable; pad is better than full catalog swap.
     return {
       session: { version: 1, items: items.slice(0, MAX_ITEMS) },
       fromPlaceholder: false,
@@ -77,9 +75,24 @@ function resolveKnowledgeCheckSession(
   return { session: buildPlaceholderKnowledgeCheck(), fromPlaceholder: true };
 }
 
+function friendlyTitle(raw: string | undefined): string {
+  const t = (raw || '').trim();
+  if (!t) return 'Before the live call';
+  const low = t.toLowerCase();
+  if (
+    low === 'knowledge check' ||
+    low === 'pre-assessment' ||
+    low === 'preassessment' ||
+    low === 'pre assessment'
+  ) {
+    return 'Before the live call';
+  }
+  return t;
+}
+
 /**
- * Full-screen Feature 2 host: module pre-assessment before voice certification.
- * Reuses SequentialCheckpointSessionView (same engine as post-read checks).
+ * Full-screen Feature 2 host: checkpoint session before voice certification.
+ * Matches checkpoint / lesson block chrome.
  */
 export function KnowledgeCheckScreenView({
   screen,
@@ -92,38 +105,44 @@ export function KnowledgeCheckScreenView({
     () => resolveKnowledgeCheckSession(screen.payload),
     [screen.payload],
   );
-  const title =
-    (typeof screen.payload?.title === 'string' && screen.payload.title.trim()) ||
-    'Knowledge check';
 
   const handlePassed = useCallback(() => {
     onComplete();
   }, [onComplete]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col" style={{ fontFamily: fontApp }}>
-      <div className="shrink-0 border-b border-slate-200/80 px-4 py-3 sm:px-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-          Pre-assessment
+    <div
+      className={cn(
+        'mx-auto w-full max-w-[var(--lesson-content-max,640px)]',
+        'px-6 pt-4 pb-6 sm:px-10 sm:pt-6 lg:px-12',
+      )}
+      style={{ fontFamily: fontApp }}
+    >
+      <header className="mb-7">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+          Checkpoint
         </p>
-        <h1 className="mt-0.5 text-lg font-semibold text-slate-900 sm:text-xl">{title}</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Answer each check to unlock the live voice assessment.
+        <h2 className="mt-2 text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
+          {friendlyTitle(screen.payload?.title)}
+        </h2>
+        <p className="mt-2 text-[15px] leading-relaxed text-[color:var(--t2)]">
+          A few questions on what you just learned — then you’re ready for the voice check.
         </p>
         {fromPlaceholder ? (
-          <p className="mt-1 text-xs text-amber-700">
-            Placeholder questions — lesson-specific checks are still generating.
+          <p className="mt-2 text-sm text-[color:var(--a)]">
+            Practice questions — lesson-specific checks are still generating.
           </p>
         ) : null}
-      </div>
-      <div className={cn('min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6')}>
-        <SequentialCheckpointSessionView
-          session={session}
-          onPassed={handlePassed}
-          fromPlaceholder={fromPlaceholder}
-          maxItems={MAX_ITEMS}
-        />
-      </div>
+      </header>
+
+      <SequentialCheckpointSessionView
+        session={session}
+        onPassed={handlePassed}
+        fromPlaceholder={fromPlaceholder}
+        maxItems={MAX_ITEMS}
+        density="page"
+        timed
+      />
     </div>
   );
 }

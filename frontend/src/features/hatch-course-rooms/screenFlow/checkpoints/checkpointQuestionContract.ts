@@ -114,17 +114,54 @@ export function explanationOf(variant: CheckpointQuestionVariant): string {
   return '';
 }
 
+export type NextQuestionPick = {
+  key: string;
+  variant: CheckpointQuestionVariant;
+};
+
+function variantFingerprint(variant: CheckpointQuestionVariant): string {
+  try {
+    const { explanation: _e, ...rest } = variant as CheckpointQuestionVariant & {
+      explanation?: string;
+    };
+    return JSON.stringify(rest);
+  } catch {
+    return String((variant as { explanation?: string }).explanation || '');
+  }
+}
+
 /**
- * Next unused alternate after a wrong answer, or null when the pool is exhausted.
- * `usedKeys` should include the primary + any already-shown alternates.
+ * Next unused related question after a wrong answer.
+ * Prefers unused alternates that are not the same as the last shown variant.
+ * Recycles unused-looking alternates before repeating the primary.
  */
 export function pickNextAlternate(
   item: CheckpointQuestionItem,
   usedKeys: ReadonlySet<string>,
-): CheckpointQuestionVariant | null {
+  lastVariant?: CheckpointQuestionVariant | null,
+): NextQuestionPick | null {
+  const lastFp = lastVariant ? variantFingerprint(lastVariant) : '';
+  const unused: NextQuestionPick[] = [];
   for (let i = 0; i < item.alternates.length; i += 1) {
+    const variant = item.alternates[i];
+    if (!variant) continue;
     const key = alternateKey(item.id, i);
-    if (!usedKeys.has(key)) return item.alternates[i] ?? null;
+    if (usedKeys.has(key)) continue;
+    unused.push({ key, variant });
+  }
+  const different = unused.find((row) => variantFingerprint(row.variant) !== lastFp);
+  if (different) return different;
+  if (unused[0]) return unused[0];
+
+  // All keys used — cycle unused-looking alternates that still differ from last.
+  for (let i = 0; i < item.alternates.length; i += 1) {
+    const variant = item.alternates[i];
+    if (!variant) continue;
+    if (variantFingerprint(variant) === lastFp) continue;
+    return {
+      key: `${alternateKey(item.id, i)}::cycle:${usedKeys.size}`,
+      variant,
+    };
   }
   return null;
 }

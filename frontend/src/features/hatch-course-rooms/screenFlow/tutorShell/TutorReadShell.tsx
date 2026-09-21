@@ -96,37 +96,27 @@ function sectionGroundingText(section: {
   return parts.join('\n\n');
 }
 
-/** One heading: "Lesson 1. Who We Are" — plus " · 1/2" when the read is split. */
-function paginatedReadHeader(
-  title: string,
-  page: number,
-  total: number,
-): { heading: string; pageMark?: string } {
+/** Heading like "Lesson 1. Who We Are" — no page counter. */
+function paginatedReadHeader(title: string): string {
   const clean = title.replace(/^#{1,2}\s+/, '').trim() || 'Read';
-  const pageMark = total > 1 ? `${page}/${total}` : undefined;
   const lessonSplit = clean.match(/^lesson\s+(\d+)\s*[.:—–\-|]?\s*(.*)$/i);
-  let heading = clean;
   if (lessonSplit) {
     const topic = (lessonSplit[2] || '').trim();
-    heading = topic
+    return topic
       ? `Lesson ${lessonSplit[1]}. ${topic}`
       : `Lesson ${lessonSplit[1]}.`;
   }
-  return { heading, pageMark };
+  return clean;
 }
 
 function ReadBlockHeader({
   title,
-  page,
-  total,
   large,
 }: {
   title: string;
-  page: number;
-  total: number;
   large?: boolean;
 }) {
-  const { heading, pageMark } = paginatedReadHeader(title, page, total);
+  const heading = paginatedReadHeader(title);
   return (
     <header className={large ? 'mb-11' : 'mb-8'}>
       <h1
@@ -137,17 +127,6 @@ function ReadBlockHeader({
         }
       >
         {renderInlineMarkup(heading)}
-        {pageMark ? (
-          <>
-            <span className="font-semibold text-[color:var(--t3)]"> · </span>
-            <span
-              className="tabular-nums font-semibold text-[color:var(--t3)]"
-              aria-label={`Page ${page} of ${total}`}
-            >
-              {pageMark}
-            </span>
-          </>
-        ) : null}
       </h1>
     </header>
   );
@@ -799,8 +778,6 @@ export function TutorReadShell({
           >
             <ReadBlockHeader
               title={displayHeading}
-              page={sectionIndex + 1}
-              total={sections.length}
               large
             />
 
@@ -977,8 +954,6 @@ export function TutorReadShell({
           >
             <ReadBlockHeader
               title={displayHeading}
-              page={sectionIndex + 1}
-              total={sections.length}
             />
 
             <div className="space-y-10">

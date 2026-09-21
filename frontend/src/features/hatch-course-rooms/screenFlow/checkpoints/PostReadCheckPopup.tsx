@@ -63,14 +63,14 @@ export function PostReadCheckPopup({
     <AnimatePresence>
       {open ? (
         <div
-          className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-5"
+          className="fixed inset-0 z-[120] flex items-end justify-center sm:items-center sm:p-5"
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
         >
           <motion.div
             key="prc-backdrop"
-            className="absolute inset-0 bg-[color:color-mix(in_oklab,black_48%,transparent)] backdrop-blur-md sm:backdrop-blur-lg"
+            className="absolute inset-0 bg-[color:color-mix(in_oklab,var(--bg)_28%,black)] backdrop-blur-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -80,38 +80,34 @@ export function PostReadCheckPopup({
           <motion.div
             key="prc-sheet"
             className={cn(
-              'relative z-[1] flex w-full max-w-[440px] flex-col overflow-hidden',
-              'max-h-[min(94vh,680px)]',
-              'rounded-t-[28px] bg-white',
-              'shadow-[0_18px_50px_rgba(15,23,42,0.28)]',
-              'sm:rounded-[28px]',
+              'relative z-[1] flex w-full max-w-[var(--lesson-content-max,640px)] flex-col overflow-hidden',
+              'max-h-[min(94vh,720px)]',
+              'rounded-t-2xl border border-[color:var(--line2)] bg-[color:var(--bg)]',
+              'shadow-[0_24px_48px_color-mix(in_oklab,black_22%,transparent)]',
+              'sm:rounded-2xl',
             )}
             style={{ fontFamily: fontApp }}
-            initial={{ opacity: 0, y: 28, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 18, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 480, damping: 34, mass: 0.8 }}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden>
-              <div className="h-1 w-9 rounded-full bg-[#E5E7EB]" />
-            </div>
-
-            <header className="shrink-0 px-5 pb-3 pt-3 sm:px-6 sm:pt-5">
+            <header className="shrink-0 px-6 pb-2 pt-8 sm:px-10 sm:pt-10 lg:px-12">
               <p
                 id={titleId}
-                className="text-[13px] font-extrabold uppercase tracking-[0.16em] text-[#58CC02]"
+                className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]"
               >
                 Check
               </p>
-              <h2 className="mt-1 text-[22px] font-extrabold leading-tight tracking-[-0.03em] text-[#3C3C3C]">
+              <h2 className="mt-2 text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
                 Quick check
               </h2>
-              <p className="mt-1 text-[15px] font-medium leading-snug text-[#777]">
+              <p className="mt-2 text-[15px] font-normal leading-relaxed text-[color:var(--t2)]">
                 Answer 3 questions to keep going.
               </p>
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-6 sm:px-6">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-8 sm:px-10 sm:pb-10 lg:px-12">
               <SequentialCheckpointSessionView
                 session={session}
                 fromPlaceholder={fromPlaceholder}

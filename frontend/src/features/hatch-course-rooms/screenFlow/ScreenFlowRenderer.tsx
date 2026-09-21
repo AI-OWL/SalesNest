@@ -406,8 +406,17 @@ export function ScreenFlowRenderer({
     return screens.filter((s) => ids.has(s.id?.trim() || ""));
   }, [screens, keepAlivePracticeIds, screen]);
 
+  // Pre-assessment: lock Continue until this visit's session is fully passed.
+  useEffect(() => {
+    if (screens[currentIndex]?.type === "knowledge_check") {
+      setStepComplete(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the learner lands on a new screen
+  }, [currentIndex]);
+
   // Revisit / step-back onto a finished lesson: unlock Continue without redoing the activity.
   useEffect(() => {
+    if (screens[currentIndex]?.type === "knowledge_check") return;
     const id = screens[currentIndex]?.id?.trim();
     const parent = parentBlockIdOfScreen(screens[currentIndex]);
     if ((id && completedSet.has(id)) || (parent && completedSet.has(parent))) {
@@ -438,6 +447,7 @@ export function ScreenFlowRenderer({
     screen?.type === "situation_brief_2" ||
     screen?.type === "arena_call" ||
     screen?.type === "arena_mentor";
+  const isKnowledgeCheckScreen = screen?.type === "knowledge_check";
   const canContinueWithoutStep =
     screen?.type === "arena_intro" ||
     screen?.type === "arena_call" ||
@@ -450,11 +460,11 @@ export function ScreenFlowRenderer({
       (assessmentUiPhase === "brief" || assessmentUiPhase === "complete"));
   const canContinue =
     uiTestMode ||
-    stepComplete ||
-    screenAlreadyCompleted ||
     isCompleteScreen ||
     isIntroScreen ||
-    canContinueWithoutStep;
+    (isKnowledgeCheckScreen
+      ? stepComplete
+      : stepComplete || screenAlreadyCompleted || canContinueWithoutStep);
 
   const hideFooterForScreen =
     (isIntroScreen && !isArenaIntroScreen) ||
@@ -476,9 +486,8 @@ export function ScreenFlowRenderer({
     isModuleAssessmentScreen &&
     (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
   const showContinue =
-    uiTestMode ||
-    !isModuleAssessmentScreen ||
-    !assessmentLive;
+    (uiTestMode || !isModuleAssessmentScreen || !assessmentLive) &&
+    !postReadGate;
   const continueLabel = uiTestMode
     ? "Skip"
     : isCompleteScreen

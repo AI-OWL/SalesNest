@@ -126,9 +126,14 @@ export function SequentialCheckpointSessionView({
       });
       return;
     }
-    // No distinct alternate — skip this slot rather than repeating the same question.
-    advanceAfterCorrect();
-  }, [advanceAfterCorrect, item, slot.itemIndex, slot.usedKeys, slot.variant]);
+    // No unused alternate — retry this prompt. Never skip ahead after a wrong answer.
+    setSlot((prev) => ({
+      ...prev,
+      attemptKey: `${prev.attemptKey}::retry:${Date.now()}`,
+      phase: 'question',
+      lastExplanation: '',
+    }));
+  }, [item, slot.itemIndex, slot.usedKeys, slot.variant]);
 
   const setTopTimer = useSetLessonTopBarTimer();
   const timerActive = timed && slot.phase === 'question';

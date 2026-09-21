@@ -69,6 +69,7 @@ export type ScreenType =
   | "read_pitch_engagement_practice"
   | SalesRampReadScreenType
   | "quiz"
+  | "knowledge_check"
   | "activity_so_what"
   | "activity_pitch_judge"
   | "activity_signal_decoder"
@@ -389,6 +390,20 @@ export interface QuizScreen {
   type: "quiz";
   id: string;
   payload: QuizScreenPayload;
+}
+
+/**
+ * Feature 2 — module pre-assessment sequential checkpoint session.
+ * Payload mirrors SequentialCheckpointSession (version 1 + items[5–7]).
+ */
+export interface KnowledgeCheckScreen {
+  type: "knowledge_check";
+  id: string;
+  payload: {
+    version: 1;
+    title?: string;
+    items: unknown[];
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -811,6 +826,7 @@ export type Screen =
   | NoteIcpVerifyScreen
   | NotePersonalityAdaptScreen
   | QuizScreen
+  | KnowledgeCheckScreen
   | SoWhatScreen
   | PitchJudgeScreen
   | SignalDecoderScreen

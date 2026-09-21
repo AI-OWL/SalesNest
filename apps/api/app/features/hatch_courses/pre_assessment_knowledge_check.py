@@ -1,11 +1,11 @@
 """
-Pre-assessment knowledge-check: trailing quiz before module_assessment,
-grounded in condensed lesson taught-points (Prompt B).
+Pre-assessment knowledge-check: trailing practice before module_assessment,
+grounded in condensed lesson taught-points (Prompt B / Feature 2 session).
 
-Every module gets a 5-question quiz immediately before voice certification.
-``ensure_pre_assessment_practice`` inserts ``quiz`` when trailing practice is
-missing. Quiz generation injects taught-point grounding via
-``taught_points_grounding_section``.
+New modules get a ``knowledge_check`` sequential session (5–7 mixed checkpoint
+items). Legacy trailing ``quiz`` (5 MCQs) remains supported as a fallback path.
+``ensure_pre_assessment_practice`` inserts ``knowledge_check`` when trailing
+practice is missing.
 """
 
 from __future__ import annotations
@@ -35,6 +35,8 @@ _SKIP_BLOCK_TYPES = frozenset(
         "module_assessment_report",
         "lesson_video",
         "quiz",
+        "knowledge_check",
+        "inline_quiz",
     }
 )
 
@@ -377,7 +379,8 @@ def classify_pre_assessment_backfill_target(
         status = BACKFILL_SKIP_NO_CONTENT
     else:
         status = BACKFILL_TARGET
-        proposed = ensure_pre_assessment_practice(list(flow))
+        # Quiz-only backfill path (paused 26-module job) — do not insert knowledge_check.
+        proposed = ensure_pre_assessment_practice(list(flow), practice_type="quiz")
         if "quiz" in proposed:
             # Prefer the quiz immediately before module_assessment.
             assess = proposed.index("module_assessment")

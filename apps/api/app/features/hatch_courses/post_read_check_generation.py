@@ -37,6 +37,65 @@ ALLOWED_CHECKPOINT_TYPES = frozenset(
     }
 )
 
+# Three-axis portfolio — rotate preferred type per pack so natural mix stays balanced.
+_AXIS_RECALL = (
+    "checkpoint_mcq",
+    "checkpoint_true_false",
+    "checkpoint_type_answer",
+    "checkpoint_fill_blank",
+)
+_AXIS_STRUCTURE = (
+    "checkpoint_rank_priority",
+    "checkpoint_build_response",
+    "checkpoint_predict_reveal",
+)
+_AXIS_CLASSIFY = (
+    "checkpoint_traffic_light",
+    "checkpoint_circle_category",
+    "checkpoint_tune_the_line",
+)
+
+
+def pick_axis_slot_types(
+    *,
+    lesson_title: str = "",
+    module_title: str = "",
+) -> Dict[str, Any]:
+    """
+    Deterministic per-lesson preferred types across RECALL / STRUCTURE / CLASSIFY.
+
+    Soft-rotates so over many lessons every type gets a turn as the preferred pick
+    inside its axis, without a global "always include X" mandate.
+    """
+    import hashlib
+
+    digest = hashlib.md5(f"{module_title}|{lesson_title}".encode("utf-8")).hexdigest()
+    seed = int(digest[:8], 16)
+    recall = _AXIS_RECALL[seed % len(_AXIS_RECALL)]
+    structure = _AXIS_STRUCTURE[(seed // 4) % len(_AXIS_STRUCTURE)]
+    classify = _AXIS_CLASSIFY[(seed // 12) % len(_AXIS_CLASSIFY)]
+    return {
+        "recall": recall,
+        "structure": structure,
+        "classify": classify,
+        "preferred_types": [recall, structure, classify],
+        "recall_axis": list(_AXIS_RECALL),
+        "structure_axis": list(_AXIS_STRUCTURE),
+        "classify_axis": list(_AXIS_CLASSIFY),
+    }
+
+
+def pack_covers_three_axes(pack: Any) -> bool:
+    """True when the 3 items land in three different portfolio axes."""
+    items = _as_list(_as_record(pack).get("items"))
+    types = {_str(it.get("type")) for it in items if isinstance(it, dict)}
+    if len(types) < 3:
+        return False
+    recall = types & set(_AXIS_RECALL)
+    structure = types & set(_AXIS_STRUCTURE)
+    classify = types & set(_AXIS_CLASSIFY)
+    return bool(recall) and bool(structure) and bool(classify)
+
 _PLACEHOLDER_EXPLANATION = (
     "This is a placeholder check while lesson-specific questions are authored. "
     "Focus on the principle, then try again."
@@ -167,7 +226,11 @@ def _normalize_variant(
 ) -> Dict[str, Any]:
     row = dict(_as_record(variant))
     # Coerce true/false string → bool for checkpoint_true_false payloads.
-    if "statement" in row and "correct" in row and "options" not in row:
+    looks_tf = (
+        block_type == "checkpoint_true_false"
+        or ("correct" in row and "options" not in row and "question" not in row)
+    )
+    if looks_tf and "correct" in row:
         c = row.get("correct")
         if isinstance(c, str):
             low = c.strip().lower()
@@ -175,6 +238,11 @@ def _normalize_variant(
                 row["correct"] = True
             elif low in ("false", "0", "no"):
                 row["correct"] = False
+        # Models often omit statement while still emitting correct + explanation.
+        if not _str(row.get("statement")):
+            tip = _str(taught_point)
+            if tip:
+                row["statement"] = tip
     if block_type == "checkpoint_type_answer" or (
         "acceptedAnswers" in row and "prompt" in row
     ):
@@ -601,11 +669,26 @@ def resolve_post_read_check_or_placeholder(
     return build_placeholder_post_read_check(), True
 
 
-def _repair_user_message(gaps: List[str], attempt: int) -> str:
+def _repair_user_message(
+    gaps: List[str],
+    attempt: int,
+    *,
+    axis_slots: Optional[Dict[str, Any]] = None,
+) -> str:
     gap_lines = "\n".join(f"- {g}" for g in (gaps[:12] or ["schema/validation failed"]))
+    axis_block = ""
+    if axis_slots:
+        prefs = axis_slots.get("preferred_types") or []
+        axis_block = (
+            f"\nTYPE PORTFOLIO for this pack: use these three types "
+            f"(or same-axis fallbacks only): {', '.join(prefs)}.\n"
+            "One type from RECALL, one from STRUCTURE, one from CLASSIFY — "
+            "never MCQ+true_false+fill_blank as the whole pack.\n"
+        )
     return (
         f"Attempt {attempt}/{MAX_POST_READ_CHECK_ATTEMPTS} failed validation.\n"
-        f"Issues found:\n{gap_lines}\n\n"
+        f"Issues found:\n{gap_lines}\n"
+        f"{axis_block}\n"
         "Return a corrected postReadCheck with exactly 3 items.\n"
         "REQUIRED nesting: each item must be "
         '{"id","type","taughtPoint","primary":{...},"alternates":[{...}]}. '
@@ -653,6 +736,11 @@ async def generate_post_read_check_for_read(
     if len(ctx) > 2500:
         ctx = ctx[:2480] + "\n…[truncated]"
 
+    axis_slots = pick_axis_slot_types(
+        lesson_title=lesson_title or "",
+        module_title=module_title or "",
+    )
+
     user_prompt = render_prompt(
         "hatch/generation/post_read_check.j2",
         {
@@ -660,6 +748,7 @@ async def generate_post_read_check_for_read(
             "module_title": module_title or "Module",
             "lesson_text": lesson_text,
             "company_context": ctx,
+            "axis_slots": axis_slots,
         },
     ).strip()
 
@@ -669,13 +758,16 @@ async def generate_post_read_check_for_read(
             "content": (
                 "You write short sales-training comprehension checks as Hatch Coach. "
                 "Return ONLY valid JSON matching the requested schema. "
-                "Every primary and alternate MUST include a real explanation."
+                "Every primary and alternate MUST include a real explanation. "
+                "Follow the FOR THIS PACK type portfolio (one RECALL + one STRUCTURE + "
+                "one CLASSIFY type)."
             ),
         },
         {"role": "user", "content": user_prompt},
     ]
 
     last_raw: Any = None
+    best_valid: Optional[Dict[str, Any]] = None
     try:
         for attempt in range(1, MAX_POST_READ_CHECK_ATTEMPTS + 1):
             raw = await _call_llm(
@@ -688,7 +780,19 @@ async def generate_post_read_check_for_read(
             last_raw = raw
             normalized = normalize_post_read_check(raw, allow_salvage=False)
             if normalized:
-                return normalized, False
+                best_valid = normalized
+                if pack_covers_three_axes(normalized):
+                    return normalized, False
+                # Schema-valid but incomplete axes — retry once more, then keep it.
+                if attempt >= MAX_POST_READ_CHECK_ATTEMPTS:
+                    logger.warning(
+                        "postReadCheck kept pack without full 3-axis coverage after %s "
+                        "attempts (%s / %s)",
+                        attempt,
+                        module_title,
+                        lesson_title,
+                    )
+                    return normalized, False
 
             gaps = explanation_gap_report(raw)
             if not gaps:
@@ -696,6 +800,13 @@ async def generate_post_read_check_for_read(
                     "pack failed schema/payload validation "
                     "(nesting, options, zones, or type fields)"
                 ]
+            if normalized and not pack_covers_three_axes(normalized):
+                prefs = ", ".join(axis_slots.get("preferred_types") or [])
+                gaps = [
+                    "TYPE PORTFOLIO: need one RECALL + one STRUCTURE + one CLASSIFY "
+                    f"type (preferred for this pack: {prefs}). "
+                    "Do not collapse to MCQ + true_false + fill_blank."
+                ] + gaps
             logger.info(
                 "postReadCheck attempt %s/%s failed for %s / %s: %s",
                 attempt,
@@ -713,11 +824,24 @@ async def generate_post_read_check_for_read(
                 },
                 {
                     "role": "user",
-                    "content": _repair_user_message(gaps, attempt + 1),
+                    "content": _repair_user_message(
+                        gaps, attempt + 1, axis_slots=axis_slots
+                    ),
                 },
             ]
 
-        # Last resort: salvage missing explanations on the best raw we have.
+        # Prefer any schema-valid pack we saw over placeholder / salvage.
+        if best_valid is not None:
+            logger.warning(
+                "postReadCheck kept earlier schema-valid pack after %s attempts "
+                "(%s / %s; three_axis=%s)",
+                MAX_POST_READ_CHECK_ATTEMPTS,
+                module_title,
+                lesson_title,
+                pack_covers_three_axes(best_valid),
+            )
+            return best_valid, False
+
         if last_raw is not None:
             salvaged = normalize_post_read_check(last_raw, allow_salvage=True)
             if salvaged:

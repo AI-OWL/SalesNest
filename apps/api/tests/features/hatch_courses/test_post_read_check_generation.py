@@ -10,6 +10,8 @@ from app.features.hatch_courses.post_read_check_generation import (
     is_read_block_type,
     merge_post_read_check_into_payload,
     normalize_post_read_check,
+    pack_covers_three_axes,
+    pick_axis_slot_types,
     resolve_post_read_check_or_placeholder,
     strict_post_read_checks,
     validate_post_read_check,
@@ -21,6 +23,40 @@ def test_is_read_block_type():
     assert is_read_block_type("read_icp_pain")
     assert not is_read_block_type("quiz")
     assert not is_read_block_type("checkpoint_fill_blank")
+
+
+def test_pick_axis_slot_types_rotates_and_is_deterministic():
+    a = pick_axis_slot_types(module_title="M", lesson_title="Lesson A")
+    b = pick_axis_slot_types(module_title="M", lesson_title="Lesson A")
+    c = pick_axis_slot_types(module_title="M", lesson_title="Lesson B")
+    assert a == b
+    assert len(a["preferred_types"]) == 3
+    assert a["recall"] in a["recall_axis"]
+    assert a["structure"] in a["structure_axis"]
+    assert a["classify"] in a["classify_axis"]
+    # Different lessons should usually differ (hash-based); allow rare collision.
+    assert a["preferred_types"] != c["preferred_types"] or a["recall"] != c["recall"]
+
+
+def test_pack_covers_three_axes():
+    pack = {
+        "version": 1,
+        "items": [
+            {"type": "checkpoint_mcq"},
+            {"type": "checkpoint_rank_priority"},
+            {"type": "checkpoint_traffic_light"},
+        ],
+    }
+    assert pack_covers_three_axes(pack) is True
+    collapsed = {
+        "version": 1,
+        "items": [
+            {"type": "checkpoint_mcq"},
+            {"type": "checkpoint_true_false"},
+            {"type": "checkpoint_fill_blank"},
+        ],
+    }
+    assert pack_covers_three_axes(collapsed) is False
 
 
 def test_extract_read_lesson_text_ignores_post_read_check():

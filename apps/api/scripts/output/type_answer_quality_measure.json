@@ -310,47 +310,72 @@
   "natural_mix": {
     "reads": 18,
     "total_items": 54,
-    "placeholder_packs": 1,
+    "placeholder_packs": 2,
     "salvage_packs": 0,
     "type_counts": {
-      "checkpoint_rank_priority": 17,
-      "checkpoint_mcq": 17,
-      "checkpoint_type_answer": 17,
-      "checkpoint_fill_blank": 1,
-      "checkpoint_circle_category": 1,
-      "checkpoint_predict_reveal": 1
+      "checkpoint_fill_blank": 6,
+      "checkpoint_traffic_light": 3,
+      "checkpoint_predict_reveal": 8,
+      "checkpoint_tune_the_line": 5,
+      "checkpoint_build_response": 4,
+      "checkpoint_circle_category": 10,
+      "checkpoint_rank_priority": 6,
+      "checkpoint_mcq": 4,
+      "checkpoint_true_false": 3,
+      "checkpoint_type_answer": 5
     },
     "type_mix": {
-      "checkpoint_rank_priority": {
-        "count": 17,
-        "share": 0.3148
-      },
-      "checkpoint_mcq": {
-        "count": 17,
-        "share": 0.3148
-      },
-      "checkpoint_type_answer": {
-        "count": 17,
-        "share": 0.3148
-      },
       "checkpoint_fill_blank": {
-        "count": 1,
-        "share": 0.0185
+        "count": 6,
+        "share": 0.1111
       },
-      "checkpoint_circle_category": {
-        "count": 1,
-        "share": 0.0185
+      "checkpoint_traffic_light": {
+        "count": 3,
+        "share": 0.0556
       },
       "checkpoint_predict_reveal": {
-        "count": 1,
-        "share": 0.0185
+        "count": 8,
+        "share": 0.1481
+      },
+      "checkpoint_tune_the_line": {
+        "count": 5,
+        "share": 0.0926
+      },
+      "checkpoint_build_response": {
+        "count": 4,
+        "share": 0.0741
+      },
+      "checkpoint_circle_category": {
+        "count": 10,
+        "share": 0.1852
+      },
+      "checkpoint_rank_priority": {
+        "count": 6,
+        "share": 0.1111
+      },
+      "checkpoint_mcq": {
+        "count": 4,
+        "share": 0.0741
+      },
+      "checkpoint_true_false": {
+        "count": 3,
+        "share": 0.0556
+      },
+      "checkpoint_type_answer": {
+        "count": 5,
+        "share": 0.0926
       }
     },
     "stage4_new_type_shares": {
-      "checkpoint_mcq": 0.3148,
-      "checkpoint_true_false": 0,
-      "checkpoint_type_answer": 0.3148,
-      "checkpoint_rank_priority": 0.3148
+      "checkpoint_mcq": 0.0741,
+      "checkpoint_true_false": 0.0556,
+      "checkpoint_type_answer": 0.0926,
+      "checkpoint_rank_priority": 0.1111
+    },
+    "true_false_quality": {
+      "items": 3,
+      "valid_non_salvage": 3,
+      "salvage_explanations": 0
     },
     "packs": [
       {
@@ -360,10 +385,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
           "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_rank_priority",
+          "checkpoint_circle_category"
         ]
       },
       {
@@ -373,23 +399,25 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
+          "checkpoint_true_false",
           "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_circle_category"
         ]
       },
       {
         "module": "Discovery",
         "lesson": "Who owns the scheduling bottleneck",
-        "from_placeholder": false,
+        "from_placeholder": true,
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_fill_blank",
+          "checkpoint_circle_category",
+          "checkpoint_predict_reveal"
         ]
       },
       {
@@ -399,10 +427,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_fill_blank",
+          "checkpoint_build_response",
+          "checkpoint_circle_category"
         ]
       },
       {
@@ -412,10 +441,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_type_answer",
+          "checkpoint_predict_reveal",
+          "checkpoint_tune_the_line"
         ]
       },
       {
@@ -425,10 +455,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
+          "checkpoint_fill_blank",
           "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_tune_the_line"
         ]
       },
       {
@@ -438,10 +469,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
+          "checkpoint_type_answer",
           "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_circle_category"
         ]
       },
       {
@@ -451,10 +483,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_type_answer",
+          "checkpoint_predict_reveal",
+          "checkpoint_traffic_light"
         ]
       },
       {
@@ -464,10 +497,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_true_false",
+          "checkpoint_build_response",
+          "checkpoint_tune_the_line"
         ]
       },
       {
@@ -477,10 +511,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_fill_blank",
+          "checkpoint_predict_reveal",
+          "checkpoint_traffic_light"
         ]
       },
       {
@@ -490,10 +525,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
           "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_predict_reveal",
+          "checkpoint_circle_category"
         ]
       },
       {
@@ -503,10 +539,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_true_false",
+          "checkpoint_predict_reveal",
+          "checkpoint_traffic_light"
         ]
       },
       {
@@ -516,10 +553,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
+          "checkpoint_type_answer",
           "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_circle_category"
         ]
       },
       {
@@ -529,10 +567,11 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
+          "checkpoint_type_answer",
           "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_circle_category"
         ]
       },
       {
@@ -542,36 +581,39 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
           "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_build_response",
+          "checkpoint_tune_the_line"
         ]
       },
       {
         "module": "Multi-threading",
         "lesson": "Recruiter plus hiring manager map",
-        "from_placeholder": false,
+        "from_placeholder": true,
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
-          "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_fill_blank",
+          "checkpoint_circle_category",
+          "checkpoint_predict_reveal"
         ]
       },
       {
         "module": "Competitive",
         "lesson": "Booking link is not panel orchestration",
-        "from_placeholder": true,
+        "from_placeholder": false,
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
           "checkpoint_fill_blank",
-          "checkpoint_circle_category",
-          "checkpoint_predict_reveal"
+          "checkpoint_build_response",
+          "checkpoint_tune_the_line"
         ]
       },
       {
@@ -581,12 +623,40 @@
         "valid": true,
         "reason": "",
         "has_salvage": false,
+        "covers_three_axes": true,
         "types": [
-          "checkpoint_rank_priority",
           "checkpoint_mcq",
-          "checkpoint_type_answer"
+          "checkpoint_predict_reveal",
+          "checkpoint_circle_category"
         ]
       }
-    ]
+    ],
+    "balance": {
+      "max_share": 0.1852,
+      "min_nonzero_share": 0.0556,
+      "types_present": 10,
+      "types_zero": [],
+      "three_axis_packs": 18,
+      "three_axis_pack_rate": 1.0
+    }
+  },
+  "selection_guidance": "holistic_three_axis_rotated_v3",
+  "preferred_rotation_on_sample": {
+    "recall": {
+      "checkpoint_mcq": 4,
+      "checkpoint_true_false": 4,
+      "checkpoint_type_answer": 6,
+      "checkpoint_fill_blank": 4
+    },
+    "structure": {
+      "checkpoint_rank_priority": 7,
+      "checkpoint_predict_reveal": 7,
+      "checkpoint_build_response": 4
+    },
+    "classify": {
+      "checkpoint_circle_category": 9,
+      "checkpoint_tune_the_line": 5,
+      "checkpoint_traffic_light": 4
+    }
   }
 }

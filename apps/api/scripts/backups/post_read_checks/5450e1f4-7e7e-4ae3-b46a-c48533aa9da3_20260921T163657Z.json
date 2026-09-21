@@ -1,0 +1,579 @@
+{
+  "module_id": "5450e1f4-7e7e-4ae3-b46a-c48533aa9da3",
+  "course_title": "kia_cincinnati_new_hire",
+  "module_title": "Understanding Your ICP",
+  "reads": [
+    {
+      "block_id": "08b3c5b9-afe6-40da-985c-fc666506552d",
+      "block_type": "read_icp_prospect",
+      "title": "Define your Ideal Customer Profile (ICP) in detail, outlining the specific characteristics of the household buyer.",
+      "content": {
+        "title": "Lesson 1. Understanding Your Prospect",
+        "columns": [
+          {
+            "body": "Your primary ICP includes households in the Cincinnati metro area earning $50k. $100k/year. They are often first time buyers or individuals trading out of aging vehicles that are 7 years or older.",
+            "header": "Who They Are"
+          },
+          {
+            "body": "These buyers commonly fear being upsold or pressured during the car buying process. They often feel confused about financing terms and the overall cost of ownership. Many also take a long time to decide due to cross shopping.",
+            "header": "Their Key Pain Points"
+          },
+          {
+            "body": "Knowing your buyers\u2019 decision making roles is essential. Typically, the primary buyer initiates the search and discusses options with their partner. Tailor your communication to build trust and address their concerns directly.",
+            "header": "Your Approach"
+          }
+        ],
+        "spokenBeats": [
+          "Let's dive into understanding your ideal customer profile.",
+          "Your primary ICP includes households in the Cincinnati metro area earning $50k. $100k/year.",
+          "They are often first time buyers or individuals trading out of aging vehicles that are 7 years or older.",
+          "Alright. Let's put that to use."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's dive into understanding your ideal customer profile."
+          },
+          {
+            "role": "teach",
+            "text": "Your primary ICP includes households in the Cincinnati metro area earning $50k. $100k/year."
+          },
+          {
+            "role": "teach",
+            "text": "They are often first time buyers or individuals trading out of aging vehicles that are 7 years or older."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's put that to use."
+          }
+        ]
+      }
+    },
+    {
+      "block_id": "1555520e-98b3-4fe1-a031-456bbc33a361",
+      "block_type": "read_icp_examples",
+      "title": "Illustrate real-life examples of your Ideal Customer Profile using scenarios specific to Kia of Cincinnati.",
+      "content": {
+        "cards": [
+          {
+            "body": "A first time buyer might say, 'I want a reliable car that won't break the bank.' This shows they're focused on affordability and ongoing costs. In contrast, a weak statement is, 'I'm looking for any kind of vehicle.' This lacks clarity on what they truly need.",
+            "type": "standard",
+            "title": "First Time Buyer Scenario"
+          },
+          {
+            "body": "A family might express, 'We're trading in our old car for something dependable, and we need a good warranty.' This highlights their priorities for reliability and warranty coverage. A weak statement would be, 'We just want something new.' It doesn't address their main concerns.",
+            "type": "standard",
+            "title": "Family Trading in an Older Vehicle Scenario"
+          }
+        ],
+        "title": "Examples",
+        "spokenBeats": [
+          "Next, let's see two different ways to handle this.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Next, let's see two different ways to handle this."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ]
+      }
+    },
+    {
+      "block_id": "a9ad7bea-dd83-4c56-9385-429ea35f11a2",
+      "block_type": "read_icp_pain",
+      "title": "Identify the common pain points of your ICP and why these matter in your conversations.",
+      "content": {
+        "body": "Understanding your Ideal Customer Profile means knowing their pain points. First, many buyers fear being upsold or pressured in a no pressure environment like ours. This fear can make them hesitant to engage honestly, so your approach should be reassuring and straightforward. Second, confusion around financing terms and total cost of ownership is a common struggle. Address this upfront with clear explanations and invite them to ask questions. Lastly, acknowledge that buyers often experience lengthy timelines from test drive to purchase, especially when cross shopping. Show empathy for this process and reassure them they can take their time with us.",
+        "title": "Lesson 2. Customer Pain Points",
+        "spokenBeats": [
+          "Let's look at how understanding your ICP helps you connect with buyers.",
+          "Understanding your Ideal Customer Profile means knowing their pain points.",
+          "First, many buyers fear being upsold or pressured in a no pressure environment like ours.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's look at how understanding your ICP helps you connect with buyers."
+          },
+          {
+            "role": "teach",
+            "text": "Understanding your Ideal Customer Profile means knowing their pain points."
+          },
+          {
+            "role": "teach",
+            "text": "First, many buyers fear being upsold or pressured in a no pressure environment like ours."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ],
+        "learningContentItems": []
+      }
+    },
+    {
+      "block_id": "4bf4e2e0-6511-4c28-bede-a1521aedaae0",
+      "block_type": "read_icp_emotions",
+      "title": "Understand the emotions behind your ICP's buyer journey and how to connect with them effectively.",
+      "content": {
+        "title": "Lesson 2. Learning Content Continued",
+        "sections": [
+          {
+            "text": "Understanding your buyers' emotions is key to building trust. Your customers might feel anxious about making a financial commitment. They want to be sure they\u2019re making the right choice. Show empathy by acknowledging their concerns. For example, saying, 'I understand this is a big decision for you,' puts them at ease. Your approach should reassure and support their decision making process.",
+            "spokenBeats": [
+              "Let's look at how understanding emotions builds trust with buyers.",
+              "Understanding your buyers' emotions is key to building trust.",
+              "Your customers might feel anxious about making a financial commitment.",
+              "Alright. Let's keep going."
+            ],
+            "spokenBeatPlan": [
+              {
+                "role": "open",
+                "text": "Let's look at how understanding emotions builds trust with buyers."
+              },
+              {
+                "role": "teach",
+                "text": "Understanding your buyers' emotions is key to building trust."
+              },
+              {
+                "role": "teach",
+                "text": "Your customers might feel anxious about making a financial commitment."
+              },
+              {
+                "role": "close",
+                "text": "Alright. Let's keep going."
+              }
+            ]
+          },
+          {
+            "text": "When a potential buyer expresses hesitation, it often comes from a place of uncertainty or fear of upselling. They may worry about extra costs or regret after the purchase. Address these feelings head on. A simple acknowledgment can shift the conversation. You might say, 'It's completely normal to have these concerns when buying a car.' This helps them feel understood and more open to discussing their needs.",
+            "spokenBeats": [
+              "Let's look at how this shows up in real conversations.",
+              "When a potential buyer expresses hesitation, it often comes from a place of uncertainty or fear of upselling.",
+              "Address these feelings head on.",
+              "Next, let's see two different ways to handle this."
+            ],
+            "spokenBeatPlan": [
+              {
+                "role": "open",
+                "text": "Let's look at how this shows up in real conversations."
+              },
+              {
+                "role": "teach",
+                "text": "When a potential buyer expresses hesitation, it often comes from a place of uncertainty or fear of upselling."
+              },
+              {
+                "role": "teach",
+                "text": "Address these feelings head on."
+              },
+              {
+                "role": "close",
+                "text": "Next, let's see two different ways to handle this."
+              }
+            ]
+          }
+        ],
+        "spokenBeats": [
+          "Let's look at how understanding emotions builds trust with buyers.",
+          "Understanding your buyers' emotions is key to building trust.",
+          "Your customers might feel anxious about making a financial commitment.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's look at how understanding emotions builds trust with buyers."
+          },
+          {
+            "role": "teach",
+            "text": "Understanding your buyers' emotions is key to building trust."
+          },
+          {
+            "role": "teach",
+            "text": "Your customers might feel anxious about making a financial commitment."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ]
+      }
+    },
+    {
+      "block_id": "b3d0426d-9ec6-4896-809e-e63a50ba9192",
+      "block_type": "read_icp_pain_examples",
+      "title": "Provide examples of how to address and alleviate pain points when engaging with the buyer.",
+      "content": {
+        "cards": [
+          {
+            "text": "I understand you're worried about being upsold. At Kia of Cincinnati, we focus on transparent pricing. You'll see all costs upfront, so no surprises.",
+            "label": "Say this"
+          },
+          {
+            "text": "Don't worry, we have a lot of options and great deals. You\u2019ll definitely find something you like.",
+            "label": "Not this"
+          },
+          {
+            "text": "It sounds like you\u2019re a bit confused about the financing terms. Let me break down the numbers for you, so it\u2019s clear and easy to understand.",
+            "label": "Say this"
+          },
+          {
+            "text": "I can send you more info about financing options, but it's pretty standard.",
+            "label": "Not this"
+          },
+          {
+            "text": "I can see how the buying process can feel overwhelming. My goal is to make this easy for you. What questions do you have?",
+            "label": "Say this"
+          }
+        ],
+        "title": "Examples",
+        "spokenBeats": [
+          "Next, let's see two different ways to handle this.",
+          "Alright. Let's put that to use."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Next, let's see two different ways to handle this."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's put that to use."
+          }
+        ]
+      }
+    },
+    {
+      "block_id": "edaee5d5-d2dc-4255-8660-70db33c3a2ee",
+      "block_type": "read_icp_motivations",
+      "title": "Highlight the motivations that drive your ICP's purchasing decisions.",
+      "content": {
+        "title": "Lesson 3. Understanding Customer Motivations",
+        "sections": [],
+        "spokenBeats": [
+          "Let's see how to connect with your customers' motivations.",
+          "Reliability is a top priority for first time buyers.",
+          "Highlighting Kia's 10 year/100,000 mile powertrain warranty aligns perfectly with this motivation.",
+          "Next, let's see two different ways to handle this."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's see how to connect with your customers' motivations."
+          },
+          {
+            "role": "teach",
+            "text": "Reliability is a top priority for first time buyers."
+          },
+          {
+            "role": "teach",
+            "text": "Highlighting Kia's 10 year/100,000 mile powertrain warranty aligns perfectly with this motivation."
+          },
+          {
+            "role": "close",
+            "text": "Next, let's see two different ways to handle this."
+          }
+        ],
+        "learningContentItems": [
+          "Reliability is a top priority for first time buyers. They want a dependable vehicle that won't leave them stranded. Highlighting Kia's 10 year/100,000 mile powertrain warranty aligns perfectly with this motivation.",
+          "Financial transparency builds trust. Buyers fear hidden fees or upselling tactics. Meeting this need means clearly stating total costs and being upfront about financing options. This approach reassures them that they are making a sound investment.",
+          "Customer satisfaction ratings impact family decisions significantly. Families often seek recommendations based on trusted experiences. Sharing positive ratings and testimonials showcases Kia of Cincinnati's commitment to service and enhances credibility."
+        ]
+      }
+    },
+    {
+      "block_id": "073f5ff3-af41-4189-ba16-d59af84d4801",
+      "block_type": "read_icp_motivation_examples",
+      "title": "Show concrete examples of motivation-driven dialogues with prospective buyers.",
+      "content": {
+        "cards": [
+          {
+            "text": "Say this: \"I understand you're looking for a reliable vehicle that won\u2019t break the bank. We have flexible financing options that fit your budget and keep your monthly payments manageable.\" Not this: \"We have low interest rates. You should consider our car loans since they are favorable.\" This builds rapport by connecting your offer to their need for affordability and reliability.",
+            "label": "Connecting Financing to Concerns"
+          },
+          {
+            "text": "Say this: \"It really sounds like you value transparency and no pressure. At Kia of Cincinnati, we pride ourselves on being straightforward and putting you in control of your experience.\" Not this: \"Many people prefer a no pressure environment, but I can assure you, our prices are competitive.\" This reinforces your no pressure philosophy while aligning with their desire to avoid upselling.",
+            "label": "Reinforcing No Pressure Philosophy"
+          }
+        ],
+        "title": "Examples",
+        "spokenBeats": [
+          "Next, let's see two different ways to handle this.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Next, let's see two different ways to handle this."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ]
+      }
+    },
+    {
+      "block_id": "98256d6e-a4ac-4141-ac82-b36a922ef374",
+      "block_type": "read_icp_communication",
+      "title": "Provide best practices for communicating with your ICP effectively.",
+      "content": {
+        "body": "To connect effectively with your ideal customer profile, you need to adjust your communication style. Start by using their language. Frame your message around their needs. This shows you really understand them. Active listening is key. Pay attention to their concerns and tailor your responses accordingly. Finally, keep a warm and engaging tone. This builds rapport and trust, helping you turn conversations into successful sales.",
+        "title": "Lesson 4. Communication Adaptability",
+        "spokenBeats": [
+          "Let's look at how to connect better with your ideal customer profile.",
+          "To connect effectively with your ideal customer profile, you need to adjust your communication style.",
+          "Start by using their language.",
+          "Solid. On to the next idea."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's look at how to connect better with your ideal customer profile."
+          },
+          {
+            "role": "teach",
+            "text": "To connect effectively with your ideal customer profile, you need to adjust your communication style."
+          },
+          {
+            "role": "teach",
+            "text": "Start by using their language."
+          },
+          {
+            "role": "close",
+            "text": "Solid. On to the next idea."
+          }
+        ],
+        "learningContentItems": []
+      }
+    },
+    {
+      "block_id": "4d4033c6-8104-40c2-820a-ea8c9fc18847",
+      "block_type": "read_icp_personality_conscientious",
+      "title": "Detail the conscientious personality traits of your ICP and how to relate to them.",
+      "content": {
+        "title": "The Conscientious",
+        "traits": [
+          "Detail oriented",
+          "Analytical",
+          "Careful decision makers",
+          "Appreciate thorough explanations"
+        ],
+        "spokenBeats": [
+          "Let's dive into the traits of the Conscientious buyer.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's dive into the traits of the Conscientious buyer."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ],
+        "oftenPrioritizes": [
+          "Comprehensive information about products",
+          "Warranties and service packages",
+          "Reassurance on investment value",
+          "Transparent pricing and fees"
+        ],
+        "communicationTips": [
+          "Provide detailed answers to their questions.",
+          "Highlight warranty benefits to build trust.",
+          "Be patient and allow time for them to process information.",
+          "Use data and comparisons to support your points."
+        ],
+        "whatThisSoundsLike": [
+          "Can you explain the warranty on that vehicle?",
+          "What kind of maintenance package do you offer?",
+          "How does this model compare with others in reliability?",
+          "What are the total costs I should expect?"
+        ]
+      }
+    },
+    {
+      "block_id": "bb166cce-ba63-4d3d-84f3-aa555aa7573c",
+      "block_type": "read_icp_personality_dominant",
+      "title": "Identify traits of dominant personalities within your ICP and effective engagement strategies.",
+      "content": {
+        "title": "The Dominant",
+        "traits": [
+          "Decisive",
+          "Goal oriented",
+          "Direct"
+        ],
+        "spokenBeats": [
+          "Let's dive into the traits of the dominant personality type.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's dive into the traits of the dominant personality type."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ],
+        "oftenPrioritizes": [
+          "Results over process",
+          "Efficiency",
+          "Clear outcomes"
+        ],
+        "communicationTips": [
+          "Be concise and straight to the point.",
+          "Focus on how your offer delivers results.",
+          "Respect their time by getting to essential details quickly."
+        ],
+        "whatThisSoundsLike": [
+          "Let's cut to the chase, what can you offer me?",
+          "I need a solution that works fast.",
+          "Tell me the bottom line."
+        ]
+      }
+    },
+    {
+      "block_id": "b9b7a43d-7397-47ab-86d8-f18912a70bd0",
+      "block_type": "read_icp_personality_influencer",
+      "title": "Discuss how to approach influencers within the organizational hierarchy effectively.",
+      "content": {
+        "title": "The Influencer",
+        "traits": [
+          "Collaborative",
+          "Information seeking",
+          "Persuasive",
+          "Relationship oriented"
+        ],
+        "spokenBeats": [
+          "Let's explore the characteristics of a skeptical influencer.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's explore the characteristics of a skeptical influencer."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ],
+        "oftenPrioritizes": [
+          "Ensuring all stakeholders are informed",
+          "Building consensus around decisions",
+          "Facilitating smooth communication between parties"
+        ],
+        "communicationTips": [
+          "Provide clear, concise information that they can easily share.",
+          "Use visuals or summarized points that are easy to forward to others.",
+          "Engage them in a friendly, collaborative way to build rapport."
+        ],
+        "whatThisSoundsLike": [
+          "I'd like to discuss this with my partner before making any decisions.",
+          "Can you provide me with some resources to share with my team?",
+          "It\u2019s important that we all stay on the same page regarding this information."
+        ]
+      }
+    },
+    {
+      "block_id": "12cacb66-1099-4a28-a121-af9b83e63300",
+      "block_type": "read_icp_personality_skeptical",
+      "title": "Outline strategies for addressing the needs of skeptical buyers.",
+      "content": {
+        "title": "The Skeptical Customer",
+        "traits": [
+          "Doubtful of sales tactics",
+          "Needs reassurance",
+          "Analyzes details",
+          "Prefers facts over emotions"
+        ],
+        "spokenBeats": [
+          "Let's dive into how to connect with skeptical customers.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's dive into how to connect with skeptical customers."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ],
+        "oftenPrioritizes": [
+          "Reliability",
+          "Trustworthiness",
+          "Transparent pricing",
+          "Clear warranties"
+        ],
+        "communicationTips": [
+          "Acknowledge their doubts while providing factual information.",
+          "Use testimonials from satisfied customers to build credibility.",
+          "Highlight warranties and guarantees to show confidence in the product.",
+          "Be patient and ready to answer their questions clearly."
+        ],
+        "whatThisSoundsLike": [
+          "How does this really work?",
+          "Can you guarantee this will last?",
+          "I need to see proof before I believe you."
+        ]
+      }
+    },
+    {
+      "block_id": "7a79f273-f307-4de8-a9d2-1fc954439695",
+      "block_type": "read_icp_personality_steady",
+      "title": "Explore how to engage steady personality types effectively.",
+      "content": {
+        "title": "The Steady Customer",
+        "traits": [
+          "Values consistency and reliability",
+          "Prefers a low pressure environment",
+          "Favors clear and detailed explanations",
+          "Often collaborative in decision making"
+        ],
+        "spokenBeats": [
+          "Let's lock in how to identify your ideal customer profile.",
+          "Alright. Let's put that to use."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's lock in how to identify your ideal customer profile."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's put that to use."
+          }
+        ],
+        "oftenPrioritizes": [
+          "Trust in the dealership and sales process",
+          "Long term relationships and support",
+          "Comprehensive information before making choices",
+          "The reliability of vehicles and service"
+        ],
+        "communicationTips": [
+          "Take your time when explaining options.",
+          "Avoid rushing the conversation; give them space to think.",
+          "Use clear, straightforward language that avoids jargon.",
+          "Highlight long term benefits and customer support."
+        ],
+        "whatThisSoundsLike": [
+          "Can you explain how this model compares to others in terms of reliability?",
+          "I want to ensure we make the right choice for the long term.",
+          "What support do you offer after the sale?",
+          "I prefer to understand all my options before deciding."
+        ]
+      }
+    }
+  ]
+}

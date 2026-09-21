@@ -153,7 +153,7 @@ def test_prepare_pre_assessment_quiz_stashes_taught_points():
     assert prepared["block_flow"] == [
         "intro",
         "read",
-        "quiz",
+        "knowledge_check",
         "module_assessment",
         "complete",
     ]

@@ -104,6 +104,7 @@ VALID_BLOCK_TYPES = (
     "read_live_examples",
     "read_live_practice_intro",
     "quiz",
+    "knowledge_check",
     "activity_so_what",
     "activity_pitch_judge",
     "activity_signal_decoder",

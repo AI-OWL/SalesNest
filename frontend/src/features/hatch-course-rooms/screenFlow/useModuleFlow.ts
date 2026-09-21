@@ -21,12 +21,12 @@ function isPracticeActivity(type: string): boolean {
 }
 
 function isTrailingPracticeType(type: string): boolean {
-  // Backend also treats legacy inline_quiz as quiz; FE adapter remaps it to quiz
-  // before screens reach this helper, so activity_* + quiz cover the live path.
-  return type === "quiz" || isPracticeActivity(type);
+  // Backend: knowledge_check (Feature 2) | quiz / inline_quiz (legacy) | activity_*.
+  // FE adapter remaps inline_quiz → quiz before screens reach this helper.
+  return type === "knowledge_check" || type === "quiz" || isPracticeActivity(type);
 }
 
-/** Contiguous quiz/activity screens immediately before module_assessment. */
+/** Contiguous practice screens immediately before module_assessment. */
 function trailingPracticeBeforeAssessment(screens: Screen[]): Screen[] {
   const assessIdx = screens.findIndex((s) => s.type === "module_assessment");
   if (assessIdx < 0) return [];
@@ -46,9 +46,10 @@ function trailingPracticeBeforeAssessment(screens: Screen[]): Screen[] {
 
 function hasTrailingPreAssessmentPractice(screens: Screen[]): boolean {
   const trail = trailingPracticeBeforeAssessment(screens);
+  const knowledgeCount = trail.filter((s) => s.type === "knowledge_check").length;
   const quizCount = trail.filter((s) => s.type === "quiz").length;
   const activityCount = trail.filter((s) => isPracticeActivity(s.type)).length;
-  return quizCount >= 1 || activityCount >= 2;
+  return knowledgeCount >= 1 || quizCount >= 1 || activityCount >= 2;
 }
 
 function buildReviewQuizQuestions(moduleTitle: string): QuizQuestionPayload[] {
@@ -167,15 +168,12 @@ export function ensureModuleAssessmentReportInFlow(screens: Screen[], moduleTitl
 
 /**
  * Immediately before the voice certification, learners need guided practice:
- * a 5-question quiz, **or** two practice activities (`activity_*`).
- * Mid-module quizzes do not count — practice must sit just before assessment.
+ * a Feature 2 ``knowledge_check`` session, a legacy 5-question quiz, **or**
+ * two practice activities (`activity_*`). Mid-module quizzes do not count.
  *
  * When trailing practice is missing, this inserts an ephemeral review **quiz**
- * as a safe fallback (mirrors backend `ensure_pre_assessment_practice` without
- * a Prompt A decision). It does **not** assume persisted practice is always a
- * quiz — if two `activity_*` screens already trail the assessment, this is a no-op.
- * Backend/backfill may insert two activities instead of a quiz when Prompt A
- * chooses `activities`; those screens satisfy `hasTrailingPreAssessmentPractice`.
+ * as a safe fallback (legacy path — does not invent a full checkpoint session
+ * client-side). Backend new-module generation inserts ``knowledge_check``.
  */
 export function ensurePreAssessmentPracticeInFlow(
   screens: Screen[],

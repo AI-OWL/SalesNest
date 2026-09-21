@@ -42,6 +42,7 @@ import {
   McqCheckpoint,
   TrueFalseCheckpoint,
   TypeAnswerCheckpoint,
+  KnowledgeCheckScreenView,
 } from "../checkpoints";
 import type {
   FillBlankScreen,
@@ -281,6 +282,26 @@ export function ScreenContent({
               reviewLocked={reviewLocked}
               onComplete={(passed) => {
                 coach.onComplete(passed);
+              }}
+            />
+          )}
+        </PracticeActivityHost>
+      );
+    case "knowledge_check":
+      return (
+        <PracticeActivityHost
+          screen={screen}
+          variant={variant}
+          moduleId={moduleId}
+          onStepComplete={() => onStepComplete()}
+          reviewLocked={reviewLocked}
+        >
+          {(coach) => (
+            <KnowledgeCheckScreenView
+              screen={screen}
+              onComplete={() => {
+                coach.onCorrect?.();
+                coach.onComplete();
               }}
             />
           )}

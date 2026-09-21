@@ -113,6 +113,7 @@ const SCREEN_TYPES: ScreenType[] = [
   'read_pitch_customer_examples',
   'read_pitch_engagement_practice',
   'quiz',
+  'knowledge_check',
   'complete',
   'activity_so_what',
   'activity_pitch_judge',

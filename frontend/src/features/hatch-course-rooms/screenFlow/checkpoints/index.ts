@@ -3,6 +3,7 @@ export { CheckpointEmbeddedFrame } from './CheckpointEmbeddedFrame';
 export { CheckpointChrome } from './CheckpointChrome';
 export { CheckpointQuestionPlayer } from './CheckpointQuestionPlayer';
 export { SequentialCheckpointSessionView } from './SequentialCheckpointSessionView';
+export { KnowledgeCheckScreenView } from './KnowledgeCheckScreenView';
 export { PostReadCheckPopup } from './PostReadCheckPopup';
 export { FillInTheBlankCheckpoint } from './FillInTheBlankCheckpoint';
 export { PredictThenRevealCheckpoint } from './PredictThenRevealCheckpoint';

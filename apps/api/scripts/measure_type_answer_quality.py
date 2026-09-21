@@ -756,6 +756,7 @@ async def measure_natural_mix(api_key: str) -> Dict[str, Any]:
     print("\n=== 2) NATURAL TYPE MIX (no forcing) ===")
     from app.features.hatch_courses.post_read_check_generation import (
         generate_post_read_check_for_read,
+        pack_covers_three_axes,
         pack_has_salvage_explanation,
         validate_post_read_check,
     )
@@ -765,9 +766,13 @@ async def measure_natural_mix(api_key: str) -> Dict[str, Any]:
     pack_rows = []
     placeholder = 0
     salvage = 0
+    tf_items = 0
+    tf_valid = 0
+    tf_salvage = 0
+    three_axis_packs = 0
 
     async def one(module: str, lesson: str, payload: Dict[str, Any]):
-        nonlocal placeholder, salvage
+        nonlocal placeholder, salvage, tf_items, tf_valid, tf_salvage, three_axis_packs
         async with sem:
             pack, ph = await generate_post_read_check_for_read(
                 api_key=api_key,
@@ -783,9 +788,31 @@ async def measure_natural_mix(api_key: str) -> Dict[str, Any]:
             placeholder += 1
         if pack_has_salvage_explanation(pack):
             salvage += 1
+        if pack_covers_three_axes(pack):
+            three_axis_packs += 1
         for t in types:
             type_counts[t] += 1
-        print(f"  {lesson}: ph={ph} types={types}")
+        # Spot-check true/false payload quality when present
+        for it in pack.get("items") or []:
+            if it.get("type") != "checkpoint_true_false":
+                continue
+            tf_items += 1
+            primary = (it.get("variants") or [{}])[0] if isinstance(it.get("variants"), list) else {}
+            if isinstance(it.get("primary"), dict):
+                primary = it["primary"]
+            statement = str(primary.get("statement") or "").strip()
+            correct = primary.get("correct")
+            expl = str(primary.get("explanation") or "").strip()
+            salvage_hit = "Quick check:" in expl or expl.startswith("Quick check")
+            if salvage_hit:
+                tf_salvage += 1
+            if statement and isinstance(correct, bool) and expl and not salvage_hit:
+                tf_valid += 1
+            print(
+                f"    T/F: correct={correct!r} salvage={salvage_hit} "
+                f"stmt={statement[:60]!r}"
+            )
+        print(f"  {lesson}: ph={ph} axes3={pack_covers_three_axes(pack)} types={types}")
         return {
             "module": module,
             "lesson": lesson,
@@ -793,6 +820,7 @@ async def measure_natural_mix(api_key: str) -> Dict[str, Any]:
             "valid": ok,
             "reason": reason,
             "has_salvage": pack_has_salvage_explanation(pack),
+            "covers_three_axes": pack_covers_three_axes(pack),
             "types": types,
         }
 
@@ -806,16 +834,35 @@ async def measure_natural_mix(api_key: str) -> Dict[str, Any]:
         pack_rows.append(r)
 
     total_items = sum(type_counts.values()) or 1
+    ALL_TYPES = [
+        "checkpoint_fill_blank",
+        "checkpoint_traffic_light",
+        "checkpoint_predict_reveal",
+        "checkpoint_tune_the_line",
+        "checkpoint_build_response",
+        "checkpoint_circle_category",
+        "checkpoint_rank_priority",
+        "checkpoint_mcq",
+        "checkpoint_true_false",
+        "checkpoint_type_answer",
+    ]
     mix = {
-        t: {"count": c, "share": round(c / total_items, 4)}
-        for t, c in sorted(type_counts.items(), key=lambda x: -x[1])
+        t: {
+            "count": type_counts.get(t, 0),
+            "share": round(type_counts.get(t, 0) / total_items, 4),
+        }
+        for t in ALL_TYPES
     }
+    # Also include any unexpected types
+    for t, c in type_counts.items():
+        if t not in mix:
+            mix[t] = {"count": c, "share": round(c / total_items, 4)}
     summary = {
         "reads": len(pack_rows),
         "total_items": sum(type_counts.values()),
         "placeholder_packs": placeholder,
         "salvage_packs": salvage,
-        "type_counts": dict(type_counts),
+        "type_counts": {t: type_counts.get(t, 0) for t in ALL_TYPES},
         "type_mix": mix,
         "stage4_new_type_shares": {
             "checkpoint_mcq": mix.get("checkpoint_mcq", {}).get("share", 0),
@@ -823,13 +870,39 @@ async def measure_natural_mix(api_key: str) -> Dict[str, Any]:
             "checkpoint_type_answer": mix.get("checkpoint_type_answer", {}).get("share", 0),
             "checkpoint_rank_priority": mix.get("checkpoint_rank_priority", {}).get("share", 0),
         },
+        "true_false_quality": {
+            "items": tf_items,
+            "valid_non_salvage": tf_valid,
+            "salvage_explanations": tf_salvage,
+        },
         "packs": pack_rows,
+        "balance": {
+            "max_share": max((info["share"] for info in mix.values()), default=0),
+            "min_nonzero_share": min(
+                (info["share"] for info in mix.values() if info["count"] > 0),
+                default=0,
+            ),
+            "types_present": sum(1 for info in mix.values() if info["count"] > 0),
+            "types_zero": [t for t, info in mix.items() if info["count"] == 0],
+            "three_axis_packs": three_axis_packs,
+            "three_axis_pack_rate": round(three_axis_packs / max(len(pack_rows), 1), 4),
+        },
     }
-    print("\nType mix:")
-    for t, info in mix.items():
+    print("\nType mix (all 10):")
+    for t in ALL_TYPES:
+        info = mix[t]
         print(f"  {t}: {info['count']} ({info['share']*100:.1f}%)")
     print(
         f"placeholder={placeholder}/{len(pack_rows)} salvage={salvage}/{len(pack_rows)}"
+    )
+    print(
+        f"T/F quality: items={tf_items} valid={tf_valid} salvage_expl={tf_salvage}"
+    )
+    print(
+        f"balance: present={summary['balance']['types_present']}/10 "
+        f"max={summary['balance']['max_share']*100:.1f}% "
+        f"three_axis={three_axis_packs}/{len(pack_rows)} "
+        f"zero={summary['balance']['types_zero']}"
     )
     return summary
 

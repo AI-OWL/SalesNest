@@ -30,15 +30,20 @@ def is_quiz_block(block_type: str) -> bool:
     return str(block_type or "") in _QUIZ_BLOCK_TYPES
 
 
+def is_knowledge_check_block(block_type: str) -> bool:
+    """Feature 2 sequential checkpoint session (trailing pre-assessment)."""
+    return str(block_type or "") == "knowledge_check"
+
+
 def _is_trailing_practice_block(block_type: str) -> bool:
-    """Quiz / activity count as pre-assessment practice. Checkpoints may sit between them."""
+    """Quiz / knowledge_check / activity count as pre-assessment practice."""
     b = str(block_type or "")
-    return is_quiz_block(b) or is_practice_activity_block(b)
+    return is_quiz_block(b) or is_knowledge_check_block(b) or is_practice_activity_block(b)
 
 
 def trailing_practice_before_assessment(content_types: Sequence[str]) -> List[str]:
     """
-    Contiguous quiz/activity blocks immediately before module_assessment.
+    Contiguous quiz/knowledge_check/activity blocks immediately before module_assessment.
 
     Walks backward from the voice call. Checkpoints are skipped (they may sit
     between practice and assessment). Any other block (read, intro, note, …)
@@ -67,27 +72,34 @@ def trailing_practice_before_assessment(content_types: Sequence[str]) -> List[st
 def has_trailing_pre_assessment_practice(content_types: Sequence[str]) -> bool:
     """
     True when practice sits just before the voice call:
+    - at least one ``knowledge_check`` (Feature 2 sequential session), or
     - at least one quiz (including legacy ``inline_quiz``), or
     - at least two practice activities (``activity_*``)
     in the contiguous trailing window (not earlier in the module).
     """
     trail = trailing_practice_before_assessment(content_types)
+    knowledge_count = sum(1 for b in trail if is_knowledge_check_block(b))
     quiz_count = sum(1 for b in trail if is_quiz_block(b))
     activity_count = sum(1 for b in trail if is_practice_activity_block(b))
-    return quiz_count >= 1 or activity_count >= 2
+    return knowledge_count >= 1 or quiz_count >= 1 or activity_count >= 2
 
 
 # Back-compat alias used by older call sites / tests.
 body_has_pre_assessment_practice = has_trailing_pre_assessment_practice
 
 
-def ensure_pre_assessment_practice(content_types: List[str]) -> List[str]:
+def ensure_pre_assessment_practice(
+    content_types: List[str],
+    *,
+    practice_type: str = "knowledge_check",
+) -> List[str]:
     """
-    Guarantee a knowledge-check quiz immediately before voice certification.
+    Guarantee a trailing knowledge-check immediately before voice certification.
 
-    If the trailing window (right before ``module_assessment``) already has a
-    quiz (or, for legacy modules, two ``activity_*`` blocks), leave the flow
-    unchanged. Otherwise insert ``quiz``.
+    New modules get ``knowledge_check`` (Feature 2 sequential session) by default.
+    Pass ``practice_type="quiz"`` for the legacy quiz-only backfill path.
+    Existing trailing ``knowledge_check``, ``quiz``, or ≥2 ``activity_*`` blocks
+    still satisfy the requirement (left unchanged).
 
     Mid-module quizzes do not satisfy this — practice must sit last before assessment.
     """
@@ -97,36 +109,44 @@ def ensure_pre_assessment_practice(content_types: List[str]) -> List[str]:
     if has_trailing_pre_assessment_practice(ct):
         return ct
     idx = ct.index("module_assessment")
-    ct.insert(idx, "quiz")
+    insert = (
+        "quiz"
+        if str(practice_type or "").strip() in ("quiz", "inline_quiz")
+        else "knowledge_check"
+    )
+    ct.insert(idx, insert)
     return ct
 
 
 def trailing_knowledge_check_quiz_index(content_types: Sequence[str]) -> Optional[int]:
     """
-    Index of the knowledge-check quiz in the trailing practice window
-    (immediately before ``module_assessment``), if present.
+    Index of the trailing pre-assessment block before ``module_assessment``.
 
-    Used to defer that quiz's content generation until after lesson screens
-    exist so Prompt B can ground on real taught points. Mid-module quizzes
-    are not returned.
+    Prefers ``knowledge_check`` (Feature 2); falls back to legacy ``quiz`` /
+    ``inline_quiz``. Mid-module quizzes are not returned.
     """
     ct = [str(x) for x in content_types]
     if "module_assessment" not in ct:
         return None
     assess = ct.index("module_assessment")
     i = assess - 1
+    quiz_fallback: Optional[int] = None
     while i >= 0:
         b = ct[i]
         if b.startswith("checkpoint_"):
             i -= 1
             continue
-        if is_quiz_block(b):
+        if is_knowledge_check_block(b):
             return i
+        if is_quiz_block(b):
+            quiz_fallback = i
+            i -= 1
+            continue
         if is_practice_activity_block(b):
             i -= 1
             continue
         break
-    return None
+    return quiz_fallback
 
 
 def slugify(text: str, max_len: int = 32) -> str:
@@ -141,8 +161,9 @@ def pick_module_activity(module_title: str, description: str = "") -> str:
     Used by ``build_module_block_flow`` / library persist / custom-module plan when
     the flow needs ONE practice activity in the learning body.
 
-    Pre-assessment knowledge-check is always a trailing ``quiz`` (see
-    ``ensure_pre_assessment_practice``) — this helper is not used for that.
+    Pre-assessment knowledge-check is always a trailing ``knowledge_check``
+    (Feature 2) or legacy ``quiz`` (see ``ensure_pre_assessment_practice``) —
+    this helper is not used for that.
     """
     t = f"{module_title or ''} {description or ''}".lower()
     if any(k in t for k in ("objection", "pushback", "resistance")):
@@ -167,10 +188,10 @@ def build_module_block_flow(
     module_title: str = "",
 ) -> List[str]:
     """
-    intro → (lesson read) × N → examples read → quiz → activity → cert → complete.
+    intro → (lesson read) × N → examples read → activity → knowledge_check → cert → complete.
 
-    Quiz + activity sit at the end of the learning body, immediately before the
-    voice certification (see ensure_pre_assessment_practice).
+    Feature 2: trailing ``knowledge_check`` sits last before voice certification
+    (see ``ensure_pre_assessment_practice``). Mid-module ``quiz`` is not used here.
     """
     # Local import avoids circular imports with new_hire_course helpers.
     from app.features.hatch_courses.new_hire_course import ensure_checkpoints_in_content_types
@@ -185,7 +206,7 @@ def build_module_block_flow(
     # Feature 1: post-read checks nest on read content — do not insert checkpoint_* screens.
     flow_body = ["intro", *inner]
     flow_body = ensure_checkpoints_in_content_types(flow_body)  # no-op; keeps call-site stable
-    flow = [*flow_body, "quiz", act, *PEDAGOGY_SUFFIX]
+    flow = [*flow_body, act, *PEDAGOGY_SUFFIX]
     return ensure_pre_assessment_practice(flow)
 
 

@@ -356,7 +356,7 @@ BLOCK_CATALOG = {
     },
     # ── QUIZ ───────────────────────────────────────────────
     "quiz": {
-        "description": "Quiz screen with 5 scenario-based multiple-choice questions (pre-assessment check).",
+        "description": "Quiz screen with 5 scenario-based multiple-choice questions (legacy pre-assessment check).",
         "content_schema": {
             "questions": (
                 "array of 5 objects, each with:"
@@ -391,6 +391,52 @@ BLOCK_CATALOG = {
                         "Asking what's been missing keeps the focus on their needs "
                         "and opens discovery instead of a feature dump."
                     ),
+                }
+            ],
+        },
+    },
+    "knowledge_check": {
+        "description": (
+            "Feature 2 module pre-assessment: sequential mixed-type checkpoint session "
+            "(5–7 items) before voice certification."
+        ),
+        "content_schema": {
+            "version": "1",
+            "title": "optional string — screen title",
+            "items": (
+                "array of 5–7 objects, each with:"
+                "\n  - id: string"
+                "\n  - type: one of the checkpoint_* block types"
+                "\n  - taughtPoint: string — which taught point this item tests"
+                "\n  - primary: type payload + explanation"
+                "\n  - alternates: array of same-type payloads + explanation (at least 1)"
+            ),
+        },
+        "generation_guidelines": (
+            "Prefer generating via the dedicated pre-assessment session pipeline "
+            "(Phase 2b) rather than the generic planner. Items must cover RECALL + "
+            "STRUCTURE + CLASSIFY axes. Every primary/alternate needs an explanation."
+        ),
+        "example": {
+            "version": 1,
+            "title": "Knowledge check",
+            "items": [
+                {
+                    "id": "kc-1",
+                    "type": "checkpoint_true_false",
+                    "taughtPoint": "Lead with buyer friction, not features",
+                    "primary": {
+                        "statement": "A strong open leads with ROI and logos before naming friction.",
+                        "correct": False,
+                        "explanation": "Name the buyer's scheduling friction first; proof comes after relevance.",
+                    },
+                    "alternates": [
+                        {
+                            "statement": "Permission to explore belongs after naming cost and friction.",
+                            "correct": True,
+                            "explanation": "Observation → cost → permission is the three-beat open order.",
+                        }
+                    ],
                 }
             ],
         },

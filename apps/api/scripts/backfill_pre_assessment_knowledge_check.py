@@ -113,7 +113,7 @@ def _load_targets(
             if classified["status"] == BACKFILL_TARGET:
                 block_dicts = _block_dicts(blocks)
                 flow = list(classified.get("flow") or [])
-                proposed = ensure_pre_assessment_practice(list(flow))
+                proposed = ensure_pre_assessment_practice(list(flow), practice_type="quiz")
                 points = condense_module_taught_points(block_dicts)
                 row["content_blocks"] = block_dicts
                 row["taught_points"] = points
@@ -196,7 +196,7 @@ async def _generate_quiz_payload(row: Dict[str, Any]) -> Dict[str, Any]:
         raise SystemExit("OPENAI_API_KEY missing — cannot generate quiz samples")
 
     points = list(row.get("taught_points") or [])
-    flow_after = list(row.get("flow_after") or ensure_pre_assessment_practice(list(row.get("flow_before") or [])))
+    flow_after = list(row.get("flow_after") or ensure_pre_assessment_practice(list(row.get("flow_before") or []), practice_type="quiz"))
     insert_at = row.get("insertion_index")
     if insert_at is None and "module_assessment" in flow_after:
         insert_at = flow_after.index("module_assessment") - 1
@@ -284,7 +284,7 @@ def _persist_quiz_for_module(row: Dict[str, Any], quiz_payload: Dict[str, Any]) 
     """
     module_id = UUID(row["id"])
     flow_before = list(row.get("flow_before") or [])
-    flow_after = list(row.get("flow_after") or ensure_pre_assessment_practice(flow_before))
+    flow_after = list(row.get("flow_after") or ensure_pre_assessment_practice(flow_before, practice_type="quiz"))
     points = list(row.get("taught_points") or [])
 
     with get_db_session() as db:

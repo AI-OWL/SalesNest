@@ -64,6 +64,7 @@ BLOCK_TYPE_LITERAL = Literal[
     "intro",
     "read",
     "quiz",
+    "knowledge_check",
     "complete",
     "activity_so_what",
     "activity_pitch_judge",

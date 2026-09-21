@@ -49,7 +49,7 @@ EXPLANATION RULE (non-negotiable):
 - Do NOT write vague filler like "this matches the taught point" — cite the lesson idea.
 
 Rules:
-1. Exactly 3 items. Prefer variety of types across the 3 items when the lesson supports it.
+1. Exactly 3 items. Prefer three DIFFERENT types in the pack when the lesson supports it.
 2. Allowed types ONLY:
    checkpoint_fill_blank, checkpoint_traffic_light, checkpoint_predict_reveal,
    checkpoint_tune_the_line, checkpoint_build_response, checkpoint_circle_category,
@@ -73,24 +73,52 @@ Rules:
    - checkpoint_true_false: statement, correct (JSON boolean true|false), explanation
    - checkpoint_type_answer: prompt, acceptedAnswers[4-6] (canonical + paraphrases/synonyms),
      keywords[1-3] (required core terms), maxLen? (optional number), explanation
-6. RANK ORDER (systematic — do not invent a different sequence):
+6. RANK ORDER (when you choose checkpoint_rank_priority — quality, not a selection mandate):
    - First item = first step / highest priority; last item = last step / lowest priority.
-   - If the lesson teaches an ordered sequence, items MUST mirror that exact sequence.
-     Example: if the lesson says "name the friction, invite confirmation, then ask for a
-     short next step", the rank order MUST be:
-       1) Name the friction
-       2) Invite confirmation
-       3) Ask for a short next step
+   - If the lesson teaches an ordered sequence, the ranked items MUST mirror that exact
+     sequence. Example: "name the friction, invite confirmation, then ask for a short
+     next step" → (1) Name the friction (2) Invite confirmation (3) Ask for a short next step.
      Never put confirmation before naming, or next-step before confirmation.
-   - Prefer a rank_priority item when the lesson explicitly teaches such a sequence.
-7. TYPE SELECTION (do not collapse to only MCQ + true/false + rank):
-   - When the lesson teaches a named definition, principle, or short recallable phrase,
-     include exactly one checkpoint_type_answer among the 3 items.
-   - When the lesson teaches an ordered sequence, include checkpoint_rank_priority.
-   - Fill remaining slots with mcq / true_false / fill_blank / other allowed types.
-   - Do NOT default every pack to [mcq, true_false, rank_priority] — that starves
-     type_answer even when a phrase is worth typing.
-8. checkpoint_type_answer field quality (when used):
+7. TYPE SELECTION — portfolio across ALL 10 types (content fit + forced variety).
+   Fill the 3 pack slots from THREE DIFFERENT AXES so no single easy trio
+   (MCQ+T/F+fill, or rank+T/F+type_answer) can dominate every pack.
+
+   a) Within each pack: THREE DIFFERENT types. Never repeat a type in the same pack.
+
+   b) Axes (one type per axis):
+      AXIS RECALL — checkpoint_mcq | checkpoint_true_false | checkpoint_type_answer | checkpoint_fill_blank
+        MCQ: one right among 3–4 distractors | true_false: confirm/deny claim |
+        type_answer: short phrase to TYPE | fill_blank: missing word in a taught sentence
+      AXIS STRUCTURE — checkpoint_rank_priority | checkpoint_build_response | checkpoint_predict_reveal
+        rank: ordered steps | build_response: assemble reply from chips | predict_reveal: binary fork + reveal
+      AXIS CLASSIFY — checkpoint_traffic_light | checkpoint_circle_category | checkpoint_tune_the_line
+        traffic_light: go/caution/stop zones | circle_category: bucket a buyer line |
+        tune_the_line: soften/strengthen on a spectrum
+
+   c) Content still drives the pick INSIDE each axis. Soft balance target across many
+      lessons: each type roughly mid-band (~8–20%), not one type at 30%+ while others ~0%.
+
+{% if axis_slots %}
+   d) FOR THIS PACK (required — preferences rotate across lessons):
+      Use exactly these three types unless content makes one impossible; if impossible,
+      swap ONLY within the same axis (never leave an axis empty; never take two from RECALL):
+        - RECALL slot: {{ axis_slots.recall }}
+          (same-axis fallbacks: {{ axis_slots.recall_axis | join(', ') }})
+        - STRUCTURE slot: {{ axis_slots.structure }}
+          (same-axis fallbacks: {{ axis_slots.structure_axis | join(', ') }})
+        - CLASSIFY slot: {{ axis_slots.classify }}
+          (same-axis fallbacks: {{ axis_slots.classify_axis | join(', ') }})
+      Do NOT collapse to MCQ + true_false + fill_blank.
+{% else %}
+   d) Anti-collapse: do not default to MCQ+true_false+fill_blank or rank+T/F+type_answer.
+      If no real sequence, use build_response or predict_reveal for STRUCTURE.
+{% endif %}
+8. checkpoint_true_false field quality (when used):
+   - statement = one concrete claim grounded in THIS lesson (not vague opinion).
+   - Prefer misconception-to-deny or definition-to-confirm patterns.
+   - correct MUST be JSON boolean true or false (not the strings "true"/"false").
+   - explanation says WHY the claim is true or false in 1 short sentence.
+9. checkpoint_type_answer field quality (when used):
    - Ask for a 2–8 word phrase the lesson taught.
    - acceptedAnswers MUST include 4–6 entries: canonical + natural trainee paraphrases
      and close synonyms (problem/issue/challenge, invite/bring/engage, etc. —
@@ -99,5 +127,6 @@ Rules:
      (e.g. "felt cost", "observation", "hiring manager" — NEVER concept titles
      like "ICP pain" or "three-beat open" that trainees will not type).
    - maxLen optional (default ~80).
-9. Keep copy short and concrete; ground in this lesson's language / examples.
-10. Wrong answers should be plausible distractors for THIS lesson, not nonsense.
+10. Keep copy short and concrete; ground in this lesson's language / examples.
+11. Wrong answers should be plausible distractors for THIS lesson, not nonsense.
+

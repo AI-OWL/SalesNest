@@ -1392,6 +1392,11 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
         },
         "quiz": _placeholder_quiz(topic),
+        "knowledge_check": {
+            "version": 1,
+            "title": "Knowledge check",
+            "items": [],
+        },
         "module_assessment": {
             "moduleTitle": topic,
             "scenarioTitle": f"Live assessment: {topic}",
@@ -2181,14 +2186,18 @@ class ContentGenerator:
                     raise
         logger.info("[Phase 2a′] Done — postReadCheck packs attached to reads")
 
-        # ── PHASE 2b: Ground + generate trailing knowledge-check quizzes ──────
+        # ── PHASE 2b: Ground + generate trailing knowledge-check sessions ─────
         from app.features.hatch_courses.pre_assessment_knowledge_check import (
             prepare_pre_assessment_quiz_for_module,
         )
+        from app.features.hatch_courses.pre_assessment_session_generation import (
+            generate_pre_assessment_session_for_module,
+        )
+        from app.features.hatch_courses.course_pedagogy import is_knowledge_check_block
 
         logger.info(
             f"[Phase 2b] Grounding/generating {len(deferred_quiz_by_module)} "
-            "trailing knowledge-check quiz(zes) from lesson payloads..."
+            "trailing knowledge-check session(s) from lesson payloads..."
         )
 
         async def _gen_deferred_quiz(plan_result: Any) -> Optional[tuple]:
@@ -2275,23 +2284,56 @@ class ContentGenerator:
             plan.module_metadata.update(prepared_meta)
             points = list(prepared.get("taught_points") or [])
             source = prepared.get("taught_points_source") or "empty"
+            flow_type = (
+                block_flow[quiz_idx]
+                if 0 <= quiz_idx < len(block_flow)
+                else "knowledge_check"
+            )
             logger.info(
-                "[Phase 2b] module=%r taught_points=%s source=%s quiz_idx=%s",
+                "[Phase 2b] module=%r taught_points=%s source=%s idx=%s type=%s",
                 plan.title,
                 len(points),
                 source,
                 quiz_idx,
+                flow_type,
             )
 
             brief = (
                 briefs[quiz_idx]
                 if quiz_idx < len(briefs)
                 else {
-                    "block_type": "quiz",
+                    "block_type": flow_type,
                     "topic": f"Knowledge check: {plan.title}",
                     "key_points": points[:8],
                 }
             )
+
+            # Feature 2: sequential mixed-type session on knowledge_check.
+            if is_knowledge_check_block(flow_type):
+                try:
+                    payload, _from_ph = await generate_pre_assessment_session_for_module(
+                        api_key=self.api_key,
+                        taught_points=points,
+                        module_title=plan.title,
+                        company_context=company_context,
+                        semaphore=global_semaphore,
+                    )
+                except Exception as e:
+                    logger.error(
+                        "[Phase 2b] knowledge_check generation failed for %s: %s",
+                        plan.title,
+                        e,
+                    )
+                    from app.features.hatch_courses.pre_assessment_session_generation import (
+                        build_placeholder_pre_assessment_session,
+                    )
+
+                    payload = build_placeholder_pre_assessment_session(
+                        module_title=plan.title
+                    )
+                return plan.id, quiz_idx, "knowledge_check", brief, payload
+
+            # Legacy: trailing quiz MCQ path.
             preceding = "\n".join(
                 f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
                 for i in range(max(0, quiz_idx - 3), quiz_idx)
@@ -2329,14 +2371,14 @@ class ContentGenerator:
         )
         for result in quiz_results:
             if isinstance(result, Exception):
-                logger.error("[Phase 2b] Deferred quiz failed: %s", result)
+                logger.error("[Phase 2b] Deferred knowledge-check failed: %s", result)
                 continue
             if not result:
                 continue
             module_id_key, idx, block_type, brief, payload = result
             results_by_module[module_id_key].append((idx, block_type, brief, payload))
 
-        logger.info("[Phase 2b] Done — trailing knowledge-check quizzes generated")
+        logger.info("[Phase 2b] Done — trailing knowledge-check sessions generated")
 
         # ── PHASE 3a: Fill any missing screens + extras (no DB session held) ───
         logger.info(f"[Phase 3] Preparing writes for {len(plan_results)} modules...")
@@ -2720,25 +2762,45 @@ class ContentGenerator:
         mod_meta = dict(prepared.get("module_metadata") or {})
         points = list(prepared.get("taught_points") or [])
         logger.info(
-            "[%s] Pass 2b: quiz grounding taught_points=%s source=%s",
+            "[%s] Pass 2b: knowledge-check grounding taught_points=%s source=%s",
             module.title,
             len(points),
             prepared.get("taught_points_source"),
         )
 
         if quiz_idx is not None:
+            from app.features.hatch_courses.course_pedagogy import is_knowledge_check_block
+            from app.features.hatch_courses.pre_assessment_session_generation import (
+                generate_pre_assessment_session_for_module,
+            )
+
+            flow_type = (
+                block_flow[quiz_idx]
+                if 0 <= quiz_idx < len(block_flow)
+                else "knowledge_check"
+            )
             brief = (
                 briefs[quiz_idx]
                 if quiz_idx < len(briefs)
                 else {
-                    "block_type": "quiz",
+                    "block_type": flow_type,
                     "topic": f"Knowledge check: {module.title}",
                     "key_points": points[:8],
                 }
             )
-            payload_by_idx[quiz_idx] = await _gen_screen(
-                quiz_idx, "quiz", brief, taught_points=points
-            )
+            if is_knowledge_check_block(flow_type):
+                pack, _ = await generate_pre_assessment_session_for_module(
+                    api_key=self.api_key,
+                    taught_points=points,
+                    module_title=module.title or "",
+                    company_context=company_context,
+                    semaphore=screen_semaphore,
+                )
+                payload_by_idx[quiz_idx] = pack
+            else:
+                payload_by_idx[quiz_idx] = await _gen_screen(
+                    quiz_idx, "quiz", brief, taught_points=points
+                )
 
         payloads = [payload_by_idx[i] for i in range(len(block_flow))]
 

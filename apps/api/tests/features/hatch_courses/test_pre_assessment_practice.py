@@ -15,16 +15,28 @@ from app.features.hatch_courses.pre_assessment_knowledge_check import (
 )
 
 
-def test_ensure_inserts_quiz_before_assessment():
+def test_ensure_inserts_knowledge_check_before_assessment():
     flow = ["intro", "read", "module_assessment", "module_assessment_report", "complete"]
     assert ensure_pre_assessment_practice(flow) == [
         "intro",
         "read",
-        "quiz",
+        "knowledge_check",
         "module_assessment",
         "module_assessment_report",
         "complete",
     ]
+
+
+def test_ensure_noop_when_knowledge_check_already_trailing():
+    flow = [
+        "intro",
+        "read",
+        "knowledge_check",
+        "module_assessment",
+        "module_assessment_report",
+        "complete",
+    ]
+    assert ensure_pre_assessment_practice(flow) == flow
 
 
 def test_ensure_noop_when_quiz_already_trailing():
@@ -40,7 +52,7 @@ def test_ensure_noop_when_quiz_already_trailing():
 
 
 def test_ensure_noop_when_two_legacy_activities_trailing():
-    """Legacy activity_* pairs still satisfy the check; we don't insert a new quiz."""
+    """Legacy activity_* pairs still satisfy the check; we don't insert a new slot."""
     flow = [
         "intro",
         "read",
@@ -53,7 +65,10 @@ def test_ensure_noop_when_two_legacy_activities_trailing():
     assert ensure_pre_assessment_practice(flow) == flow
 
 
-def test_has_trailing_recognizes_quiz_inline_quiz_and_legacy_activities():
+def test_has_trailing_recognizes_knowledge_check_quiz_and_legacy_activities():
+    assert has_trailing_pre_assessment_practice(
+        ["read", "knowledge_check", "module_assessment", "complete"]
+    )
     assert has_trailing_pre_assessment_practice(
         ["read", "quiz", "module_assessment", "complete"]
     )
@@ -69,6 +84,18 @@ def test_has_trailing_recognizes_quiz_inline_quiz_and_legacy_activities():
     assert not has_trailing_pre_assessment_practice(
         ["read", "module_assessment"]
     )
+
+
+def test_trailing_knowledge_check_prefers_knowledge_check_over_quiz():
+    flow = [
+        "intro",
+        "read",
+        "quiz",
+        "knowledge_check",
+        "module_assessment",
+        "complete",
+    ]
+    assert trailing_knowledge_check_quiz_index(flow) == 3
 
 
 def test_trailing_knowledge_check_quiz_index_ignores_mid_module_quiz():

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { cn } from '@/lib/utils';
+import { firstNameFromLabel } from '@/lib/utils/display';
 import {
   HATCH_DEEP_PANEL_CLASS,
   HATCH_HUB_AMBIENT_STYLE,
@@ -153,7 +154,11 @@ export default function HatchAdminProgressPage() {
                   </tr>
                 ) : (
                   data.reps.map((rep) => {
-                    const name = rep.full_name?.trim() || rep.email || 'User';
+                    const name =
+                      firstNameFromLabel(rep.full_name) ||
+                      rep.full_name?.trim() ||
+                      rep.email ||
+                      'User';
                     const pct = Math.round(rep.progress_percent || 0);
                     const score = rep.avg_score ?? 0;
                     const scoreColor =

@@ -12,6 +12,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { firstNameFromLabel } from '@/lib/utils/display'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { useTeamConnectionsData } from '@/features/team/useTeamConnectionsData'
@@ -364,7 +365,9 @@ export function TeamConnectionsTabContent({
             connectionsPagination.slice.map((row) => (
               <tr key={row.profile_id} className={teamTableDataRowClass()}>
                 <TeamTableCell>
-                  <p className="truncate font-medium text-[color:var(--t1)]">{row.full_name}</p>
+                  <p className="truncate font-medium text-[color:var(--t1)]">
+                    {firstNameFromLabel(row.full_name) || row.full_name}
+                  </p>
                   {row.email ? (
                     <p className="truncate text-[11px] text-[color:var(--t3)]">{row.email}</p>
                   ) : null}

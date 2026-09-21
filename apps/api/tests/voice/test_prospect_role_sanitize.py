@@ -635,6 +635,30 @@ def test_guard_module_assessment_payload_rejects_drift():
     assert "you're about to call a buyer" in brief or "you are the sales rep" in brief
 
 
+def test_guard_module_assessment_payload_rejects_other_company():
+    from app.features.hatch_courses.ai_content_generator import _guard_module_assessment_payload
+
+    out = _guard_module_assessment_payload(
+        "Your Pitch",
+        {
+            "scenarioBrief": (
+                "You're calling Morgan at Helix SaaS to run discovery before their QBR."
+            ),
+            "prospectRole": "Director of Revenue Operations · Helix SaaS",
+            "scenarioTitle": "Helix SaaS freeze-out",
+            "objectives": ["Deliver a clear opening in buyer language"],
+        },
+        company_context="COMPANY: HarborFlow\nPRODUCT: interview scheduling",
+    )
+    blob = " ".join(
+        str(out.get(k) or "")
+        for k in ("scenarioBrief", "prospectRole", "scenarioTitle")
+    ).lower()
+    assert "helix" not in blob
+    assert "harborflow" in blob
+    assert "your pitch" in str(out.get("scenarioBrief") or "").lower()
+
+
 def test_is_trainee_facing_brief_rejects_bot_self_address():
     from hatch.module_assessment.scope_guard import (
         ensure_trainee_facing_brief,

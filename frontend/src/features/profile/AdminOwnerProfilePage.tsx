@@ -116,7 +116,7 @@ export function AdminOwnerProfilePage() {
               className="border-b border-[color:var(--line)] bg-transparent"
               relaxedTitleSpacing
               overline={isOwner ? 'Owner account' : 'Workspace admin'}
-              title={fullName}
+              title={displayName}
               description="Your workspace command profile — team, DNA, integrations, and programs. Reps see XP and practice stats on their own profile."
               actions={
                 <Link
@@ -163,7 +163,7 @@ export function AdminOwnerProfilePage() {
                           {isOwner ? <Crown className="size-3" aria-hidden /> : null}
                           {roleLabel}
                         </span>
-                        <p className="mt-2 text-[14px] font-semibold text-[color:var(--t1)]">{fullName}</p>
+                        <p className="mt-2 text-[14px] font-semibold text-[color:var(--t1)]">{displayName}</p>
                         {email ? (
                           <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">{email}</p>
                         ) : null}

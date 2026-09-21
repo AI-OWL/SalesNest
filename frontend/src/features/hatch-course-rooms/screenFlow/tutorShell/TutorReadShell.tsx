@@ -96,6 +96,63 @@ function sectionGroundingText(section: {
   return parts.join('\n\n');
 }
 
+/** One heading: "Lesson 1. Who We Are" — plus " · 1/2" when the read is split. */
+function paginatedReadHeader(
+  title: string,
+  page: number,
+  total: number,
+): { heading: string; pageMark?: string } {
+  const clean = title.replace(/^#{1,2}\s+/, '').trim() || 'Read';
+  const pageMark = total > 1 ? `${page}/${total}` : undefined;
+  const lessonSplit = clean.match(/^lesson\s+(\d+)\s*[.:—–\-|]?\s*(.*)$/i);
+  let heading = clean;
+  if (lessonSplit) {
+    const topic = (lessonSplit[2] || '').trim();
+    heading = topic
+      ? `Lesson ${lessonSplit[1]}. ${topic}`
+      : `Lesson ${lessonSplit[1]}.`;
+  }
+  return { heading, pageMark };
+}
+
+function ReadBlockHeader({
+  title,
+  page,
+  total,
+  large,
+}: {
+  title: string;
+  page: number;
+  total: number;
+  large?: boolean;
+}) {
+  const { heading, pageMark } = paginatedReadHeader(title, page, total);
+  return (
+    <header className={large ? 'mb-11' : 'mb-8'}>
+      <h1
+        className={
+          large
+            ? 'text-[1.7rem] font-semibold leading-[1.22] tracking-[-0.022em] text-[color:var(--t1)] sm:text-[2rem]'
+            : 'text-[1.55rem] font-semibold leading-[1.22] tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.8rem]'
+        }
+      >
+        {renderInlineMarkup(heading)}
+        {pageMark ? (
+          <>
+            <span className="font-semibold text-[color:var(--t3)]"> · </span>
+            <span
+              className="tabular-nums font-semibold text-[color:var(--t3)]"
+              aria-label={`Page ${page} of ${total}`}
+            >
+              {pageMark}
+            </span>
+          </>
+        ) : null}
+      </h1>
+    </header>
+  );
+}
+
 function momentsToNarrationText(
   heading: string | undefined,
   moments: StandardReadMoment[],
@@ -558,7 +615,7 @@ export function TutorReadShell({
       continueLabel:
         sectionIndex < sections.length - 1 ? 'Continue' : undefined,
       pageLabel:
-        sections.length > 1 ? `${sectionIndex + 1} / ${sections.length}` : undefined,
+        sections.length > 1 ? `${sectionIndex + 1}/${sections.length}` : undefined,
     });
     return () => onRegisterTutorNav(null);
   }, [onRegisterTutorNav, advanceSection, retreatSection, sectionIndex, sections.length]);
@@ -740,11 +797,12 @@ export function TutorReadShell({
             exit={{ opacity: 0, transition: { duration: 0 } }}
             transition={{ duration: 0.12, ease: 'easeOut' }}
           >
-            <header className="mb-11">
-              <h1 className="text-[1.7rem] font-semibold leading-[1.22] tracking-[-0.022em] text-[color:var(--t1)] sm:text-[2rem]">
-                {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
-              </h1>
-            </header>
+            <ReadBlockHeader
+              title={displayHeading}
+              page={sectionIndex + 1}
+              total={sections.length}
+              large
+            />
 
             <div className="space-y-12">
               {section ? (
@@ -917,11 +975,11 @@ export function TutorReadShell({
             exit={{ opacity: 0, transition: { duration: 0 } }}
             transition={{ duration: 0.12, ease: 'easeOut' }}
           >
-            <header className="mb-8">
-              <h1 className="text-[1.55rem] font-semibold leading-[1.22] tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.8rem]">
-                {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
-              </h1>
-            </header>
+            <ReadBlockHeader
+              title={displayHeading}
+              page={sectionIndex + 1}
+              total={sections.length}
+            />
 
             <div className="space-y-10">
               {section ? (

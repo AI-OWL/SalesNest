@@ -1265,17 +1265,19 @@ BLOCK_CATALOG = {
             "prospectName and prospectRole describe the buyer the bot will play. "
             "objectives: exactly three distinct, observable behaviors the AI prospect can stress-test for THIS "
             "module only — not generic 'listen well' or off-topic skills. "
-            "Set passingScore to 65 and durationSeconds to 180 exactly."
+            "Set passingScore to 65 and durationSeconds to 180 exactly. "
+            "Never use sample company names from the example payload. Ground every field in THIS org's "
+            "Company DNA and THIS module title only."
         ),
         "example": {
             "moduleTitle": "Your Discovery Questions",
             "scenarioTitle": "Six minutes before the QBR — they're freezing you out",
             "prospectName": "Morgan Ellis",
-            "prospectRole": "Director of Revenue Operations · Helix SaaS",
+            "prospectRole": "Director of Revenue Operations · [THIS COMPANY from Company DNA — never copy a sample firm]",
             "scenarioBrief": (
-                "Morgan agreed to a short call but is defensive: last vendor wasted their time with demos "
-                "that ignored how their team actually sells. They need proof you will run discovery on their "
-                "terms before any pitch — and they are late for a board prep in twenty minutes."
+                "You're calling a buyer at THIS company (use the real name from Company DNA). "
+                "They agreed to a short call but are defensive: last vendor wasted their time. "
+                "Use only this module's skill — do not run another company's pitch or another module's role-play."
             ),
             "objectives": [
                 "Open with one permissioned question that ties to their stated risk (time + credibility), not a pitch.",

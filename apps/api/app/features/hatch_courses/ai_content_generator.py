@@ -115,21 +115,26 @@ def _normalize_screen_payload(block_type: str, payload: Any) -> Dict[str, Any]:
     return result
 
 
-def _guard_module_assessment_payload(module_title: str, payload: Any) -> Any:
-    """Reject out-of-scope scenarioBrief/objectives/questions from LLM generation."""
+def _guard_module_assessment_payload(
+    module_title: str, payload: Any, *, company_context: str = ""
+) -> Any:
+    """Reject out-of-scope / other-company scenarioBrief from LLM generation."""
     if not isinstance(payload, dict):
         return payload
     from hatch.module_assessment.scope_guard import (
+        company_name_from_generation_context,
         default_trainee_scenario_brief,
         guard_assessment_llm_fields,
+        lock_assessment_payload_to_company,
     )
 
+    company_name = company_name_from_generation_context(company_context)
     guarded = guard_assessment_llm_fields(
         module_title,
         candidate_brief=(
             str(payload["scenarioBrief"]).strip() if payload.get("scenarioBrief") else None
         ),
-        fallback_brief=default_trainee_scenario_brief(module_title),
+        fallback_brief=default_trainee_scenario_brief(module_title, company_name),
         candidate_objectives=(
             payload.get("objectives") if isinstance(payload.get("objectives"), list) else None
         ),
@@ -140,6 +145,7 @@ def _guard_module_assessment_payload(module_title: str, payload: Any) -> Any:
             else None
         ),
         fallback_questions=list(payload.get("certificationQuestions") or []) or None,
+        company_name=company_name,
     )
     out = dict(payload)
     out["scenarioBrief"] = guarded["scenarioBrief"]
@@ -147,7 +153,7 @@ def _guard_module_assessment_payload(module_title: str, payload: Any) -> Any:
         out["objectives"] = guarded["objectives"]
     if guarded["certificationQuestions"]:
         out["certificationQuestions"] = guarded["certificationQuestions"]
-    return out
+    return lock_assessment_payload_to_company(out, module_title, company_name)
 
 
 def _activity_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
@@ -1115,7 +1121,9 @@ async def _generate_single_screen_raw(
                 else:
                     out = normalized or pedagogy_payload
                     if block_type == "module_assessment":
-                        out = _guard_module_assessment_payload(module_title, out)
+                        out = _guard_module_assessment_payload(
+                            module_title, out, company_context=company_context
+                        )
                     return out
 
         from hatch.new_hire_bundles.registry import is_dna_backed_module, payload_for_module_block
@@ -1147,7 +1155,9 @@ async def _generate_single_screen_raw(
                 else:
                     out = normalized_dna or dna_payload
                     if block_type == "module_assessment":
-                        out = _guard_module_assessment_payload(module_title, out)
+                        out = _guard_module_assessment_payload(
+                            module_title, out, company_context=company_context
+                        )
                     if block_type == "quiz":
                         from app.llm_guardrails import GuardrailFailure, deliver_module_quiz
 
@@ -1195,6 +1205,19 @@ async def _generate_single_screen_raw(
                 "scenarioBrief, and objectives MUST align with this; do not drift into other sales phases):\n"
                 f"{mp}\n"
             )
+        from hatch.module_assessment.scope_guard import company_name_from_generation_context
+
+        _co = company_name_from_generation_context(company_context)
+        module_purpose_section += (
+            "\nCOMPANY + MODULE LOCK (mandatory):\n"
+            f"- This assessment is ONLY for module «{module_title}»"
+            + (f" at «{_co}»" if _co else " at THIS company from COMPANY CONTEXT")
+            + ".\n"
+            "- scenarioBrief, scenarioTitle, and prospectRole must name THIS company's buyers, product, "
+            "and situation. Never copy another company's name from examples (Helix, Placeholder Corp, "
+            "Northwind, CloudBase) or reuse another module's role-play.\n"
+            "- Do not invent a different vendor, ICP, or pitch than Company DNA for this org.\n"
+        )
 
     user_prompt = f"""{context_section}
 
@@ -1290,7 +1313,9 @@ KEY POINTS TO COVER:
             return _get_placeholder(block_type, topic)
         out = normalized if normalized else result
         if block_type == "module_assessment":
-            out = _guard_module_assessment_payload(module_title, out)
+            out = _guard_module_assessment_payload(
+                module_title, out, company_context=company_context
+            )
         if block_type == "quiz":
             from app.llm_guardrails import GuardrailFailure, deliver_module_quiz
 
@@ -1401,7 +1426,7 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "moduleTitle": topic,
             "scenarioTitle": f"Live assessment: {topic}",
             "prospectName": "Alex Rivera",
-            "prospectRole": "VP Operations · Placeholder Corp",
+            "prospectRole": "VP Operations",
             "scenarioBrief": (
                 f"You're calling a buyer about {topic}. They are skeptical of vendors and "
                 "under time pressure — use what you learned in this module and run the "

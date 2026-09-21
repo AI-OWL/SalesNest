@@ -9,6 +9,7 @@ Advanced / Live Readiness are intentionally broad and always pass.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 logger = logging.getLogger(__name__)
@@ -336,6 +337,60 @@ def filter_scoped_strings(
     return out
 
 
+# Registry / demo names that must never appear unless they are THIS tenant.
+_FOREIGN_SAMPLE_COMPANIES = (
+    "helix saas",
+    "placeholder corp",
+    "placeholder inc",
+    "northwind logistics",
+    "cloudbase",
+)
+
+
+def company_name_from_generation_context(ctx: str) -> str:
+    for line in (ctx or "").splitlines():
+        if line.strip().upper().startswith("COMPANY:"):
+            return line.split(":", 1)[1].strip()
+    return ""
+
+
+def _needle_is_this_company(needle: str, this_company: str) -> bool:
+    t = (this_company or "").strip().lower()
+    n = (needle or "").strip().lower()
+    if not t or not n:
+        return False
+    return n in t or t in n
+
+
+def mentions_foreign_sample_company(text: str, this_company: str = "") -> bool:
+    lower = (text or "").lower()
+    for needle in _FOREIGN_SAMPLE_COMPANIES:
+        if needle in lower and not _needle_is_this_company(needle, this_company):
+            return True
+    if re.search(r"\bhelix\b", lower) and not _needle_is_this_company("helix", this_company):
+        return True
+    return False
+
+
+def rewrite_foreign_sample_companies(text: str, this_company: str) -> str:
+    out = text or ""
+    replacement = (this_company or "").strip() or "this company"
+    pairs = (
+        (r"Helix SaaS", replacement),
+        (r"Placeholder Corp", replacement),
+        (r"Placeholder Inc", replacement),
+        (r"Northwind Logistics", replacement),
+        (r"CloudBase", replacement),
+        (r"\bHelix\b", replacement),
+    )
+    for pat, repl in pairs:
+        bare = re.sub(r"\\b", "", pat)
+        if _needle_is_this_company(bare, this_company):
+            continue
+        out = re.sub(pat, repl, out, flags=re.IGNORECASE)
+    return out
+
+
 def guard_assessment_llm_fields(
     module_key_or_title: str,
     *,
@@ -345,6 +400,7 @@ def guard_assessment_llm_fields(
     fallback_objectives: Optional[Sequence[str]] = None,
     candidate_questions: Optional[Sequence[Any]] = None,
     fallback_questions: Optional[Sequence[str]] = None,
+    company_name: str = "",
 ) -> Dict[str, Any]:
     """
     Apply skill-scope + trainee-audience guards to LLM assessment fields.
@@ -357,10 +413,16 @@ def guard_assessment_llm_fields(
         cleaned = candidate_brief.strip()
         in_scope = is_text_in_module_scope(cleaned, module_key_or_title)
         trainee_ok = is_trainee_facing_brief(cleaned)
-        if in_scope and trainee_ok:
+        company_ok = not mentions_foreign_sample_company(cleaned, company_name)
+        if in_scope and trainee_ok and company_ok:
             brief = cleaned
         else:
-            reason = "bot-framed audience" if not trainee_ok else "out of scope"
+            if not company_ok:
+                reason = "other-company sample"
+            elif not trainee_ok:
+                reason = "bot-framed audience"
+            else:
+                reason = "out of scope"
             logger.info(
                 "module_assessment scenarioBrief rejected (%s for %r); keeping fallback",
                 reason,
@@ -368,7 +430,9 @@ def guard_assessment_llm_fields(
             )
 
     if brief and not is_trainee_facing_brief(brief):
-        brief = default_trainee_scenario_brief(module_key_or_title)
+        brief = default_trainee_scenario_brief(module_key_or_title, company_name)
+    if brief and mentions_foreign_sample_company(brief, company_name):
+        brief = default_trainee_scenario_brief(module_key_or_title, company_name)
 
     objectives: List[str]
     if candidate_objectives is not None:
@@ -397,9 +461,16 @@ def guard_assessment_llm_fields(
     }
 
 
-def default_trainee_scenario_brief(module_title: str) -> str:
+def default_trainee_scenario_brief(module_title: str, company_name: str = "") -> str:
     """Trainee-facing Situation card fallback (sales rep calling the buyer bot)."""
     title = (module_title or "this module").strip() or "this module"
+    co = (company_name or "").strip()
+    if co:
+        return (
+            f"You're about to call a {co} prospect for a short voice check on {title}. "
+            f"You represent {co}; Hatch plays the customer. Use only what you learned in "
+            "this module — explain clearly, stay conversational, and answer their questions."
+        )
     return (
         f"You're about to call a buyer for a short voice check on {title}. "
         "You are the sales rep; Hatch plays the customer. Use what you learned in this "
@@ -407,14 +478,46 @@ def default_trainee_scenario_brief(module_title: str) -> str:
     )
 
 
-def ensure_trainee_facing_brief(brief: Optional[str], module_title: str = "") -> str:
+def ensure_trainee_facing_brief(
+    brief: Optional[str], module_title: str = "", company_name: str = ""
+) -> str:
     """Return brief if trainee-facing; otherwise a safe Situation-card fallback."""
     text = (brief or "").strip()
-    if text and is_trainee_facing_brief(text):
+    if (
+        text
+        and is_trainee_facing_brief(text)
+        and not mentions_foreign_sample_company(text, company_name)
+    ):
         return text
-    return default_trainee_scenario_brief(module_title)
+    return default_trainee_scenario_brief(module_title, company_name)
 
 
-def default_buyer_scenario_brief(module_title: str) -> str:
+def lock_assessment_payload_to_company(
+    payload: Dict[str, Any],
+    module_title: str,
+    company_name: str = "",
+) -> Dict[str, Any]:
+    """Strip sample-company names (Helix, Placeholder Corp, …) from assessment copy."""
+    out = dict(payload)
+    keys = ("scenarioBrief", "scenarioTitle", "prospectRole", "instruction")
+    blob = " ".join(str(out.get(k) or "") for k in keys)
+    if not mentions_foreign_sample_company(blob, company_name):
+        role = str(out.get("prospectRole") or "")
+        if company_name and "placeholder" in role.lower():
+            out["prospectRole"] = f"Decision maker · {company_name} prospect"
+        return out
+    for k in keys:
+        val = out.get(k)
+        if isinstance(val, str) and val.strip():
+            out[k] = rewrite_foreign_sample_companies(val, company_name)
+    if mentions_foreign_sample_company(str(out.get("scenarioBrief") or ""), company_name):
+        out["scenarioBrief"] = default_trainee_scenario_brief(module_title, company_name)
+    role = str(out.get("prospectRole") or "")
+    if company_name and mentions_foreign_sample_company(role, company_name):
+        out["prospectRole"] = f"Decision maker · {company_name} prospect"
+    return out
+
+
+def default_buyer_scenario_brief(module_title: str, company_name: str = "") -> str:
     """Deprecated alias — Situation briefs are trainee-facing."""
-    return default_trainee_scenario_brief(module_title)
+    return default_trainee_scenario_brief(module_title, company_name)

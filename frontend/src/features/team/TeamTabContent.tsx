@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertTriangle, Clock, Loader2, Search, Trash2, UserPlus, Users, Shield } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { firstNameFromLabel } from '@/lib/utils/display'
 import { useAuthStore } from '@/store/authStore'
 import { useInvitationsStore } from '@/store/invitationsStore'
 import { getTeamMembers, removeMember, updateMemberRole, type TeamMember } from '@/features/settings/api'
@@ -915,7 +916,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                             member.is_current_user ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]',
                           )}
                         >
-                          {member.full_name}
+                          {firstNameFromLabel(member.full_name) || member.full_name}
                           {member.is_current_user ? (
                             <span className="ml-1.5 text-[9px] font-bold uppercase opacity-60">You</span>
                           ) : null}
@@ -1163,7 +1164,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                             openMemberProfile(member)
                           }}
                         >
-                          {member.full_name}
+                          {firstNameFromLabel(member.full_name) || member.full_name}
                         </button>
                         <p className="truncate text-[11px] text-[color:var(--t3)]">{member.email}</p>
                         {certifiedWithoutActivity ? (

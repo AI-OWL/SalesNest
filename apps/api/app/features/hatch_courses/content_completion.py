@@ -98,33 +98,43 @@ def module_blocks_have_complete_content(
     blocks: Sequence[Any],
     block_flow: Optional[Sequence[str]],
 ) -> bool:
-    """In-memory completeness check (no DB) — used by serialize + tests."""
+    """In-memory completeness check (no DB) — used by serialize + tests.
+
+    ``order_index`` may be 0-based or 1-based (ContentGenerator writes 1-based
+    sequential indexes). Match pedagogical flow slots by sorted order, not by
+    assuming ``order_index == enumerate(block_flow)``.
+    """
     expected = expected_block_count(block_flow)
     if expected == 0:
         return False
     rows = list(blocks or [])
     if len(rows) < expected:
         return False
-    if not all(block_content_is_populated(getattr(b, "content", None)) for b in rows):
+
+    planned = [
+        str(b)
+        for b in (block_flow or [])
+        if b and str(b).strip().lower() not in _ASYNC_PIPELINE_BLOCK_TYPES
+    ]
+    if not planned:
         return False
 
-    by_order = {
-        int(getattr(b, "order_index", -1)): b
-        for b in rows
-        if getattr(b, "order_index", None) is not None
-    }
-    planned = [b for b in (block_flow or []) if b]
-    if len(by_order) >= expected:
-        for idx, bt in enumerate(planned):
-            if str(bt).strip().lower() in _ASYNC_PIPELINE_BLOCK_TYPES:
-                continue
-            block = by_order.get(idx)
-            if block is None or not block_content_is_populated(getattr(block, "content", None)):
-                return False
-        return True
+    sorted_rows = sorted(
+        rows,
+        key=lambda b: (
+            int(getattr(b, "order_index", 10**9))
+            if getattr(b, "order_index", None) is not None
+            else 10**9
+        ),
+    )
+    if len(sorted_rows) < len(planned):
+        return False
 
-    populated = sum(1 for b in rows if block_content_is_populated(getattr(b, "content", None)))
-    return populated >= expected
+    for i, _bt in enumerate(planned):
+        block = sorted_rows[i]
+        if not block_content_is_populated(getattr(block, "content", None)):
+            return False
+    return True
 
 
 def module_has_complete_content(

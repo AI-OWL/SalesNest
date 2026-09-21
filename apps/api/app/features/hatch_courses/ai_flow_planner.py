@@ -280,7 +280,8 @@ Before you finalize content_types for each module, think step by step (and write
 - What core skill or outcome must this module deliver for the rep?
 - How many short read+quiz cycles does that complexity warrant? Prefer MORE short reads (one idea each) over FEWER dense reads. Simple topic → a few short reads; several sub-skills → more short reads, never one long wall of text.
 - Which activity_* (and note_* / read_personality_types if needed) from VALID BLOCK TYPES best let the rep practice that specific skill — use multiple activities when the module genuinely covers multiple distinct practice needs, and fewer when one focused practice block suffices?
-- Where can a short checkpoint_* micro-check after a read reinforce a key concept without a full activity?
+- Where should short reads land so a post-read comprehension check (nested on the
+  read, not a separate checkpoint_* screen) can reinforce each idea?
 - What total block count fits that complexity (shorter content per read, more screens when needed)?
 
 Your reasoning must be consistent with and justify the content_types you choose.
@@ -296,9 +297,8 @@ Rules for EVERY non-arena module's content_types array:
 3. Immediately before EACH activity from the manifest (each activity_* , note_* , or read_personality_types), there MUST be at least one "read" followed immediately by one "quiz" (i.e. ... "read", "quiz", <that activity>, ...). If the activity is itself a note_* or read_personality_types, the same rule applies: read → quiz → that block.
 4. You MAY insert additional "read" and/or "quiz" blocks between activities for pacing; prefer additional SHORT reads (one idea each) over fewer dense reads. Use judgment from activity complexity and company context.
 5. You MAY also insert additional activity_* blocks from VALID BLOCK TYPES where they reinforce the module's learning goal — not just read/quiz blocks. Choose as many distinct activities as the module truly needs; a multi-skill module may require several activity blocks, a narrow module may need only one.
-6. You MUST insert at least one checkpoint_* micro-check immediately after a "read" or
-   "quiz" in every non-arena module (prefer 1–2). Prefer variety — do not stack the same
-   checkpoint_* type back-to-back. All checkpoint_* types in VALID BLOCK TYPES are available.
+6. Do NOT insert checkpoint_* screens into content_types. Post-read comprehension checks
+   are nested on each read block's content (Feature 1) and are not separate flow screens.
 7. You MAY insert extra "note_*" blocks where contextually helpful (only types from VALID BLOCK TYPES).
 8. Use ONLY values from VALID BLOCK TYPES — no other strings.
 
@@ -404,7 +404,7 @@ Rules for EVERY non-arena module's content_types array:
             )
             content_types = _default_flow_for_module(manifest_mod)
 
-        # Hard guarantee: every non-arena module gets at least one checkpoint_*.
+        # Feature 1: do not auto-insert mid-module checkpoint_* screens.
         content_types = ensure_checkpoints_in_content_types(
             content_types,
             rotation_offset=idx,

@@ -1,0 +1,356 @@
+[
+  {
+    "module": "Understanding Your ICP",
+    "lesson": "ICP pains that create urgency",
+    "from_placeholder": false,
+    "valid": true,
+    "reason": "",
+    "items": [
+      {
+        "type": "checkpoint_fill_blank",
+        "taughtPoint": "Understanding the difference between pain and preference.",
+        "primary": {
+          "sentence": "If a buyer expresses a desire for ___, it may indicate a preference rather than a pain.",
+          "options": [
+            "better tooling",
+            "faster hiring",
+            "more candidates"
+          ],
+          "correct": "better tooling",
+          "explanation": "A desire for better tooling without a felt cost indicates preference, not a concrete pain."
+        },
+        "alternates": [
+          {
+            "sentence": "When a buyer mentions ___, it often reflects a true pain they are experiencing.",
+            "options": [
+              "lost candidates",
+              "new features",
+              "increased budgets"
+            ],
+            "correct": "lost candidates",
+            "explanation": "Lost candidates represent a tangible issue that creates urgency for the buyer."
+          },
+          {
+            "sentence": "A buyer saying they want ___ typically signifies a preference rather than an urgent need.",
+            "options": [
+              "more efficient processes",
+              "better communication",
+              "reduced overtime"
+            ],
+            "correct": "more efficient processes",
+            "explanation": "While efficiency is important, it does not reflect the immediate operational problems they face."
+          }
+        ]
+      },
+      {
+        "type": "checkpoint_traffic_light",
+        "taughtPoint": "Identifying pain through specific indicators.",
+        "primary": {
+          "prompt": "Which of the following indicates a buyer's pain?",
+          "greenLabel": "Pain Indicators",
+          "yellowLabel": "Ambiguous Statements",
+          "redLabel": "Preference Indicators",
+          "items": [
+            {
+              "id": "1",
+              "text": "Hiring managers losing candidates",
+              "zone": "green"
+            },
+            {
+              "id": "2",
+              "text": "We want better tools",
+              "zone": "red"
+            },
+            {
+              "id": "3",
+              "text": "Interview panels taking too long",
+              "zone": "green"
+            },
+            {
+              "id": "4",
+              "text": "We hope for improved scheduling",
+              "zone": "red"
+            },
+            {
+              "id": "5",
+              "text": "Recruiters facing calendar chaos",
+              "zone": "green"
+            }
+          ],
+          "explanation": "Correct \u2014 this matches Identifying pain through specific indicators.. Re-read that beat if it felt fuzzy."
+        },
+        "alternates": [
+          {
+            "prompt": "Which of the following indicates a buyer's pain?",
+            "greenLabel": "Pain Indicators",
+            "yellowLabel": "Ambiguous Statements",
+            "redLabel": "Preference Indicators",
+            "items": [
+              {
+                "id": "1",
+                "text": "Missed SLAs",
+                "zone": "green"
+              },
+              {
+                "id": "2",
+                "text": "We want to improve our process",
+                "zone": "red"
+              },
+              {
+                "id": "3",
+                "text": "Overtime costs",
+                "zone": "green"
+              },
+              {
+                "id": "4",
+                "text": "More candidates would be nice",
+                "zone": "red"
+              },
+              {
+                "id": "5",
+                "text": "Panel slips causing issues",
+                "zone": "green"
+              }
+            ],
+            "explanation": "Correct \u2014 this matches Identifying pain through specific indicators.. Re-read that beat if it felt fuzzy."
+          },
+          {
+            "prompt": "Which of the following indicates a buyer's pain?",
+            "greenLabel": "Pain Indicators",
+            "yellowLabel": "Ambiguous Statements",
+            "redLabel": "Preference Indicators",
+            "items": [
+              {
+                "id": "1",
+                "text": "Candidates dropping out",
+                "zone": "green"
+              },
+              {
+                "id": "2",
+                "text": "We wish for better tools",
+                "zone": "red"
+              },
+              {
+                "id": "3",
+                "text": "Scheduling delays",
+                "zone": "green"
+              },
+              {
+                "id": "4",
+                "text": "We hope for faster interviews",
+                "zone": "red"
+              },
+              {
+                "id": "5",
+                "text": "Recruitment challenges",
+                "zone": "green"
+              }
+            ],
+            "explanation": "Correct \u2014 this matches Identifying pain through specific indicators.. Re-read that beat if it felt fuzzy."
+          }
+        ]
+      },
+      {
+        "type": "checkpoint_rank_priority",
+        "taughtPoint": "Identifying urgency based on buyer's statements.",
+        "primary": {
+          "prompt": "Rank the following statements from most to least indicative of urgency.",
+          "items": [
+            {
+              "id": "1",
+              "text": "Our hiring managers are losing candidates due to slow scheduling."
+            },
+            {
+              "id": "2",
+              "text": "We want to improve our interview process."
+            },
+            {
+              "id": "3",
+              "text": "Interview panels are causing overtime for our team."
+            }
+          ],
+          "explanation": "Correct \u2014 this matches Identifying urgency based on buyer's statements.. Re-read that beat if it felt fuzzy."
+        },
+        "alternates": [
+          {
+            "prompt": "Rank the following statements from most to least indicative of urgency.",
+            "items": [
+              {
+                "id": "1",
+                "text": "Missed SLAs are impacting our hiring."
+              },
+              {
+                "id": "2",
+                "text": "We wish for more efficient tools."
+              },
+              {
+                "id": "3",
+                "text": "Our interview process is taking too long."
+              }
+            ],
+            "explanation": "Correct \u2014 this matches Identifying urgency based on buyer's statements.. Re-read that beat if it felt fuzzy."
+          },
+          {
+            "prompt": "Rank the following statements from most to least indicative of urgency.",
+            "items": [
+              {
+                "id": "1",
+                "text": "Candidates are dropping out because of delays."
+              },
+              {
+                "id": "2",
+                "text": "We would like to have better communication."
+              },
+              {
+                "id": "3",
+                "text": "Our scheduling is chaotic."
+              }
+            ],
+            "explanation": "Correct \u2014 this matches Identifying urgency based on buyer's statements.. Re-read that beat if it felt fuzzy."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "module": "Your Pitch",
+    "lesson": "Opening the pitch with buyer relevance",
+    "from_placeholder": false,
+    "valid": true,
+    "reason": "",
+    "items": [
+      {
+        "type": "checkpoint_fill_blank",
+        "taughtPoint": "Structure of a strong HarborFlow open",
+        "primary": {
+          "sentence": "A strong HarborFlow open has three beats: (1) a specific observation about their hiring motion, (2) the operational cost of ___, and (3) permission to explore whether scheduling friction is the bottleneck.",
+          "options": [
+            "slow panels",
+            "high turnover",
+            "low engagement"
+          ],
+          "correct": "slow panels",
+          "explanation": "Identifying the operational cost of slow panels is crucial for establishing relevance in your pitch."
+        },
+        "alternates": [
+          {
+            "sentence": "In a strong HarborFlow open, you should start with a specific observation about their hiring motion, followed by discussing the operational cost of slow panels, and finally ___ to explore potential bottlenecks.",
+            "options": [
+              "asking for a demo",
+              "permission to explore",
+              "offering a case study"
+            ],
+            "correct": "permission to explore",
+            "explanation": "Gaining permission to explore helps you engage the buyer in a conversation rather than just presenting a pitch."
+          }
+        ]
+      },
+      {
+        "type": "checkpoint_traffic_light",
+        "taughtPoint": "Importance of relevance before proof",
+        "primary": {
+          "prompt": "Which of the following statements aligns with the principle of relevance before proof?",
+          "greenLabel": "Correct",
+          "yellowLabel": "Somewhat correct",
+          "redLabel": "Incorrect",
+          "items": [
+            {
+              "id": "1",
+              "text": "I noticed your Austin eng roles jumped last quarter \u2014 are evening panels still eating manager time?",
+              "zone": "green"
+            },
+            {
+              "id": "2",
+              "text": "We have helped many companies hire faster with our software.",
+              "zone": "red"
+            },
+            {
+              "id": "3",
+              "text": "Our clients have seen a 30% reduction in time-to-hire.",
+              "zone": "yellow"
+            },
+            {
+              "id": "4",
+              "text": "Let me show you our case studies to prove our effectiveness.",
+              "zone": "red"
+            }
+          ],
+          "explanation": "Correct \u2014 this matches Importance of relevance before proof. Re-read that beat if it felt fuzzy."
+        },
+        "alternates": [
+          {
+            "prompt": "Which of the following statements aligns with the principle of relevance before proof?",
+            "greenLabel": "Correct",
+            "yellowLabel": "Somewhat correct",
+            "redLabel": "Incorrect",
+            "items": [
+              {
+                "id": "1",
+                "text": "Are you currently facing challenges with your interview scheduling?",
+                "zone": "green"
+              },
+              {
+                "id": "2",
+                "text": "Our software has won several awards in the industry.",
+                "zone": "red"
+              },
+              {
+                "id": "3",
+                "text": "Many companies see ROI with our solution.",
+                "zone": "yellow"
+              },
+              {
+                "id": "4",
+                "text": "We can help you hire faster with our AI-assisted tools.",
+                "zone": "red"
+              }
+            ],
+            "explanation": "Correct \u2014 this matches Importance of relevance before proof. Re-read that beat if it felt fuzzy."
+          }
+        ]
+      },
+      {
+        "type": "checkpoint_rank_priority",
+        "taughtPoint": "Tone of the pitch",
+        "primary": {
+          "prompt": "Rank the following elements in the order they should appear in a pitch for optimal tone.",
+          "items": [
+            {
+              "id": "1",
+              "text": "Invite confirmation of the friction"
+            },
+            {
+              "id": "2",
+              "text": "Name the friction"
+            },
+            {
+              "id": "3",
+              "text": "Ask for a short next step"
+            }
+          ],
+          "explanation": "Correct \u2014 this matches Tone of the pitch. Re-read that beat if it felt fuzzy."
+        },
+        "alternates": [
+          {
+            "prompt": "Rank the following elements in the order they should appear in a pitch for optimal tone.",
+            "items": [
+              {
+                "id": "1",
+                "text": "Be direct about the issue"
+              },
+              {
+                "id": "2",
+                "text": "Offer a solution immediately"
+              },
+              {
+                "id": "3",
+                "text": "Create urgency without being pushy"
+              }
+            ],
+            "explanation": "Correct \u2014 this matches Tone of the pitch. Re-read that beat if it felt fuzzy."
+          }
+        ]
+      }
+    ]
+  }
+]

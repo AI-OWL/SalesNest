@@ -49,8 +49,14 @@ function str(value: unknown): string {
 
 function digRoot(raw: JsonRecord): JsonRecord {
   let current = { ...raw };
+  // Feature 1: nested comprehension pack — never treat as lesson pagination.
+  delete current.postReadCheck;
   const nested = asRecord(current.payload);
-  if (Object.keys(nested).length) current = { ...current, ...nested };
+  if (Object.keys(nested).length) {
+    const { postReadCheck: _prc, ...restNested } = nested;
+    void _prc;
+    current = { ...current, ...restNested };
+  }
 
   const screen = asRecord(current.screen);
   if (Object.keys(screen).length) {

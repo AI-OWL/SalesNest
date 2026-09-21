@@ -6,9 +6,10 @@ import { cn } from '@/lib/utils';
 import type { CircleCategoryScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition, shakeTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
-import { CheckpointShell } from './CheckpointShell';
+import { CheckpointChrome } from './CheckpointChrome';
 import { checkpointCoachProps } from './checkpointCoachProps';
 import { pulseCheckpointOutcome } from './pulseCheckpointOutcome';
+import type { CheckpointInteractionProps } from './checkpointInteractionProps';
 import {
   cpChipBase,
   cpChipCorrect,
@@ -18,7 +19,7 @@ import {
   cpSurface,
 } from './checkpointUi';
 
-export interface CircleTheCategoryCheckpointProps {
+export interface CircleTheCategoryCheckpointProps extends CheckpointInteractionProps {
   screen: CircleCategoryScreen;
   onComplete: () => void;
   variant?: 'learner' | 'admin';
@@ -30,6 +31,9 @@ export function CircleTheCategoryCheckpoint({
   onComplete,
   variant = 'learner',
   moduleId,
+  mode = 'screen',
+  onIncorrect,
+  explanation,
 }: CircleTheCategoryCheckpointProps) {
   const config = screen.payload;
   const categories = Array.isArray(config.categories) ? config.categories.filter(Boolean) : [];
@@ -38,11 +42,23 @@ export function CircleTheCategoryCheckpoint({
   const [nudge, setNudge] = useState<string | null>(null);
   const doneRef = useRef(false);
 
+  const teach =
+    (typeof explanation === 'string' && explanation.trim()) ||
+    (typeof (config as { explanation?: string }).explanation === 'string'
+      ? String((config as { explanation?: string }).explanation).trim()
+      : '');
+
   if (categories.length < 3 || !config.buyerLine) {
     return (
-      <CheckpointShell title="Checkpoint · Circle the category" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
+      <CheckpointChrome
+        mode={mode}
+        title="Checkpoint · Circle the category"
+        moduleId={moduleId}
+        status="idle"
+        coach={checkpointCoachProps(screen, variant)}
+      >
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing category data.</p>
-      </CheckpointShell>
+      </CheckpointChrome>
     );
   }
 
@@ -55,19 +71,26 @@ export function CircleTheCategoryCheckpoint({
       pulseCheckpointOutcome(setStatus, 'correct');
       onComplete();
     } else {
-      setNudge(pickCheckpointRetryNudge('category'));
+      const nextNudge = pickCheckpointRetryNudge('category');
+      setNudge(nextNudge);
       pulseCheckpointOutcome(setStatus, 'wrong');
+      onIncorrect?.({
+        correct: false,
+        explanation: teach,
+        nudge: nextNudge,
+      });
     }
   }
 
   return (
-    <CheckpointShell
+    <CheckpointChrome
+      mode={mode}
       title="Checkpoint · Circle the category"
       moduleId={moduleId}
       status={status}
       nudge={nudge}
       successMessage={`Right — that's a ${config.correct.toLowerCase()} signal.`}
-      {...checkpointCoachProps(screen, variant, 'Tap the category that fits.')}
+      coach={checkpointCoachProps(screen, variant, 'Tap the category that fits.')}
     >
       <p className="text-sm text-[color:var(--t2)]">
         Which category best fits this buyer line?
@@ -112,6 +135,6 @@ export function CircleTheCategoryCheckpoint({
           );
         })}
       </div>
-    </CheckpointShell>
+    </CheckpointChrome>
   );
 }

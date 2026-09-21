@@ -64,7 +64,9 @@ function stripMarkdownSyntax(text: string): string {
 
 function objectValuesToSections(obj: JsonRecord): JsonRecord[] {
   const out: JsonRecord[] = [];
-  for (const value of Object.values(obj)) {
+  for (const [key, value] of Object.entries(obj)) {
+    // Feature 1 nested pack — not a teaching section.
+    if (key === 'postReadCheck') continue;
     const row = asRecord(value);
     if (str(row.heading) || str(row.body) || str(row.content)) {
       out.push(row);
@@ -978,9 +980,17 @@ export function normalizeReadPayload(
   options?: { blockTitle?: string | null },
 ): StandardReadPayload {
   let raw = asRecord(rawContent);
+  // Feature 1: ignore nested post-read check when building lesson moments.
+  if ('postReadCheck' in raw) {
+    const { postReadCheck: _prc, ...rest } = raw;
+    void _prc;
+    raw = rest;
+  }
   const nested = asRecord(raw.payload);
   if (Object.keys(nested).length > 0) {
-    raw = nested;
+    const { postReadCheck: _nestedPrc, ...nestedRest } = nested;
+    void _nestedPrc;
+    raw = nestedRest;
   }
 
   raw = unwrapReadPayload(raw);

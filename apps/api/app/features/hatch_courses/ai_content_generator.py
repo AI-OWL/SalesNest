@@ -14,8 +14,9 @@ Pass 2 (Generator): For each screen, focused call with:
 Three-phase parallel architecture:
   Phase 1 — All module planners run simultaneously (no semaphore, ~5s total)
   Phase 2 — ALL screens across ALL modules in one flat asyncio.gather with semaphore=8 (~25-35s)
+  Phase 2a′ — postReadCheck packs nested on each read (grounded on Phase 2 payloads)
+  Phase 2b — trailing pre-assessment quiz grounded on taught points
   Phase 3 — Sequential DB writes per module (~1s)
-  Expected total: ~35-40s for a 10-module course (down from 2m30s)
 
 Null bytes from OpenAI are stripped before DB writes (_strip_null_bytes).
 """
@@ -24,9 +25,10 @@ import asyncio
 import copy
 import json
 import logging
+import os
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
 import httpx
@@ -91,6 +93,9 @@ _CHECKPOINT_REQUIRED_KEYS: Dict[str, frozenset] = {
     "checkpoint_build_response": frozenset({"chips"}),
     "checkpoint_circle_category": frozenset({"buyerLine", "categories", "correct"}),
     "checkpoint_rank_priority": frozenset({"items"}),
+    "checkpoint_mcq": frozenset({"question", "options", "correct"}),
+    "checkpoint_true_false": frozenset({"statement", "correct"}),
+    "checkpoint_type_answer": frozenset({"prompt", "acceptedAnswers"}),
 }
 
 
@@ -249,7 +254,158 @@ def _checkpoint_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
             and correct in cats
             and bool(str(payload.get("buyerLine") or "").strip())
         )
+    if block_type == "checkpoint_mcq":
+        opts = payload.get("options")
+        correct = payload.get("correct")
+        return (
+            isinstance(opts, list)
+            and 3 <= len(opts) <= 4
+            and all(isinstance(o, str) and o.strip() for o in opts)
+            and isinstance(correct, str)
+            and correct in opts
+            and bool(str(payload.get("question") or "").strip())
+        )
+    if block_type == "checkpoint_true_false":
+        correct = payload.get("correct")
+        if isinstance(correct, str):
+            correct_ok = correct.strip().lower() in ("true", "false", "1", "0", "yes", "no")
+        else:
+            correct_ok = isinstance(correct, bool)
+        return bool(str(payload.get("statement") or "").strip()) and correct_ok
+    if block_type == "checkpoint_type_answer":
+        answers = payload.get("acceptedAnswers")
+        if not (
+            isinstance(answers, list)
+            and len(answers) >= 1
+            and all(isinstance(a, str) and a.strip() for a in answers)
+            and bool(str(payload.get("prompt") or "").strip())
+        ):
+            return False
+        keywords = payload.get("keywords")
+        if keywords is not None:
+            if not isinstance(keywords, list) or not all(
+                isinstance(k, str) and k.strip() for k in keywords
+            ):
+                return False
+        max_len = payload.get("maxLen")
+        if max_len is not None:
+            try:
+                if int(max_len) < 1:
+                    return False
+            except (TypeError, ValueError):
+                return False
+        return True
     return True
+
+
+_TYPE_ANSWER_SYNONYM_SWAPS: Tuple[Tuple[str, ...], ...] = (
+    ("problem", "issue", "challenge", "hurdle", "pain", "friction"),
+    ("operational", "operations"),
+    ("urgency", "pressure"),
+    ("cost", "expense"),
+    ("invite", "bring", "engage", "include"),
+    ("qualify", "identify", "clarify", "assess"),
+    ("need", "requirement"),
+    ("orchestration", "coordination"),
+    ("observation", "insight"),
+    ("permission", "consent"),
+    ("specific", "concrete", "particular"),
+    ("hiring", "recruitment", "staffing"),
+)
+
+
+def widen_type_answer_accepted_answers(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Ensure type-answer payloads carry enough paraphrases/keywords for fuzzy grading."""
+    out = dict(payload)
+    answers = [
+        str(a).strip()
+        for a in (out.get("acceptedAnswers") or [])
+        if isinstance(a, str) and str(a).strip()
+    ]
+    # Dedupe case-insensitively while preserving order
+    seen = set()
+    deduped: List[str] = []
+    for a in answers:
+        key = a.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(a)
+
+    # Light synonym expansion so acceptedAnswers cover common trainee wording.
+    expanded: List[str] = list(deduped)
+    for answer in list(deduped):
+        words = answer.split()
+        lower = [w.lower() for w in words]
+        for group in _TYPE_ANSWER_SYNONYM_SWAPS:
+            group_l = {g.lower() for g in group}
+            for idx, w in enumerate(lower):
+                if w not in group_l:
+                    continue
+                for syn in group:
+                    if syn.lower() == w:
+                        continue
+                    variant_words = list(words)
+                    variant_words[idx] = syn
+                    variant = " ".join(variant_words)
+                    key = variant.lower()
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    expanded.append(variant)
+                    if len(expanded) >= 8:
+                        break
+                break
+            if len(expanded) >= 8:
+                break
+        if len(expanded) >= 8:
+            break
+    out["acceptedAnswers"] = expanded[:8]
+
+    keywords = [
+        str(k).strip()
+        for k in (out.get("keywords") or [])
+        if isinstance(k, str) and str(k).strip()
+    ]
+    # Drop title-ish keywords unlikely to appear inside a typed answer.
+    prompt_l = str(out.get("prompt") or "").lower()
+    filtered_kw: List[str] = []
+    for k in keywords:
+        kl = k.lower()
+        if kl in prompt_l and " " in kl:
+            # multi-word concept titles from the prompt are weak grading signals
+            continue
+        filtered_kw.append(k)
+    keywords = filtered_kw
+    # If the model omitted keywords, derive light ones from the shortest accepted answer.
+    if not keywords and expanded:
+        stop = {
+            "a",
+            "an",
+            "the",
+            "of",
+            "to",
+            "in",
+            "on",
+            "for",
+            "and",
+            "or",
+            "is",
+            "are",
+            "with",
+            "that",
+            "this",
+        }
+        shortest = min(expanded, key=len)
+        keywords = [
+            w.strip(".,;:!?\"'").lower()
+            for w in shortest.split()
+            if w.strip(".,;:!?\"'").lower() not in stop
+            and len(w.strip(".,;:!?\"'")) >= 3
+        ][:3]
+    out["keywords"] = keywords
+    return out
+
 
 
 def _strip_null_bytes(obj):
@@ -1988,6 +2144,43 @@ class ContentGenerator:
         success_screens = sum(len(v) for v in results_by_module.values())
         logger.info(f"[Phase 2] Done — {success_screens}/{len(screen_tasks)} screens generated")
 
+        # ── PHASE 2a′: Post-read comprehension packs on each read payload ─────
+        from app.features.hatch_courses.post_read_check_generation import (
+            attach_post_read_checks_to_screens,
+        )
+
+        logger.info(
+            "[Phase 2a′] Generating postReadCheck packs for read screens "
+            "(grounded on Phase 2 lesson payloads)..."
+        )
+        for plan_result in plan_results:
+            if isinstance(plan_result, Exception):
+                continue
+            plan, _block_flow, _briefs, _source_document = plan_result
+            screens = sorted(results_by_module.get(plan.id, []), key=lambda x: x[0])
+            if not screens:
+                continue
+            try:
+                updated = await attach_post_read_checks_to_screens(
+                    api_key=self.api_key,
+                    screens=screens,
+                    module_title=plan.title,
+                    company_context=company_context,
+                    semaphore=global_semaphore,
+                )
+                results_by_module[plan.id] = updated
+            except Exception as exc:
+                logger.error(
+                    "[Phase 2a′] Failed attaching post-read checks for %s: %s",
+                    plan.title,
+                    exc,
+                )
+                if os.environ.get("PYTEST_CURRENT_TEST") or (
+                    os.environ.get("HATCH_POST_READ_CHECK_STRICT") or ""
+                ).strip().lower() in ("1", "true", "yes", "on"):
+                    raise
+        logger.info("[Phase 2a′] Done — postReadCheck packs attached to reads")
+
         # ── PHASE 2b: Ground + generate trailing knowledge-check quizzes ──────
         from app.features.hatch_courses.pre_assessment_knowledge_check import (
             prepare_pre_assessment_quiz_for_module,
@@ -2438,6 +2631,64 @@ class ContentGenerator:
         payload_by_idx = {
             idx: payload for (idx, _, _), payload in zip(non_quiz_jobs, non_quiz_payloads)
         }
+
+        # Phase 2a′ — nest postReadCheck on each read after lesson content exists.
+        from app.features.hatch_courses.post_read_check_generation import (
+            generate_post_read_check_for_read,
+            is_read_block_type,
+            merge_post_read_check_into_payload,
+        )
+
+        read_indices = [
+            idx for idx, bt, _brief in non_quiz_jobs if is_read_block_type(str(bt))
+        ]
+        if read_indices:
+            logger.info(
+                "[%s] Pass 2a′: generating postReadCheck for %s read(s)",
+                module.title,
+                len(read_indices),
+            )
+
+            async def _gen_prc(idx: int):
+                brief = briefs[idx] if idx < len(briefs) else {}
+                title = str((brief or {}).get("topic") or block_flow[idx])
+                try:
+                    pack, _from_ph = await generate_post_read_check_for_read(
+                        api_key=self.api_key,
+                        read_payload=payload_by_idx[idx],
+                        lesson_title=title,
+                        module_title=module.title or "",
+                        company_context=company_context,
+                        semaphore=screen_semaphore,
+                    )
+                except Exception as exc:
+                    logger.error(
+                        "[%s] postReadCheck gen failed for %s: %s",
+                        module.title,
+                        title,
+                        exc,
+                    )
+                    from app.features.hatch_courses.post_read_check_generation import (
+                        resolve_post_read_check_or_placeholder,
+                    )
+
+                    pack, _ = resolve_post_read_check_or_placeholder(
+                        None, context=f"{module.title}/{title}:exception"
+                    )
+                return idx, pack
+
+            prc_results = await asyncio.gather(
+                *[_gen_prc(i) for i in read_indices],
+                return_exceptions=True,
+            )
+            for result in prc_results:
+                if isinstance(result, Exception):
+                    logger.error("[%s] postReadCheck gather error: %s", module.title, result)
+                    continue
+                idx, pack = result
+                payload_by_idx[idx] = merge_post_read_check_into_payload(
+                    payload_by_idx[idx], pack
+                )
 
         lesson_blocks = [
             {

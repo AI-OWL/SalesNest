@@ -10,6 +10,9 @@ import type { CompanyExampleCard } from '@/features/hatch-course-rooms/screenFlo
 import { ExampleCardsEditor } from './ExampleCardsEditor';
 import { JsonContentEditor } from './JsonContentEditor';
 import { CheckpointBlockForm } from './CheckpointBlockForm';
+import { PostReadCheckEditor } from './PostReadCheckEditor';
+import type { PostReadCheck } from '@/features/hatch-course-rooms/screenFlow/checkpoints/checkpointQuestionContract';
+import { isValidPostReadCheck } from '@/features/hatch-course-rooms/screenFlow/checkpoints/postReadCheck';
 import { SoWhatBlockForm } from './SoWhatBlockForm';
 import { AdminLearnerStepPreview, isLearnerPreviewOnlyBlock } from './AdminLearnerStepPreview';
 import { ReadMomentsEditor } from './ReadMomentsEditor';
@@ -68,6 +71,9 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   checkpoint_build_response: 'Build the response',
   checkpoint_circle_category: 'Circle the category',
   checkpoint_rank_priority: 'Rank by priority',
+  checkpoint_mcq: 'Multiple choice',
+  checkpoint_true_false: 'True or false',
+  checkpoint_type_answer: 'Type the answer',
 };
 
 const fieldLabelClass = editorFieldLabel;
@@ -248,6 +254,10 @@ export function ContentBlockEditor({
   const [readBody, setReadBody] = useState(() => readBodyFromContent(blockContent));
   const [readMoments, setReadMoments] = useState<StandardReadMoment[]>(() => parseMomentsFromContent(blockContent));
   const [exampleCards, setExampleCards] = useState<CompanyExampleCard[]>(() => parseCardsFromContent(blockContent));
+  const [postReadCheck, setPostReadCheck] = useState<PostReadCheck | null>(() => {
+    const raw = (blockContent as Record<string, unknown>).postReadCheck;
+    return isValidPostReadCheck(raw) ? raw : null;
+  });
   const usesMomentsEditor = readMoments.length > 0 || getArray(blockContent, 'moments').length > 0;
   const usesCardsEditor =
     cardsLookLikeCompanyExamples(blockContent) ||
@@ -554,6 +564,13 @@ export function ContentBlockEditor({
               }),
         };
       }
+      if (postReadCheck && isValidPostReadCheck(postReadCheck)) {
+        content = { ...content, postReadCheck };
+      } else if ('postReadCheck' in content) {
+        // Keep prior invalid draft out of silent drops only when still present on block;
+        // clearing uses explicit editor Load placeholder / edits.
+        delete content.postReadCheck;
+      }
     } else if (blockType === 'quiz') {
       content = {
         ...content,
@@ -715,6 +732,7 @@ export function ContentBlockEditor({
     readEyebrow,
     readMoments,
     readTitle,
+    postReadCheck,
     usesCardsEditor,
     usesMomentsEditor,
   ]);
@@ -842,6 +860,14 @@ export function ContentBlockEditor({
                 )}
 
                 <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
+
+                <PostReadCheckEditor
+                  value={postReadCheck}
+                  onChange={(next) => setPostReadCheck(next)}
+                  saving={saving}
+                  saved={saved}
+                  onSave={() => void handleSaveForm()}
+                />
               </div>
             )}
 

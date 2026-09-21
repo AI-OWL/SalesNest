@@ -6,12 +6,13 @@ import { cn } from '@/lib/utils';
 import type { BuildResponseScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
-import { CheckpointShell } from './CheckpointShell';
+import { CheckpointChrome } from './CheckpointChrome';
 import { checkpointCoachProps } from './checkpointCoachProps';
 import { pulseCheckpointOutcome } from './pulseCheckpointOutcome';
+import type { CheckpointInteractionProps } from './checkpointInteractionProps';
 import { cpChipBase, cpChipIdle, cpSurface, cpSurfaceSuccess } from './checkpointUi';
 
-export interface BuildTheResponseCheckpointProps {
+export interface BuildTheResponseCheckpointProps extends CheckpointInteractionProps {
   screen: BuildResponseScreen;
   onComplete: () => void;
   variant?: 'learner' | 'admin';
@@ -32,8 +33,16 @@ export function BuildTheResponseCheckpoint({
   onComplete,
   variant = 'learner',
   moduleId,
+  mode = 'screen',
+  onIncorrect,
+  explanation,
 }: BuildTheResponseCheckpointProps) {
   const config = screen.payload;
+  const teach =
+    (typeof explanation === 'string' && explanation.trim()) ||
+    (typeof (config as { explanation?: string }).explanation === 'string'
+      ? String((config as { explanation?: string }).explanation).trim()
+      : '');
   const chipsKey = (config.chips ?? []).join('\0');
   const correct = useMemo(
     () => (Array.isArray(config.chips) ? config.chips.filter(Boolean) : []),
@@ -53,9 +62,15 @@ export function BuildTheResponseCheckpoint({
 
   if (correct.length < 2) {
     return (
-      <CheckpointShell title="Checkpoint · Build the response" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
+      <CheckpointChrome
+        mode={mode}
+        title="Checkpoint · Build the response"
+        moduleId={moduleId}
+        status="idle"
+        coach={checkpointCoachProps(screen, variant)}
+      >
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing reply chips.</p>
-      </CheckpointShell>
+      </CheckpointChrome>
     );
   }
 
@@ -67,9 +82,15 @@ export function BuildTheResponseCheckpoint({
     const next = [...built, chipIndex];
     const expected = next.length - 1;
     if (chipIndex !== expected) {
-      setNudge(pickCheckpointRetryNudge('build-order'));
+      const nextNudge = pickCheckpointRetryNudge('build-order');
+      setNudge(nextNudge);
       pulseCheckpointOutcome(setStatus, 'wrong');
       setBuilt([]);
+      onIncorrect?.({
+        correct: false,
+        explanation: teach,
+        nudge: nextNudge,
+      });
       return;
     }
     setBuilt(next);
@@ -83,13 +104,14 @@ export function BuildTheResponseCheckpoint({
   }
 
   return (
-    <CheckpointShell
+    <CheckpointChrome
+      mode={mode}
       title="Checkpoint · Build the response"
       moduleId={moduleId}
       status={status}
       nudge={nudge}
       successMessage="Full reply assembled — solid sequence."
-      {...checkpointCoachProps(screen, variant, 'Build the strongest response from the chips.')}
+      coach={checkpointCoachProps(screen, variant, 'Build the strongest response from the chips.')}
     >
       <p className="text-sm text-[color:var(--t2)]">
         {config.prompt ?? 'Tap the phrase chips in order to build the full reply.'}
@@ -130,6 +152,6 @@ export function BuildTheResponseCheckpoint({
           </motion.button>
         ))}
       </div>
-    </CheckpointShell>
+    </CheckpointChrome>
   );
 }

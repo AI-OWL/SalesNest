@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "prc-1",
+      "type": "checkpoint_fill_blank",
+      "taughtPoint": "structure of a strong HarborFlow open",
+      "primary": {
+        "sentence": "A strong HarborFlow open has three beats: (1) a specific observation about their hiring motion, (2) the operational cost of slow panels, and (3) ___ to explore whether scheduling friction is the bottleneck.",
+        "options": [
+          "a proposal",
+          "permission",
+          "an introduction"
+        ],
+        "correct": "permission",
+        "explanation": "The third beat is about inviting the buyer to explore the issue, which helps in diagnosing the problem rather than just pitching."
+      },
+      "alternates": [
+        {
+          "sentence": "The first beat of a strong HarborFlow open should include ___ about the buyer's hiring motion.",
+          "options": [
+            "a feature",
+            "a specific observation",
+            "a case study"
+          ],
+          "correct": "a specific observation",
+          "explanation": "Starting with a specific observation makes the pitch relevant and shows you understand the buyer's situation."
+        },
+        {
+          "sentence": "In the HarborFlow open, discussing the operational cost of slow panels is important because it highlights ___ to the buyer.",
+          "options": [
+            "a feature benefit",
+            "a hiring challenge",
+            "a case study"
+          ],
+          "correct": "a hiring challenge",
+          "explanation": "Highlighting the operational cost emphasizes a problem that the buyer may be facing, setting the stage for a relevant discussion."
+        }
+      ]
+    },
+    {
+      "id": "prc-2",
+      "type": "checkpoint_traffic_light",
+      "prompt": "Which of the following tones is appropriate when opening a pitch?",
+      "greenLabel": "Direct but not pushy",
+      "yellowLabel": "Too soft",
+      "redLabel": "Too pushy",
+      "items": [
+        {
+          "id": "tone-1",
+          "text": "Direct but not pushy",
+          "zone": "green"
+        },
+        {
+          "id": "tone-2",
+          "text": "Too soft",
+          "zone": "yellow"
+        },
+        {
+          "id": "tone-3",
+          "text": "Too pushy",
+          "zone": "red"
+        }
+      ],
+      "explanation": "The ideal tone is direct but not pushy, as it invites confirmation without making the buyer defensive."
+    },
+    {
+      "id": "prc-3",
+      "type": "checkpoint_predict_reveal",
+      "question": "What should you prioritize before presenting proof or case studies?",
+      "options": [
+        "Establishing buyer relevance",
+        "Discussing product features"
+      ],
+      "correctIndex": 0,
+      "reveal": "Establishing buyer relevance is crucial as it helps the buyer recognize their problem before you present solutions."
+    }
+  ]
+}

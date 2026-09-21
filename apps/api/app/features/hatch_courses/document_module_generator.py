@@ -40,7 +40,7 @@ ACTIVITY_TYPES = frozenset(t for t in DOC_QUICK_ALLOWED if t.startswith("activit
 
 CHECKPOINT_TYPES = frozenset(t for t in DOC_QUICK_ALLOWED if t.startswith("checkpoint_"))
 
-# All seven universal checkpoint UIs are shipped; planner may emit any of these.
+# All universal checkpoint UIs are shipped; planner may emit any of these.
 CHECKPOINT_E2E_TYPES = frozenset(
     {
         "checkpoint_fill_blank",
@@ -50,6 +50,9 @@ CHECKPOINT_E2E_TYPES = frozenset(
         "checkpoint_build_response",
         "checkpoint_tune_the_line",
         "checkpoint_circle_category",
+        "checkpoint_mcq",
+        "checkpoint_true_false",
+        "checkpoint_type_answer",
     }
 )
 
@@ -83,10 +86,9 @@ Hard rules:
 9. The module title and description MUST be derived from the SOURCE DOCUMENT content —
    not from the company context. Company context is for tone only.
    If the document is about a Kia EV9, the title must be about the Kia EV9.
-10. Include micro-checkpoints when block count allows. Any checkpoint_* from the allowed
-    types list may be used. Place them immediately after a "read" (or after a "quiz").
-    Prefer at least one when target_block_count >= 8. Prefer variety across modules —
-    do not repeat the same checkpoint type consecutively.
+10. Do NOT insert checkpoint_* screens into block_flow. Post-read comprehension
+    checks nest on each read block's content (Feature 1) and are generated /
+    authored separately — they are not separate flow screens.
 """
 
 
@@ -133,73 +135,23 @@ def _validate_block_flow(flow: Sequence[str]) -> bool:
 
 
 def _default_block_flow(block_count: int) -> List[str]:
-    """Satisfy intro, checkpoints after read/quiz, assessment + report before complete."""
-    tail = ["module_assessment", "module_assessment_report", "complete"]
+    """Satisfy intro, read/quiz/activity pacing, assessment + report before complete.
 
-    # Full universal set — one of each checkpoint, interleaved (18 screens).
-    all_seven = [
-        "intro",
-        "read",
-        "checkpoint_fill_blank",
-        "quiz",
-        "checkpoint_predict_reveal",
-        "read",
-        "checkpoint_traffic_light",
-        "quiz",
-        "checkpoint_rank_priority",
-        "read",
-        "checkpoint_build_response",
-        "quiz",
-        "checkpoint_tune_the_line",
-        "read",
-        "checkpoint_circle_category",
-        *tail,
-    ]
-    if block_count >= len(all_seven):
-        extra = block_count - len(all_seven)
-        body = all_seven[:-3]
-        for _ in range(extra):
-            body.insert(-1, "read")
-        return body + tail
+    Feature 1: no mid-module checkpoint_* screens in default flows.
+    """
+    tail = ["module_assessment", "module_assessment_report", "complete"]
 
     if block_count <= 6:
         return ["intro", "read", "quiz", *tail]
     if block_count == 7:
-        return ["intro", "read", "checkpoint_fill_blank", "quiz", *tail]
+        return ["intro", "read", "quiz", "read", *tail]
     if block_count == 8:
-        return [
-            "intro",
-            "read",
-            "checkpoint_fill_blank",
-            "quiz",
-            "checkpoint_predict_reveal",
-            *tail,
-        ]
+        return ["intro", "read", "quiz", "read", "quiz", *tail]
 
-    # 9–17: grow toward all-seven without skipping validation rules.
-    mid = [
-        "intro",
-        "read",
-        "checkpoint_fill_blank",
-        "quiz",
-        "checkpoint_predict_reveal",
-        "read",
-        "checkpoint_traffic_light",
-        "quiz",
-        "checkpoint_rank_priority",
-        "read",
-        "checkpoint_build_response",
-        "quiz",
-        "checkpoint_tune_the_line",
-        "read",
-        "checkpoint_circle_category",
-        *tail,
-    ]
-    # Trim from the end of the learning body (keep intro + tail).
+    # Grow with short read + quiz cycles (no checkpoint_* screens).
+    mid = ["intro", "read", "quiz", "read", "quiz", "read", "quiz", "read", *tail]
     while len(mid) > block_count and len(mid) > 6:
-        # Drop the last learning block before assessment (never drop intro/tail).
         del mid[-4]
-    # If still short, pad with reads before assessment.
     while len(mid) < block_count:
         mid.insert(-3, "read")
     return mid

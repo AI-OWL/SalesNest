@@ -1,0 +1,592 @@
+{
+  "false_negatives": {
+    "type_answer_items": 7,
+    "paraphrase_trials": 28,
+    "false_negatives_new_grader": 1,
+    "false_negative_rate_new": 0.0357,
+    "false_negatives_old_strict": 27,
+    "false_negative_rate_old_strict": 0.9643,
+    "items": [
+      {
+        "module": "Understanding Your ICP",
+        "lesson": "ICP pains that create urgency",
+        "taughtPoint": "Understanding the definition of ICP pain.",
+        "prompt": "What is an ICP pain?",
+        "acceptedAnswers": [
+          "concrete operational problem with felt cost",
+          "a specific issue causing urgency",
+          "a significant challenge affecting operations",
+          "a critical problem with immediate impact",
+          "concrete operational issue with felt cost",
+          "concrete operational challenge with felt cost",
+          "concrete operational hurdle with felt cost",
+          "concrete operational pain with felt cost"
+        ],
+        "keywords": [
+          "felt cost",
+          "operational problem",
+          "urgency"
+        ],
+        "explanation": "An ICP pain refers to a concrete operational problem that has a felt cost, highlighting the urgency behind addressing it.",
+        "paraphrases": [
+          {
+            "answer": "a real issue that needs quick attention",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "an urgent operational challenge that costs money",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "a pressing problem affecting our operations",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "a major hurdle that impacts our bottom line",
+            "pass_new": true,
+            "pass_old_strict": false
+          }
+        ]
+      },
+      {
+        "module": "Your Pitch",
+        "lesson": "Opening with buyer relevance",
+        "taughtPoint": "Three-beat open structure",
+        "prompt": "What are the three components of a strong HarborFlow open?",
+        "acceptedAnswers": [
+          "specific observation",
+          "cost of slow panels",
+          "permission to explore",
+          "observation, cost, permission",
+          "specific insight",
+          "concrete observation",
+          "particular observation",
+          "expense of slow panels"
+        ],
+        "keywords": [
+          "observation",
+          "cost",
+          "permission"
+        ],
+        "explanation": "The three components of a strong HarborFlow open are a specific observation, the cost of slow panels, and permission to explore, which helps to engage the buyer effectively.",
+        "paraphrases": [
+          {
+            "answer": "detailed noticing",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "price of delayed panels",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "go-ahead to dig deeper",
+            "pass_new": false,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "particular noticing",
+            "pass_new": true,
+            "pass_old_strict": false
+          }
+        ]
+      },
+      {
+        "module": "Discovery",
+        "lesson": "Who owns the scheduling bottleneck",
+        "taughtPoint": "Understanding who owns the scheduling bottleneck",
+        "prompt": "Who owns the offer-accept risk in the hiring process?",
+        "acceptedAnswers": [
+          "hiring manager",
+          "manager in charge of offers",
+          "person responsible for offer acceptance",
+          "individual who manages offer risks",
+          "recruitment manager",
+          "staffing manager"
+        ],
+        "keywords": [
+          "hiring manager"
+        ],
+        "explanation": "The hiring manager is responsible for the offer-accept risk, as they are the ones who ultimately make the decision and manage the candidate's acceptance.",
+        "paraphrases": [
+          {
+            "answer": "the person making the job offer",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "manager overseeing hiring decisions",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "the one who sends the offer",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "lead recruiter handling the offer",
+            "pass_new": true,
+            "pass_old_strict": false
+          }
+        ]
+      },
+      {
+        "module": "Objection Handling",
+        "lesson": "We're happy with Greenhouse",
+        "taughtPoint": "HarborFlow complements the ATS.",
+        "prompt": "What is the relationship between HarborFlow and the ATS?",
+        "acceptedAnswers": [
+          "HarborFlow sits beside the ATS",
+          "HarborFlow complements the ATS",
+          "HarborFlow works alongside the ATS",
+          "HarborFlow does not replace the ATS"
+        ],
+        "keywords": [
+          "HarborFlow",
+          "ATS",
+          "complement"
+        ],
+        "explanation": "HarborFlow is designed to sit beside the ATS, enhancing its functionality without replacing it, which helps in addressing scheduling friction.",
+        "paraphrases": [
+          {
+            "answer": "HarborFlow is used with the ATS",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "HarborFlow adds to the ATS",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "HarborFlow operates with the ATS",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "HarborFlow is not a substitute for the ATS",
+            "pass_new": true,
+            "pass_old_strict": false
+          }
+        ]
+      },
+      {
+        "module": "Multi-threading",
+        "lesson": "Getting the hiring manager in the room",
+        "taughtPoint": "Importance of inviting the hiring manager",
+        "prompt": "What is a key action to ensure urgency in the hiring process?",
+        "acceptedAnswers": [
+          "invite the hiring manager",
+          "bring the hiring manager in",
+          "engage the hiring manager",
+          "involve the hiring manager",
+          "bring the hiring manager",
+          "include the hiring manager",
+          "invite the recruitment manager",
+          "invite the staffing manager"
+        ],
+        "keywords": [
+          "hiring manager",
+          "invite",
+          "urgency"
+        ],
+        "explanation": "Inviting the hiring manager is crucial to create a sense of urgency in the hiring process, as urgency remains abstract without their involvement.",
+        "paraphrases": [
+          {
+            "answer": "get the hiring manager involved",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "ask the hiring manager to join",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "have the hiring manager participate",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "bring the hiring manager on board",
+            "pass_new": true,
+            "pass_old_strict": true
+          }
+        ]
+      },
+      {
+        "module": "Qualification",
+        "lesson": "BANT for high-volume eng hiring",
+        "taughtPoint": "Understanding the need before budget considerations.",
+        "prompt": "What should be prioritized before discussing budget in high-volume engineering hiring?",
+        "acceptedAnswers": [
+          "qualify need",
+          "identify hiring needs",
+          "assess requirements",
+          "determine staffing needs",
+          "identify need",
+          "clarify need",
+          "assess need",
+          "qualify requirement"
+        ],
+        "keywords": [
+          "need",
+          "hiring",
+          "budget"
+        ],
+        "explanation": "Prioritizing the qualification of need ensures that you understand the open engineering requisitions before getting into budget discussions, which is crucial for effective hiring.",
+        "paraphrases": [
+          {
+            "answer": "figure out the hiring requirements",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "understand what we need to hire",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "clarify the staffing requirements",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "determine what positions we need filled",
+            "pass_new": true,
+            "pass_old_strict": false
+          }
+        ]
+      },
+      {
+        "module": "Competitive",
+        "lesson": "HarborFlow vs calendar-only tools",
+        "taughtPoint": "Understanding the key advantage of HarborFlow over calendar-only tools.",
+        "prompt": "What is the main advantage of HarborFlow compared to calendar-only tools?",
+        "acceptedAnswers": [
+          "panel orchestration layer",
+          "multi-interviewer coordination",
+          "high-volume interview scheduling",
+          "efficient panel management",
+          "panel coordination layer",
+          "multi-interviewer orchestration"
+        ],
+        "keywords": [
+          "orchestration",
+          "coordination",
+          "scheduling"
+        ],
+        "explanation": "The main advantage of HarborFlow is its ability to provide a panel orchestration layer, which facilitates multi-interviewer coordination needed for high-volume engineering panels.",
+        "paraphrases": [
+          {
+            "answer": "it helps manage multiple interviewers",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "schedules many interviews effectively",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "coordinating panels is easier",
+            "pass_new": true,
+            "pass_old_strict": false
+          },
+          {
+            "answer": "organizes interviews with several people",
+            "pass_new": true,
+            "pass_old_strict": false
+          }
+        ]
+      }
+    ]
+  },
+  "natural_mix": {
+    "reads": 18,
+    "total_items": 54,
+    "placeholder_packs": 1,
+    "salvage_packs": 0,
+    "type_counts": {
+      "checkpoint_rank_priority": 17,
+      "checkpoint_mcq": 17,
+      "checkpoint_type_answer": 17,
+      "checkpoint_fill_blank": 1,
+      "checkpoint_circle_category": 1,
+      "checkpoint_predict_reveal": 1
+    },
+    "type_mix": {
+      "checkpoint_rank_priority": {
+        "count": 17,
+        "share": 0.3148
+      },
+      "checkpoint_mcq": {
+        "count": 17,
+        "share": 0.3148
+      },
+      "checkpoint_type_answer": {
+        "count": 17,
+        "share": 0.3148
+      },
+      "checkpoint_fill_blank": {
+        "count": 1,
+        "share": 0.0185
+      },
+      "checkpoint_circle_category": {
+        "count": 1,
+        "share": 0.0185
+      },
+      "checkpoint_predict_reveal": {
+        "count": 1,
+        "share": 0.0185
+      }
+    },
+    "stage4_new_type_shares": {
+      "checkpoint_mcq": 0.3148,
+      "checkpoint_true_false": 0,
+      "checkpoint_type_answer": 0.3148,
+      "checkpoint_rank_priority": 0.3148
+    },
+    "packs": [
+      {
+        "module": "Understanding Your ICP",
+        "lesson": "ICP pains that create urgency",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Your Pitch",
+        "lesson": "Opening with buyer relevance",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Discovery",
+        "lesson": "Who owns the scheduling bottleneck",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Objection Handling",
+        "lesson": "We're happy with Greenhouse",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Multi-threading",
+        "lesson": "Getting the hiring manager in the room",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Qualification",
+        "lesson": "BANT for high-volume eng hiring",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Competitive",
+        "lesson": "HarborFlow vs calendar-only tools",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Closing",
+        "lesson": "Next-step language that sticks",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Email / LinkedIn",
+        "lesson": "First-touch lines that earn a reply",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Metrics",
+        "lesson": "Proof points that land after relevance",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Discovery",
+        "lesson": "Listening for time risk ownership",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Your Pitch",
+        "lesson": "Relevance before case studies",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Objection Handling",
+        "lesson": "Send me an email",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Understanding Your ICP",
+        "lesson": "How pain shows up on a call",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Closing",
+        "lesson": "Calendar hold vs loose follow-up",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Multi-threading",
+        "lesson": "Recruiter plus hiring manager map",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      },
+      {
+        "module": "Competitive",
+        "lesson": "Booking link is not panel orchestration",
+        "from_placeholder": true,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_fill_blank",
+          "checkpoint_circle_category",
+          "checkpoint_predict_reveal"
+        ]
+      },
+      {
+        "module": "Qualification",
+        "lesson": "Open reqs before budget theater",
+        "from_placeholder": false,
+        "valid": true,
+        "reason": "",
+        "has_salvage": false,
+        "types": [
+          "checkpoint_rank_priority",
+          "checkpoint_mcq",
+          "checkpoint_type_answer"
+        ]
+      }
+    ]
+  }
+}

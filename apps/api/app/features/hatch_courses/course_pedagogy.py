@@ -182,16 +182,9 @@ def build_module_block_flow(
     for _ in range(n):
         inner.extend(["read"])
     inner.extend(["read"])  # good/bad examples
-    # Checkpoints attach to reads first; keep quiz+activity as the trailing practice.
+    # Feature 1: post-read checks nest on read content — do not insert checkpoint_* screens.
     flow_body = ["intro", *inner]
-    offset = sum(ord(c) for c in (module_title or "")) % 7
-    flow_body = ensure_checkpoints_in_content_types(
-        flow_body,
-        min_count=1,
-        max_count=2,
-        rotation_offset=offset,
-    )
-    # Strip assessment tail if checkpoints helper left none; append practice then cert.
+    flow_body = ensure_checkpoints_in_content_types(flow_body)  # no-op; keeps call-site stable
     flow = [*flow_body, "quiz", act, *PEDAGOGY_SUFFIX]
     return ensure_pre_assessment_practice(flow)
 

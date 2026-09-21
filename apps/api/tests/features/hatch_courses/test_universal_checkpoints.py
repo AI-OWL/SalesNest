@@ -20,10 +20,13 @@ CHECKPOINT_TYPES = [
     "checkpoint_build_response",
     "checkpoint_circle_category",
     "checkpoint_rank_priority",
+    "checkpoint_mcq",
+    "checkpoint_true_false",
+    "checkpoint_type_answer",
 ]
 
 
-def test_all_seven_checkpoint_types_in_manifest_and_registry():
+def test_all_checkpoint_types_in_manifest_and_registry():
     for bt in CHECKPOINT_TYPES:
         assert bt in VALID_BLOCK_TYPES
         assert bt in CHECKPOINT_E2E_TYPES
@@ -76,11 +79,17 @@ def test_placeholders_match_schema():
         assert _checkpoint_payload_valid(bt, ph), bt
 
 
-def test_default_doc_flow_includes_e2e_checkpoints():
+def test_default_doc_flow_has_no_auto_checkpoints():
+    """Feature 1: default flows no longer interleave mid-module checkpoint_* screens."""
     flow = _default_block_flow(8)
-    assert "checkpoint_fill_blank" in flow
-    assert "checkpoint_predict_reveal" in flow
+    assert not any(str(t).startswith("checkpoint_") for t in flow)
     assert _validate_block_flow(flow)
+    assert flow[0] == "intro"
+    assert flow[-3:] == [
+        "module_assessment",
+        "module_assessment_report",
+        "complete",
+    ]
 
 
 def test_validate_rejects_unknown_block_type():
@@ -190,8 +199,58 @@ def test_final_two_checkpoint_validation():
     )
 
 
-def test_all_seven_flow_interleaved_validates():
-    """Full-picture flow: every checkpoint type after a read/quiz, no duplicates."""
+def test_stage4_mcq_true_false_type_answer_validation():
+    assert _checkpoint_payload_valid(
+        "checkpoint_mcq",
+        {
+            "question": "What comes first in a strong open?",
+            "options": ["Relevance", "ROI dump", "Feature list", "Discount"],
+            "correct": "Relevance",
+        },
+    )
+    assert not _checkpoint_payload_valid(
+        "checkpoint_mcq",
+        {
+            "question": "What comes first?",
+            "options": ["A", "B"],  # need 3-4
+            "correct": "A",
+        },
+    )
+    assert _checkpoint_payload_valid(
+        "checkpoint_true_false",
+        {
+            "statement": "Lead with logos before naming friction.",
+            "correct": False,
+        },
+    )
+    assert _checkpoint_payload_valid(
+        "checkpoint_true_false",
+        {
+            "statement": "Lead with logos before naming friction.",
+            "correct": "false",
+        },
+    )
+    assert not _checkpoint_payload_valid(
+        "checkpoint_true_false",
+        {"statement": "", "correct": True},
+    )
+    assert _checkpoint_payload_valid(
+        "checkpoint_type_answer",
+        {
+            "prompt": "What comes before proof?",
+            "acceptedAnswers": ["buyer relevance", "relevance"],
+            "keywords": ["relevance"],
+            "maxLen": 80,
+        },
+    )
+    assert not _checkpoint_payload_valid(
+        "checkpoint_type_answer",
+        {"prompt": "What comes before proof?", "acceptedAnswers": []},
+    )
+
+
+def test_all_seven_flow_interleaved_still_validates_when_manually_authored():
+    """Legacy mid-module checkpoint_* screens remain valid if already in a flow."""
     flow = [
         "intro",
         "read",
@@ -218,7 +277,8 @@ def test_all_seven_flow_interleaved_validates():
     assert len(set(cps)) == 7
 
 
-def test_new_hire_default_flows_include_checkpoints():
+def test_new_hire_default_flows_do_not_auto_insert_checkpoints():
+    """Feature 1: ensure_checkpoints is a no-op; new-hire defaults have no mid-module cps."""
     from app.features.hatch_courses.new_hire_course import (
         ensure_checkpoints_in_content_types,
         new_hire_static_course_template,
@@ -228,20 +288,8 @@ def test_new_hire_default_flows_include_checkpoints():
     for mod in template["modules"]:
         flow = mod["content_types"]
         cps = [t for t in flow if t.startswith("checkpoint_")]
-        assert cps, mod["title"]
-        # Each checkpoint must follow a read or quiz
-        for i, t in enumerate(flow):
-            if not t.startswith("checkpoint_"):
-                continue
-            assert i > 0
-            prev = flow[i - 1]
-            assert prev == "quiz" or prev == "read" or prev.startswith("read_"), (
-                mod["title"],
-                prev,
-                t,
-            )
+        assert not cps, mod["title"]
 
-    # Inject into a flow that has none
     bare = [
         "intro",
         "read",
@@ -251,9 +299,6 @@ def test_new_hire_default_flows_include_checkpoints():
         "complete",
     ]
     fixed = ensure_checkpoints_in_content_types(bare)
-    assert any(t.startswith("checkpoint_") for t in fixed)
-    assert fixed[-3:] == [
-        "module_assessment",
-        "module_assessment_report",
-        "complete",
-    ]
+    assert fixed == bare
+    assert not any(t.startswith("checkpoint_") for t in fixed)
+

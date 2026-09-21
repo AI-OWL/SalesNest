@@ -57,6 +57,8 @@ function unwrapCheckpointContent(
       'options',
       'prompt',
       'categories',
+      'statement',
+      'acceptedAnswers',
     ]
     const topHasCore = coreKeys.some((k) => result[k] != null)
     if (!topHasCore) {
@@ -292,6 +294,21 @@ export function CheckpointBlockForm({
   const [categories, setCategories] = useState(() => asStringList(flat.categories, 3))
   const [trafficItems, setTrafficItems] = useState(() => parseTrafficItems(flat.items))
   const [rankItems, setRankItems] = useState(() => parseRankItems(flat.items))
+  const [statement, setStatement] = useState(() => asString(flat.statement))
+  const [trueFalseCorrect, setTrueFalseCorrect] = useState(() => {
+    const c = flat.correct
+    if (typeof c === 'boolean') return c
+    if (typeof c === 'string') {
+      const low = c.trim().toLowerCase()
+      if (low === 'false' || low === '0' || low === 'no') return false
+    }
+    return true
+  })
+  const [acceptedAnswers, setAcceptedAnswers] = useState(() =>
+    asStringList(flat.acceptedAnswers, 2),
+  )
+  const [keywords, setKeywords] = useState(() => asStringList(flat.keywords, 0))
+  const [maxLen, setMaxLen] = useState(() => String(flat.maxLen ?? 80))
 
   useEffect(() => {
     const next = unwrapCheckpointContent(blockType, content)
@@ -316,6 +333,18 @@ export function CheckpointBlockForm({
     setCategories(asStringList(next.categories, 3))
     setTrafficItems(parseTrafficItems(next.items))
     setRankItems(parseRankItems(next.items))
+    setStatement(asString(next.statement))
+    {
+      const c = next.correct
+      if (typeof c === 'boolean') setTrueFalseCorrect(c)
+      else if (typeof c === 'string') {
+        const low = c.trim().toLowerCase()
+        setTrueFalseCorrect(!(low === 'false' || low === '0' || low === 'no'))
+      } else setTrueFalseCorrect(true)
+    }
+    setAcceptedAnswers(asStringList(next.acceptedAnswers, 2))
+    setKeywords(asStringList(next.keywords, 0))
+    setMaxLen(String(next.maxLen ?? 80))
   }, [blockId, blockType, content])
 
   const draft = useMemo(() => {
@@ -380,10 +409,32 @@ export function CheckpointBlockForm({
           prompt,
           items: rankItems.map((item) => ({ id: item.id, text: item.text.trim() })),
         }
+      case 'checkpoint_mcq':
+        return {
+          ...base,
+          question,
+          options: options.map((s) => s.trim()).filter(Boolean),
+          correct: correct.trim(),
+        }
+      case 'checkpoint_true_false':
+        return {
+          ...base,
+          statement,
+          correct: trueFalseCorrect,
+        }
+      case 'checkpoint_type_answer':
+        return {
+          ...base,
+          prompt,
+          acceptedAnswers: acceptedAnswers.map((s) => s.trim()).filter(Boolean),
+          keywords: keywords.map((s) => s.trim()).filter(Boolean),
+          maxLen: Number(maxLen) || 80,
+        }
       default:
         return base
     }
   }, [
+    acceptedAnswers,
     blockType,
     buyerLine,
     categories,
@@ -395,7 +446,9 @@ export function CheckpointBlockForm({
     correctMin,
     flat,
     greenLabel,
+    keywords,
     leftLabel,
+    maxLen,
     options,
     prompt,
     question,
@@ -404,7 +457,9 @@ export function CheckpointBlockForm({
     reveal,
     rightLabel,
     sentence,
+    statement,
     trafficItems,
+    trueFalseCorrect,
     type,
     variants,
     yellowLabel,
@@ -691,6 +746,156 @@ export function CheckpointBlockForm({
               </button>
             </div>
           </EditorField>
+        </>
+      ) : null}
+
+      {type === 'checkpoint_mcq' ? (
+        <>
+          <HairlineField
+            label="Question"
+            value={question}
+            onChange={setQuestion}
+            placeholder="What should you do first when…?"
+            multiline
+            rows={3}
+          />
+          <ChoiceListEditor
+            label="Options"
+            items={options}
+            correct={correct}
+            onChangeItems={setOptions}
+            onChangeCorrect={setCorrect}
+          />
+        </>
+      ) : null}
+
+      {type === 'checkpoint_true_false' ? (
+        <>
+          <HairlineField
+            label="Statement"
+            value={statement}
+            onChange={setStatement}
+            placeholder="A claim the learner judges as true or false."
+            multiline
+            rows={3}
+          />
+          <EditorField label="Correct answer">
+            <div className="flex gap-2">
+              {([true, false] as const).map((val) => (
+                <button
+                  key={String(val)}
+                  type="button"
+                  className={cn(
+                    editorGhostBtnClass,
+                    'px-4 py-2',
+                    trueFalseCorrect === val &&
+                      'bg-[color:var(--blue)] text-white ring-[color:var(--blue)]',
+                  )}
+                  onClick={() => setTrueFalseCorrect(val)}
+                >
+                  {val ? 'True' : 'False'}
+                </button>
+              ))}
+            </div>
+          </EditorField>
+        </>
+      ) : null}
+
+      {type === 'checkpoint_type_answer' ? (
+        <>
+          <HairlineField
+            label="Prompt"
+            value={prompt}
+            onChange={setPrompt}
+            placeholder="In one short phrase: what comes before proof?"
+            multiline
+            rows={2}
+          />
+          <EditorField
+            label="Accepted answers"
+            hint="Canonical answer plus paraphrases. Graded locally (normalize / fuzzy)."
+          >
+            <div className="space-y-2">
+              {acceptedAnswers.map((ans, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    className={cn(
+                      editorInputClass,
+                      'flex-1 rounded-lg bg-[color:var(--s2)] px-3 py-2 ring-1 ring-inset ring-[color:var(--line2)]',
+                    )}
+                    value={ans}
+                    onChange={(e) => {
+                      const next = [...acceptedAnswers]
+                      next[idx] = e.target.value
+                      setAcceptedAnswers(next)
+                    }}
+                    placeholder={idx === 0 ? 'Canonical answer' : `Paraphrase ${idx}`}
+                  />
+                  {acceptedAnswers.length > 1 ? (
+                    <button
+                      type="button"
+                      className={editorGhostBtnClass}
+                      onClick={() => setAcceptedAnswers(acceptedAnswers.filter((_, i) => i !== idx))}
+                      aria-label="Remove answer"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  ) : null}
+                </div>
+              ))}
+              <button
+                type="button"
+                className={editorDashedAddBtnClass}
+                onClick={() => setAcceptedAnswers([...acceptedAnswers, ''])}
+              >
+                <Plus className="mr-1 inline size-3.5" aria-hidden />
+                Add paraphrase
+              </button>
+            </div>
+          </EditorField>
+          <EditorField label="Keywords (optional)" hint="All must appear in the answer after normalize.">
+            <div className="space-y-2">
+              {keywords.map((kw, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    className={cn(
+                      editorInputClass,
+                      'flex-1 rounded-lg bg-[color:var(--s2)] px-3 py-2 ring-1 ring-inset ring-[color:var(--line2)]',
+                    )}
+                    value={kw}
+                    onChange={(e) => {
+                      const next = [...keywords]
+                      next[idx] = e.target.value
+                      setKeywords(next)
+                    }}
+                    placeholder="keyword"
+                  />
+                  <button
+                    type="button"
+                    className={editorGhostBtnClass}
+                    onClick={() => setKeywords(keywords.filter((_, i) => i !== idx))}
+                    aria-label="Remove keyword"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                className={editorDashedAddBtnClass}
+                onClick={() => setKeywords([...keywords, ''])}
+              >
+                <Plus className="mr-1 inline size-3.5" aria-hidden />
+                Add keyword
+              </button>
+            </div>
+          </EditorField>
+          <HairlineField
+            label="Max length"
+            value={maxLen}
+            onChange={setMaxLen}
+            placeholder="80"
+          />
         </>
       ) : null}
 

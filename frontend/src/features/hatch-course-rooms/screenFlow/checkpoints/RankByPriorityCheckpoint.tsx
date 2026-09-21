@@ -6,12 +6,13 @@ import { cn } from '@/lib/utils';
 import type { RankPriorityScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, shakeTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
-import { CheckpointShell } from './CheckpointShell';
+import { CheckpointChrome } from './CheckpointChrome';
 import { checkpointCoachProps } from './checkpointCoachProps';
 import { pulseCheckpointOutcome } from './pulseCheckpointOutcome';
+import type { CheckpointInteractionProps } from './checkpointInteractionProps';
 import { cpPrimaryBtn, cpPrimaryBtnDone, cpSurface, cpSurfaceSuccess } from './checkpointUi';
 
-export interface RankByPriorityCheckpointProps {
+export interface RankByPriorityCheckpointProps extends CheckpointInteractionProps {
   screen: RankPriorityScreen;
   onComplete: () => void;
   variant?: 'learner' | 'admin';
@@ -32,8 +33,16 @@ export function RankByPriorityCheckpoint({
   onComplete,
   variant = 'learner',
   moduleId,
+  mode = 'screen',
+  onIncorrect,
+  explanation,
 }: RankByPriorityCheckpointProps) {
   const config = screen.payload;
+  const teach =
+    (typeof explanation === 'string' && explanation.trim()) ||
+    (typeof (config as { explanation?: string }).explanation === 'string'
+      ? String((config as { explanation?: string }).explanation).trim()
+      : '');
   const items = useMemo(() => {
     const raw = Array.isArray(config.items) ? config.items : [];
     return raw
@@ -74,11 +83,17 @@ export function RankByPriorityCheckpoint({
 
   if (items.length === 0) {
     return (
-      <CheckpointShell title="Checkpoint · Rank by priority" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
+      <CheckpointChrome
+        mode={mode}
+        title="Checkpoint · Rank by priority"
+        moduleId={moduleId}
+        status="idle"
+        coach={checkpointCoachProps(screen, variant)}
+      >
         <p className="text-sm text-[color:var(--t2)]">
           Add items in the editor to preview this ranking.
         </p>
-      </CheckpointShell>
+      </CheckpointChrome>
     );
   }
 
@@ -116,21 +131,28 @@ export function RankByPriorityCheckpoint({
       pulseCheckpointOutcome(setStatus, 'correct');
       onComplete();
     } else {
-      setNudge(pickCheckpointRetryNudge('rank'));
+      const nextNudge = pickCheckpointRetryNudge('rank');
+      setNudge(nextNudge);
       pulseCheckpointOutcome(setStatus, 'wrong');
       setShake(true);
       window.setTimeout(() => setShake(false), 360);
+      onIncorrect?.({
+        correct: false,
+        explanation: teach,
+        nudge: nextNudge,
+      });
     }
   }
 
   return (
-    <CheckpointShell
+    <CheckpointChrome
+      mode={mode}
       title="Checkpoint · Rank by priority"
       moduleId={moduleId}
       status={status}
       nudge={nudge}
       successMessage="Priority order locked."
-      {...checkpointCoachProps(screen, variant, 'Rank these in the right priority order.')}
+      coach={checkpointCoachProps(screen, variant, 'Rank these in the right priority order.')}
     >
       <p className="text-sm text-[color:var(--t2)]">
         {config.prompt ??
@@ -183,6 +205,6 @@ export function RankByPriorityCheckpoint({
       >
         {doneRef.current ? 'Locked in' : 'Check ranking'}
       </button>
-    </CheckpointShell>
+    </CheckpointChrome>
   );
 }

@@ -39,6 +39,9 @@ import {
   BuildTheResponseCheckpoint,
   TuneTheLineCheckpoint,
   CircleTheCategoryCheckpoint,
+  McqCheckpoint,
+  TrueFalseCheckpoint,
+  TypeAnswerCheckpoint,
 } from "../checkpoints";
 import type {
   FillBlankScreen,
@@ -48,6 +51,9 @@ import type {
   BuildResponseScreen,
   TuneTheLineScreen,
   CircleCategoryScreen,
+  McqScreen,
+  TrueFalseScreen,
+  TypeAnswerScreen,
 } from "../checkpoints/checkpointTypes";
 
 export interface ScreenContentProps {
@@ -534,6 +540,33 @@ export function ScreenContent({
       return (
         <CircleTheCategoryCheckpoint
           screen={screen as CircleCategoryScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_mcq":
+      return (
+        <McqCheckpoint
+          screen={screen as McqScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_true_false":
+      return (
+        <TrueFalseCheckpoint
+          screen={screen as TrueFalseScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_type_answer":
+      return (
+        <TypeAnswerCheckpoint
+          screen={screen as TypeAnswerScreen}
           onComplete={onStepComplete}
           variant={variant}
           moduleId={moduleId}

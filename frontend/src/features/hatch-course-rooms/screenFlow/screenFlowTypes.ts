@@ -8,6 +8,9 @@ import type {
   BuildResponseScreen,
   CircleCategoryScreen,
   RankPriorityScreen,
+  McqScreen,
+  TrueFalseScreen,
+  TypeAnswerScreen,
 } from "./checkpoints/checkpointTypes";
 
 /**
@@ -85,6 +88,9 @@ export type ScreenType =
   | "checkpoint_build_response"
   | "checkpoint_circle_category"
   | "checkpoint_rank_priority"
+  | "checkpoint_mcq"
+  | "checkpoint_true_false"
+  | "checkpoint_type_answer"
   | "read_personality_types"
   | "note_icp_verify"
   | "note_personality_adapt"
@@ -824,6 +830,9 @@ export type Screen =
   | BuildResponseScreen
   | CircleCategoryScreen
   | RankPriorityScreen
+  | McqScreen
+  | TrueFalseScreen
+  | TypeAnswerScreen
   | ArenaIntroScreen
   | SituationBriefScreen
   | SituationBrief2Screen

@@ -1506,6 +1506,86 @@ BLOCK_CATALOG = {
             ],
         },
     },
+    # ── CHECKPOINT: MCQ ───────────────────────────────────
+    "checkpoint_mcq": {
+        "description": ("Micro-checkpoint: multiple-choice question with one correct option."),
+        "content_schema": {
+            "question": "string — the question stem",
+            "options": "string[3-4] — answer choices; exactly one is correct",
+            "correct": "string — must exactly match one of options",
+        },
+        "generation_guidelines": (
+            "Ask one clear comprehension question grounded in the lesson. "
+            "Distractors should be plausible lesson-adjacent mistakes, not nonsense. "
+            "Keep options under ~90 chars; stem under ~140 chars."
+        ),
+        "example": {
+            "question": "What should you do first when a buyer says 'we're happy with our ATS'?",
+            "options": [
+                "Acknowledge the ATS, then isolate scheduling friction",
+                "List every HarborFlow feature that beats the ATS",
+                "Offer a discount to switch systems this quarter",
+                "Ask them to forward their ATS contract",
+            ],
+            "correct": "Acknowledge the ATS, then isolate scheduling friction",
+        },
+    },
+    # ── CHECKPOINT: TRUE / FALSE ──────────────────────────
+    "checkpoint_true_false": {
+        "description": ("Micro-checkpoint: judge a single statement as true or false."),
+        "content_schema": {
+            "statement": "string — claim the learner evaluates",
+            "correct": "boolean — true if the statement is correct",
+        },
+        "generation_guidelines": (
+            "Write one crisp statement about a lesson rule. Prefer claims that catch a "
+            "common misconception (e.g. leading with features before relevance). "
+            "correct must be a JSON boolean."
+        ),
+        "example": {
+            "statement": (
+                "You should lead a HarborFlow open with customer logos and ROI before "
+                "naming the buyer's scheduling friction."
+            ),
+            "correct": False,
+        },
+    },
+    # ── CHECKPOINT: TYPE ANSWER ───────────────────────────
+    "checkpoint_type_answer": {
+        "description": (
+            "Micro-checkpoint: learner types a short answer graded locally against "
+            "accepted paraphrases (no live LLM grading)."
+        ),
+        "content_schema": {
+            "prompt": "string — what the learner should type",
+            "acceptedAnswers": (
+                "string[1+] — canonical answer plus acceptable paraphrases "
+                "(graded with normalize/fuzzy match)"
+            ),
+            "keywords": "string[1-3] — core terms expected INSIDE a correct answer "
+            "(not the concept title); used by local fuzzy grading",
+            "maxLen": "number? — max character length for the input (default ~120)",
+        },
+        "generation_guidelines": (
+            "Ask for a short phrase the lesson taught (2–8 words ideal). "
+            "Include 2–4 acceptedAnswers covering natural paraphrases. "
+            "Optional keywords catch answers that include the key terms. "
+            "Do not require long essays."
+        ),
+        "example": {
+            "prompt": "In one short phrase: what comes before proof in a strong open?",
+            "acceptedAnswers": [
+                "buyer relevance",
+                "relevance",
+                "naming the friction",
+                "a specific observation",
+                "diagnose the problem first",
+                "earn relevance before ROI",
+            ],
+            "keywords": ["relevance"],
+            "maxLen": 80,
+        },
+    },
     # ── COMPLETE ─────────────────────────────────────────
     "lesson_video": {
         "description": "Animated module training video (Remotion pipeline). Auto-attached after render.",

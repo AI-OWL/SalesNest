@@ -95,3 +95,21 @@ def pre_assessment_grounding_prompt(
         "hatch/generation/pre_assessment_grounding.j2",
         {"taught_points": taught_points, "block_type": block_type},
     )
+
+
+def post_read_check_prompt(
+    *,
+    lesson_title: str,
+    module_title: str,
+    lesson_text: str,
+    company_context: str = "",
+) -> str:
+    return render_prompt(
+        "hatch/generation/post_read_check.j2",
+        {
+            "lesson_title": lesson_title,
+            "module_title": module_title,
+            "lesson_text": lesson_text,
+            "company_context": company_context,
+        },
+    )

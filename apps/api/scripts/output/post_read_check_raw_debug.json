@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "prc-1",
+      "type": "checkpoint_fill_blank",
+      "taughtPoint": "Understanding the difference between pain and preference",
+      "primary": {
+        "sentence": "An ICP pain is a concrete operational problem your buyer feels today \u2014 not a nice-to-have ___ .",
+        "options": [
+          "wish",
+          "tool",
+          "feature",
+          "request"
+        ],
+        "correct": "wish",
+        "explanation": "This highlights that pain is about urgent problems, while preference refers to desires that do not impact operations."
+      },
+      "alternates": [
+        {
+          "sentence": "If buyers express a desire for better tooling without mentioning ___, they are indicating preference.",
+          "options": [
+            "cost",
+            "pain",
+            "urgency",
+            "features"
+          ],
+          "correct": "cost",
+          "explanation": "This emphasizes that without a felt cost, what you hear is not a pressing issue but rather a preference."
+        },
+        {
+          "sentence": "Pain is characterized by ___, while preference sounds polite.",
+          "options": [
+            "urgency",
+            "requests",
+            "features",
+            "suggestions"
+          ],
+          "correct": "urgency",
+          "explanation": "This distinction helps in identifying the critical issues that need addressing in sales conversations."
+        }
+      ]
+    },
+    {
+      "id": "prc-2",
+      "type": "checkpoint_traffic_light",
+      "taughtPoint": "Identifying pain in buyer conversations",
+      "primary": {
+        "prompt": "Which of the following statements indicates buyer pain?",
+        "greenLabel": "Pain",
+        "yellowLabel": "Unclear",
+        "redLabel": "Preference",
+        "items": [
+          {
+            "id": "1",
+            "text": "Evening panels are burning our hiring managers.",
+            "zone": "green"
+          },
+          {
+            "id": "2",
+            "text": "We want a more efficient scheduling tool.",
+            "zone": "red"
+          },
+          {
+            "id": "3",
+            "text": "Our offer-accept rates drop when scheduling drags.",
+            "zone": "green"
+          },
+          {
+            "id": "4",
+            "text": "Can you show us features of your platform?",
+            "zone": "red"
+          },
+          {
+            "id": "5",
+            "text": "Who gets paged when a panel slips?",
+            "zone": "green"
+          }
+        ]
+      },
+      "alternates": [
+        {
+          "prompt": "Which of the following statements indicates buyer pain?",
+          "greenLabel": "Pain",
+          "yellowLabel": "Unclear",
+          "redLabel": "Preference",
+          "items": [
+            {
+              "id": "1",
+              "text": "Missed SLAs lead to overtime costs.",
+              "zone": "green"
+            },
+            {
+              "id": "2",
+              "text": "We want to improve our candidate experience.",
+              "zone": "red"
+            },
+            {
+              "id": "3",
+              "text": "Hiring managers are frustrated with slow scheduling.",
+              "zone": "green"
+            },
+            {
+              "id": "4",
+              "text": "Can we get a demo of your product?",
+              "zone": "red"
+            },
+            {
+              "id": "5",
+              "text": "Our team feels overwhelmed with calendar chaos.",
+              "zone": "green"
+            }
+          ]
+        },
+        {
+          "prompt": "Which of the following statements indicates buyer pain?",
+          "greenLabel": "Pain",
+          "yellowLabel": "Unclear",
+          "redLabel": "Preference",
+          "items": [
+            {
+              "id": "1",
+              "text": "We need better tools for scheduling.",
+              "zone": "red"
+            },
+            {
+              "id": "2",
+              "text": "Our candidates are slipping through the cracks.",
+              "zone": "green"
+            },
+            {
+              "id": "3",
+              "text": "Can you help us with our scheduling issues?",
+              "zone": "yellow"
+            },
+            {
+              "id": "4",
+              "text": "Evening panels are causing delays.",
+              "zone": "green"
+            },
+            {
+              "id": "5",
+              "text": "We wish we had a more organized process.",
+              "zone": "red"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "prc-3",
+      "type": "checkpoint_build_response",
+      "taughtPoint": "Effective questioning to uncover pain",
+      "primary": {
+        "prompt": "Choose the best response to uncover pain in a call.",
+        "chips": [
+          "What happens to your offer-accept rates when scheduling drags?",
+          "Can I show you our scheduling tool?",
+          "Who feels the impact when a panel slips?"
+        ],
+        "explanation": "These questions directly address the buyer's operational pain and help identify urgency."
+      },
+      "alternates": [
+        {
+          "prompt": "Choose the best response to uncover pain in a call.",
+          "chips": [
+            "How does calendar chaos affect your team?",
+            "What features do you want in a scheduling tool?",
+            "Is your team satisfied with the current process?"
+          ],
+          "explanation": "These questions aim to reveal the underlying issues the buyer faces, focusing on their pain points."
+        },
+        {
+          "prompt": "Choose the best response to uncover pain in a call.",
+          "chips": [
+            "What costs do you incur when hiring slows down?",
+            "Can we schedule a demo of our platform?",
+            "How do you feel about your current scheduling process?"
+          ],
+          "explanation": "This approach seeks to quantify the pain, making it more tangible for the buyer."
+        }
+      ]
+    }
+  ]
+}

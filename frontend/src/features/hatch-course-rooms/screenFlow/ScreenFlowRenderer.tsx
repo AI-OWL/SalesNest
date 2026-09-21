@@ -40,6 +40,9 @@ import {
 } from "./tutorShell/tutorSessionXp";
 import { isKeepAlivePracticeScreen } from "./keepAlivePracticeScreen";
 import { cn } from "@/lib/utils";
+import { PostReadCheckPopup } from "./checkpoints/PostReadCheckPopup";
+import { resolvePostReadCheck } from "./checkpoints/postReadCheck";
+import type { PostReadCheck } from "./checkpoints/checkpointQuestionContract";
 
 function readPayloadOf(screen: Screen | undefined): Record<string, unknown> | null {
   if (
@@ -222,6 +225,42 @@ export function ScreenFlowRenderer({
   const wasCoachReadRef = useRef(false);
   /** Prevents double Continue (intro CTA + footer / rapid clicks) skipping a screen. */
   const continueLockRef = useRef(false);
+  /**
+   * Feature 1: block ids that passed the post-read popup this visit.
+   * Also seeded from completedSet so remounts / back-nav still skip.
+   */
+  const postReadClearedRef = useRef<Set<string>>(new Set());
+  const [postReadGate, setPostReadGate] = useState<{
+    screenId: string;
+    check: PostReadCheck;
+    fromPlaceholder: boolean;
+  } | null>(null);
+
+  // Keep session skip-set aligned with durable completion (forward + back nav).
+  useEffect(() => {
+    for (const id of completedSet) {
+      if (id) postReadClearedRef.current.add(id);
+    }
+  }, [completedSet]);
+
+  const isPostReadCheckAlreadySatisfied = useCallback(
+    (target: Screen | undefined): boolean => {
+      if (!target || !isReadScreenType(target.type)) return false;
+      const id = target.id?.trim() || "";
+      const parent = parentBlockIdOfScreen(target)?.trim() || "";
+      if (id && (completedSet.has(id) || postReadClearedRef.current.has(id))) {
+        return true;
+      }
+      if (
+        parent &&
+        (completedSet.has(parent) || postReadClearedRef.current.has(parent))
+      ) {
+        return true;
+      }
+      return false;
+    },
+    [completedSet],
+  );
 
   const clearTutorNav = useCallback(() => {
     tutorNavRef.current = null;
@@ -490,8 +529,85 @@ export function ScreenFlowRenderer({
     [screens, currentIndex, onBlockComplete, flow.moduleId],
   );
 
+  const advancePastCurrentScreen = useCallback(() => {
+    const leaving = screens[currentIndex];
+    const leavingId = leaving?.id?.trim();
+    if (leavingId && isKeepAlivePracticeScreen(leaving)) {
+      setLockedPracticeIds((prev) => (prev.includes(leavingId) ? prev : [...prev, leavingId]));
+    }
+    if (leavingId && onBlockComplete) {
+      onBlockComplete(leavingId);
+    }
+
+    // Celebration screen → finish module only when practice score meets the bar.
+    if (leaving?.type === "complete") {
+      if (!practiceOk) {
+        resetXpStats();
+        setCurrentIndex(0);
+        setStepComplete(false);
+        return;
+      }
+      clearModuleFlowIndex(flow.moduleId);
+      onCompleteModule();
+      return;
+    }
+
+    const leavingReport = leaving?.type === "module_assessment_report";
+    if (leavingReport) {
+      clearAssessmentQueryParams(router);
+    }
+    if (currentIndex >= total - 1) {
+      if (!practiceOk) {
+        resetXpStats();
+        setCurrentIndex(0);
+        setStepComplete(false);
+        return;
+      }
+      clearModuleFlowIndex(flow.moduleId);
+      onCompleteModule();
+      return;
+    }
+
+    if (isCoachReadScreen(leaving, flow)) {
+      clearTutorNav();
+    }
+
+    const upcoming = screens[currentIndex + 1];
+    if (upcoming && isCoachReadScreen(upcoming, flow)) {
+      const raw =
+        upcoming.payload &&
+        typeof upcoming.payload === "object" &&
+        !Array.isArray(upcoming.payload)
+          ? (upcoming.payload as Record<string, unknown>)
+          : null;
+      const nextBeats = peekSpokenBeatsFromPayload(raw);
+      if (nextBeats[0]) prefetchCoachBeat(nextBeats[0]);
+      if (nextBeats[1]) prefetchCoachBeat(nextBeats[1]);
+    }
+
+    continueLockRef.current = true;
+    setResumeReadAtLastPage(false);
+    setCurrentIndex((i) => i + 1);
+    setStepComplete(false);
+    window.setTimeout(() => {
+      continueLockRef.current = false;
+    }, 280);
+  }, [
+    currentIndex,
+    total,
+    onCompleteModule,
+    onBlockComplete,
+    screens,
+    flow,
+    router,
+    clearTutorNav,
+    practiceOk,
+    resetXpStats,
+  ]);
+
   const handleContinue = useCallback(() => {
     if (continueLockRef.current) return;
+    if (postReadGate) return;
 
     // Tutor-read shell: paginate sections inside the current block first.
     const tutorContinue = tutorNavRef.current?.onContinue;
@@ -524,104 +640,68 @@ export function ScreenFlowRenderer({
         assessmentStartCallRef.current?.();
         return;
       }
-      // Revisit / complete without in-memory id: hydrate from localStorage before report.
       const liveSid = moduleAssessmentSessionId?.trim() || "";
       const persistedSid = getModuleAssessmentSessionId(flow.moduleId)?.trim() || "";
       const sid = liveSid || persistedSid;
       if (sid) {
         if (!liveSid) setModuleAssessmentSessionId(sid);
       } else {
-        // No session to debrief — start (or re-start) the assessment call instead of
-        // advancing into an empty "No assessment session found" report.
         assessmentStartCallRef.current?.();
         return;
       }
-      // "complete", already done, or unknown → advance to report / next screen below
     }
 
     const leaving = screens[currentIndex];
-    const leavingId = leaving?.id?.trim();
-    if (leavingId && isKeepAlivePracticeScreen(leaving)) {
-      setLockedPracticeIds((prev) => (prev.includes(leavingId) ? prev : [...prev, leavingId]));
-    }
-    if (leavingId && onBlockComplete) {
-      onBlockComplete(leavingId);
-    }
+    const leavingId = leaving?.id?.trim() || "";
 
-    // Celebration screen → finish module only when practice score meets the bar.
-    if (leaving?.type === "complete") {
-      if (!practiceOk) {
-        resetXpStats();
-        setCurrentIndex(0);
-        setStepComplete(false);
-        return;
-      }
-      clearModuleFlowIndex(flow.moduleId);
-      // Keep assessment session id until complete succeeds (parent clears on success path).
-      onCompleteModule();
+    // Feature 1: after last page of a read, gate Continue behind post-read check.
+    // Skip once the read was completed (completedSet / localStorage) or passed
+    // this visit — including when the learner navigates BACK then Continues again.
+    if (
+      leaving &&
+      isReadScreenType(leaving.type) &&
+      leavingId &&
+      !isPostReadCheckAlreadySatisfied(leaving)
+    ) {
+      const payload = readPayloadOf(leaving);
+      const { check, fromPlaceholder } = resolvePostReadCheck(payload);
+      setPostReadGate({
+        screenId: leavingId,
+        check,
+        fromPlaceholder,
+      });
       return;
     }
 
-    const leavingReport = leaving?.type === "module_assessment_report";
-    if (leavingReport) {
-      // Keep session id for complete_module / debrief retry; only clear URL noise.
-      clearAssessmentQueryParams(router);
-    }
-    if (currentIndex >= total - 1) {
-      if (!practiceOk) {
-        resetXpStats();
-        setCurrentIndex(0);
-        setStepComplete(false);
-        return;
-      }
-      clearModuleFlowIndex(flow.moduleId);
-      onCompleteModule();
-      return;
-    }
-
-    if (isCoachReadScreen(leaving, flow)) {
-      clearTutorNav();
-    }
-
-    // Prefetch next coach beats while this screen is still visible.
-    const upcoming = screens[currentIndex + 1];
-    if (upcoming && isCoachReadScreen(upcoming, flow)) {
-      const raw =
-        upcoming.payload &&
-        typeof upcoming.payload === "object" &&
-        !Array.isArray(upcoming.payload)
-          ? (upcoming.payload as Record<string, unknown>)
-          : null;
-      const nextBeats = peekSpokenBeatsFromPayload(raw);
-      if (nextBeats[0]) prefetchCoachBeat(nextBeats[0]);
-      if (nextBeats[1]) prefetchCoachBeat(nextBeats[1]);
-    }
-
-    continueLockRef.current = true;
-    setResumeReadAtLastPage(false);
-    setCurrentIndex((i) => i + 1);
-    setStepComplete(false);
-    window.setTimeout(() => {
-      continueLockRef.current = false;
-    }, 280);
+    advancePastCurrentScreen();
   }, [
+    postReadGate,
     currentIndex,
-    total,
     onCompleteModule,
-    onBlockComplete,
     screens,
     flow,
     uiTestMode,
     assessmentUiPhase,
-    completedSet,
     moduleAssessmentSessionId,
-    router,
-    clearTutorNav,
-    practiceOk,
-    resetXpStats,
+    advancePastCurrentScreen,
+    isPostReadCheckAlreadySatisfied,
   ]);
 
+  const handlePostReadPassed = useCallback(() => {
+    const gate = postReadGate;
+    if (!gate) return;
+    const leaving = screens[currentIndex];
+    const parent = parentBlockIdOfScreen(leaving)?.trim() || "";
+    postReadClearedRef.current.add(gate.screenId);
+    if (parent) postReadClearedRef.current.add(parent);
+    setPostReadGate(null);
+    advancePastCurrentScreen();
+  }, [postReadGate, advancePastCurrentScreen, screens, currentIndex]);
+
   const handleStepBack = useCallback(() => {
+    // Never keep a post-read modal open across back navigation.
+    if (postReadGate) setPostReadGate(null);
+
     // Tutor-read shell: step back through sections before leaving the block.
     const tutorBack = tutorNavRef.current?.onBack;
     if (tutorBack) {
@@ -647,7 +727,7 @@ export function ScreenFlowRenderer({
     setResumeReadAtLastPage(true);
     setCurrentIndex((i) => i - 1);
     setStepComplete(false);
-  }, [currentIndex, screens, assessmentUiPhase, flow, clearTutorNav]);
+  }, [currentIndex, screens, assessmentUiPhase, flow, clearTutorNav, postReadGate]);
 
   const screenTitle = getScreenTitle(screen);
   const topTitle = headerTitle ?? screenTitle;
@@ -885,6 +965,15 @@ export function ScreenFlowRenderer({
       ) : null}
       </div>
       </LessonCoachFrame>
+      {postReadGate ? (
+        <PostReadCheckPopup
+          open
+          session={postReadGate.check}
+          fromPlaceholder={postReadGate.fromPlaceholder}
+          moduleId={flow.moduleId}
+          onPassed={handlePostReadPassed}
+        />
+      ) : null}
     </LessonShell>
   );
 }
@@ -919,6 +1008,9 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
   if (screen.type === "checkpoint_build_response") return "Checkpoint · Build the response";
   if (screen.type === "checkpoint_circle_category") return "Checkpoint · Circle the category";
   if (screen.type === "checkpoint_rank_priority") return "Checkpoint · Rank by priority";
+  if (screen.type === "checkpoint_mcq") return "Checkpoint · Multiple choice";
+  if (screen.type === "checkpoint_true_false") return "Checkpoint · True or false";
+  if (screen.type === "checkpoint_type_answer") return "Checkpoint · Type the answer";
   if ("payload" in screen && screen.payload && typeof screen.payload === "object" && "title" in screen.payload) {
     return (screen.payload as { title?: string }).title;
   }

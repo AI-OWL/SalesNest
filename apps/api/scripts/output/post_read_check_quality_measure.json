@@ -1,0 +1,262 @@
+{
+  "reads": 10,
+  "raw_variants_missing_explanation": 1,
+  "raw_variants_total": 82,
+  "raw_salvage_would_trigger_rate": 0.0122,
+  "final_pack_salvage_marker_variants": 0,
+  "final_pack_total_variants": 77,
+  "final_pack_salvage_rate": 0.0,
+  "placeholder_packs": 2,
+  "rank_priority_count": 8,
+  "rank_items": [
+    {
+      "module": "Objection Handling",
+      "lesson": "We're happy with Greenhouse",
+      "taughtPoint": "Acknowledge the ATS and isolate scheduling.",
+      "prompt": "What is the correct order of steps when addressing a happy-with-ATS objection?",
+      "order": [
+        "Acknowledge the ATS",
+        "Isolate scheduling",
+        "Discuss HarborFlow's role"
+      ],
+      "explanation": "The first step is to acknowledge the ATS, as this validates the client's current satisfaction. Then, isolating scheduling allows you to address specific pain points, leading to a smoother transition to discussing HarborFlow's benefits.",
+      "salvaged": false
+    },
+    {
+      "module": "Understanding Your ICP",
+      "lesson": "ICP pains that create urgency",
+      "taughtPoint": "Identifying how pain shows up in conversations.",
+      "prompt": "Rank the following indicators of pain from most to least indicative:",
+      "order": [
+        "Ownership",
+        "Time",
+        "Risk"
+      ],
+      "explanation": "Ownership, time, and risk are crucial indicators of pain. Ownership shows accountability, time indicates urgency, and risk highlights potential costs.",
+      "salvaged": false
+    },
+    {
+      "module": "Your Pitch",
+      "lesson": "Opening the pitch with buyer relevance",
+      "taughtPoint": "Naming the friction is the first step.",
+      "prompt": "Rank the following steps in opening a pitch with buyer relevance:",
+      "order": [
+        "Name the friction",
+        "Invite confirmation",
+        "Ask for a short next step"
+      ],
+      "explanation": "The lesson emphasizes that the first step is to name the friction, which sets the stage for the rest of the conversation.",
+      "salvaged": false
+    },
+    {
+      "module": "Multi-threading",
+      "lesson": "Getting the hiring manager in the room",
+      "taughtPoint": "Invite the manager to a 15-minute panel-friction debrief.",
+      "prompt": "Rank the following steps in order of priority for getting the hiring manager involved:",
+      "order": [
+        "Invite the manager to a debrief",
+        "Schedule a full product demo",
+        "Discuss candidate feedback"
+      ],
+      "explanation": "The lesson instructs to first invite the manager for a brief debrief to create urgency, followed by discussing feedback, while a full demo is less urgent.",
+      "salvaged": false
+    },
+    {
+      "module": "Email / LinkedIn",
+      "lesson": "First-touch lines that earn a reply",
+      "taughtPoint": "Ask a diagnostic question after the observation.",
+      "prompt": "Rank the following steps in the order they should be presented in your outreach.",
+      "order": [
+        "Lead with a hiring-motion observation.",
+        "Ask a diagnostic question.",
+        "Introduce product features."
+      ],
+      "explanation": "The correct order prioritizes leading with an observation to connect with the recipient, followed by a diagnostic question to engage further, and only then introducing product features.",
+      "salvaged": false
+    },
+    {
+      "module": "Qualification",
+      "lesson": "BANT for high-volume eng hiring",
+      "taughtPoint": "Qualify need before budget theater.",
+      "prompt": "Rank the following steps in the order they should be taken when qualifying a need:",
+      "order": [
+        "Identify open engineering requisitions",
+        "Analyze time-to-schedule",
+        "Discuss budget constraints",
+        "Evaluate offer-accept drop"
+      ],
+      "explanation": "Identifying open engineering requisitions is the first step to understanding the need before discussing budget constraints.",
+      "salvaged": false
+    },
+    {
+      "module": "Closing",
+      "lesson": "Next-step language that sticks",
+      "taughtPoint": "Use concrete next-step language.",
+      "prompt": "Rank the following next-step phrases from most concrete to least concrete:",
+      "order": [
+        "Schedule a 15-min manager debrief Thursday",
+        "I'll send you some information",
+        "Forward three recent slipped panels"
+      ],
+      "explanation": "Concrete next-step language, like scheduling a specific meeting, is more effective than vague phrases. It provides clarity and commitment.",
+      "salvaged": false
+    },
+    {
+      "module": "Competitive",
+      "lesson": "HarborFlow vs calendar-only tools",
+      "taughtPoint": "Sell the panel orchestration layer.",
+      "prompt": "Rank the following steps in selling HarborFlow over calendar-only tools:",
+      "order": [
+        "Highlight the need for multi-interviewer coordination.",
+        "Mention the limitations of calendar-only tools.",
+        "Focus on the orchestration layer benefits."
+      ],
+      "explanation": "The correct order emphasizes first addressing the specific needs of high-volume engineering hiring, then contrasting with calendar-only tools, and finally selling the orchestration layer as the solution.",
+      "salvaged": false
+    }
+  ],
+  "rows": [
+    {
+      "module": "Understanding Your ICP",
+      "lesson": "ICP pains that create urgency",
+      "from_placeholder": false,
+      "valid": true,
+      "raw_missing_explanations": 0,
+      "raw_total_variants": 9,
+      "raw_gap_details": [],
+      "types": [
+        "checkpoint_fill_blank",
+        "checkpoint_rank_priority",
+        "checkpoint_predict_reveal"
+      ]
+    },
+    {
+      "module": "Your Pitch",
+      "lesson": "Opening the pitch with buyer relevance",
+      "from_placeholder": false,
+      "valid": true,
+      "raw_missing_explanations": 0,
+      "raw_total_variants": 9,
+      "raw_gap_details": [],
+      "types": [
+        "checkpoint_rank_priority",
+        "checkpoint_fill_blank",
+        "checkpoint_predict_reveal"
+      ]
+    },
+    {
+      "module": "Discovery",
+      "lesson": "Who owns the scheduling bottleneck",
+      "from_placeholder": true,
+      "valid": true,
+      "raw_missing_explanations": 1,
+      "raw_total_variants": 5,
+      "raw_gap_details": [
+        "checkpoint_rank_priority/primary"
+      ],
+      "types": [
+        "checkpoint_fill_blank",
+        "checkpoint_circle_category",
+        "checkpoint_predict_reveal"
+      ]
+    },
+    {
+      "module": "Objection Handling",
+      "lesson": "We're happy with Greenhouse",
+      "from_placeholder": false,
+      "valid": true,
+      "raw_missing_explanations": 0,
+      "raw_total_variants": 9,
+      "raw_gap_details": [],
+      "types": [
+        "checkpoint_rank_priority",
+        "checkpoint_fill_blank",
+        "checkpoint_predict_reveal"
+      ]
+    },
+    {
+      "module": "Multi-threading",
+      "lesson": "Getting the hiring manager in the room",
+      "from_placeholder": false,
+      "valid": true,
+      "raw_missing_explanations": 0,
+      "raw_total_variants": 9,
+      "raw_gap_details": [],
+      "types": [
+        "checkpoint_fill_blank",
+        "checkpoint_rank_priority",
+        "checkpoint_predict_reveal"
+      ]
+    },
+    {
+      "module": "Qualification",
+      "lesson": "BANT for high-volume eng hiring",
+      "from_placeholder": false,
+      "valid": true,
+      "raw_missing_explanations": 0,
+      "raw_total_variants": 9,
+      "raw_gap_details": [],
+      "types": [
+        "checkpoint_rank_priority",
+        "checkpoint_fill_blank",
+        "checkpoint_predict_reveal"
+      ]
+    },
+    {
+      "module": "Competitive",
+      "lesson": "HarborFlow vs calendar-only tools",
+      "from_placeholder": false,
+      "valid": true,
+      "raw_missing_explanations": 0,
+      "raw_total_variants": 7,
+      "raw_gap_details": [],
+      "types": [
+        "checkpoint_rank_priority",
+        "checkpoint_fill_blank",
+        "checkpoint_predict_reveal"
+      ]
+    },
+    {
+      "module": "Closing",
+      "lesson": "Next-step language that sticks",
+      "from_placeholder": false,
+      "valid": true,
+      "raw_missing_explanations": 0,
+      "raw_total_variants": 7,
+      "raw_gap_details": [],
+      "types": [
+        "checkpoint_rank_priority",
+        "checkpoint_fill_blank",
+        "checkpoint_predict_reveal"
+      ]
+    },
+    {
+      "module": "Email / LinkedIn",
+      "lesson": "First-touch lines that earn a reply",
+      "from_placeholder": false,
+      "valid": true,
+      "raw_missing_explanations": 0,
+      "raw_total_variants": 9,
+      "raw_gap_details": [],
+      "types": [
+        "checkpoint_fill_blank",
+        "checkpoint_rank_priority",
+        "checkpoint_tune_the_line"
+      ]
+    },
+    {
+      "module": "Metrics",
+      "lesson": "Proof points that land after relevance",
+      "from_placeholder": true,
+      "valid": true,
+      "raw_missing_explanations": 0,
+      "raw_total_variants": 9,
+      "raw_gap_details": [],
+      "types": [
+        "checkpoint_fill_blank",
+        "checkpoint_circle_category",
+        "checkpoint_predict_reveal"
+      ]
+    }
+  ]
+}

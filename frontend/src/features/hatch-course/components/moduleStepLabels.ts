@@ -64,6 +64,9 @@ export const BLOCK_TYPE_LABELS: Record<string, string> = {
   checkpoint_build_response: 'Build the response',
   checkpoint_circle_category: 'Circle the category',
   checkpoint_rank_priority: 'Rank by priority',
+  checkpoint_mcq: 'Multiple choice',
+  checkpoint_true_false: 'True or false',
+  checkpoint_type_answer: 'Type the answer',
 };
 
 export function blockLabel(blockType: string): string {

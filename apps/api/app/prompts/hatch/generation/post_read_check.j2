@@ -1,0 +1,103 @@
+{# Prompt for Feature 1 post-read comprehension packs (Phase 2a′) #}
+POST-READ COMPREHENSION CHECK (strict):
+You are writing a 3-question check that appears AFTER the learner finishes
+ONE specific lesson (read block). Ground EVERY question in the lesson text
+below — do not invent unrelated sales trivia.
+
+LESSON TITLE: {{ lesson_title }}
+MODULE: {{ module_title }}
+
+LESSON CONTENT (source of truth):
+{{ lesson_text }}
+
+{% if company_context %}
+COMPANY CONTEXT (tone / product vocabulary only — do not invent lesson facts):
+{{ company_context }}
+{% endif %}
+
+Return ONLY valid JSON with this exact shape:
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "prc-1",
+      "type": "<one of the allowed checkpoint_* types>",
+      "taughtPoint": "<short sub-point of THIS lesson this item tests>",
+      "primary": { ...type payload fields..., "explanation": "<why correct; teach the concept>" },
+      "alternates": [
+        { ...SAME type payload fields..., "explanation": "<why correct for this alternate>" }
+      ]
+    },
+    { "id": "prc-2", ... },
+    { "id": "prc-3", ... }
+  ]
+}
+
+CRITICAL SHAPE RULE:
+- Type payload fields (sentence/options, items/zones, question/correctIndex, chips, etc.)
+  MUST live inside "primary" and each "alternates[]" object — NEVER on the item root.
+- Every item MUST include non-empty "alternates" (at least 1).
+- Every item MUST include non-empty "taughtPoint".
+
+EXPLANATION RULE (non-negotiable):
+- Every primary AND every alternate MUST include a non-empty "explanation" string
+  (1–2 coaching sentences that teach WHY the answer is correct, grounded in THIS lesson).
+- This applies to ALL types — especially checkpoint_traffic_light,
+  checkpoint_rank_priority, checkpoint_tune_the_line, checkpoint_build_response.
+  Omitting explanation on those types is a hard failure.
+- For checkpoint_predict_reveal also include "reveal" (can match explanation).
+- Do NOT write vague filler like "this matches the taught point" — cite the lesson idea.
+
+Rules:
+1. Exactly 3 items. Prefer variety of types across the 3 items when the lesson supports it.
+2. Allowed types ONLY:
+   checkpoint_fill_blank, checkpoint_traffic_light, checkpoint_predict_reveal,
+   checkpoint_tune_the_line, checkpoint_build_response, checkpoint_circle_category,
+   checkpoint_rank_priority, checkpoint_mcq, checkpoint_true_false,
+   checkpoint_type_answer
+3. Each item MUST include primary + at least 1 alternate (prefer 2). Alternates must be
+   the SAME type as primary.
+4. Alternates must test a RELATED BUT DISTINCT sub-point of the same lesson —
+   NOT a reworded duplicate of primary. Different angle, example, or micro-skill.
+5. Payload field contracts by type:
+   - checkpoint_fill_blank: sentence (with ___), options[3-4], correct (exact option)
+   - checkpoint_traffic_light: prompt?, greenLabel, yellowLabel, redLabel,
+     items[{id,text,zone}] with zone in green|yellow|red (4–6 items), PLUS explanation
+   - checkpoint_predict_reveal: question, options[exactly 2], correctIndex 0|1, reveal, explanation
+   - checkpoint_tune_the_line: leftLabel, rightLabel, variants[3-5], correctMin, correctMax, explanation
+   - checkpoint_build_response: prompt?, chips[3-5] in CORRECT order, explanation
+   - checkpoint_circle_category: buyerLine, categories[3-5], correct (exact category), explanation
+   - checkpoint_rank_priority: prompt?, items[{id,text}] already sorted in CORRECT
+     top→bottom pedagogical order (3–5), PLUS explanation that says WHY this order.
+   - checkpoint_mcq: question, options[3-4], correct (exact option), explanation
+   - checkpoint_true_false: statement, correct (JSON boolean true|false), explanation
+   - checkpoint_type_answer: prompt, acceptedAnswers[4-6] (canonical + paraphrases/synonyms),
+     keywords[1-3] (required core terms), maxLen? (optional number), explanation
+6. RANK ORDER (systematic — do not invent a different sequence):
+   - First item = first step / highest priority; last item = last step / lowest priority.
+   - If the lesson teaches an ordered sequence, items MUST mirror that exact sequence.
+     Example: if the lesson says "name the friction, invite confirmation, then ask for a
+     short next step", the rank order MUST be:
+       1) Name the friction
+       2) Invite confirmation
+       3) Ask for a short next step
+     Never put confirmation before naming, or next-step before confirmation.
+   - Prefer a rank_priority item when the lesson explicitly teaches such a sequence.
+7. TYPE SELECTION (do not collapse to only MCQ + true/false + rank):
+   - When the lesson teaches a named definition, principle, or short recallable phrase,
+     include exactly one checkpoint_type_answer among the 3 items.
+   - When the lesson teaches an ordered sequence, include checkpoint_rank_priority.
+   - Fill remaining slots with mcq / true_false / fill_blank / other allowed types.
+   - Do NOT default every pack to [mcq, true_false, rank_priority] — that starves
+     type_answer even when a phrase is worth typing.
+8. checkpoint_type_answer field quality (when used):
+   - Ask for a 2–8 word phrase the lesson taught.
+   - acceptedAnswers MUST include 4–6 entries: canonical + natural trainee paraphrases
+     and close synonyms (problem/issue/challenge, invite/bring/engage, etc. —
+     not just trivial word swaps).
+   - keywords MUST include 1–3 core terms expected INSIDE a correct typed answer
+     (e.g. "felt cost", "observation", "hiring manager" — NEVER concept titles
+     like "ICP pain" or "three-beat open" that trainees will not type).
+   - maxLen optional (default ~80).
+9. Keep copy short and concrete; ground in this lesson's language / examples.
+10. Wrong answers should be plausible distractors for THIS lesson, not nonsense.

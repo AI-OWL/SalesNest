@@ -14,8 +14,11 @@ from typing import Any, Dict, List, Literal, Optional
 from uuid import UUID
 
 from openai import AsyncOpenAI
+from sqlalchemy import exists, func, or_
 from sqlalchemy.orm import joinedload
 from starlette.concurrency import run_in_threadpool
+
+from app.features.hatch_admin.analytics_range import AnalyticsWindow
 
 from app.config import settings
 from app.database import get_db_session
@@ -30,8 +33,16 @@ _WEEKLY_INTEL_CACHE: Dict[str, tuple[float, dict]] = {}
 _CACHE_TTL_SEC = 2 * 60 * 60
 
 
-def _cache_key(user_id: str) -> str:
-    return f"weekly_intel:{user_id}:{date.today().isoformat()}"
+def _cache_key(user_id: str, window_suffix: str = "7d") -> str:
+    return f"weekly_intel:{user_id}:{date.today().isoformat()}:{window_suffix}"
+
+
+def _window_until(window: AnalyticsWindow) -> datetime:
+    return datetime.combine(
+        window.end + timedelta(days=1),
+        datetime.min.time(),
+        tzinfo=timezone.utc,
+    )
 
 
 def invalidate_weekly_intel_cache(user_id: str) -> None:
@@ -372,24 +383,38 @@ def _compute_streak_days(heatmap: List[dict], today: Optional[date] = None) -> i
     )
 
 
+def _session_activity_ts():
+    return func.coalesce(
+        TrainingSession.completed_at,
+        TrainingSession.started_at,
+        TrainingSession.created_at,
+    )
+
+
 def _fetch_sessions_range(
     db, user_id: str, start: datetime, end: datetime
 ) -> List[TrainingSession]:
     uid = UUID(user_id) if isinstance(user_id, str) else user_id
+    activity = _session_activity_ts()
+    has_score = exists().where(
+        SessionScore.session_id == TrainingSession.id,
+        SessionScore.overall_score.isnot(None),
+    )
     return (
         db.query(TrainingSession)
         .options(
             joinedload(TrainingSession.scores),
             joinedload(TrainingSession.persona),
         )
+        .filter(TrainingSession.user_id == uid)
+        .filter(activity.isnot(None), activity >= start, activity < end)
         .filter(
-            TrainingSession.user_id == uid,
-            TrainingSession.status == "completed",
-            TrainingSession.completed_at.isnot(None),
-            TrainingSession.completed_at >= start,
-            TrainingSession.completed_at < end,
+            or_(
+                func.lower(func.coalesce(TrainingSession.status, "")) == "completed",
+                has_score,
+            )
         )
-        .order_by(TrainingSession.completed_at.desc())
+        .order_by(activity.desc())
         .all()
     )
 
@@ -489,8 +514,19 @@ def _report_to_dict(r: WeeklyIntelligenceReport) -> dict:
 
 
 class WeeklyIntelligenceService:
-    async def get_report(self, user_id: str, *, skip_cache: bool = False) -> dict:
-        key = _cache_key(user_id)
+    async def get_report(
+        self,
+        user_id: str,
+        *,
+        skip_cache: bool = False,
+        window: Optional[AnalyticsWindow] = None,
+    ) -> dict:
+        suffix = (
+            f"{window.start.isoformat()}:{window.end.isoformat()}"
+            if window is not None
+            else "7d"
+        )
+        key = _cache_key(user_id, suffix)
         now = time.time()
         if skip_cache:
             _WEEKLY_INTEL_CACHE.pop(key, None)
@@ -499,15 +535,24 @@ class WeeklyIntelligenceService:
             if now < exp:
                 return payload
 
-        payload = await self._build_report(user_id)
+        payload = await self._build_report(user_id, window=window)
 
         _WEEKLY_INTEL_CACHE[key] = (now + _CACHE_TTL_SEC, payload)
         return payload
 
-    async def _build_report(self, user_id: str) -> dict:
+    async def _build_report(
+        self, user_id: str, *, window: Optional[AnalyticsWindow] = None
+    ) -> dict:
         now = datetime.now(timezone.utc)
-        week_start = now - timedelta(days=7)
-        prev_week_start = now - timedelta(days=14)
+        if window is not None:
+            week_start = window.start_dt
+            period_end = min(now, _window_until(window))
+            span = timedelta(days=max(1, window.days))
+            prev_week_start = week_start - span
+        else:
+            week_start = now - timedelta(days=7)
+            period_end = now
+            prev_week_start = now - timedelta(days=14)
         xp_start = week_start
 
         def _sync_load() -> tuple[
@@ -532,10 +577,10 @@ class WeeklyIntelligenceService:
                 return round(sum(sc) / len(sc), 1)
 
             with get_db_session() as db:
-                tw = _fetch_sessions_range(db, user_id, week_start, now)
+                tw = _fetch_sessions_range(db, user_id, week_start, period_end)
                 lw = _fetch_sessions_range(db, user_id, prev_week_start, week_start)
                 hm = _heatmap_30_days(db, user_id, now)
-                xp_map = _xp_by_session(db, user_id, xp_start, now)
+                xp_map = _xp_by_session(db, user_id, xp_start, period_end)
                 summaries = [_summarize_session(s, xp_map) for s in tw]
                 skill_trends = _compute_skill_trends(tw, lw)
                 this_avg = avg_overall(tw)
@@ -569,7 +614,7 @@ class WeeklyIntelligenceService:
         if xp_sum == 0:
             xp_sum = sum(s.xp_earned for s in summaries)
 
-        week_label = f"{week_start.strftime('%b %d')} – {now.strftime('%b %d')}"
+        week_label = f"{week_start.strftime('%b %d')} – {period_end.strftime('%b %d')}"
 
         report = WeeklyIntelligenceReport(
             user_id=user_id,

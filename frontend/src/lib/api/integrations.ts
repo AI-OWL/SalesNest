@@ -184,7 +184,7 @@ function buildMetrics(
   const pendingItems = [...needsAttention, ...disconnected]
   const pendingNames =
     pendingItems.length === 0
-      ? '—'
+      ? ''
       : pendingItems
           .map((i) => i.name)
           .slice(0, 3)

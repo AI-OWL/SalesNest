@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils'
 function formatMeetingWhen(startIso: string, endIso: string) {
   const start = new Date(startIso)
   const end = new Date(endIso)
-  if (Number.isNaN(start.getTime())) return '—'
+  if (Number.isNaN(start.getTime())) return '0'
   const datePart = start.toLocaleDateString(undefined, {
     weekday: 'short',
     month: 'short',

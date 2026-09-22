@@ -30,13 +30,6 @@ import { HATCH_ERROR_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
   TRAINING_HUB_CATEGORIES,
   filterScenariosByCategory,
 } from './trainingHubCatalog';
@@ -62,7 +55,6 @@ import {
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const PLAYGROUND_QUERY_KEY = ['playground-scenarios-hub'] as const;
-const SUB_FOCUS_ALL = '__all__';
 const SLOW_SCENARIO_FETCH_MS = 2800;
 const SCENARIO_PAGE_SIZE = 9;
 
@@ -98,7 +90,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       if (res.error || !res.data) {
         setIndustryContext(INDUSTRY_CONTEXTS[0]);
         setIndustryId(resolveDashboardIndustryToHub('automobile'));
-        setDnaFocusId('');
         setSubFocusId('');
         return;
       }
@@ -109,7 +100,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         INDUSTRY_CONTEXTS.find((c) => c.id === raw);
       setIndustryContext(match ?? INDUSTRY_CONTEXTS[0]);
       setIndustryId(resolveDashboardIndustryToHub(normalized));
-      setDnaFocusId('');
       setSubFocusId('');
     })();
     return () => { cancelled = true; };
@@ -117,9 +107,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   const [coachBanner, setCoachBanner] = useState<string | null>(null);
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
-  /** Tier 1 — Company DNA chip (optional). */
-  const [dnaFocusId, setDnaFocusId] = useState<string>('');
-  /** Tier 2 — industry subcategory (auto/RE/SaaS/…). */
+  /** Industry motion filter (pills). */
   const [subFocusId, setSubFocusId] = useState<string>('');
   const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
@@ -209,35 +197,28 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     [industryId],
   );
 
-  const dnaFocusAreas = useMemo(() => data?.focus_areas ?? [], [data?.focus_areas]);
-  const useDnaFocus = dnaFocusAreas.length > 0;
-
-  const effectiveDnaFocusId = useMemo(() => {
-    if (!useDnaFocus) return '';
-    return dnaFocusAreas.some((a) => a.id === dnaFocusId) ? dnaFocusId : '';
-  }, [useDnaFocus, dnaFocusAreas, dnaFocusId]);
-
   const effectiveSubFocusId = useMemo(() => {
     return category.subcategories.find((s) => s.id === subFocusId)?.id ?? '';
   }, [category, subFocusId]);
 
   useLayoutEffect(() => {
-    if (dnaFocusId && useDnaFocus && !dnaFocusAreas.some((a) => a.id === dnaFocusId)) {
-      setDnaFocusId('');
-    }
-    if (!useDnaFocus && dnaFocusId) {
-      setDnaFocusId('');
-    }
     if (subFocusId && !category.subcategories.some((s) => s.id === subFocusId)) {
       setSubFocusId('');
     }
-  }, [category, dnaFocusId, subFocusId, useDnaFocus, dnaFocusAreas]);
+  }, [category, subFocusId]);
+
+  const motionFocusPills = useMemo(
+    () => [
+      { id: '', label: 'All motions' },
+      ...category.subcategories.map((sub) => ({
+        id: sub.id,
+        label: hubDisplayLabel(sub.label),
+      })),
+    ],
+    [category],
+  );
 
   const filteredScenarios = useMemo(() => {
-    const dnaArea =
-      effectiveDnaFocusId
-        ? dnaFocusAreas.find((a) => a.id === effectiveDnaFocusId) ?? null
-        : null;
     const subcategory =
       effectiveSubFocusId
         ? category.subcategories.find((s) => s.id === effectiveSubFocusId) ?? null
@@ -245,16 +226,9 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     return filterLibraryScenariosTwoTier({
       scenarios: libraryScenarios,
       category,
-      dnaArea,
       subcategory,
     });
-  }, [
-    libraryScenarios,
-    category,
-    effectiveDnaFocusId,
-    effectiveSubFocusId,
-    dnaFocusAreas,
-  ]);
+  }, [libraryScenarios, category, effectiveSubFocusId]);
 
   const totalScenarioPages = Math.max(1, Math.ceil(filteredScenarios.length / SCENARIO_PAGE_SIZE));
   const safeScenarioPage = Math.min(currentScenarioPage, totalScenarioPages);
@@ -271,7 +245,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     setCurrentScenarioPage(1);
   }, [
     industryId,
-    effectiveDnaFocusId,
     effectiveSubFocusId,
     callPracticeDirection,
     trainingPracticeCase,
@@ -380,11 +353,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     });
   }, [previewableScenarios, router]);
 
-  const dnaFocusSessionOpts = useMemo(
-    () => (useDnaFocus && effectiveDnaFocusId ? { dna_focus_id: effectiveDnaFocusId } : {}),
-    [useDnaFocus, effectiveDnaFocusId],
-  );
-
   const beginPracticeCall = useCallback(async (sessionId: string) => {
     const token = await getToken();
     if (!token) return;
@@ -404,14 +372,13 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           scenario_id: previewScenario.id,
           call_direction: callPracticeDirection,
           training_case: trainingPracticeCase,
-          ...dnaFocusSessionOpts,
         },
         token,
       );
       setPreviewScenario(null);
       await beginPracticeCall(result.session_id);
     } finally { setPreviewStarting(false); }
-  }, [previewScenario, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase, dnaFocusSessionOpts]);
+  }, [previewScenario, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const handleCustomSubmit = useCallback(async (prompt: string) => {
     if (isAdmin) {
@@ -428,12 +395,11 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         custom_prompt: prompt,
         call_direction: callPracticeDirection,
         training_case: trainingPracticeCase,
-        ...dnaFocusSessionOpts,
       },
       token,
     );
     await beginPracticeCall(session.session_id);
-  }, [isAdmin, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase, dnaFocusSessionOpts]);
+  }, [isAdmin, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
   const handleBuildFromDocument = useCallback(async (input: { prompt: string; file: File }) => {
     const result = await createPlaygroundScenarioDraft({
@@ -474,7 +440,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           confirmed_scenario: confirmedList[0],
           call_direction: callPracticeDirection,
           training_case: trainingPracticeCase,
-          ...dnaFocusSessionOpts,
         },
         token,
       );
@@ -490,23 +455,11 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     beginPracticeCall,
     callPracticeDirection,
     trainingPracticeCase,
-    dnaFocusSessionOpts,
     queryClient,
     user?.id,
   ]);
 
   const showRegeneratingNotice = showRegeneratingBanner && regenerate.isPending;
-
-  const dnaFocusPills = useMemo(
-    () =>
-      useDnaFocus
-        ? [
-            { id: '', label: 'All DNA topics' },
-            ...dnaFocusAreas.map((a) => ({ id: a.id, label: hubDisplayLabel(a.label) })),
-          ]
-        : [],
-    [useDnaFocus, dnaFocusAreas],
-  );
 
   // ── DNA gate ──────────────────────────────────────────────────────────────
 
@@ -638,19 +591,19 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
           <RouteMorphLoading label="Loading scenarios" variant="embedded" />
         ) : (
           <>
-        {dnaFocusPills.length > 0 ? (
+        {motionFocusPills.length > 1 ? (
           <div>
             <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
-              From Company DNA
+              {hubDisplayLabel(category.label)} motions
             </p>
             <div className="flex flex-wrap gap-2">
-              {dnaFocusPills.map((pill) => {
-                const isActive = (pill.id || '') === effectiveDnaFocusId;
+              {motionFocusPills.map((pill) => {
+                const isActive = (pill.id || '') === effectiveSubFocusId;
                 return (
                   <button
-                    key={`dna-${pill.id || 'all'}`}
+                    key={`motion-${pill.id || 'all'}`}
                     type="button"
-                    onClick={() => setDnaFocusId(pill.id)}
+                    onClick={() => setSubFocusId(pill.id)}
                     aria-pressed={isActive}
                     className={cn(
                       'rounded-full px-4 py-2 text-[12px] font-medium transition-colors',
@@ -664,31 +617,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
             </div>
           </div>
         ) : null}
-
-        <div>
-          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
-            {hubDisplayLabel(category.label)} motions
-          </p>
-          <Select
-            value={effectiveSubFocusId || SUB_FOCUS_ALL}
-            onValueChange={(value) => setSubFocusId(value === SUB_FOCUS_ALL ? '' : value)}
-          >
-            <SelectTrigger
-              aria-label={`${hubDisplayLabel(category.label)} motion`}
-              className="h-10 w-full max-w-sm rounded-xl border-[color:var(--line2)] bg-[color:var(--s2)] text-[13px] text-[color:var(--t1)]"
-            >
-              <SelectValue placeholder="All motions" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={SUB_FOCUS_ALL}>All motions</SelectItem>
-              {category.subcategories.map((sub) => (
-                <SelectItem key={sub.id} value={sub.id}>
-                  {hubDisplayLabel(sub.label)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
 
         {showRegeneratingNotice ? (
           <div
@@ -734,7 +662,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                   ? hasCompanyDna
                     ? 'Tap Generate scenarios above. Hatch builds practice cards from your Company DNA (first load can take up to a minute).'
                     : 'Ask your admin to complete Company DNA, or use custom practice below to describe a buyer and start a call.'
-                  : 'Try another DNA topic or industry motion, regenerate, or use custom practice below.'}
+                  : 'Try another motion, regenerate, or use custom practice below.'}
               </p>
             </div>
           ) : (

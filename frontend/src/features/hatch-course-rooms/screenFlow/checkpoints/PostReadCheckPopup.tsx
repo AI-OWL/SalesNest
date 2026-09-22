@@ -70,7 +70,7 @@ export function PostReadCheckPopup({
         >
           <motion.div
             key="prc-backdrop"
-            className="absolute inset-0 bg-[color:color-mix(in_oklab,var(--bg)_28%,black)] backdrop-blur-md"
+            className="absolute inset-0 sn-modal-blur-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

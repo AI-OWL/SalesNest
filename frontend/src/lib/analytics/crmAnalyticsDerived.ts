@@ -178,9 +178,9 @@ export function formatSyncWhen(iso?: string | null): string {
 
 /** Short date for knowledge recency (month + day). */
 export function formatPracticeDateSafe(iso?: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 

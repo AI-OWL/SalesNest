@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { uiMetricPlaceholder } from '@/lib/ui/uiEmptyDash';
 import { repAnalyticsUi } from './repAnalyticsUi';
 
 export function RepKpiCard({
@@ -52,9 +53,7 @@ export function RepKpiCard({
         </div>
         <div className="flex flex-wrap items-baseline gap-2.5">
           <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
-            {!value.trim() || value.trim() === '—' || value.trim() === '–' || value.trim() === '-'
-              ? '0'
-              : value}
+            {uiMetricPlaceholder(value)}
           </dd>
           <span
             className={cn(

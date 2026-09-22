@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { uiMetricPlaceholder } from '@/lib/ui/uiEmptyDash';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 /** Placeholder from the registry snippet (optional playground). */
@@ -144,6 +145,7 @@ export function WorkspaceKpiStatisticCard({
   priorMuted = false,
   valueClassName: _valueClassName,
 }: WorkspaceKpiStatisticCardProps) {
+  const metricValue = uiMetricPlaceholder(valueDisplay);
   const showDelta = Boolean(deltaDisplay?.trim()) && !/^[-–—]$/.test(deltaDisplay!.trim());
   const interactive = typeof onClick === 'function';
 
@@ -199,7 +201,7 @@ export function WorkspaceKpiStatisticCard({
               'text-[color:var(--t1)] [font-variant-numeric:tabular-nums] [hyphens:none]',
             )}
           >
-            {valueDisplay}
+            {metricValue}
           </span>
           {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
         </div>

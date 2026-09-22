@@ -68,9 +68,9 @@ export function formatPct(value: number, digits = 0): string {
 }
 
 export function formatRelativeDate(iso?: string | null, now = new Date()): string {
-  if (!iso) return '—';
+  if (!iso) return '';
   const ts = new Date(iso).getTime();
-  if (Number.isNaN(ts)) return '—';
+  if (Number.isNaN(ts)) return '';
   const days = Math.round((now.getTime() - ts) / 86_400_000);
   if (days <= 0) return 'today';
   if (days === 1) return '1 day ago';

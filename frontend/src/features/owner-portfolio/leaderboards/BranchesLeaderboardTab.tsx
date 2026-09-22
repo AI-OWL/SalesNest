@@ -90,14 +90,14 @@ function RooftopsSection({
           },
           {
             label: 'Avg completion',
-            value: model.portfolio.avgCompletion == null ? '—' : `${model.portfolio.avgCompletion}%`,
+            value: model.portfolio.avgCompletion == null ? '0' : `${model.portfolio.avgCompletion}%`,
             sub: 'Portfolio training rate',
             icon: Flame,
             tone: 'green',
           },
           {
             label: 'Avg rep score',
-            value: model.portfolio.avgRepScore == null ? '—' : String(model.portfolio.avgRepScore),
+            value: model.portfolio.avgRepScore == null ? '0' : String(model.portfolio.avgRepScore),
             sub: 'Quiz average',
             icon: Target,
             tone: 'neutral',
@@ -106,7 +106,7 @@ function RooftopsSection({
             label: 'Practice hours',
             value:
               model.portfolio.practiceHoursTotal == null
-                ? '—'
+                ? '0'
                 : `${model.portfolio.practiceHoursTotal}h`,
             sub: 'Tracked roleplay time',
             icon: Clock3,
@@ -193,20 +193,20 @@ function RooftopsSection({
               {Math.round(row.moduleCompletionPct)}%
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.quizAvg == null ? '—' : row.quizAvg}
+              {row.quizAvg == null ? '0' : row.quizAvg}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.practiceHours == null ? '—' : `${row.practiceHours}h`}
+              {row.practiceHours == null ? '0' : `${row.practiceHours}h`}
             </TeamTableCell>
             <TeamTableCell compact>
               {row.readinessAvg == null ? (
-                <span className="text-[color:var(--t2)]">—</span>
+                <span className="text-[color:var(--t2)]">0</span>
               ) : (
                 <ToneChip tone={readinessTone(row.readinessAvg)}>{row.readinessAvg}</ToneChip>
               )}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.closeRate == null ? '—' : `${row.closeRate}%`}
+              {row.closeRate == null ? '0' : `${row.closeRate}%`}
             </TeamTableCell>
           </TeamTableDataRow>
         ))}
@@ -251,10 +251,10 @@ function SkillGapsSection({
             >
               <p className="text-[13px] font-semibold text-[color:var(--t1)]">{c.storeName}</p>
               <p className="mt-2 text-[12px] text-[color:var(--t2)]">
-                <span className="text-[color:var(--g)]">Excels</span> · {c.strongest ?? '—'}
+                <span className="text-[color:var(--g)]">Excels</span> · {c.strongest ?? ''}
               </p>
               <p className="mt-1 text-[12px] text-[color:var(--t2)]">
-                <span className="text-[color:var(--r)]">Struggles</span> · {c.weakest ?? '—'}
+                <span className="text-[color:var(--r)]">Struggles</span> · {c.weakest ?? ''}
               </p>
             </button>
           ))}
@@ -321,7 +321,7 @@ function SkillGapsSection({
                         }
                         aria-label={`${row.name} at ${store.name}`}
                       >
-                        {cell?.pass_rate == null ? '—' : formatPct(cell.pass_rate)}
+                        {cell?.pass_rate == null ? '0' : formatPct(cell.pass_rate)}
                       </button>
                     );
                   })}
@@ -415,17 +415,17 @@ function RampSection({
               {row.hireCount}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums">
-              {row.avgDaysToFloor == null ? '—' : `${row.avgDaysToFloor}d`}
+              {row.avgDaysToFloor == null ? '0' : `${row.avgDaysToFloor}d`}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.medianDaysToFloor == null ? '—' : `${row.medianDaysToFloor}d`}
+              {row.medianDaysToFloor == null ? '0' : `${row.medianDaysToFloor}d`}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.onTrackPct == null ? '—' : `${row.onTrackPct}%`}
+              {row.onTrackPct == null ? '0' : `${row.onTrackPct}%`}
             </TeamTableCell>
             <TeamTableCell compact>
               {row.avgReadiness == null ? (
-                <span className="text-[color:var(--t2)]">—</span>
+                <span className="text-[color:var(--t2)]">0</span>
               ) : (
                 <ToneChip tone={readinessTone(row.avgReadiness)}>{row.avgReadiness}</ToneChip>
               )}
@@ -513,19 +513,19 @@ function TrainingRoiSection({
               {Math.round(row.trainingCompletionPct)}%
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.avgRepScore == null ? '—' : row.avgRepScore}
+              {row.avgRepScore == null ? '0' : row.avgRepScore}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.closeRate == null ? '—' : `${row.closeRate}%`}
+              {row.closeRate == null ? '0' : `${row.closeRate}%`}
             </TeamTableCell>
-            <TeamTableCell compact className="text-[color:var(--t2)]">
-              —
+            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+              0
             </TeamTableCell>
-            <TeamTableCell compact className="text-[color:var(--t2)]">
-              —
+            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+              0
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums font-medium">
-              {row.roiIndex == null ? '—' : row.roiIndex}
+              {row.roiIndex == null ? '0' : row.roiIndex}
             </TeamTableCell>
           </TeamTableDataRow>
         ))}

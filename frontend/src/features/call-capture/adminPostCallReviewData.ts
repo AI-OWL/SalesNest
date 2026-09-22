@@ -190,7 +190,7 @@ export function statCardDeltaLabel(score: number | null | undefined, variant: St
     if (score != null && score < 50) return 'At risk'
     return 'Low'
   }
-  if (score == null || Number.isNaN(score)) return '—'
+  if (score == null || Number.isNaN(score)) return '0'
   if (score >= 80) return 'Excellent'
   if (score >= 65) return 'Strong'
   if (score >= 50) return 'Mixed'

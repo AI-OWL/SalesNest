@@ -236,7 +236,7 @@ export function OwnerLeaderboardsPage() {
                 value:
                   model.portfolio.avgRepScore != null
                     ? String(model.portfolio.avgRepScore)
-                    : '—',
+                    : '0',
                 caption: 'Portfolio session quality',
                 icon: Trophy,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
@@ -308,7 +308,7 @@ export function OwnerLeaderboardsPage() {
                   value:
                     model.rooftops[0]?.readinessAvg != null
                       ? String(model.rooftops[0].readinessAvg)
-                      : '—',
+                      : '0',
                 },
                 {
                   label: 'Below 40',
@@ -344,7 +344,7 @@ export function OwnerLeaderboardsPage() {
                     },
                     {
                       label: 'Top score',
-                      value: model.users[0]?.score != null ? String(model.users[0].score) : '—',
+                      value: model.users[0]?.score != null ? String(model.users[0].score) : '0',
                     },
                   ]
         }

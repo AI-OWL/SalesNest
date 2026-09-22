@@ -184,7 +184,7 @@ export function DnaManagerTab({
               </TeamTableCell>
               <TeamTableCell className="text-[color:var(--t2)]">
                 {item.is_gap ? (
-                  '—'
+                  '0'
                 ) : (
                   <>
                     {formatRelativeDate(item.last_edited_at)}

@@ -246,7 +246,7 @@ export function LibraryCourseAboutTab({
             />
             <WorkspaceKpiStatisticCard
               title={duration.statLabel}
-              valueDisplay={duration.statValue ?? '—'}
+              valueDisplay={duration.statValue ?? '0'}
               tone="neutral"
               comparisonLead=""
               priorDisplay="Estimated completion time"

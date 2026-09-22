@@ -85,7 +85,7 @@ function CellDetailPanel({
                   <p className="text-[11px] text-[color:var(--t3)]">Pass rate</p>
                   <p className="text-[18px] font-semibold tabular-nums text-[color:var(--t1)]">
                     {detail.data.pass_rate == null
-                      ? '—'
+                      ? '0'
                       : formatPct(detail.data.pass_rate)}
                   </p>
                   <p className="text-[11px] text-[color:var(--t3)]">
@@ -333,7 +333,7 @@ function Heatmap({
                     compact
                     className="px-2 text-center font-semibold tabular-nums text-[color:var(--t1)]"
                   >
-                    {avg == null ? '—' : Math.round(avg)}
+                    {avg == null ? '0' : Math.round(avg)}
                   </TeamTableCell>
                 );
               })}

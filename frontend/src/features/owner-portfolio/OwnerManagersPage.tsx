@@ -438,9 +438,9 @@ function inviteStatusMeta(status: string) {
 }
 
 function formatInviteDate(iso?: string | null) {
-  if (!iso) return '—';
+  if (!iso) return '0';
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime())) return '0';
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
@@ -694,7 +694,7 @@ export function OwnerManagersPage() {
             metrics={[
               {
                 title: 'Managers',
-                value: loading ? '—' : String(managers.length),
+                value: loading ? '0' : String(managers.length),
                 caption: 'Store admins on this rooftop',
                 icon: Users,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
@@ -706,7 +706,7 @@ export function OwnerManagersPage() {
               },
               {
                 title: 'Courses this week',
-                value: loading ? '—' : String(coursesThisWeek),
+                value: loading ? '0' : String(coursesThisWeek),
                 caption: `${coursesCreated} in their libraries`,
                 icon: BookOpen,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
@@ -718,7 +718,7 @@ export function OwnerManagersPage() {
               },
               {
                 title: 'Coaching queue',
-                value: loading ? '—' : String(pendingReviews),
+                value: loading ? '0' : String(pendingReviews),
                 caption:
                   pendingReviews > 0 ? 'Flags waiting on managers' : 'No pending reviews',
                 icon: Clock3,
@@ -734,7 +734,7 @@ export function OwnerManagersPage() {
               },
               {
                 title: 'Need a manager',
-                value: loading ? '—' : String(storesNeedingManager),
+                value: loading ? '0' : String(storesNeedingManager),
                 caption:
                   storesNeedingManager > 0
                     ? 'Invite an admin for each open store'
@@ -898,7 +898,7 @@ export function OwnerManagersPage() {
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-[12px] text-[color:var(--t3)]">—</span>
+                              <span className="text-[12px] text-[color:var(--t3)]" />
                             )}
                           </TableCell>
                         </AnimatedTableRow>
@@ -1036,14 +1036,14 @@ export function OwnerManagersPage() {
                           </span>
                           <div className="min-w-0">
                             <p className="truncate text-[15px] font-semibold">
-                              {m.full_name?.trim() || '—'}
+                              {m.full_name?.trim() || '0'}
                             </p>
                             <p className="truncate text-[12px] text-[color:var(--t2)]">{m.email}</p>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell className="px-4 py-3.5">
-                        <p className="text-[14px]">{m.focus || '—'}</p>
+                        <p className="text-[14px]">{m.focus || '0'}</p>
                         <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
                           {formatAgo(m.last_course_at)}
                         </p>
@@ -1066,7 +1066,7 @@ export function OwnerManagersPage() {
                             className="size-3.5 shrink-0 text-[color:var(--t3)]"
                             aria-hidden
                           />
-                          <span className="truncate">{m.dealership_name ?? '—'}</span>
+                          <span className="truncate">{m.dealership_name ?? '0'}</span>
                         </span>
                         <span className="mt-1 block text-[12px] text-[color:var(--t2)]">
                           {roleLabel(m.role)}

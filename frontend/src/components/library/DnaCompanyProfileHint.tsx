@@ -146,7 +146,7 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
               {statTile({
                 icon: Target,
                 label: 'ICP',
-                value: icpSignals ? 'Ready' : '—',
+                value: icpSignals ? 'Ready' : '0',
                 sub: icpBuyerShort ?? 'Define buyer role & pains',
                 highlight: !!icpBuyer && icpPains.length > 0,
               })}

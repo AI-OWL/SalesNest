@@ -148,7 +148,7 @@ export function TrainingDna() {
               },
               {
                 title: 'Weakest objection',
-                value: data.objections.summary.weakest_name ?? '—',
+                value: data.objections.summary.weakest_name ?? '',
                 caption: data.objections.summary.weakest_name
                   ? `${formatPct(data.objections.summary.weakest_avg)} pass rate`
                   : `${data.objections.summary.category_count} categories`,
@@ -230,20 +230,20 @@ export function TrainingDna() {
                   { label: 'In library', value: String(data.modules.items.length) },
                   {
                     label: 'Lowest completion',
-                    value: flaggedModules[0] ? formatPct(flaggedModules[0].completion_rate) : '—',
+                    value: flaggedModules[0] ? formatPct(flaggedModules[0].completion_rate) : '0',
                   },
                 ]
               : [
                   { label: 'Categories', value: String(data.objections.summary.category_count) },
                   {
                     label: 'Weakest',
-                    value: data.objections.summary.weakest_name ?? '—',
+                    value: data.objections.summary.weakest_name ?? '',
                   },
                   {
                     label: 'Pass rate',
                     value: data.objections.summary.weakest_name
                       ? formatPct(data.objections.summary.weakest_avg)
-                      : '—',
+                      : '0',
                   },
                 ]
         }

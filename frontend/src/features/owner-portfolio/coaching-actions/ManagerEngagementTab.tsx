@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import type { CoachingActionsModel } from '@/features/owner-portfolio/coaching-actions/model';
 
 function formatHours(h: number | null) {
-  if (h == null) return '—';
+  if (h == null) return '0';
   if (h < 24) return `${Math.round(h)}h`;
   return `${Math.round(h / 24)}d`;
 }
@@ -92,20 +92,20 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
               {formatHours(row.responseHours)}
             </TeamTableCell>
             <TeamTableCell compact className="text-[color:var(--t2)]">
-              {row.lagLabel ?? '—'}
+              {row.lagLabel ?? '0'}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.loginFrequencyPerWeek ?? '—'}
+              {row.loginFrequencyPerWeek ?? '0'}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.coachingSessionsLogged ?? '—'}
+              {row.coachingSessionsLogged ?? '0'}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.dnaEditsMade ?? '—'}
+              {row.dnaEditsMade ?? '0'}
             </TeamTableCell>
             <TeamTableCell compact>
               {row.engagementScore == null ? (
-                <span className="text-[12px] text-[color:var(--t2)]">—</span>
+                <span className="text-[12px] tabular-nums text-[color:var(--t2)]">0</span>
               ) : (
                 <ToneChip
                   tone={
@@ -123,9 +123,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
             <TeamTableCell compact>
               {row.disengaged ? (
                 <ToneChip tone="amber">Needs attention</ToneChip>
-              ) : (
-                <span className="text-[12px] text-[color:var(--t2)]">—</span>
-              )}
+              ) : null}
             </TeamTableCell>
           </TeamTableDataRow>
         ))}

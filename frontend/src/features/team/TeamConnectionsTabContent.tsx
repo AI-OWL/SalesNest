@@ -232,7 +232,7 @@ export function TeamConnectionsTabContent({
         <WorkspaceKpiStatisticCard
           title="Sales reps"
           valueDisplay={String(totalReps)}
-          deltaDisplay="—"
+          deltaDisplay=""
           tone="neutral"
           comparisonLead="on the roster"
           priorDisplay="Rep role only"
@@ -242,7 +242,7 @@ export function TeamConnectionsTabContent({
         <WorkspaceKpiStatisticCard
           title="Needs connection"
           valueDisplay={String(gapsCount)}
-          deltaDisplay="—"
+          deltaDisplay=""
           tone="neutral"
           comparisonLead="missing at least one tool"
           priorDisplay="Use Remind to nudge reps"
@@ -256,7 +256,7 @@ export function TeamConnectionsTabContent({
               ? `${fullyConnected} / ${totalReps}`
               : String(fullyConnected)
           }
-          deltaDisplay="—"
+          deltaDisplay=""
           tone="neutral"
           comparisonLead="all required tools linked"
           priorDisplay={
@@ -385,7 +385,7 @@ export function TeamConnectionsTabContent({
                 </TeamTableCell>
                 <TeamTableCell className="text-right">
                   {row.is_fully_connected ? (
-                    <span className="text-[11px] text-[color:var(--t3)]">—</span>
+                    <span className="text-[11px] text-[color:var(--t3)]">0</span>
                   ) : (
                     <button
                       type="button"

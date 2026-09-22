@@ -97,9 +97,9 @@ function memberInitials(name: string): string {
 }
 
 function formatJoined(iso?: string): string {
-  if (!iso) return '—'
+  if (!iso) return '0'
   try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) }
-  catch { return '—' }
+  catch { return '0' }
 }
 
 function pluralizeCount(count: number, singular: string, plural: string): string {

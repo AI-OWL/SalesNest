@@ -237,7 +237,7 @@ export function TrainingPracticeHistoryClient({
             },
             {
               name: 'Average score',
-              value: avgScore == null ? '—' : String(avgScore),
+              value: avgScore == null ? '0' : String(avgScore),
               change:
                 avgScore == null
                   ? 'Unscored runs'
@@ -259,7 +259,7 @@ export function TrainingPracticeHistoryClient({
             },
             {
               name: 'Personal best',
-              value: bestScore == null ? '—' : String(bestScore),
+              value: bestScore == null ? '0' : String(bestScore),
               change: bestScore == null ? 'Set a scored run' : 'Top result so far',
               deltaClass: bestScore != null ? 'text-[color:var(--g)]' : 'text-[color:var(--t2)]',
               Icon: Trophy,
@@ -279,7 +279,7 @@ export function TrainingPracticeHistoryClient({
             },
             {
               name: 'Average score',
-              value: avgScore == null ? '—' : String(avgScore),
+              value: avgScore == null ? '0' : String(avgScore),
               change:
                 avgScore == null
                   ? 'Unscored runs'
@@ -303,7 +303,7 @@ export function TrainingPracticeHistoryClient({
             },
             {
               name: 'Personal best',
-              value: bestScore == null ? '—' : String(bestScore),
+              value: bestScore == null ? '0' : String(bestScore),
               change: bestScore == null ? 'Set a scored run' : 'Top result so far',
               deltaClass: bestScore != null ? 'text-[color:var(--g)]' : 'text-[color:var(--t2)]',
               Icon: Trophy,
@@ -720,7 +720,7 @@ export function TrainingPracticeHistoryClient({
                               scoreBadgeClass(session.score),
                             )}>
                               <span className="text-[13px] font-semibold tabular-nums leading-none">
-                                {session.score ?? '—'}
+                                {session.score ?? '0'}
                               </span>
                               <span className="text-[10px] font-medium leading-none opacity-70 whitespace-nowrap">
                                 {scoreBadgeLabel(session.score, session.processing)}

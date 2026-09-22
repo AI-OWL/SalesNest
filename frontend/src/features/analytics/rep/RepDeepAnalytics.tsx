@@ -5,7 +5,6 @@ import { useMemo, useState } from 'react';
 import {
   BookOpen,
   ChevronRight,
-  Mic,
   Zap,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -19,12 +18,9 @@ import { analyticsRangeLabel } from '@/lib/analytics/analyticsDateRange';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from './repAnalyticsFetch';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { RepLiveCoachStrip } from './RepLiveCoachStrip';
-import { RepWeeklyGlancePanel } from './RepWeeklyGlancePanel';
-import { formatSkillLabel } from './repAnalyticsCopy';
 import {
   RepAnalyticsCardHeader,
   RepAnalyticsEmptyState,
-  RepSkillScoreBar,
   repAnalyticsCardSurface,
   scoreTextTone,
 } from './RepAnalyticsCards';
@@ -65,119 +61,6 @@ export type ConsistencyHeatmapData = {
 };
 
 const SURFACE = repAnalyticsCardSurface;
-
-const VOICE_LABELS: Record<string, string> = {
-  vocal_confidence: 'Mic Swagger',
-  energy_enthusiasm: 'Spark',
-  speaking_pace: 'RPM',
-  filler_words: 'No Um Zone',
-  pause_quality: 'Power Pauses',
-  overall_vocal: 'Voice Game',
-};
-
-// ─── Voice profile ────────────────────────────────────────────────────────────
-
-export function VoiceProfileCard({ data, loading }: { data: CallProfileData | null; loading: boolean }) {
-  if (loading) {
-    return (
-      <div className={cn(SURFACE, 'px-5 py-6 sm:px-6')}>
-        <Skeleton className="mb-4 h-10 w-48 rounded bg-[color:var(--s2)]" />
-        <div className="grid grid-cols-2 gap-3">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-16 rounded-lg bg-[color:var(--s2)]" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  const voice = data?.voice;
-
-  return (
-    <div className={cn(SURFACE, 'px-5 py-6 sm:px-6')}>
-      <RepAnalyticsCardHeader
-        icon={Mic}
-        title="Voice profile"
-        subtitle={
-          voice
-            ? `${voice.sessions_with_audio} call${voice.sessions_with_audio === 1 ? '' : 's'} analyzed. Pace, fillers, delivery. Tap bars for tips.`
-            : 'No voice sessions yet.'
-        }
-        iconClass="bg-violet-500/12 text-violet-300"
-      />
-      {voice ? (
-        <div className="space-y-4">
-          {(voice.avg_wpm != null || voice.avg_filler_count != null) && (
-            <div className="grid grid-cols-2 gap-2.5">
-              {voice.avg_wpm != null ? (
-                <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-3 py-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">Pace</p>
-                  <p className="mt-1 text-[18px] font-bold tabular-nums text-[color:var(--t1)]">{voice.avg_wpm}</p>
-                  <p className="text-[10px] text-[color:var(--t2)]">words per min</p>
-                </div>
-              ) : null}
-              {voice.avg_filler_count != null ? (
-                <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-3 py-2.5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">Fillers</p>
-                  <p className="mt-1 text-[18px] font-bold tabular-nums text-[color:var(--t1)]">{voice.avg_filler_count}</p>
-                  <p className="text-[10px] text-[color:var(--t2)]">per call avg</p>
-                </div>
-              ) : null}
-            </div>
-          )}
-
-          {Object.keys(voice.scores).length > 0 ? (
-            <div className="space-y-1">
-              {Object.entries(voice.scores).map(([key, score]) => (
-                <RepSkillScoreBar
-                  key={key}
-                  label={VOICE_LABELS[key] ?? formatSkillLabel(key)}
-                  score={score}
-                  skillKey={key}
-                  expandFix
-                />
-              ))}
-            </div>
-          ) : null}
-
-          {voice.top_strengths.length > 0 ? (
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-emerald-400/90">
-                Mic drops
-              </p>
-              <ul className="mt-2 space-y-1">
-                {voice.top_strengths.map((s) => (
-                  <li key={s} className="text-[12px] leading-snug text-[color:var(--t1)]">
-                    · {s}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          {voice.top_improvements.length > 0 ? (
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-400/90">
-                Upgrade next
-              </p>
-              <ul className="mt-2 space-y-1">
-                {voice.top_improvements.map((s) => (
-                  <li key={s} className="text-[12px] leading-snug text-[color:var(--t2)]">
-                    → {s}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <RepAnalyticsEmptyState message="No voice data yet." />
-      )}
-    </div>
-  );
-}
-
-// ─── Consistency heatmap ──────────────────────────────────────────────────────
 
 const HEAT_LEVELS = [
   'bg-[color:var(--s4)]',
@@ -421,7 +304,7 @@ export function RepDeepAnalytics({
   enabled: boolean;
   dateRange: AnalyticsDateRange;
 }) {
-  const { data: callProfile, isLoading: callProfilePending } = useQuery({
+  const { data: callProfile } = useQuery({
     queryKey: repAnalyticsQueryKey('call-profile', userId, dateRange),
     queryFn: async () => {
       const r = await authFetch<CallProfileData>(repAnalyticsUrl('/api/analytics/call-profile', dateRange));
@@ -456,10 +339,12 @@ export function RepDeepAnalytics({
     staleTime: 60_000,
   });
 
-  const { data: weeklyReport, isLoading: weeklyPending } = useQuery({
-    queryKey: ['weekly-intelligence', userId],
+  const { data: weeklyReport } = useQuery({
+    queryKey: repAnalyticsQueryKey('weekly-intelligence', userId, dateRange),
     queryFn: async () => {
-      const r = await authFetch<WeeklyIntelligenceReport>('/api/analytics/weekly-intelligence');
+      const r = await authFetch<WeeklyIntelligenceReport>(
+        repAnalyticsUrl('/api/analytics/weekly-intelligence', dateRange),
+      );
       if (r.error || !r.data) return null;
       return r.data;
     },
@@ -517,13 +402,6 @@ export function RepDeepAnalytics({
           strengths: goldenData,
         }}
       />
-      <section aria-label="Weekly performance and voice profile">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <RepWeeklyGlancePanel report={weeklyReport ?? null} loading={weeklyPending} />
-          <VoiceProfileCard data={callProfile ?? null} loading={callProfilePending} />
-        </div>
-      </section>
-
       <section aria-label="Learning progress and consistency">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <ModuleBreakdownCard modules={moduleScores ?? null} loading={modulesPending} />

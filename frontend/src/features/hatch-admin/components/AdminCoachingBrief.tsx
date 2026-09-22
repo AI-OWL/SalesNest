@@ -43,7 +43,7 @@ export function AdminCoachingBrief({
           <div className={cn(kpiTile, 'border-l-2 border-l-emerald-400/50')}>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">Course progress</p>
             <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-emerald-300">
-              {cohort_course_progress_pct > 0 ? `${cohort_course_progress_pct}%` : '—'}
+              {cohort_course_progress_pct > 0 ? `${cohort_course_progress_pct}%` : '0'}
             </p>
             <p className="mt-2 text-[11px] leading-snug text-zinc-500">
               Average completion across assigned modules for enrolled learners

@@ -207,7 +207,7 @@ function methodologyFulfilled(form: CompanyDnaInput, customNotes: string, custom
 
 function ConfidenceBadge({ level, fieldKey, ai }: { level: Confidence | null; fieldKey: string; ai: Record<string, unknown> | null | undefined }) {
   const resolved = level ?? readFieldConfidence(ai, fieldKey);
-  if (!resolved) return <span className="text-[10px] leading-none text-muted-foreground/50" title="Unrated">—</span>;
+  if (!resolved) return <span className="text-[10px] leading-none text-muted-foreground/50" title="Unrated">0</span>;
   if (resolved === 'high') return <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--success))]" aria-hidden />High</span>;
   if (resolved === 'medium') return <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--warning))]" aria-hidden />Medium</span>;
   return <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--destructive))]" aria-hidden /><span>Low</span><span className="text-[10px] font-normal text-muted-foreground">Review</span></span>;

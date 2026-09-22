@@ -509,7 +509,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
               />
             ) : (
               <PeopleHeadlineStat
-                value={greenMonths != null ? `${greenMonths.toFixed(1)} months` : '—'}
+                value={greenMonths != null ? `${greenMonths.toFixed(1)} months` : '0'}
                 label="Ready band average tenure on this rooftop"
               />
             )}

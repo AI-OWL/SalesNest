@@ -282,7 +282,7 @@ export function AgentBriefing() {
                   label: 'Highest sev',
                   value: unreadEntries.length
                     ? String(Math.max(...unreadEntries.map((e) => e.severity)))
-                    : '—',
+                    : '0',
                 },
               ]
             : kpi.kind === 'pending'

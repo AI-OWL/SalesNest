@@ -449,7 +449,7 @@ export default function TeamSkillsAnalyticsView({
                     key={card.title}
                     title={card.title}
                     valueDisplay={card.valueDisplay}
-                    deltaDisplay="—"
+                    deltaDisplay=""
                     tone="neutral"
                     comparisonLead={card.comparisonLead}
                     priorDisplay={card.priorDisplay}

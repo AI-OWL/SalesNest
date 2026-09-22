@@ -167,9 +167,9 @@ export default function HatchTeamProgressPage() {
   }, [analytics, reps]);
 
   const topPerformer = useMemo(() => {
-    if (!reps.length) return '—';
+    if (!reps.length) return '0';
     const best = [...reps].sort((a, b) => (b.avg_score ?? 0) - (a.avg_score ?? 0))[0];
-    return firstNameFromLabel(best.full_name) || best.full_name || best.email || '—';
+    return firstNameFromLabel(best.full_name) || best.full_name || best.email || '0';
   }, [reps]);
 
   const needsAttention = useMemo(() => {
@@ -394,7 +394,7 @@ export default function HatchTeamProgressPage() {
                       }
                       return (
                         <td key={c.id} className="p-1">
-                          <div className={cn('h-8 rounded-md', bg)} title={cell ? titleBits.join(' · ') : '—'} />
+                          <div className={cn('h-8 rounded-md', bg)} title={cell ? titleBits.join(' · ') : '0'} />
                         </td>
                       );
                     })}
@@ -459,14 +459,14 @@ export default function HatchTeamProgressPage() {
                           {r.voice_practice_pending}
                         </span>
                       ) : (
-                        '—'
+                        '0'
                       )}
                     </td>
                     <td className="p-3 tabular-nums">{Math.round(r.avg_score ?? 0)}%</td>
                     <td className="p-3 text-muted-foreground text-xs">
                       {r.last_active_at ?
                         new Date(r.last_active_at).toLocaleDateString()
-                      : '—'}
+                      : '0'}
                     </td>
                     <td className="p-3">
                       <span className={cn('text-[11px] font-medium px-2 py-0.5 rounded-full', b.className)}>
@@ -581,7 +581,7 @@ export default function HatchTeamProgressPage() {
                       .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
                       .map((m) => {
                         const voiceOn = Boolean(m.end_of_module_voice_enabled);
-                        let voiceLabel = '—';
+                        let voiceLabel = '0';
                         if (voiceOn) {
                           if (m.voice_practice_passed === true) voiceLabel = 'Voice: passed';
                           else if (m.voice_practice_passed === false) {

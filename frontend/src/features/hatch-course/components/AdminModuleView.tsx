@@ -756,7 +756,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     <div className="module-editor-surface flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)]">
       {addBlockPending && (
         <div
-          className="fixed inset-0 z-[250] flex items-center justify-center bg-[color:var(--bg)]/90"
+          className="fixed inset-0 z-[250] flex items-center justify-center sn-modal-blur-backdrop"
           role="alertdialog"
           aria-busy="true"
           aria-live="polite"
@@ -1198,7 +1198,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
 
       <Dialog open={confirmDialog !== null} onOpenChange={(open) => !open && closeConfirm()}>
         <DialogContent
-          overlayClassName="bg-black/55 backdrop-blur-md"
+          overlayClassName="sn-modal-blur-backdrop"
           className="gap-0 overflow-hidden rounded-2xl border-0 bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[420px]"
         >
           <div className="border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-5 pt-6">

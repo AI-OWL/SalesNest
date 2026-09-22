@@ -31,6 +31,8 @@ export type LessonFooterNavHandlers = {
   onBack: () => "consumed" | "done";
   continueLabel?: string;
   pageLabel?: string;
+  /** When true, footer Continue stays disabled (in-block pagination). */
+  continueDisabled?: boolean;
 };
 
 export type ScreenType =

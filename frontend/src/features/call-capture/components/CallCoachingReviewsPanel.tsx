@@ -121,10 +121,10 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
         </div>
       </TeamTableCell>
       <TeamTableCell className="whitespace-nowrap text-[12px] text-[color:var(--t2)]">
-        {when || '—'}
+        {when || '0'}
       </TeamTableCell>
       <TeamTableCell className="whitespace-nowrap text-[12px] tabular-nums text-[color:var(--t2)]">
-        {duration ?? '—'}
+        {duration ?? '0'}
       </TeamTableCell>
       <TeamTableCell>
         <CallStatusBadge session={session} />
@@ -136,7 +136,7 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
             {score}
           </span>
         ) : (
-          <span className="text-[11px] text-[color:var(--t3)]">—</span>
+          <span className="text-[11px] text-[color:var(--t3)]">0</span>
         )}
       </TeamTableCell>
       <TeamTableCell className="text-right">
@@ -149,7 +149,7 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
             <ArrowRight className="size-3 opacity-70" aria-hidden />
           </Link>
         ) : (
-          <span className="text-[11px] text-[color:var(--t3)]">—</span>
+          <span className="text-[11px] text-[color:var(--t3)]">0</span>
         )}
       </TeamTableCell>
     </tr>

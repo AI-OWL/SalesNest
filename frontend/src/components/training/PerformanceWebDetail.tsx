@@ -352,15 +352,15 @@ export function PerformanceWebDetail({
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard
           label="Strongest"
-          title={best?.label ?? '—'}
-          value={best?.value ?? '—'}
+          title={best?.label ?? '0'}
+          value={best?.value ?? '0'}
           valueColor={best?.color}
           icon={TrendingUp}
         />
         <KpiCard
           label="Stretch area"
-          title={stretch?.label ?? '—'}
-          value={stretch?.value ?? '—'}
+          title={stretch?.label ?? '0'}
+          value={stretch?.value ?? '0'}
           valueColor="color-mix(in oklab, var(--blue) 70%, var(--t1))"
           icon={Target}
         />
@@ -371,7 +371,7 @@ export function PerformanceWebDetail({
               ? `${objectionOvercome} of ${objectionRaised} handled`
               : 'None tagged in transcript'
           }
-          value={closePct !== null ? `${closePct}%` : '—'}
+          value={closePct !== null ? `${closePct}%` : '0'}
           icon={BarChart3}
         />
         <KpiCard
@@ -386,7 +386,7 @@ export function PerformanceWebDetail({
           value={
             hasVoiceAi && typeof fillerCount === 'number'
               ? `${fillerCount} fillers`
-              : hasVoiceAi ? 'Active' : '—'
+              : hasVoiceAi ? 'Active' : '0'
           }
           icon={Mic2}
         />

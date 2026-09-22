@@ -68,7 +68,7 @@ function HealthBadge({ score, insufficient }: { score: number; insufficient?: bo
         className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]"
         aria-label="Gathering data"
       >
-        <span className="text-[11px] text-[color:var(--t3)]">—</span>
+        <span className="text-[11px] text-[color:var(--t3)]">0</span>
       </div>
     );
   }

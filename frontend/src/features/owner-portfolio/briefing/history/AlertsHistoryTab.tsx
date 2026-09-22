@@ -269,7 +269,7 @@ export function AlertsHistoryTab({
                           })}
                         </TeamTableCell>
                         <TeamTableCell className="font-medium text-[color:var(--t1)]">
-                          {row.store_name || '—'}
+                          {row.store_name || ''}
                         </TeamTableCell>
                         <TeamTableCell>{row.alert_type}</TeamTableCell>
                         <TeamTableCell>

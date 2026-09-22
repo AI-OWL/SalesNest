@@ -268,10 +268,10 @@ export function StoreCustomizationsPanel({
                   {row.is_customized ? 'No' : 'Yes'}
                 </TeamTableCell>
                 <TeamTableCell className="text-[color:var(--t2)]">
-                  {row.is_customized ? formatRelativeDate(row.customized_at) : '—'}
+                  {row.is_customized ? formatRelativeDate(row.customized_at) : '0'}
                 </TeamTableCell>
                 <TeamTableCell className="text-[color:var(--t2)]">
-                  {row.customized_by || '—'}
+                  {row.customized_by || ''}
                 </TeamTableCell>
               </TeamTableDataRow>
             ))}

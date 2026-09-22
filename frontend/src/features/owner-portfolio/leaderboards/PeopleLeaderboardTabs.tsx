@@ -162,13 +162,13 @@ export function ManagersLeaderboardTab({
               )}
             >
               {row.responseHours == null
-                ? '—'
+                ? '0'
                 : row.responseHours < 24
                   ? `${Math.round(row.responseHours)}h`
                   : `${Math.round(row.responseHours / 24)}d`}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.engagementScore == null ? '—' : row.engagementScore}
+              {row.engagementScore == null ? '0' : row.engagementScore}
             </TeamTableCell>
             <TeamTableCell compact>
               {row.disengaged ? (
@@ -279,7 +279,7 @@ export function SalesRepsLeaderboardTab({
               {row.store}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums">
-              {row.quizScore == null ? '—' : row.quizScore}
+              {row.quizScore == null ? '0' : row.quizScore}
             </TeamTableCell>
             <TeamTableCell compact>
               <ToneChip
@@ -292,7 +292,7 @@ export function SalesRepsLeaderboardTab({
               {row.tenureDays}d
             </TeamTableCell>
             <TeamTableCell compact className="max-w-[220px] truncate text-[color:var(--t2)]">
-              {row.weakSkills.length === 0 ? '—' : row.weakSkills.slice(0, 2).join(', ')}
+              {row.weakSkills.length === 0 ? '0' : row.weakSkills.slice(0, 2).join(', ')}
             </TeamTableCell>
           </TeamTableDataRow>
         ))}
@@ -398,7 +398,7 @@ export function UsersLeaderboardTab({
               {row.store}
             </TeamTableCell>
             <TeamTableCell compact className="tabular-nums">
-              {row.score == null ? '—' : row.score}
+              {row.score == null ? '0' : row.score}
             </TeamTableCell>
             <TeamTableCell compact className="max-w-[260px] truncate text-[color:var(--t2)]">
               {row.detail}

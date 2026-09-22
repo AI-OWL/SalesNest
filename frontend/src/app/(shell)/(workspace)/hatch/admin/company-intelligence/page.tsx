@@ -202,7 +202,7 @@ export default function CompanyIntelligencePage() {
         id: i,
         brand: String(r.brand ?? `OEM ${i}`),
         share: num(r.est_us_market_share_pct),
-        yoy: String(r.yoy_direction ?? '—'),
+        yoy: String(r.yoy_direction ?? '0'),
         vsKia: String(r.vs_kia_summary ?? ''),
       };
     });
@@ -251,12 +251,12 @@ export default function CompanyIntelligencePage() {
       return {
         id: i,
         modelName,
-        category: String(r.category ?? '—'),
+        category: String(r.category ?? ''),
         annual: num(r.annual_us_sales),
         prior,
         yoy: num(r.yoy_change_pct),
         atp,
-        trend: String(r.trend ?? '—'),
+        trend: String(r.trend ?? ''),
         competitivePosition: String(r.competitive_position ?? ''),
         strengths: Array.isArray(r.key_strengths) ? (r.key_strengths as string[]).join(' · ') : '',
         weaknesses: Array.isArray(r.key_weaknesses) ? (r.key_weaknesses as string[]).join(' · ') : '',
@@ -606,9 +606,9 @@ export default function CompanyIntelligencePage() {
                         {oemSnapshot.map((o) => (
                           <tr key={o.brand} className="border-b border-border/80 dark:border-white/5">
                             <td className="px-3 py-2 font-medium">{o.brand}</td>
-                            <td className="px-3 py-2">{o.share != null ? `${o.share}%` : '—'}</td>
+                            <td className="px-3 py-2">{o.share != null ? `${o.share}%` : '0'}</td>
                             <td className="px-3 py-2 text-muted-foreground">{o.yoy}</td>
-                            <td className="px-3 py-2 text-muted-foreground">{o.vsKia || '—'}</td>
+                            <td className="px-3 py-2 text-muted-foreground">{o.vsKia || ''}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -641,7 +641,7 @@ export default function CompanyIntelligencePage() {
                             </td>
                             <td className="max-w-[220px] px-3 py-2 align-top text-xs">{m.cross}</td>
                             <td className="px-3 py-2 align-top text-xs">
-                              {m.pressure != null ? `${m.pressure}/5` : '—'}
+                              {m.pressure != null ? `${m.pressure}/5` : '0'}
                             </td>
                             <td className="max-w-[280px] px-3 py-2 align-top text-xs text-foreground/90">{m.talk}</td>
                           </tr>
@@ -1026,15 +1026,15 @@ export default function CompanyIntelligencePage() {
                           <tr key={row.id} className="border-b border-border/80 dark:border-white/5">
                             <td className="sticky left-0 z-[1] bg-card px-3 py-2 font-medium">{row.modelName}</td>
                             <td className="px-3 py-2 text-muted-foreground">{row.category}</td>
-                            <td className="px-3 py-2">{row.annual != null ? row.annual.toLocaleString() : '—'}</td>
-                            <td className="px-3 py-2">{row.prior != null ? row.prior.toLocaleString() : '—'}</td>
-                            <td className="px-3 py-2">{row.yoy != null ? `${row.yoy > 0 ? '+' : ''}${row.yoy}%` : '—'}</td>
-                            <td className="px-3 py-2">{row.atp != null ? `$${row.atp.toLocaleString()}` : '—'}</td>
+                            <td className="px-3 py-2">{row.annual != null ? row.annual.toLocaleString() : '0'}</td>
+                            <td className="px-3 py-2">{row.prior != null ? row.prior.toLocaleString() : '0'}</td>
+                            <td className="px-3 py-2">{row.yoy != null ? `${row.yoy > 0 ? '+' : ''}${row.yoy}%` : '0'}</td>
+                            <td className="px-3 py-2">{row.atp != null ? `$${row.atp.toLocaleString()}` : '0'}</td>
                             <td className="max-w-[140px] px-3 py-2 text-xs text-muted-foreground">{row.trend}</td>
-                            <td className="max-w-[220px] px-3 py-2 text-xs">{row.outlook || '—'}</td>
-                            <td className="px-3 py-2">{row.confidence != null ? `${row.confidence}/5` : '—'}</td>
+                            <td className="max-w-[220px] px-3 py-2 text-xs">{row.outlook || ''}</td>
+                            <td className="px-3 py-2">{row.confidence != null ? `${row.confidence}/5` : '0'}</td>
                             <td className="max-w-[200px] px-3 py-2 text-xs text-muted-foreground">
-                              {[row.priceBand, row.colSens].filter(Boolean).join(' · ') || '—'}
+                              {[row.priceBand, row.colSens].filter(Boolean).join(' · ') || '0'}
                             </td>
                           </tr>
                         ))}

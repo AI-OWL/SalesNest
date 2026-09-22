@@ -173,7 +173,7 @@ export function ModuleRoom({
 
   const practiceGate =
     showPracticeGate && module.endOfModulePractice ? (
-      <div className="fixed inset-0 z-[360] flex items-center justify-center overflow-y-auto bg-background p-4">
+      <div className="fixed inset-0 z-[360] flex items-center justify-center overflow-y-auto p-4 sn-modal-blur-backdrop">
         <ApplyModulePracticeGate
           moduleId={module.id}
           moduleTitle={module.title}

@@ -206,7 +206,7 @@ function ManagerReviewHeader({
             max={100}
             value={managerScoreInput}
             onChange={(e) => onManagerScoreChange(e.target.value)}
-            placeholder={aiScore != null ? String(aiScore) : '—'}
+            placeholder={aiScore != null ? String(aiScore) : '0'}
             className="h-9 w-[4.5rem] rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 text-center text-[14px] tabular-nums text-[color:var(--t1)] outline-none focus:border-[color:color-mix(in_oklab,var(--blue)_45%,var(--line2))] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_18%,transparent)]"
           />
         </div>

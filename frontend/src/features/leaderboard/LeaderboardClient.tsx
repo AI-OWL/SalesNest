@@ -241,7 +241,7 @@ function ProfileMetricBars({ entry, caps }: { entry: LeaderboardEntry; caps: Boa
     {
       label: 'Avg score',
       pct: entry.avgScore >= 0 ? entry.avgScore : 0,
-      raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '—',
+      raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '0',
     },
     { label: 'Lifetime XP', pct: caps.maxXp > 0 ? Math.min(100, (entry.score / caps.maxXp) * 100) : 0, raw: entry.score.toLocaleString() },
     { label: 'Streak', pct: caps.maxStreak > 0 ? Math.min(100, (entry.streak / caps.maxStreak) * 100) : 0, raw: `${entry.streak}d` },
@@ -467,13 +467,13 @@ function PodiumCard({
           <span
             className={`font-bold tabular-nums ${p.avgScore >= 0 ? scoreHueClass(p.avgScore) : 'text-muted-foreground'}`}
           >
-            {p.avgScore >= 0 ? `${p.avgScore}%` : '—'}
+            {p.avgScore >= 0 ? `${p.avgScore}%` : '0'}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-medium text-muted-foreground">Best session</span>
           <span className="font-bold tabular-nums text-foreground">
-            {p.bestScore >= 0 ? `${p.bestScore}%` : '—'}
+            {p.bestScore >= 0 ? `${p.bestScore}%` : '0'}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
@@ -669,7 +669,7 @@ export function LeaderboardClient({
       : null
     const top = [...leaderboardData].sort((a, b) => a.rank - b.rank)[0]
     const totalXp = leaderboardData.reduce((s, e) => s + e.score, 0)
-    return { count: leaderboardData.length, avgTeam, topName: top?.name ?? '—', totalXp }
+    return { count: leaderboardData.length, avgTeam, topName: top?.name ?? '', totalXp }
   }, [isOwnerLeaderboard, leaderboardData])
 
   const [peerOpen, setPeerOpen] = useState(false)
@@ -807,7 +807,7 @@ export function LeaderboardClient({
                       },
                       {
                         label: 'Team avg score',
-                        value: teamPulse.avgTeam != null ? `${teamPulse.avgTeam}%` : '—',
+                        value: teamPulse.avgTeam != null ? `${teamPulse.avgTeam}%` : '0',
                         sub: 'Scored sessions',
                         accent: teamPulse.avgTeam != null ? scoreHueClass(teamPulse.avgTeam) : 'text-muted-foreground',
                         icon: Gauge,
@@ -884,7 +884,7 @@ export function LeaderboardClient({
                   {[
                     {
                       label: 'Rank',
-                      value: `#${myEntry?.rank ?? summary?.rank ?? '—'}`,
+                      value: `#${myEntry?.rank ?? summary?.rank ?? '0'}`,
                       sub: 'Board',
                       accent: 'text-primary',
                       icon: Trophy,
@@ -899,7 +899,7 @@ export function LeaderboardClient({
                     {
                       label: 'Avg score',
                       value:
-                        myEntry && myEntry.avgScore >= 0 ? `${myEntry.avgScore}%` : summary?.average_score != null ? `${summary.average_score}%` : '—',
+                        myEntry && myEntry.avgScore >= 0 ? `${myEntry.avgScore}%` : summary?.average_score != null ? `${summary.average_score}%` : '0',
                       sub: 'Quality',
                       accent:
                         myEntry && myEntry.avgScore >= 0
@@ -1149,7 +1149,7 @@ export function LeaderboardClient({
                               {row.avgScore >= 0 ? (
                                 <span className="font-medium text-foreground">{row.avgScore}%</span>
                               ) : (
-                                <span className="text-muted-foreground">—</span>
+                                <span className="text-muted-foreground">0</span>
                               )}
                             </td>
                             <td className="px-4 py-3 align-middle text-right">
@@ -1168,7 +1168,7 @@ export function LeaderboardClient({
                               {row.bestScore >= 0 ? (
                                 <span className="font-medium text-foreground">{row.bestScore}%</span>
                               ) : (
-                                <span className="text-muted-foreground">—</span>
+                                <span className="text-muted-foreground">0</span>
                               )}
                             </td>
                           </tr>
@@ -1294,7 +1294,7 @@ export function LeaderboardClient({
                             { k: 'Sessions', v: String(profileRow.sessions) },
                             {
                               k: 'Avg',
-                              v: profileRow.avgScore >= 0 ? `${profileRow.avgScore}%` : '—',
+                              v: profileRow.avgScore >= 0 ? `${profileRow.avgScore}%` : '0',
                             },
                             { k: 'XP', v: profileRow.score.toLocaleString() },
                           ].map((c) => (

@@ -66,7 +66,7 @@ export function SessionAnalysisModal({ session, open, onOpenChange }: SessionAna
             </span>
             <span>
               <span className="font-medium text-[color:var(--t2)]">Duration:</span>{' '}
-              {session.durationMins > 0 ? `${session.durationMins}m` : '—'}
+              {session.durationMins > 0 ? `${session.durationMins}m` : '0'}
             </span>
           </div>
         </DialogHeader>
@@ -79,7 +79,7 @@ export function SessionAnalysisModal({ session, open, onOpenChange }: SessionAna
                 className="text-[34px] font-semibold tabular-nums leading-none tracking-[-0.04em]"
                 style={hasScore ? { color: scoreColor } : { color: 'var(--t3)' }}
               >
-                {hasScore ? session.score : '—'}
+                {hasScore ? session.score : '0'}
               </span>
               {hasScore && session.scoreDelta !== 0 ? (
                 <span
@@ -113,7 +113,7 @@ export function SessionAnalysisModal({ session, open, onOpenChange }: SessionAna
                       className={cn('mt-1 text-[15px] font-semibold tabular-nums', !active && 'text-[color:var(--t3)]')}
                       style={active ? { color: getScoreColor(v) } : undefined}
                     >
-                      {active ? v : '—'}
+                      {active ? v : '0'}
                     </p>
                   </li>
                 )

@@ -155,7 +155,7 @@ export function HatchStructureDetailModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={MODAL_SHELL}
-        overlayClassName="bg-black/70 backdrop-blur-sm"
+        overlayClassName="sn-modal-blur-backdrop"
         showCloseButton={false}
       >
         <button

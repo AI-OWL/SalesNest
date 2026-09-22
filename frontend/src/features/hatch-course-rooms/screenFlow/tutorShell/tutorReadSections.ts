@@ -13,11 +13,14 @@ import {
   chunkNarratableText,
   fitsCleanCoachBeat,
 } from './coach/spokenBeats';
+import { withPreExampleCheckpoints, type HowWouldYouSayConfig } from './howWouldYouSay';
 
 export type TutorReadSection = {
   id: string;
   heading?: string;
   moments: StandardReadMoment[];
+  /** Auto-inserted try-first page before the next Say this / Not this screen. */
+  howWouldYouSay?: HowWouldYouSayConfig;
   /** Detected Say this / Not this for this section (content-driven). */
   goodBad?: {
     good: string;
@@ -359,7 +362,12 @@ export function resolveTutorReadSections(
       return {
         blockTitle:
           title && title !== 'Read' ? title : str(blockTitle) || title || 'Read',
-        sections: locked,
+        sections: withPreExampleCheckpoints(
+          locked.map((s) => ({
+            ...s,
+            moments: sanitizeReadMoments(s.moments ?? []),
+          })),
+        ),
       };
     }
   }
@@ -500,10 +508,12 @@ export function resolveTutorReadSections(
       ? title
       : str(blockTitle) || title || 'Read';
 
-  const paginated = paginateTutorSections(sections).map((s) => ({
-    ...s,
-    moments: sanitizeReadMoments(s.moments),
-  }));
+  const paginated = withPreExampleCheckpoints(
+    paginateTutorSections(sections).map((s) => ({
+      ...s,
+      moments: sanitizeReadMoments(s.moments),
+    })),
+  );
 
   console.log('[hatch-generate] resolveTutorReadSections → final', {
     resolvedTitle,
@@ -736,7 +746,31 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
     points.some((p) => !fitsCleanCoachBeat(p.text) && p.text.length > MAX_NARRATABLE_CHARS);
 
   if (!needsSplit) {
-    // Keep original section shape (including goodBad if present but empty moments path).
+    const hasGb =
+      Boolean(section.goodBad?.good?.trim()) ||
+      Boolean(section.goodBad?.bad?.trim());
+    if (hasGb) {
+      const teachOnly: TutorReadSection = { ...section, goodBad: undefined };
+      const hasTeach = teachOnly.moments.some((m) => m.text.trim());
+      const exampleOnly: TutorReadSection = {
+        id: `${section.id}-gb`,
+        heading: exampleHeading(section.heading),
+        moments: [],
+        goodBad: {
+          good: section.goodBad?.good?.trim() || '',
+          ...(section.goodBad?.bad?.trim()
+            ? { bad: section.goodBad!.bad!.trim() }
+            : {}),
+          ...(section.goodBad?.goodWhy?.trim()
+            ? { goodWhy: section.goodBad!.goodWhy!.trim() }
+            : {}),
+          ...(section.goodBad?.badWhy?.trim()
+            ? { badWhy: section.goodBad!.badWhy!.trim() }
+            : {}),
+        },
+      };
+      return hasTeach ? [teachOnly, exampleOnly] : [exampleOnly];
+    }
     return [section];
   }
 

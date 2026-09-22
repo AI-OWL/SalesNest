@@ -221,8 +221,10 @@ export function ScreenFlowRenderer({
     onContinue: () => "consumed" | "done";
     onBack: () => "consumed" | "done";
     continueLabel?: string;
+    continueDisabled?: boolean;
   } | null>(null);
   const [navContinueLabel, setNavContinueLabel] = useState<string | null>(null);
+  const [tutorContinueDisabled, setTutorContinueDisabled] = useState(false);
   const wasCoachReadRef = useRef(false);
   /** Prevents double Continue (intro CTA + footer / rapid clicks) skipping a screen. */
   const continueLockRef = useRef(false);
@@ -265,6 +267,7 @@ export function ScreenFlowRenderer({
 
   const clearTutorNav = useCallback(() => {
     tutorNavRef.current = null;
+    setTutorContinueDisabled(false);
   }, []);
 
   // Remount / module switch: restore session id so mentor debrief is not empty.
@@ -286,10 +289,12 @@ export function ScreenFlowRenderer({
         onContinue: () => "consumed" | "done";
         onBack: () => "consumed" | "done";
         continueLabel?: string;
+        continueDisabled?: boolean;
       } | null,
     ) => {
       tutorNavRef.current = handlers;
       setNavContinueLabel(handlers?.continueLabel ?? null);
+      setTutorContinueDisabled(Boolean(handlers?.continueDisabled));
     },
     [],
   );
@@ -457,7 +462,7 @@ export function ScreenFlowRenderer({
     screen?.type === "arena_mentor" ||
     isModuleAssessmentReportScreen ||
     // Tutor-read shell paginates via Continue; unlock immediately.
-    (isReadScreen && tutorReadShellActive) ||
+    (isReadScreen && tutorReadShellActive && !tutorContinueDisabled) ||
     // Briefing: Continue starts the call (same as Start assessment).
     (isModuleAssessmentScreen &&
       (assessmentUiPhase === "brief" || assessmentUiPhase === "complete"));

@@ -82,7 +82,7 @@ export function CoursePublishModal({
     <Dialog open={isOpen} onOpenChange={(open) => !open && !publishing && onClose()}>
       <DialogContent
         className="w-full max-w-[520px] gap-0 overflow-hidden rounded-2xl bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[var(--shadow-modal)] ring-1 ring-[color:var(--line)] sm:max-w-[520px]"
-        overlayClassName="bg-black/50 backdrop-blur-sm"
+        overlayClassName="sn-modal-blur-backdrop"
       >
         <DialogHeader className="px-6 pb-5 pt-6 text-left sm:px-7 sm:pt-7">
           <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-[color:var(--bt)] text-[color:var(--blue)]">

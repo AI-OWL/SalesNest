@@ -164,7 +164,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                       </td>
                       <td className="px-3 py-2 text-right align-middle">
                         {unpracticed ? (
-                          <AdminPill tone="neutral">—</AdminPill>
+                          <AdminPill tone="neutral">0</AdminPill>
                         ) : (
                           <ToneChip
                             tone={gapScoreTone(skill.avgScore)}
@@ -192,7 +192,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                                 'text-[color:var(--t3)]',
                             )}
                           >
-                            {trajHint(skill.trajectory, skill.scoreDelta) || '—'}
+                            {trajHint(skill.trajectory, skill.scoreDelta) || '0'}
                           </span>
                         </div>
                       </td>

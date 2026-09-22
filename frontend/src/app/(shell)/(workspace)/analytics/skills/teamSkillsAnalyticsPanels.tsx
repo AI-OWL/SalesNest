@@ -479,7 +479,7 @@ export function RepProfileDrawer({
                             delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]',
                           )}
                         >
-                          {delta > 0 ? `+${delta}` : delta < 0 ? String(delta) : '—'}
+                          {delta > 0 ? `+${delta}` : delta < 0 ? String(delta) : '0'}
                         </span>
                       </div>
                     );

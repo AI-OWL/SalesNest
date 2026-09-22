@@ -796,7 +796,7 @@ export function AdminDenseDelta({
   invert?: boolean;
 }) {
   if (value == null || Number.isNaN(value)) {
-    return <span className="text-[12px] tabular-nums text-[color:var(--t2)]">—</span>;
+    return <span className="text-[12px] tabular-nums text-[color:var(--t2)]">0{suffix}</span>;
   }
   if (value === 0) {
     return <span className="text-[12px] tabular-nums text-[color:var(--t2)]">0{suffix}</span>;

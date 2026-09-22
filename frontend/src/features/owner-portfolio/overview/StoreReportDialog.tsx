@@ -99,25 +99,25 @@ function ReportBody({ report }: { report: StoreReport }) {
           <div>
             <p className="text-[color:var(--t3)]">Avg quiz</p>
             <p className="font-medium tabular-nums text-[color:var(--t1)]">
-              {report.avg_quiz_score != null ? Math.round(report.avg_quiz_score) : '—'}
+              {report.avg_quiz_score != null ? Math.round(report.avg_quiz_score) : '0'}
             </p>
           </div>
           <div>
             <p className="text-[color:var(--t3)]">Lead → sale</p>
             <p className="font-medium tabular-nums text-[color:var(--t1)]">
-              {report.lead_to_sale_pct != null ? `${report.lead_to_sale_pct.toFixed(1)}%` : '—'}
+              {report.lead_to_sale_pct != null ? `${report.lead_to_sale_pct.toFixed(1)}%` : '0'}
             </p>
           </div>
           <div>
             <p className="text-[color:var(--t3)]">CSI</p>
             <p className="font-medium tabular-nums text-[color:var(--t1)]">
-              {report.csi_score != null ? report.csi_score.toFixed(1) : '—'}
+              {report.csi_score != null ? report.csi_score.toFixed(1) : '0'}
             </p>
           </div>
           <div>
             <p className="text-[color:var(--t3)]">DNA completion</p>
             <p className="font-medium tabular-nums text-[color:var(--t1)]">
-              {report.dna_completion_pct != null ? `${Math.round(report.dna_completion_pct)}%` : '—'}
+              {report.dna_completion_pct != null ? `${Math.round(report.dna_completion_pct)}%` : '0'}
             </p>
           </div>
         </div>
@@ -173,7 +173,7 @@ function ReportBody({ report }: { report: StoreReport }) {
           />
           <Stat
             label="Avg quiz"
-            value={report.avg_quiz_score != null ? `${Math.round(report.avg_quiz_score)}` : '—'}
+            value={report.avg_quiz_score != null ? `${Math.round(report.avg_quiz_score)}` : '0'}
             hint={
               report.avg_onboarding_days != null
                 ? `Ramp ${report.avg_onboarding_days.toFixed(0)}d`
@@ -199,7 +199,7 @@ function ReportBody({ report }: { report: StoreReport }) {
                   />
                 </div>
                 <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">
-                  {t.modules_done}/{t.modules_total || '—'} modules · {Math.round(t.progress_pct)}%
+                  {t.modules_done}/{t.modules_total || '0'} modules · {Math.round(t.progress_pct)}%
                 </p>
               </li>
             ))}

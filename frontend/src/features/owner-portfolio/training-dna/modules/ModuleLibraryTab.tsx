@@ -462,7 +462,7 @@ export function ModuleLibraryTab({
                         ? 'Unused'
                         : m.gathering_data
                           ? 'Gathering'
-                          : '—'}
+                          : '0'}
                   </TeamTableCell>
                 </TeamTableDataRow>
               ))}

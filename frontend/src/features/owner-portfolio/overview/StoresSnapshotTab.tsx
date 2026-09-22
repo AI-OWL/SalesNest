@@ -112,7 +112,7 @@ function StoresTable({
                   </TableCell>
                   <TableCell className="px-4 py-3.5">
                     {s.data_insufficient ? (
-                      <span className="text-[color:var(--t3)]">—</span>
+                      <span className="text-[color:var(--t3)]">0</span>
                     ) : (
                       <span
                         className={cn(
@@ -135,7 +135,7 @@ function StoresTable({
                     {s.flagged_reps}
                   </TableCell>
                   <TableCell className="max-w-[10rem] truncate px-4 py-3.5 text-[15px] text-[color:var(--t1)]">
-                    {s.manager_name || '—'}
+                    {s.manager_name || ''}
                   </TableCell>
                 </AnimatedTableRow>
               ))

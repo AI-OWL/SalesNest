@@ -3,6 +3,7 @@
 import { AlertTriangle, Briefcase, Link2, Plug } from 'lucide-react'
 import { DnaMetricCard } from '@/components/company-dna/DnaMetricCard'
 import type { IntegrationsMetrics } from '@/lib/types/integrations'
+import { isUiEmDash } from '@/lib/ui/uiEmptyDash'
 
 type IntegrationsStatsStripProps = {
   availableCount: number
@@ -27,7 +28,7 @@ export function IntegrationsStatsStrip({ availableCount, metrics, loading = fals
 
   const setupSubtitle = loading
     ? ''
-    : metrics.pendingNames === '—'
+    : isUiEmDash(metrics.pendingNames)
       ? 'All CRMs connected'
       : metrics.pendingNames
 

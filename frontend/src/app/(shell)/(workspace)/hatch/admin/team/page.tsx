@@ -134,10 +134,10 @@ export default function TeamProgressPage() {
             <WorkspaceKpiStatisticCard
               title="Total enrolled"
               valueDisplay={String(teamStats.total_enrolled)}
-              deltaDisplay="—"
+              deltaDisplay=""
               tone="neutral"
               comparisonLead="all programs"
-              priorDisplay="—"
+              priorDisplay=""
               headerIcon={Users}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
               motionDelayMs={0}
@@ -145,10 +145,10 @@ export default function TeamProgressPage() {
             <WorkspaceKpiStatisticCard
               title="In progress"
               valueDisplay={String(teamStats.in_progress)}
-              deltaDisplay="—"
+              deltaDisplay=""
               tone="neutral"
               comparisonLead="all programs"
-              priorDisplay="—"
+              priorDisplay=""
               headerIcon={Activity}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
               motionDelayMs={55}
@@ -156,10 +156,10 @@ export default function TeamProgressPage() {
             <WorkspaceKpiStatisticCard
               title="Completed"
               valueDisplay={String(teamStats.completed)}
-              deltaDisplay="—"
+              deltaDisplay=""
               tone="neutral"
               comparisonLead="all programs"
-              priorDisplay="—"
+              priorDisplay=""
               headerIcon={CheckCircle2}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
               motionDelayMs={110}
@@ -167,10 +167,10 @@ export default function TeamProgressPage() {
             <WorkspaceKpiStatisticCard
               title="Graduated"
               valueDisplay={String(teamStats.graduated)}
-              deltaDisplay="—"
+              deltaDisplay=""
               tone="neutral"
               comparisonLead="all programs"
-              priorDisplay="—"
+              priorDisplay=""
               headerIcon={GraduationCap}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.yellow}
               motionDelayMs={165}

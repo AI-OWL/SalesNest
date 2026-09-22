@@ -13,6 +13,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isUiEmDash } from '@/lib/ui/uiEmptyDash';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { capSkillScore } from '@/components/analytics/SkillRadar';
 import type { WeeklyIntelligenceReport } from '@/components/analytics/WeeklyIntelligencePanel';
@@ -105,7 +106,7 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
   }
 
   const tp = input.weekly?.time_pattern;
-  if (tp?.best_day && tp.best_day !== '—') {
+  if (tp?.best_day && !isUiEmDash(tp.best_day)) {
     items.push({
       id: 'timing',
       icon: Sparkles,

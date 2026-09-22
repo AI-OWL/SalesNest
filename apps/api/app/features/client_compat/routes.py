@@ -714,8 +714,13 @@ def _aggregate_call_profile(
             "talk_listen_ratio": int(max(0, min(100, round(_num(tlr))))),
         }
 
+    activity_ts = func.coalesce(
+        TrainingSession.completed_at,
+        TrainingSession.started_at,
+        TrainingSession.created_at,
+    )
     feedback_q = (
-        db.query(SessionScore.feedback)
+        db.query(SessionScore.feedback, SessionScore.strengths, SessionScore.improvements)
         .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
         .filter(
             TrainingSession.user_id == user_id,
@@ -723,10 +728,9 @@ def _aggregate_call_profile(
         )
     )
     if window is not None:
-        feedback_q = feedback_q.filter(TrainingSession.completed_at.isnot(None))
-        feedback_q = feedback_q.filter(TrainingSession.completed_at >= window.start_dt)
-        feedback_q = feedback_q.filter(TrainingSession.completed_at < until)
-    feedback_rows = feedback_q.order_by(TrainingSession.completed_at.desc()).limit(120).all()
+        feedback_q = feedback_q.filter(activity_ts >= window.start_dt)
+        feedback_q = feedback_q.filter(activity_ts < until)
+    feedback_rows = feedback_q.order_by(activity_ts.desc()).limit(120).all()
 
     wpm_samples: List[float] = []
     filler_samples: List[float] = []
@@ -735,46 +739,61 @@ def _aggregate_call_profile(
     improvement_counter: Counter[str] = Counter()
     sessions_with_audio = 0
 
-    for (feedback,) in feedback_rows:
-        if not isinstance(feedback, dict):
-            continue
-        metrics = feedback.get("metrics")
+    for feedback, strengths, improvements in feedback_rows:
+        metrics = feedback.get("metrics") if isinstance(feedback, dict) else None
         if not isinstance(metrics, dict):
-            continue
-        audio = metrics.get("audio")
+            metrics = {}
+        audio = metrics.get("audio") if isinstance(metrics.get("audio"), dict) else {}
         audio_scores = metrics.get("audio_scores")
-        has_audio = isinstance(audio, dict) or isinstance(audio_scores, dict)
-        if not has_audio:
-            continue
-        sessions_with_audio += 1
-        if isinstance(audio, dict):
-            wpm = audio.get("estimated_wpm")
-            if isinstance(wpm, (int, float)) and float(wpm) > 0:
-                wpm_samples.append(float(wpm))
-            fillers = audio.get("filler_word_count")
-            if isinstance(fillers, (int, float)) and float(fillers) >= 0:
-                filler_samples.append(float(fillers))
-            for item in audio.get("vocal_strengths") or []:
-                text = str(item or "").strip()
-                if text:
-                    strength_counter[text[:160]] += 1
-            for item in audio.get("vocal_improvements") or []:
-                text = str(item or "").strip()
-                if text:
-                    improvement_counter[text[:160]] += 1
-        if isinstance(audio_scores, dict):
-            for key in _VOICE_SCORE_KEYS:
-                val = audio_scores.get(key)
-                if isinstance(val, (int, float)):
-                    score_samples[key].append(float(val))
+        if not isinstance(audio_scores, dict):
+            audio_scores = {}
+        has_audio = bool(audio) or bool(audio_scores)
+        if has_audio:
+            sessions_with_audio += 1
+        wpm = audio.get("estimated_wpm")
+        if isinstance(wpm, (int, float)) and float(wpm) > 0:
+            wpm_samples.append(float(wpm))
+        fillers = audio.get("filler_word_count")
+        if isinstance(fillers, (int, float)) and float(fillers) >= 0:
+            filler_samples.append(float(fillers))
+        for item in list(audio.get("vocal_strengths") or []) + list(strengths or []):
+            text = str(item or "").strip()
+            if text:
+                strength_counter[text[:160]] += 1
+        for item in list(audio.get("vocal_improvements") or []) + list(improvements or []):
+            text = str(item or "").strip()
+            if text:
+                improvement_counter[text[:160]] += 1
+        for key in _VOICE_SCORE_KEYS:
+            val = audio_scores.get(key)
+            if isinstance(val, (int, float)):
+                score_samples[key].append(float(val))
 
     voice: Optional[Dict[str, Any]] = None
-    if sessions_with_audio > 0:
+    avg_scores = {
+        key: int(round(sum(vals) / len(vals))) for key, vals in score_samples.items() if vals
+    }
+    if not avg_scores and dimensions:
         avg_scores = {
-            key: int(round(sum(vals) / len(vals))) for key, vals in score_samples.items() if vals
+            "vocal_confidence": dimensions["tonality"],
+            "energy_enthusiasm": dimensions["tonality"],
+            "speaking_pace": dimensions["pacing"],
+            "filler_words": dimensions["talk_listen_ratio"],
+            "pause_quality": dimensions["pacing"],
+            "overall_vocal": int(
+                round(
+                    (
+                        dimensions["tonality"]
+                        + dimensions["pacing"]
+                        + dimensions["talk_listen_ratio"]
+                    )
+                    / 3
+                )
+            ),
         }
+    if sessions_with_audio > 0 or (calls_analyzed > 0 and avg_scores):
         voice = {
-            "sessions_with_audio": sessions_with_audio,
+            "sessions_with_audio": sessions_with_audio or calls_analyzed,
             "avg_wpm": int(round(sum(wpm_samples) / len(wpm_samples))) if wpm_samples else None,
             "avg_filler_count": (
                 round(sum(filler_samples) / len(filler_samples), 1) if filler_samples else None
@@ -798,7 +817,7 @@ async def analytics_call_profile(
 ):
     """Aggregated call dimensions + voice metrics from stored session scores (no LLM)."""
     uid = _uid(current_user)
-    cache_key = f"call-profile:v2:{uid}:{_range_cache_suffix(window)}"
+    cache_key = f"call-profile:v3:{uid}:{_range_cache_suffix(window)}"
     cached = _analytics_cache_get(cache_key)
     if cached is not None:
         return cached

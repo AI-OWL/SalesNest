@@ -278,7 +278,7 @@ export function KpiBreakdownDrawer({
                 <StoreMiniRow
                   key={s.dealership_id}
                   store={s}
-                  trailing="—"
+                  trailing=""
                   onOpen={onOpenStore}
                 />
               ))}

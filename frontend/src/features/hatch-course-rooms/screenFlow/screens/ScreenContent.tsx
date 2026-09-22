@@ -277,7 +277,6 @@ export function ScreenContent({
               onCorrect={() => {
                 coach.onCorrect?.();
               }}
-              onAnswered={() => onStepComplete()}
               onRegisterTutorNav={onRegisterTutorNav}
               reviewLocked={reviewLocked}
               onComplete={(passed) => {

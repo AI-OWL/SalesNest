@@ -408,7 +408,8 @@ export function ScreenFlowRenderer({
 
   // Pre-assessment: lock Continue until this visit's session is fully passed.
   useEffect(() => {
-    if (screens[currentIndex]?.type === "knowledge_check") {
+    const t = screens[currentIndex]?.type;
+    if (t === "knowledge_check" || t === "quiz") {
       setStepComplete(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the learner lands on a new screen
@@ -416,7 +417,8 @@ export function ScreenFlowRenderer({
 
   // Revisit / step-back onto a finished lesson: unlock Continue without redoing the activity.
   useEffect(() => {
-    if (screens[currentIndex]?.type === "knowledge_check") return;
+    const t = screens[currentIndex]?.type;
+    if (t === "knowledge_check" || t === "quiz") return;
     const id = screens[currentIndex]?.id?.trim();
     const parent = parentBlockIdOfScreen(screens[currentIndex]);
     if ((id && completedSet.has(id)) || (parent && completedSet.has(parent))) {
@@ -448,6 +450,7 @@ export function ScreenFlowRenderer({
     screen?.type === "arena_call" ||
     screen?.type === "arena_mentor";
   const isKnowledgeCheckScreen = screen?.type === "knowledge_check";
+  const isPreAssessmentQuiz = screen?.type === "quiz";
   const canContinueWithoutStep =
     screen?.type === "arena_intro" ||
     screen?.type === "arena_call" ||
@@ -462,7 +465,7 @@ export function ScreenFlowRenderer({
     uiTestMode ||
     isCompleteScreen ||
     isIntroScreen ||
-    (isKnowledgeCheckScreen
+    (isKnowledgeCheckScreen || isPreAssessmentQuiz
       ? stepComplete
       : stepComplete || screenAlreadyCompleted || canContinueWithoutStep);
 
@@ -487,7 +490,9 @@ export function ScreenFlowRenderer({
     (assessmentUiPhase === "mic" || assessmentUiPhase === "session");
   const showContinue =
     (uiTestMode || !isModuleAssessmentScreen || !assessmentLive) &&
-    !postReadGate;
+    !postReadGate &&
+    // Pre-assessment: no footer Continue until every question is answered correctly.
+    !((isKnowledgeCheckScreen || isPreAssessmentQuiz) && !stepComplete);
   const continueLabel = uiTestMode
     ? "Skip"
     : isCompleteScreen
@@ -662,6 +667,13 @@ export function ScreenFlowRenderer({
     }
 
     const leaving = screens[currentIndex];
+    if (
+      !uiTestMode &&
+      (leaving?.type === "knowledge_check" || leaving?.type === "quiz") &&
+      !stepComplete
+    ) {
+      return;
+    }
     const leavingId = leaving?.id?.trim() || "";
 
     // Feature 1: after last page of a read, gate Continue behind post-read check.
@@ -695,6 +707,7 @@ export function ScreenFlowRenderer({
     moduleAssessmentSessionId,
     advancePastCurrentScreen,
     isPostReadCheckAlreadySatisfied,
+    stepComplete,
   ]);
 
   const handlePostReadPassed = useCallback(() => {

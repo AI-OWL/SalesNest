@@ -13,17 +13,10 @@ import type { LessonFooterNavHandlers, QuizQuestionPayload, QuizScreen } from ".
 
 type OptionItem = { text: string; correct?: boolean };
 
-function quizHasFollowUp(
-  questionCount: number,
-  qIdx: number,
-  missed: number,
-  wasCorrect: boolean,
-): boolean {
-  const asked = qIdx + 1;
-  const nextMissed = missed + (wasCorrect ? 0 : 1);
-  const remaining = questionCount - asked;
-  const wantFifth = asked >= 4 && nextMissed >= 2 && remaining > 0;
-  return (asked < 4 && remaining > 0) || wantFifth;
+const PRE_ASSESSMENT_QUESTION_COUNT = 5;
+
+function quizHasFollowUp(questionCount: number, qIdx: number): boolean {
+  return qIdx + 1 < questionCount;
 }
 
 export interface MCQProps {
@@ -175,7 +168,7 @@ export function MCQ({
                 feedbackWrong: liveQuiz?.feedbackWrong ?? screen.payload.feedbackWrong,
               },
             ];
-    return raw.filter((q) => Boolean(q?.question));
+    return raw.filter((q) => Boolean(q?.question)).slice(0, PRE_ASSESSMENT_QUESTION_COUNT);
   }, [liveQuiz, screen.payload]);
 
   const [qIdx, setQIdx] = useState(0);
@@ -184,6 +177,7 @@ export function MCQ({
     Record<number, { chosen: number; wrongThenReveal: number | null; liveExplain: string | null }>
   >({});
   const finishedRef = useRef(false);
+  const [sessionPassed, setSessionPassed] = useState(false);
   const current = questionSet[Math.min(qIdx, Math.max(questionSet.length - 1, 0))] ?? questionSet[0];
   const question = current?.question ?? "";
   const rawOptions = current?.options;
@@ -322,80 +316,47 @@ export function MCQ({
   }
 
   function finishOrAdvance(wasCorrect: boolean) {
+    if (!wasCorrect) return;
     const asked = qIdx + 1;
     if (answers[asked]) {
       setQIdx(asked);
       restoreAnswer(asked);
       return;
     }
-    const nextMissed = missed + (wasCorrect ? 0 : 1);
-    setMissed(nextMissed);
-    if (quizHasFollowUp(questionSet.length, qIdx, missed, wasCorrect)) {
+    if (quizHasFollowUp(questionSet.length, qIdx)) {
       setQIdx(asked);
       resetQuestionState();
       return;
     }
     if (finishedRef.current) return;
     finishedRef.current = true;
-    onComplete(nextMissed === 0);
+    setSessionPassed(true);
+    onComplete(true);
   }
 
   const finishOrAdvanceRef = useRef(finishOrAdvance);
   finishOrAdvanceRef.current = finishOrAdvance;
 
   useEffect(() => {
-    if (answered) onAnswered?.();
-  }, [answered, qIdx, onAnswered]);
+    if (!answeredCorrect) return;
+    const t = window.setTimeout(() => finishOrAdvanceRef.current(true), 700);
+    return () => window.clearTimeout(t);
+  }, [answeredCorrect, qIdx]);
+
+  useEffect(() => {
+    if (finishedRef.current) onAnswered?.();
+  }, [answeredCorrect, qIdx, onAnswered, questionSet.length]);
 
   useEffect(() => {
     if (!onRegisterTutorNav) return undefined;
     const canBack = qIdx > 0;
-    if (!answered && !canBack) {
+    if (!canBack) {
       onRegisterTutorNav(null);
       return undefined;
     }
-    const savedNext = Boolean(answers[qIdx + 1]);
-    const more =
-      savedNext ||
-      (answered &&
-        quizHasFollowUp(
-          questionSet.length,
-          qIdx,
-          missed,
-          answeredCorrect,
-        ));
     onRegisterTutorNav({
-      continueLabel: !answered
-        ? undefined
-        : more
-          ? "Next question"
-          : "Continue",
-      onContinue: () => {
-        const idx = qIdxRef.current;
-        if (answers[idx + 1]) {
-          setQIdx(idx + 1);
-          const saved = answers[idx + 1];
-          if (saved) {
-            setChosen(saved.chosen);
-            setWrongThenReveal(saved.wrongThenReveal);
-            setLiveExplain(saved.liveExplain);
-            setExplainPending(!saved.liveExplain);
-          }
-          return "consumed";
-        }
-        if (finishedRef.current) return "done";
-        if (!answeredCorrectRef.current && wrongThenReveal === null && chosen === null) {
-          return "done";
-        }
-        const willMore = quizHasFollowUp(
-          questionCountRef.current,
-          idx,
-          missedRef.current,
-          answeredCorrectRef.current,
-        );
-        finishOrAdvanceRef.current(answeredCorrectRef.current);
-        return willMore ? "consumed" : "done";
-      },
+      continueLabel: undefined,
+      onContinue: () => (sessionPassed ? "done" : "consumed"),
       onBack: () => {
         const idx = qIdxRef.current;
         if (idx <= 0) return "done";
@@ -421,11 +382,12 @@ export function MCQ({
     chosen,
     wrongThenReveal,
     questionSet.length,
+    sessionPassed,
     onRegisterTutorNav,
   ]);
 
   function pick(idx: number) {
-    if (reviewLocked || answeredCorrect || answeredWrongReveal || answers[qIdx]) return;
+    if (reviewLocked || answeredCorrect) return;
     const isCorrect = Boolean(options[idx].correct);
     setLiveExplain(null);
     setExplainPending(true);
@@ -476,7 +438,7 @@ export function MCQ({
     >
       {questionSet.length > 1 ? (
         <p className="mb-4 text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
-          Question {Math.min(qIdx + 1, questionSet.length)} of {Math.min(Math.max(questionSet.length, 4), 5)}
+          Question {Math.min(qIdx + 1, questionSet.length)} of {questionSet.length}
         </p>
       ) : null}
 
@@ -489,19 +451,17 @@ export function MCQ({
           const isChosen = chosen === idx;
           const isCorrectOption = Boolean(opt.correct);
           const isCorrect = Boolean(isChosen && isCorrectOption);
-          const isWrong = Boolean(answeredWrongReveal && isChosen && !isCorrectOption);
-          const isRevealedCorrect = Boolean(answeredWrongReveal && isCorrectOption);
-          const isOff = Boolean(answered && !isCorrect && !isWrong && !isRevealedCorrect);
+          const isWrong = Boolean(!answeredCorrect && wrongThenReveal === idx);
 
           return (
             <Option
               key={`${qIdx}-${idx}`}
               letter={String.fromCharCode(65 + idx)}
               text={opt.text}
-              isCorrect={isCorrect || isRevealedCorrect}
+              isCorrect={isCorrect}
               isWrong={isWrong}
-              isOff={isOff}
-              disabled={answered || reviewLocked}
+              isOff={Boolean(answeredCorrect && !isCorrect)}
+              disabled={answeredCorrect || reviewLocked}
               onClick={() => pick(idx)}
             />
           );

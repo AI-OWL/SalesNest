@@ -126,7 +126,7 @@ export function KnowledgeCheckScreenView({
           {friendlyTitle(screen.payload?.title)}
         </h2>
         <p className="mt-2 text-[15px] leading-relaxed text-[color:var(--t2)]">
-          A few questions on what you just learned — then you’re ready for the voice check.
+          Five questions on what you just learned — answer each one correctly before you continue to the voice check.
         </p>
         {fromPlaceholder ? (
           <p className="mt-2 text-sm text-[color:var(--a)]">
@@ -139,7 +139,7 @@ export function KnowledgeCheckScreenView({
         session={session}
         onPassed={handlePassed}
         fromPlaceholder={fromPlaceholder}
-        maxItems={MAX_ITEMS}
+        maxItems={MIN_ITEMS}
         density="page"
         timed
       />

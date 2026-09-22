@@ -699,7 +699,6 @@ export function ScreenFlowRenderer({
   }, [
     postReadGate,
     currentIndex,
-    onCompleteModule,
     screens,
     flow,
     uiTestMode,

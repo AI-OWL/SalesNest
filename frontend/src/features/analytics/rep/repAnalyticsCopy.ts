@@ -182,8 +182,8 @@ export function scoreVibe(score: number): { label: string; className: string; ba
   if (score >= 75) {
     return {
       label: 'Strong',
-      className: 'text-emerald-400/90',
-      badgeClass: 'bg-emerald-500/10 text-emerald-300/95',
+      className: 'text-emerald-600 dark:text-emerald-400/90',
+      badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300/95',
     };
   }
   if (score >= 65) {
@@ -196,14 +196,14 @@ export function scoreVibe(score: number): { label: string; className: string; ba
   if (score >= 50) {
     return {
       label: 'Building',
-      className: 'text-amber-400/90',
-      badgeClass: 'bg-amber-500/10 text-amber-300/90',
+      className: 'text-amber-600 dark:text-amber-400/90',
+      badgeClass: 'bg-amber-500/10 text-amber-800 dark:text-amber-300/90',
     };
   }
   return {
     label: 'Room to grow',
     className: 'text-[color:var(--t2)]',
-    badgeClass: 'bg-white/[0.06] text-[color:var(--t2)]',
+    badgeClass: 'bg-[color:var(--s4)] text-[color:var(--t2)] dark:bg-white/[0.06]',
   };
 }
 

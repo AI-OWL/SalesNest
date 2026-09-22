@@ -409,7 +409,9 @@ export function ObjectionBankTab({
         <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t1)]/80">
           {summary.category_count} objection categories
           {summary.weakest_name
-            ? ` · weakest ${summary.weakest_name} (${formatPct(summary.weakest_avg)})`
+            ? ` · weakest ${summary.weakest_name}${
+                summary.weakest_avg != null ? ` (${formatPct(summary.weakest_avg)})` : ''
+              }`
             : ''}
           {summary.market_signal_count > 0
             ? ` · market signal: ${summary.market_signal_names.join(', ')}`

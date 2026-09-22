@@ -48,8 +48,8 @@ export function ScenarioCard({
   const [loading, setLoading] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const discType = resolveScenarioDiscKey(scenario);
-  const disc = discType ? DISC_CONFIG[discType] : null;
-  const DiscIcon = disc?.Icon;
+  const disc = DISC_CONFIG[discType];
+  const DiscIcon = disc.Icon;
 
   const durationMin =
     typeof scenario.estimated_duration_minutes === 'number' &&
@@ -128,7 +128,7 @@ export function ScenarioCard({
             TRAINING_DISC_PILL_CLASS,
           )}
         >
-          {DiscIcon ? <DiscIcon className="size-3.5" aria-hidden /> : null}
+          <DiscIcon className="size-3.5" aria-hidden />
           {disc.label}
         </span>
       </div>

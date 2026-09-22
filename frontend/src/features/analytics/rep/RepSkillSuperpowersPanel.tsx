@@ -116,7 +116,7 @@ export function RepSkillSuperpowersPanel({
           label="Focus today"
           value={weakest ? String(weakest.score) : '0'}
           change={weakest ? plainSkillLabel(weakest.key) : 'No data yet'}
-          changeClassName="text-amber-300/90"
+          changeClassName="text-amber-700 dark:text-amber-300/90"
           icon={Target}
           iconShell={REP_KPI_ICON_SHELL.amber}
         />
@@ -124,7 +124,7 @@ export function RepSkillSuperpowersPanel({
           label="Strongest skill"
           value={strongest ? String(strongest.score) : '0'}
           change={strongest ? plainSkillLabel(strongest.key) : 'No data yet'}
-          changeClassName="text-emerald-400"
+          changeClassName="text-emerald-700 dark:text-emerald-400"
           icon={TrendingUp}
           iconShell={REP_KPI_ICON_SHELL.emerald}
         />

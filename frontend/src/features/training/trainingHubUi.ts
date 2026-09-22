@@ -42,12 +42,15 @@ export const TRAINING_DISC_CARD_CLASS = {
   C: 'training-disc-card--c',
 } as const;
 
-/** Hover: subtle lift — matches workspace cards. */
+/** Hover: lift via shadow only — neutral border from `.training-disc-card`. */
+const TRAINING_DISC_CARD_HOVER =
+  'hover:border-[color:var(--line2)] hover:shadow-[0_12px_32px_-20px_rgba(16,24,40,0.18)] dark:hover:shadow-[0_12px_32px_-20px_rgba(0,0,0,0.55)]';
+
 export const TRAINING_DISC_CARD_HOVER_CLASS = {
-  D: 'hover:border-[color:color-mix(in_oklab,#fda4af_22%,var(--line2))] hover:shadow-md',
-  I: 'hover:border-[color:color-mix(in_oklab,#fcd34d_22%,var(--line2))] hover:shadow-md',
-  S: 'hover:border-[color:color-mix(in_oklab,#93c5fd_22%,var(--line2))] hover:shadow-md',
-  C: 'hover:border-[color:color-mix(in_oklab,#c4b5fd_22%,var(--line2))] hover:shadow-md',
+  D: TRAINING_DISC_CARD_HOVER,
+  I: TRAINING_DISC_CARD_HOVER,
+  S: TRAINING_DISC_CARD_HOVER,
+  C: TRAINING_DISC_CARD_HOVER,
 } as const;
 
 export const TRAINING_DISC_TEXT_CLASS = {
@@ -140,8 +143,8 @@ export function resolveScenarioDiscKey(scenario: {
 }
 
 export const TRAINING_DISC_RING_CLASS = {
-  D: 'ring-rose-500/30',
-  I: 'ring-amber-500/30',
-  S: 'ring-blue-500/30',
-  C: 'ring-violet-500/30',
+  D: 'ring-[color:var(--line2)]',
+  I: 'ring-[color:var(--line2)]',
+  S: 'ring-[color:var(--line2)]',
+  C: 'ring-[color:var(--line2)]',
 } as const;

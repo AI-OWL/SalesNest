@@ -400,7 +400,15 @@ export function ModuleLibraryTab({
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {items.length === 0 ? (
+        <PeoplePanel>
+          <PeopleEmptyState
+            icon={BookOpen}
+            title="No Hatch modules in this scope"
+            detail="Modules come from live LMS data for the selected branch. Publish training in Hatch to see them here."
+          />
+        </PeoplePanel>
+      ) : filtered.length === 0 ? (
         <PeoplePanel>
           <PeopleEmptyState
             icon={BookOpen}

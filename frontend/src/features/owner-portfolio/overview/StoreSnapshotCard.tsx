@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   ArrowDownRight,
@@ -7,10 +8,11 @@ import {
   ArrowUpRight,
   Minus,
   User,
+  UserPlus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StoreSnapshot } from '@/features/owner-portfolio/api';
-import { managerInitials } from './storeSort';
+import { inviteManagerHref, managerInitials } from './storeSort';
 
 function TrendRow({ delta }: { delta: number }) {
   const abs = Math.abs(delta);
@@ -170,9 +172,18 @@ export function StoreSnapshotCard({
             {managerInitials(store.manager_name)}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[12px] text-[color:var(--t1)]">
-              {store.manager_name || 'No manager assigned'}
-            </p>
+            {store.manager_name?.trim() ? (
+              <p className="truncate text-[12px] text-[color:var(--t1)]">{store.manager_name}</p>
+            ) : (
+              <Link
+                href={inviteManagerHref(store.dealership_id)}
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex max-w-full items-center gap-1 truncate text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+              >
+                <UserPlus className="size-3 shrink-0" aria-hidden />
+                Invite manager
+              </Link>
+            )}
             {dnaDays != null ? (
               <p className="truncate text-[11px] text-[color:var(--t3)]">
                 DNA {dnaDays === 0 ? 'today' : `${dnaDays}d ago`}

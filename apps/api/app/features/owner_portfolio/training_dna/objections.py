@@ -333,7 +333,7 @@ def objections_summary(categories: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "category_count": len(categories),
         "weakest_name": weakest[0]["name"] if weakest else None,
-        "weakest_avg": weakest[0]["portfolio_avg_pass_rate"] if weakest else 0,
+        "weakest_avg": weakest[0]["portfolio_avg_pass_rate"] if weakest else None,
         "market_signal_count": len(rising_freq_falling_pass),
         "market_signal_names": [c["name"] for c in rising_freq_falling_pass],
     }

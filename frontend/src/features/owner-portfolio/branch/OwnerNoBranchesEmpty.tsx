@@ -33,6 +33,7 @@ export function OwnerNoBranchesEmpty({ className }: { className?: string }) {
         eyebrow="Get started"
         title="Add your first branch"
         subtitle="Add your first store to unlock the portfolio."
+        branchSwitcher={false}
       />
 
       <div className="grid gap-4 sm:grid-cols-2">

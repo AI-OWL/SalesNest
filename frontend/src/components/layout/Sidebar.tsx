@@ -614,8 +614,6 @@ export function Sidebar() {
     // ── Owner: grouped nav matching the image design ──────────────────────
     if (isOwnerRole(role)) {
       return [
-        // Top CTA
-        { label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' as const },
         {
           kind: 'group',
           id: 'executive',

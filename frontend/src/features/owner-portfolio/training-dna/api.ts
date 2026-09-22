@@ -237,7 +237,7 @@ export type TrainingDna = {
     summary: {
       category_count: number;
       weakest_name?: string | null;
-      weakest_avg: number;
+      weakest_avg: number | null;
       market_signal_count: number;
       market_signal_names: string[];
     };

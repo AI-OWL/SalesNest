@@ -54,13 +54,33 @@ export function DnaManagerTab({
 
   const paged = usePeoplePagedRows(filtered);
   const flagged = summary.stale_count + summary.aging_count;
+  const noSections = items.length === 0;
 
   return (
     <div className="space-y-5 sm:space-y-6">
+      {noSections ? (
+        <PeopleEmptyState
+          icon={Dna}
+          title="No Company DNA for this scope"
+          detail="Finish Company DNA on a branch, or switch branches in the header. Data comes from each rooftop's live DNA record."
+          action={
+            <Link
+              href="/companydna"
+              className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+            >
+              Open Company DNA editor
+            </Link>
+          }
+        />
+      ) : null}
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <p className="max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-          {summary.total_count} sections · {summary.freshness_pct}% current
-          {flagged > 0 ? ` · ${flagged} need attention` : ''}
+          {noSections
+            ? '0 sections in this portfolio scope'
+            : `${summary.total_count} sections · ${summary.tracked_count === 0 ? '0' : summary.freshness_pct}% current`}
+          {!noSections && flagged > 0 ? ` · ${flagged} need attention` : ''}
+          {!noSections && summary.gap_count > 0 ? ` · ${summary.gap_count} gaps` : ''}
         </p>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1" role="tablist" aria-label="DNA categories">
@@ -124,6 +144,7 @@ export function DnaManagerTab({
         </div>
       </div>
 
+      {!noSections ? (
       <PeoplePagedTableShell
         icon={Dna}
         iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
@@ -235,6 +256,7 @@ export function DnaManagerTab({
           );
         })}
       </PeoplePagedTableShell>
+      ) : null}
 
       {versionsItem ? (
         <VersionHistoryPanel

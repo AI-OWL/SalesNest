@@ -147,7 +147,7 @@ export function OwnerBenchmarkingPage() {
               {
                 title: 'Rooftops',
                 value: String(model.storeCount),
-                caption: model.peerCohortNote,
+                caption: model.peerCohortKpiCaption,
                 icon: Building2,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
                 onClick: () => {

@@ -407,9 +407,7 @@ async def main() -> int:
             "types": [it.get("type") for it in pack.get("items") or []],
         }
 
-    results = await asyncio.gather(
-        *[one(m, l, p) for m, l, p in READS], return_exceptions=True
-    )
+    results = await asyncio.gather(*[one(m, l, p) for m, l, p in READS], return_exceptions=True)
     for r in results:
         if isinstance(r, Exception):
             print("ERROR", r)

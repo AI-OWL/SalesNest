@@ -651,8 +651,7 @@ def test_guard_module_assessment_payload_rejects_other_company():
         company_context="COMPANY: HarborFlow\nPRODUCT: interview scheduling",
     )
     blob = " ".join(
-        str(out.get(k) or "")
-        for k in ("scenarioBrief", "prospectRole", "scenarioTitle")
+        str(out.get(k) or "") for k in ("scenarioBrief", "prospectRole", "scenarioTitle")
     ).lower()
     assert "helix" not in blob
     assert "harborflow" in blob

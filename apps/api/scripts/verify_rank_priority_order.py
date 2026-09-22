@@ -172,12 +172,16 @@ async def main() -> int:
                 module_title=module,
                 company_context=COMPANY,
             )
-            ranks = [it for it in pack.get("items") or [] if it.get("type") == "checkpoint_rank_priority"]
+            ranks = [
+                it for it in pack.get("items") or [] if it.get("type") == "checkpoint_rank_priority"
+            ]
             if ranks:
                 best = (pack, ph, ranks)
                 break
             best = (pack, ph, ranks)
-            print(f"  attempt {attempt+1}: no rank_priority (types={[it.get('type') for it in pack.get('items') or []]})")
+            print(
+                f"  attempt {attempt+1}: no rank_priority (types={[it.get('type') for it in pack.get('items') or []]})"
+            )
 
         pack, ph, ranks = best
         row = {

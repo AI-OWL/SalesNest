@@ -44,9 +44,7 @@ from sqlalchemy.orm import joinedload  # noqa: E402
 
 from app.config import settings  # noqa: E402
 from app.database import get_db_session  # noqa: E402
-from app.features.hatch_courses.course_pedagogy import (  # noqa: E402
-    ensure_pre_assessment_practice,
-)
+from app.features.hatch_courses.course_pedagogy import ensure_pre_assessment_practice  # noqa: E402
 from app.features.hatch_courses.pre_assessment_knowledge_check import (  # noqa: E402
     BACKFILL_SKIP_ALREADY_OK,
     BACKFILL_SKIP_NO_ASSESSMENT,
@@ -104,9 +102,7 @@ def _load_targets(
                 "title": m.title or "Untitled",
                 "description": (m.description or "")[:800],
                 "module_metadata": (
-                    dict(m.module_metadata)
-                    if isinstance(m.module_metadata, dict)
-                    else {}
+                    dict(m.module_metadata) if isinstance(m.module_metadata, dict) else {}
                 ),
                 **classified,
             }
@@ -196,7 +192,10 @@ async def _generate_quiz_payload(row: Dict[str, Any]) -> Dict[str, Any]:
         raise SystemExit("OPENAI_API_KEY missing — cannot generate quiz samples")
 
     points = list(row.get("taught_points") or [])
-    flow_after = list(row.get("flow_after") or ensure_pre_assessment_practice(list(row.get("flow_before") or []), practice_type="quiz"))
+    flow_after = list(
+        row.get("flow_after")
+        or ensure_pre_assessment_practice(list(row.get("flow_before") or []), practice_type="quiz")
+    )
     insert_at = row.get("insertion_index")
     if insert_at is None and "module_assessment" in flow_after:
         insert_at = flow_after.index("module_assessment") - 1
@@ -210,9 +209,10 @@ async def _generate_quiz_payload(row: Dict[str, Any]) -> Dict[str, Any]:
         "key_points": points[:8],
         "purpose": "Trailing pre-assessment quiz grounded in taught module points.",
     }
-    preceding = "\n".join(
-        f"- {p}" for p in points[:10]
-    ) or "Prior screens covered this module's core lessons."
+    preceding = (
+        "\n".join(f"- {p}" for p in points[:10])
+        or "Prior screens covered this module's core lessons."
+    )
 
     payload = await generate_single_screen(
         api_key=api_key,
@@ -284,7 +284,9 @@ def _persist_quiz_for_module(row: Dict[str, Any], quiz_payload: Dict[str, Any]) 
     """
     module_id = UUID(row["id"])
     flow_before = list(row.get("flow_before") or [])
-    flow_after = list(row.get("flow_after") or ensure_pre_assessment_practice(flow_before, practice_type="quiz"))
+    flow_after = list(
+        row.get("flow_after") or ensure_pre_assessment_practice(flow_before, practice_type="quiz")
+    )
     points = list(row.get("taught_points") or [])
 
     with get_db_session() as db:
@@ -326,9 +328,10 @@ def _persist_quiz_for_module(row: Dict[str, Any], quiz_payload: Dict[str, Any]) 
         ):
             b.order_index = int(b.order_index or 0) + 1
 
-        title = clamp_hatch_block_title(
-            f"Knowledge check: {module.title or 'module'}"
-        ) or "Knowledge check"
+        title = (
+            clamp_hatch_block_title(f"Knowledge check: {module.title or 'module'}")
+            or "Knowledge check"
+        )
         content = dict(quiz_payload) if isinstance(quiz_payload, dict) else {}
         new_block = HatchModuleContentBlock(
             module_id=module.id,
@@ -371,15 +374,9 @@ def _run_dry_run(targets: List[Dict[str, Any]], all_rows: List[Dict[str, Any]]) 
     for status, count in sorted(by_status.items(), key=lambda x: (-x[1], x[0])):
         print(f"  {status}: {count}")
 
-    print(
-        f"\nSKIPPED — no content generated yet ({len(shells)}) — "
-        "eligible once lessons exist:"
-    )
+    print(f"\nSKIPPED — no content generated yet ({len(shells)}) — " "eligible once lessons exist:")
     for r in shells:
-        print(
-            f"  - {r['title'][:56]!r} id={r['id']} "
-            f"status={BACKFILL_SKIP_NO_CONTENT}"
-        )
+        print(f"  - {r['title'][:56]!r} id={r['id']} " f"status={BACKFILL_SKIP_NO_CONTENT}")
 
     already = by_status.get(BACKFILL_SKIP_ALREADY_OK, 0)
     no_assess = by_status.get(BACKFILL_SKIP_NO_ASSESSMENT, 0)
@@ -531,11 +528,7 @@ def main() -> int:
         return 2
 
     if args.sample_quiz:
-        sample = (
-            targets
-            if args.module_id
-            else _pick_sample_targets(targets, n=3)
-        )
+        sample = targets if args.module_id else _pick_sample_targets(targets, n=3)
         return asyncio.run(_run_sample_quiz(sample))
 
     if args.execute:

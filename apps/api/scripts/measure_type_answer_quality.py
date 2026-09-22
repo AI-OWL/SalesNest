@@ -644,16 +644,13 @@ async def collect_type_answer_items(api_key: str, *, target: int = 7) -> List[Di
     return items
 
 
-async def invent_learner_paraphrases(
-    api_key: str, item: Dict[str, Any]
-) -> List[str]:
+async def invent_learner_paraphrases(api_key: str, item: Dict[str, Any]) -> List[str]:
     """Ask the model for correct-but-differently-worded learner answers."""
     messages = [
         {
             "role": "system",
             "content": (
-                "You simulate sales trainees answering a short typed question. "
-                "Return ONLY JSON."
+                "You simulate sales trainees answering a short typed question. " "Return ONLY JSON."
             ),
         },
         {
@@ -691,9 +688,7 @@ async def invent_learner_paraphrases(
 
 async def measure_false_negatives(api_key: str) -> Dict[str, Any]:
     print("\n=== 1) TYPE-ANSWER FALSE-NEGATIVE TEST ===")
-    from app.features.hatch_courses.ai_content_generator import (
-        widen_type_answer_accepted_answers,
-    )
+    from app.features.hatch_courses.ai_content_generator import widen_type_answer_accepted_answers
 
     items = await collect_type_answer_items(api_key, target=7)
     rows = []
@@ -723,18 +718,14 @@ async def measure_false_negatives(api_key: str) -> Dict[str, Any]:
         detail = []
         for p in paraphrases:
             ok_new = grade_type_answer(p, item["acceptedAnswers"], item.get("keywords"))
-            ok_old = grade_type_answer_v1_strict(
-                p, item["acceptedAnswers"], item.get("keywords")
-            )
+            ok_old = grade_type_answer_v1_strict(p, item["acceptedAnswers"], item.get("keywords"))
             total += 1
             if not ok_new:
                 fn_v1 += 1
             if not ok_old:
                 fn_v2 += 1
             detail.append({"answer": p, "pass_new": ok_new, "pass_old_strict": ok_old})
-            print(
-                f"  [{item['lesson'][:28]}] {p!r} -> new={ok_new} old_strict={ok_old}"
-            )
+            print(f"  [{item['lesson'][:28]}] {p!r} -> new={ok_new} old_strict={ok_old}")
         rows.append({**item, "paraphrases": detail})
     summary = {
         "type_answer_items": len(items),
@@ -797,7 +788,9 @@ async def measure_natural_mix(api_key: str) -> Dict[str, Any]:
             if it.get("type") != "checkpoint_true_false":
                 continue
             tf_items += 1
-            primary = (it.get("variants") or [{}])[0] if isinstance(it.get("variants"), list) else {}
+            primary = (
+                (it.get("variants") or [{}])[0] if isinstance(it.get("variants"), list) else {}
+            )
             if isinstance(it.get("primary"), dict):
                 primary = it["primary"]
             statement = str(primary.get("statement") or "").strip()
@@ -808,10 +801,7 @@ async def measure_natural_mix(api_key: str) -> Dict[str, Any]:
                 tf_salvage += 1
             if statement and isinstance(correct, bool) and expl and not salvage_hit:
                 tf_valid += 1
-            print(
-                f"    T/F: correct={correct!r} salvage={salvage_hit} "
-                f"stmt={statement[:60]!r}"
-            )
+            print(f"    T/F: correct={correct!r} salvage={salvage_hit} " f"stmt={statement[:60]!r}")
         print(f"  {lesson}: ph={ph} axes3={pack_covers_three_axes(pack)} types={types}")
         return {
             "module": module,
@@ -892,12 +882,8 @@ async def measure_natural_mix(api_key: str) -> Dict[str, Any]:
     for t in ALL_TYPES:
         info = mix[t]
         print(f"  {t}: {info['count']} ({info['share']*100:.1f}%)")
-    print(
-        f"placeholder={placeholder}/{len(pack_rows)} salvage={salvage}/{len(pack_rows)}"
-    )
-    print(
-        f"T/F quality: items={tf_items} valid={tf_valid} salvage_expl={tf_salvage}"
-    )
+    print(f"placeholder={placeholder}/{len(pack_rows)} salvage={salvage}/{len(pack_rows)}")
+    print(f"T/F quality: items={tf_items} valid={tf_valid} salvage_expl={tf_salvage}")
     print(
         f"balance: present={summary['balance']['types_present']}/10 "
         f"max={summary['balance']['max_share']*100:.1f}% "

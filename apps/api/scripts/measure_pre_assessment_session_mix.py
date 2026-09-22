@@ -184,14 +184,12 @@ async def main() -> int:
         print("OPENAI_API_KEY missing")
         return 1
 
+    from app.features.hatch_courses.post_read_check_generation import pack_covers_three_axes
     from app.features.hatch_courses.pre_assessment_session_generation import (
         generate_pre_assessment_session_for_module_detailed,
         pick_module_session_types,
         pick_pre_assessment_item_count,
         validate_pre_assessment_session,
-    )
-    from app.features.hatch_courses.post_read_check_generation import (
-        pack_covers_three_axes,
     )
 
     sem = asyncio.Semaphore(3)
@@ -242,9 +240,7 @@ async def main() -> int:
         }
 
     print(f"=== Feature 2 pre-assessment mix ({len(MODULES)} modules) ===")
-    results = await asyncio.gather(
-        *[one(t, p) for t, p in MODULES], return_exceptions=True
-    )
+    results = await asyncio.gather(*[one(t, p) for t, p in MODULES], return_exceptions=True)
     for r in results:
         if isinstance(r, Exception):
             print("ERROR", r)
@@ -276,9 +272,7 @@ async def main() -> int:
         "three_axis_packs": sum(
             1
             for r in rows
-            if pack_covers_three_axes(
-                {"items": [{"type": t} for t in r.get("types") or []]}
-            )
+            if pack_covers_three_axes({"items": [{"type": t} for t in r.get("types") or []]})
         ),
         "placeholder_fail_reasons": dict(fail_reasons),
         "type_counts": dict(type_counts),

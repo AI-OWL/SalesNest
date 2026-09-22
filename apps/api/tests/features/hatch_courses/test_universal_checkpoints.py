@@ -301,4 +301,3 @@ def test_new_hire_default_flows_do_not_auto_insert_checkpoints():
     fixed = ensure_checkpoints_in_content_types(bare)
     assert fixed == bare
     assert not any(t.startswith("checkpoint_") for t in fixed)
-

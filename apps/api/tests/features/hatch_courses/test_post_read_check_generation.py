@@ -154,7 +154,11 @@ def test_normalize_lifts_flat_item_payload():
                     {"id": "a", "text": "Name the friction and ask to confirm.", "zone": "green"},
                     {"id": "b", "text": "No worries — whenever works.", "zone": "yellow"},
                     {"id": "c", "text": "Decide by Friday or we walk.", "zone": "red"},
-                    {"id": "d", "text": "Are evening panels still eating manager time?", "zone": "green"},
+                    {
+                        "id": "d",
+                        "text": "Are evening panels still eating manager time?",
+                        "zone": "green",
+                    },
                 ],
                 "explanation": "Direct-not-pushy invites confirmation without forcing a yes.",
             },

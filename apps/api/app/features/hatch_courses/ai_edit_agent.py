@@ -1225,9 +1225,7 @@ After making changes, provide a brief summary of what you changed."""
                                 merged["objectives"] = guarded["objectives"]
                             if guarded["certificationQuestions"]:
                                 merged["certificationQuestions"] = guarded["certificationQuestions"]
-                            merged = lock_assessment_payload_to_company(
-                                merged, module_title, ""
-                            )
+                            merged = lock_assessment_payload_to_company(merged, module_title, "")
                         logger.info(f"[EDIT_BLOCK] merged content keys: {list(merged.keys())}")
                         logger.info(
                             f"[EDIT_BLOCK] merged 'body' preview: {str(merged.get('body', ''))[:200]}"

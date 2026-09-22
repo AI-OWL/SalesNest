@@ -75,10 +75,7 @@ MODULES_SPEC = [
 
 def _create_course_and_modules(org_id: UUID) -> Dict[str, Any]:
     from app.database import get_db_session
-    from app.features.hatch_courses.course_pedagogy import (
-        PEDAGOGY_MARKER,
-        build_module_block_flow,
-    )
+    from app.features.hatch_courses.course_pedagogy import PEDAGOGY_MARKER, build_module_block_flow
     from app.models.hatch_courses import HatchCourse
     from app.models.hatch_modules import HatchModule
 
@@ -98,9 +95,7 @@ def _create_course_and_modules(org_id: UUID) -> Dict[str, Any]:
 
         module_rows = []
         for i, spec in enumerate(MODULES_SPEC):
-            flow = build_module_block_flow(
-                spec["lessons"], module_title=spec["title"]
-            )
+            flow = build_module_block_flow(spec["lessons"], module_title=spec["title"])
             mod = HatchModule(
                 course_id=course.id,
                 title=spec["title"],
@@ -148,8 +143,9 @@ async def _generate_all(course_id: UUID, org_id: UUID) -> Dict[str, Any]:
 
 
 def _inspect_course(course_id: str) -> Dict[str, Any]:
-    from app.database import get_db_session
     from sqlalchemy import text
+
+    from app.database import get_db_session
 
     with get_db_session() as db:
         mods = db.execute(
@@ -195,13 +191,11 @@ def _inspect_course(course_id: str) -> Dict[str, Any]:
                                 "order_index": oidx,
                                 "title": btitle,
                                 "prc_items": len(items) if isinstance(items, list) else 0,
-                                "prc_types": [
-                                    it.get("type")
-                                    for it in items
-                                    if isinstance(it, dict)
-                                ]
-                                if isinstance(items, list)
-                                else [],
+                                "prc_types": (
+                                    [it.get("type") for it in items if isinstance(it, dict)]
+                                    if isinstance(items, list)
+                                    else []
+                                ),
                                 "placeholder_taught": any(
                                     str((it or {}).get("taughtPoint") or "").startswith(
                                         "Placeholder"
@@ -216,18 +210,14 @@ def _inspect_course(course_id: str) -> Dict[str, Any]:
                         "block_id": bid,
                         "order_index": oidx,
                         "item_count": len(items) if isinstance(items, list) else 0,
-                        "types": [
-                            it.get("type")
-                            for it in items
-                            if isinstance(it, dict)
-                        ]
-                        if isinstance(items, list)
-                        else [],
+                        "types": (
+                            [it.get("type") for it in items if isinstance(it, dict)]
+                            if isinstance(items, list)
+                            else []
+                        ),
                         "title": payload.get("title"),
                         "placeholder_taught": any(
-                            str((it or {}).get("taughtPoint") or "").startswith(
-                                "Placeholder"
-                            )
+                            str((it or {}).get("taughtPoint") or "").startswith("Placeholder")
                             for it in (items if isinstance(items, list) else [])
                         ),
                     }
@@ -253,11 +243,11 @@ def _inspect_course(course_id: str) -> Dict[str, Any]:
                     "content_block_types": [b[1] for b in blocks],
                     "post_read_checks": read_prc,
                     "knowledge_check": kc_info,
-                    "taught_points_count": len(
-                        (meta or {}).get("_pre_assessment_taught_points") or []
-                    )
-                    if isinstance(meta, dict)
-                    else 0,
+                    "taught_points_count": (
+                        len((meta or {}).get("_pre_assessment_taught_points") or [])
+                        if isinstance(meta, dict)
+                        else 0
+                    ),
                 }
             )
 
@@ -301,9 +291,7 @@ async def main() -> int:
         "created": created,
         "generate_result": result,
         "inspected": inspected,
-        "learn_urls": [
-            f"/hatch/learn/modules/{m['id']}" for m in inspected["modules"]
-        ],
+        "learn_urls": [f"/hatch/learn/modules/{m['id']}" for m in inspected["modules"]],
     }
     out.write_text(json.dumps(payload, indent=2, default=str))
     print(f"\nWrote {out}")

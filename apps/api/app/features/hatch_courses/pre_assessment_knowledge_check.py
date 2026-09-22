@@ -149,11 +149,7 @@ def _collect_text_chunks(content: Any, *, limit: int = _MAX_CHUNKS_PER_BLOCK) ->
 
     for col in _as_list(c.get("columns")):
         row = _as_record(col)
-        heading = (
-            _str(row.get("heading"))
-            or _str(row.get("header"))
-            or _str(row.get("title"))
-        )
+        heading = _str(row.get("heading")) or _str(row.get("header")) or _str(row.get("title"))
         body = (
             _str(row.get("body"))
             or _str(row.get("text"))
@@ -334,9 +330,7 @@ def module_flow_types(
         return flow
     sorted_blocks = sorted(
         list(content_blocks or []),
-        key=lambda b: int(
-            getattr(b, "order_index", None) or _as_record(b).get("order_index") or 0
-        ),
+        key=lambda b: int(getattr(b, "order_index", None) or _as_record(b).get("order_index") or 0),
     )
     out: List[str] = []
     for block in sorted_blocks:

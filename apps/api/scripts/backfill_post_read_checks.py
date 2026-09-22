@@ -208,13 +208,7 @@ def _pick_mixed(modules: List[Dict[str, Any]], n: int = 3) -> List[Dict[str, Any
     large = next((r for r in ranked if int(r["read_count"]) >= 10), None)
     small = next((r for r in reversed(ranked) if int(r["read_count"]) <= 3), None)
     mid = next(
-        (
-            r
-            for r in ranked
-            if r is not large
-            and r is not small
-            and 4 <= int(r["read_count"]) <= 8
-        ),
+        (r for r in ranked if r is not large and r is not small and 4 <= int(r["read_count"]) <= 8),
         None,
     )
     picked: List[Dict[str, Any]] = []
@@ -480,9 +474,7 @@ async def main() -> int:
             }
         )
         print(f"\n→ {m['module_title']} (backup {backup.name})")
-        report = await _backfill_module(
-            m, api_key=api_key, semaphore=sem, write=bool(args.execute)
-        )
+        report = await _backfill_module(m, api_key=api_key, semaphore=sem, write=bool(args.execute))
         reports.append(report)
         print(
             f"  placeholders={report['placeholder_count']}/{report['read_count']} "

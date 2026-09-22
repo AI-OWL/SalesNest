@@ -15,10 +15,10 @@ import logging
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from app.features.hatch_courses.post_read_check_generation import (
-    ALLOWED_CHECKPOINT_TYPES,
     _AXIS_CLASSIFY,
     _AXIS_RECALL,
     _AXIS_STRUCTURE,
+    ALLOWED_CHECKPOINT_TYPES,
     _as_list,
     _as_record,
     _coerce_item_primary,
@@ -199,17 +199,13 @@ def normalize_pre_assessment_session(
         alts = [
             a
             for a in alts
-            if a
-            and _checkpoint_payload_valid(itype, a)
-            and _variant_has_explanation(a)
+            if a and _checkpoint_payload_valid(itype, a) and _variant_has_explanation(a)
         ]
         if not alts:
             alt = dict(primary)
             tip = taught or "a related taught point from this module"
             base_expl = _str(alt.get("explanation"))
-            alt["explanation"] = (
-                f"{base_expl} (Also check: {tip} from a different angle.)".strip()
-            )
+            alt["explanation"] = f"{base_expl} (Also check: {tip} from a different angle.)".strip()
             if "reveal" in alt:
                 alt["reveal"] = alt["explanation"]
             alts = [alt]
@@ -254,9 +250,7 @@ def build_placeholder_pre_assessment_session(
     module_title: str = "",
 ) -> Dict[str, Any]:
     """Catalog placeholder session covering three axes (never silent skip)."""
-    from app.features.hatch_courses.post_read_check_generation import (
-        catalog_example_variant,
-    )
+    from app.features.hatch_courses.post_read_check_generation import catalog_example_variant
 
     n = max(PRE_ASSESSMENT_SESSION_MIN_ITEMS, min(PRE_ASSESSMENT_SESSION_MAX_ITEMS, item_count))
     types = pick_module_session_types(n, module_title=module_title or "placeholder")
@@ -265,8 +259,7 @@ def build_placeholder_pre_assessment_session(
         primary = catalog_example_variant(t)
         alt = dict(catalog_example_variant(t))
         alt["explanation"] = (
-            "Placeholder — replace with module-specific checks. "
-            f"(related take {i + 2})"
+            "Placeholder — replace with module-specific checks. " f"(related take {i + 2})"
         )
         if "reveal" in alt:
             alt["reveal"] = alt["explanation"]
@@ -324,9 +317,7 @@ async def generate_pre_assessment_session_for_module_detailed(
 
     points = [str(p).strip() for p in (taught_points or []) if str(p).strip()]
     if not points:
-        pack = build_placeholder_pre_assessment_session(
-            item_count=5, module_title=module_title
-        )
+        pack = build_placeholder_pre_assessment_session(item_count=5, module_title=module_title)
         return pack, True, "empty_taught_points"
 
     item_count = pick_pre_assessment_item_count(module_title=module_title or "")
@@ -429,9 +420,7 @@ async def generate_pre_assessment_session_for_module_detailed(
         if last_raw is not None:
             salvaged = normalize_pre_assessment_session(last_raw, allow_salvage=True)
             if salvaged:
-                logger.warning(
-                    "knowledge_check used salvage after retries (%s)", module_title
-                )
+                logger.warning("knowledge_check used salvage after retries (%s)", module_title)
                 return salvaged, False, ""
     except Exception as exc:
         logger.error("knowledge_check generation failed for %s: %s", module_title, exc)

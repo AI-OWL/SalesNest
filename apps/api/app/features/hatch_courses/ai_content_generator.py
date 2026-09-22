@@ -369,9 +369,7 @@ def widen_type_answer_accepted_answers(payload: Dict[str, Any]) -> Dict[str, Any
     out["acceptedAnswers"] = expanded[:8]
 
     keywords = [
-        str(k).strip()
-        for k in (out.get("keywords") or [])
-        if isinstance(k, str) and str(k).strip()
+        str(k).strip() for k in (out.get("keywords") or []) if isinstance(k, str) and str(k).strip()
     ]
     # Drop title-ish keywords unlikely to appear inside a typed answer.
     prompt_l = str(out.get("prompt") or "").lower()
@@ -406,12 +404,10 @@ def widen_type_answer_accepted_answers(payload: Dict[str, Any]) -> Dict[str, Any
         keywords = [
             w.strip(".,;:!?\"'").lower()
             for w in shortest.split()
-            if w.strip(".,;:!?\"'").lower() not in stop
-            and len(w.strip(".,;:!?\"'")) >= 3
+            if w.strip(".,;:!?\"'").lower() not in stop and len(w.strip(".,;:!?\"'")) >= 3
         ][:3]
     out["keywords"] = keywords
     return out
-
 
 
 def _strip_null_bytes(obj):
@@ -1245,9 +1241,7 @@ KEY POINTS TO COVER:
             taught_points_grounding_section,
         )
 
-        grounding = taught_points_grounding_section(
-            grounding_points, block_type=block_type
-        )
+        grounding = taught_points_grounding_section(grounding_points, block_type=block_type)
         if grounding:
             user_prompt = f"{user_prompt}\n\n{grounding}"
 
@@ -2212,13 +2206,13 @@ class ContentGenerator:
         logger.info("[Phase 2a′] Done — postReadCheck packs attached to reads")
 
         # ── PHASE 2b: Ground + generate trailing knowledge-check sessions ─────
+        from app.features.hatch_courses.course_pedagogy import is_knowledge_check_block
         from app.features.hatch_courses.pre_assessment_knowledge_check import (
             prepare_pre_assessment_quiz_for_module,
         )
         from app.features.hatch_courses.pre_assessment_session_generation import (
             generate_pre_assessment_session_for_module,
         )
-        from app.features.hatch_courses.course_pedagogy import is_knowledge_check_block
 
         logger.info(
             f"[Phase 2b] Grounding/generating {len(deferred_quiz_by_module)} "
@@ -2310,9 +2304,7 @@ class ContentGenerator:
             points = list(prepared.get("taught_points") or [])
             source = prepared.get("taught_points_source") or "empty"
             flow_type = (
-                block_flow[quiz_idx]
-                if 0 <= quiz_idx < len(block_flow)
-                else "knowledge_check"
+                block_flow[quiz_idx] if 0 <= quiz_idx < len(block_flow) else "knowledge_check"
             )
             logger.info(
                 "[Phase 2b] module=%r taught_points=%s source=%s idx=%s type=%s",
@@ -2353,9 +2345,7 @@ class ContentGenerator:
                         build_placeholder_pre_assessment_session,
                     )
 
-                    payload = build_placeholder_pre_assessment_session(
-                        module_title=plan.title
-                    )
+                    payload = build_placeholder_pre_assessment_session(module_title=plan.title)
                 return plan.id, quiz_idx, "knowledge_check", brief, payload
 
             # Legacy: trailing quiz MCQ path.
@@ -2382,12 +2372,8 @@ class ContentGenerator:
                     taught_points=points,
                 )
             except Exception as e:
-                logger.error(
-                    "[Phase 2b] Quiz generation failed for %s: %s", plan.title, e
-                )
-                payload = _get_placeholder(
-                    "quiz", str(brief.get("topic") or plan.title)
-                )
+                logger.error("[Phase 2b] Quiz generation failed for %s: %s", plan.title, e)
+                payload = _get_placeholder("quiz", str(brief.get("topic") or plan.title))
             return plan.id, quiz_idx, "quiz", brief, payload
 
         quiz_results = await asyncio.gather(
@@ -2559,9 +2545,7 @@ class ContentGenerator:
                 module.block_flow = actual_flow
                 # Persist Prompt B grounding metadata from Phase 2b.
                 meta = (
-                    dict(module.module_metadata)
-                    if isinstance(module.module_metadata, dict)
-                    else {}
+                    dict(module.module_metadata) if isinstance(module.module_metadata, dict) else {}
                 )
                 plan_meta = plan.module_metadata if isinstance(plan.module_metadata, dict) else {}
                 for key in (
@@ -2659,7 +2643,9 @@ class ContentGenerator:
 
         existing_blocks = list(module.content_blocks or [])
 
-        async def _gen_screen(idx: int, block_type: str, brief: dict, *, taught_points=None) -> dict:
+        async def _gen_screen(
+            idx: int, block_type: str, brief: dict, *, taught_points=None
+        ) -> dict:
             preceding = "\n".join(
                 f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
                 for i in range(max(0, idx - 3), idx)
@@ -2706,9 +2692,7 @@ class ContentGenerator:
             merge_post_read_check_into_payload,
         )
 
-        read_indices = [
-            idx for idx, bt, _brief in non_quiz_jobs if is_read_block_type(str(bt))
-        ]
+        read_indices = [idx for idx, bt, _brief in non_quiz_jobs if is_read_block_type(str(bt))]
         if read_indices:
             logger.info(
                 "[%s] Pass 2a′: generating postReadCheck for %s read(s)",
@@ -2753,22 +2737,16 @@ class ContentGenerator:
                     logger.error("[%s] postReadCheck gather error: %s", module.title, result)
                     continue
                 idx, pack = result
-                payload_by_idx[idx] = merge_post_read_check_into_payload(
-                    payload_by_idx[idx], pack
-                )
+                payload_by_idx[idx] = merge_post_read_check_into_payload(payload_by_idx[idx], pack)
 
         lesson_blocks = [
             {
                 "block_type": block_flow[idx],
-                "title": (briefs[idx] if idx < len(briefs) else {}).get("topic")
-                or block_flow[idx],
+                "title": (briefs[idx] if idx < len(briefs) else {}).get("topic") or block_flow[idx],
                 "content": _finalize_block_content(
                     block_flow[idx],
                     payload_by_idx[idx],
-                    str(
-                        (briefs[idx] if idx < len(briefs) else {}).get("topic")
-                        or block_flow[idx]
-                    ),
+                    str((briefs[idx] if idx < len(briefs) else {}).get("topic") or block_flow[idx]),
                 ),
                 "order_index": idx,
             }
@@ -2800,9 +2778,7 @@ class ContentGenerator:
             )
 
             flow_type = (
-                block_flow[quiz_idx]
-                if 0 <= quiz_idx < len(block_flow)
-                else "knowledge_check"
+                block_flow[quiz_idx] if 0 <= quiz_idx < len(block_flow) else "knowledge_check"
             )
             brief = (
                 briefs[quiz_idx]

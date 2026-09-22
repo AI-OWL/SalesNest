@@ -266,9 +266,7 @@ class HatchCourseService:
         with get_db_session() as db:
             courses = (
                 db.query(HatchCourse)
-                .options(
-                    selectinload(HatchCourse.modules).selectinload(HatchModule.content_blocks)
-                )
+                .options(selectinload(HatchCourse.modules).selectinload(HatchModule.content_blocks))
                 .filter(HatchCourse.organization_id == organization_id)
                 .order_by(HatchCourse.created_at.desc())
                 .all()

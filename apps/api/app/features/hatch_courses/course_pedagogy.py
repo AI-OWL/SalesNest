@@ -110,9 +110,7 @@ def ensure_pre_assessment_practice(
         return ct
     idx = ct.index("module_assessment")
     insert = (
-        "quiz"
-        if str(practice_type or "").strip() in ("quiz", "inline_quiz")
-        else "knowledge_check"
+        "quiz" if str(practice_type or "").strip() in ("quiz", "inline_quiz") else "knowledge_check"
     )
     ct.insert(idx, insert)
     return ct

@@ -119,11 +119,7 @@ def test_condense_spreads_across_later_blocks():
     assert "conscientious" in blob or "detail oriented" in blob
     # Per-block chunk cap should leave room for later personality content.
     assert (
-        sum(
-            1
-            for p in points
-            if "transparent pricing" in p.lower() or "lots of deals" in p.lower()
-        )
+        sum(1 for p in points if "transparent pricing" in p.lower() or "lots of deals" in p.lower())
         <= 5
     )
 

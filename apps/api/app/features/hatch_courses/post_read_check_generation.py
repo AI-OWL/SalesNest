@@ -96,6 +96,7 @@ def pack_covers_three_axes(pack: Any) -> bool:
     classify = types & set(_AXIS_CLASSIFY)
     return bool(recall) and bool(structure) and bool(classify)
 
+
 _PLACEHOLDER_EXPLANATION = (
     "This is a placeholder check while lesson-specific questions are authored. "
     "Focus on the principle, then try again."
@@ -117,7 +118,6 @@ def is_salvage_explanation(text: Any) -> bool:
 def build_salvage_explanation(taught_point: str = "") -> str:
     tip = _str(taught_point) or "the point this lesson just taught"
     return f"{SALVAGE_EXPLANATION_MARKER} {tip}. {_SALVAGE_EXPLANATION_TAIL}"
-
 
 
 def strict_post_read_checks() -> bool:
@@ -226,9 +226,8 @@ def _normalize_variant(
 ) -> Dict[str, Any]:
     row = dict(_as_record(variant))
     # Coerce true/false string → bool for checkpoint_true_false payloads.
-    looks_tf = (
-        block_type == "checkpoint_true_false"
-        or ("correct" in row and "options" not in row and "question" not in row)
+    looks_tf = block_type == "checkpoint_true_false" or (
+        "correct" in row and "options" not in row and "question" not in row
     )
     if looks_tf and "correct" in row:
         c = row.get("correct")
@@ -243,9 +242,7 @@ def _normalize_variant(
             tip = _str(taught_point)
             if tip:
                 row["statement"] = tip
-    if block_type == "checkpoint_type_answer" or (
-        "acceptedAnswers" in row and "prompt" in row
-    ):
+    if block_type == "checkpoint_type_answer" or ("acceptedAnswers" in row and "prompt" in row):
         from app.features.hatch_courses.ai_content_generator import (
             widen_type_answer_accepted_answers,
         )
@@ -380,7 +377,9 @@ def validate_post_read_check(value: Any) -> Tuple[bool, str]:
     return True, ""
 
 
-def _with_explanation(payload: Dict[str, Any], explanation: str = _PLACEHOLDER_EXPLANATION) -> Dict[str, Any]:
+def _with_explanation(
+    payload: Dict[str, Any], explanation: str = _PLACEHOLDER_EXPLANATION
+) -> Dict[str, Any]:
     out = dict(payload)
     out["explanation"] = explanation
     if "correctIndex" in out and not _str(out.get("reveal")):
@@ -493,8 +492,7 @@ def catalog_example_variant(block_type: str) -> Dict[str, Any]:
         return _with_explanation(
             {
                 "question": (
-                    "What should you do first when a buyer says "
-                    "'we're happy with our ATS'?"
+                    "What should you do first when a buyer says " "'we're happy with our ATS'?"
                 ),
                 "options": [
                     "Acknowledge the ATS, then isolate scheduling friction",
@@ -612,9 +610,7 @@ def normalize_post_read_check(
             alt = dict(primary)
             tip = taught or "a related sub-point from this lesson"
             base_expl = _str(alt.get("explanation"))
-            alt["explanation"] = (
-                f"{base_expl} (Also check: {tip} from a different angle.)".strip()
-            )
+            alt["explanation"] = f"{base_expl} (Also check: {tip} from a different angle.)".strip()
             if "reveal" in alt:
                 alt["reveal"] = alt["explanation"]
             alts = [alt]
@@ -824,9 +820,7 @@ async def generate_post_read_check_for_read(
                 },
                 {
                     "role": "user",
-                    "content": _repair_user_message(
-                        gaps, attempt + 1, axis_slots=axis_slots
-                    ),
+                    "content": _repair_user_message(gaps, attempt + 1, axis_slots=axis_slots),
                 },
             ]
 

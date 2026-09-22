@@ -69,9 +69,7 @@ def test_has_trailing_recognizes_knowledge_check_quiz_and_legacy_activities():
     assert has_trailing_pre_assessment_practice(
         ["read", "knowledge_check", "module_assessment", "complete"]
     )
-    assert has_trailing_pre_assessment_practice(
-        ["read", "quiz", "module_assessment", "complete"]
-    )
+    assert has_trailing_pre_assessment_practice(["read", "quiz", "module_assessment", "complete"])
     assert has_trailing_pre_assessment_practice(
         ["read", "inline_quiz", "module_assessment", "complete"]
     )
@@ -81,9 +79,7 @@ def test_has_trailing_recognizes_knowledge_check_quiz_and_legacy_activities():
     assert not has_trailing_pre_assessment_practice(
         ["read", "activity_so_what", "module_assessment"]
     )
-    assert not has_trailing_pre_assessment_practice(
-        ["read", "module_assessment"]
-    )
+    assert not has_trailing_pre_assessment_practice(["read", "module_assessment"])
 
 
 def test_trailing_knowledge_check_prefers_knowledge_check_over_quiz():
@@ -110,13 +106,19 @@ def test_trailing_knowledge_check_quiz_index_ignores_mid_module_quiz():
         "complete",
     ]
     assert trailing_knowledge_check_quiz_index(flow) == 5
-    assert trailing_knowledge_check_quiz_index(
-        ["intro", "read", "activity_a", "activity_b", "module_assessment"]
-    ) is None
+    assert (
+        trailing_knowledge_check_quiz_index(
+            ["intro", "read", "activity_a", "activity_b", "module_assessment"]
+        )
+        is None
+    )
     # quiz then activity before assessment — quiz is still the knowledge-check index
-    assert trailing_knowledge_check_quiz_index(
-        ["intro", "read", "quiz", "activity_so_what", "module_assessment", "complete"]
-    ) == 2
+    assert (
+        trailing_knowledge_check_quiz_index(
+            ["intro", "read", "quiz", "activity_so_what", "module_assessment", "complete"]
+        )
+        == 2
+    )
 
 
 def test_pick_module_activity_unaffected_mid_module_heuristic():

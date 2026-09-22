@@ -15,7 +15,7 @@ const features: FeatureStepItem[] = [
     step: 'Visibility',
     title: 'Limited Visibility',
     content:
-      'Skill gaps stay hidden until they hit the forecast — after the call that would have told you is already gone.',
+      'Skill gaps stay hidden until they hit the forecast, after the call that would have told you is already gone.',
     illustration: <PainPointIllustration id="visibility" />,
   },
   {
@@ -27,9 +27,9 @@ const features: FeatureStepItem[] = [
   },
   {
     step: 'Revenue',
-    title: 'Live-Revenue Risk',
+    title: 'Live Revenue Risk',
     content:
-      'Discovery, objections, qualification — practiced in the one place you cannot afford to practice: with the buyer.',
+      'Discovery, objections, qualification get practiced in the one place you cannot afford to practice: with the buyer.',
     illustration: <PainPointIllustration id="revenue" />,
   },
 ]

@@ -6,9 +6,6 @@ import { useEffect, useState } from 'react'
 import styles from './CosmosFlowBoundary.module.css'
 
 type CosmosFlowBoundaryProps = {
-  index: number
-  total?: number
-  label: string
   children: ReactNode
   /** Subtle line grid + vignette (use sparingly) */
   gridAccent?: boolean
@@ -20,9 +17,6 @@ type CosmosFlowBoundaryProps = {
 }
 
 export function CosmosFlowBoundary({
-  index,
-  total = 7,
-  label,
   children,
   gridAccent = false,
   snap = false,
@@ -40,7 +34,6 @@ export function CosmosFlowBoundary({
     >
       {children}
       <div className={styles.overlay} aria-hidden>
-        {label ? <span className={styles.flowLabel}>{label}</span> : null}
         <span className={`${styles.corner} ${styles.cornerTl}`} />
         <span className={`${styles.corner} ${styles.cornerTr}`} />
         <span className={`${styles.corner} ${styles.cornerBl}`} />

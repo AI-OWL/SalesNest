@@ -26,9 +26,9 @@ export const LANDING_PLANS: LandingPlan[] = [
     annualPerSeatMonth: 62.1,
     annualBilledPerSeat: 745.2,
     features: [
-      'Full product — DNA, onboarding, AI courses',
+      'Full product: DNA, onboarding, AI courses',
       '50 voice minutes per rep / month',
-      '4 call-capture reviews per rep / month',
+      '4 call capture reviews per rep / month',
       '3 Hatch courses per organization / month',
       '3 course regenerations included',
       'Lesson video included',
@@ -40,7 +40,7 @@ export const LANDING_PLANS: LandingPlan[] = [
   {
     id: 'growth',
     name: 'Growth',
-    description: 'For teams making call review a weekly habit, not a one-off.',
+    description: 'For teams making call review a weekly habit, not a one off.',
     monthlyPerSeat: 99,
     annualPerSeatMonth: 89.1,
     annualBilledPerSeat: 1069.2,
@@ -49,7 +49,7 @@ export const LANDING_PLANS: LandingPlan[] = [
     features: [
       'Everything in Starter',
       '100 voice minutes per rep / month',
-      '8 call-capture reviews per rep / month',
+      '8 call capture reviews per rep / month',
       '8 Hatch courses per organization / month',
       '3 course regenerations included',
       'Lesson video included',
@@ -68,7 +68,7 @@ export const LANDING_PLANS: LandingPlan[] = [
     features: [
       'Everything in Growth',
       '175 voice minutes per rep / month',
-      '15 call-capture reviews, priority analysis',
+      '15 call capture reviews, priority analysis',
       'Full Hatch generation (soft cap 20 / org / month)',
       '3 course regenerations included',
       'Lesson video included',

@@ -73,7 +73,7 @@ function Pricing2({
   id = "pricing",
   className,
   heading = "Published prices. No setup fee.",
-  description = "Every plan includes the full product. You pay per rep, with a 3-seat minimum. Annual prepay is 10% off.",
+  description = "Every plan includes the full product. You pay per rep, with a 3 seat minimum. Annual prepay is 10% off.",
   plans = defaultPlans,
 }: Pricing2Props) {
   const [isYearly, setIsYearly] = useState(false)
@@ -266,7 +266,7 @@ function Pricing2({
                       ) : isYearly && annualTotal != null ? (
                         <>{formatUsd(annualTotal)} billed once per year, per rep · {ANNUAL_DISCOUNT_PCT}% off</>
                       ) : plan.yearlyPerMonth != null ? (
-                        <>Or {formatUsd(plan.yearlyPerMonth)}/rep/mo billed annually — save {ANNUAL_DISCOUNT_PCT}%</>
+                        <>Or {formatUsd(plan.yearlyPerMonth)}/rep/mo billed annually, save {ANNUAL_DISCOUNT_PCT}%</>
                       ) : null}
                     </p>
                   </CardHeader>

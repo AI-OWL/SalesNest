@@ -18,10 +18,9 @@ from sqlalchemy import exists, func, or_
 from sqlalchemy.orm import joinedload
 from starlette.concurrency import run_in_threadpool
 
-from app.features.hatch_admin.analytics_range import AnalyticsWindow
-
 from app.config import settings
 from app.database import get_db_session
+from app.features.hatch_admin.analytics_range import AnalyticsWindow
 from app.models import TrainingSession
 from app.models.gamification import XpEvent
 from app.models.session_scores import SessionScore
@@ -522,9 +521,7 @@ class WeeklyIntelligenceService:
         window: Optional[AnalyticsWindow] = None,
     ) -> dict:
         suffix = (
-            f"{window.start.isoformat()}:{window.end.isoformat()}"
-            if window is not None
-            else "7d"
+            f"{window.start.isoformat()}:{window.end.isoformat()}" if window is not None else "7d"
         )
         key = _cache_key(user_id, suffix)
         now = time.time()

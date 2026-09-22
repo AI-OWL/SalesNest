@@ -288,12 +288,12 @@ function practiceVolumeYTicks(maxCount: number): number[] {
   return [...ticks].sort((a, b) => a - b);
 }
 
-function PracticeVolumeChart({ data, timeframeLabel }: { data: PracticeVolPoint[]; timeframeLabel: string }) {
+function PracticeVolumeChart({ data }: { data: PracticeVolPoint[]; timeframeLabel?: string }) {
   const sum = data.reduce((a, d) => a + d.count, 0);
   if (!data.length || sum === 0) {
     return (
       <p className="px-4 py-10 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
-        Welcome — once you complete scored practice in {timeframeLabel.toLowerCase()}, you will see how often you are training here. Try a run from the practice hub anytime.
+        No sessions in this range yet.
       </p>
     );
   }
@@ -361,7 +361,7 @@ function ScoreTrendChart({ series }: { series: ScoreTrendPoint[] }) {
   if (series.length < 2) {
     return (
       <p className="px-4 py-10 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
-        After two scored simulations in this period, we plot how your scores move with your streak so you can see momentum at a glance.
+        Need two scored calls to show a trend.
       </p>
     );
   }
@@ -1103,11 +1103,8 @@ export default function HatchLearnAnalyticsPage() {
               >
                 <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Getting started</p>
                 <h2 className="mt-1 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
-                  Your performance report fills in as you practice
+                  Practice to fill in this report
                 </h2>
-                <p className="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  You do not have scored simulations yet, so charts and averages stay quiet. That is normal on day one — run a short practice or finish a module quiz, then come back to see trends and coaching tailored to you.
-                </p>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Link
                     href="/training"
@@ -1146,7 +1143,7 @@ export default function HatchLearnAnalyticsPage() {
               ) : hasSkillData && skillRadarData?.current ? (
                 <RepSkillSuperpowersPanel data={skillRadarData} loading={false} />
               ) : (
-                <EmptyInsight message="Complete a scored practice call and your skill snapshot will appear here." />
+                <EmptyInsight message="No skill data yet." />
               )}
             </section>
 
@@ -1381,7 +1378,7 @@ export default function HatchLearnAnalyticsPage() {
                           )}
                         </>
                       ) : (
-                        <EmptyInsight message="Complete scored practice with buyer personas (D, I, S, or C) to see your style breakdown." />
+                        <EmptyInsight message="No style-fit data yet." />
                       )}
                     </>
                   )}
@@ -1394,7 +1391,7 @@ export default function HatchLearnAnalyticsPage() {
                           </div>
                         ) : null
                       ) : (
-                        <EmptyInsight message="Once you’ve logged a few more scored practice calls, we’ll be able to point to the objections and moments that most often line up with lower scores for you." />
+                        <EmptyInsight message="No weak-spot data yet." />
                       )}
                     </div>
                   )}
@@ -1407,7 +1404,7 @@ export default function HatchLearnAnalyticsPage() {
                           </div>
                         ) : null
                       ) : (
-                        <EmptyInsight message="Keep practicing with scoring turned on — as the same strengths show up in your debriefs, they’ll appear here so you can build on what already works for you." />
+                        <EmptyInsight message="No strengths data yet." />
                       )}
                     </div>
                   )}

@@ -553,9 +553,7 @@ async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
             + json.dumps(payload, indent=2)
         )
 
-    local = _rule_based_insight(
-        kind, personas=personas, objections=objections, patterns=patterns
-    )
+    local = _rule_based_insight(kind, personas=personas, objections=objections, patterns=patterns)
 
     if not settings.OPENAI_API_KEY:
         out = local or _empty_response(kind, "Personalized coaching isn’t configured yet.")

@@ -101,7 +101,7 @@ export function VoiceProfileCard({ data, loading }: { data: CallProfileData | nu
         subtitle={
           voice
             ? `${voice.sessions_with_audio} call${voice.sessions_with_audio === 1 ? '' : 's'} analyzed. Pace, fillers, delivery. Tap bars for tips.`
-            : 'Voice stats unlock after audio scored practice calls.'
+            : 'No voice sessions yet.'
         }
         iconClass="bg-violet-500/12 text-violet-300"
       />
@@ -171,7 +171,7 @@ export function VoiceProfileCard({ data, loading }: { data: CallProfileData | nu
           ) : null}
         </div>
       ) : (
-        <RepAnalyticsEmptyState message="Voice practice unlocks WPM, filler count, and delivery scores. A few calls and this card lights up." />
+        <RepAnalyticsEmptyState message="No voice data yet." />
       )}
     </div>
   );
@@ -306,7 +306,7 @@ export function ConsistencyHeatmapCard({
           </div>
         </div>
       ) : (
-        <RepAnalyticsEmptyState message="Your streak map fills in as you practice. Consistency beats hero days." />
+        <RepAnalyticsEmptyState message="No practice days yet." />
       )}
     </div>
   );
@@ -404,7 +404,7 @@ export function ModuleBreakdownCard({
           </Link>
         </div>
       ) : (
-        <RepAnalyticsEmptyState message="Enroll in a Hatch program and your quiz, activity, and voice marks land here as you go." />
+        <RepAnalyticsEmptyState message="No course scores yet." />
       )}
     </div>
   );

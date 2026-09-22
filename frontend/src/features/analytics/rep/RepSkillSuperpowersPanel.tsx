@@ -95,7 +95,7 @@ export function RepSkillSuperpowersPanel({
   if (!data?.current || rows.length === 0) {
     return (
       <p className="py-10 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
-        Complete a scored practice call and we will map your strengths across eight core sales skills.
+        Practice to see your skill snapshot.
       </p>
     );
   }

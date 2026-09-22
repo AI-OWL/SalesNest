@@ -89,7 +89,7 @@ export function RepSkillBreakdownCard({
         subtitle={
           calls > 0
             ? `${calls} scored call${calls === 1 ? '' : 's'} averaged. Tap any bar for coaching.`
-            : 'Score a practice call to unlock your skill averages.'
+            : 'No skill scores yet.'
         }
       />
       <div className="space-y-0.5">
@@ -129,10 +129,10 @@ export function RepSkillFocusCard({
         <RepAnalyticsCardHeader
           icon={Lightbulb}
           title="Skill focus"
-          subtitle="Select a skill on the left to see what it means and what to try next."
+          subtitle="Pick a skill on the left."
           iconClass="bg-amber-500/12 text-amber-300"
         />
-        <RepAnalyticsEmptyState message="Tap any skill bar to open coaching tips here." />
+        <RepAnalyticsEmptyState message="No skill selected." />
       </div>
     );
   }

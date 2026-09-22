@@ -289,7 +289,7 @@ export function plainTimePatternNote(tp: {
   if (best) {
     return `You score highest in the ${best.label} (around ${Math.round(best.score)} on average). Your best slot is ${tp.best_day} around ${formatDisplayRange(tp.best_hour_range)}. Block that time if you can.`;
   }
-  return tp.pattern_note || 'Complete a few more calls and we will find your best time to practice.';
+  return tp.pattern_note || 'No best time yet.';
 }
 
 export function skillTrendPlain(trend: {

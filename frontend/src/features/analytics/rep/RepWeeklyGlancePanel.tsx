@@ -130,7 +130,7 @@ function WeekActivityStrip({ report }: { report: WeeklyIntelligenceReport }) {
           })
         ) : (
           <p className="col-span-7 py-4 text-center text-[12px] text-[color:var(--t3)]">
-            Practice activity will appear here after your first call this week.
+            No practice yet this week.
           </p>
         )}
       </div>
@@ -344,11 +344,8 @@ export function RepWeeklyGlancePanel({
     return (
       <div className="rounded-[12px] bg-[color:var(--s3)] px-5 py-6 sm:px-7">
         <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Your week in review</h2>
-        <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-          A simple summary of how your practice went, updated after each scored call.
-        </p>
-        <p className="py-10 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
-          Complete a practice call this week and your score, streak, and best practice time will show up here.
+        <p className="py-8 text-center text-[13px] text-[color:var(--t2)]">
+          Practice this week to see your recap.
         </p>
       </div>
     );
@@ -467,8 +464,8 @@ export function RepWeeklyGlancePanel({
                 ) : null}
               </div>
             ) : (
-              <p className="mt-3 rounded-xl bg-[color:var(--s3)]/50 px-4 py-8 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
-                Keep practicing. Skill trends will show up after a few more calls.
+              <p className="mt-3 rounded-xl bg-[color:var(--s3)]/50 px-4 py-6 text-center text-[13px] text-[color:var(--t2)]">
+                No skill trends yet.
               </p>
             )}
           </div>

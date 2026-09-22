@@ -8,12 +8,13 @@ import { PainPoints } from '@/components/sections/PainPoints'
 import { Journey } from '@/components/sections/Journey'
 import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
-import { CtaBlock } from '@/components/sections/CtaBlock'
+import { PricingSection } from '@/components/sections/PricingSection'
+import { PricingClose } from '@/components/sections/PricingClose'
 import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 
-const FLOW_TOTAL = 6
+const FLOW_TOTAL = 7
 
 type CosmosLandingPageProps = {
   heroSubtitle: string
@@ -66,8 +67,16 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
             <TestimonialsSection />
           </CosmosFlowBoundary>
 
-          <CosmosFlowBoundary index={6} total={FLOW_TOTAL} label="" gridAccent chromeWeight="soft" snap={false}>
-            <CtaBlock />
+          <hr className="section-divider" />
+
+          <CosmosFlowBoundary index={6} total={FLOW_TOTAL} label="Pricing" gridAccent chromeWeight="soft" snap={false}>
+            <PricingSection />
+          </CosmosFlowBoundary>
+
+          <hr className="section-divider" />
+
+          <CosmosFlowBoundary index={7} total={FLOW_TOTAL} label="Included" gridAccent chromeWeight="soft" snap={false}>
+            <PricingClose />
           </CosmosFlowBoundary>
         </main>
       </div>

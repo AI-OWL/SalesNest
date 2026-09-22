@@ -310,7 +310,7 @@ def _org_billing(db: Session, org_id: UUID, user_id: UUID) -> ContextChunk:
     paywall = check_paywall(db, org_id)
     plan_type = str(paywall.get("current_plan") or "free")
     status = str(paywall.get("subscription_status") or "active")
-    seat_limit = int(paywall.get("team_member_limit") or PLAN_LIMITS.get(plan_type, 10))
+    seat_limit = int(paywall.get("team_member_limit") or PLAN_LIMITS.get(plan_type, 3))
     projected = int(paywall.get("team_member_count") or 0)
 
     member_count = (

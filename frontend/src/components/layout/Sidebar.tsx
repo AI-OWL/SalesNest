@@ -28,6 +28,7 @@ import {
   Inbox,
   MapPin,
   ReceiptText,
+  CreditCard,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -325,7 +326,9 @@ export function Sidebar() {
       pathname === '/library' ||
       pathname.startsWith('/library/') ||
       pathname === '/companydna' ||
-      pathname.startsWith('/companydna/');
+      pathname.startsWith('/companydna/') ||
+      pathname === '/billing' ||
+      pathname.startsWith('/billing/');
     if (!executiveActive && !analysisActive && !operationsActive) return;
     setOwnerNavGroups((prev) => {
       const next = { ...prev };
@@ -649,6 +652,7 @@ export function Sidebar() {
           id: 'operations',
           label: 'Operations',
           items: [
+            { label: 'Billing', href: '/billing', icon: CreditCard },
             { label: 'Team & Managers', href: '/owner/managers', icon: UserCog },
             {
               label: 'Content Library',
@@ -681,6 +685,7 @@ export function Sidebar() {
       { label: 'Analytics', href: '/analytics', icon: BarChart3 },
       { label: 'Integrations', href: '/settings/integrations', icon: Plug },
       { label: 'Practice history', href: '/training/history', icon: History },
+      { label: 'Billing', href: '/billing', icon: CreditCard },
     );
     return items;
   }, [workspaceHref, workspaceLabel, role, libraryCourseCount, canCreateModules, briefingUnreadCount]);

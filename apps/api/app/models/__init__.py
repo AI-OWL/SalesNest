@@ -6,6 +6,18 @@ from app.database import Base
 
 from .analytics import BlockEngagement, LearningEvent, LearningSession, QuizAnswerAnalysis
 from .audit_logs import AuditLog
+from .billing import (
+    BillingAccount,
+    BillingAccountLocation,
+    BillingPeriodRollup,
+    Invoice,
+    MeetingAnalysis,
+    PinnedUnitCost,
+    PlanEntitlement,
+    ProcessedEvent,
+    ProcessingError,
+    UsageEvent,
+)
 from .call_capture import (
     CallCaptureConnection,
     CallCaptureOAuthState,
@@ -72,6 +84,16 @@ from .workspace_coaching import WorkspaceCoachingAlert, WorkspaceIdentityLink
 
 __all__ = [
     "AuditLog",
+    "BillingAccount",
+    "BillingAccountLocation",
+    "BillingPeriodRollup",
+    "Invoice",
+    "MeetingAnalysis",
+    "PinnedUnitCost",
+    "PlanEntitlement",
+    "ProcessedEvent",
+    "ProcessingError",
+    "UsageEvent",
     "Base",
     "BlockEngagement",
     "CallCaptureConnection",

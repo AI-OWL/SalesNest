@@ -8,6 +8,7 @@ import {
   Bell,
   Building2,
   SlidersHorizontal,
+  CreditCard,
 } from 'lucide-react';
 import { isOwnerRole } from '@/lib/auth/roles';
 
@@ -16,6 +17,7 @@ export type TabId =
   | 'security'
   | 'team'
   | 'pricing'
+  | 'billing'
   | 'help'
   | 'appearance'
   | 'assistant'
@@ -77,6 +79,7 @@ export const SETTINGS_MENU_SECTIONS: SettingsMenuSection[] = [
       { kind: 'tab', id: 'profile', label: 'My profile', icon: User },
       { kind: 'tab', id: 'security', label: 'Account & security', icon: Shield },
       { kind: 'tab', id: 'team', label: 'Team & invites', icon: Users, badge: 'NEW' },
+      { kind: 'tab', id: 'billing', label: 'Billing', icon: CreditCard },
       { kind: 'tab', id: 'owner_users', label: 'Users & Roles', icon: Users },
       { kind: 'tab', id: 'owner_stores', label: 'Stores', icon: Building2 },
       { kind: 'tab', id: 'owner_alerts', label: 'Alert prefs', icon: SlidersHorizontal },
@@ -118,7 +121,7 @@ export const SALES_REP_SETTINGS_LINKS: SettingsMenuRow[] = [
 export const HIDDEN_SETTINGS_TABS: readonly TabId[] = ['appearance', 'assistant', 'privacy'];
 
 /** Settings tabs hidden for sales reps (team-only or admin-style preferences). */
-export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = ['team', 'admin'];
+export const SALES_REP_HIDDEN_SETTINGS_TABS: readonly TabId[] = ['team', 'admin', 'billing'];
 
 /** Store-level Team & invites — owners use Users & Roles. Umbrella Portfolio tab is split. */
 export const OWNER_HIDDEN_SETTINGS_TABS: readonly TabId[] = ['team', 'admin'];
@@ -178,6 +181,7 @@ const VALID_SETTINGS_TAB_QUERY: TabId[] = [
   'security',
   'team',
   'pricing',
+  'billing',
   'help',
   'appearance',
   'assistant',

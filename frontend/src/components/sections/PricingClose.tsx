@@ -1,0 +1,67 @@
+'use client'
+
+import { ArrowRight, CircleCheck } from 'lucide-react'
+import { BookDemoButton } from '@/components/landing/BookDemoButton'
+
+const INCLUDED = [
+  'Company DNA enrichment and onboarding',
+  'Full AI course generation',
+  'Voice roleplay and call-capture',
+  'Lesson video included',
+  'No setup or onboarding fee',
+  '3-seat minimum on every published plan',
+]
+
+/**
+ * Second landing section after the plan cards: what every tier includes, plus the closer.
+ * Sits after reviews so pricing is the last two sections of the page.
+ */
+export function PricingClose() {
+  return (
+    <section
+      id="pricing-details"
+      className="relative px-[clamp(24px,5vw,48px)] py-[clamp(3.5rem,8vh,6rem)]"
+    >
+      <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+        <div>
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.32em] text-[#505058]">
+            Every plan
+          </p>
+          <h2 className="mt-3 font-display text-[clamp(28px,4vw,40px)] font-bold tracking-[-0.035em] text-[color:var(--text)]">
+            The product does not get smaller on a cheaper seat.
+          </h2>
+          <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[color:var(--text-40)]">
+            Tiers differ by usage — voice minutes, call-capture, and course volume — not by locking
+            the core. Annual prepay is 10% off, billed once per year. Enterprise is quoted.
+          </p>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+            {INCLUDED.map((item) => (
+              <li key={item} className="flex items-start gap-2.5 text-sm text-[color:var(--text)]">
+                <CircleCheck className="mt-0.5 size-4 shrink-0 text-[#4f8ef7]" aria-hidden />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="rounded-2xl border border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_70%,transparent)] px-7 py-8 text-center backdrop-blur-md">
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.32em] text-[#4f8ef7]">
+            Get started
+          </p>
+          <h3 className="mt-4 font-display text-[clamp(26px,3vw,36px)] font-bold tracking-[-0.04em] text-[color:var(--text)]">
+            Ready to make performance repeatable?
+          </h3>
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-[color:var(--text-40)]">
+            Every deal starts with a walkthrough so the plan matches your rooftops, not a generic checkout.
+          </p>
+          <div className="mt-7 flex justify-center">
+            <BookDemoButton className="inline-flex items-center gap-2 rounded-xl border-0 bg-[#4f8ef7] px-7 py-3.5 text-[15px] font-bold text-white shadow-[0_14px_44px_-10px_rgba(79,142,247,0.55)] hover:bg-[#3d7de0]">
+              Book a demo
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </BookDemoButton>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

@@ -861,7 +861,9 @@ export function SettingsSectionView({
           <SettingsTeamInvitesSection />
         </SectionLayout>
       );
-    case "pricing":       return <PricingPlansContent />;
+    case "pricing":
+    case "billing":
+      return <PricingPlansContent />;
     case "help":          return <HelpCenterContent embedded />;
     case "admin":
     case "owner_users":

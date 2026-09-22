@@ -25,6 +25,7 @@ function pathUsesEnterpriseFrame(pathname: string): boolean {
     pathname.startsWith('/lab') ||
     pathname.startsWith('/hatch/admin') ||
     pathname.startsWith('/settings') ||
+    pathname.startsWith('/billing') ||
     pathname.startsWith('/notifications') ||
     pathname.startsWith('/profile')
   );
@@ -42,6 +43,7 @@ function loadingLabelForPath(pathname: string): string {
   if (pathname.startsWith('/training/history')) return 'Loading practice history';
   if (pathname.startsWith('/training')) return 'Loading practice hub';
   if (pathname.startsWith('/settings')) return 'Loading settings';
+  if (pathname.startsWith('/billing')) return 'Loading billing';
   if (pathname.startsWith('/team')) return 'Loading team & rankings';
   if (pathname.startsWith('/analytics')) return 'Loading analytics';
   if (pathname.startsWith('/notifications')) return 'Loading notifications';

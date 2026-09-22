@@ -708,6 +708,7 @@ export function ScreenFlowRenderer({
     advancePastCurrentScreen,
     isPostReadCheckAlreadySatisfied,
     stepComplete,
+    completedSet,
   ]);
 
   const handlePostReadPassed = useCallback(() => {

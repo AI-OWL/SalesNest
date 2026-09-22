@@ -6,7 +6,6 @@ import {
   BookOpen,
   ChevronRight,
   Mic,
-  Target,
   Zap,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -67,13 +66,6 @@ export type ConsistencyHeatmapData = {
 
 const SURFACE = repAnalyticsCardSurface;
 
-const DIM_LABELS: Record<string, string> = {
-  tonality: 'Vibe Check',
-  pacing: 'Tempo Master',
-  objection_handling: 'Pushback Pro',
-  talk_listen_ratio: 'Ear Mode',
-};
-
 const VOICE_LABELS: Record<string, string> = {
   vocal_confidence: 'Mic Swagger',
   energy_enthusiasm: 'Spark',
@@ -82,55 +74,6 @@ const VOICE_LABELS: Record<string, string> = {
   pause_quality: 'Power Pauses',
   overall_vocal: 'Voice Game',
 };
-
-// ─── Call dimensions ──────────────────────────────────────────────────────────
-
-export function CallDimensionsCard({ data, loading }: { data: CallProfileData | null; loading: boolean }) {
-  if (loading) {
-    return (
-      <div className={cn(SURFACE, 'px-5 py-6 sm:px-6')}>
-        <Skeleton className="mb-4 h-10 w-48 rounded bg-[color:var(--s2)]" />
-        <div className="space-y-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-8 w-full rounded bg-[color:var(--s2)]" />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  const dims = data?.dimensions;
-  const n = data?.calls_analyzed ?? 0;
-
-  return (
-    <div className={cn(SURFACE, 'px-5 py-6 sm:px-6')}>
-      <RepAnalyticsCardHeader
-        icon={Target}
-        title="Call quality breakdown"
-        subtitle={
-          n > 0
-            ? `${n} scored call${n === 1 ? '' : 's'} averaged. Tap any bar for your fix.`
-            : 'Score a practice call to unlock your dimension averages.'
-        }
-      />
-      {dims ? (
-        <div className="space-y-1">
-          {Object.entries(dims).map(([key, score]) => (
-            <RepSkillScoreBar
-              key={key}
-              label={DIM_LABELS[key] ?? formatSkillLabel(key)}
-              score={score}
-              skillKey={key}
-              expandFix
-            />
-          ))}
-        </div>
-      ) : (
-        <RepAnalyticsEmptyState message="Hop on a voice session. We will average your vibe, tempo, pushback game, and ear mode right here." />
-      )}
-    </div>
-  );
-}
 
 // ─── Voice profile ────────────────────────────────────────────────────────────
 
@@ -478,7 +421,7 @@ export function RepDeepAnalytics({
   enabled: boolean;
   dateRange: AnalyticsDateRange;
 }) {
-  const { data: callProfile, isPending: callProfilePending } = useQuery({
+  const { data: callProfile, isLoading: callProfilePending } = useQuery({
     queryKey: repAnalyticsQueryKey('call-profile', userId, dateRange),
     queryFn: async () => {
       const r = await authFetch<CallProfileData>(repAnalyticsUrl('/api/analytics/call-profile', dateRange));
@@ -489,7 +432,7 @@ export function RepDeepAnalytics({
     staleTime: 60_000,
   });
 
-  const { data: heatmap, isPending: heatmapPending } = useQuery({
+  const { data: heatmap, isLoading: heatmapPending } = useQuery({
     queryKey: repAnalyticsQueryKey('consistency-heatmap', userId, dateRange),
     queryFn: async () => {
       const r = await authFetch<ConsistencyHeatmapData>(
@@ -502,7 +445,7 @@ export function RepDeepAnalytics({
     staleTime: 60_000,
   });
 
-  const { data: moduleScores, isPending: modulesPending } = useQuery({
+  const { data: moduleScores, isLoading: modulesPending } = useQuery({
     queryKey: ['module-scores', userId],
     queryFn: async () => {
       const r = await authFetch<{ modules: ModuleScoreItem[] }>('/api/analytics/module-scores');
@@ -513,7 +456,7 @@ export function RepDeepAnalytics({
     staleTime: 60_000,
   });
 
-  const { data: weeklyReport, isPending: weeklyPending } = useQuery({
+  const { data: weeklyReport, isLoading: weeklyPending } = useQuery({
     queryKey: ['weekly-intelligence', userId],
     queryFn: async () => {
       const r = await authFetch<WeeklyIntelligenceReport>('/api/analytics/weekly-intelligence');
@@ -574,15 +517,11 @@ export function RepDeepAnalytics({
           strengths: goldenData,
         }}
       />
-      <section aria-label="Call and voice profile">
+      <section aria-label="Weekly performance and voice profile">
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <CallDimensionsCard data={callProfile ?? null} loading={callProfilePending} />
+          <RepWeeklyGlancePanel report={weeklyReport ?? null} loading={weeklyPending} />
           <VoiceProfileCard data={callProfile ?? null} loading={callProfilePending} />
         </div>
-      </section>
-
-      <section aria-label="Weekly performance">
-        <RepWeeklyGlancePanel report={weeklyReport ?? null} loading={weeklyPending} />
       </section>
 
       <section aria-label="Learning progress and consistency">

@@ -6,6 +6,7 @@ Implements safe defaults so dashboards load without 404 spam and the skill radar
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -22,6 +23,7 @@ from app.features.auth.dev_auth import DEV_USER_ID, profile_for_user
 from app.features.auth.routes import get_current_user
 from app.features.client_compat import notification_feed as nf
 from app.features.client_compat import user_data_export as user_export
+from app.features.gamification.xp_ledger import coerce_user_uuid
 from app.features.hatch_admin.analytics_range import AnalyticsWindow, resolve_analytics_window
 from app.models import (
     HatchEnrollment,
@@ -34,6 +36,12 @@ from app.models import (
 )
 
 router = APIRouter(prefix="/api", tags=["Client compatibility"])
+logger = logging.getLogger(__name__)
+
+
+def _uid(current_user) -> object:
+    """UUID for ORM filters — string user_id misses UUID columns."""
+    return coerce_user_uuid(current_user.id)
 
 
 def _notification_profile(db, uid):
@@ -657,7 +665,7 @@ async def analytics_skill_radar(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     until = _window_until_exclusive(window)
 
     with get_db_session() as db:
@@ -789,7 +797,7 @@ async def analytics_call_profile(
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
     """Aggregated call dimensions + voice metrics from stored session scores (no LLM)."""
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     cache_key = f"call-profile:v2:{uid}:{_range_cache_suffix(window)}"
     cached = _analytics_cache_get(cache_key)
     if cached is not None:
@@ -805,7 +813,7 @@ async def analytics_call_profile(
 # path was used — the most common case for Hatch onboarding modules).
 @router.get("/analytics/module-scores")
 async def analytics_module_scores(current_user=Depends(get_current_user)):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
 
     # Step 1: Load module progress rows (quiz + milestone + arena practice scores)
     with get_db_session() as db:
@@ -980,18 +988,29 @@ async def analytics_persona_compatibility(
     Persona row — catalog / predefined scenarios (and other flows) attach a persona
     with disc_type rather than labeling by fictional prospect names here.
     """
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     until = _window_until_exclusive(window)
     with get_db_session() as db:
         rows = (
             db.query(SessionScore.overall_score, Persona.disc_type)
             .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
-            .join(Persona, Persona.id == TrainingSession.persona_id)
+            .outerjoin(Persona, Persona.id == TrainingSession.persona_id)
+            .filter(TrainingSession.user_id == uid)
             .filter(
-                TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= window.start_dt,
-                TrainingSession.completed_at < until,
+                func.coalesce(
+                    TrainingSession.completed_at,
+                    TrainingSession.started_at,
+                    TrainingSession.created_at,
+                )
+                >= window.start_dt
+            )
+            .filter(
+                func.coalesce(
+                    TrainingSession.completed_at,
+                    TrainingSession.started_at,
+                    TrainingSession.created_at,
+                )
+                < until
             )
             .all()
         )
@@ -1027,7 +1046,7 @@ async def analytics_friction_objections(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     until = _window_until_exclusive(window)
 
     counts: Counter[str] = Counter()
@@ -1135,7 +1154,7 @@ async def analytics_golden_patterns(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     until = _window_until_exclusive(window)
     with get_db_session() as db:
         rows = (
@@ -1195,8 +1214,21 @@ async def analytics_insight_ai(
     OpenAI JSON readout for analytics insight modals (style fit, weak spots, strengths).
     Same underlying aggregates as the GET analytics endpoints; cached ~30m per user/kind.
     """
-    uid = str(current_user.id)
-    return await run_insight_coach(uid, body.kind)
+    uid = _uid(current_user)
+    try:
+        return await run_insight_coach(str(uid), body.kind)
+    except Exception:
+        logger.exception("analytics_insight_ai failed kind=%s", body.kind)
+        return {
+            "headline": "Coach readout",
+            "summary": "We couldn’t finish this insight just now. Close and open the panel again in a moment.",
+            "bullets": [],
+            "weak_themes": [],
+            "strength_themes": [],
+            "used_llm": False,
+            "error": "llm_failed",
+            "cached": False,
+        }
 
 
 @router.get("/analytics/total-training-time")
@@ -1204,7 +1236,7 @@ async def analytics_total_training_time(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     until = _window_until_exclusive(window)
     with get_db_session() as db:
         total_seconds = (
@@ -1237,7 +1269,7 @@ async def analytics_consistency_heatmap(
     trained days = scored training XP days ∪ Hatch course progress days,
     with session volume used for color intensity when available.
     """
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     # v4: same trained-day definition as gamification streak (not sessions-only).
     cache_key = f"consistency-heatmap:v4:{uid}:{_range_cache_suffix(window)}"
     cached = _analytics_cache_get(cache_key)
@@ -1292,7 +1324,7 @@ async def analytics_consistency_heatmap(
 
 @router.get("/analytics/growth-timeline")
 async def analytics_growth_timeline(current_user=Depends(get_current_user)):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     cache_key = f"growth-timeline:{uid}"
     cached = _analytics_cache_get(cache_key)
     if cached is not None:

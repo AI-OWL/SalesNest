@@ -12,7 +12,6 @@ import {
   GraduationCap,
   Loader2,
   Play,
-  Sparkles,
   TrendingUp,
   Trophy,
   Users,
@@ -82,7 +81,12 @@ type ScoreTrendPoint = { idx: number; label: string; raw: number; roll: number; 
 
 function sessionScore(row: Record<string, unknown>): number | null {
   const v = row.overall_score ?? row.score;
-  return typeof v === 'number' ? Math.round(v) : null;
+  if (typeof v === 'number' && Number.isFinite(v)) return Math.round(v);
+  if (typeof v === 'string' && v.trim()) {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.round(n) : null;
+  }
+  return null;
 }
 
 function firstTimestamp(row: Record<string, unknown>): string {
@@ -757,17 +761,31 @@ export default function HatchLearnAnalyticsPage() {
   const { data: allSessions = [], isError: sessionsFailed } = useQuery({
     queryKey: ['analytics-training-sessions', user?.id],
     queryFn: async ({ signal }) => {
-      const res = await authFetch<unknown>('/api/training/sessions?limit=200', { signal });
+      const res = await authFetch<unknown>('/api/training/sessions?limit=200', {
+        timeoutMs: 60_000,
+      });
+      if (signal.aborted) {
+        const err = new Error('Aborted');
+        err.name = 'AbortError';
+        throw err;
+      }
       if (res.error || res.data == null) {
+        const msg = String(res.error || '');
+        if (/abort|cancel/i.test(msg)) {
+          const err = new Error('Aborted');
+          err.name = 'AbortError';
+          throw err;
+        }
         throw new Error(res.error || 'Failed to load sessions');
       }
       return normalizeSessionsPayload(res.data);
     },
     enabled: Boolean(user?.id && initialized),
     staleTime: 60_000,
+    retry: 2,
   });
 
-  const { data: skillRadarData, isPending: skillRadarPending } = useQuery({
+  const { data: skillRadarData, isLoading: skillRadarPending } = useQuery({
     queryKey: repAnalyticsQueryKey('skill-radar', user?.id, dateRange),
     queryFn: async () => {
       const r = await authFetch<SkillRadarData>(repAnalyticsUrl('/api/analytics/skill-radar', dateRange));
@@ -820,7 +838,7 @@ export default function HatchLearnAnalyticsPage() {
   const insightApiKind = insightModal ? insightModalToApiKind(insightModal) : null;
   const {
     data: insightAi,
-    isPending: insightAiPending,
+    isLoading: insightAiPending,
     isError: insightAiError,
   } = useQuery({
     queryKey: ['analytics-insight-ai', user?.id, insightApiKind],
@@ -829,14 +847,27 @@ export default function HatchLearnAnalyticsPage() {
       const r = await authFetch<InsightAiResponse>('/api/analytics/insight-ai', {
         method: 'POST',
         body: JSON.stringify({ kind: insightApiKind }),
-        signal,
-        timeoutMs: 120_000,
+        timeoutMs: 90_000,
       });
-      if (r.error || !r.data) throw new Error(r.error || 'Could not load AI readout');
+      if (signal.aborted) {
+        const err = new Error('Aborted');
+        err.name = 'AbortError';
+        throw err;
+      }
+      if (r.error || !r.data) {
+        const msg = String(r.error || '');
+        if (/abort|cancel/i.test(msg)) {
+          const err = new Error('Aborted');
+          err.name = 'AbortError';
+          throw err;
+        }
+        throw new Error(r.error || 'Could not load AI readout');
+      }
       return normalizeInsightAiPayload(r.data);
     },
     enabled: Boolean(user?.id && initialized && insightModal),
     staleTime: 20 * 60_000,
+    retry: 1,
   });
 
   const { data: trainingTimeData } = useQuery({
@@ -895,7 +926,7 @@ export default function HatchLearnAnalyticsPage() {
   const priorMinutes = computeTotalMinutes(priorPeriodSessions);
   const totalHours = periodMinutes > 0
     ? periodMinutes >= 60 ? `${Math.floor(periodMinutes / 60)}h ${periodMinutes % 60}m` : `${periodMinutes}m`
-    : '—';
+    : '0';
 
   const rangeLabel = analyticsRangeLabel(dateRange);
 
@@ -1004,7 +1035,7 @@ export default function HatchLearnAnalyticsPage() {
                   },
                   {
                     name: 'Avg call score',
-                    value: periodAvgScore != null ? String(periodAvgScore) : (g?.average_score != null ? String(Math.round(g.average_score)) : '—'),
+                    value: periodAvgScore != null ? String(periodAvgScore) : (g?.average_score != null ? String(Math.round(g.average_score)) : '0'),
                     change: scoreChange,
                     deltaClass: scoreDeltaClass,
                     Icon: Award,
@@ -1020,7 +1051,7 @@ export default function HatchLearnAnalyticsPage() {
                   },
                   {
                     name: 'Team rank',
-                    value: g?.rank != null ? `#${g.rank}` : '—',
+                    value: g?.rank != null ? `#${g.rank}` : '0',
                     change: g?.rank != null ? 'Live on leaderboard' : 'Run scored practice',
                     deltaClass: 'text-[color:var(--t2)]',
                     Icon: Trophy,
@@ -1176,7 +1207,6 @@ export default function HatchLearnAnalyticsPage() {
                       : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 sm:hover:bg-transparent',
                   )}
                 >
-                  <Sparkles className="size-[17px] shrink-0 text-amber-300/90" aria-hidden />
                   <span className="whitespace-nowrap">Strengths</span>
                 </button>
               </nav>
@@ -1221,22 +1251,14 @@ export default function HatchLearnAnalyticsPage() {
                       </div>
                     </div>
                   ) : insightModal === 'strengths' ? (
-                    <div className="flex items-start gap-3.5 pr-8">
-                      <div
-                        className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]"
-                        aria-hidden
-                      >
-                        <Sparkles className="size-5 text-emerald-500/90" strokeWidth={2} />
-                      </div>
-                      <div className="min-w-0 space-y-1.5">
-                        <DialogTitle className="text-left text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-                          Your strengths
-                        </DialogTitle>
-                        <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
-                          What your debriefs say you do well, again and again — patterns you can lean on with confidence on
-                          your next calls.
-                        </DialogDescription>
-                      </div>
+                    <div className="min-w-0 space-y-1.5 pr-8">
+                      <DialogTitle className="text-left text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                        Your strengths
+                      </DialogTitle>
+                      <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+                        What your debriefs say you do well, again and again — patterns you can lean on with confidence on
+                        your next calls.
+                      </DialogDescription>
                     </div>
                   ) : (
                     <>
@@ -1276,10 +1298,7 @@ export default function HatchLearnAnalyticsPage() {
 
                         const nWeak = insightAi.weak_themes?.length ?? 0;
                         const nStrong = insightAi.strength_themes?.length ?? 0;
-                        const showSummary =
-                          Boolean(insightAi.summary) &&
-                          !insightAi.used_llm &&
-                          !insightAi.error;
+                        const showSummary = Boolean(insightAi.summary);
                         const hasReadout =
                           Boolean(insightAi.headline) ||
                           showSummary ||
@@ -1366,7 +1385,7 @@ export default function HatchLearnAnalyticsPage() {
                       )}
                     </>
                   )}
-                  {insightModal === 'weakSpots' && !insightAiPending && (
+                  {insightModal === 'weakSpots' && (
                     <div className="space-y-5">
                       {frictionData?.objections?.length ? (
                         !(insightAi?.used_llm && (insightAi.weak_themes?.length ?? 0) > 0) ? (
@@ -1379,7 +1398,7 @@ export default function HatchLearnAnalyticsPage() {
                       )}
                     </div>
                   )}
-                  {insightModal === 'strengths' && !insightAiPending && (
+                  {insightModal === 'strengths' && (
                     <div className="space-y-5">
                       {goldenData?.patterns?.length ? (
                         !(insightAi?.used_llm && (insightAi.strength_themes?.length ?? 0) > 0) ? (

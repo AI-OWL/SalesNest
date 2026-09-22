@@ -8,7 +8,10 @@ export function isPracticeHistoryRow(row: Record<string, unknown>): boolean {
   const status = String(row.status ?? '').toLowerCase()
   if (status === 'abandoned') return false
   const scoreRaw = row.overall_score ?? row.score
-  const hasScore = typeof scoreRaw === 'number'
+  const hasScore =
+    typeof scoreRaw === 'number'
+      ? Number.isFinite(scoreRaw)
+      : typeof scoreRaw === 'string' && Number.isFinite(Number(scoreRaw))
   const duration = typeof row.duration_seconds === 'number' ? row.duration_seconds : 0
   if (!hasScore && duration <= 0) return false
   return true

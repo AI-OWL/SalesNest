@@ -19,6 +19,7 @@ from sqlalchemy import desc
 
 from app.config import settings
 from app.database import get_db_session
+from app.features.gamification.xp_ledger import coerce_user_uuid
 from app.features.hatch_ai.llm import openai_chat_json
 from app.models import Persona, SessionScore, TrainingSession
 from app.prompts.coach_voice import COACH_VOICE_RULES
@@ -64,7 +65,8 @@ def _severity_for_score(score: float) -> str:
     return "cold"
 
 
-def _load_personas(uid: str) -> List[Dict[str, Any]]:
+def _load_personas(uid: object) -> List[Dict[str, Any]]:
+    uid = coerce_user_uuid(uid)
     with get_db_session() as db:
         rows = (
             db.query(SessionScore.overall_score, Persona.disc_type)
@@ -100,6 +102,7 @@ def _load_personas(uid: str) -> List[Dict[str, Any]]:
 
 
 def _load_friction(uid: str) -> List[Dict[str, Any]]:
+    uid = coerce_user_uuid(uid)
     counts: Counter[str] = Counter()
     score_samples: Dict[str, List[float]] = defaultdict(list)
     with get_db_session() as db:
@@ -186,6 +189,7 @@ def _load_friction(uid: str) -> List[Dict[str, Any]]:
 
 
 def _load_golden(uid: str) -> List[Dict[str, Any]]:
+    uid = coerce_user_uuid(uid)
     with get_db_session() as db:
         rows = (
             db.query(SessionScore.strengths, SessionScore.overall_score)
@@ -224,6 +228,7 @@ def _load_golden(uid: str) -> List[Dict[str, Any]]:
 
 def _load_improvement_snippets(uid: str, max_items: int = 28, max_len: int = 220) -> List[str]:
     """Recent coaching improvement lines — extra context for weak-spot synthesis."""
+    uid = coerce_user_uuid(uid)
     out: List[str] = []
     seen: set[str] = set()
     with get_db_session() as db:
@@ -250,6 +255,98 @@ def _load_improvement_snippets(uid: str, max_items: int = 28, max_len: int = 220
             if len(out) >= max_items:
                 return out
     return out
+
+
+def _rule_based_insight(
+    kind: InsightKind,
+    *,
+    personas: Optional[List[Dict[str, Any]]] = None,
+    objections: Optional[List[Dict[str, Any]]] = None,
+    patterns: Optional[List[Dict[str, Any]]] = None,
+) -> Optional[Dict[str, Any]]:
+    """Local readout so the modal always has coaching when aggregates exist."""
+    if kind == "style_fit" and personas:
+        ranked = sorted(personas, key=lambda p: float(p.get("score") or 0))
+        weakest = ranked[0]
+        strongest = ranked[-1]
+        w_name = str(weakest.get("name") or "that style")
+        s_name = str(strongest.get("name") or "another style")
+        w_score = int(round(float(weakest.get("score") or 0)))
+        s_score = int(round(float(strongest.get("score") or 0)))
+        return {
+            "headline": f"Strongest with {s_name}",
+            "summary": (
+                f"You average {s_score} with {s_name} buyers and {w_score} with {w_name}. "
+                "Add a few scored reps on the lower style."
+            ),
+            "bullets": [
+                f"Run two practice calls as a {w_name} buyer this week.",
+                "Lead with one question that matches that style before you pitch.",
+            ],
+            "weak_themes": [],
+            "strength_themes": [],
+            "used_llm": False,
+            "error": None,
+        }
+    if kind == "weak_spots" and objections:
+        top = objections[0]
+        label = str(top.get("text") or "this objection").strip()[:80]
+        themes = []
+        for item in objections[:4]:
+            text = str(item.get("text") or "").strip()
+            if not text:
+                continue
+            sev = str(item.get("severity") or "warm")
+            if sev not in {"hot", "warm", "cold"}:
+                sev = "warm"
+            freq = int(item.get("frequency") or 1)
+            themes.append(
+                {
+                    "label": text[:80],
+                    "severity": sev,
+                    "why": f"Showed up in {freq} scored session{'s' if freq != 1 else ''} when scores dipped.",
+                }
+            )
+        return {
+            "headline": "Where scores slip",
+            "summary": f"“{label}” is the pattern that shows up most with weaker scores.",
+            "bullets": [
+                "Acknowledge the concern in one sentence before you answer.",
+                "Ask what it would take for this not to be a blocker.",
+            ],
+            "weak_themes": themes,
+            "strength_themes": [],
+            "used_llm": False,
+            "error": None,
+        }
+    if kind == "strengths" and patterns:
+        themes = []
+        for item in patterns[:4]:
+            title = str(item.get("title") or "").strip()
+            if not title:
+                continue
+            themes.append(
+                {
+                    "title": title[:80],
+                    "body": str(item.get("body") or "Keep using this on tougher calls.").strip(),
+                    "badge": str(item.get("badge") or "Strength"),
+                }
+            )
+        if not themes:
+            return None
+        return {
+            "headline": "What you already do well",
+            "summary": f"Your debriefs keep repeating “{themes[0]['title']}”. Lean on it on purpose.",
+            "bullets": [
+                "Name this strength before your next call so you use it on purpose.",
+                "Reuse the same opener or proof point in a harder scenario.",
+            ],
+            "weak_themes": [],
+            "strength_themes": themes,
+            "used_llm": False,
+            "error": None,
+        }
+    return None
 
 
 def _empty_response(kind: InsightKind, reason: str) -> Dict[str, Any]:
@@ -392,7 +489,8 @@ def _parse_strength_themes(raw: Any) -> List[Dict[str, Any]]:
 
 
 async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
-    cache_key = f"insight_ai:v2:{user_id}:{kind}"
+    uid = coerce_user_uuid(user_id)
+    cache_key = f"insight_ai:v3:{uid}:{kind}"
     now = time.time()
     hit = _INSIGHT_AI_CACHE.get(cache_key)
     if hit and (now - hit[0]) < INSIGHT_AI_TTL_SEC:
@@ -401,20 +499,13 @@ async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
         body.setdefault("strength_themes", [])
         return {**body, "cached": True}
 
-    if not settings.OPENAI_API_KEY:
-        return {
-            "headline": "",
-            "summary": "AI coaching is not configured (missing API key). The table below still shows your aggregates.",
-            "bullets": [],
-            "weak_themes": [],
-            "strength_themes": [],
-            "used_llm": False,
-            "error": "openai_not_configured",
-            "cached": False,
-        }
+    personas: Optional[List[Dict[str, Any]]] = None
+    objections: Optional[List[Dict[str, Any]]] = None
+    patterns: Optional[List[Dict[str, Any]]] = None
+    snippets: List[str] = []
 
     if kind == "style_fit":
-        personas = _load_personas(user_id)
+        personas = _load_personas(uid)
         if not personas:
             out = _empty_response(
                 kind,
@@ -429,7 +520,7 @@ async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
             + json.dumps(payload, indent=2)
         )
     elif kind == "weak_spots":
-        objections = _load_friction(user_id)
+        objections = _load_friction(uid)
         if not objections:
             out = _empty_response(
                 kind,
@@ -437,8 +528,8 @@ async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
             )
             _INSIGHT_AI_CACHE[cache_key] = (now, {k: v for k, v in out.items() if k != "cached"})
             return {**out, "cached": False}
-        snippets = _load_improvement_snippets(user_id)
-        payload: Dict[str, Any] = {"kind": "weak_spots", "objections": objections}
+        snippets = _load_improvement_snippets(uid)
+        payload = {"kind": "weak_spots", "objections": objections}
         if snippets:
             payload["coaching_snippets"] = snippets[:24]
         user_msg = (
@@ -447,7 +538,7 @@ async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
             + json.dumps(payload, indent=2)
         )
     else:
-        patterns = _load_golden(user_id)
+        patterns = _load_golden(uid)
         if not patterns:
             out = _empty_response(
                 kind,
@@ -462,6 +553,15 @@ async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
             + json.dumps(payload, indent=2)
         )
 
+    local = _rule_based_insight(
+        kind, personas=personas, objections=objections, patterns=patterns
+    )
+
+    if not settings.OPENAI_API_KEY:
+        out = local or _empty_response(kind, "Personalized coaching isn’t configured yet.")
+        _INSIGHT_AI_CACHE[cache_key] = (now, {k: v for k, v in out.items() if k != "cached"})
+        return {**out, "cached": False}
+
     if kind == "style_fit":
         system = _SYSTEM_STYLE_FIT
     elif kind == "weak_spots":
@@ -470,19 +570,19 @@ async def run_insight_coach(user_id: str, kind: InsightKind) -> Dict[str, Any]:
         system = _SYSTEM_STRENGTHS
 
     try:
-        parsed = await openai_chat_json(system, user_msg, temperature=0.35, timeout=60.0)
+        parsed = await openai_chat_json(system, user_msg, temperature=0.35, timeout=45.0)
     except Exception as e:
         logger.warning("insight_ai_openai_failed kind=%s err=%s", kind, e)
-        return {
-            "headline": "",
-            "summary": "We could not generate an AI readout right now. Your data tables below are unchanged.",
+        out = local or {
+            "headline": "Coach readout",
+            "summary": "We could not generate an AI readout right now. Your practice details below are still yours to use.",
             "bullets": [],
             "weak_themes": [],
             "strength_themes": [],
             "used_llm": False,
             "error": "llm_failed",
-            "cached": False,
         }
+        return {**out, "cached": False}
 
     headline = str(parsed.get("headline") or "").strip()
     summary = str(parsed.get("summary") or "").strip()

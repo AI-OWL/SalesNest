@@ -75,7 +75,11 @@ const WEEKLY_KPI: Record<
     label: 'Best time',
     icon: Clock,
     iconShell: REP_KPI_ICON_SHELL.sky,
-    getValue: (r) => r.time_pattern.best_day.slice(0, 3),
+    getValue: (r) => {
+      const day = r.time_pattern.best_day?.trim() ?? '';
+      if (!day || day === '—' || day === '–' || day === '-') return '0';
+      return day.slice(0, 3);
+    },
     getChange: (r) => formatDisplayRange(r.time_pattern.best_hour_range),
     getChangeClass: () => undefined,
   },
@@ -311,11 +315,11 @@ export function RepWeeklyGlancePanel({
   const [expandedSkill, setExpandedSkill] = useState<string | null>(null);
 
   const improving = useMemo(
-    () => report?.skill_trends.filter((t) => t.trend === 'improving').slice(0, 3) ?? [],
+    () => report?.skill_trends?.filter((t) => t.trend === 'improving').slice(0, 3) ?? [],
     [report],
   );
   const declining = useMemo(
-    () => report?.skill_trends.filter((t) => t.trend === 'declining').slice(0, 3) ?? [],
+    () => report?.skill_trends?.filter((t) => t.trend === 'declining').slice(0, 3) ?? [],
     [report],
   );
 

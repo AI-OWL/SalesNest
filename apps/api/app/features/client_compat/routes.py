@@ -6,6 +6,7 @@ Implements safe defaults so dashboards load without 404 spam and the skill radar
 from __future__ import annotations
 
 import json
+import logging
 import time
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
@@ -22,6 +23,7 @@ from app.features.auth.dev_auth import DEV_USER_ID, profile_for_user
 from app.features.auth.routes import get_current_user
 from app.features.client_compat import notification_feed as nf
 from app.features.client_compat import user_data_export as user_export
+from app.features.gamification.xp_ledger import coerce_user_uuid
 from app.features.hatch_admin.analytics_range import AnalyticsWindow, resolve_analytics_window
 from app.models import (
     HatchEnrollment,
@@ -34,6 +36,12 @@ from app.models import (
 )
 
 router = APIRouter(prefix="/api", tags=["Client compatibility"])
+logger = logging.getLogger(__name__)
+
+
+def _uid(current_user) -> object:
+    """UUID for ORM filters — string user_id misses UUID columns."""
+    return coerce_user_uuid(current_user.id)
 
 
 def _notification_profile(db, uid):
@@ -657,7 +665,7 @@ async def analytics_skill_radar(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     until = _window_until_exclusive(window)
 
     with get_db_session() as db:
@@ -706,8 +714,13 @@ def _aggregate_call_profile(
             "talk_listen_ratio": int(max(0, min(100, round(_num(tlr))))),
         }
 
+    activity_ts = func.coalesce(
+        TrainingSession.completed_at,
+        TrainingSession.started_at,
+        TrainingSession.created_at,
+    )
     feedback_q = (
-        db.query(SessionScore.feedback)
+        db.query(SessionScore.feedback, SessionScore.strengths, SessionScore.improvements)
         .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
         .filter(
             TrainingSession.user_id == user_id,
@@ -715,10 +728,9 @@ def _aggregate_call_profile(
         )
     )
     if window is not None:
-        feedback_q = feedback_q.filter(TrainingSession.completed_at.isnot(None))
-        feedback_q = feedback_q.filter(TrainingSession.completed_at >= window.start_dt)
-        feedback_q = feedback_q.filter(TrainingSession.completed_at < until)
-    feedback_rows = feedback_q.order_by(TrainingSession.completed_at.desc()).limit(120).all()
+        feedback_q = feedback_q.filter(activity_ts >= window.start_dt)
+        feedback_q = feedback_q.filter(activity_ts < until)
+    feedback_rows = feedback_q.order_by(activity_ts.desc()).limit(120).all()
 
     wpm_samples: List[float] = []
     filler_samples: List[float] = []
@@ -727,46 +739,61 @@ def _aggregate_call_profile(
     improvement_counter: Counter[str] = Counter()
     sessions_with_audio = 0
 
-    for (feedback,) in feedback_rows:
-        if not isinstance(feedback, dict):
-            continue
-        metrics = feedback.get("metrics")
+    for feedback, strengths, improvements in feedback_rows:
+        metrics = feedback.get("metrics") if isinstance(feedback, dict) else None
         if not isinstance(metrics, dict):
-            continue
-        audio = metrics.get("audio")
+            metrics = {}
+        audio = metrics.get("audio") if isinstance(metrics.get("audio"), dict) else {}
         audio_scores = metrics.get("audio_scores")
-        has_audio = isinstance(audio, dict) or isinstance(audio_scores, dict)
-        if not has_audio:
-            continue
-        sessions_with_audio += 1
-        if isinstance(audio, dict):
-            wpm = audio.get("estimated_wpm")
-            if isinstance(wpm, (int, float)) and float(wpm) > 0:
-                wpm_samples.append(float(wpm))
-            fillers = audio.get("filler_word_count")
-            if isinstance(fillers, (int, float)) and float(fillers) >= 0:
-                filler_samples.append(float(fillers))
-            for item in audio.get("vocal_strengths") or []:
-                text = str(item or "").strip()
-                if text:
-                    strength_counter[text[:160]] += 1
-            for item in audio.get("vocal_improvements") or []:
-                text = str(item or "").strip()
-                if text:
-                    improvement_counter[text[:160]] += 1
-        if isinstance(audio_scores, dict):
-            for key in _VOICE_SCORE_KEYS:
-                val = audio_scores.get(key)
-                if isinstance(val, (int, float)):
-                    score_samples[key].append(float(val))
+        if not isinstance(audio_scores, dict):
+            audio_scores = {}
+        has_audio = bool(audio) or bool(audio_scores)
+        if has_audio:
+            sessions_with_audio += 1
+        wpm = audio.get("estimated_wpm")
+        if isinstance(wpm, (int, float)) and float(wpm) > 0:
+            wpm_samples.append(float(wpm))
+        fillers = audio.get("filler_word_count")
+        if isinstance(fillers, (int, float)) and float(fillers) >= 0:
+            filler_samples.append(float(fillers))
+        for item in list(audio.get("vocal_strengths") or []) + list(strengths or []):
+            text = str(item or "").strip()
+            if text:
+                strength_counter[text[:160]] += 1
+        for item in list(audio.get("vocal_improvements") or []) + list(improvements or []):
+            text = str(item or "").strip()
+            if text:
+                improvement_counter[text[:160]] += 1
+        for key in _VOICE_SCORE_KEYS:
+            val = audio_scores.get(key)
+            if isinstance(val, (int, float)):
+                score_samples[key].append(float(val))
 
     voice: Optional[Dict[str, Any]] = None
-    if sessions_with_audio > 0:
+    avg_scores = {
+        key: int(round(sum(vals) / len(vals))) for key, vals in score_samples.items() if vals
+    }
+    if not avg_scores and dimensions:
         avg_scores = {
-            key: int(round(sum(vals) / len(vals))) for key, vals in score_samples.items() if vals
+            "vocal_confidence": dimensions["tonality"],
+            "energy_enthusiasm": dimensions["tonality"],
+            "speaking_pace": dimensions["pacing"],
+            "filler_words": dimensions["talk_listen_ratio"],
+            "pause_quality": dimensions["pacing"],
+            "overall_vocal": int(
+                round(
+                    (
+                        dimensions["tonality"]
+                        + dimensions["pacing"]
+                        + dimensions["talk_listen_ratio"]
+                    )
+                    / 3
+                )
+            ),
         }
+    if sessions_with_audio > 0 or (calls_analyzed > 0 and avg_scores):
         voice = {
-            "sessions_with_audio": sessions_with_audio,
+            "sessions_with_audio": sessions_with_audio or calls_analyzed,
             "avg_wpm": int(round(sum(wpm_samples) / len(wpm_samples))) if wpm_samples else None,
             "avg_filler_count": (
                 round(sum(filler_samples) / len(filler_samples), 1) if filler_samples else None
@@ -789,8 +816,8 @@ async def analytics_call_profile(
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
     """Aggregated call dimensions + voice metrics from stored session scores (no LLM)."""
-    uid = str(current_user.id)
-    cache_key = f"call-profile:v2:{uid}:{_range_cache_suffix(window)}"
+    uid = _uid(current_user)
+    cache_key = f"call-profile:v3:{uid}:{_range_cache_suffix(window)}"
     cached = _analytics_cache_get(cache_key)
     if cached is not None:
         return cached
@@ -805,7 +832,7 @@ async def analytics_call_profile(
 # path was used — the most common case for Hatch onboarding modules).
 @router.get("/analytics/module-scores")
 async def analytics_module_scores(current_user=Depends(get_current_user)):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
 
     # Step 1: Load module progress rows (quiz + milestone + arena practice scores)
     with get_db_session() as db:
@@ -980,18 +1007,29 @@ async def analytics_persona_compatibility(
     Persona row — catalog / predefined scenarios (and other flows) attach a persona
     with disc_type rather than labeling by fictional prospect names here.
     """
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     until = _window_until_exclusive(window)
     with get_db_session() as db:
         rows = (
             db.query(SessionScore.overall_score, Persona.disc_type)
             .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
-            .join(Persona, Persona.id == TrainingSession.persona_id)
+            .outerjoin(Persona, Persona.id == TrainingSession.persona_id)
+            .filter(TrainingSession.user_id == uid)
             .filter(
-                TrainingSession.user_id == uid,
-                TrainingSession.completed_at.isnot(None),
-                TrainingSession.completed_at >= window.start_dt,
-                TrainingSession.completed_at < until,
+                func.coalesce(
+                    TrainingSession.completed_at,
+                    TrainingSession.started_at,
+                    TrainingSession.created_at,
+                )
+                >= window.start_dt
+            )
+            .filter(
+                func.coalesce(
+                    TrainingSession.completed_at,
+                    TrainingSession.started_at,
+                    TrainingSession.created_at,
+                )
+                < until
             )
             .all()
         )
@@ -1027,7 +1065,7 @@ async def analytics_friction_objections(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     until = _window_until_exclusive(window)
 
     counts: Counter[str] = Counter()
@@ -1135,7 +1173,7 @@ async def analytics_golden_patterns(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     until = _window_until_exclusive(window)
     with get_db_session() as db:
         rows = (
@@ -1195,8 +1233,21 @@ async def analytics_insight_ai(
     OpenAI JSON readout for analytics insight modals (style fit, weak spots, strengths).
     Same underlying aggregates as the GET analytics endpoints; cached ~30m per user/kind.
     """
-    uid = str(current_user.id)
-    return await run_insight_coach(uid, body.kind)
+    uid = _uid(current_user)
+    try:
+        return await run_insight_coach(str(uid), body.kind)
+    except Exception:
+        logger.exception("analytics_insight_ai failed kind=%s", body.kind)
+        return {
+            "headline": "Coach readout",
+            "summary": "We couldn’t finish this insight just now. Close and open the panel again in a moment.",
+            "bullets": [],
+            "weak_themes": [],
+            "strength_themes": [],
+            "used_llm": False,
+            "error": "llm_failed",
+            "cached": False,
+        }
 
 
 @router.get("/analytics/total-training-time")
@@ -1204,7 +1255,7 @@ async def analytics_total_training_time(
     current_user=Depends(get_current_user),
     window: AnalyticsWindow = Depends(_analytics_window),
 ):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     until = _window_until_exclusive(window)
     with get_db_session() as db:
         total_seconds = (
@@ -1237,7 +1288,7 @@ async def analytics_consistency_heatmap(
     trained days = scored training XP days ∪ Hatch course progress days,
     with session volume used for color intensity when available.
     """
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     # v4: same trained-day definition as gamification streak (not sessions-only).
     cache_key = f"consistency-heatmap:v4:{uid}:{_range_cache_suffix(window)}"
     cached = _analytics_cache_get(cache_key)
@@ -1292,7 +1343,7 @@ async def analytics_consistency_heatmap(
 
 @router.get("/analytics/growth-timeline")
 async def analytics_growth_timeline(current_user=Depends(get_current_user)):
-    uid = str(current_user.id)
+    uid = _uid(current_user)
     cache_key = f"growth-timeline:{uid}"
     cached = _analytics_cache_get(cache_key)
     if cached is not None:

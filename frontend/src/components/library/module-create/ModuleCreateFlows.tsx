@@ -508,7 +508,7 @@ function HatchCoachDnaPreview({
         </div>
         <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/45 p-3">
           <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Offer snapshot</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t1)]">{product ? clipText(product, 200) : '—'}</p>
+          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t1)]">{product ? clipText(product, 200) : ''}</p>
         </div>
       </div>
       {(icp || vps.length > 0) && (

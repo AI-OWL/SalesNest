@@ -463,7 +463,7 @@ export function PeopleBandAccentRow({
             className="text-[22px] font-bold tracking-[-0.02em] tabular-nums"
             style={{ color: empty ? 'var(--t3)' : accent }}
           >
-            {empty ? '—' : `${pct}%`}
+            {empty ? '0' : `${pct}%`}
           </p>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">

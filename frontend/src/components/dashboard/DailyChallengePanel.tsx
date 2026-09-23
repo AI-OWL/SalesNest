@@ -52,7 +52,7 @@ function formatReset(iso: string) {
       minute: '2-digit',
     })
   } catch {
-    return '—'
+    return '0'
   }
 }
 

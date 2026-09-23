@@ -172,7 +172,7 @@ function SkillsPreview() {
                           <span className="max-w-[110px] truncate">{top.d}</span>
                         </span>
                       ) : (
-                        '—'
+                        '0'
                       )}
                     </td>
                     <td className="hidden py-3 pr-4 md:table-cell">
@@ -182,7 +182,7 @@ function SkillsPreview() {
                           <span className="max-w-[110px] truncate">{low.d}</span>
                         </span>
                       ) : (
-                        '—'
+                        '0'
                       )}
                     </td>
                   </tr>

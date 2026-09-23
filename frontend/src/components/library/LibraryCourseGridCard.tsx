@@ -352,9 +352,19 @@ export function LibraryCourseGridCard({
             {audLabel ? <span className={pillClass}>{audLabel}</span> : null}
             {isNewHire ? <span className={pillClass}>Sales ramp</span> : null}
             <span className={status.className}>{status.label}</span>
-            {c.status === 'published' || c.status === 'draft' ? (
-              <span className={pillClass}>
-                {c.status === 'draft' ? 'Draft' : 'Assignable'}
+            {c.status === 'published' ? (
+              <span className={pillClass}>Assignable</span>
+            ) : c.status === 'draft' ? (
+              <span className={pillClass}>Draft</span>
+            ) : null}
+            {(c.incomplete_module_count ?? 0) > 0 && c.status === 'draft' ? (
+              <span
+                className={cn(
+                  pillClass,
+                  'border-transparent bg-[color:var(--at)] text-[color:var(--a)]',
+                )}
+              >
+                {c.incomplete_module_count} need lessons
               </span>
             ) : null}
             {hasDuplicateTitle ? (

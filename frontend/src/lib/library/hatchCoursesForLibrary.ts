@@ -58,6 +58,7 @@ export type HatchCourseListRow = {
   library_audience?: string | null
   dna_stale?: boolean
   stale_module_count?: number
+  incomplete_module_count?: number
   generation_status?: 'queued' | 'running' | 'failed' | null
   generation_progress_pct?: number | null
   generation_step_label?: string | null
@@ -112,6 +113,10 @@ export function hatchCourseListRowsToLibraryCourses(rows: unknown): LibraryCours
       stale_module_count:
         typeof (r as HatchCourseListRow).stale_module_count === 'number'
           ? (r as HatchCourseListRow).stale_module_count
+          : undefined,
+      incomplete_module_count:
+        typeof (r as HatchCourseListRow).incomplete_module_count === 'number'
+          ? (r as HatchCourseListRow).incomplete_module_count
           : undefined,
       generation_status:
         r.generation_status === 'queued' ||

@@ -147,7 +147,7 @@ export function OwnerBenchmarkingPage() {
               {
                 title: 'Rooftops',
                 value: String(model.storeCount),
-                caption: model.peerCohortNote,
+                caption: model.peerCohortKpiCaption,
                 icon: Building2,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
                 onClick: () => {
@@ -158,7 +158,7 @@ export function OwnerBenchmarkingPage() {
               },
               {
                 title: 'Avg readiness',
-                value: avgReadiness != null ? String(avgReadiness) : '—',
+                value: avgReadiness != null ? String(avgReadiness) : '0',
                 caption: 'Portfolio LMS average',
                 icon: Gauge,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
@@ -230,7 +230,7 @@ export function OwnerBenchmarkingPage() {
               ]
             : [
                 { label: 'Rooftops', value: String(model.storeCount) },
-                { label: 'Avg readiness', value: avgReadiness != null ? String(avgReadiness) : '—' },
+                { label: 'Avg readiness', value: avgReadiness != null ? String(avgReadiness) : '0' },
                 {
                   label: 'Below 40',
                   value: String(

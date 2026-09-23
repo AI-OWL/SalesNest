@@ -170,7 +170,7 @@ export function VoicePracticeTrendChart({ series }: Props) {
             <InsightStat label="Active days" value={String(activeDays.length)} />
             <InsightStat
               label="Latest avg"
-              value={latestScore == null ? '—' : String(latestScore)}
+              value={latestScore == null ? '0' : String(latestScore)}
               accent={
                 scoreDelta == null
                   ? undefined

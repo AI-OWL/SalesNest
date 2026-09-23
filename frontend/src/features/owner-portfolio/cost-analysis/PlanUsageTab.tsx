@@ -55,7 +55,7 @@ export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
       used: formatMinutes(model.minutes.used),
       limit: model.minutes.limit == null ? 'Not capped' : formatMinutes(model.minutes.limit),
       remaining:
-        model.minutes.remaining == null ? '—' : formatMinutes(model.minutes.remaining),
+        model.minutes.remaining == null ? '0' : formatMinutes(model.minutes.remaining),
       pct: usagePct(model.minutes.used, model.minutes.limit),
       tone: 'info',
     },
@@ -64,7 +64,7 @@ export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
       name: 'Courses',
       used: String(model.courses.used),
       limit: model.courses.limit == null ? 'Not capped' : String(model.courses.limit),
-      remaining: model.courses.remaining == null ? '—' : String(model.courses.remaining),
+      remaining: model.courses.remaining == null ? '0' : String(model.courses.remaining),
       pct: usagePct(model.courses.used, model.courses.limit),
       tone: 'info',
     },

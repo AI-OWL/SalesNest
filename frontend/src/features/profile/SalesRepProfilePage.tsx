@@ -171,7 +171,7 @@ export function SalesRepProfilePage() {
           <div className="sn-dashboard-readable w-full space-y-8">
             <RepPageHeader
               roleLabel={`Level ${level}`}
-              pageTitle={fullName}
+              pageTitle={displayName}
               subtitle={`${roleLabel}${user.email ? ` · ${user.email}` : ''}. XP, practice streaks, and badges from your Hatch sessions.`}
               belowSubtitle={
                 <>

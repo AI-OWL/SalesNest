@@ -1,0 +1,1441 @@
+{
+  "meta": {
+    "in_progress_modules": [
+      "3f87bce1-8f77-4d37-8296-54975ac53da2",
+      "8270999e-20a7-4e8d-b69c-c211dc2e2577",
+      "dd15b345-d73d-413e-96f9-d8ec022b100c"
+    ],
+    "excluded_explicit": [
+      "3f87bce1-8f77-4d37-8296-54975ac53da2",
+      "8270999e-20a7-4e8d-b69c-c211dc2e2577",
+      "dd15b345-d73d-413e-96f9-d8ec022b100c"
+    ],
+    "in_progress_count": 3
+  },
+  "eligible_modules": 203,
+  "eligible_reads": 998,
+  "empty_extract_reads": 41,
+  "modules": [
+    {
+      "module_id": "0cb25a2e-44a0-4a9e-bf11-3a373435e93e",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Company DNA",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "8237f5cd-8ce2-4d6c-8343-cb6ca3c25cb2",
+      "course_title": "test new hire after removal",
+      "module_title": "Your Role and Impact",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "5450e1f4-7e7e-4ae3-b46a-c48533aa9da3",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "80f36034-1398-4c0c-8455-1f522cfff7b9",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "E2E PreAssess Skill: Pitch Delivery",
+      "read_count": 4,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "7a7f107d-e913-4293-853b-0918353fcf52",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "E2E PreAssess Concept: Company Values",
+      "read_count": 4,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "3fcf61dd-1ace-47c7-89fe-01f1b82d1be9",
+      "course_title": "test new hire after removal",
+      "module_title": "Discovery",
+      "read_count": 8,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "c16186f0-5a06-4f7b-a702-0657a79122a0",
+      "course_title": "test new hire after removal",
+      "module_title": "Objection Handling",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "e04e27dd-73b7-4053-ab1d-c8b9fe120431",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Live Readiness",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "55b6303a-be4a-4316-b35f-df9e19d13a44",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Advanced Sales Conversations",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "e4b6eac9-9e71-4a8c-b9fc-84505336a485",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Mindset and Performance",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "2487ef09-09ab-4a91-87aa-82df3e0765cc",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Follow-up",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "bdd0faf4-a650-4556-810e-9e6362b74806",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Leaving a Voicemail",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "75a116d5-356d-42ce-893b-7705a16f8af6",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Your Close",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "b7a72dd6-2776-42d9-89ba-783720321763",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Objection Handling",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "c3fe7638-800e-45dd-b1cd-240b1ad4723a",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Presenting Solutions",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "691c3763-becf-4d38-815e-085fc833d309",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Discovery",
+      "read_count": 8,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "bf3df5d9-9e29-4717-983d-d56197db0f6e",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Your Role and Impact",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "7d483d8d-3bf6-4779-a8e1-60275df19d0b",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Your Pitch",
+      "read_count": 9,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "d1abff14-4d27-42c6-ba9b-ac4fb0997a38",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Live Readiness",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "4d3f300b-d3cf-4044-9a45-25030c570161",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Advanced Sales Conversations",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "2c637346-a04a-47b9-8b4d-6bcaadcb57aa",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Mindset and Performance",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "ed6bb9ab-0e41-4f91-8acd-d2a4a0b56461",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Follow-up",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "8ea7e15e-a010-43bc-ac75-f64a672235bb",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Leaving a Voicemail",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "61bd282a-1b34-439a-bc46-1f8061a190d5",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Your Close",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "fbc21899-ffe2-421f-ad91-874204638709",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Objection Handling",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "f4813071-7a9b-46a8-a128-fe783ee4bad1",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Presenting Solutions",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "45d85022-52bc-4d33-8835-c128587a841b",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Discovery",
+      "read_count": 8,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "820ceade-3178-4535-942d-04ab77502d77",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Your Pitch",
+      "read_count": 9,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "80f310ca-d71f-4f7e-bc1c-9c461f5c62b5",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "78c9d319-901a-4a9e-8508-e033f9595c51",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Your Role and Impact",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "cfab3e60-458d-4d67-b5e5-c90bf509b913",
+      "course_title": "kia_of_atlanta_new_hire",
+      "module_title": "Company DNA",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "5f81720b-441d-4e60-b454-eca15fa20055",
+      "course_title": "kia_of_austin_new_hire",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "ddd8dcc1-4e7c-4d5e-8ada-f89421f2dac8",
+      "course_title": "kia_of_austin_new_hire",
+      "module_title": "Your Role and Impact",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "0a23eaa2-6979-430a-ab8a-4560fd2bf5ab",
+      "course_title": "kia_of_austin_new_hire",
+      "module_title": "Company DNA",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "f67e1230-7767-43a3-839d-e35ad9de4179",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Live Readiness",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "beae0247-12b8-470f-8fde-338d264f3a96",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Advanced Sales Conversations",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "e47c7979-d7f8-4f37-a9fe-0c3cf6fe1a45",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Mindset and Performance",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "831b8ea9-a324-4f93-85e2-d50bf19d3529",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Follow-up",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "09137c62-d38d-4022-af5e-feca1c008f55",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Leaving a Voicemail",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "ec672b06-58b4-4bc7-a8ea-95863433d18d",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Your Close",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "bc0dd6e9-1fbe-4b32-ad06-ceb46772fbb8",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Objection Handling",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "4a8f8e90-73c6-456e-9640-4e1c456d0e47",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Presenting Solutions",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "f568f88b-2c51-44eb-a937-220d05dfb28f",
+      "course_title": "RoadWise Analytics: contract",
+      "module_title": "Competitor Comparison Strategies",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "b0ff1e5e-e3b1-4a3a-a8bb-091c5a5916ec",
+      "course_title": "RoadWise Analytics: contract",
+      "module_title": "Target Buyer Persona",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a6db501c-f5da-49ab-8275-ae543a327891",
+      "course_title": "RoadWise Analytics: contract",
+      "module_title": "RoadWise Analytics: Sales Mastery: module 7",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a3968538-fccd-4a7f-a199-1a114fc43e4d",
+      "course_title": "RoadWise Analytics: contract",
+      "module_title": "Product & Offering Mastery",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "9d53e5ad-ecdf-4b1f-a169-dc4ad6a0854c",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "72c2444a-4f7d-4861-b03c-07a3ee9efbfd",
+      "course_title": "RoadWise Analytics: contract",
+      "module_title": "Company DNA: Overview",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "66b53a04-8886-450b-89b9-d86348944fee",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Discovery",
+      "read_count": 8,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "656ee7bf-561f-4a8c-a458-6c0f6a36b2f4",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Your Role and Impact",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "5c8059b0-8747-4680-b4ea-08cbcdc4aadb",
+      "course_title": "RoadWise Analytics: contract",
+      "module_title": "Handling Objections Effectively",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "43f34407-786a-41fa-aa10-d50b82678e21",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Your Pitch",
+      "read_count": 9,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "2d0a6f81-babf-4a1e-b369-ee6596d96a2f",
+      "course_title": "torquefleet_systems_new_hire",
+      "module_title": "Company DNA",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "1c416d65-852c-4f3c-9b13-3173d0c08176",
+      "course_title": "RoadWise Analytics: contract",
+      "module_title": "Follow-Up After Demo",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "38007bc4-8cb6-48e5-9d54-681318be44c5",
+      "course_title": "Phase E Verify Course",
+      "module_title": "Module 1",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "c1222009-448e-4007-a330-e1aa38036843",
+      "course_title": "test new hire after removal",
+      "module_title": "Live Readiness",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "9c774d3f-dd2c-4581-ba3a-e125cb3581a1",
+      "course_title": "test new hire after removal",
+      "module_title": "Advanced Sales Conversations",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a0c033e6-8dc7-41e4-ba60-d05157639304",
+      "course_title": "test new hire after removal",
+      "module_title": "Mindset and Performance",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "2777c24b-8341-4d66-b230-eea9983b299f",
+      "course_title": "test new hire after removal",
+      "module_title": "Follow-up",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "4b3ea6a9-ac9c-4600-8c0f-f56f24e313ea",
+      "course_title": "test new hire after removal",
+      "module_title": "Leaving a Voicemail",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "6243205d-4a43-485f-8382-1465fd7a75d2",
+      "course_title": "test new hire after removal",
+      "module_title": "Your Close",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "db676958-c6d8-4832-b309-bdc57a526391",
+      "course_title": "test new hire after removal",
+      "module_title": "Presenting Solutions",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a4ce0f41-4362-4b4e-bf22-61767608d9ef",
+      "course_title": "test new hire after removal",
+      "module_title": "Your Pitch",
+      "read_count": 9,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "f0ace35d-b39e-40d5-a7b6-dde0fb51db60",
+      "course_title": "test new hire after removal",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "2ff314ae-36cc-4904-9ed8-b76b18818505",
+      "course_title": "test new hire after removal",
+      "module_title": "Company DNA",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "8d27ec1a-02cf-4ccb-8c7c-f4e59d149e30",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Company DNA",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "9e592d16-3f2d-4a0d-8eca-c1ff735f9e4e",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Live Readiness",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "10f09d51-2acd-464a-827c-31fca1c9e7e3",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Advanced Sales Conversations",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a6b28c64-a971-4267-a00e-f36b294fced4",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Mindset and Performance",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "ce3fe673-5d1e-4271-b1dc-7ddfb84e989e",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Follow-up",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "0f4a9de7-aaa4-4480-a98c-aad91469bc6d",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Leaving a Voicemail",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "36c60e50-7182-419a-81df-ea1319c23edb",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Your Close",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "f5b43769-c2e2-419c-b0ef-c437000cff3b",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Objection Handling",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "673a435f-8ec9-410b-82dc-42e369cd1ac8",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Presenting Solutions",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "5bafa4dd-4f13-4797-99b1-5643bc2ebc29",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Discovery",
+      "read_count": 8,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "0db93324-dffb-4183-b2bb-bac9ca79a9d7",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Your Pitch",
+      "read_count": 9,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "27ba69db-2766-4584-9e1c-928ab99201f5",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "3391f692-cc18-4e1f-88ce-20c8eb2cf40f",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Your Role and Impact",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "869fc507-3645-4338-8b48-db2ab402f17f",
+      "course_title": "loki_corp_new_hire",
+      "module_title": "Company DNA",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "2efce7dd-df79-491a-8284-edc44d4c13c2",
+      "course_title": "local_tutor_pilot_20260804_034753_new_hire",
+      "module_title": "Objection Handling",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "9392e7d1-d369-467f-94f0-2571da85e1bf",
+      "course_title": "local_tutor_pilot_20260804_034753_new_hire",
+      "module_title": "Your Pitch",
+      "read_count": 9,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "5f739acd-8e5c-498d-8d62-42dc58d5ad1a",
+      "course_title": "local_tutor_pilot_20260804_034753_new_hire",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "7e2195ba-6891-483c-85d9-7375c88e90b3",
+      "course_title": "local_tutor_pilot_20260804_034418_new_hire",
+      "module_title": "Objection Handling",
+      "read_count": 7,
+      "empty_extract_count": 2
+    },
+    {
+      "module_id": "6df6b3d7-9cff-4d7e-9625-98f958d88d1c",
+      "course_title": "local_tutor_pilot_20260804_034418_new_hire",
+      "module_title": "Your Pitch",
+      "read_count": 9,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "429c9005-ef42-43d4-830e-1b71588b7c4d",
+      "course_title": "local_tutor_pilot_20260804_034418_new_hire",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "b95332ca-b44b-4264-a32a-86b232ed3a7f",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Live Readiness",
+      "read_count": 7,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "b33d153a-2c51-40c3-9377-06fc7298e31f",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Advanced Sales Conversations",
+      "read_count": 7,
+      "empty_extract_count": 2
+    },
+    {
+      "module_id": "f2c51584-b2c1-4aa4-bfaf-7fd3fdeba51e",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Mindset and Performance",
+      "read_count": 7,
+      "empty_extract_count": 3
+    },
+    {
+      "module_id": "392df607-9e7f-49e4-b3ed-57596b284a8c",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Follow-up",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "bec09396-20a0-4333-8c80-95fffbf2d816",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Leaving a Voicemail",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "d88ceb1b-bd7b-4ed6-8321-744305de6423",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Your Close",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "38483bb1-6ff2-480b-bf3b-c8f52be2b987",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Objection Handling",
+      "read_count": 7,
+      "empty_extract_count": 2
+    },
+    {
+      "module_id": "e6927f7b-e92f-45de-88fa-f5c1ecde72ea",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Presenting Solutions",
+      "read_count": 6,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "d8f67945-c6c6-4821-8db0-8c0361889457",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Discovery",
+      "read_count": 8,
+      "empty_extract_count": 6
+    },
+    {
+      "module_id": "ace1d3b3-f23f-4b23-bf17-918366499305",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Your Pitch",
+      "read_count": 9,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "871df4d6-04ec-4abd-be22-95c3ad201f87",
+      "course_title": "salesnest_new_hire",
+      "module_title": "Your Role and Impact",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "5df23069-a7a1-4757-bb3c-ea336f1adf34",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Live Readiness",
+      "read_count": 7,
+      "empty_extract_count": 2
+    },
+    {
+      "module_id": "7a7b26ff-6f62-4ec1-ac01-d79c9cfa7c16",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Advanced Sales Conversations",
+      "read_count": 7,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "cfcb5a48-cff0-409c-adbc-b623b82fc757",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Mindset and Performance",
+      "read_count": 7,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "eb7d7b0d-5e61-4647-981b-c307f0c9262d",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Follow-up",
+      "read_count": 7,
+      "empty_extract_count": 2
+    },
+    {
+      "module_id": "ae4b366d-350f-4c3a-a807-a7485ada0a9a",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Leaving a Voicemail",
+      "read_count": 5,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "1f29f158-5aa5-4ba4-8abc-25ca70463806",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Your Close",
+      "read_count": 6,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "74184f27-e8fd-4df2-a7ec-af4d12303839",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Objection Handling",
+      "read_count": 7,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "9f9c5866-3ecd-4a16-b4a8-4817b7f5f6f8",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Presenting Solutions",
+      "read_count": 6,
+      "empty_extract_count": 2
+    },
+    {
+      "module_id": "ce605796-c6b4-4b25-a23b-09c4000c8fa0",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Discovery",
+      "read_count": 8,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "e4e30207-6d60-4a20-9429-9d7ab89e37c8",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Your Pitch",
+      "read_count": 9,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "2fefc1de-53d8-4c8a-94ad-9ee8e54e3feb",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "8c4377b2-0fbe-4a9b-b37f-efabafcb6f9c",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Company DNA",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "c2305f10-0e2a-4a01-ab65-b6103552b7e0",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Live Readiness",
+      "read_count": 7,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "02b7e8aa-8e30-4937-a4d0-78b660e8348d",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Advanced Sales Conversations",
+      "read_count": 7,
+      "empty_extract_count": 2
+    },
+    {
+      "module_id": "178de403-1b1f-431f-8019-14bad14d7994",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Mindset and Performance",
+      "read_count": 7,
+      "empty_extract_count": 2
+    },
+    {
+      "module_id": "83e6faee-176d-4507-879c-cea259f14940",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Follow-up",
+      "read_count": 7,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "ff5a3372-2049-4ec1-9dd9-e0a316ecd15d",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Leaving a Voicemail",
+      "read_count": 5,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "533e775b-9b19-4a26-89c8-9ee7418351a1",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Your Close",
+      "read_count": 6,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "adf279d2-a5cf-4d29-a01b-5a9107d753e1",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Objection Handling",
+      "read_count": 7,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "d27dfa37-8d93-4577-a320-7d4ba5c97e70",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Presenting Solutions",
+      "read_count": 6,
+      "empty_extract_count": 2
+    },
+    {
+      "module_id": "e726679a-af64-4531-a25d-0d99bdb21ca5",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Discovery",
+      "read_count": 8,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "2e7caaa2-856f-4c06-9942-351fa9e420dc",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Your Pitch",
+      "read_count": 9,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "20ed8934-ede1-4da2-bf8b-9f51f1313fd8",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a07f2bc8-1796-441b-8ad9-4dd7e7e6da56",
+      "course_title": "coughlin_kia_pataskala_new_hire",
+      "module_title": "Your Role and Impact",
+      "read_count": 5,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "7107bf78-6fb1-41ca-96ae-f02a87f4dfd0",
+      "course_title": "loki corp Upskill Course",
+      "module_title": "Target Buyer Persona Deep Dive",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "360680b5-4c84-4e18-84eb-10ae2c5bf710",
+      "course_title": "loki corp Upskill Course",
+      "module_title": "Advanced Objection Handling Techniques",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a11cb245-6c64-4f08-a68e-6a6aaa363344",
+      "course_title": "loki corp Upskill Course",
+      "module_title": "Company DNA \u2014 Overview",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "90b150f1-ed30-4bb5-ba65-fd986a3aed7b",
+      "course_title": "AI OWL enablement sprint",
+      "module_title": "AI OWL: live scenarios",
+      "read_count": 4,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "8f192666-352a-42c7-8e0a-7d9761adf9f6",
+      "course_title": "AI OWL enablement sprint",
+      "module_title": "Company DNA \u2014 Overview",
+      "read_count": 4,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "7b29481e-a7f0-4f2e-8031-a5292227ab3b",
+      "course_title": "Aiowl Sales Enablement Training",
+      "module_title": "Competitive Landscape and Differentiators",
+      "read_count": 4,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "37340074-1552-43ee-b3e7-0c1a7081c13b",
+      "course_title": "Aiowl Sales Enablement Training",
+      "module_title": "Team Dynamics and Communication",
+      "read_count": 4,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "188b30c4-983c-41ee-ba4a-b31b3bf623c3",
+      "course_title": "Aiowl Sales Enablement Training",
+      "module_title": "Objection Handling Playbook",
+      "read_count": 4,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "08a5ade0-675c-46e5-8d5b-667c0d51b5c2",
+      "course_title": "Aiowl Sales Enablement Training",
+      "module_title": "Product Deep Dive",
+      "read_count": 4,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "07ea617a-31fa-4b5b-b559-eb9c69b3d482",
+      "course_title": "Aiowl Sales Enablement Training",
+      "module_title": "Company DNA \u2014 Overview",
+      "read_count": 4,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "159907b9-dea7-48ee-ad07-aa77fb88853b",
+      "course_title": "AIOWL Sales Mastery Program",
+      "module_title": "Targeting the Ideal Customer Profile",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "44c716e6-20b7-4800-8300-1f404226d53e",
+      "course_title": "AIOWL Sales Mastery Program",
+      "module_title": "Effective Closing Strategies",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "0985f226-988d-4458-9a4c-188140ddc0ae",
+      "course_title": "AIOWL Sales Mastery Program",
+      "module_title": "Advanced Product Knowledge",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a30d83d3-2e3b-4797-a5ce-801d95b7e522",
+      "course_title": "AIOWL Customer Success Training",
+      "module_title": "Understanding AIOWL's Unique Value Proposition",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "08240b82-97cd-485d-9a96-bc57223b0a2b",
+      "course_title": "Mochivia Sales Onboarding: Solution Selling for bleau labs",
+      "module_title": "Mastering Mochivia",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "4e5ffeba-3339-4100-8b11-93ac9233fa28",
+      "course_title": "Sales Training Mastery with Salenest",
+      "module_title": "Follow Up",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "67da79f5-23e6-41ca-96ca-87d368671fa4",
+      "course_title": "Sales Training Mastery with Salenest",
+      "module_title": "Building Rapport",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "919ad267-02b2-4ac5-9b7a-35962a534cb1",
+      "course_title": "Sales Training Mastery with Salenest",
+      "module_title": "Close",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "5bf7dda3-adee-41bd-b7e4-14c32f267b4d",
+      "course_title": "Sales Training Mastery with Salenest",
+      "module_title": "Pain Killers",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "8c49e05f-2cf6-48e1-ba04-5edfcfc63413",
+      "course_title": "Sales Training Mastery with Salenest",
+      "module_title": "Your Discovery Questions",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "fc39c663-b6fa-4d22-999d-a7ffdb10e099",
+      "course_title": "Sales Training Mastery with Salenest",
+      "module_title": "Your Pitch",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "4439819d-cd47-4281-960b-cea645726b2f",
+      "course_title": "Sales Training Mastery with Salenest",
+      "module_title": "Your Role & Impact",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "80d0de68-aa87-45de-8bb3-c2ee9ba1d61f",
+      "course_title": "Sales Training Mastery with Salenest",
+      "module_title": "Company Info",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "271a6303-ec82-490c-ad64-2c2dcbf7d894",
+      "course_title": "AI OWL Sales Fundamentals Training",
+      "module_title": "Follow Up",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "ed31402d-0d95-4a06-9376-1711b43d8367",
+      "course_title": "AI OWL Sales Fundamentals Training",
+      "module_title": "Building Rapport",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "99da2d6c-7941-46cd-9cda-b4e8efc5a1c1",
+      "course_title": "AI OWL Sales Fundamentals Training",
+      "module_title": "Close",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "831fd756-779f-49f9-9573-2de97a7ecb36",
+      "course_title": "AI OWL Sales Fundamentals Training",
+      "module_title": "Pain Killers",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "c059804d-3170-44f1-8eeb-ef132502c94f",
+      "course_title": "AI OWL Sales Fundamentals Training",
+      "module_title": "Your Discovery Questions",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "1db415a1-81c1-4c8f-a9e7-1183cd804c7b",
+      "course_title": "AI OWL Sales Fundamentals Training",
+      "module_title": "Your Pitch",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "6307563c-11a4-4b78-8687-551b35513f79",
+      "course_title": "AI OWL Sales Fundamentals Training",
+      "module_title": "Company ICP",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "6e9d47a3-4bc0-47d0-a80f-33e6c30af0e8",
+      "course_title": "AI OWL Sales Fundamentals Training",
+      "module_title": "Your Role & Impact",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "df827b54-440f-4143-80e2-7aa7c2f452e7",
+      "course_title": "AI OWL Sales Fundamentals Training",
+      "module_title": "Company Info",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "c208f975-f0bf-4c60-abbe-b63076ad3a4c",
+      "course_title": "Salenest AI-Powered Sales Training",
+      "module_title": "Your Role & Impact",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "6a9c9cb0-fd13-4ef6-aacb-45449d4a93e5",
+      "course_title": "Salenest AI-Powered Sales Training",
+      "module_title": "Company Info",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "73d0d8bd-6e45-4cbb-b4e1-214acb74b473",
+      "course_title": "AI OWL Sales Training",
+      "module_title": "Live Objection Handling",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a42e8d5e-3fa3-4890-bbe4-fe9d9d91496d",
+      "course_title": "AI OWL Sales Training",
+      "module_title": "Handling Common Objections",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "9b74b639-bf03-498f-997c-0840d77ebad5",
+      "course_title": "AI OWL Sales Training",
+      "module_title": "Recognizing Buyer Signals",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "59e3c892-830b-497c-a864-f7dd5c357f29",
+      "course_title": "AI OWL Sales Training",
+      "module_title": "Identifying Your Ideal Buyer",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "4b555c16-6041-4b88-a4be-f335d8bb3385",
+      "course_title": "AI OWL Sales Training",
+      "module_title": "Understanding AI OWL's Product",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "26002bed-6cad-4223-932f-f0f77e4d859e",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Who the Buyer Is",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "dde38be0-303b-48b3-95c3-e4eec03ffaaf",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Understanding the Product",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "004f890c-3b36-4911-b7f7-8b40439cfb28",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Understanding Objections",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "feb79e94-9cd7-4bc1-abba-3546832b9022",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Reading the Buyer",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "bf1d033a-4ba4-4121-b9df-ae6a6d991481",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Who the Buyer Is",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "0d7120eb-3bff-4089-89d2-4a17730b0170",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Understanding the Product",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "2c6e4b3c-1d0a-48c3-af95-4a57dc521ef3",
+      "course_title": "AI OWL Sales Onboarding: Healthcare Solution Selling",
+      "module_title": "Mastering AI OWL: Product & Value",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "662b1b8c-7fc1-4f23-bf1a-7176e9bbddcc",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Handling Objections Live",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "e9b877a6-edc1-4bfc-94eb-d9cad1605405",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Understanding Objections",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "f649b922-ee60-48a7-aea6-f4ed4944b88b",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Reading the Buyer",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "0a872e1c-3aa5-44bc-b460-06a970847418",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Who the Buyer Is",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "1862567b-6952-4ad9-b500-9a3a8250e92f",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Understanding the Product",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "78237ca2-2a59-40f8-a166-59f9210eb99c",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Who the Buyer Is",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "1404c3d8-1a36-48af-a897-bc6e1dab8591",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Understanding the Product",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "2dccf5ee-5468-4660-8b1a-1dcf6d01a163",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Handling Objections Live",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "e49638f9-3f71-4def-ad6a-b46db501e7fe",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Understanding Objections",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "bd000d60-15d8-4e99-ad92-4add8f8c6d2e",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Reading the Buyer",
+      "read_count": 3,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "887e51cb-aade-40bb-9fec-f9787e811aa7",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Who the Buyer Is",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a3d8923f-ec8c-43cc-acb0-ef1d72443efb",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Why It Wins",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "e9136a24-9436-4995-b6e7-911c4b611917",
+      "course_title": "Sales Fundamentals",
+      "module_title": "What the Product Does",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "bc33cd4f-c279-4d64-9d2c-8978a221d282",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Why It Wins",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "d0276669-eda8-48d9-91da-44f3173afe94",
+      "course_title": "Sales Fundamentals",
+      "module_title": "What the Product Does",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "0f2f786b-3fb0-456c-ae92-70e226e3f4ad",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Objection handling",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "07036c85-c27c-4742-a90e-d7daa46dc08d",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Understanding their ICP",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "45df678b-6e40-411b-ba23-5ac4efbbf3ee",
+      "course_title": "Sales Fundamentals",
+      "module_title": "Understanding their product",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "d21912fe-9b87-4f70-8b05-c7acff95f16b",
+      "course_title": "Untitled Course",
+      "module_title": "New Module",
+      "read_count": 2,
+      "empty_extract_count": 2
+    },
+    {
+      "module_id": "6e2ecdb4-10ba-4c17-8c93-0080a5df05c9",
+      "course_title": "Aexus New Hire Sales Ramp: Mastering International B2B Market Entry",
+      "module_title": "Closing & Contracting Aexus Engagements",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "3d8c36c9-8737-4697-8a28-47dc58699320",
+      "course_title": "Aexus New Hire Sales Ramp: Mastering International B2B Market Entry",
+      "module_title": "Qualifying & Disqualifying for Rapid Market Entry",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "5cd038af-63bd-4259-881f-804b976ac4c3",
+      "course_title": "Aexus New Hire Sales Ramp: Mastering International B2B Market Entry",
+      "module_title": "Discovery that Diagnoses Fit (and Gets Prospects to Sell Themselves)",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "df420698-556e-4d77-9d37-e80cf2e65050",
+      "course_title": "Aexus New Hire Sales Ramp: Mastering International B2B Market Entry",
+      "module_title": "The Aexus Pitch & Commercial Narrative",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "c42aba15-7045-4faf-855e-2688a9f42508",
+      "course_title": "Aexus New Hire Sales Ramp: Mastering International B2B Market Entry",
+      "module_title": "Handling Real Aexus Objections",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "8247221a-574e-43ae-9388-fe792f784fd2",
+      "course_title": "Aexus New Hire Sales Ramp: Mastering International B2B Market Entry",
+      "module_title": "Pain, Impact & Commercial Drivers in International Expansion",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "3879952d-8b4b-465a-bc4a-6ff95634214d",
+      "course_title": "Aexus New Hire Sales Ramp: Mastering International B2B Market Entry",
+      "module_title": "Aexus ICP & Regional Opportunity Signals",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "003e2e03-633e-4a0e-afc2-bd3b7adba4c2",
+      "course_title": "Aexus New Hire Sales Ramp: Mastering International B2B Market Entry",
+      "module_title": "Mastering Aexus Services & Value",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "4009ae07-daa4-4231-8637-68b4852ae35c",
+      "course_title": "Sephora Sales Onboarding: Retail Partnerships & Brand Growth (60-day)",
+      "module_title": "Mastering Sephora's Assortment & Services",
+      "read_count": 1,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "44c904f6-c51a-45cc-88d2-e83198539922",
+      "course_title": "Charlotte Tilbury Sales Onboarding: Luxury Beauty Challenger Program",
+      "module_title": "Mastering Charlotte Tilbury: Products & Iconic Stories",
+      "read_count": 3,
+      "empty_extract_count": 1
+    },
+    {
+      "module_id": "27797ad9-e96c-4e98-a0e9-eee141d16328",
+      "course_title": "Mochivia Sales Onboarding: BleauLabs Seller Ramp",
+      "module_title": "Mastering Mochivia: Product & Value",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "071db378-0760-4bd0-b6f1-cb073c3bf999",
+      "course_title": "Mochivia Sales Onboarding: BleauLabs Seller Ramp",
+      "module_title": "Closing with Impact: Offers, ROI, and Adoption Plans",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "96087b23-65b6-456c-b92e-841193340edd",
+      "course_title": "Mochivia Sales Onboarding: BleauLabs Seller Ramp",
+      "module_title": "Qualify & Disqualify: Efficient Pipeline Management",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "b31a036c-ebe6-440e-98aa-297e058666da",
+      "course_title": "Mochivia Sales Onboarding: BleauLabs Seller Ramp",
+      "module_title": "Discovery That Converts: MEDDIC + Consultative Questions",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "a1ab7e5d-07c6-461d-9b59-bcb95eb240d9",
+      "course_title": "Mochivia Sales Onboarding: BleauLabs Seller Ramp",
+      "module_title": "The Mochivia Pitch & Positioning",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "586027d5-0c2e-42dd-a113-1d2fc59cb99c",
+      "course_title": "Mochivia Sales Onboarding: BleauLabs Seller Ramp",
+      "module_title": "Handling Real Objections \u2014 Not Salesy, Consultative Responses",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "cb51374e-33e4-4250-b94e-df021e459180",
+      "course_title": "Mochivia Sales Onboarding: BleauLabs Seller Ramp",
+      "module_title": "Symptoms & Pain: What Drives a Mochivia Buy",
+      "read_count": 2,
+      "empty_extract_count": 0
+    },
+    {
+      "module_id": "29c16a1f-0a84-4d13-a788-5d201f08a2fb",
+      "course_title": "Mochivia Sales Onboarding: BleauLabs Seller Ramp",
+      "module_title": "Understanding Our ICP: HR & L&D Buyers",
+      "read_count": 2,
+      "empty_extract_count": 0
+    }
+  ]
+}

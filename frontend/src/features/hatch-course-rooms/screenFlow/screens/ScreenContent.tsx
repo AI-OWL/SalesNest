@@ -39,6 +39,10 @@ import {
   BuildTheResponseCheckpoint,
   TuneTheLineCheckpoint,
   CircleTheCategoryCheckpoint,
+  McqCheckpoint,
+  TrueFalseCheckpoint,
+  TypeAnswerCheckpoint,
+  KnowledgeCheckScreenView,
 } from "../checkpoints";
 import type {
   FillBlankScreen,
@@ -48,6 +52,9 @@ import type {
   BuildResponseScreen,
   TuneTheLineScreen,
   CircleCategoryScreen,
+  McqScreen,
+  TrueFalseScreen,
+  TypeAnswerScreen,
 } from "../checkpoints/checkpointTypes";
 
 export interface ScreenContentProps {
@@ -97,6 +104,8 @@ export interface ScreenContentProps {
   estimatedMinutes?: number | null;
   videoMinutes?: number | null;
   overviewProgressPercent?: number;
+  /** Full module title for the intro heading (preferred over payload title split). */
+  moduleTitle?: string | null;
   /** Intro / immersive screens: return to editor or module map. */
   onBack?: () => void;
   backLabel?: string;
@@ -142,6 +151,7 @@ export function ScreenContent({
   estimatedMinutes = null,
   videoMinutes = null,
   overviewProgressPercent = 0,
+  moduleTitle = null,
   nextScreenType = null,
   resumeReadAtLastPage = false,
   reviewLocked = false,
@@ -190,6 +200,7 @@ export function ScreenContent({
           variant={variant}
           onBack={onBack}
           backLabel={backLabel}
+          moduleTitle={moduleTitle}
           moduleIndex={moduleIndex}
           totalModules={totalModules}
           estimatedMinutes={estimatedMinutes}
@@ -266,11 +277,30 @@ export function ScreenContent({
               onCorrect={() => {
                 coach.onCorrect?.();
               }}
-              onAnswered={() => onStepComplete()}
               onRegisterTutorNav={onRegisterTutorNav}
               reviewLocked={reviewLocked}
               onComplete={(passed) => {
                 coach.onComplete(passed);
+              }}
+            />
+          )}
+        </PracticeActivityHost>
+      );
+    case "knowledge_check":
+      return (
+        <PracticeActivityHost
+          screen={screen}
+          variant={variant}
+          moduleId={moduleId}
+          onStepComplete={() => onStepComplete()}
+          reviewLocked={reviewLocked}
+        >
+          {(coach) => (
+            <KnowledgeCheckScreenView
+              screen={screen}
+              onComplete={() => {
+                coach.onCorrect?.();
+                coach.onComplete();
               }}
             />
           )}
@@ -530,6 +560,33 @@ export function ScreenContent({
       return (
         <CircleTheCategoryCheckpoint
           screen={screen as CircleCategoryScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_mcq":
+      return (
+        <McqCheckpoint
+          screen={screen as McqScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_true_false":
+      return (
+        <TrueFalseCheckpoint
+          screen={screen as TrueFalseScreen}
+          onComplete={onStepComplete}
+          variant={variant}
+          moduleId={moduleId}
+        />
+      );
+    case "checkpoint_type_answer":
+      return (
+        <TypeAnswerCheckpoint
+          screen={screen as TypeAnswerScreen}
           onComplete={onStepComplete}
           variant={variant}
           moduleId={moduleId}

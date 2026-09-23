@@ -1,11 +1,19 @@
 import type { UserRole } from '@/store/authStore';
 
+/** SalesNest platform operator (internal ops console). */
+export function isPlatformAdminRole(role: UserRole | string | null | undefined): boolean {
+  const r = (role ?? '').toLowerCase();
+  return r === 'salesnest-admin' || r === 'salesnest_admin';
+}
+
 /** Dealership admin or group owner — can manage a unit. */
 export function isStaffRole(role: UserRole | string | null | undefined): boolean {
+  if (isPlatformAdminRole(role)) return false;
   return role === 'admin' || role === 'owner';
 }
 
 export function isOwnerRole(role: UserRole | string | null | undefined): boolean {
+  if (isPlatformAdminRole(role)) return false;
   return role === 'owner';
 }
 

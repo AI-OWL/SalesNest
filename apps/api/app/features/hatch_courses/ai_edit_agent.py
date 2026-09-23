@@ -1185,6 +1185,7 @@ After making changes, provide a brief summary of what you changed."""
                             from hatch.module_assessment.scope_guard import (
                                 default_buyer_scenario_brief,
                                 guard_assessment_llm_fields,
+                                lock_assessment_payload_to_company,
                             )
 
                             module_title = str(
@@ -1224,6 +1225,7 @@ After making changes, provide a brief summary of what you changed."""
                                 merged["objectives"] = guarded["objectives"]
                             if guarded["certificationQuestions"]:
                                 merged["certificationQuestions"] = guarded["certificationQuestions"]
+                            merged = lock_assessment_payload_to_company(merged, module_title, "")
                         logger.info(f"[EDIT_BLOCK] merged content keys: {list(merged.keys())}")
                         logger.info(
                             f"[EDIT_BLOCK] merged 'body' preview: {str(merged.get('body', ''))[:200]}"

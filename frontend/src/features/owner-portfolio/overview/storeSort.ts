@@ -80,6 +80,10 @@ export function formatAsOf(iso: string): string {
   })}`;
 }
 
+export function inviteManagerHref(dealershipId: string): string {
+  return `/owner/managers?invite=1&store=${encodeURIComponent(dealershipId)}`;
+}
+
 export function managerInitials(name: string | null | undefined): string {
   if (!name?.trim()) return '?';
   const parts = name.trim().split(/\s+/);

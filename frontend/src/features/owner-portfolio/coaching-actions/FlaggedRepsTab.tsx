@@ -170,13 +170,13 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
                 {row.issue}
               </TeamTableCell>
               <TeamTableCell compact className="max-w-[280px] text-[12.5px] text-[color:var(--t2)]">
-                {row.coachingPlan ?? '—'}
+                {row.coachingPlan ?? '0'}
               </TeamTableCell>
               <TeamTableCell compact>
                 <ToneChip tone={meta.tone}>{meta.label}</ToneChip>
               </TeamTableCell>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                {row.dueDate ?? '—'}
+                {row.dueDate ?? '0'}
               </TeamTableCell>
               <TeamTableCell compact>
                 {row.assigned ? (

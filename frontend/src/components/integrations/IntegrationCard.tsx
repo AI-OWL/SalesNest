@@ -108,7 +108,7 @@ export function IntegrationCard({
         <div>
           <span className={styles.statLabel}>{d.leadsLabel}</span>
           <span className={`${styles.statVal} ${leadsHighlight ? styles.statStale : ''}`}>
-            {d.leadsCount ?? '—'}
+            {d.leadsCount ?? '0'}
           </span>
         </div>
       </div>

@@ -13,11 +13,14 @@ import {
   chunkNarratableText,
   fitsCleanCoachBeat,
 } from './coach/spokenBeats';
+import { withPreExampleCheckpoints, type HowWouldYouSayConfig } from './howWouldYouSay';
 
 export type TutorReadSection = {
   id: string;
   heading?: string;
   moments: StandardReadMoment[];
+  /** Auto-inserted try-first page before the next Say this / Not this screen. */
+  howWouldYouSay?: HowWouldYouSayConfig;
   /** Detected Say this / Not this for this section (content-driven). */
   goodBad?: {
     good: string;
@@ -49,8 +52,14 @@ function str(value: unknown): string {
 
 function digRoot(raw: JsonRecord): JsonRecord {
   let current = { ...raw };
+  // Feature 1: nested comprehension pack — never treat as lesson pagination.
+  delete current.postReadCheck;
   const nested = asRecord(current.payload);
-  if (Object.keys(nested).length) current = { ...current, ...nested };
+  if (Object.keys(nested).length) {
+    const { postReadCheck: _prc, ...restNested } = nested;
+    void _prc;
+    current = { ...current, ...restNested };
+  }
 
   const screen = asRecord(current.screen);
   if (Object.keys(screen).length) {
@@ -217,9 +226,15 @@ function columnsToSections(cols: unknown[]): TutorReadSection[] {
   const out: TutorReadSection[] = [];
   cols.forEach((col, i) => {
     const row = asRecord(col);
-    const heading = str(row.heading);
+    const heading =
+      str(row.heading) || str(row.title) || str(row.label) || str(row.name);
     const moments: StandardReadMoment[] = [];
-    const body = str(row.body);
+    // Generator often returns { text } / { content }; DNA uses { body } + labeled lists.
+    const body =
+      str(row.body) ||
+      str(row.text) ||
+      str(row.copy) ||
+      (typeof row.content === 'string' ? str(row.content) : '');
     if (body) {
       moments.push({
         kind: 'point',
@@ -249,6 +264,56 @@ function columnsToSections(cols: unknown[]): TutorReadSection[] {
       heading: heading || undefined,
       moments,
       ...(spokenBeatsFrom(row.spokenBeats) ? { spokenBeats: spokenBeatsFrom(row.spokenBeats) } : {}),
+    });
+  });
+  return out;
+}
+
+/** KPI / example card arrays from single-block generation → one section per card. */
+function cardsToSections(cards: unknown[]): TutorReadSection[] {
+  const out: TutorReadSection[] = [];
+  cards.forEach((item, i) => {
+    if (typeof item === 'string' && item.trim()) {
+      out.push({
+        id: `card-${i}`,
+        moments: [{ kind: 'point', text: item.trim() }],
+      });
+      return;
+    }
+    const row = asRecord(item);
+    const heading =
+      str(row.heading) || str(row.title) || str(row.label) || str(row.name);
+    const body =
+      str(row.body) ||
+      str(row.text) ||
+      str(row.copy) ||
+      (typeof row.content === 'string' ? str(row.content) : '');
+    if (!body) return;
+
+    const hint = `${heading} ${str(row.type)}`.toLowerCase();
+    let kind: StandardReadMoment['kind'] = 'point';
+    if (/\bweak\b|\bbad\b|\bavoid\b|\bnot this\b|\bineffective\b/.test(hint)) {
+      kind = 'avoid';
+    } else if (/\bstrong\b|\bgood\b|\bsay this\b|\beffective\b/.test(hint)) {
+      kind = 'quote';
+    }
+
+    out.push({
+      id: `card-${i}`,
+      heading: heading || undefined,
+      moments: [
+        {
+          kind,
+          ...(kind === 'quote'
+            ? { label: 'Say this:' }
+            : kind === 'avoid'
+              ? { label: 'Not this:' }
+              : heading
+                ? { label: heading }
+                : {}),
+          text: body,
+        },
+      ],
     });
   });
   return out;
@@ -290,10 +355,19 @@ export function resolveTutorReadSections(
       (s) => s && typeof s === 'object' && Array.isArray(s.moments),
     );
     if (locked.length) {
+      console.log('[hatch-generate] resolveTutorReadSections → locked sections', {
+        sectionCount: locked.length,
+        title,
+      });
       return {
         blockTitle:
           title && title !== 'Read' ? title : str(blockTitle) || title || 'Read',
-        sections: locked,
+        sections: withPreExampleCheckpoints(
+          locked.map((s) => ({
+            ...s,
+            moments: sanitizeReadMoments(s.moments ?? []),
+          })),
+        ),
       };
     }
   }
@@ -301,22 +375,67 @@ export function resolveTutorReadSections(
   const blockGb = extractGoodBad(raw);
 
   let sections: TutorReadSection[] = [];
+  let path = 'none';
 
   if (asList(raw.sections).length) {
+    path = 'sections';
     sections = listToSections(asList(raw.sections), 'sec');
   } else if (asList(raw.reading_sections).length) {
+    path = 'reading_sections';
     sections = listToSections(asList(raw.reading_sections), 'rsec');
   } else if (asList(raw.lesson_content).length) {
+    path = 'lesson_content';
     sections = listToSections(asList(raw.lesson_content), 'lesson');
   } else if (asList(raw.body).length) {
+    path = 'body';
     sections = listToSections(asList(raw.body), 'body');
   } else if (asList(raw.key_points).length) {
+    path = 'key_points';
     sections = listToSections(asList(raw.key_points), 'kp');
   } else if (asList(raw.content).length) {
+    path = 'content';
     sections = listToSections(asList(raw.content), 'content');
   } else if (asList(raw.columns).length) {
+    path = 'columns';
     sections = columnsToSections(asList(raw.columns));
+  } else if (asList(raw.cards).length) {
+    path = 'cards';
+    // Example / KPI card payloads from single-block generation.
+    sections = cardsToSections(asList(raw.cards));
+  } else {
+    // Generator often returns a single prose field: { text } / { body } / { copy }.
+    const prose =
+      str(raw.text) ||
+      (typeof raw.body === 'string' ? str(raw.body) : '') ||
+      str(raw.copy) ||
+      str(raw.message) ||
+      (typeof raw.content === 'string' ? str(raw.content) : '');
+    if (prose) {
+      path = 'prose';
+      sections = [
+        {
+          id: 'prose',
+          moments: [{ kind: 'point', text: prose }],
+        },
+      ];
+    }
   }
+
+  console.log('[hatch-generate] resolveTutorReadSections', {
+    title,
+    path,
+    rawKeys: Object.keys(raw),
+    sectionCountBeforeFallback: sections.length,
+    columnCount: asList(raw.columns).length,
+    firstColumn:
+      asList(raw.columns)[0] && typeof asList(raw.columns)[0] === 'object'
+        ? asList(raw.columns)[0]
+        : null,
+    cardCount: asList(raw.cards).length,
+    hasTopLevelText: Boolean(str(raw.text)),
+    hasTopLevelBody: typeof raw.body === 'string' && Boolean(str(raw.body)),
+    momentCountFromPayload: payload.moments?.length ?? 0,
+  });
 
   // Tips-only shapes → one section per tip group, or one combined page.
   if (!sections.length && asList(raw.tips).length) {
@@ -389,12 +508,25 @@ export function resolveTutorReadSections(
       ? title
       : str(blockTitle) || title || 'Read';
 
-  return {
-    blockTitle: resolvedTitle,
-    sections: paginateTutorSections(sections).map((s) => ({
+  const paginated = withPreExampleCheckpoints(
+    paginateTutorSections(sections).map((s) => ({
       ...s,
       moments: sanitizeReadMoments(s.moments),
     })),
+  );
+
+  console.log('[hatch-generate] resolveTutorReadSections → final', {
+    resolvedTitle,
+    path,
+    finalSectionCount: paginated.length,
+    momentPreviews: paginated.flatMap((s) =>
+      (s.moments ?? []).map((m) => (m.text || '').slice(0, 60)),
+    ),
+  });
+
+  return {
+    blockTitle: resolvedTitle,
+    sections: paginated,
   };
 }
 
@@ -614,7 +746,31 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
     points.some((p) => !fitsCleanCoachBeat(p.text) && p.text.length > MAX_NARRATABLE_CHARS);
 
   if (!needsSplit) {
-    // Keep original section shape (including goodBad if present but empty moments path).
+    const hasGb =
+      Boolean(section.goodBad?.good?.trim()) ||
+      Boolean(section.goodBad?.bad?.trim());
+    if (hasGb) {
+      const teachOnly: TutorReadSection = { ...section, goodBad: undefined };
+      const hasTeach = teachOnly.moments.some((m) => m.text.trim());
+      const exampleOnly: TutorReadSection = {
+        id: `${section.id}-gb`,
+        heading: exampleHeading(section.heading),
+        moments: [],
+        goodBad: {
+          good: section.goodBad?.good?.trim() || '',
+          ...(section.goodBad?.bad?.trim()
+            ? { bad: section.goodBad!.bad!.trim() }
+            : {}),
+          ...(section.goodBad?.goodWhy?.trim()
+            ? { goodWhy: section.goodBad!.goodWhy!.trim() }
+            : {}),
+          ...(section.goodBad?.badWhy?.trim()
+            ? { badWhy: section.goodBad!.badWhy!.trim() }
+            : {}),
+        },
+      };
+      return hasTeach ? [teachOnly, exampleOnly] : [exampleOnly];
+    }
     return [section];
   }
 

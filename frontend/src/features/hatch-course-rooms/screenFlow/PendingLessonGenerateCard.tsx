@@ -48,7 +48,24 @@ export function PendingLessonGenerateCard({
   );
 
   const handleGenerate = useCallback(async () => {
+    console.log('[hatch-generate] 1️⃣ button click', {
+      courseId,
+      moduleId,
+      blockId,
+      title,
+      busy,
+      canGenerate,
+      showGenerateButton,
+      canManage,
+      hasOnGenerated: Boolean(onGenerated),
+    });
     if (!courseId || !moduleId || !blockId || busy) {
+      console.warn('[hatch-generate] 1️⃣ skipped — missing ids or already busy', {
+        courseId,
+        moduleId,
+        blockId,
+        busy,
+      });
       hatchGenerateLog('generate-card skipped', {
         courseId,
         moduleId,
@@ -63,13 +80,20 @@ export function PendingLessonGenerateCard({
     hatchGenerateLog('generate-card click', { courseId, moduleId, blockId, title });
     setBusy(true);
     setError(null);
+    console.log('[hatch-generate] 2️⃣ calling API…');
     const res = await generateHatchBlockContent(courseId, moduleId, blockId);
+    console.log('[hatch-generate] 3️⃣ API returned', {
+      ok: res.ok,
+      error: res.error,
+      moduleCount: res.modules?.length ?? 0,
+    });
     hatchGenerateLog('generate-card api result', {
       ok: res.ok,
       error: res.error,
       moduleCount: res.modules?.length ?? 0,
     });
     if (!res.ok) {
+      console.error('[hatch-generate] 3️⃣ API failed', res.error);
       console.error(HATCH_GENERATE_LOG, 'generate-card API failed', res.error);
       setError(res.error || 'Could not generate this lesson.');
       setBusy(false);
@@ -96,6 +120,9 @@ export function PendingLessonGenerateCard({
               : m;
           }),
         });
+        console.log('[hatch-generate] 4️⃣ merged into library cache');
+      } else {
+        console.log('[hatch-generate] 4️⃣ no library cache to merge');
       }
       const generated = res.modules
         .flatMap((m) => m.content_blocks ?? [])
@@ -104,6 +131,35 @@ export function PendingLessonGenerateCard({
         found: Boolean(generated),
         ...summarizeLessonContent(generated?.content),
       });
+      if (generated) {
+        const content = generated.content;
+        const keys =
+          content && typeof content === 'object' && !Array.isArray(content)
+            ? Object.keys(content as object)
+            : [];
+        console.log('[hatch-generate] 5️⃣ generated block content', {
+          blockId,
+          found: true,
+          keys,
+          hasColumns: keys.includes('columns'),
+          hasCards: keys.includes('cards'),
+          hasMoments: keys.includes('moments'),
+          needsGeneration: lessonContentNeedsGeneration(content),
+          columnSample: Array.isArray((content as { columns?: unknown })?.columns)
+            ? ((content as { columns: unknown[] }).columns[0] ?? null)
+            : null,
+          cardSample: Array.isArray((content as { cards?: unknown })?.cards)
+            ? ((content as { cards: unknown[] }).cards[0] ?? null)
+            : null,
+          preview: summarizeLessonContent(content).preview,
+        });
+      } else {
+        console.warn('[hatch-generate] 5️⃣ block not found in response modules', {
+          blockId,
+          moduleIds: res.modules.map((m) => m.id),
+          blockIds: res.modules.flatMap((m) => (m.content_blocks ?? []).map((b) => b.id)),
+        });
+      }
       if (generated && lessonContentNeedsGeneration(generated.content)) {
         console.warn(HATCH_GENERATE_LOG, 'API said ok but payload still looks empty');
         setError('Generation finished, but this lesson still has no displayable content. Try again.');
@@ -111,17 +167,22 @@ export function PendingLessonGenerateCard({
         return;
       }
     } else {
+      console.warn('[hatch-generate] 5️⃣ API ok but no modules in response');
       console.warn(HATCH_GENERATE_LOG, 'API ok but no modules in response');
     }
     try {
+      console.log('[hatch-generate] 6️⃣ calling onGenerated refresh…');
       hatchGenerateLog('generate-card calling onGenerated');
       await onGenerated?.();
+      console.log('[hatch-generate] 7️⃣ onGenerated done — UI should re-render with new content');
       hatchGenerateLog('generate-card onGenerated done');
     } catch (err) {
+      console.error('[hatch-generate] 7️⃣ onGenerated threw', err);
       console.error(HATCH_GENERATE_LOG, 'onGenerated threw', err);
       setError('Generated, but the screen failed to refresh.');
     } finally {
       setBusy(false);
+      console.log('[hatch-generate] 8️⃣ busy=false');
     }
   }, [busy, blockId, canGenerate, canManage, courseId, moduleId, onGenerated, showGenerateButton, title]);
 

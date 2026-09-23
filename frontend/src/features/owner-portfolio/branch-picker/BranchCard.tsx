@@ -106,7 +106,7 @@ export function BranchCard({
               Modules
             </p>
             <p className="mt-1 text-[17px] font-bold tabular-nums text-[color:var(--t1)]">
-              {metrics ? `${Math.round(metrics.module_completion_pct)}%` : '—'}
+              {metrics ? `${Math.round(metrics.module_completion_pct)}%` : '0'}
             </p>
           </div>
           <div>
@@ -114,7 +114,7 @@ export function BranchCard({
               Ready
             </p>
             <p className="mt-1 text-[17px] font-bold tabular-nums text-[color:var(--t1)]">
-              {metrics?.avg_onboarding_days != null ? `${metrics.avg_onboarding_days}d` : '—'}
+              {metrics?.avg_onboarding_days != null ? `${metrics.avg_onboarding_days}d` : '0'}
             </p>
           </div>
         </div>

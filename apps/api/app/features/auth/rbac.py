@@ -17,6 +17,7 @@ class UserRole(str, enum.Enum):
     OWNER = "owner"
     ADMIN = "admin"
     SALESREP = "salesrep"
+    SALESNEST_ADMIN = "salesnest-admin"
 
 
 ROLE_HIERARCHY = [

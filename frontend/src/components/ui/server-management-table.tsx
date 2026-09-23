@@ -85,9 +85,9 @@ export type ModulePerformanceRow = {
    * FLAG: heatmap has no due date — builders use "Ongoing" (replacing hardcoded "Rolling").
    */
   requirementLabel: string;
-  /** Avg score among completed attempts with scores; null → show "—". */
+  /** Avg score among completed attempts with scores; null → show "0". */
   avgScore: number | null;
-  /** Passed ÷ completed attempts; null when no completed attempts → show "—". */
+  /** Passed ÷ completed attempts; null when no completed attempts → show "0". */
   passRate: number | null;
   status: ModulePerformanceStatus;
 };
@@ -549,7 +549,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
               { label: 'Requirement', value: view.requirementLabel, icon: CalendarClock },
               {
                 label: 'Average score',
-                value: view.avgScore != null ? `${Math.round(view.avgScore)}%` : '—',
+                value: view.avgScore != null ? `${Math.round(view.avgScore)}%` : '0',
                 accent: true,
               },
             ].map((item) => (
@@ -592,7 +592,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                   centerContent={
                     <div className="flex flex-col items-center text-center">
                       <span className="text-2xl font-bold tabular-nums leading-none text-[color:var(--t1)]">
-                        {reps || '—'}
+                        {reps || ''}
                       </span>
                       <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-[color:var(--t2)]">
                         reps
@@ -603,7 +603,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
               </div>
               <div className="grid min-w-0 flex-1 grid-cols-3 gap-2">
                 {[
-                  { label: 'Pass rate', value: passPct != null ? `${passPct}%` : '—' },
+                  { label: 'Pass rate', value: passPct != null ? `${passPct}%` : '0' },
                   { label: 'Completed', value: `${view.completedCount}` },
                   {
                     label: 'Status',
@@ -745,7 +745,7 @@ function avgScoreDisplay(score: number | null) {
 
 function passRateDisplay(rate: number | null) {
   if (rate == null) {
-    return <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]">—</span>;
+    return <span className="text-xs font-medium tabular-nums text-[color:var(--t3)]">0</span>;
   }
   return <span className="text-xs font-semibold tabular-nums text-[color:var(--t1)]">{rate}%</span>;
 }

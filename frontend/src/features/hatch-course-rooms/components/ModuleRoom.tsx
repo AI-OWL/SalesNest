@@ -105,17 +105,22 @@ export function ModuleRoom({
 
   const handleBlockComplete = useCallback(
     (blockId: string) => {
-      const parsed = parseReadLessonPartId(blockId);
+      const id = blockId?.trim();
+      if (!id) return;
+
+      // Always persist locally + bump so completedBlockIds re-reads localStorage.
+      // enrollment `module.blocksCompleted` can lag the rooms store optimistic update.
+      setBlockCompleted(courseId, module.id, id, true);
+      setLocalCompletionTick((n) => n + 1);
+
+      const parsed = parseReadLessonPartId(id);
       if (!parsed) {
-        void completeBlock(blockId);
+        void completeBlock(id);
         return;
       }
 
       // Expanded read lessons: track each part locally; API-complete the parent once.
-      setBlockCompleted(courseId, module.id, blockId, true);
-      setLocalCompletionTick((n) => n + 1);
-
-      const screen = flow.screens.find((s) => s.id === blockId);
+      const screen = flow.screens.find((s) => s.id === id);
       if (isLastReadLessonPart(screen)) {
         void completeBlock(parsed.parentId);
       }
@@ -168,7 +173,7 @@ export function ModuleRoom({
 
   const practiceGate =
     showPracticeGate && module.endOfModulePractice ? (
-      <div className="fixed inset-0 z-[360] flex items-center justify-center overflow-y-auto bg-background p-4">
+      <div className="fixed inset-0 z-[360] flex items-center justify-center overflow-y-auto p-4 sn-modal-blur-backdrop">
         <ApplyModulePracticeGate
           moduleId={module.id}
           moduleTitle={module.title}

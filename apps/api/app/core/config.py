@@ -43,9 +43,17 @@ class Settings(BaseSettings):
 
     # AWS (optional: SQS for async DNA → Hatch module generation)
     AWS_REGION: str = "us-east-1"
+    AWS_ACCESS_KEY_ID: str = ""
+    AWS_SECRET_ACCESS_KEY: str = ""
     DNA_MODULE_GENERATION_SQS_QUEUE_URL: Optional[str] = None
     # SQS visibility timeout (seconds) while worker runs OpenAI + DB work
     DNA_MODULE_GENERATION_VISIBILITY_TIMEOUT_SECONDS: int = 360
+
+    # Platform ops — infra cost estimates when live APIs are unavailable
+    SUPABASE_PLAN_MONTHLY_USD: float = 25.0
+    INFRA_MISC_MONTHLY_USD: float = 15.0
+    # Cost Explorer: only ASGs whose names start with this prefix (SalesNest services)
+    AWS_COST_ASG_PREFIX: str = "salesnest"
 
     # Self-hosted Kokoro TTS (landing page audio, optional)
     KOKORO_URL: str = ""

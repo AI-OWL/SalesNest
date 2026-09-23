@@ -11,12 +11,24 @@ export function looksLikeEmail(value: string): boolean {
   return value.includes('@') && /\S+@\S+\.\S+/.test(value);
 }
 
+/** First word of a person name (workspace lists, greetings). Leaves emails and empty strings alone. */
+export function firstNameFromLabel(label: string | null | undefined): string {
+  const raw = (label || '').trim();
+  if (!raw) return '';
+  if (looksLikeEmail(raw)) return raw;
+  const token = raw.split(/\s+/)[0] ?? '';
+  return token || raw;
+}
+
 export function extractDisplayName(user: DisplayNameInput): string {
-  if (user.firstName?.trim()) return user.firstName.trim();
+  if (user.firstName?.trim()) {
+    const first = firstNameFromLabel(user.firstName);
+    if (first) return first;
+  }
   if (user.name?.trim()) {
     const raw = user.name.trim();
     if (!looksLikeEmail(raw)) {
-      const first = raw.split(/\s+/)[0];
+      const first = firstNameFromLabel(raw);
       if (first) return first;
     }
   }

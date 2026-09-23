@@ -36,6 +36,10 @@ import { lessonContentNeedsGeneration } from '@/features/hatch-course/lib/module
 import { hatchGenerateLog, summarizeLessonContent } from '@/lib/hatch/hatchGenerateDebug';
 import { PendingLessonGenerateCard } from '../PendingLessonGenerateCard';
 import { parseReadLessonPartId } from '../expandReadLessons';
+import {
+  HowWouldYouSayCheckpoint,
+  HOW_WOULD_YOU_SAY_MIN_LEN,
+} from './checkpoints/HowWouldYouSayCheckpoint';
 const fontApp = 'var(--font-app)';
 
 /** Last in-block page, so Back can restore it after the shell remounts. */
@@ -65,6 +69,7 @@ export interface TutorReadShellProps {
       onBack: () => 'consumed' | 'done';
       continueLabel?: string;
       pageLabel?: string;
+      continueDisabled?: boolean;
     } | null,
   ) => void;
   /** Course id for per-lesson regenerate when content is a placeholder. */
@@ -94,6 +99,42 @@ function sectionGroundingText(section: {
   if (section.goodBad?.good?.trim()) parts.push(`Say this: ${section.goodBad.good.trim()}`);
   if (section.goodBad?.bad?.trim()) parts.push(`Not this: ${section.goodBad.bad.trim()}`);
   return parts.join('\n\n');
+}
+
+/** Heading like "Lesson 1. Who We Are" — no page counter. */
+function paginatedReadHeader(title: string): string {
+  const clean = title.replace(/^#{1,2}\s+/, '').trim() || 'Read';
+  const lessonSplit = clean.match(/^lesson\s+(\d+)\s*[.:—–\-|]?\s*(.*)$/i);
+  if (lessonSplit) {
+    const topic = (lessonSplit[2] || '').trim();
+    return topic
+      ? `Lesson ${lessonSplit[1]}. ${topic}`
+      : `Lesson ${lessonSplit[1]}.`;
+  }
+  return clean;
+}
+
+function ReadBlockHeader({
+  title,
+  large,
+}: {
+  title: string;
+  large?: boolean;
+}) {
+  const heading = paginatedReadHeader(title);
+  return (
+    <header className={large ? 'mb-11' : 'mb-8'}>
+      <h1
+        className={
+          large
+            ? 'text-[1.7rem] font-semibold leading-[1.22] tracking-[-0.022em] text-[color:var(--t1)] sm:text-[2rem]'
+            : 'text-[1.55rem] font-semibold leading-[1.22] tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.8rem]'
+        }
+      >
+        {renderInlineMarkup(heading)}
+      </h1>
+    </header>
+  );
 }
 
 function momentsToNarrationText(
@@ -279,9 +320,18 @@ export function TutorReadShell({
   const inviteSpokenRef = useRef(false);
   const chatOwnsVoiceRef = useRef(false);
   chatOwnsVoiceRef.current = chatOwnsVoice;
+  const [howWouldYouSayDrafts, setHowWouldYouSayDrafts] = useState<
+    Record<string, string>
+  >({});
 
   const section =
     sections[Math.min(Math.max(sectionIndex, 0), Math.max(sections.length - 1, 0))];
+  const sectionKey = section?.id ?? '';
+  const howWouldYouSayDraft = howWouldYouSayDrafts[sectionKey] ?? '';
+  const howWouldYouSayReady =
+    variant === 'admin' ||
+    !section?.howWouldYouSay ||
+    howWouldYouSayDraft.trim().length >= HOW_WOULD_YOU_SAY_MIN_LEN;
 
   const narrationEnabled = useHatchLearnerPreferencesStore((s) => s.narrationEnabled);
   const ensureModule = useTutorSessionXpStore((s) => s.ensureModule);
@@ -292,6 +342,17 @@ export function TutorReadShell({
 
   const spokenBeats = useMemo(() => {
     const page = section;
+    if (page?.howWouldYouSay) {
+      const nextType =
+        sectionIndex < sections.length - 1 ? 'read' : nextScreenType;
+      return alignSpokenCloseToNext(
+        [
+          'Quick checkpoint — put it in your own words first.',
+          "Then we'll compare your line to Say this and Not this.",
+        ],
+        nextType,
+      );
+    }
     const stored = (page?.spokenBeats ?? [])
       .map((b) => b.trim())
       .filter(Boolean);
@@ -379,6 +440,7 @@ export function TutorReadShell({
 
   useEffect(() => {
     completedRef.current = false;
+    setHowWouldYouSayDrafts({});
     setTutorOpen(false);
     setTutorMounted(false);
     setChatOwnsVoice(false);
@@ -529,6 +591,13 @@ export function TutorReadShell({
   const advanceSection = useCallback((): 'consumed' | 'done' => {
     unlockCoachAudio();
     stopCoachSpeech();
+    if (
+      variant === 'learner' &&
+      section?.howWouldYouSay &&
+      howWouldYouSayDraft.trim().length < HOW_WOULD_YOU_SAY_MIN_LEN
+    ) {
+      return 'consumed';
+    }
     if (sectionIndex < sections.length - 1) {
       setSectionIndex((i) => i + 1);
       setOfferChatInvite(false);
@@ -537,7 +606,13 @@ export function TutorReadShell({
     }
     setShellExiting(true);
     return 'done';
-  }, [sectionIndex, sections.length]);
+  }, [
+    sectionIndex,
+    sections.length,
+    variant,
+    section?.howWouldYouSay,
+    howWouldYouSayDraft,
+  ]);
 
   const retreatSection = useCallback((): 'consumed' | 'done' => {
     if (sectionIndex > 0) {
@@ -555,13 +630,31 @@ export function TutorReadShell({
     onRegisterTutorNav({
       onContinue: advanceSection,
       onBack: retreatSection,
-      continueLabel:
-        sectionIndex < sections.length - 1 ? 'Continue' : undefined,
+      continueLabel: section?.howWouldYouSay
+        ? howWouldYouSayReady
+          ? 'See Say this / Not this'
+          : undefined
+        : sectionIndex < sections.length - 1
+          ? 'Continue'
+          : undefined,
+      continueDisabled:
+        variant === 'learner' &&
+        Boolean(section?.howWouldYouSay) &&
+        !howWouldYouSayReady,
       pageLabel:
-        sections.length > 1 ? `${sectionIndex + 1} / ${sections.length}` : undefined,
+        sections.length > 1 ? `${sectionIndex + 1}/${sections.length}` : undefined,
     });
     return () => onRegisterTutorNav(null);
-  }, [onRegisterTutorNav, advanceSection, retreatSection, sectionIndex, sections.length]);
+  }, [
+    onRegisterTutorNav,
+    advanceSection,
+    retreatSection,
+    sectionIndex,
+    sections.length,
+    section?.howWouldYouSay,
+    howWouldYouSayReady,
+    variant,
+  ]);
 
   const displayHeading = title;
   const tutorResetKey = `${blockId ?? blockType}-${sectionIndex}`;
@@ -576,6 +669,29 @@ export function TutorReadShell({
   }, [rawContent, sections]);
 
   useEffect(() => {
+    const populated = !lessonContentNeedsGeneration(rawContent);
+    const texts = sections.flatMap((s) => (s.moments ?? []).map((m) => m.text || ''));
+    console.log('[hatch-generate] 🎨 TutorReadShell render', {
+      variant,
+      blockType,
+      blockId,
+      courseId: courseId ?? null,
+      moduleId: moduleId ?? null,
+      sectionCount: sections.length,
+      momentTextCount: texts.filter(Boolean).length,
+      momentPreviews: texts.map((t) => t.slice(0, 50)),
+      needsGeneration,
+      contentPopulated: populated,
+      rawKeys: rawContent ? Object.keys(rawContent) : [],
+      columnCount: Array.isArray(rawContent?.columns) ? rawContent.columns.length : 0,
+      firstColumnKeys:
+        Array.isArray(rawContent?.columns) &&
+        rawContent.columns[0] &&
+        typeof rawContent.columns[0] === 'object'
+          ? Object.keys(rawContent.columns[0] as object)
+          : [],
+      showingGenerateCard: needsGeneration,
+    });
     hatchGenerateLog('tutor-read render', {
       variant,
       blockType,
@@ -583,10 +699,17 @@ export function TutorReadShell({
       courseId: courseId ?? null,
       moduleId: moduleId ?? null,
       sectionCount: sections.length,
-      momentTexts: sections.flatMap((s) => (s.moments ?? []).map((m) => (m.text || '').slice(0, 40))),
+      momentTexts: texts.map((t) => t.slice(0, 40)),
       needsGeneration,
       canGenerateUi: Boolean(courseId && moduleId && blockId),
       content: summarizeLessonContent(rawContent),
+      columnCount: Array.isArray(rawContent?.columns) ? rawContent.columns.length : 0,
+      firstColumnKeys:
+        Array.isArray(rawContent?.columns) &&
+        rawContent.columns[0] &&
+        typeof rawContent.columns[0] === 'object'
+          ? Object.keys(rawContent.columns[0] as object)
+          : [],
     });
   }, [blockId, blockType, courseId, moduleId, needsGeneration, rawContent, sections, variant]);
 
@@ -710,16 +833,29 @@ export function TutorReadShell({
             exit={{ opacity: 0, transition: { duration: 0 } }}
             transition={{ duration: 0.12, ease: 'easeOut' }}
           >
-            <header className="mb-11">
-              <h1 className="text-[1.7rem] font-semibold leading-[1.22] tracking-[-0.022em] text-[color:var(--t1)] sm:text-[2rem]">
-                {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
-              </h1>
-            </header>
+            <ReadBlockHeader
+              title={displayHeading}
+              large
+            />
 
             <div className="space-y-12">
               {section ? (
                 <section key={section.id}>
-                  <TutorSectionBody section={section} large />
+                  {section.howWouldYouSay ? (
+                    <HowWouldYouSayCheckpoint
+                      config={section.howWouldYouSay}
+                      value={howWouldYouSayDraft}
+                      onChange={(value) =>
+                        setHowWouldYouSayDrafts((prev) => ({
+                          ...prev,
+                          [sectionKey]: value,
+                        }))
+                      }
+                      variant={variant}
+                    />
+                  ) : (
+                    <TutorSectionBody section={section} large />
+                  )}
                 </section>
               ) : null}
             </div>
@@ -887,16 +1023,28 @@ export function TutorReadShell({
             exit={{ opacity: 0, transition: { duration: 0 } }}
             transition={{ duration: 0.12, ease: 'easeOut' }}
           >
-            <header className="mb-8">
-              <h1 className="text-[1.55rem] font-semibold leading-[1.22] tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.8rem]">
-                {renderInlineMarkup(displayHeading.replace(/^#{1,2}\s+/, ''))}
-              </h1>
-            </header>
+            <ReadBlockHeader
+              title={displayHeading}
+            />
 
             <div className="space-y-10">
               {section ? (
                 <section key={section.id}>
-                  <TutorSectionBody section={section} />
+                  {section.howWouldYouSay ? (
+                    <HowWouldYouSayCheckpoint
+                      config={section.howWouldYouSay}
+                      value={howWouldYouSayDraft}
+                      onChange={(value) =>
+                        setHowWouldYouSayDrafts((prev) => ({
+                          ...prev,
+                          [sectionKey]: value,
+                        }))
+                      }
+                      variant={variant}
+                    />
+                  ) : (
+                    <TutorSectionBody section={section} />
+                  )}
                 </section>
               ) : null}
             </div>

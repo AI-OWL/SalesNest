@@ -70,7 +70,7 @@ function startedPct(lesson: LessonCardData): number | null {
 function formatLastActive(iso: string | null): string {
   if (!iso) return 'Never';
   const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (!Number.isFinite(d) || d < 0) return '—';
+  if (!Number.isFinite(d) || d < 0) return '0';
   if (d === 0) return 'Today';
   if (d === 1) return 'Yesterday';
   if (d < 14) return `${d}d ago`;
@@ -525,7 +525,7 @@ export function CoursesAnalyticsSection({
                     <div className="mb-1.5 flex justify-between gap-2 text-[11px] tabular-nums">
                       <span className="font-semibold text-[color:var(--t1)]">{r.progressPct}%</span>
                       <span className="text-[color:var(--t3)]">
-                        {r.passedModules}/{r.totalModules || '—'}
+                        {r.passedModules}/{r.totalModules || '0'}
                       </span>
                     </div>
                     <ProgressBar

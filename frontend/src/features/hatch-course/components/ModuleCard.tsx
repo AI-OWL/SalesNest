@@ -19,7 +19,10 @@ import { Button } from '@/components/ui/button';
 import { ConfirmModal } from '@/components/shared/ConfirmModal';
 import { cn } from '@/lib/utils';
 import type { Module } from '@/store/hatchCourseStore';
-import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete';
+import {
+  hatchModuleEditorialLabel,
+  moduleHasCompleteLessons,
+} from '@/features/hatch-course/lib/moduleContentComplete';
 
 /** Matches Training Hub scenario / practice panel cards */
 const trainingHubCardClass =
@@ -31,11 +34,6 @@ interface ModuleCardProps {
   index: number;
   onDelete?: (moduleId: string) => void;
 }
-
-const STATUS_BADGE_VARIANT: Record<string, 'secondary' | 'outline' | 'default'> = {
-  draft: 'secondary',
-  ready: 'default',
-};
 
 export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProps) {
   const [expanded, setExpanded] = useState(false);
@@ -51,7 +49,7 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
     (b) => b.block_type === 'inline_call',
   );
 
-  const statusVariant = STATUS_BADGE_VARIANT[module.status] ?? 'secondary';
+  const editorial = hatchModuleEditorialLabel(module);
   const hasContent = moduleHasCompleteLessons(module);
 
   function handleDelete() {
@@ -86,10 +84,10 @@ export function ModuleCard({ module, courseId, index, onDelete }: ModuleCardProp
             {module.title}
           </h3>
           <Badge
-            variant={statusVariant}
+            variant={editorial.tone === 'ready' ? 'default' : 'secondary'}
             size="sm"
           >
-            {module.status}
+            {editorial.label}
           </Badge>
           {module.is_required ? (
             <Badge variant="outline" size="sm">

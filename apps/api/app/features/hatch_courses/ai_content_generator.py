@@ -14,8 +14,9 @@ Pass 2 (Generator): For each screen, focused call with:
 Three-phase parallel architecture:
   Phase 1 — All module planners run simultaneously (no semaphore, ~5s total)
   Phase 2 — ALL screens across ALL modules in one flat asyncio.gather with semaphore=8 (~25-35s)
+  Phase 2a′ — postReadCheck packs nested on each read (grounded on Phase 2 payloads)
+  Phase 2b — trailing pre-assessment quiz grounded on taught points
   Phase 3 — Sequential DB writes per module (~1s)
-  Expected total: ~35-40s for a 10-module course (down from 2m30s)
 
 Null bytes from OpenAI are stripped before DB writes (_strip_null_bytes).
 """
@@ -24,9 +25,10 @@ import asyncio
 import copy
 import json
 import logging
+import os
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
 import httpx
@@ -91,6 +93,9 @@ _CHECKPOINT_REQUIRED_KEYS: Dict[str, frozenset] = {
     "checkpoint_build_response": frozenset({"chips"}),
     "checkpoint_circle_category": frozenset({"buyerLine", "categories", "correct"}),
     "checkpoint_rank_priority": frozenset({"items"}),
+    "checkpoint_mcq": frozenset({"question", "options", "correct"}),
+    "checkpoint_true_false": frozenset({"statement", "correct"}),
+    "checkpoint_type_answer": frozenset({"prompt", "acceptedAnswers"}),
 }
 
 
@@ -110,21 +115,26 @@ def _normalize_screen_payload(block_type: str, payload: Any) -> Dict[str, Any]:
     return result
 
 
-def _guard_module_assessment_payload(module_title: str, payload: Any) -> Any:
-    """Reject out-of-scope scenarioBrief/objectives/questions from LLM generation."""
+def _guard_module_assessment_payload(
+    module_title: str, payload: Any, *, company_context: str = ""
+) -> Any:
+    """Reject out-of-scope / other-company scenarioBrief from LLM generation."""
     if not isinstance(payload, dict):
         return payload
     from hatch.module_assessment.scope_guard import (
+        company_name_from_generation_context,
         default_trainee_scenario_brief,
         guard_assessment_llm_fields,
+        lock_assessment_payload_to_company,
     )
 
+    company_name = company_name_from_generation_context(company_context)
     guarded = guard_assessment_llm_fields(
         module_title,
         candidate_brief=(
             str(payload["scenarioBrief"]).strip() if payload.get("scenarioBrief") else None
         ),
-        fallback_brief=default_trainee_scenario_brief(module_title),
+        fallback_brief=default_trainee_scenario_brief(module_title, company_name),
         candidate_objectives=(
             payload.get("objectives") if isinstance(payload.get("objectives"), list) else None
         ),
@@ -135,6 +145,7 @@ def _guard_module_assessment_payload(module_title: str, payload: Any) -> Any:
             else None
         ),
         fallback_questions=list(payload.get("certificationQuestions") or []) or None,
+        company_name=company_name,
     )
     out = dict(payload)
     out["scenarioBrief"] = guarded["scenarioBrief"]
@@ -142,7 +153,7 @@ def _guard_module_assessment_payload(module_title: str, payload: Any) -> Any:
         out["objectives"] = guarded["objectives"]
     if guarded["certificationQuestions"]:
         out["certificationQuestions"] = guarded["certificationQuestions"]
-    return out
+    return lock_assessment_payload_to_company(out, module_title, company_name)
 
 
 def _activity_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
@@ -249,7 +260,154 @@ def _checkpoint_payload_valid(block_type: str, payload: Dict[str, Any]) -> bool:
             and correct in cats
             and bool(str(payload.get("buyerLine") or "").strip())
         )
+    if block_type == "checkpoint_mcq":
+        opts = payload.get("options")
+        correct = payload.get("correct")
+        return (
+            isinstance(opts, list)
+            and 3 <= len(opts) <= 4
+            and all(isinstance(o, str) and o.strip() for o in opts)
+            and isinstance(correct, str)
+            and correct in opts
+            and bool(str(payload.get("question") or "").strip())
+        )
+    if block_type == "checkpoint_true_false":
+        correct = payload.get("correct")
+        if isinstance(correct, str):
+            correct_ok = correct.strip().lower() in ("true", "false", "1", "0", "yes", "no")
+        else:
+            correct_ok = isinstance(correct, bool)
+        return bool(str(payload.get("statement") or "").strip()) and correct_ok
+    if block_type == "checkpoint_type_answer":
+        answers = payload.get("acceptedAnswers")
+        if not (
+            isinstance(answers, list)
+            and len(answers) >= 1
+            and all(isinstance(a, str) and a.strip() for a in answers)
+            and bool(str(payload.get("prompt") or "").strip())
+        ):
+            return False
+        keywords = payload.get("keywords")
+        if keywords is not None:
+            if not isinstance(keywords, list) or not all(
+                isinstance(k, str) and k.strip() for k in keywords
+            ):
+                return False
+        max_len = payload.get("maxLen")
+        if max_len is not None:
+            try:
+                if int(max_len) < 1:
+                    return False
+            except (TypeError, ValueError):
+                return False
+        return True
     return True
+
+
+_TYPE_ANSWER_SYNONYM_SWAPS: Tuple[Tuple[str, ...], ...] = (
+    ("problem", "issue", "challenge", "hurdle", "pain", "friction"),
+    ("operational", "operations"),
+    ("urgency", "pressure"),
+    ("cost", "expense"),
+    ("invite", "bring", "engage", "include"),
+    ("qualify", "identify", "clarify", "assess"),
+    ("need", "requirement"),
+    ("orchestration", "coordination"),
+    ("observation", "insight"),
+    ("permission", "consent"),
+    ("specific", "concrete", "particular"),
+    ("hiring", "recruitment", "staffing"),
+)
+
+
+def widen_type_answer_accepted_answers(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Ensure type-answer payloads carry enough paraphrases/keywords for fuzzy grading."""
+    out = dict(payload)
+    answers = [
+        str(a).strip()
+        for a in (out.get("acceptedAnswers") or [])
+        if isinstance(a, str) and str(a).strip()
+    ]
+    # Dedupe case-insensitively while preserving order
+    seen = set()
+    deduped: List[str] = []
+    for a in answers:
+        key = a.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(a)
+
+    # Light synonym expansion so acceptedAnswers cover common trainee wording.
+    expanded: List[str] = list(deduped)
+    for answer in list(deduped):
+        words = answer.split()
+        lower = [w.lower() for w in words]
+        for group in _TYPE_ANSWER_SYNONYM_SWAPS:
+            group_l = {g.lower() for g in group}
+            for idx, w in enumerate(lower):
+                if w not in group_l:
+                    continue
+                for syn in group:
+                    if syn.lower() == w:
+                        continue
+                    variant_words = list(words)
+                    variant_words[idx] = syn
+                    variant = " ".join(variant_words)
+                    key = variant.lower()
+                    if key in seen:
+                        continue
+                    seen.add(key)
+                    expanded.append(variant)
+                    if len(expanded) >= 8:
+                        break
+                break
+            if len(expanded) >= 8:
+                break
+        if len(expanded) >= 8:
+            break
+    out["acceptedAnswers"] = expanded[:8]
+
+    keywords = [
+        str(k).strip() for k in (out.get("keywords") or []) if isinstance(k, str) and str(k).strip()
+    ]
+    # Drop title-ish keywords unlikely to appear inside a typed answer.
+    prompt_l = str(out.get("prompt") or "").lower()
+    filtered_kw: List[str] = []
+    for k in keywords:
+        kl = k.lower()
+        if kl in prompt_l and " " in kl:
+            # multi-word concept titles from the prompt are weak grading signals
+            continue
+        filtered_kw.append(k)
+    keywords = filtered_kw
+    # If the model omitted keywords, derive light ones from the shortest accepted answer.
+    if not keywords and expanded:
+        stop = {
+            "a",
+            "an",
+            "the",
+            "of",
+            "to",
+            "in",
+            "on",
+            "for",
+            "and",
+            "or",
+            "is",
+            "are",
+            "with",
+            "that",
+            "this",
+        }
+        shortest = min(expanded, key=len)
+        keywords = [
+            w.strip(".,;:!?\"'").lower()
+            for w in shortest.split()
+            if w.strip(".,;:!?\"'").lower() not in stop and len(w.strip(".,;:!?\"'")) >= 3
+        ][:3]
+    out["keywords"] = keywords
+    return out
 
 
 def _strip_null_bytes(obj):
@@ -746,6 +904,7 @@ async def _fact_check_screen_payload(
     module_metadata: Optional[Dict[str, Any]],
     module_description: str,
     admin_lesson_note: str,
+    taught_points: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """LLM-as-a-Judge over Hatch screen copy vs retrieved company/document context."""
     if block_type in _FACT_CHECK_SKIP_TYPES or _payload_looks_placeholder(payload):
@@ -774,6 +933,8 @@ async def _fact_check_screen_payload(
     key_points = (brief or {}).get("key_points") or []
     if isinstance(key_points, list):
         objective_parts.append("; ".join(str(kp) for kp in key_points[:8] if kp))
+    if taught_points:
+        objective_parts.append("; ".join(str(p) for p in taught_points[:12] if p))
     objective = " ".join(p.strip() for p in objective_parts if p and str(p).strip())
 
     async def _regenerate(hint: str) -> Dict[str, Any]:
@@ -806,6 +967,7 @@ async def _fact_check_screen_payload(
             admin_lesson_note=admin_lesson_note,
             retry_hint=hint,
             generation_temperature=FACT_CHECK_RETRY_TEMPERATURE,
+            taught_points=taught_points,
         )
 
     checked = await verify_or_retry(
@@ -835,6 +997,7 @@ async def generate_single_screen(
     module_metadata: Optional[Dict[str, Any]] = None,
     module_description: str = "",
     admin_lesson_note: str = "",
+    taught_points: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """
     Pass 2: Generate content for a single screen.
@@ -842,6 +1005,9 @@ async def generate_single_screen(
     After generation, claims are judged against company DNA / source documents
     on faithfulness, context recall, and answer relevance. Score below 0.95
     retries once with tighter DNA and temperature 0, then falls back to a safe placeholder.
+
+    ``taught_points`` (optional): when set for quiz screens, Prompt B grounding
+    is appended so generation tests only those module-taught points.
     """
     payload = await _generate_single_screen_raw(
         api_key=api_key,
@@ -858,6 +1024,7 @@ async def generate_single_screen(
         module_metadata=module_metadata,
         module_description=module_description,
         admin_lesson_note=admin_lesson_note,
+        taught_points=taught_points,
     )
     payload = await _fact_check_screen_payload(
         payload,
@@ -875,6 +1042,7 @@ async def generate_single_screen(
         module_metadata=module_metadata,
         module_description=module_description,
         admin_lesson_note=admin_lesson_note,
+        taught_points=taught_points,
     )
     from app.features.hatch_courses.tutor_enrichments import maybe_attach_spoken_beats
 
@@ -906,6 +1074,7 @@ async def _generate_single_screen_raw(
     admin_lesson_note: str = "",
     retry_hint: str = "",
     generation_temperature: Optional[float] = None,
+    taught_points: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Pass 2 core generation (no spokenBeats enrichment)."""
     meta = module_metadata if isinstance(module_metadata, dict) else {}
@@ -948,7 +1117,9 @@ async def _generate_single_screen_raw(
                 else:
                     out = normalized or pedagogy_payload
                     if block_type == "module_assessment":
-                        out = _guard_module_assessment_payload(module_title, out)
+                        out = _guard_module_assessment_payload(
+                            module_title, out, company_context=company_context
+                        )
                     return out
 
         from hatch.new_hire_bundles.registry import is_dna_backed_module, payload_for_module_block
@@ -980,7 +1151,9 @@ async def _generate_single_screen_raw(
                 else:
                     out = normalized_dna or dna_payload
                     if block_type == "module_assessment":
-                        out = _guard_module_assessment_payload(module_title, out)
+                        out = _guard_module_assessment_payload(
+                            module_title, out, company_context=company_context
+                        )
                     if block_type == "quiz":
                         from app.llm_guardrails import GuardrailFailure, deliver_module_quiz
 
@@ -1028,6 +1201,19 @@ async def _generate_single_screen_raw(
                 "scenarioBrief, and objectives MUST align with this; do not drift into other sales phases):\n"
                 f"{mp}\n"
             )
+        from hatch.module_assessment.scope_guard import company_name_from_generation_context
+
+        _co = company_name_from_generation_context(company_context)
+        module_purpose_section += (
+            "\nCOMPANY + MODULE LOCK (mandatory):\n"
+            f"- This assessment is ONLY for module «{module_title}»"
+            + (f" at «{_co}»" if _co else " at THIS company from COMPANY CONTEXT")
+            + ".\n"
+            "- scenarioBrief, scenarioTitle, and prospectRole must name THIS company's buyers, product, "
+            "and situation. Never copy another company's name from examples (Helix, Placeholder Corp, "
+            "Northwind, CloudBase) or reuse another module's role-play.\n"
+            "- Do not invent a different vendor, ICP, or pitch than Company DNA for this org.\n"
+        )
 
     user_prompt = f"""{context_section}
 
@@ -1043,6 +1229,21 @@ KEY POINTS TO COVER:
 {f"{chr(10)}{retry_hint}" if (retry_hint or "").strip() else ""}
 
 {screen_prompt}"""
+
+    # Prompt B — optional taught-point grounding for the trailing knowledge-check quiz.
+    grounding_points = [
+        str(p).strip()
+        for p in (taught_points or meta.get("_pre_assessment_taught_points") or [])
+        if str(p).strip()
+    ]
+    if grounding_points and block_type == "quiz":
+        from app.features.hatch_courses.pre_assessment_knowledge_check import (
+            taught_points_grounding_section,
+        )
+
+        grounding = taught_points_grounding_section(grounding_points, block_type=block_type)
+        if grounding:
+            user_prompt = f"{user_prompt}\n\n{grounding}"
 
     # Custom / library screens use the non–new-hire writer; DNA new-hire modules
     # usually short-circuit earlier via orchestrators. Coach contract is in both.
@@ -1106,7 +1307,9 @@ KEY POINTS TO COVER:
             return _get_placeholder(block_type, topic)
         out = normalized if normalized else result
         if block_type == "module_assessment":
-            out = _guard_module_assessment_payload(module_title, out)
+            out = _guard_module_assessment_payload(
+                module_title, out, company_context=company_context
+            )
         if block_type == "quiz":
             from app.llm_guardrails import GuardrailFailure, deliver_module_quiz
 
@@ -1208,11 +1411,16 @@ def _get_placeholder(block_type: str, topic: str) -> dict:
             "personalityTypes": ["Driver", "Expressive", "Analytical", "Amiable"],
         },
         "quiz": _placeholder_quiz(topic),
+        "knowledge_check": {
+            "version": 1,
+            "title": "Knowledge check",
+            "items": [],
+        },
         "module_assessment": {
             "moduleTitle": topic,
             "scenarioTitle": f"Live assessment: {topic}",
             "prospectName": "Alex Rivera",
-            "prospectRole": "VP Operations · Placeholder Corp",
+            "prospectRole": "VP Operations",
             "scenarioBrief": (
                 f"You're calling a buyer about {topic}. They are skeptical of vendors and "
                 "under time pressure — use what you learned in this module and run the "
@@ -1624,10 +1832,13 @@ class ContentGenerator:
 
         Three-phase architecture for maximum speed:
           Phase 1 — Plan all modules simultaneously (~5s total)
-          Phase 2 — Generate ALL screens across ALL modules in one flat parallel batch (~25-35s)
+          Phase 2 — Generate lesson/practice screens in parallel (trailing
+                    knowledge-check quiz deferred)
+          Phase 2b — Ground + generate trailing quiz from actual lesson payloads
           Phase 3 — Write results to DB sequentially (~1s)
 
-        Expected total: ~35-40s for a 10-module course.
+        Expected total: ~35-45s for a 10-module course (quiz deferral adds one
+        sequential quiz LLM call per module after lessons, typically a few seconds).
         """
         from app.bootstrap_paths import ensure_hatch_importable
 
@@ -1688,6 +1899,8 @@ class ContentGenerator:
                         logger.warning(f"Failed to snapshot module: {e}")
 
             prior_by_id: Dict[Any, str] = {}
+            module_snapshots: List[Dict[str, Any]] = []
+
             for m in modules:
                 meta = dict(m.module_metadata or {}) if isinstance(m.module_metadata, dict) else {}
                 custom = is_custom_add_module_shell(
@@ -1709,8 +1922,7 @@ class ContentGenerator:
                     if meta.get("admin_authored") and (
                         not meta.get("structure_planned") or module_id is not None
                     ):
-                        # Single-module regenerate always refreshes block_flow from the
-                        # current admin description (tests-only, teaching, etc.).
+                        # Sync heuristic plan — trailing quiz slot ensured below.
                         planned = plan_custom_module_structure(
                             title=m.title or "",
                             description=m.description or "",
@@ -1722,6 +1934,94 @@ class ContentGenerator:
                         m.module_metadata = meta
                         db.flush()
                 prior_by_id[m.id] = prior_text
+
+                lesson_topics: List[str] = []
+                raw_topics = meta.get("lesson_topics")
+                if isinstance(raw_topics, list):
+                    lesson_topics = [str(t) for t in raw_topics if str(t).strip()]
+                module_snapshots.append(
+                    {
+                        "id": m.id,
+                        "title": m.title or "",
+                        "description": m.description or "",
+                        "archetype": getattr(m, "archetype", None),
+                        "block_flow": self._get_block_flow(m),
+                        "module_metadata": (
+                            dict(m.module_metadata or {})
+                            if isinstance(m.module_metadata, dict)
+                            else {}
+                        ),
+                        "content_blocks": [
+                            {
+                                "block_type": getattr(b, "block_type", None),
+                                "title": getattr(b, "title", None),
+                                "content": (
+                                    b.content
+                                    if isinstance(getattr(b, "content", None), dict)
+                                    else (getattr(b, "content", None) or {})
+                                ),
+                                "order_index": getattr(b, "order_index", None),
+                            }
+                            for b in list(getattr(m, "content_blocks", None) or [])
+                        ],
+                        "lesson_topics": lesson_topics,
+                    }
+                )
+
+        # ── Ensure trailing quiz *slot* early (grounding deferred to Phase 2b) ─
+        from app.features.hatch_courses.course_pedagogy import (
+            ensure_pre_assessment_practice,
+            trailing_knowledge_check_quiz_index,
+        )
+
+        prepared_snaps: List[Dict[str, Any]] = []
+        for snap in module_snapshots:
+            if snap.get("archetype") == "arena":
+                prepared_snaps.append(snap)
+                continue
+            flow = list(snap.get("block_flow") or [])
+            if "module_assessment" not in flow:
+                prepared_snaps.append(snap)
+                continue
+            snap = dict(snap)
+            snap["block_flow"] = ensure_pre_assessment_practice(flow)
+            logger.info(
+                "[generate_content] pre-assessment quiz slot module=%r tail=%s",
+                snap.get("title"),
+                (snap["block_flow"] or [])[-5:],
+            )
+            prepared_snaps.append(snap)
+
+        module_snapshots = prepared_snaps
+        snap_by_id = {s["id"]: s for s in module_snapshots}
+
+        with get_db_session() as db:
+            from sqlalchemy.orm import joinedload
+
+            for m in (
+                db.query(HatchModule)
+                .filter(HatchModule.course_id == self.course_id)
+                .filter(HatchModule.id.in_([s["id"] for s in module_snapshots]))
+                .all()
+            ):
+                snap = snap_by_id.get(m.id)
+                if not snap:
+                    continue
+                m.block_flow = list(snap.get("block_flow") or [])
+            db.flush()
+
+            # Re-load modules for plans (same ids / order as earlier selection).
+            all_mods = (
+                db.query(HatchModule)
+                .options(joinedload(HatchModule.content_blocks))
+                .filter(HatchModule.course_id == self.course_id)
+                .order_by(HatchModule.order_index)
+                .all()
+            )
+            if module_id:
+                modules = [m for m in all_mods if m.id == module_id]
+            else:
+                modules = list(all_mods)
 
             module_plans = [
                 _ModuleGenPlan(
@@ -1750,6 +2050,10 @@ class ContentGenerator:
                 )
                 for m in modules
             ]
+
+        lesson_topics_by_id = {
+            s["id"]: list(s.get("lesson_topics") or []) for s in module_snapshots
+        }
 
         # ── PHASE 1 & 2: LLM work without holding a DB connection ─────────────
         logger.info(f"[Phase 1] Planning {len(module_plans)} modules in parallel...")
@@ -1783,12 +2087,18 @@ class ContentGenerator:
 
         global_semaphore = asyncio.Semaphore(8)
         screen_tasks = []
+        deferred_quiz_by_module: Dict[Any, int] = {}
         for plan_result in plan_results:
             if isinstance(plan_result, Exception):
                 logger.error(f"Module planning failed: {plan_result}")
                 continue
             plan, block_flow, briefs, source_document = plan_result
+            quiz_idx = trailing_knowledge_check_quiz_index(block_flow)
+            if quiz_idx is not None:
+                deferred_quiz_by_module[plan.id] = quiz_idx
             for idx, (block_type, brief) in enumerate(zip(block_flow, briefs)):
+                if quiz_idx is not None and idx == quiz_idx:
+                    continue  # Phase 2b — ground after lessons exist
                 preceding = "\n".join(
                     f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
                     for i in range(max(0, idx - 3), idx)
@@ -1808,7 +2118,8 @@ class ContentGenerator:
 
         logger.info(
             f"[Phase 2] Generating {len(screen_tasks)} screens across "
-            f"{planned_count} modules in parallel (semaphore=8)..."
+            f"{planned_count} modules in parallel (semaphore=8; "
+            f"deferred_quizzes={len(deferred_quiz_by_module)})..."
         )
 
         async def _gen_one_screen(
@@ -1820,6 +2131,8 @@ class ContentGenerator:
             brief: dict,
             preceding: str,
             source_doc: Optional[str],
+            *,
+            taught_points: Optional[List[str]] = None,
         ):
             payload = await generate_single_screen(
                 api_key=self.api_key,
@@ -1835,6 +2148,7 @@ class ContentGenerator:
                 semaphore=global_semaphore,
                 source_document=source_doc,
                 organization_id=self.organization_id,
+                taught_points=taught_points,
             )
             return plan.id, idx, block_type, brief, payload
 
@@ -1853,6 +2167,229 @@ class ContentGenerator:
 
         success_screens = sum(len(v) for v in results_by_module.values())
         logger.info(f"[Phase 2] Done — {success_screens}/{len(screen_tasks)} screens generated")
+
+        # ── PHASE 2a′: Post-read comprehension packs on each read payload ─────
+        from app.features.hatch_courses.post_read_check_generation import (
+            attach_post_read_checks_to_screens,
+        )
+
+        logger.info(
+            "[Phase 2a′] Generating postReadCheck packs for read screens "
+            "(grounded on Phase 2 lesson payloads)..."
+        )
+        for plan_result in plan_results:
+            if isinstance(plan_result, Exception):
+                continue
+            plan, _block_flow, _briefs, _source_document = plan_result
+            screens = sorted(results_by_module.get(plan.id, []), key=lambda x: x[0])
+            if not screens:
+                continue
+            try:
+                updated = await attach_post_read_checks_to_screens(
+                    api_key=self.api_key,
+                    screens=screens,
+                    module_title=plan.title,
+                    company_context=company_context,
+                    semaphore=global_semaphore,
+                )
+                results_by_module[plan.id] = updated
+            except Exception as exc:
+                logger.error(
+                    "[Phase 2a′] Failed attaching post-read checks for %s: %s",
+                    plan.title,
+                    exc,
+                )
+                if os.environ.get("PYTEST_CURRENT_TEST") or (
+                    os.environ.get("HATCH_POST_READ_CHECK_STRICT") or ""
+                ).strip().lower() in ("1", "true", "yes", "on"):
+                    raise
+        logger.info("[Phase 2a′] Done — postReadCheck packs attached to reads")
+
+        # ── PHASE 2b: Ground + generate trailing knowledge-check sessions ─────
+        from app.features.hatch_courses.course_pedagogy import is_knowledge_check_block
+        from app.features.hatch_courses.pre_assessment_knowledge_check import (
+            prepare_pre_assessment_quiz_for_module,
+        )
+        from app.features.hatch_courses.pre_assessment_session_generation import (
+            generate_pre_assessment_session_for_module,
+        )
+
+        logger.info(
+            f"[Phase 2b] Grounding/generating {len(deferred_quiz_by_module)} "
+            "trailing knowledge-check session(s) from lesson payloads..."
+        )
+
+        async def _gen_deferred_quiz(plan_result: Any) -> Optional[tuple]:
+            if isinstance(plan_result, Exception):
+                return None
+            plan, block_flow, briefs, source_document = plan_result
+            quiz_idx = deferred_quiz_by_module.get(plan.id)
+            if quiz_idx is None:
+                return None
+
+            screens = sorted(results_by_module.get(plan.id, []), key=lambda x: x[0])
+            # Fill any missing non-quiz screens first so condensation sees full lessons.
+            generated_indices = {idx for idx, _, _, _ in screens}
+            for idx, block_type in enumerate(block_flow):
+                if idx == quiz_idx or idx in generated_indices:
+                    continue
+                brief = (
+                    briefs[idx]
+                    if idx < len(briefs)
+                    else {
+                        "block_type": block_type,
+                        "topic": f"Content for {block_type}",
+                        "key_points": [],
+                    }
+                )
+                try:
+                    payload = await generate_single_screen(
+                        api_key=self.api_key,
+                        block_type=block_type,
+                        brief=brief,
+                        company_context=company_context,
+                        module_title=plan.title,
+                        module_description=plan.description,
+                        block_flow=block_flow,
+                        block_index=idx,
+                        module_metadata=plan.module_metadata,
+                        preceding_context="",
+                        semaphore=global_semaphore,
+                        source_document=source_document,
+                        organization_id=self.organization_id,
+                    )
+                    screens.append((idx, block_type, brief, payload))
+                except Exception as e:
+                    logger.error(
+                        "[Phase 2b] Fill screen %s for %s failed: %s",
+                        block_type,
+                        plan.title,
+                        e,
+                    )
+                    screens.append(
+                        (
+                            idx,
+                            block_type,
+                            brief,
+                            _get_placeholder(
+                                block_type,
+                                str(brief.get("topic") or plan.title),
+                            ),
+                        )
+                    )
+            screens = sorted(screens, key=lambda x: x[0])
+            results_by_module[plan.id] = screens
+
+            lesson_blocks = [
+                {
+                    "block_type": bt,
+                    "title": (brief or {}).get("topic") or bt,
+                    "content": _finalize_block_content(
+                        bt, payload, str((brief or {}).get("topic") or bt)
+                    ),
+                    "order_index": idx,
+                }
+                for idx, bt, brief, payload in screens
+            ]
+            prepared = prepare_pre_assessment_quiz_for_module(
+                content_types=block_flow,
+                content_blocks=lesson_blocks,
+                module_metadata=plan.module_metadata,
+                lesson_topics=lesson_topics_by_id.get(plan.id) or [],
+            )
+            # _ModuleGenPlan is frozen — mutate the metadata dict in place.
+            prepared_meta = dict(prepared.get("module_metadata") or {})
+            plan.module_metadata.clear()
+            plan.module_metadata.update(prepared_meta)
+            points = list(prepared.get("taught_points") or [])
+            source = prepared.get("taught_points_source") or "empty"
+            flow_type = (
+                block_flow[quiz_idx] if 0 <= quiz_idx < len(block_flow) else "knowledge_check"
+            )
+            logger.info(
+                "[Phase 2b] module=%r taught_points=%s source=%s idx=%s type=%s",
+                plan.title,
+                len(points),
+                source,
+                quiz_idx,
+                flow_type,
+            )
+
+            brief = (
+                briefs[quiz_idx]
+                if quiz_idx < len(briefs)
+                else {
+                    "block_type": flow_type,
+                    "topic": f"Knowledge check: {plan.title}",
+                    "key_points": points[:8],
+                }
+            )
+
+            # Feature 2: sequential mixed-type session on knowledge_check.
+            if is_knowledge_check_block(flow_type):
+                try:
+                    payload, _from_ph = await generate_pre_assessment_session_for_module(
+                        api_key=self.api_key,
+                        taught_points=points,
+                        module_title=plan.title,
+                        company_context=company_context,
+                        semaphore=global_semaphore,
+                    )
+                except Exception as e:
+                    logger.error(
+                        "[Phase 2b] knowledge_check generation failed for %s: %s",
+                        plan.title,
+                        e,
+                    )
+                    from app.features.hatch_courses.pre_assessment_session_generation import (
+                        build_placeholder_pre_assessment_session,
+                    )
+
+                    payload = build_placeholder_pre_assessment_session(module_title=plan.title)
+                return plan.id, quiz_idx, "knowledge_check", brief, payload
+
+            # Legacy: trailing quiz MCQ path.
+            preceding = "\n".join(
+                f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
+                for i in range(max(0, quiz_idx - 3), quiz_idx)
+                if i < len(briefs)
+            )
+            try:
+                payload = await generate_single_screen(
+                    api_key=self.api_key,
+                    block_type="quiz",
+                    brief=brief,
+                    company_context=company_context,
+                    module_title=plan.title,
+                    module_description=plan.description,
+                    block_flow=block_flow,
+                    block_index=quiz_idx,
+                    module_metadata=plan.module_metadata,
+                    preceding_context=preceding,
+                    semaphore=global_semaphore,
+                    source_document=source_document,
+                    organization_id=self.organization_id,
+                    taught_points=points,
+                )
+            except Exception as e:
+                logger.error("[Phase 2b] Quiz generation failed for %s: %s", plan.title, e)
+                payload = _get_placeholder("quiz", str(brief.get("topic") or plan.title))
+            return plan.id, quiz_idx, "quiz", brief, payload
+
+        quiz_results = await asyncio.gather(
+            *[_gen_deferred_quiz(pr) for pr in plan_results],
+            return_exceptions=True,
+        )
+        for result in quiz_results:
+            if isinstance(result, Exception):
+                logger.error("[Phase 2b] Deferred knowledge-check failed: %s", result)
+                continue
+            if not result:
+                continue
+            module_id_key, idx, block_type, brief, payload = result
+            results_by_module[module_id_key].append((idx, block_type, brief, payload))
+
+        logger.info("[Phase 2b] Done — trailing knowledge-check sessions generated")
 
         # ── PHASE 3a: Fill any missing screens + extras (no DB session held) ───
         logger.info(f"[Phase 3] Preparing writes for {len(plan_results)} modules...")
@@ -1894,6 +2431,16 @@ class ContentGenerator:
                             semaphore=None,
                             source_document=source_document,
                             organization_id=self.organization_id,
+                            taught_points=(
+                                list(
+                                    (plan.module_metadata or {}).get(
+                                        "_pre_assessment_taught_points"
+                                    )
+                                    or []
+                                )
+                                if block_type == "quiz"
+                                else None
+                            ),
                         )
                         screens.append((idx, block_type, brief, payload))
                     except Exception as e:
@@ -1996,6 +2543,18 @@ class ContentGenerator:
                     continue
 
                 module.block_flow = actual_flow
+                # Persist Prompt B grounding metadata from Phase 2b.
+                meta = (
+                    dict(module.module_metadata) if isinstance(module.module_metadata, dict) else {}
+                )
+                plan_meta = plan.module_metadata if isinstance(plan.module_metadata, dict) else {}
+                for key in (
+                    "_pre_assessment_taught_points",
+                    "_pre_assessment_taught_points_source",
+                ):
+                    if key in plan_meta:
+                        meta[key] = plan_meta[key]
+                module.module_metadata = meta
                 self._write_module_to_db(
                     db, module, blocks_data, milestone_config, assessment_config
                 )
@@ -2028,12 +2587,25 @@ class ContentGenerator:
         """
         Generate all content for a module — pure computation, no DB writes.
         Returns (blocks_data, milestone_config, assessment_config).
+
+        Trailing knowledge-check quiz is deferred until after lesson screens so
+        Prompt B grounding uses real generated payloads (same as generate_content).
         """
-        block_flow = self._get_block_flow(module)
+        from app.features.hatch_courses.course_pedagogy import (
+            ensure_pre_assessment_practice,
+            trailing_knowledge_check_quiz_index,
+        )
+        from app.features.hatch_courses.pre_assessment_knowledge_check import (
+            prepare_pre_assessment_quiz_for_module,
+        )
+
+        block_flow = ensure_pre_assessment_practice(self._get_block_flow(module))
         source_document = getattr(module, "source_document", None)
+        quiz_idx = trailing_knowledge_check_quiz_index(block_flow)
 
         logger.info(
             f"[{module.title}] Generating {len(block_flow)} screens: {', '.join(block_flow)}"
+            + (f" (defer quiz idx={quiz_idx})" if quiz_idx is not None else "")
         )
 
         logger.info(f"[{module.title}] Pass 1: Planning")
@@ -2066,12 +2638,14 @@ class ContentGenerator:
             course_prior_material=prior_text,
         )
 
-        logger.info(f"[{module.title}] Pass 2: Generating {len(block_flow)} screens in parallel")
+        logger.info(f"[{module.title}] Pass 2: Generating screens in parallel (quiz deferred)")
         screen_semaphore = asyncio.Semaphore(5)
 
         existing_blocks = list(module.content_blocks or [])
 
-        async def _gen_screen(idx: int, block_type: str, brief: dict) -> dict:
+        async def _gen_screen(
+            idx: int, block_type: str, brief: dict, *, taught_points=None
+        ) -> dict:
             preceding = "\n".join(
                 f"Screen {i+1} ({block_flow[i]}): {briefs[i].get('topic', '')}"
                 for i in range(max(0, idx - 3), idx)
@@ -2092,18 +2666,144 @@ class ContentGenerator:
                 source_document=source_document,
                 organization_id=self.organization_id,
                 admin_lesson_note=admin_note,
+                taught_points=taught_points,
             )
             if admin_note:
                 payload = dict(payload)
                 payload["library_admin_context"] = admin_note
             return payload
 
-        payloads = await asyncio.gather(
-            *[
-                _gen_screen(idx, block_type, brief)
-                for idx, (block_type, brief) in enumerate(zip(block_flow, briefs))
-            ]
+        non_quiz_jobs = [
+            (idx, block_type, brief)
+            for idx, (block_type, brief) in enumerate(zip(block_flow, briefs))
+            if quiz_idx is None or idx != quiz_idx
+        ]
+        non_quiz_payloads = await asyncio.gather(
+            *[_gen_screen(idx, block_type, brief) for idx, block_type, brief in non_quiz_jobs]
         )
+        payload_by_idx = {
+            idx: payload for (idx, _, _), payload in zip(non_quiz_jobs, non_quiz_payloads)
+        }
+
+        # Phase 2a′ — nest postReadCheck on each read after lesson content exists.
+        from app.features.hatch_courses.post_read_check_generation import (
+            generate_post_read_check_for_read,
+            is_read_block_type,
+            merge_post_read_check_into_payload,
+        )
+
+        read_indices = [idx for idx, bt, _brief in non_quiz_jobs if is_read_block_type(str(bt))]
+        if read_indices:
+            logger.info(
+                "[%s] Pass 2a′: generating postReadCheck for %s read(s)",
+                module.title,
+                len(read_indices),
+            )
+
+            async def _gen_prc(idx: int):
+                brief = briefs[idx] if idx < len(briefs) else {}
+                title = str((brief or {}).get("topic") or block_flow[idx])
+                try:
+                    pack, _from_ph = await generate_post_read_check_for_read(
+                        api_key=self.api_key,
+                        read_payload=payload_by_idx[idx],
+                        lesson_title=title,
+                        module_title=module.title or "",
+                        company_context=company_context,
+                        semaphore=screen_semaphore,
+                    )
+                except Exception as exc:
+                    logger.error(
+                        "[%s] postReadCheck gen failed for %s: %s",
+                        module.title,
+                        title,
+                        exc,
+                    )
+                    from app.features.hatch_courses.post_read_check_generation import (
+                        resolve_post_read_check_or_placeholder,
+                    )
+
+                    pack, _ = resolve_post_read_check_or_placeholder(
+                        None, context=f"{module.title}/{title}:exception"
+                    )
+                return idx, pack
+
+            prc_results = await asyncio.gather(
+                *[_gen_prc(i) for i in read_indices],
+                return_exceptions=True,
+            )
+            for result in prc_results:
+                if isinstance(result, Exception):
+                    logger.error("[%s] postReadCheck gather error: %s", module.title, result)
+                    continue
+                idx, pack = result
+                payload_by_idx[idx] = merge_post_read_check_into_payload(payload_by_idx[idx], pack)
+
+        lesson_blocks = [
+            {
+                "block_type": block_flow[idx],
+                "title": (briefs[idx] if idx < len(briefs) else {}).get("topic") or block_flow[idx],
+                "content": _finalize_block_content(
+                    block_flow[idx],
+                    payload_by_idx[idx],
+                    str((briefs[idx] if idx < len(briefs) else {}).get("topic") or block_flow[idx]),
+                ),
+                "order_index": idx,
+            }
+            for idx in sorted(payload_by_idx)
+        ]
+        lesson_topics = []
+        raw_topics = mod_meta.get("lesson_topics")
+        if isinstance(raw_topics, list):
+            lesson_topics = [str(t) for t in raw_topics if str(t).strip()]
+        prepared = prepare_pre_assessment_quiz_for_module(
+            content_types=block_flow,
+            content_blocks=lesson_blocks,
+            module_metadata=mod_meta,
+            lesson_topics=lesson_topics,
+        )
+        mod_meta = dict(prepared.get("module_metadata") or {})
+        points = list(prepared.get("taught_points") or [])
+        logger.info(
+            "[%s] Pass 2b: knowledge-check grounding taught_points=%s source=%s",
+            module.title,
+            len(points),
+            prepared.get("taught_points_source"),
+        )
+
+        if quiz_idx is not None:
+            from app.features.hatch_courses.course_pedagogy import is_knowledge_check_block
+            from app.features.hatch_courses.pre_assessment_session_generation import (
+                generate_pre_assessment_session_for_module,
+            )
+
+            flow_type = (
+                block_flow[quiz_idx] if 0 <= quiz_idx < len(block_flow) else "knowledge_check"
+            )
+            brief = (
+                briefs[quiz_idx]
+                if quiz_idx < len(briefs)
+                else {
+                    "block_type": flow_type,
+                    "topic": f"Knowledge check: {module.title}",
+                    "key_points": points[:8],
+                }
+            )
+            if is_knowledge_check_block(flow_type):
+                pack, _ = await generate_pre_assessment_session_for_module(
+                    api_key=self.api_key,
+                    taught_points=points,
+                    module_title=module.title or "",
+                    company_context=company_context,
+                    semaphore=screen_semaphore,
+                )
+                payload_by_idx[quiz_idx] = pack
+            else:
+                payload_by_idx[quiz_idx] = await _gen_screen(
+                    quiz_idx, "quiz", brief, taught_points=points
+                )
+
+        payloads = [payload_by_idx[i] for i in range(len(block_flow))]
 
         blocks_data = [
             {
@@ -2141,6 +2841,10 @@ class ContentGenerator:
                 assessment_config = (
                     results[idx] if not isinstance(results[idx], Exception) else None
                 )
+
+        # Stash grounding on the in-memory module for the caller to persist.
+        module.module_metadata = mod_meta
+        module.block_flow = list(block_flow)
 
         logger.info(f"[{module.title}] Generation complete.")
         return blocks_data, milestone_config, assessment_config

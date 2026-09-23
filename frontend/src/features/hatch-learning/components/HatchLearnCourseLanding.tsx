@@ -28,7 +28,7 @@ import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLess
 import { Button } from '@/components/ui/button';
 
 function formatPracticeTime(seconds: number): string {
-  if (!seconds || seconds < 1) return '—';
+  if (!seconds || seconds < 1) return '0';
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   if (h >= 1) return `${h}h ${m}m`;
@@ -238,7 +238,7 @@ export function HatchLearnCourseLanding({
 
   const courseDesc = progress.course_description?.trim() ?? '';
   const practicedLabel = formatPracticeTime(progress.total_time_spent_seconds);
-  const hasPracticeTime = practicedLabel !== '—';
+  const hasPracticeTime = practicedLabel !== '0';
   const focusedModule = initialExpandedModuleId
     ? modules.find((m) => m.id === initialExpandedModuleId)
     : null;

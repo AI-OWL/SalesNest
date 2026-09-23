@@ -104,7 +104,7 @@ function cardFromStage(
     repCount: reps.length,
     completionPct: avgScoreForProgressReps(reps),
     tertiaryLabel: meta.tertiaryLabel,
-    tertiaryValue: reps.length ? String(avgSessionsForProgressReps(reps)) : '—',
+    tertiaryValue: reps.length ? String(avgSessionsForProgressReps(reps)) : '0',
     footnote: meta.footnote,
     icon: meta.icon,
     accent: 'text-[color:var(--blue)]',

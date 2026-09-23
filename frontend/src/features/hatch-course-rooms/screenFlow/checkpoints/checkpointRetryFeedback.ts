@@ -9,7 +9,10 @@ export type CheckpointRetryKind =
   | 'slider'
   | 'build-order'
   | 'rank'
-  | 'category';
+  | 'category'
+  | 'mcq'
+  | 'trueFalse'
+  | 'typeAnswer';
 
 const VARIANTS: Record<CheckpointRetryKind, string[]> = {
   tap: [
@@ -41,6 +44,21 @@ const VARIANTS: Record<CheckpointRetryKind, string[]> = {
     'Not that bucket. Name the objection type first.',
     'Close. What is the buyer really stuck on?',
     'Almost. Pick the category that matches the real friction.',
+  ],
+  mcq: [
+    'Not that option. Re-read the stem against the lesson point.',
+    'Close. Which choice matches what was just taught?',
+    'Almost. Eliminate the feature-pitch distractor first.',
+  ],
+  trueFalse: [
+    'Not quite. Check the claim against the rule in the lesson.',
+    'Close. Would a strong rep actually do that?',
+    'Almost. Look for the common misconception in the statement.',
+  ],
+  typeAnswer: [
+    'Not quite. Use the lesson language — a short phrase is enough.',
+    'Close. What principle did the lesson name?',
+    'Almost. Try a paraphrase of the key term from the read.',
   ],
 };
 

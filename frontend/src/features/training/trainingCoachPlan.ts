@@ -107,17 +107,17 @@ export function buildTrainingCoachPlan(
   const metrics: TrainingCoachPlan['metrics'] = [
     {
       label: 'Your avg (scored)',
-      value: avgScore > 0 ? `${avgScore}%` : '—',
+      value: avgScore > 0 ? `${avgScore}%` : '0',
       hint: scored.length ? `${scored.length} scored` : 'Finish a full call',
     },
     {
       label: 'Momentum',
-      value: last5Avg != null ? `${last5Avg}%` : '—',
+      value: last5Avg != null ? `${last5Avg}%` : '0',
       hint: 'Last up to 5 scored',
     },
     {
       label: 'Streak',
-      value: summary?.streak_current != null ? `${summary.streak_current}d` : '—',
+      value: summary?.streak_current != null ? `${summary.streak_current}d` : '0',
       hint: 'Login + scored practice',
     },
   ]

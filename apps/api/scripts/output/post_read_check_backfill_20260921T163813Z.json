@@ -1,0 +1,324 @@
+{
+  "executed": true,
+  "reports": [
+    {
+      "module_id": "5450e1f4-7e7e-4ae3-b46a-c48533aa9da3",
+      "course_title": "kia_cincinnati_new_hire",
+      "module_title": "Understanding Your ICP",
+      "read_count": 13,
+      "placeholder_count": 1,
+      "wrote": 13,
+      "results": [
+        {
+          "block_id": "08b3c5b9-afe6-40da-985c-fc666506552d",
+          "title": "Define your Ideal Customer Profile (ICP) in detail, outlining the specific characteristics of the household buyer.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_true_false",
+            "checkpoint_predict_reveal",
+            "checkpoint_circle_category"
+          ]
+        },
+        {
+          "block_id": "1555520e-98b3-4fe1-a031-456bbc33a361",
+          "title": "Illustrate real-life examples of your Ideal Customer Profile using scenarios specific to Kia of Cincinnati.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_mcq",
+            "checkpoint_build_response",
+            "checkpoint_circle_category"
+          ]
+        },
+        {
+          "block_id": "a9ad7bea-dd83-4c56-9385-429ea35f11a2",
+          "title": "Identify the common pain points of your ICP and why these matter in your conversations.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_fill_blank",
+            "checkpoint_build_response",
+            "checkpoint_tune_the_line"
+          ]
+        },
+        {
+          "block_id": "4bf4e2e0-6511-4c28-bede-a1521aedaae0",
+          "title": "Understand the emotions behind your ICP's buyer journey and how to connect with them effectively.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_type_answer",
+            "checkpoint_build_response",
+            "checkpoint_circle_category"
+          ]
+        },
+        {
+          "block_id": "b3d0426d-9ec6-4896-809e-e63a50ba9192",
+          "title": "Provide examples of how to address and alleviate pain points when engaging with the buyer.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_fill_blank",
+            "checkpoint_build_response",
+            "checkpoint_circle_category"
+          ]
+        },
+        {
+          "block_id": "edaee5d5-d2dc-4255-8660-70db33c3a2ee",
+          "title": "Highlight the motivations that drive your ICP's purchasing decisions.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_true_false",
+            "checkpoint_build_response",
+            "checkpoint_traffic_light"
+          ]
+        },
+        {
+          "block_id": "073f5ff3-af41-4189-ba16-d59af84d4801",
+          "title": "Show concrete examples of motivation-driven dialogues with prospective buyers.",
+          "from_placeholder": true,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_fill_blank",
+            "checkpoint_circle_category",
+            "checkpoint_predict_reveal"
+          ]
+        },
+        {
+          "block_id": "98256d6e-a4ac-4141-ac82-b36a922ef374",
+          "title": "Provide best practices for communicating with your ICP effectively.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_mcq",
+            "checkpoint_rank_priority",
+            "checkpoint_traffic_light"
+          ]
+        },
+        {
+          "block_id": "4d4033c6-8104-40c2-820a-ea8c9fc18847",
+          "title": "Detail the conscientious personality traits of your ICP and how to relate to them.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_type_answer",
+            "checkpoint_build_response",
+            "checkpoint_tune_the_line"
+          ]
+        },
+        {
+          "block_id": "bb166cce-ba63-4d3d-84f3-aa555aa7573c",
+          "title": "Identify traits of dominant personalities within your ICP and effective engagement strategies.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_mcq",
+            "checkpoint_build_response",
+            "checkpoint_traffic_light"
+          ]
+        },
+        {
+          "block_id": "b9b7a43d-7397-47ab-86d8-f18912a70bd0",
+          "title": "Discuss how to approach influencers within the organizational hierarchy effectively.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_true_false",
+            "checkpoint_predict_reveal",
+            "checkpoint_traffic_light"
+          ]
+        },
+        {
+          "block_id": "12cacb66-1099-4a28-a121-af9b83e63300",
+          "title": "Outline strategies for addressing the needs of skeptical buyers.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_mcq",
+            "checkpoint_rank_priority",
+            "checkpoint_tune_the_line"
+          ]
+        },
+        {
+          "block_id": "7a79f273-f307-4de8-a9d2-1fc954439695",
+          "title": "Explore how to engage steady personality types effectively.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_fill_blank",
+            "checkpoint_predict_reveal",
+            "checkpoint_tune_the_line"
+          ]
+        }
+      ],
+      "learn_url": "/hatch/learn/modules/5450e1f4-7e7e-4ae3-b46a-c48533aa9da3"
+    },
+    {
+      "module_id": "3fcf61dd-1ace-47c7-89fe-01f1b82d1be9",
+      "course_title": "test new hire after removal",
+      "module_title": "Discovery",
+      "read_count": 8,
+      "placeholder_count": 0,
+      "wrote": 8,
+      "results": [
+        {
+          "block_id": "399b6e48-4ab8-41fd-87d5-a5a020a14799",
+          "title": "Understanding why discovery is crucial for sales success.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_mcq",
+            "checkpoint_predict_reveal",
+            "checkpoint_traffic_light"
+          ]
+        },
+        {
+          "block_id": "6d569b72-e525-4ff1-9633-7f8fdcb52ac6",
+          "title": "Crafting effective questions to guide discovery.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_true_false",
+            "checkpoint_predict_reveal",
+            "checkpoint_circle_category"
+          ]
+        },
+        {
+          "block_id": "9f55f219-0a9f-43fc-a3de-cfdc490075cb",
+          "title": "The importance of active listening during discovery.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_type_answer",
+            "checkpoint_build_response",
+            "checkpoint_traffic_light"
+          ]
+        },
+        {
+          "block_id": "2bbc51dc-9c4c-4f57-a944-b53bed964c0c",
+          "title": "Identifying pain points that drive urgency in buyers.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_fill_blank",
+            "checkpoint_build_response",
+            "checkpoint_traffic_light"
+          ]
+        },
+        {
+          "block_id": "0595b125-02a9-4f55-8245-579e4a3e28d0",
+          "title": "Building rapport and trust through effective discovery.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_fill_blank",
+            "checkpoint_predict_reveal",
+            "checkpoint_traffic_light"
+          ]
+        },
+        {
+          "block_id": "242d0b03-fed1-4fdc-9739-ec131cf9907f",
+          "title": "Creating a logical flow in your discovery conversation.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_type_answer",
+            "checkpoint_build_response",
+            "checkpoint_circle_category"
+          ]
+        },
+        {
+          "block_id": "f98415bf-f891-43de-8de5-9165b74ac698",
+          "title": "Examples of effective and ineffective discovery dialogue.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_mcq",
+            "checkpoint_build_response",
+            "checkpoint_traffic_light"
+          ]
+        },
+        {
+          "block_id": "6a8d79be-f485-42e8-83cf-a5a0ffd54d8b",
+          "title": "Setting the stage for discovery practice.",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_mcq",
+            "checkpoint_build_response",
+            "checkpoint_traffic_light"
+          ]
+        }
+      ],
+      "learn_url": "/hatch/learn/modules/3fcf61dd-1ace-47c7-89fe-01f1b82d1be9"
+    },
+    {
+      "module_id": "c208f975-f0bf-4c60-abbe-b63076ad3a4c",
+      "course_title": "Salenest AI-Powered Sales Training",
+      "module_title": "Your Role & Impact",
+      "read_count": 1,
+      "placeholder_count": 0,
+      "wrote": 1,
+      "results": [
+        {
+          "block_id": "d6ea21c3-3e57-4066-93a8-914c8ad07c92",
+          "title": "Describe concrete call motions (prep, discovery, follow-through) using salenest's AI features and how each motion maps to KPI improvements",
+          "from_placeholder": false,
+          "empty_extract": false,
+          "valid": true,
+          "reason": "",
+          "types": [
+            "checkpoint_mcq",
+            "checkpoint_predict_reveal",
+            "checkpoint_circle_category"
+          ]
+        }
+      ],
+      "learn_url": "/hatch/learn/modules/c208f975-f0bf-4c60-abbe-b63076ad3a4c"
+    }
+  ]
+}

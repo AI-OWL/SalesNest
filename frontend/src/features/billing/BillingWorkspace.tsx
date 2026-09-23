@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useAppTopLoader } from '@/hooks/useAppTopLoader';
 import { cn } from '@/lib/utils';
 import { MIN_SEATS, SALESNEST_PLANS } from '@/config/stripe-config';
 import { AgentStreamPanel } from '@/features/billing/AgentStreamPanel';
@@ -42,13 +43,11 @@ export function BillingWorkspace() {
     staleTime: 30_000,
   });
 
-  if (query.isLoading) {
-    return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        Loading billing…
-      </div>
-    );
+  const initialLoading = query.isLoading && !query.data;
+  useAppTopLoader(initialLoading);
+
+  if (initialLoading) {
+    return null;
   }
 
   if (query.error || !query.data) {

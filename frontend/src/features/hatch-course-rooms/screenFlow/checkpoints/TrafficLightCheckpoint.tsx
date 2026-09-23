@@ -6,14 +6,15 @@ import { cn } from '@/lib/utils';
 import type { TrafficLightScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition, shakeTransition } from './checkpointMotion';
 import { pickCheckpointRetryNudge } from './checkpointRetryFeedback';
-import { CheckpointShell } from './CheckpointShell';
+import { CheckpointChrome } from './CheckpointChrome';
 import { checkpointCoachProps } from './checkpointCoachProps';
 import { pulseCheckpointOutcome } from './pulseCheckpointOutcome';
+import type { CheckpointInteractionProps } from './checkpointInteractionProps';
 import { cpSurface } from './checkpointUi';
 
 type Zone = 'green' | 'yellow' | 'red' | 'pool';
 
-export interface TrafficLightCheckpointProps {
+export interface TrafficLightCheckpointProps extends CheckpointInteractionProps {
   screen: TrafficLightScreen;
   onComplete: () => void;
   variant?: 'learner' | 'admin';
@@ -48,8 +49,16 @@ export function TrafficLightCheckpoint({
   onComplete,
   variant = 'learner',
   moduleId,
+  mode = 'screen',
+  onIncorrect,
+  explanation,
 }: TrafficLightCheckpointProps) {
   const config = screen.payload;
+  const teach =
+    (typeof explanation === 'string' && explanation.trim()) ||
+    (typeof (config as { explanation?: string }).explanation === 'string'
+      ? String((config as { explanation?: string }).explanation).trim()
+      : '');
   const items = useMemo(
     () => (Array.isArray(config.items) ? config.items : []),
     [config.items],
@@ -107,7 +116,8 @@ export function TrafficLightCheckpoint({
       return;
     }
 
-    setNudge(pickCheckpointRetryNudge('drag-zone'));
+    const nextNudge = pickCheckpointRetryNudge('drag-zone');
+    setNudge(nextNudge);
     pulseCheckpointOutcome(setStatus, 'wrong');
     setShakingId(wrongIds[0] ?? null);
     window.setTimeout(() => setShakingId(null), 420);
@@ -116,13 +126,24 @@ export function TrafficLightCheckpoint({
       for (const id of wrongIds) next[id] = 'pool';
       return next;
     });
-  }, [allPlaced, placements, items, onComplete]);
+    onIncorrect?.({
+      correct: false,
+      explanation: teach,
+      nudge: nextNudge,
+    });
+  }, [allPlaced, placements, items, onComplete, onIncorrect, teach]);
 
   if (items.length < 3) {
     return (
-      <CheckpointShell title="Checkpoint · Traffic light" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
+      <CheckpointChrome
+        mode={mode}
+        title="Checkpoint · Traffic light"
+        moduleId={moduleId}
+        status="idle"
+        coach={checkpointCoachProps(screen, variant)}
+      >
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing sort items.</p>
-      </CheckpointShell>
+      </CheckpointChrome>
     );
   }
 
@@ -167,13 +188,14 @@ export function TrafficLightCheckpoint({
   ];
 
   return (
-    <CheckpointShell
+    <CheckpointChrome
+      mode={mode}
       title="Checkpoint · Traffic light"
       moduleId={moduleId}
       status={status}
       nudge={nudge}
       successMessage="Locked in — traffic light sorted."
-      {...checkpointCoachProps(screen, variant, 'Sort each line into the right traffic light.')}
+      coach={checkpointCoachProps(screen, variant, 'Sort each line into the right traffic light.')}
     >
       <p className="text-sm text-[color:var(--t2)]">
         {config.prompt ?? 'Drag each line into the right zone.'}
@@ -294,6 +316,6 @@ export function TrafficLightCheckpoint({
           ))
         )}
       </div>
-    </CheckpointShell>
+    </CheckpointChrome>
   );
 }

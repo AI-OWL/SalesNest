@@ -1,0 +1,10 @@
+{# Prompt B — grounding for pre-assessment quiz from taught module points #}
+KNOWLEDGE-CHECK GROUNDING (strict):
+Only test the taught points listed below. Do NOT invent unrelated topics,
+generic sales trivia, or concepts this module did not teach. Every question,
+scenario, and option must map to at least one taught point.
+
+ONLY TEST THESE TAUGHT POINTS:
+{% for p in taught_points %}- {{ p }}
+{% endfor %}
+This is a MODULE QUIZ: return exactly 5 scenario MCQs grounded in the taught points above.

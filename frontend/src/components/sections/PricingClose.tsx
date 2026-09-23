@@ -6,10 +6,10 @@ import { BookDemoButton } from '@/components/landing/BookDemoButton'
 const INCLUDED = [
   'Company DNA enrichment and onboarding',
   'Full AI course generation',
-  'Voice roleplay and call-capture',
+  'Voice roleplay and call capture',
   'Lesson video included',
   'No setup or onboarding fee',
-  '3-seat minimum on every published plan',
+  '3 seat minimum on every published plan',
 ]
 
 /**
@@ -31,7 +31,7 @@ export function PricingClose() {
             The product does not get smaller on a cheaper seat.
           </h2>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[color:var(--text-40)]">
-            Tiers differ by usage — voice minutes, call-capture, and course volume — not by locking
+            Tiers differ by usage (voice minutes, call capture, and course volume), not by locking
             the core. Annual prepay is 10% off, billed once per year. Enterprise is quoted.
           </p>
           <ul className="mt-6 grid gap-3 sm:grid-cols-2">

@@ -52,12 +52,12 @@ function StatusPill({ band }: { band: PriorityBand }) {
 
 function dnaLabel(card: BranchCatalogCard): string {
   const pct = card.metrics?.dna_completion_pct;
-  if (pct == null) return '—';
+  if (pct == null) return '0';
   return `${Math.round(pct)}%`;
 }
 
 function modulesLabel(card: BranchCatalogCard): string {
-  if (card.metrics == null) return '—';
+  if (card.metrics == null) return '0';
   return `${Math.round(card.metrics.module_completion_pct)}%`;
 }
 
@@ -260,7 +260,7 @@ export function BranchCatalogSection({
         <div className="divide-y divide-[color:var(--line2)] lg:hidden">
           {pageItems.map((card, index) => {
             const d = card.dealership;
-            const place = [d.location_city, d.location_region].filter(Boolean).join(', ') || '—';
+            const place = [d.location_city, d.location_region].filter(Boolean).join(', ') || '';
             const selected = selectedId === d.id;
 
             return (
@@ -360,7 +360,7 @@ export function BranchCatalogSection({
               {pageItems.map((card, index) => {
                 const d = card.dealership;
                 const place =
-                  [d.location_city, d.location_region].filter(Boolean).join(', ') || '—';
+                  [d.location_city, d.location_region].filter(Boolean).join(', ') || '';
                 const selected = selectedId === d.id;
 
                 return (

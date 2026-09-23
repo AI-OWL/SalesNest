@@ -20,20 +20,24 @@ import {
 
 function DiffPreview({ before, after }: { before: string; after: string }) {
   return (
-    <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-      <div className="min-w-0">
-        <p className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t2)]">
-          Current
-        </p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)] line-through decoration-[color:var(--t2)]/35">
-          {before}
-        </p>
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[color:var(--blue)]">
-          Proposed
-        </p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t1)]">{after}</p>
+    <div className="rounded-lg bg-[color:var(--s2)]/50 px-3 py-2 ring-1 ring-[color:var(--line2)]">
+      <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+            Current
+          </p>
+          <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-[color:var(--t2)] line-through decoration-[color:var(--t2)]/35">
+            {before}
+          </p>
+        </div>
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
+            Proposed
+          </p>
+          <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-[color:var(--t1)]">
+            {after}
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -58,7 +62,9 @@ function ModulePushPreview({ data }: { data: Record<string, unknown> }) {
         ) : null}
       </div>
       {summary ? (
-        <p className="mt-2 text-[12.5px] leading-relaxed text-[color:var(--t2)]">{summary}</p>
+        <p className="mt-1 line-clamp-2 text-[12px] leading-snug text-[color:var(--t2)]">
+          {summary}
+        </p>
       ) : null}
     </div>
   );
@@ -110,7 +116,7 @@ export function ActionItemCard({
   return (
     <article
       className={cn(
-        'group relative border-b border-[color:var(--line2)] px-5 py-5 last:border-b-0 transition-colors sm:px-6',
+        'group relative border-b border-[color:var(--line2)] px-4 py-3.5 last:border-b-0 transition-colors sm:px-5',
         selected
           ? 'bg-[color:color-mix(in_oklab,var(--blue)_6%,transparent)]'
           : 'hover:bg-[color:var(--s2)]/40',
@@ -126,9 +132,9 @@ export function ActionItemCard({
         />
       ) : null}
 
-      <div className="flex items-start gap-3.5">
+      <div className="flex items-start gap-2.5 sm:gap-3">
         {canSelect ? (
-          <label className="mt-2.5 flex shrink-0 cursor-pointer items-center">
+          <label className="mt-1.5 flex shrink-0 cursor-pointer items-center">
             <input
               type="checkbox"
               checked={Boolean(selected)}
@@ -141,26 +147,26 @@ export function ActionItemCard({
 
         <div
           className={cn(
-            'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+            'flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
             type.iconShell,
           )}
           aria-hidden
         >
-          <TypeIcon className="size-4" />
+          <TypeIcon className="size-3.5" />
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
-            <span className="text-[12.5px] font-semibold text-[color:var(--t1)]">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <span className="text-[12px] font-semibold text-[color:var(--t1)]">
               {item.store_name}
             </span>
             <span className="text-[color:var(--t3)]" aria-hidden>
               ·
             </span>
-            <span className="text-[12.5px] text-[color:var(--t2)]">{type.label}</span>
+            <span className="text-[12px] text-[color:var(--t2)]">{type.label}</span>
 
             {item.is_bulk_approvable && !decided ? (
-              <span className="inline-flex items-center rounded-full bg-[color:var(--s2)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)]">
+              <span className="inline-flex items-center rounded-full bg-[color:var(--s2)] px-1.5 py-0.5 text-[10.5px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)]">
                 Low risk
               </span>
             ) : null}
@@ -169,7 +175,7 @@ export function ActionItemCard({
               {decided ? (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 text-[12.5px] font-semibold',
+                    'inline-flex items-center gap-1 text-[12px] font-semibold',
                     approved
                       ? 'text-[color:var(--g)]'
                       : declined
@@ -189,7 +195,7 @@ export function ActionItemCard({
               ) : expiry ? (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 text-[12.5px] tabular-nums',
+                    'inline-flex items-center gap-1 text-[12px] tabular-nums',
                     expiry.urgent
                       ? 'font-medium text-[color:var(--a)]'
                       : 'text-[color:var(--t2)]',
@@ -202,15 +208,15 @@ export function ActionItemCard({
             </div>
           </div>
 
-          <h3 className="mt-2 text-[15px] font-semibold leading-snug tracking-[-0.015em] text-[color:var(--t1)]">
+          <h3 className="mt-1 text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
             {item.headline}
           </h3>
-          <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-[color:var(--t1)]/75">
+          <p className="mt-0.5 line-clamp-2 max-w-3xl text-[12.5px] leading-snug text-[color:var(--t1)]/75">
             {item.reason_line}
           </p>
 
           {hasPreview ? (
-            <div className="mt-3.5">
+            <div className="mt-2">
               {item.request_type === 'dna_update' && item.diff ? (
                 <DiffPreview before={item.diff.before} after={item.diff.after} />
               ) : null}
@@ -221,7 +227,7 @@ export function ActionItemCard({
           ) : null}
 
           {item.impact_estimate ? (
-            <p className="mt-3 inline-flex max-w-full items-start gap-1.5 rounded-lg bg-[color:color-mix(in_oklab,var(--g)_8%,transparent)] px-2.5 py-1.5 text-[12.5px] leading-snug text-[color:var(--g)]">
+            <p className="mt-2 inline-flex max-w-full items-start gap-1.5 rounded-md bg-[color:color-mix(in_oklab,var(--g)_8%,transparent)] px-2 py-1 text-[12px] leading-snug text-[color:var(--g)]">
               <Check className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               <span>{item.impact_estimate.label}</span>
             </p>
@@ -229,7 +235,7 @@ export function ActionItemCard({
 
           {decided ? (
             item.decided_at ? (
-              <p className="mt-3.5 text-[12.5px] text-[color:var(--t2)]">
+              <p className="mt-2 text-[12px] text-[color:var(--t2)]">
                 Decided{' '}
                 {new Date(item.decided_at).toLocaleDateString(undefined, {
                   month: 'short',
@@ -239,7 +245,7 @@ export function ActionItemCard({
               </p>
             ) : null
           ) : (
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <Button
                 type="button"
                 size="sm"

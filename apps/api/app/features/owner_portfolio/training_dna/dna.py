@@ -161,6 +161,37 @@ def build_dna_items(
                 filled.append((unit, dna, text, now))
 
         if not filled:
+            status, reason = compute_freshness(
+                last_edited_at=None,
+                has_content=False,
+                now=now,
+            )
+            customs = _store_customizations(
+                units,
+                dna_map=dna_map,
+                category=category,
+                master_edited_at=None,
+            )
+            item_id = f"dna_{category}"
+            items.append(
+                {
+                    "id": item_id,
+                    "category": category,
+                    "title": title,
+                    "content": "",
+                    "freshness_status": status,
+                    "freshness_reason": reason,
+                    "last_edited_at": None,
+                    "last_edited_by": None,
+                    "store_customizations": customs,
+                    "customization_summary": customization_summary(customs),
+                    "version_history": [],
+                    "is_gap": True,
+                    "modules_referencing": 0,
+                    "pending_approval": None,
+                    "behind_master_count": 0,
+                }
+            )
             continue
 
         filled.sort(key=lambda row: row[3], reverse=True)

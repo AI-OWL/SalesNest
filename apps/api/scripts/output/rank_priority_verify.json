@@ -1,0 +1,119 @@
+[
+  {
+    "lesson": "Opening the pitch with buyer relevance",
+    "from_placeholder": false,
+    "has_salvage": false,
+    "types": [
+      "checkpoint_rank_priority",
+      "checkpoint_fill_blank",
+      "checkpoint_tune_the_line"
+    ],
+    "ranks": [
+      {
+        "taughtPoint": "Three-beat open structure for a strong pitch.",
+        "order": [
+          "Specific observation",
+          "Cost of slow panels",
+          "Permission to explore"
+        ],
+        "expected_subs": [
+          "name",
+          "confirm",
+          "next"
+        ],
+        "order_ok": false,
+        "explanation": "The correct order emphasizes the importance of starting with a specific observation, addressing the cost of slow panels, and finally asking for permission to explore further.",
+        "expl_salvaged": false
+      }
+    ],
+    "order_ok": false
+  },
+  {
+    "lesson": "Three-beat open structure",
+    "from_placeholder": false,
+    "has_salvage": false,
+    "types": [
+      "checkpoint_rank_priority",
+      "checkpoint_fill_blank",
+      "checkpoint_tune_the_line"
+    ],
+    "ranks": [
+      {
+        "taughtPoint": "Order of the three beats in the open structure.",
+        "order": [
+          "Deliver a specific observation about their hiring motion",
+          "Discuss the operational cost of slow panels",
+          "Ask for permission to explore scheduling as a bottleneck"
+        ],
+        "expected_subs": [
+          "observation",
+          "cost",
+          "permission"
+        ],
+        "order_ok": true,
+        "explanation": "The lesson clearly states that the open should always be delivered in this specific order to maintain clarity and impact.",
+        "expl_salvaged": false
+      }
+    ],
+    "order_ok": true
+  },
+  {
+    "lesson": "Next-step language that sticks",
+    "from_placeholder": false,
+    "has_salvage": true,
+    "types": [
+      "checkpoint_rank_priority",
+      "checkpoint_fill_blank",
+      "checkpoint_predict_reveal"
+    ],
+    "ranks": [
+      {
+        "taughtPoint": "Order of next-step language.",
+        "order": [
+          "Name a concrete next step",
+          "Propose a calendar hold",
+          "Confirm the owner who will show up",
+          "End with a vague statement"
+        ],
+        "expected_subs": [
+          "next step",
+          "calendar",
+          "owner"
+        ],
+        "order_ok": true,
+        "explanation": "Correct \u2014 this matches Order of next-step language.. Re-read that beat if it felt fuzzy.",
+        "expl_salvaged": true
+      }
+    ],
+    "order_ok": true
+  },
+  {
+    "lesson": "Who owns the scheduling bottleneck",
+    "from_placeholder": false,
+    "has_salvage": false,
+    "types": [
+      "checkpoint_rank_priority",
+      "checkpoint_fill_blank",
+      "checkpoint_predict_reveal"
+    ],
+    "ranks": [
+      {
+        "taughtPoint": "The order of questions to ask during discovery.",
+        "order": [
+          "Who gets paged when a panel slips?",
+          "Do they own the fix?",
+          "What tools do they use today?"
+        ],
+        "expected_subs": [
+          "paged",
+          "own",
+          "tool"
+        ],
+        "order_ok": true,
+        "explanation": "The correct order starts with identifying who gets paged, as this sets the context for ownership and tools used. Asking about ownership and tools follows logically after identifying the person responsible.",
+        "expl_salvaged": false
+      }
+    ],
+    "order_ok": true
+  }
+]

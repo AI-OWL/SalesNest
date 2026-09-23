@@ -6,12 +6,13 @@ import { Minus, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TuneTheLineScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition, shakeTransition } from './checkpointMotion';
-import { CheckpointShell } from './CheckpointShell';
+import { CheckpointChrome } from './CheckpointChrome';
 import { checkpointCoachProps } from './checkpointCoachProps';
 import { pulseCheckpointOutcome } from './pulseCheckpointOutcome';
+import type { CheckpointInteractionProps } from './checkpointInteractionProps';
 import { cpPrimaryBtn, cpPrimaryBtnDone, cpSurface, cpSurfaceSuccess } from './checkpointUi';
 
-export interface TuneTheLineCheckpointProps {
+export interface TuneTheLineCheckpointProps extends CheckpointInteractionProps {
   screen: TuneTheLineScreen;
   onComplete: () => void;
   variant?: 'learner' | 'admin';
@@ -30,8 +31,16 @@ export function TuneTheLineCheckpoint({
   onComplete,
   variant = 'learner',
   moduleId,
+  mode = 'screen',
+  onIncorrect,
+  explanation,
 }: TuneTheLineCheckpointProps) {
   const config = screen.payload;
+  const teach =
+    (typeof explanation === 'string' && explanation.trim()) ||
+    (typeof (config as { explanation?: string }).explanation === 'string'
+      ? String((config as { explanation?: string }).explanation).trim()
+      : '');
   const variants = (Array.isArray(config.variants) ? config.variants : [])
     .filter(Boolean)
     .slice(0, 5);
@@ -54,9 +63,15 @@ export function TuneTheLineCheckpoint({
 
   if (variants.length < 3) {
     return (
-      <CheckpointShell title="Checkpoint · Tune the line" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
+      <CheckpointChrome
+        mode={mode}
+        title="Checkpoint · Tune the line"
+        moduleId={moduleId}
+        status="idle"
+        coach={checkpointCoachProps(screen, variant)}
+      >
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing tone variants.</p>
-      </CheckpointShell>
+      </CheckpointChrome>
     );
   }
 
@@ -73,12 +88,17 @@ export function TuneTheLineCheckpoint({
   function check() {
     if (doneRef.current) return;
     if (!inZone) {
-      setNudge(
+      const nextNudge =
         index < winnerTarget
           ? 'Still a bit soft. Firm it one step and check again.'
-          : 'A bit too hard. Soften it one step and check again.',
-      );
+          : 'A bit too hard. Soften it one step and check again.';
+      setNudge(nextNudge);
       pulseCheckpointOutcome(setStatus, 'wrong');
+      onIncorrect?.({
+        correct: false,
+        explanation: teach,
+        nudge: nextNudge,
+      });
       return;
     }
     doneRef.current = true;
@@ -88,13 +108,18 @@ export function TuneTheLineCheckpoint({
   }
 
   return (
-    <CheckpointShell
+    <CheckpointChrome
+      mode={mode}
       title="Checkpoint · Tune the line"
       moduleId={moduleId}
       status={status}
       nudge={nudge}
       successMessage="That tone lands. Direct without pushing."
-      {...checkpointCoachProps(screen, variant, 'Soften or firm the line until you would actually say it.')}
+      coach={checkpointCoachProps(
+        screen,
+        variant,
+        'Soften or firm the line until you would actually say it.',
+      )}
     >
       <p className="text-sm leading-relaxed text-[color:var(--t2)]">
         Same reply. Change the tone until you would actually say it.
@@ -223,6 +248,6 @@ export function TuneTheLineCheckpoint({
       >
         {locked ? 'Locked in' : 'That is the one'}
       </motion.button>
-    </CheckpointShell>
+    </CheckpointChrome>
   );
 }

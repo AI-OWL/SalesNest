@@ -184,7 +184,7 @@ export function CRMConnectFlowModal({
                         : 'Starting…'
                       : preview?.deals_total_estimate
                         ? `${preview.deals_total_estimate} deals in window`
-                        : '—'}
+                        : '0'}
                 </span>
               </div>
 

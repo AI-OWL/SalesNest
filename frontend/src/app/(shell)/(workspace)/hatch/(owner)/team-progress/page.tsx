@@ -37,6 +37,7 @@ import {
 } from '@/features/hatch-admin/api';
 import { DEFAULT_ANALYTICS_DATE_RANGE } from '@/lib/analytics/analyticsDateRange';
 import { cn } from '@/lib/utils';
+import { firstNameFromLabel } from '@/lib/utils/display';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { hatchElevatedCard, hatchSectionSurface } from '@/components/hatch/hatchUiTokens';
 import { HatchDialogDetailSkeleton, HatchTeamProgressSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
@@ -160,15 +161,15 @@ export default function HatchTeamProgressPage() {
     return ids
       .map((id) => {
         const row = reps.find((r) => r.user_id === id);
-        return { id, name: row?.full_name || row?.email || 'Rep' };
+        return { id, name: firstNameFromLabel(row?.full_name) || row?.full_name || row?.email || 'Rep' };
       })
       .slice(0, 12);
   }, [analytics, reps]);
 
   const topPerformer = useMemo(() => {
-    if (!reps.length) return '—';
+    if (!reps.length) return '0';
     const best = [...reps].sort((a, b) => (b.avg_score ?? 0) - (a.avg_score ?? 0))[0];
-    return best.full_name || best.email || '—';
+    return firstNameFromLabel(best.full_name) || best.full_name || best.email || '0';
   }, [reps]);
 
   const needsAttention = useMemo(() => {
@@ -393,7 +394,7 @@ export default function HatchTeamProgressPage() {
                       }
                       return (
                         <td key={c.id} className="p-1">
-                          <div className={cn('h-8 rounded-md', bg)} title={cell ? titleBits.join(' · ') : '—'} />
+                          <div className={cn('h-8 rounded-md', bg)} title={cell ? titleBits.join(' · ') : '0'} />
                         </td>
                       );
                     })}
@@ -438,7 +439,7 @@ export default function HatchTeamProgressPage() {
                         onClick={() => openRep(r.user_id)}
                         className="font-medium text-primary hover:underline text-left"
                       >
-                        {r.full_name || r.email}
+                        {firstNameFromLabel(r.full_name) || r.full_name || r.email}
                       </button>
                     </td>
                     <td className="p-3 w-36">
@@ -458,14 +459,14 @@ export default function HatchTeamProgressPage() {
                           {r.voice_practice_pending}
                         </span>
                       ) : (
-                        '—'
+                        '0'
                       )}
                     </td>
                     <td className="p-3 tabular-nums">{Math.round(r.avg_score ?? 0)}%</td>
                     <td className="p-3 text-muted-foreground text-xs">
                       {r.last_active_at ?
                         new Date(r.last_active_at).toLocaleDateString()
-                      : '—'}
+                      : '0'}
                     </td>
                     <td className="p-3">
                       <span className={cn('text-[11px] font-medium px-2 py-0.5 rounded-full', b.className)}>
@@ -512,7 +513,7 @@ export default function HatchTeamProgressPage() {
                 return (
                   <Radar
                     key={id}
-                    name={rep?.full_name || rep?.email || `Rep ${idx + 1}`}
+                    name={firstNameFromLabel(rep?.full_name) || rep?.full_name || rep?.email || `Rep ${idx + 1}`}
                     dataKey={`r${idx}`}
                     stroke={colors[idx % colors.length]}
                     fill={colors[idx % colors.length]}
@@ -543,7 +544,8 @@ export default function HatchTeamProgressPage() {
             <div className="space-y-6 text-sm">
               <div>
                 <p className="text-lg font-semibold">
-                  {String(detail?.full_name || detail?.email || 'Rep')}
+                  {firstNameFromLabel(String(detail?.full_name || '')) ||
+                    String(detail?.full_name || detail?.email || 'Rep')}
                 </p>
                 <p className="text-muted-foreground">
                   {Math.round(Number(detail?.progress_percent ?? 0))}% complete ·{' '}
@@ -579,7 +581,7 @@ export default function HatchTeamProgressPage() {
                       .sort((a, b) => (a.order_index ?? 0) - (b.order_index ?? 0))
                       .map((m) => {
                         const voiceOn = Boolean(m.end_of_module_voice_enabled);
-                        let voiceLabel = '—';
+                        let voiceLabel = '0';
                         if (voiceOn) {
                           if (m.voice_practice_passed === true) voiceLabel = 'Voice: passed';
                           else if (m.voice_practice_passed === false) {

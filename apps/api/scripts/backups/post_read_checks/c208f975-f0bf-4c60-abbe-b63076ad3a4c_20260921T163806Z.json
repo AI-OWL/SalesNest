@@ -1,0 +1,44 @@
+{
+  "module_id": "c208f975-f0bf-4c60-abbe-b63076ad3a4c",
+  "course_title": "Salenest AI-Powered Sales Training",
+  "module_title": "Your Role & Impact",
+  "reads": [
+    {
+      "block_id": "d6ea21c3-3e57-4066-93a8-914c8ad07c92",
+      "block_type": "read",
+      "title": "Describe concrete call motions (prep, discovery, follow-through) using salenest's AI features and how each motion maps to KPI improvements",
+      "content": {
+        "label": "Read",
+        "title": "Call Motions: Prep \u2192 Discovery \u2192 Follow\u2011Through (and how AI improves KPIs)",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "content": "At salenest we train reps to run three repeatable call motions using our AI-driven features. Each motion maps directly to measurable KPIs: fewer fumbling opens and shorter cycles in Prep, higher-quality pipeline from Discovery, and better conversion and renewals through consistent Follow\u2011Through. These behaviors matter for automotive SMB clients (dealer groups, fleet services) who need fast, reliable sales outcomes."
+          },
+          {
+            "type": "steps",
+            "steps": [
+              "Prep \u2014 Rehearse the first 5 minutes in the AI role\u2011play: use the platform to simulate a Kia fleet buyer, surface 3 personalized discovery questions, and get suggested openers based on prior CRM notes.",
+              "Discovery \u2014 Use live suggestion prompts and conversation analytics during the call to capture Pain, Budget, Decision Authority, and Timeline (PBDT). Tag each item in the transcript so it feeds your qualified-pipeline dashboard.",
+              "Follow\u2011Through \u2014 After the call, accept the AI\u2011generated next\u2011step summary, assign follow-up tasks to the CRM (proposal, demo, finance check), and schedule automatic reminders for the decision timeline."
+            ]
+          },
+          {
+            "type": "rule",
+            "content": "Always run a 5\u2011minute AI role\u2011play prep for every first outreach \u2014 it reduces opening errors and shortens average days\u2011to\u2011proposal by producing a tailored first\u2011five and prioritized discovery checklist.",
+            "ruleLabel": "Rule #1"
+          },
+          {
+            "bad": "No prep: I jumped on the call without rehearsal, asked generic questions, missed budget timing, and the opportunity went cold for three months.",
+            "good": "Prep: I ran the AI Kia buyer role\u2011play, surfaced three tailored questions about fleet replacement cycles, then entered the top two into the call note \u2014 result: I uncovered a budget window and booked a finance review within 48 hours.",
+            "type": "example_pair"
+          },
+          {
+            "type": "paragraph",
+            "content": "How this maps to KPIs: Prep reduces call fumbling \u2192 faster progression to proposals (shorter sales cycle). Clean, tagged Discovery increases the percentage of opportunities that meet qualification criteria \u2192 higher qualified pipeline. Reliable Follow\u2011Through with AI summaries and task automation decreases missed touchpoints \u2192 improved conversion and renewal rates for recurring fleet accounts."
+          }
+        ]
+      }
+    }
+  ]
+}

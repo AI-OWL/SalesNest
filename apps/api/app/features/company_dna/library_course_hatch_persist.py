@@ -1,4 +1,9 @@
-"""Persist an LLM library-course outline as a Hatch draft course + draft modules."""
+"""Persist an LLM library-course outline as a Hatch draft course + draft modules.
+
+Pre-assessment knowledge-check (Prompt A) is applied when content is generated
+via ``ContentGenerator.generate_content`` — not at outline persist time — so
+decisions are grounded in lesson topics / content rather than empty shells.
+"""
 
 from __future__ import annotations
 

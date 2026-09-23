@@ -74,6 +74,7 @@ from app.features.onboarding_rag import routes as onboarding_rag_routes
 from app.features.org_provision import routes as org_provision_routes
 from app.features.owner_portfolio import router as owner_portfolio_router
 from app.features.personas import routes as persona_routes
+from app.features.platform_ops import api_router as platform_ops_router
 from app.features.playground import routes as playground_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.settings import routes as settings_routes
@@ -320,6 +321,8 @@ app.include_router(invitation_routes.router, prefix="/api/invitations", tags=["T
 app.include_router(billing_router, prefix="/api/billing", tags=["Billing"])
 app.include_router(billing_v1_router, prefix="/api/v1", tags=["Stripe"])
 app.include_router(billing_agent_router, prefix="/api/v1/agent", tags=["Paid Agent"])
+# Internal SalesNest ops console (clients / engagement / metering / …)
+app.include_router(platform_ops_router, prefix="/api/v1", tags=["Platform Ops"])
 app.include_router(
     org_provision_routes.router,
     prefix="/api/internal",

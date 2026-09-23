@@ -64,7 +64,9 @@ function stripMarkdownSyntax(text: string): string {
 
 function objectValuesToSections(obj: JsonRecord): JsonRecord[] {
   const out: JsonRecord[] = [];
-  for (const value of Object.values(obj)) {
+  for (const [key, value] of Object.entries(obj)) {
+    // Feature 1 nested pack — not a teaching section.
+    if (key === 'postReadCheck') continue;
     const row = asRecord(value);
     if (str(row.heading) || str(row.body) || str(row.content)) {
       out.push(row);
@@ -447,12 +449,17 @@ function normalizeColumns(raw: JsonRecord): StandardReadMoment[] {
       continue;
     }
 
-    const heading = str(row.heading);
-    if (str(row.body)) {
+    const heading = str(row.heading) || str(row.title) || str(row.label);
+    const body =
+      str(row.body) ||
+      str(row.text) ||
+      str(row.copy) ||
+      (typeof row.content === 'string' ? str(row.content) : '');
+    if (body) {
       moments.push({
         kind: 'point',
         ...(heading ? { label: heading } : {}),
-        text: str(row.body),
+        text: body,
       });
     }
     pushLabeledItems(moments, str(row.introduceLabel) || (heading ? `${heading} — introduce` : undefined), asList(row.introduceItems));
@@ -614,12 +621,37 @@ function normalizeCardsArray(cards: unknown[], _raw: JsonRecord): StandardReadMo
       continue;
     }
 
-    const heading = str(card.heading);
-    const body = str(card.body);
+    // Common generator shapes: { title, body }, { title, text }, { type: "example", ... }
+    const heading =
+      str(card.heading) || str(card.title) || str(card.label) || str(card.name);
+    const body =
+      str(card.body) ||
+      str(card.text) ||
+      str(card.copy) ||
+      (typeof card.content === 'string' ? str(card.content) : '');
     if (body) {
+      const titleHint = `${heading} ${str(card.type)}`.toLowerCase();
+      let kind: StandardReadMomentKind = 'point';
+      if (
+        isBadLabel(titleHint) ||
+        /\bweak\b|\bbad\b|\bavoid\b|\bnot this\b/.test(titleHint)
+      ) {
+        kind = 'avoid';
+      } else if (
+        isGoodLabel(titleHint) ||
+        /\bstrong\b|\bgood\b|\bsay this\b/.test(titleHint)
+      ) {
+        kind = 'quote';
+      }
       moments.push({
-        kind: 'point',
-        ...(heading ? { label: heading } : {}),
+        kind,
+        ...(kind === 'quote'
+          ? { label: 'Say this:', ...(heading ? { caption: heading } : {}) }
+          : kind === 'avoid'
+            ? { label: 'Not this:', ...(heading ? { caption: heading } : {}) }
+            : heading
+              ? { label: heading }
+              : {}),
         text: body,
       });
       continue;
@@ -669,6 +701,10 @@ function normalizeSections(raw: JsonRecord): StandardReadMoment[] {
 
   if (str(raw.body)) {
     moments.push({ kind: 'point', text: str(raw.body) });
+  } else if (str(raw.text)) {
+    moments.push({ kind: 'point', text: str(raw.text) });
+  } else if (str(raw.copy)) {
+    moments.push({ kind: 'point', text: str(raw.copy) });
   }
 
   const sectionList = asList(raw.sections).length
@@ -860,12 +896,18 @@ function normalizeGenericExtras(raw: JsonRecord): StandardReadMoment[] {
 function normalizeGenericContent(raw: JsonRecord): StandardReadMoment[] {
   const moments: StandardReadMoment[] = [];
 
-  if (typeof raw.content === 'string') {
-    const text = str(raw.content);
-    if (text) moments.push({ kind: 'point', text });
+  const prose =
+    str(raw.text) ||
+    str(raw.body) ||
+    str(raw.copy) ||
+    str(raw.message) ||
+    (typeof raw.content === 'string' ? str(raw.content) : '');
+  if (prose) {
+    moments.push({ kind: 'point', text: prose });
   }
 
-  if (str(raw.topic)) {
+  // Avoid duplicating title-like topic when we already have real prose.
+  if (!prose && str(raw.topic)) {
     moments.push({ kind: 'point', text: str(raw.topic) });
   }
 
@@ -911,6 +953,7 @@ function detectAndNormalize(blockType: string, raw: JsonRecord): StandardReadMom
     asList(raw.reading_sections).length ||
     asList(raw.learningContentItems).length ||
     str(raw.body) ||
+    str(raw.text) ||
     str(raw.learningContentHeading)
   ) {
     moments.push(...normalizeSections(raw));
@@ -937,9 +980,17 @@ export function normalizeReadPayload(
   options?: { blockTitle?: string | null },
 ): StandardReadPayload {
   let raw = asRecord(rawContent);
+  // Feature 1: ignore nested post-read check when building lesson moments.
+  if ('postReadCheck' in raw) {
+    const { postReadCheck: _prc, ...rest } = raw;
+    void _prc;
+    raw = rest;
+  }
   const nested = asRecord(raw.payload);
   if (Object.keys(nested).length > 0) {
-    raw = nested;
+    const { postReadCheck: _nestedPrc, ...nestedRest } = nested;
+    void _nestedPrc;
+    raw = nestedRest;
   }
 
   raw = unwrapReadPayload(raw);

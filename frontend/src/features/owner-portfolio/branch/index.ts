@@ -10,6 +10,7 @@ export {
   isOwnerLocationsPath,
   isOwnerBranchSetupPath,
   ownerPathAllowsWithoutBranch,
+  ownerPathShowsPortfolioAll,
 } from './ownerPath';
 export {
   OWNER_BRANCH_SCOPED_QUERY_PREFIXES,

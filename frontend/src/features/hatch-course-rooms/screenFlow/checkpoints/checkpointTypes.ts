@@ -10,7 +10,10 @@ export type CheckpointKind =
   | 'tune-the-line'
   | 'build-the-response'
   | 'circle-the-category'
-  | 'rank-by-priority';
+  | 'rank-by-priority'
+  | 'mcq'
+  | 'true-false'
+  | 'type-answer';
 
 /** Maps ScreenType / block_type → CheckpointKind */
 export const CHECKPOINT_BLOCK_TO_KIND = {
@@ -21,6 +24,9 @@ export const CHECKPOINT_BLOCK_TO_KIND = {
   checkpoint_build_response: 'build-the-response',
   checkpoint_circle_category: 'circle-the-category',
   checkpoint_rank_priority: 'rank-by-priority',
+  checkpoint_mcq: 'mcq',
+  checkpoint_true_false: 'true-false',
+  checkpoint_type_answer: 'type-answer',
 } as const;
 
 export type CheckpointBlockType = keyof typeof CHECKPOINT_BLOCK_TO_KIND;
@@ -84,6 +90,30 @@ export type RankByPriorityConfig = {
   items: { id: string; text: string }[];
 };
 
+export type McqConfig = {
+  kind?: 'mcq';
+  question: string;
+  options: string[];
+  correct: string;
+};
+
+export type TrueFalseConfig = {
+  kind?: 'true-false';
+  statement: string;
+  correct: boolean;
+};
+
+export type TypeAnswerConfig = {
+  kind?: 'type-answer';
+  prompt: string;
+  /** Canonical answer + acceptable paraphrases (local normalize/fuzzy grade). */
+  acceptedAnswers: string[];
+  /** Optional: all keywords must appear in the normalized answer. */
+  keywords?: string[];
+  /** Optional max input length (characters). */
+  maxLen?: number;
+};
+
 export type CheckpointConfig =
   | FillInTheBlankConfig
   | TrafficLightConfig
@@ -91,7 +121,10 @@ export type CheckpointConfig =
   | TuneTheLineConfig
   | BuildTheResponseConfig
   | CircleTheCategoryConfig
-  | RankByPriorityConfig;
+  | RankByPriorityConfig
+  | McqConfig
+  | TrueFalseConfig
+  | TypeAnswerConfig;
 
 export type FillBlankScreen = {
   type: 'checkpoint_fill_blank';
@@ -135,6 +168,24 @@ export type RankPriorityScreen = {
   payload: RankByPriorityConfig;
 };
 
+export type McqScreen = {
+  type: 'checkpoint_mcq';
+  id: string;
+  payload: McqConfig;
+};
+
+export type TrueFalseScreen = {
+  type: 'checkpoint_true_false';
+  id: string;
+  payload: TrueFalseConfig;
+};
+
+export type TypeAnswerScreen = {
+  type: 'checkpoint_type_answer';
+  id: string;
+  payload: TypeAnswerConfig;
+};
+
 export type CheckpointScreen =
   | FillBlankScreen
   | TrafficLightScreen
@@ -142,4 +193,7 @@ export type CheckpointScreen =
   | TuneTheLineScreen
   | BuildResponseScreen
   | CircleCategoryScreen
-  | RankPriorityScreen;
+  | RankPriorityScreen
+  | McqScreen
+  | TrueFalseScreen
+  | TypeAnswerScreen;

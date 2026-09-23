@@ -1,0 +1,648 @@
+{
+  "modules": 15,
+  "total_items": 88,
+  "placeholder_packs": 2,
+  "placeholder_rate": 0.1333,
+  "valid_packs": 15,
+  "three_axis_packs": 15,
+  "placeholder_fail_reasons": {
+    "normalize_failed:checkpoint_rank_priority.primary: missing explanation; item[2].primary: missing explanation": 1,
+    "normalize_failed:pack failed schema/payload/axis validation": 1
+  },
+  "type_counts": {
+    "checkpoint_fill_blank": 7,
+    "checkpoint_rank_priority": 11,
+    "checkpoint_traffic_light": 7,
+    "checkpoint_true_false": 13,
+    "checkpoint_build_response": 11,
+    "checkpoint_predict_reveal": 7,
+    "checkpoint_type_answer": 5,
+    "checkpoint_circle_category": 7,
+    "checkpoint_mcq": 12,
+    "checkpoint_tune_the_line": 8
+  },
+  "type_mix": {
+    "checkpoint_true_false": {
+      "count": 13,
+      "share": 0.1477
+    },
+    "checkpoint_mcq": {
+      "count": 12,
+      "share": 0.1364
+    },
+    "checkpoint_rank_priority": {
+      "count": 11,
+      "share": 0.125
+    },
+    "checkpoint_build_response": {
+      "count": 11,
+      "share": 0.125
+    },
+    "checkpoint_tune_the_line": {
+      "count": 8,
+      "share": 0.0909
+    },
+    "checkpoint_fill_blank": {
+      "count": 7,
+      "share": 0.0795
+    },
+    "checkpoint_traffic_light": {
+      "count": 7,
+      "share": 0.0795
+    },
+    "checkpoint_predict_reveal": {
+      "count": 7,
+      "share": 0.0795
+    },
+    "checkpoint_circle_category": {
+      "count": 7,
+      "share": 0.0795
+    },
+    "checkpoint_type_answer": {
+      "count": 5,
+      "share": 0.0568
+    }
+  },
+  "axis_counts": {
+    "RECALL": 37,
+    "STRUCTURE": 29,
+    "CLASSIFY": 22
+  },
+  "axis_mix": {
+    "RECALL": {
+      "count": 37,
+      "share": 0.4205
+    },
+    "STRUCTURE": {
+      "count": 29,
+      "share": 0.3295
+    },
+    "CLASSIFY": {
+      "count": 22,
+      "share": 0.25
+    },
+    "OTHER": {
+      "count": 0,
+      "share": 0.0
+    }
+  },
+  "packs": [
+    {
+      "module": "Opening with buyer relevance",
+      "preferred_count": 7,
+      "preferred_types": [
+        "checkpoint_fill_blank",
+        "checkpoint_rank_priority",
+        "checkpoint_traffic_light",
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line",
+        "checkpoint_type_answer"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_fill_blank",
+        "checkpoint_rank_priority",
+        "checkpoint_traffic_light",
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_predict_reveal",
+        "checkpoint_type_answer"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "STRUCTURE",
+        "STRUCTURE",
+        "RECALL"
+      ],
+      "axis_counts": {
+        "RECALL": 3,
+        "STRUCTURE": 3,
+        "CLASSIFY": 1
+      }
+    },
+    {
+      "module": "ICP pains that create urgency",
+      "preferred_count": 6,
+      "preferred_types": [
+        "checkpoint_type_answer",
+        "checkpoint_rank_priority",
+        "checkpoint_tune_the_line",
+        "checkpoint_mcq",
+        "checkpoint_build_response",
+        "checkpoint_traffic_light"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_type_answer",
+        "checkpoint_rank_priority",
+        "checkpoint_tune_the_line",
+        "checkpoint_mcq",
+        "checkpoint_true_false",
+        "checkpoint_fill_blank"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "RECALL",
+        "RECALL"
+      ],
+      "axis_counts": {
+        "RECALL": 4,
+        "STRUCTURE": 1,
+        "CLASSIFY": 1
+      }
+    },
+    {
+      "module": "We're happy with Greenhouse",
+      "preferred_count": 6,
+      "preferred_types": [
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_circle_category",
+        "checkpoint_type_answer",
+        "checkpoint_predict_reveal",
+        "checkpoint_tune_the_line"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_circle_category",
+        "checkpoint_mcq",
+        "checkpoint_predict_reveal",
+        "checkpoint_tune_the_line"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY"
+      ],
+      "axis_counts": {
+        "RECALL": 2,
+        "STRUCTURE": 2,
+        "CLASSIFY": 2
+      }
+    },
+    {
+      "module": "Who owns the scheduling bottleneck",
+      "preferred_count": 6,
+      "preferred_types": [
+        "checkpoint_type_answer",
+        "checkpoint_rank_priority",
+        "checkpoint_traffic_light",
+        "checkpoint_mcq",
+        "checkpoint_build_response",
+        "checkpoint_circle_category"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_type_answer",
+        "checkpoint_rank_priority",
+        "checkpoint_traffic_light",
+        "checkpoint_mcq",
+        "checkpoint_true_false",
+        "checkpoint_predict_reveal"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "RECALL",
+        "STRUCTURE"
+      ],
+      "axis_counts": {
+        "RECALL": 3,
+        "STRUCTURE": 2,
+        "CLASSIFY": 1
+      }
+    },
+    {
+      "module": "BANT for high-volume eng hiring",
+      "preferred_count": 6,
+      "preferred_types": [
+        "checkpoint_true_false",
+        "checkpoint_predict_reveal",
+        "checkpoint_tune_the_line",
+        "checkpoint_fill_blank",
+        "checkpoint_rank_priority",
+        "checkpoint_traffic_light"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_true_false",
+        "checkpoint_tune_the_line",
+        "checkpoint_fill_blank",
+        "checkpoint_rank_priority",
+        "checkpoint_traffic_light"
+      ],
+      "axes": [
+        "RECALL",
+        "CLASSIFY",
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY"
+      ],
+      "axis_counts": {
+        "RECALL": 2,
+        "STRUCTURE": 1,
+        "CLASSIFY": 2
+      }
+    },
+    {
+      "module": "HarborFlow vs calendar-only tools",
+      "preferred_count": 5,
+      "preferred_types": [
+        "checkpoint_fill_blank",
+        "checkpoint_predict_reveal",
+        "checkpoint_traffic_light",
+        "checkpoint_mcq",
+        "checkpoint_rank_priority"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_fill_blank",
+        "checkpoint_predict_reveal",
+        "checkpoint_traffic_light",
+        "checkpoint_mcq",
+        "checkpoint_rank_priority"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "STRUCTURE"
+      ],
+      "axis_counts": {
+        "RECALL": 2,
+        "STRUCTURE": 2,
+        "CLASSIFY": 1
+      }
+    },
+    {
+      "module": "Next-step language that sticks",
+      "preferred_count": 6,
+      "preferred_types": [
+        "checkpoint_type_answer",
+        "checkpoint_rank_priority",
+        "checkpoint_circle_category",
+        "checkpoint_mcq",
+        "checkpoint_build_response",
+        "checkpoint_traffic_light"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_type_answer",
+        "checkpoint_rank_priority",
+        "checkpoint_circle_category",
+        "checkpoint_mcq",
+        "checkpoint_true_false",
+        "checkpoint_build_response"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "RECALL",
+        "STRUCTURE"
+      ],
+      "axis_counts": {
+        "RECALL": 3,
+        "STRUCTURE": 2,
+        "CLASSIFY": 1
+      }
+    },
+    {
+      "module": "How pain shows up on a call",
+      "preferred_count": 7,
+      "preferred_types": [
+        "checkpoint_fill_blank",
+        "checkpoint_predict_reveal",
+        "checkpoint_circle_category",
+        "checkpoint_mcq",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line",
+        "checkpoint_true_false"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_fill_blank",
+        "checkpoint_predict_reveal",
+        "checkpoint_circle_category",
+        "checkpoint_mcq",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line",
+        "checkpoint_true_false"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL"
+      ],
+      "axis_counts": {
+        "RECALL": 3,
+        "STRUCTURE": 2,
+        "CLASSIFY": 2
+      }
+    },
+    {
+      "module": "Getting the hiring manager in the room",
+      "preferred_count": 6,
+      "preferred_types": [
+        "checkpoint_type_answer",
+        "checkpoint_rank_priority",
+        "checkpoint_circle_category",
+        "checkpoint_mcq",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line"
+      ],
+      "from_placeholder": true,
+      "fail_reason": "normalize_failed:checkpoint_rank_priority.primary: missing explanation; item[2].primary: missing explanation",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_type_answer",
+        "checkpoint_rank_priority",
+        "checkpoint_circle_category",
+        "checkpoint_mcq",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY"
+      ],
+      "axis_counts": {
+        "RECALL": 2,
+        "STRUCTURE": 2,
+        "CLASSIFY": 2
+      }
+    },
+    {
+      "module": "First-touch lines that earn a reply",
+      "preferred_count": 7,
+      "preferred_types": [
+        "checkpoint_mcq",
+        "checkpoint_rank_priority",
+        "checkpoint_traffic_light",
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line",
+        "checkpoint_type_answer"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_mcq",
+        "checkpoint_rank_priority",
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line",
+        "checkpoint_predict_reveal"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "STRUCTURE"
+      ],
+      "axis_counts": {
+        "RECALL": 2,
+        "STRUCTURE": 3,
+        "CLASSIFY": 1
+      }
+    },
+    {
+      "module": "Proof points that land after relevance",
+      "preferred_count": 6,
+      "preferred_types": [
+        "checkpoint_mcq",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line",
+        "checkpoint_true_false",
+        "checkpoint_predict_reveal",
+        "checkpoint_traffic_light"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_mcq",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line",
+        "checkpoint_true_false",
+        "checkpoint_circle_category"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "CLASSIFY"
+      ],
+      "axis_counts": {
+        "RECALL": 2,
+        "STRUCTURE": 1,
+        "CLASSIFY": 2
+      }
+    },
+    {
+      "module": "Send me an email",
+      "preferred_count": 7,
+      "preferred_types": [
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_traffic_light",
+        "checkpoint_type_answer",
+        "checkpoint_predict_reveal",
+        "checkpoint_circle_category",
+        "checkpoint_fill_blank"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_traffic_light",
+        "checkpoint_mcq",
+        "checkpoint_predict_reveal",
+        "checkpoint_circle_category",
+        "checkpoint_fill_blank"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL"
+      ],
+      "axis_counts": {
+        "RECALL": 3,
+        "STRUCTURE": 2,
+        "CLASSIFY": 2
+      }
+    },
+    {
+      "module": "Calendar hold vs loose follow-up",
+      "preferred_count": 5,
+      "preferred_types": [
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line",
+        "checkpoint_type_answer",
+        "checkpoint_rank_priority"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_tune_the_line",
+        "checkpoint_mcq",
+        "checkpoint_rank_priority"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "STRUCTURE"
+      ],
+      "axis_counts": {
+        "RECALL": 2,
+        "STRUCTURE": 2,
+        "CLASSIFY": 1
+      }
+    },
+    {
+      "module": "Relevance before case studies",
+      "preferred_count": 6,
+      "preferred_types": [
+        "checkpoint_fill_blank",
+        "checkpoint_rank_priority",
+        "checkpoint_circle_category",
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_traffic_light"
+      ],
+      "from_placeholder": true,
+      "fail_reason": "normalize_failed:pack failed schema/payload/axis validation",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_fill_blank",
+        "checkpoint_rank_priority",
+        "checkpoint_circle_category",
+        "checkpoint_true_false",
+        "checkpoint_build_response",
+        "checkpoint_traffic_light"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY",
+        "RECALL",
+        "STRUCTURE",
+        "CLASSIFY"
+      ],
+      "axis_counts": {
+        "RECALL": 2,
+        "STRUCTURE": 2,
+        "CLASSIFY": 2
+      }
+    },
+    {
+      "module": "Booking link is not panel orchestration",
+      "preferred_count": 5,
+      "preferred_types": [
+        "checkpoint_mcq",
+        "checkpoint_rank_priority",
+        "checkpoint_traffic_light",
+        "checkpoint_true_false",
+        "checkpoint_build_response"
+      ],
+      "from_placeholder": false,
+      "fail_reason": "",
+      "valid": true,
+      "reason": "",
+      "types": [
+        "checkpoint_mcq",
+        "checkpoint_rank_priority",
+        "checkpoint_true_false",
+        "checkpoint_traffic_light",
+        "checkpoint_build_response"
+      ],
+      "axes": [
+        "RECALL",
+        "STRUCTURE",
+        "RECALL",
+        "CLASSIFY",
+        "STRUCTURE"
+      ],
+      "axis_counts": {
+        "RECALL": 2,
+        "STRUCTURE": 2,
+        "CLASSIFY": 1
+      }
+    }
+  ],
+  "feature1_placeholder_benchmark": {
+    "reads": 18,
+    "placeholder": 2,
+    "rate": 0.1111
+  }
+}

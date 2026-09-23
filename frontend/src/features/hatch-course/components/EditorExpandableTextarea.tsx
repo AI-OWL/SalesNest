@@ -131,7 +131,7 @@ export function EditorExpandableTextarea({
         <DialogContent
           showCloseButton
           className="flex max-h-[min(92vh,820px)] w-full max-w-[min(880px,calc(100%-1.5rem))] flex-col gap-0 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-[0_24px_80px_rgba(0,0,0,0.45)] ring-0 sm:max-w-[880px]"
-          overlayClassName="bg-black/60 supports-backdrop-filter:backdrop-blur-[6px]"
+          overlayClassName="sn-modal-blur-backdrop"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <DialogHeader className="shrink-0 space-y-1 border-b border-[color:var(--line2)] px-6 py-5 text-left">

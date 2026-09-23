@@ -223,7 +223,7 @@ export function SignalMatchCard({ block, isCompleted, onMarkComplete, darkMode =
                     {pair.signal}
                   </p>
                   <p className="px-4 py-3 text-sm text-foreground/90">
-                    Your match: {selections[i] != null ? meaningOptions[selections[i]!] : '—'}
+                    Your match: {selections[i] != null ? meaningOptions[selections[i]!] : ''}
                     {!results![i].correct && (
                       <span className="block mt-1 text-xs text-muted-foreground">
                         Correct: {pair.meaning}

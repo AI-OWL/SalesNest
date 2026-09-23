@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { api } from '@/lib/api/authFetch'
 import { cn } from '@/lib/utils'
+import { isUiEmDash } from '@/lib/ui/uiEmptyDash'
 
 // --- Types (aligned with backend JSON) ---
 
@@ -502,13 +503,13 @@ function OverviewTab({ report }: { report: WeeklyIntelligenceReport }) {
           <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
             Biggest win
           </div>
-          <p className="text-sm leading-relaxed text-foreground/90">{n?.biggest_win ?? '—'}</p>
+          <p className="text-sm leading-relaxed text-foreground/90">{n?.biggest_win ?? ''}</p>
         </div>
         <div className="rounded-2xl border border-amber-500/20 bg-amber-900/20 p-4">
           <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-amber-400">
             Biggest opportunity
           </div>
-          <p className="text-sm leading-relaxed text-foreground/90">{n?.biggest_opportunity ?? '—'}</p>
+          <p className="text-sm leading-relaxed text-foreground/90">{n?.biggest_opportunity ?? ''}</p>
         </div>
       </div>
 
@@ -534,7 +535,7 @@ function OverviewTab({ report }: { report: WeeklyIntelligenceReport }) {
         <div className="mb-2 text-xs font-semibold uppercase tracking-widest text-red-400">
           One thing to do next week
         </div>
-        <p className="text-sm font-medium leading-relaxed text-foreground">{n?.one_thing_to_do ?? '—'}</p>
+        <p className="text-sm font-medium leading-relaxed text-foreground">{n?.one_thing_to_do ?? ''}</p>
       </div>
 
       <div className="py-3 text-center">
@@ -742,7 +743,7 @@ function TimingTab({
                   score >= 70 ? 'text-emerald-400' : score >= 50 ? 'text-amber-400' : 'text-red-400',
                 )}
               >
-                {score > 0 ? score.toFixed(0) : '—'}
+                {score > 0 ? score.toFixed(0) : '0'}
               </div>
               <div className="mt-1 text-xs font-medium text-muted-foreground">{label}</div>
               <div className="text-[10px] text-muted-foreground/90">{sub}</div>
@@ -776,13 +777,13 @@ function TimingTab({
 
       <div className="flex items-center gap-4 rounded-2xl bg-muted/50 p-4">
         <div className="text-3xl font-bold text-primary">
-          {timePattern.best_day && timePattern.best_day !== '—'
+          {timePattern.best_day && !isUiEmDash(timePattern.best_day)
             ? timePattern.best_day.slice(0, 3)
-            : '—'}
+            : '0'}
         </div>
         <div>
           <div className="text-sm font-medium text-foreground">
-            {timePattern.best_day && timePattern.best_day !== '—'
+            {timePattern.best_day && !isUiEmDash(timePattern.best_day)
               ? `${timePattern.best_day} is your best practice day`
               : 'Complete more sessions to find your best day'}
           </div>

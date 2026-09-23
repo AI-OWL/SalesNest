@@ -266,7 +266,7 @@ class HatchCourseService:
         with get_db_session() as db:
             courses = (
                 db.query(HatchCourse)
-                .options(selectinload(HatchCourse.modules))
+                .options(selectinload(HatchCourse.modules).selectinload(HatchModule.content_blocks))
                 .filter(HatchCourse.organization_id == organization_id)
                 .order_by(HatchCourse.created_at.desc())
                 .all()
@@ -276,16 +276,25 @@ class HatchCourseService:
     @staticmethod
     def _serialize_course_summary(course: HatchCourse) -> dict:
         """Lightweight serialization: module ids + titles for library / admin lists."""
+        from app.features.hatch_courses.content_completion import (
+            module_blocks_have_complete_content,
+        )
+
         mods = sorted(
             getattr(course, "modules", None) or [], key=lambda m: (m.order_index or 0, str(m.id))
         )
         module_outline = []
         stale_count = 0
+        incomplete_count = 0
         for m in mods:
             meta = getattr(m, "module_metadata", None) or {}
             dna_stale = isinstance(meta, dict) and meta.get("dna_stale") is True
             if dna_stale:
                 stale_count += 1
+            blocks = list(getattr(m, "content_blocks", None) or [])
+            flow = getattr(m, "block_flow", None)
+            if not module_blocks_have_complete_content(blocks, flow):
+                incomplete_count += 1
             module_outline.append(
                 {
                     "id": str(m.id),
@@ -304,6 +313,7 @@ class HatchCourseService:
             "modules": module_outline,
             "dna_stale": stale_count > 0,
             "stale_module_count": stale_count,
+            "incomplete_module_count": incomplete_count,
             "status": course.status,
             "version": course.version,
             "created_at": course.created_at.isoformat() if course.created_at else "",

@@ -89,7 +89,7 @@ export function RepSkillBreakdownCard({
         subtitle={
           calls > 0
             ? `${calls} scored call${calls === 1 ? '' : 's'} averaged. Tap any bar for coaching.`
-            : 'Score a practice call to unlock your skill averages.'
+            : 'No skill scores yet.'
         }
       />
       <div className="space-y-0.5">
@@ -129,10 +129,10 @@ export function RepSkillFocusCard({
         <RepAnalyticsCardHeader
           icon={Lightbulb}
           title="Skill focus"
-          subtitle="Select a skill on the left to see what it means and what to try next."
-          iconClass="bg-amber-500/12 text-amber-300"
+          subtitle="Pick a skill on the left."
+          iconClass="bg-amber-500/12 text-amber-700 dark:text-amber-300"
         />
-        <RepAnalyticsEmptyState message="Tap any skill bar to open coaching tips here." />
+        <RepAnalyticsEmptyState message="No skill selected." />
       </div>
     );
   }
@@ -146,7 +146,7 @@ export function RepSkillFocusCard({
         icon={Lightbulb}
         title="Skill focus"
         subtitle={`Rank ${rank} of ${total} · ${trendLabel(row.delta)}`}
-        iconClass="bg-amber-500/12 text-amber-300"
+        iconClass="bg-amber-500/12 text-amber-700 dark:text-amber-300"
       />
 
       <div className="flex flex-1 flex-col gap-5">
@@ -155,7 +155,7 @@ export function RepSkillFocusCard({
           <p className="text-[12px] leading-snug text-[color:var(--t2)]">{meta.tagline}</p>
         </div>
 
-        <div className="flex items-end justify-between gap-4 border-b border-white/[0.06] pb-4">
+        <div className="flex items-end justify-between gap-4 border-b border-[color:var(--line)] pb-4">
           <div className="flex items-baseline gap-1.5">
             <span className="text-[32px] font-bold tabular-nums leading-none text-[color:var(--t1)]">
               {row.score}
@@ -174,7 +174,7 @@ export function RepSkillFocusCard({
             aria-expanded={tipOpen}
             className={cn(
               repAnalyticsUi.interactive,
-              'w-full rounded-lg px-1 py-1 text-left transition-colors hover:bg-white/[0.03]',
+              'w-full rounded-lg px-1 py-1 text-left transition-colors hover:bg-[color:var(--s2)]/80 dark:hover:bg-white/[0.03]',
             )}
           >
             <div className="flex items-center justify-between gap-3">
@@ -196,7 +196,7 @@ export function RepSkillFocusCard({
         </div>
 
         {movers.length > 0 ? (
-          <div className="mt-auto space-y-2 border-t border-white/[0.06] pt-4">
+          <div className="mt-auto space-y-2 border-t border-[color:var(--line)] pt-4">
             <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
               Biggest moves this week
             </p>
@@ -210,7 +210,7 @@ export function RepSkillFocusCard({
                   <span
                     className={cn(
                       'shrink-0 font-semibold tabular-nums',
-                      m.delta > 0 ? 'text-emerald-400' : 'text-amber-400/90',
+                      m.delta > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400/90',
                     )}
                   >
                     {m.delta > 0 ? `+${m.delta}` : m.delta}

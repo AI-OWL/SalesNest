@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "prc-1",
+      "type": "checkpoint_fill_blank",
+      "taughtPoint": "Understanding the difference between pain and preference",
+      "primary": {
+        "sentence": "An ICP pain is a concrete operational problem your buyer feels today \u2014 not a nice-to-have wish, but rather ___ that creates urgency.",
+        "options": [
+          "preference",
+          "pain",
+          "wish",
+          "option"
+        ],
+        "correct": "pain",
+        "explanation": "This highlights that pain is a pressing issue that requires immediate attention, unlike preferences which can be more casual."
+      },
+      "alternates": [
+        {
+          "sentence": "If a buyer expresses a desire for better tools without indicating a felt cost, it is considered ___ rather than a pain.",
+          "options": [
+            "pain",
+            "wish",
+            "preference",
+            "urgency"
+          ],
+          "correct": "preference",
+          "explanation": "This reinforces the concept that preferences do not create the same level of urgency as pains do."
+        },
+        {
+          "sentence": "When buyers mention operational problems they are currently facing, they are likely expressing a ___ rather than a simple preference.",
+          "options": [
+            "pain",
+            "option",
+            "wish",
+            "desire"
+          ],
+          "correct": "pain",
+          "explanation": "This illustrates how the identification of pain points is crucial in understanding buyer urgency."
+        }
+      ]
+    },
+    {
+      "id": "prc-2",
+      "type": "checkpoint_traffic_light",
+      "taughtPoint": "Identifying how pain shows up in conversations",
+      "primary": {
+        "prompt": "Which of the following phrases indicates pain?",
+        "greenLabel": "Pain",
+        "yellowLabel": "Unclear",
+        "redLabel": "Preference",
+        "items": [
+          {
+            "id": "item-1",
+            "text": "Evening panels are burning your hiring managers",
+            "zone": "green"
+          },
+          {
+            "id": "item-2",
+            "text": "Our AI scheduling platform has Slack nudges",
+            "zone": "red"
+          },
+          {
+            "id": "item-3",
+            "text": "I wish we had more time to interview candidates",
+            "zone": "red"
+          },
+          {
+            "id": "item-4",
+            "text": "Calendar chaos is affecting our hiring process",
+            "zone": "green"
+          },
+          {
+            "id": "item-5",
+            "text": "Better tooling would be nice",
+            "zone": "red"
+          }
+        ],
+        "explanation": "The phrases in the green zone directly reference operational problems, indicating urgency, while those in red express preferences."
+      },
+      "alternates": [
+        {
+          "prompt": "Which of the following phrases indicates a preference?",
+          "greenLabel": "Pain",
+          "yellowLabel": "Unclear",
+          "redLabel": "Preference",
+          "items": [
+            {
+              "id": "item-1",
+              "text": "Evening panels are burning your hiring managers",
+              "zone": "red"
+            },
+            {
+              "id": "item-2",
+              "text": "I wish we had more time to interview candidates",
+              "zone": "red"
+            },
+            {
+              "id": "item-3",
+              "text": "Our AI scheduling platform has Slack nudges",
+              "zone": "green"
+            },
+            {
+              "id": "item-4",
+              "text": "Calendar chaos is affecting our hiring process",
+              "zone": "red"
+            },
+            {
+              "id": "item-5",
+              "text": "Better tooling would be nice",
+              "zone": "green"
+            }
+          ],
+          "explanation": "The phrases in the red zone reflect desires rather than urgent issues, distinguishing them from true pain points."
+        },
+        {
+          "prompt": "Which of the following phrases indicates urgency?",
+          "greenLabel": "Pain",
+          "yellowLabel": "Unclear",
+          "redLabel": "Preference",
+          "items": [
+            {
+              "id": "item-1",
+              "text": "Our hiring process is suffering due to calendar chaos",
+              "zone": "green"
+            },
+            {
+              "id": "item-2",
+              "text": "I wish we had more time",
+              "zone": "red"
+            },
+            {
+              "id": "item-3",
+              "text": "Evening panels are burning your hiring managers",
+              "zone": "green"
+            },
+            {
+              "id": "item-4",
+              "text": "Better tools would be nice",
+              "zone": "red"
+            },
+            {
+              "id": "item-5",
+              "text": "I prefer a smoother scheduling process",
+              "zone": "red"
+            }
+          ],
+          "explanation": "The phrases in the green zone highlight urgent operational challenges that need to be addressed."
+        }
+      ]
+    },
+    {
+      "id": "prc-3",
+      "type": "checkpoint_rank_priority",
+      "taughtPoint": "Recognizing the urgency of various pains",
+      "primary": {
+        "prompt": "Rank the following pains in order of urgency for a recruiting team:",
+        "items": [
+          {
+            "id": "item-1",
+            "text": "Evening panels causing burnout"
+          },
+          {
+            "id": "item-2",
+            "text": "Lost candidates due to scheduling conflicts"
+          },
+          {
+            "id": "item-3",
+            "text": "General preference for better tools"
+          }
+        ],
+        "correct": [
+          "item-1",
+          "item-2",
+          "item-3"
+        ],
+        "explanation": "Evening panels and lost candidates are immediate operational issues that create urgency, while preferences for better tools are less pressing."
+      },
+      "alternates": [
+        {
+          "prompt": "Rank the following pains in order of urgency for a recruiting team:",
+          "items": [
+            {
+              "id": "item-1",
+              "text": "Calendar chaos affecting hiring"
+            },
+            {
+              "id": "item-2",
+              "text": "Preference for AI tools"
+            },
+            {
+              "id": "item-3",
+              "text": "Evening panels causing burnout"
+            }
+          ],
+          "correct": [
+            "item-1",
+            "item-3",
+            "item-2"
+          ],
+          "explanation": "Calendar chaos and evening panels are immediate concerns that need urgent solutions, while preferences for AI tools are less critical."
+        },
+        {
+          "prompt": "Rank the following pains in order of urgency for a recruiting team:",
+          "items": [
+            {
+              "id": "item-1",
+              "text": "Lost candidates due to poor scheduling"
+            },
+            {
+              "id": "item-2",
+              "text": "Evening panels causing stress"
+            },
+            {
+              "id": "item-3",
+              "text": "Desire for better scheduling options"
+            }
+          ],
+          "correct": [
+            "item-1",
+            "item-2",
+            "item-3"
+          ],
+          "explanation": "Lost candidates represent a direct impact on hiring success, making it the most urgent pain, followed by evening panels and then desires for better options."
+        }
+      ]
+    }
+  ]
+}

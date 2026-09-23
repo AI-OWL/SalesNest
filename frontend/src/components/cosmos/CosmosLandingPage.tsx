@@ -14,8 +14,6 @@ import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 
-const FLOW_TOTAL = 7
-
 type CosmosLandingPageProps = {
   heroSubtitle: string
 }
@@ -45,37 +43,37 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={2} total={FLOW_TOTAL} label="Reality" gridAccent chromeWeight="soft" snap={false}>
+          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
             <PainPoints />
           </CosmosFlowBoundary>
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={3} total={FLOW_TOTAL} label="System" gridAccent chromeWeight="soft" snap={false}>
+          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
             <Journey />
           </CosmosFlowBoundary>
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={4} total={FLOW_TOTAL} label="Voice" gridAccent chromeWeight="soft" snap={false}>
+          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
             <VoiceShowcase />
           </CosmosFlowBoundary>
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={5} total={FLOW_TOTAL} label="Proof" gridAccent chromeWeight="soft" snap={false}>
+          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
             <TestimonialsSection />
           </CosmosFlowBoundary>
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={6} total={FLOW_TOTAL} label="Pricing" gridAccent chromeWeight="soft" snap={false}>
+          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
             <PricingSection />
           </CosmosFlowBoundary>
 
           <hr className="section-divider" />
 
-          <CosmosFlowBoundary index={7} total={FLOW_TOTAL} label="Included" gridAccent chromeWeight="soft" snap={false}>
+          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
             <PricingClose />
           </CosmosFlowBoundary>
         </main>

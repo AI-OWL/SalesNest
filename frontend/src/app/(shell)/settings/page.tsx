@@ -508,7 +508,7 @@ function SecuritySection({
               <Mail className="size-5 text-[color:var(--blue)]" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-semibold text-[color:var(--t1)]">{user?.email ?? '—'}</p>
+              <p className="truncate text-[14px] font-semibold text-[color:var(--t1)]">{user?.email ?? ''}</p>
               <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">Primary account email</p>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--gb)] bg-[color:var(--gt)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--g)]">

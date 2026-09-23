@@ -1,0 +1,154 @@
+{
+  "module_id": "3fcf61dd-1ace-47c7-89fe-01f1b82d1be9",
+  "course_title": "test new hire after removal",
+  "module_title": "Discovery",
+  "reads": [
+    {
+      "block_id": "399b6e48-4ab8-41fd-87d5-a5a020a14799",
+      "block_type": "read_discovery_purpose",
+      "title": "Understanding why discovery is crucial for sales success.",
+      "content": {
+        "text": "Discovery questions are your key to uncovering a buyer's true challenges. They create space for the buyer to share their perspective. This discussion reveals deeper pain points and context you might not see at first glance. When you ask the right questions, you're not just gathering information; you're building urgency. This urgency encourages buyers to engage and keeps the conversation flowing. Your goal is to get the buyer talking more than you. This partnership approach helps you diagnose real issues instead of pitching solutions prematurely. Remember, the more they share, the better you can tailor your pitch down the line.",
+        "type": "read_discovery_purpose",
+        "label": "Why effective discovery matters"
+      }
+    },
+    {
+      "block_id": "6d569b72-e525-4ff1-9633-7f8fdcb52ac6",
+      "block_type": "read_discovery_questions",
+      "title": "Crafting effective questions to guide discovery.",
+      "content": {
+        "text": "Effective discovery starts with great questions. Open ended questions are your best friend. They let the buyer share more about their challenges. Instead of asking, 'Do you have issues with onboarding?', try 'What challenges have you noticed in your onboarding process?'. This encourages them to open up. Follow up questions keep you digging deeper. If they mention a specific issue, ask for examples or how that impacts their team. Getting the buyer's language around their problems is key. It helps you tailor your solution exactly to their needs.",
+        "label": "Open questions build connection and insight.",
+        "examples": [
+          {
+            "not_this": "Are your reps struggling?",
+            "say_this": "What challenges are your reps facing in getting ramped up quickly?"
+          },
+          {
+            "not_this": "Is the training process good?",
+            "say_this": "Can you tell me more about how the current training process is working for your team?"
+          }
+        ]
+      }
+    },
+    {
+      "block_id": "9f55f219-0a9f-43fc-a3de-cfdc490075cb",
+      "block_type": "read_discovery_listening",
+      "title": "The importance of active listening during discovery.",
+      "content": {
+        "id": "read_discovery_listening",
+        "text": "Listening is your secret weapon in discovery. When you actively listen, you uncover implicit needs and motives that the buyer might not state directly. This deeper understanding can guide your conversation. Show that you're engaged by acknowledging their responses. A simple 'That's interesting' or 'I see what you mean' goes a long way. Remember to pause after your questions. This space allows buyers to think and gives them room to articulate their thoughts. It builds trust and shows that you genuinely care about their perspective.",
+        "title": "The Power of Active Listening in Discovery",
+        "spokenBeats": [
+          "Let's dive into the importance of active listening during discovery.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's dive into the importance of active listening during discovery."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ],
+        "practice_points": [
+          {
+            "point": "Listen to uncover buyer needs."
+          },
+          {
+            "point": "Acknowledge their responses to show engagement."
+          },
+          {
+            "point": "Pause after questions and give buyers space."
+          }
+        ]
+      }
+    },
+    {
+      "block_id": "2bbc51dc-9c4c-4f57-a944-b53bed964c0c",
+      "block_type": "read_discovery_pain_motivation",
+      "title": "Identifying pain points that drive urgency in buyers.",
+      "content": {
+        "text": "Let\u2019s talk about pain points. Buyers often have three types of pain: financial, operational, and emotional. Understanding these can help you create urgency. Think about what motivates them to resolve these issues quickly. For example, a team struggling with long onboarding might feel frustrated and anxious about missing sales targets. If you can highlight the cost of inaction, they\u2019ll feel the pressure to act. Ask questions like, 'What happens if this issue isn\u2019t resolved soon?' This helps sharpen their focus on urgency and the need for your solution.",
+        "label": "",
+        "quote": "That drives urgency and keeps them engaged."
+      }
+    },
+    {
+      "block_id": "0595b125-02a9-4f55-8245-579e4a3e28d0",
+      "block_type": "read_discovery_rapport",
+      "title": "Building rapport and trust through effective discovery.",
+      "content": {
+        "text": "Building rapport is essential in discovery. It sets the stage for a comfortable conversation. Start by relating to the buyer's experiences. When they feel you understand them, they're more likely to open up. Use empathy to connect with their pain points. Validate their feelings by saying something like, 'I understand how that can be frustrating.' This creates trust. Aim for a natural flow in your questions, giving the buyer space to share freely. This is not an interrogation; it\u2019s a conversation, and making them feel at ease is key.",
+        "avoid": "",
+        "label": "That makes them feel heard and valued.",
+        "quote": ""
+      }
+    },
+    {
+      "block_id": "242d0b03-fed1-4fdc-9739-ec131cf9907f",
+      "block_type": "read_discovery_flow",
+      "title": "Creating a logical flow in your discovery conversation.",
+      "content": {
+        "text": "To create a logical flow in your discovery conversations, link your questions together. Start with an opening question that establishes the context. Then, transition to the follow up questions based on what the buyer has shared. For example, if a buyer mentions a challenge, ask them to elaborate on it. This helps you dive deeper into their needs and keeps the conversation natural. Remember, it\u2019s about guiding them through their thoughts while ensuring you cover all key areas.",
+        "avoid": "So, can you tell me about your goals? Also, what challenges do you face? Like, what\u2019s your current process?",
+        "label": "",
+        "quote": "That keeps the dialogue engaging and focused on their needs.",
+        "quote_avoid": "That sounds rushed and makes it harder for them to open up."
+      }
+    },
+    {
+      "block_id": "f98415bf-f891-43de-8de5-9165b74ac698",
+      "block_type": "read_discovery_examples",
+      "title": "Examples of effective and ineffective discovery dialogue.",
+      "content": {
+        "text": "Effective discovery questions are crucial for uncovering buyer challenges. A strong example is: 'What challenges are you currently facing with your sales process?' This question invites detailed responses and encourages the buyer to share specific pain points. On the other hand, a weak example would be: 'Do you face any challenges with sales?' This is a yes or no question that limits the conversation. Shifting from closed to open ended questions helps you understand the buyer's needs better, leading to more meaningful conversations.",
+        "label": "Ask open ended questions to deepen the dialogue.",
+        "title": "Discovery Dialogue Examples",
+        "spokenBeats": [
+          "Next, let's see two different ways to handle this.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Next, let's see two different ways to handle this."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ]
+      }
+    },
+    {
+      "block_id": "6a8d79be-f485-42e8-83cf-a5a0ffd54d8b",
+      "block_type": "read_discovery_practice_intro",
+      "title": "Setting the stage for discovery practice.",
+      "content": {
+        "id": "read_discovery_practice_intro",
+        "text": "Now it's time to put your skills to the test. You\u2019ll engage in scenarios that simulate real conversations with buyers. Focus on the questioning techniques we\u2019ve covered. Listening is key. Adapt your questions based on what the buyer shares. Each response can lead to deeper understanding, and that's where you'll uncover the real pain points. Remember, the goal is to create a natural dialogue, not to rush through your questions. Let's get started.",
+        "label": "That builds trust and keeps the dialogue flowing.",
+        "quote": "This is where you connect with buyers and uncover their needs.",
+        "title": "Time for Discovery Practice",
+        "spokenBeats": [
+          "Let's dive into how to nail your discovery calls.",
+          "Alright. Let's put that to use."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's dive into how to nail your discovery calls."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's put that to use."
+          }
+        ]
+      }
+    }
+  ]
+}

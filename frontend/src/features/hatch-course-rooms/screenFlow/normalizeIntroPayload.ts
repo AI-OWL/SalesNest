@@ -45,7 +45,16 @@ export function normalizeIntroPayload(raw: Record<string, unknown>): IntroScreen
     delete p.payload;
   }
 
-  const title = String(p.title ?? "Module intro").trim() || "Module intro";
+  const rawTitle = String(p.title ?? "Module intro").trim() || "Module intro";
+  const titleAccent =
+    typeof p.titleAccent === "string" && p.titleAccent.trim()
+      ? p.titleAccent.trim()
+      : undefined;
+  // Reconstruct full module name when generators split first word into title / rest into titleAccent.
+  const title =
+    titleAccent && !rawTitle.toLowerCase().includes(titleAccent.toLowerCase())
+      ? `${rawTitle} ${titleAccent}`.trim()
+      : rawTitle;
   const body = typeof p.body === "string" ? p.body : "";
   const subtitle = typeof p.subtitle === "string" ? p.subtitle : undefined;
   const whatYoullDo = stringArray(p.whatYoullDo);
@@ -118,7 +127,7 @@ export function normalizeIntroPayload(raw: Record<string, unknown>): IntroScreen
     title,
     body,
     subtitle,
-    titleAccent: typeof p.titleAccent === "string" ? p.titleAccent : undefined,
+    titleAccent: undefined,
     moduleLabel: typeof p.moduleLabel === "string" ? p.moduleLabel : undefined,
     whatYoullDo: whatYoullDo.length ? whatYoullDo : undefined,
     companyOverview,

@@ -225,10 +225,10 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
                 {pushed} {pushed === 1 ? 'store' : 'stores'}
               </TeamTableCell>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                {row.pushedAt ?? '—'}
+                {row.pushedAt ?? '0'}
               </TeamTableCell>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                {adopted == null ? '—' : `${adopted} of ${pushed} stores adopted`}
+                {adopted == null ? '0' : `${adopted} of ${pushed} stores adopted`}
               </TeamTableCell>
               <TeamTableCell compact>
                 {row.resultingImprovement ? (

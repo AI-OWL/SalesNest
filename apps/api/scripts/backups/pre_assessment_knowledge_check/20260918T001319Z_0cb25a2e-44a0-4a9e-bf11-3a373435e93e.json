@@ -1,0 +1,557 @@
+{
+  "backed_up_at": "20260918T001319Z",
+  "module_id": "0cb25a2e-44a0-4a9e-bf11-3a373435e93e",
+  "course_id": "da2fa753-b92e-4e11-937f-4f9745718ba2",
+  "title": "Company DNA",
+  "original_block_flow": [
+    "intro",
+    "read_company_who_we_are",
+    "checkpoint_fill_blank",
+    "read_company_examples",
+    "quiz",
+    "checkpoint_predict_reveal",
+    "read_company_mission_values",
+    "module_assessment",
+    "module_assessment_report",
+    "complete"
+  ],
+  "proposed_block_flow": [
+    "intro",
+    "read_company_who_we_are",
+    "checkpoint_fill_blank",
+    "read_company_examples",
+    "quiz",
+    "checkpoint_predict_reveal",
+    "read_company_mission_values",
+    "quiz",
+    "module_assessment",
+    "module_assessment_report",
+    "complete"
+  ],
+  "original_content_blocks": [
+    {
+      "id": "98719dc3-5ee6-4d79-8248-f2e028bc6a9d",
+      "block_type": "intro",
+      "title": "Understanding Kia of Cincinnati's key identity and mission.",
+      "content": {
+        "body": "At Kia of Cincinnati, we pride ourselves on being a no-pressure, straight-talk dealer. We focus on selling new Kia vehicles and certified pre-owned options, along with financing and a full-service department for maintenance and repair. Our ideal customers are primarily households in the Cincinnati metro area, earning between $50k and $100k a year. They are often first-time buyers or families trading in aging vehicles, seeking reliability without the luxury price tag.\n\nUnderstanding our customers' pain points is crucial. Many fear being upsold or pressured, and they often feel confused about financing terms and total costs. By addressing these concerns with transparency and integrity, we build trust and foster long-term relationships. Our commitment to a no-pressure sales process and top-rated service department sets us apart in the automotive retail industry.",
+        "title": "Company",
+        "reward": {
+          "icon": "\ud83c\udf99",
+          "text": "Live AI voice readiness check before the next module unlocks.",
+          "label": "Certification"
+        },
+        "subtitle": "Get to know Kia of Cincinnati and how we connect with our customers.",
+        "floorLabel": "Company DNA",
+        "objectives": [
+          {
+            "num": "01",
+            "tag": "",
+            "text": "Identify our ideal customer profile and their pain points."
+          },
+          {
+            "num": "02",
+            "tag": "",
+            "text": "Communicate our value propositions clearly and confidently."
+          },
+          {
+            "num": "03",
+            "tag": "",
+            "text": "Build trust through transparent pricing and no-pressure sales tactics."
+          }
+        ],
+        "accentColor": "cyan",
+        "titleAccent": "DNA",
+        "missionTitle": "In this module, you'll learn:",
+        "companyOverview": {
+          "outcomes": [
+            "Reps will effectively engage with customers by understanding their needs.",
+            "Reps will confidently explain our offerings and address common objections."
+          ],
+          "learnItems": [
+            "Identify our ideal customer profile and their pain points.",
+            "Communicate our value propositions clearly and confidently.",
+            "Build trust through transparent pricing and no-pressure sales tactics."
+          ],
+          "learnHeading": "In this module, you'll learn:",
+          "outcomesHeading": "By the end you should be able to:",
+          "certificationIntro": "A short live conversation with an AI buyer.",
+          "certificationHeading": "Certification preview",
+          "certificationCriteria": [
+            "clarity",
+            "confidence",
+            "customer focus",
+            "professionalism"
+          ],
+          "certificationCriteriaHeading": "The AI evaluates:"
+        }
+      },
+      "order_index": 1
+    },
+    {
+      "id": "a2edeefc-53c7-4e64-8c62-f1bfc75f6caa",
+      "block_type": "read_company_who_we_are",
+      "title": "Kia of Cincinnati's mission and identity in the automotive industry.",
+      "content": {
+        "title": "Lesson 1. Who We Are",
+        "columns": [
+          {
+            "body": "At Kia of Cincinnati, we are committed to making car buying straightforward. Our mission is to offer a transparent car buying process that focuses on what matters most to our customers.",
+            "heading": "Intro",
+            "focusItems": [
+              "First time buyers find reliable vehicles.",
+              "Families connect with options that meet their needs."
+            ],
+            "focusLabel": "Customer Outcomes",
+            "explainItems": [
+              "This approach creates trust and comfort for buyers.",
+              "Buyers feel respected and valued, leading to a better experience."
+            ],
+            "explainLabel": "Why It Matters",
+            "introduceItems": [
+              "Kia of Cincinnati is a no pressure, straight talk dealer.",
+              "We prioritize customer satisfaction above all."
+            ],
+            "introduceLabel": "Our Identity"
+          }
+        ],
+        "spokenBeats": [
+          "Let's dive into what makes Kia of Cincinnati special.",
+          "Kia of Cincinnati is a no pressure, straight talk dealer.",
+          "We prioritize customer satisfaction above all.",
+          "Alright. Let's put that to use."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's dive into what makes Kia of Cincinnati special."
+          },
+          {
+            "role": "teach",
+            "text": "Kia of Cincinnati is a no pressure, straight talk dealer."
+          },
+          {
+            "role": "teach",
+            "text": "We prioritize customer satisfaction above all."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's put that to use."
+          }
+        ],
+        "adminCustomizationArea": false
+      },
+      "order_index": 2
+    },
+    {
+      "id": "cafeef99-12bf-4f83-9237-9a8b64907bab",
+      "block_type": "checkpoint_fill_blank",
+      "title": "Assessing your understanding of Kia's identity.",
+      "content": {
+        "correct": "no-pressure sales",
+        "options": [
+          "no-pressure sales",
+          "low prices only",
+          "long-winded pitches"
+        ],
+        "sentence": "Kia of Cincinnati is committed to providing ___ in our sales approach with every customer.",
+        "spokenBeats": [
+          "Let's put that to work.",
+          "Choose the phrase that fits in the blank."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's put that to work."
+          },
+          {
+            "role": "open",
+            "text": "Choose the phrase that fits in the blank."
+          },
+          {
+            "role": "monitor_wrong",
+            "text": "Not quite. Rethink what values you want to highlight in your sales approach."
+          },
+          {
+            "role": "monitor_correct",
+            "text": "That's it. You captured the right value for your sales approach!"
+          }
+        ],
+        "spokenBeatsOnWrong": [
+          "Not quite. Rethink what values you want to highlight in your sales approach."
+        ],
+        "spokenBeatsOnCorrect": [
+          "That's it. You captured the right value for your sales approach!"
+        ]
+      },
+      "order_index": 3
+    },
+    {
+      "id": "6d830cbc-9ef9-4cb7-a762-2e66c5baf6cc",
+      "block_type": "read_company_examples",
+      "title": "Real-world examples of effective communication and selling.",
+      "content": {
+        "title": "Good vs Bad Company Explanation Examples",
+        "goodWhy": "This explains who we are and what we do, using clear language that resonates with buyers. It highlights key benefits, such as our warranty, which is a major selling point.",
+        "badExample": "We offer a range of Kia vehicles, financing, and services. Our warranty is extensive, and our dealership is fine.",
+        "badWhyItems": [
+          "Vague details make it hard for buyers to understand our unique value.",
+          "It feels generic and fails to connect on an emotional level.",
+          "There's no mention of key benefits that address buyer concerns directly."
+        ],
+        "goodExample": "At Kia of Cincinnati, we provide a no pressure sales experience. We sell new and certified pre owned Kia vehicles and offer financing options and maintenance services. For example, our buyers love that we have a transparent pricing model and a 10 year/100,000 mile powertrain warranty, which shows our commitment to their peace of mind.",
+        "spokenBeats": [
+          "Next, let's see two different ways to handle this.",
+          "At Kia of Cincinnati, we provide a no pressure sales experience.",
+          "For example, our buyers love that we have a transparent pricing model and a 10 year/100,000 mile powertrain warranty, which shows our commitment to their peace of mind.",
+          "Alright. Let's put that to use."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Next, let's see two different ways to handle this."
+          },
+          {
+            "role": "teach",
+            "text": "At Kia of Cincinnati, we provide a no pressure sales experience."
+          },
+          {
+            "role": "teach",
+            "text": "For example, our buyers love that we have a transparent pricing model and a 10 year/100,000 mile powertrain warranty, which shows our commitment to their peace of mind."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's put that to use."
+          }
+        ]
+      },
+      "order_index": 4
+    },
+    {
+      "id": "ae3be5fe-a841-4323-a3bc-f770615a69fa",
+      "block_type": "quiz",
+      "title": "Testing your knowledge of Kia's core values and customer approach.",
+      "content": {
+        "options": [
+          "No-pressure sales",
+          "Aggressive upselling",
+          "High-pressure tactics",
+          "Discounted pricing"
+        ],
+        "question": "What is Kia of Cincinnati's core value regarding sales?",
+        "questions": [
+          {
+            "options": [
+              "No-pressure sales",
+              "Aggressive upselling",
+              "High-pressure tactics",
+              "Discounted pricing"
+            ],
+            "question": "What is Kia of Cincinnati's core value regarding sales?",
+            "explanation": "Kia of Cincinnati emphasizes no-pressure sales as a core value to foster trust and customer satisfaction.",
+            "correctIndex": 0,
+            "correct_index": 0,
+            "feedbackRight": "Kia of Cincinnati emphasizes no-pressure sales as a core value to foster trust and customer satisfaction.",
+            "feedbackWrong": "That misses. Stronger: Kia of Cincinnati emphasizes no-pressure sales as a core value to foster trust and customer satisfaction.",
+            "correct_answer": 0
+          },
+          {
+            "options": [
+              "$1,200\u2013$1,800",
+              "$2,000\u2013$2,500",
+              "$1,000\u2013$1,200",
+              "$1,500\u2013$2,000"
+            ],
+            "question": "What is the average gross deal size for new vehicles at Kia of Cincinnati?",
+            "explanation": "The average front-end gross runs $1,200\u2013$1,800 per new vehicle at Kia of Cincinnati.",
+            "correctIndex": 0,
+            "correct_index": 0,
+            "feedbackRight": "The average front-end gross runs $1,200\u2013$1,800 per new vehicle at Kia of Cincinnati.",
+            "feedbackWrong": "That misses. Stronger: The average front-end gross runs $1,200\u2013$1,800 per new vehicle at Kia of Cincinnati.",
+            "correct_answer": 0
+          },
+          {
+            "options": [
+              "Fear of being upsold or pressured",
+              "Desire for luxury vehicles",
+              "Preference for high-end brands",
+              "Interest in leasing only"
+            ],
+            "question": "Which of the following is a common pain point for Kia's ideal customers?",
+            "explanation": "Kia's ideal customers often fear being upsold or pressured during the buying process.",
+            "correctIndex": 0,
+            "correct_index": 0,
+            "feedbackRight": "Kia's ideal customers often fear being upsold or pressured during the buying process.",
+            "feedbackWrong": "That misses. Stronger: Kia's ideal customers often fear being upsold or pressured during the buying process.",
+            "correct_answer": 0
+          },
+          {
+            "options": [
+              "10-year/100,000-mile powertrain warranty",
+              "Luxury interior options",
+              "High-performance engines",
+              "Advanced technology packages"
+            ],
+            "question": "What is a key feature of Kia's vehicles that helps address resale value concerns?",
+            "explanation": "The 10-year/100,000-mile powertrain warranty helps alleviate concerns about Kia's resale value.",
+            "correctIndex": 0,
+            "correct_index": 0,
+            "feedbackRight": "The 10-year/100,000-mile powertrain warranty helps alleviate concerns about Kia's resale value.",
+            "feedbackWrong": "That misses. Stronger: The 10-year/100,000-mile powertrain warranty helps alleviate concerns about Kia's resale value.",
+            "correct_answer": 0
+          },
+          {
+            "options": [
+              "Same-day financing decision on 90%+ of applications",
+              "Long approval processes",
+              "High-interest rates",
+              "Limited financing options"
+            ],
+            "question": "How does Kia of Cincinnati approach customer financing?",
+            "explanation": "Kia of Cincinnati offers same-day financing decisions on over 90% of applications to streamline the buying process.",
+            "correctIndex": 0,
+            "correct_index": 0,
+            "feedbackRight": "Kia of Cincinnati offers same-day financing decisions on over 90% of applications to streamline the buying process.",
+            "feedbackWrong": "That misses. Stronger: Kia of Cincinnati offers same-day financing decisions on over 90% of applications to streamline the buying process.",
+            "correct_answer": 0
+          }
+        ],
+        "explanation": "Kia of Cincinnati emphasizes no-pressure sales as a core value to foster trust and customer satisfaction.",
+        "correctIndex": 0,
+        "correct_index": 0,
+        "feedbackRight": "Kia of Cincinnati emphasizes no-pressure sales as a core value to foster trust and customer satisfaction.",
+        "feedbackWrong": "That misses. Stronger: Kia of Cincinnati emphasizes no-pressure sales as a core value to foster trust and customer satisfaction.",
+        "correct_answer": 0
+      },
+      "order_index": 5
+    },
+    {
+      "id": "f24a9f0c-9698-4558-b012-7b1cefc12287",
+      "block_type": "checkpoint_predict_reveal",
+      "title": "Evaluating your predictive skills regarding buyer interactions.",
+      "content": {
+        "reveal": "Buyers often focus on payments and terms first to understand their budget before moving forward with a purchase.",
+        "options": [
+          "The buyer wants to know about monthly payments and terms",
+          "The buyer asks how quickly they can get the car"
+        ],
+        "question": "What does a buyer typically express after discussing financing options?",
+        "spokenBeats": [
+          "Let's dive into this. Think about what buyers say after financing talks.",
+          "Make your prediction on the outcome here."
+        ],
+        "correctIndex": 0,
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's dive into this. Think about what buyers say after financing talks."
+          },
+          {
+            "role": "open",
+            "text": "Make your prediction on the outcome here."
+          },
+          {
+            "role": "monitor_wrong",
+            "text": "Not quite. Consider what a buyer might feel about their options after discussing financing."
+          },
+          {
+            "role": "monitor_correct",
+            "text": "That's it. You nailed how buyers react after financing discussions. Nice work."
+          }
+        ],
+        "spokenBeatsOnWrong": [
+          "Not quite. Consider what a buyer might feel about their options after discussing financing."
+        ],
+        "spokenBeatsOnCorrect": [
+          "That's it. You nailed how buyers react after financing discussions. Nice work."
+        ]
+      },
+      "order_index": 6
+    },
+    {
+      "id": "92e1eb7b-99f6-40c1-9d93-cc5aeb42745f",
+      "block_type": "read_company_mission_values",
+      "title": "Key mission and value propositions of Kia of Cincinnati.",
+      "content": {
+        "title": "Lesson 2. Our Mission and Values",
+        "sections": [
+          {
+            "body": "At Kia of Cincinnati, our mission is to provide a no pressure sales environment. We focus on transparency in pricing, ensuring customers feel informed and confident in their decisions. This approach builds trust and fosters long lasting relationships.",
+            "heading": "Our Mission",
+            "spokenBeats": [
+              "Let's explore what drives our mission at Kia of Cincinnati.",
+              "At Kia of Cincinnati, our mission is to provide a no pressure sales environment.",
+              "We focus on transparency in pricing, ensuring customers feel informed and confident in their decisions.",
+              "Alright. Let's keep going."
+            ],
+            "spokenBeatPlan": [
+              {
+                "role": "open",
+                "text": "Let's explore what drives our mission at Kia of Cincinnati."
+              },
+              {
+                "role": "teach",
+                "text": "At Kia of Cincinnati, our mission is to provide a no pressure sales environment."
+              },
+              {
+                "role": "teach",
+                "text": "We focus on transparency in pricing, ensuring customers feel informed and confident in their decisions."
+              },
+              {
+                "role": "close",
+                "text": "Alright. Let's keep going."
+              }
+            ]
+          },
+          {
+            "body": "Our core values emphasize customer satisfaction, integrity, and teamwork. We strive to deliver exceptional service at every touchpoint, collaborating as a team to meet our customers' needs. These values guide our actions and shape the experiences we create for our buyers.",
+            "heading": "Core Values",
+            "spokenBeats": [
+              "Let's focus on the core values that drive our company.",
+              "Our core values emphasize customer satisfaction, integrity, and teamwork.",
+              "We strive to deliver exceptional service at every touchpoint, collaborating as a team to meet our customers' needs.",
+              "Now, let's assess what you've learned."
+            ],
+            "spokenBeatPlan": [
+              {
+                "role": "open",
+                "text": "Let's focus on the core values that drive our company."
+              },
+              {
+                "role": "teach",
+                "text": "Our core values emphasize customer satisfaction, integrity, and teamwork."
+              },
+              {
+                "role": "teach",
+                "text": "We strive to deliver exceptional service at every touchpoint, collaborating as a team to meet our customers' needs."
+              },
+              {
+                "role": "close",
+                "text": "Now, let's assess what you've learned."
+              }
+            ]
+          }
+        ],
+        "spokenBeats": [
+          "Let's explore what drives our mission at Kia of Cincinnati.",
+          "At Kia of Cincinnati, our mission is to provide a no pressure sales environment.",
+          "We focus on transparency in pricing, ensuring customers feel informed and confident in their decisions.",
+          "Alright. Let's keep going."
+        ],
+        "spokenBeatPlan": [
+          {
+            "role": "open",
+            "text": "Let's explore what drives our mission at Kia of Cincinnati."
+          },
+          {
+            "role": "teach",
+            "text": "At Kia of Cincinnati, our mission is to provide a no pressure sales environment."
+          },
+          {
+            "role": "teach",
+            "text": "We focus on transparency in pricing, ensuring customers feel informed and confident in their decisions."
+          },
+          {
+            "role": "close",
+            "text": "Alright. Let's keep going."
+          }
+        ]
+      },
+      "order_index": 7
+    },
+    {
+      "id": "68b733f3-69b3-4da3-952c-68beb5b47ea7",
+      "block_type": "module_assessment",
+      "title": "Final assessment to gauge your understanding of the company DNA.",
+      "content": {
+        "objectives": [
+          "Establish rapport with the buyer and make them feel comfortable.",
+          "Provide clear and transparent information about the vehicle and financing options.",
+          "Address any objections they may have regarding Kia's resale value or financing terms."
+        ],
+        "aiEvaluates": [
+          "clarity",
+          "confidence",
+          "professionalism",
+          "customer focus",
+          "conversational flow"
+        ],
+        "moduleTitle": "Company DNA",
+        "mustExplain": [
+          "Establish rapport with the buyer and make them feel comfortable.",
+          "Provide clear and transparent information about the vehicle and financing options.",
+          "Address any objections they may have regarding Kia's resale value or financing terms."
+        ],
+        "botBehaviors": [
+          "ask_follow_up_questions",
+          "suggest_simplification",
+          "redirect_unclear_explanations"
+        ],
+        "passingScore": 65,
+        "prospectName": "Taylor",
+        "prospectRole": "Buyer",
+        "scenarioBrief": "You're calling a buyer who is considering purchasing a new Kia vehicle. They are a first-time buyer, likely feeling anxious about the process and concerned about being upsold. They may have done some online research and are looking for clear information about pricing and financing options. Your goal is to build trust and provide a no-pressure experience while addressing their concerns.",
+        "scenarioTitle": "Company DNA \u2014 live voice certification",
+        "durationSeconds": 300,
+        "certificationQuestions": [
+          "What strategies can you use to ensure the buyer feels no pressure during the call?",
+          "How can you effectively communicate the benefits of Kia's warranty to alleviate concerns about resale value?",
+          "What steps can you take to clarify financing terms and total cost of ownership for the buyer?"
+        ]
+      },
+      "order_index": 8
+    },
+    {
+      "id": "19b27bd4-1387-4dcf-9e0d-66d7b22428c7",
+      "block_type": "module_assessment_report",
+      "title": "Summary of your performance in understanding the company DNA.",
+      "content": {
+        "moduleTitle": "Company DNA",
+        "passingScore": 65
+      },
+      "order_index": 9
+    },
+    {
+      "id": "fdfb5633-1f91-4a9e-abc5-aed0bbf1de94",
+      "block_type": "complete",
+      "title": "Wrap up the module and reinforce the learning journey.",
+      "content": {
+        "title": "Congratulations!",
+        "message": "Now you can build trust and satisfaction with our buyers. Get ready for your next steps in successful selling!",
+        "subtitle": "You've mastered Kia of Cincinnati's DNA.",
+        "accentColor": "green"
+      },
+      "order_index": 10
+    }
+  ],
+  "module_metadata": {
+    "pedagogy": "sales_ramp",
+    "dna_stale": false,
+    "difficulty": "standard",
+    "lesson_topics": [
+      "Foundations \u2014 Company DNA",
+      "Application \u2014 Company DNA",
+      "Readiness \u2014 Company DNA"
+    ],
+    "creation_brief": "",
+    "dna_context_at": "e3a3444b4e6e6596",
+    "dna_stale_since": "2026-09-14T02:34:06.311435+00:00",
+    "dna_stale_reason": "crm_refresh",
+    "dna_backed_module": true,
+    "company_dna_module": true,
+    "end_of_module_practice": {
+      "enabled": false
+    }
+  },
+  "taught_points": [
+    "[read_company_who_we_are] Kia of Cincinnati's mission and identity in the automotive industry.",
+    "Lesson 1. Who We Are",
+    "Intro: At Kia of Cincinnati, we are committed to making car buying straightforward. Our mission is to offer a transparent car buying process that focuses on what matters most to our customers.",
+    "[read_company_examples] Real-world examples of effective communication and selling.",
+    "Good vs Bad Company Explanation Examples",
+    "[read_company_mission_values] Key mission and value propositions of Kia of Cincinnati.",
+    "Lesson 2. Our Mission and Values",
+    "Our Mission: At Kia of Cincinnati, our mission is to provide a no pressure sales environment. We focus on transparency in pricing, ensuring customers feel informed and confident in their decisions. This approach builds t",
+    "Core Values: Our core values emphasize customer satisfaction, integrity, and teamwork. We strive to deliver exceptional service at every touchpoint, collaborating as a team to meet our customers' needs. These values guid"
+  ]
+}

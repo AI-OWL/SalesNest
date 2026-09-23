@@ -19,3 +19,8 @@ export function isOwnerBranchSetupPath(pathname: string | null | undefined): boo
 export function ownerPathAllowsWithoutBranch(pathname: string | null | undefined): boolean {
   return isOwnerPortfolioHomePath(pathname) || isOwnerLocationsPath(pathname);
 }
+
+/** Branch switcher includes “All portfolio” on routes that support portfolio-wide scope. */
+export function ownerPathShowsPortfolioAll(pathname: string | null | undefined): boolean {
+  return ownerPathAllowsWithoutBranch(pathname);
+}

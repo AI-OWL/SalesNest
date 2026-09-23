@@ -27,7 +27,7 @@ const useCases = [
     label: 'Tactical feedback',
     title: 'Turn every practice session into clear next steps',
     problem: 'Feedback is too generic, too late, or buried in long call notes.',
-    how: ['Summarize what happened', 'Flag talk-track gaps', 'Recommend the next drill'],
+    how: ['Summarize what happened', 'Flag talk track gaps', 'Recommend the next drill'],
     outcome: 'Improve faster',
   },
   {
@@ -35,7 +35,7 @@ const useCases = [
     label: 'Performance management',
     title: 'Know who is ready and who needs coaching',
     problem: 'Managers cannot see readiness until a rep is already struggling.',
-    how: ['Track score movement', 'Surface skill gaps', 'Prioritize manager follow-up'],
+    how: ['Track score movement', 'Surface skill gaps', 'Prioritize manager follow up'],
     outcome: 'Close more',
   },
   {
@@ -44,14 +44,14 @@ const useCases = [
     title: 'Keep training specific to your product and buyers',
     problem: 'Generic enablement content does not match your ICP, objections, or proof.',
     how: ['Ingest URLs and documents', 'Connect CRM context', 'Generate a reusable report card'],
-    outcome: 'Stay on-brand',
+    outcome: 'Stay on brand',
   },
   {
     icon: Users,
     label: 'Team coaching',
     title: 'Give every manager the same coaching system',
     problem: 'Coaching quality depends on which manager a rep happens to get.',
-    how: ['Standardize coaching prompts', 'Assign focused modules', 'Measure follow-through'],
+    how: ['Standardize coaching prompts', 'Assign focused modules', 'Measure follow through'],
     outcome: 'Coach consistently',
   },
 ]
@@ -65,7 +65,7 @@ const flow = [
   {
     icon: BookOpenCheck,
     title: 'Create the Training',
-    body: 'Turn company knowledge into role-specific modules, drills, assessments, and practice scenarios.',
+    body: 'Turn company knowledge into role specific modules, drills, assessments, and practice scenarios.',
   },
   {
     icon: Mic2,
@@ -106,7 +106,7 @@ export function Journey() {
           </motion.h2>
           <motion.p variants={fadeUp} className={styles.sub}>
             SalesNest transforms your company knowledge into structured training, realistic practice, and measurable
-            readiness—so every rep learns and performs to the same standard.
+            readiness, so every rep learns and performs to the same standard.
           </motion.p>
         </motion.div>
 

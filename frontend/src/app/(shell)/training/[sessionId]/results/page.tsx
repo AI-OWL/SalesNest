@@ -29,6 +29,10 @@ import {
 } from 'lucide-react';
 import { api } from '@/lib/api/authFetch';
 import { normalizeTranscriptMessages } from '@/features/training/normalizeTranscript';
+import {
+  buildPracticeAgainHref,
+  parsePracticeAgainMeta,
+} from '@/features/training/practiceAgainHref';
 import { cn } from '@/lib/utils';
 import { humanizeDisplayList, PRACTICE_AGAIN_WITH_HATCH } from '@/lib/copy/humanize';
 import { PracticeTranscriptReplay } from '@/components/training/PracticeTranscriptReplay';
@@ -976,26 +980,10 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
       ? moduleTitle || scenarioTitle || 'Module assessment'
       : lead?.company_name || 'Company';
 
-  /** Send reps back to Training Hub (and the same scenario when we have an id). */
-  const practiceAgainHref = useMemo(() => {
-    const scenarioId =
-      typeof sessionMeta?.scenario_id === 'string' ? sessionMeta.scenario_id.trim() : '';
-    const params = new URLSearchParams();
-    if (scenarioId) params.set('scenario', scenarioId);
-    const dir = typeof sessionMeta?.call_direction === 'string' ? sessionMeta.call_direction.trim() : '';
-    if (dir === 'inbound' || dir === 'outbound') params.set('call_direction', dir);
-    const trainingCase =
-      typeof sessionMeta?.training_case === 'string' ? sessionMeta.training_case.trim() : '';
-    if (
-      trainingCase === 'typical' ||
-      trainingCase === 'worst_case' ||
-      trainingCase === 'best_case'
-    ) {
-      params.set('training_case', trainingCase);
-    }
-    const q = params.toString();
-    return `/training${q ? `?${q}` : ''}#training-hub-practice`;
-  }, [sessionMeta]);
+  const practiceAgainHref = useMemo(
+    () => buildPracticeAgainHref(parsePracticeAgainMeta(sessionMeta)),
+    [sessionMeta],
+  );
 
   const userTurnCoaching = useMemo((): UserTurnCoaching[] => {
     const raw = scoreData?.metrics?.user_turn_coaching;

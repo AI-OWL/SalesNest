@@ -116,7 +116,7 @@ export function AdminOwnerProfilePage() {
               className="border-b border-[color:var(--line)] bg-transparent"
               relaxedTitleSpacing
               overline={isOwner ? 'Owner account' : 'Workspace admin'}
-              title={fullName}
+              title={displayName}
               description="Your workspace command profile — team, DNA, integrations, and programs. Reps see XP and practice stats on their own profile."
               actions={
                 <Link
@@ -163,7 +163,7 @@ export function AdminOwnerProfilePage() {
                           {isOwner ? <Crown className="size-3" aria-hidden /> : null}
                           {roleLabel}
                         </span>
-                        <p className="mt-2 text-[14px] font-semibold text-[color:var(--t1)]">{fullName}</p>
+                        <p className="mt-2 text-[14px] font-semibold text-[color:var(--t1)]">{displayName}</p>
                         {email ? (
                           <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">{email}</p>
                         ) : null}
@@ -196,8 +196,8 @@ export function AdminOwnerProfilePage() {
                 <section aria-label="Workspace summary" className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
                   <WorkspaceKpiStatisticCard
                     title="Team members"
-                    valueDisplay={String(snapshot?.teamSize ?? '—')}
-                    deltaDisplay="—"
+                    valueDisplay={String(snapshot?.teamSize ?? '0')}
+                    deltaDisplay=""
                     tone="neutral"
                     comparisonLead="workspace"
                     priorDisplay="Everyone with access"
@@ -207,8 +207,8 @@ export function AdminOwnerProfilePage() {
                   />
                   <WorkspaceKpiStatisticCard
                     title="Sales reps"
-                    valueDisplay={String(snapshot?.repCount ?? '—')}
-                    deltaDisplay="—"
+                    valueDisplay={String(snapshot?.repCount ?? '0')}
+                    deltaDisplay=""
                     tone="neutral"
                     comparisonLead="workspace"
                     priorDisplay="Active learners"
@@ -218,8 +218,8 @@ export function AdminOwnerProfilePage() {
                   />
                   <WorkspaceKpiStatisticCard
                     title="Pending invites"
-                    valueDisplay={String(snapshot?.pendingInvites ?? '—')}
-                    deltaDisplay={(snapshot?.pendingInvites ?? 0) > 0 ? 'Open' : '—'}
+                    valueDisplay={String(snapshot?.pendingInvites ?? '0')}
+                    deltaDisplay={(snapshot?.pendingInvites ?? 0) > 0 ? 'Open' : ''}
                     tone={(snapshot?.pendingInvites ?? 0) > 0 ? 'down' : 'neutral'}
                     comparisonLead="workspace"
                     priorDisplay="Awaiting acceptance"
@@ -229,8 +229,8 @@ export function AdminOwnerProfilePage() {
                   />
                   <WorkspaceKpiStatisticCard
                     title="CRM connected"
-                    valueDisplay={String(snapshot?.crmConnected ?? '—')}
-                    deltaDisplay={(snapshot?.crmConnected ?? 0) > 0 ? 'Live' : '—'}
+                    valueDisplay={String(snapshot?.crmConnected ?? '0')}
+                    deltaDisplay={(snapshot?.crmConnected ?? 0) > 0 ? 'Live' : ''}
                     tone={(snapshot?.crmConnected ?? 0) > 0 ? 'up' : 'neutral'}
                     comparisonLead="integrations"
                     priorDisplay="HubSpot · Salesforce · FUB"

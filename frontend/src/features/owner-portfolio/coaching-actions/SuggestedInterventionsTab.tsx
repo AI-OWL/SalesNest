@@ -155,13 +155,13 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
                   <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-2.5 py-1 text-[12px] text-[color:var(--t2)]">
                     Effort{' '}
                     <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                      {row.effortHours != null ? `${row.effortHours}h` : '—'}
+                      {row.effortHours != null ? `${row.effortHours}h` : '0'}
                     </span>
                   </span>
                   <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-2.5 py-1 text-[12px] text-[color:var(--t2)]">
                     Impact score{' '}
                     <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                      {row.impactScore ?? '—'}
+                      {row.impactScore ?? '0'}
                     </span>
                   </span>
                   {row.scheduled ? (

@@ -100,6 +100,8 @@ export type BenchmarkingModel = {
   groupName: string;
   storeCount: number;
   peerSizeBand: string;
+  /** Short line for KPI tiles; full context in peerCohortNote. */
+  peerCohortKpiCaption: string;
   peerCohortNote: string;
   leaderboard: StoreLeaderboardRow[];
   peerMetrics: PeerBenchmarkMetric[];
@@ -413,10 +415,15 @@ export function buildBenchmarkingModel(
 
   const portfolioGaugeReady = peerMetrics.some((m) => m.peerSource === 'portfolio');
 
+  const peerCohortKpiCaption = portfolioGaugeReady
+    ? 'Portfolio median & quartile'
+    : `Need ${PORTFOLIO_GAUGE_MIN}+ stores with data`;
+
   return {
     groupName: data.group_name,
     storeCount: data.stores.length,
     peerSizeBand: peerBand(data.stores.length),
+    peerCohortKpiCaption,
     peerCohortNote: portfolioGaugeReady
       ? `Gauges use your own rooftops’ median and top quartile (≥${PORTFOLIO_GAUGE_MIN} stores with data). Platform anonymized peers (need ≥${PEER_MIN_COHORT} same-brand groups) are not wired yet.`
       : `Need at least ${PORTFOLIO_GAUGE_MIN} stores with values for a metric before its gauge can draw. Platform anonymized peers are not wired yet.`,

@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { repAnalyticsUi } from './repAnalyticsUi';
+import { uiMetricPlaceholder } from '@/lib/ui/uiEmptyDash';
+import { REP_ANALYTICS_DELTA_PILL_CLASS, repAnalyticsUi } from './repAnalyticsUi';
 
 export function RepKpiCard({
   label,
@@ -52,11 +53,12 @@ export function RepKpiCard({
         </div>
         <div className="flex flex-wrap items-baseline gap-2.5">
           <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
-            {value}
+            {uiMetricPlaceholder(value)}
           </dd>
           <span
             className={cn(
-              'inline-flex max-w-full shrink-0 items-center truncate rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
+              REP_ANALYTICS_DELTA_PILL_CLASS,
+              'max-w-full truncate',
               changeClassName ?? 'text-[color:var(--t2)]',
             )}
           >

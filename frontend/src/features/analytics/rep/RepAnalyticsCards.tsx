@@ -4,12 +4,9 @@ import { useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { scoreVibe, skillMeta } from './repAnalyticsCopy';
-import { repAnalyticsUi } from './repAnalyticsUi';
+import { REP_ANALYTICS_CARD_SURFACE, repAnalyticsUi } from './repAnalyticsUi';
 
-export const repAnalyticsCardSurface = cn(
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
-  'shadow-[0_2px_12px_rgba(0,0,0,0.22)]',
-);
+export const repAnalyticsCardSurface = REP_ANALYTICS_CARD_SURFACE;
 
 function clampScore(score: number): number {
   return Math.min(100, Math.max(0, score));
@@ -30,9 +27,9 @@ export function scoreBarTone(score: number): string {
 }
 
 export function scoreTextTone(score: number): string {
-  if (score >= 75) return 'text-emerald-400';
+  if (score >= 75) return 'text-emerald-600 dark:text-emerald-400';
   if (score >= 65) return 'text-[color:var(--blue)]';
-  if (score >= 50) return 'text-amber-400';
+  if (score >= 50) return 'text-amber-600 dark:text-amber-400';
   return 'text-[color:var(--t1)]';
 }
 
@@ -50,7 +47,10 @@ export function RepScoreBar({
 
   return (
     <div
-      className={cn('h-2 w-full overflow-hidden rounded-full bg-white/10', className)}
+      className={cn(
+        'h-2 w-full overflow-hidden rounded-full bg-[color:var(--s4)] dark:bg-white/10',
+        className,
+      )}
       role="progressbar"
       aria-valuenow={pct}
       aria-valuemin={0}

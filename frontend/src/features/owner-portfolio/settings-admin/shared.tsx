@@ -91,7 +91,7 @@ export function StatusPill({
 export function formatRelativeLogin(iso?: string | null, now = new Date()): string {
   if (!iso) return 'Never';
   const ts = new Date(iso).getTime();
-  if (Number.isNaN(ts)) return '—';
+  if (Number.isNaN(ts)) return '';
   const diffMs = now.getTime() - ts;
   const mins = Math.round(diffMs / 60_000);
   if (mins < 1) return 'Just now';
@@ -105,9 +105,9 @@ export function formatRelativeLogin(iso?: string | null, now = new Date()): stri
 }
 
 export function formatExactDate(iso?: string | null): string {
-  if (!iso) return '—';
+  if (!iso) return '';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '';
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 

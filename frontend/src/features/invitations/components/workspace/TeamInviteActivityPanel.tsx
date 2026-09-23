@@ -18,6 +18,7 @@ import { usePagedList } from '@/features/invitations/lib/usePagedList';
 import type { TeamInviteActivityState } from '@/features/invitations/types/teamInviteWorkspace';
 import { formatRoleLabel } from '@/features/team/teamMemberUtils';
 import { cn } from '@/lib/utils';
+import { firstNameFromLabel } from '@/lib/utils/display';
 
 const INVITE_LIST_ROW_CLASS = 'flex h-[56px] items-center gap-3 px-5';
 
@@ -98,7 +99,7 @@ export function TeamInviteActivityPanel({
             <MemberAvatar name={member.full_name || member.email} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
-                {member.full_name || member.email}
+                {firstNameFromLabel(member.full_name) || member.full_name || member.email}
               </p>
               <p className="truncate text-[12px] text-[color:var(--t2)]">{member.email}</p>
             </div>

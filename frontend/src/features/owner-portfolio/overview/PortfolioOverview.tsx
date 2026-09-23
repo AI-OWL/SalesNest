@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Building2, Flame, TrendingUp, UserPlus } from 'lucide-react';
+import { AlertTriangle, Building2, Flame, TrendingUp } from 'lucide-react';
 import {
   fetchPortfolioOverview,
   type PortfolioOverview as OverviewData,
@@ -16,7 +16,6 @@ import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
-import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { cn } from '@/lib/utils';
 import { StoresSnapshotTab } from './StoresSnapshotTab';
@@ -25,11 +24,7 @@ import { PortfolioTrendTab } from './PortfolioTrendTab';
 import { StoreReportDialog } from './StoreReportDialog';
 import { KpiBreakdownDrawer, type KpiDrawerKind } from './KpiBreakdownDrawer';
 import { formatAsOf } from './storeSort';
-import {
-  OwnerNoBranchesEmpty,
-  DealershipSwitcher,
-  useOwnerActiveBranch,
-} from '@/features/owner-portfolio/branch';
+import { OwnerNoBranchesEmpty, useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 
 type TabId = 'stores' | 'risks' | 'trends';
 type RangeKey = '90d' | '6m' | '12m';
@@ -181,18 +176,6 @@ function PortfolioOverviewReady({
         eyebrow={branchScoped ? 'Branch' : 'Executive Suite'}
         title="Portfolio Health"
         subtitle={subtitle}
-        action={
-          <Link
-            href="/owner/managers"
-            className={cn(
-              SETTINGS_PRIMARY_BUTTON,
-              'inline-flex h-10 items-center gap-1.5 whitespace-nowrap',
-            )}
-          >
-            <UserPlus className="size-3.5" aria-hidden />
-            Invite manager
-          </Link>
-        }
       />
 
       <ViewMotion>
@@ -244,16 +227,9 @@ function PortfolioOverviewReady({
                 ariaLabel="Portfolio overview sections"
                 className="overflow-x-auto"
               />
-              <div className="flex min-w-0 flex-wrap items-center justify-end gap-3 pb-2.5">
-                <DealershipSwitcher
-                  placement="inline"
-                  showPortfolioAll
-                  className="w-[min(100%,16rem)] min-w-[11rem] max-w-none"
-                />
-                <p className="shrink-0 text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
-                  {formatAsOf(data.as_of)}
-                </p>
-              </div>
+              <p className="shrink-0 pb-2.5 text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
+                {formatAsOf(data.as_of)}
+              </p>
             </div>
           }
         >

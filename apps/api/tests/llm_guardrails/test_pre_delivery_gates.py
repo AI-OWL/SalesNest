@@ -68,16 +68,16 @@ def test_quiz_question_rejects_bad_correct_index():
     assert any("correct_answer" in f.field for f in fails)
 
 
-def test_module_quiz_requires_four_to_five():
+def test_module_quiz_requires_five():
     too_few = check_module_quiz([_valid_question(0), _valid_question(1)])
     assert too_few
-    ok = check_module_quiz([_valid_question(i) for i in range(4)])
+    ok = check_module_quiz([_valid_question(i) for i in range(5)])
     assert ok == []
     too_many = check_module_quiz([_valid_question(i) for i in range(6)])
     assert too_many
 
 
-def test_deliver_pads_short_quiz_to_four():
+def test_deliver_pads_short_quiz_to_five():
     payload = deliver_module_quiz(_valid_question(0), topic="discovery")
     questions = payload["questions"]
     assert MODULE_QUIZ_MIN_QUESTIONS <= len(questions) <= MODULE_QUIZ_MAX_QUESTIONS
@@ -100,7 +100,7 @@ def test_deliver_legacy_single_question_shape():
         "feedbackRight": "Asking what is working and missing uncovers the gap you can fill.",
     }
     payload = deliver_module_quiz(raw, topic="tools")
-    assert len(payload["questions"]) >= 4
+    assert len(payload["questions"]) >= 5
     assert payload["question"]
 
 

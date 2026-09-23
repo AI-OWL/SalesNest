@@ -228,7 +228,7 @@ export function OwnerCostAnalysisPage() {
                       value:
                         model.minutes.remaining != null
                           ? formatMinutes(model.minutes.remaining)
-                          : '—',
+                          : '0',
                     },
                   ]
                 : kpi.kind === 'seats'
@@ -287,7 +287,7 @@ export function OwnerCostAnalysisPage() {
                         title: 'Workspace cap',
                         detail: model.seats.workspaceCap != null ? 'Workspace ceiling' : 'No extra workspace cap',
                         trailing:
-                          model.seats.workspaceCap != null ? String(model.seats.workspaceCap) : '—',
+                          model.seats.workspaceCap != null ? String(model.seats.workspaceCap) : '0',
                       },
                     ]
                   : kpi.kind === 'courses'

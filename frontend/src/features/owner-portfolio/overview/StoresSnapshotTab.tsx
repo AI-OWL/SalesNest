@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Building2, LayoutGrid, List, Search, X } from 'lucide-react';
+import Link from 'next/link';
+import { Building2, LayoutGrid, List, Search, UserPlus, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { StoreSnapshot } from '@/features/owner-portfolio/api';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
@@ -32,7 +33,25 @@ import {
   type SnapshotHealthKey,
   type StoreSortKey,
   type StoreViewMode,
+  inviteManagerHref,
 } from './storeSort';
+
+function SnapshotManagerCell({ store }: { store: StoreSnapshot }) {
+  const name = store.manager_name?.trim();
+  if (name) {
+    return <span className="truncate">{name}</span>;
+  }
+  return (
+    <Link
+      href={inviteManagerHref(store.dealership_id)}
+      onClick={(e) => e.stopPropagation()}
+      className="inline-flex max-w-full items-center gap-1 truncate text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+    >
+      <UserPlus className="size-3.5 shrink-0" aria-hidden />
+      Invite manager
+    </Link>
+  );
+}
 
 function uniqueSorted(values: (string | null | undefined)[]) {
   return [...new Set(values.map((v) => (v || '').trim()).filter(Boolean))].sort((a, b) =>
@@ -112,7 +131,7 @@ function StoresTable({
                   </TableCell>
                   <TableCell className="px-4 py-3.5">
                     {s.data_insufficient ? (
-                      <span className="text-[color:var(--t3)]">—</span>
+                      <span className="text-[color:var(--t3)]">0</span>
                     ) : (
                       <span
                         className={cn(
@@ -134,8 +153,8 @@ function StoresTable({
                   <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
                     {s.flagged_reps}
                   </TableCell>
-                  <TableCell className="max-w-[10rem] truncate px-4 py-3.5 text-[15px] text-[color:var(--t1)]">
-                    {s.manager_name || '—'}
+                  <TableCell className="max-w-[11rem] px-4 py-3.5 text-[15px] text-[color:var(--t1)]">
+                    <SnapshotManagerCell store={s} />
                   </TableCell>
                 </AnimatedTableRow>
               ))

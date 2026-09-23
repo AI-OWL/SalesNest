@@ -8,6 +8,8 @@ from app.prompts.hatch.generation.render import (
     module_framework,
     new_hire_generation_rules,
     planner_system_prompt,
+    post_read_check_prompt,
+    pre_assessment_grounding_prompt,
     screen_system_prompt,
 )
 
@@ -28,4 +30,6 @@ __all__ = [
     "module_framework",
     "new_hire_generation_rules",
     "custom_course_generation_rules",
+    "pre_assessment_grounding_prompt",
+    "post_read_check_prompt",
 ]

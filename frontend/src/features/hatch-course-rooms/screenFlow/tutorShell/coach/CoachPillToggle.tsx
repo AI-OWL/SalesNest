@@ -30,7 +30,11 @@ export function CoachPillToggle({
         aria-checked={checked}
         aria-label={`${label} ${checked ? 'on' : 'off'}`}
         disabled={disabled}
-        onClick={() => onChange(!checked)}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onChange(!checked);
+        }}
         className={cn(
           'relative h-7 w-[3.25rem] shrink-0 rounded-full transition-colors duration-200',
           'focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s1)]',

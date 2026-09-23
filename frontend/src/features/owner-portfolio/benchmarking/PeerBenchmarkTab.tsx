@@ -119,7 +119,7 @@ function PeerMetricCard({ metric }: { metric: PeerBenchmarkMetric }) {
                     : 'text-[color:var(--t1)]',
               )}
             >
-              {metric.you == null ? '—' : formatMetricValue(metric, metric.you)}
+              {metric.you == null ? '0' : formatMetricValue(metric, metric.you)}
             </p>
           </div>
         }

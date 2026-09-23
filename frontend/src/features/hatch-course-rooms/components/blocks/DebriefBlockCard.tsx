@@ -95,7 +95,7 @@ export function DebriefBlockCard({
               {phaseFlowState.coldScore > 0 && <li><span className="text-muted-foreground">Cold score:</span> {phaseFlowState.coldScore}/100</li>}
               {phaseFlowState.callQuality && <li><span className="text-muted-foreground">Call quality:</span> {phaseFlowState.callQuality}</li>}
               {(phaseFlowState.gamePlanLines.line1 || phaseFlowState.gamePlanLines.line2) && (
-                <li><span className="text-muted-foreground">Game plan:</span> {[phaseFlowState.gamePlanLines.line1, phaseFlowState.gamePlanLines.line2].filter(Boolean).join(" · ") || "—"}</li>
+                <li><span className="text-muted-foreground">Game plan:</span> {[phaseFlowState.gamePlanLines.line1, phaseFlowState.gamePlanLines.line2].filter(Boolean).join(" · ") || ""}</li>
               )}
             </ul>
           </div>

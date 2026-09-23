@@ -1,0 +1,534 @@
+{
+  "collected_types": [
+    "checkpoint_mcq",
+    "checkpoint_true_false",
+    "checkpoint_type_answer"
+  ],
+  "missing_types": [],
+  "placeholder_packs": 0,
+  "salvage_packs": 0,
+  "pack_count": 3,
+  "examples": {
+    "checkpoint_mcq": {
+      "module": "Understanding Your ICP",
+      "lesson": "Pain vs preference",
+      "taughtPoint": "Identifying examples of pain in a sales context.",
+      "primary": {
+        "question": "Which of the following is an example of pain?",
+        "options": [
+          "We want better tooling",
+          "Evening panels",
+          "Improving team collaboration",
+          "Increasing customer satisfaction"
+        ],
+        "correct": "Evening panels",
+        "explanation": "Evening panels represent a concrete operational problem that incurs costs, aligning with the definition of pain as described in the lesson."
+      },
+      "alternate0": {
+        "question": "Which of the following is an example of pain?",
+        "options": [
+          "We want better tooling",
+          "Missed SLAs",
+          "Improving team collaboration",
+          "Increasing customer satisfaction"
+        ],
+        "correct": "Missed SLAs",
+        "explanation": "Missed SLAs are a clear example of pain, as they represent a serious operational issue with felt costs, unlike preference statements."
+      },
+      "expl_salvaged": false
+    },
+    "checkpoint_true_false": {
+      "module": "Understanding Your ICP",
+      "lesson": "Pain vs preference",
+      "taughtPoint": "Understanding the urgency of pain versus preference.",
+      "primary": {
+        "statement": "Pain is characterized by urgency and high costs.",
+        "correct": true,
+        "explanation": "The lesson states that pain is associated with urgent operational problems that have significant costs, distinguishing it from preference."
+      },
+      "alternate0": {
+        "statement": "Preference is always more urgent than pain.",
+        "correct": false,
+        "explanation": "This statement is false because preference lacks the urgency and cost implications that define pain."
+      },
+      "expl_salvaged": false
+    },
+    "checkpoint_type_answer": {
+      "module": "Understanding Your ICP",
+      "lesson": "Pain vs preference",
+      "taughtPoint": "Understanding the difference between pain and preference.",
+      "primary": {
+        "prompt": "What is the key distinction between pain and preference in sales?",
+        "acceptedAnswers": [
+          "Pain is urgent and costly",
+          "Pain involves concrete operational problems"
+        ],
+        "explanation": "Pain represents urgent issues with tangible costs, such as missed SLAs, whereas preference lacks that urgency and is more about wanting improvements."
+      },
+      "alternate0": {
+        "prompt": "What is the key distinction between pain and preference in sales?",
+        "acceptedAnswers": [
+          "Preference is about wanting better tools",
+          "Preference is less urgent than pain"
+        ],
+        "explanation": "Preference is characterized by a desire for better tools, but it does not carry the same immediate urgency or cost implications as pain does."
+      },
+      "expl_salvaged": false
+    }
+  },
+  "packs": [
+    {
+      "module": "Your Pitch",
+      "lesson": "Opening with buyer relevance",
+      "from_placeholder": false,
+      "has_salvage": false,
+      "types": [
+        "checkpoint_rank_priority",
+        "checkpoint_mcq",
+        "checkpoint_true_false"
+      ],
+      "items": [
+        {
+          "id": "prc-1",
+          "type": "checkpoint_rank_priority",
+          "taughtPoint": "The sequence of steps in a strong HarborFlow open.",
+          "primary": {
+            "prompt": "Rank the following steps in a strong HarborFlow open:",
+            "items": [
+              {
+                "id": "1",
+                "text": "Specific observation about hiring motion"
+              },
+              {
+                "id": "2",
+                "text": "Operational cost of slow panels"
+              },
+              {
+                "id": "3",
+                "text": "Permission to explore scheduling friction"
+              }
+            ],
+            "explanation": "The correct order starts with identifying the specific observation, followed by discussing the operational cost, and finally seeking permission to explore further. This sequence builds relevance before diving into proof."
+          },
+          "alternates": [
+            {
+              "prompt": "Rank the following steps in a strong HarborFlow open:",
+              "items": [
+                {
+                  "id": "1",
+                  "text": "Permission to explore scheduling friction"
+                },
+                {
+                  "id": "2",
+                  "text": "Specific observation about hiring motion"
+                },
+                {
+                  "id": "3",
+                  "text": "Operational cost of slow panels"
+                }
+              ],
+              "explanation": "This order is incorrect because it leads with permission before establishing the relevance of the hiring motion and operational costs, which are essential for context."
+            },
+            {
+              "prompt": "Rank the following steps in a strong HarborFlow open:",
+              "items": [
+                {
+                  "id": "1",
+                  "text": "Operational cost of slow panels"
+                },
+                {
+                  "id": "2",
+                  "text": "Specific observation about hiring motion"
+                },
+                {
+                  "id": "3",
+                  "text": "Permission to explore scheduling friction"
+                }
+              ],
+              "explanation": "This order is incorrect as it starts with the operational cost, which should follow the specific observation to create a logical flow and relevance."
+            }
+          ]
+        },
+        {
+          "id": "prc-2",
+          "type": "checkpoint_mcq",
+          "taughtPoint": "The importance of naming friction in the opening.",
+          "primary": {
+            "question": "Why is it important to name the friction in your opening?",
+            "options": [
+              "It establishes immediate relevance to the buyer's situation.",
+              "It allows you to pitch your product features right away.",
+              "It helps you avoid discussing operational costs.",
+              "It makes the conversation more casual."
+            ],
+            "correct": "It establishes immediate relevance to the buyer's situation.",
+            "explanation": "Naming the friction directly addresses the buyer's challenges, creating a connection and setting the stage for deeper exploration."
+          },
+          "alternates": [
+            {
+              "question": "Why is it important to name the friction in your opening?",
+              "options": [
+                "It establishes immediate relevance to the buyer's situation.",
+                "It allows you to pitch your product features right away.",
+                "It helps you avoid discussing operational costs.",
+                "It makes the conversation more casual."
+              ],
+              "correct": "It allows you to pitch your product features right away.",
+              "explanation": "This is incorrect because leading with features before naming friction can sound like a pitch rather than a diagnosis, which is counterproductive."
+            },
+            {
+              "question": "Why is it important to name the friction in your opening?",
+              "options": [
+                "It establishes immediate relevance to the buyer's situation.",
+                "It allows you to pitch your product features right away.",
+                "It helps you avoid discussing operational costs.",
+                "It makes the conversation more casual."
+              ],
+              "correct": "It helps you avoid discussing operational costs.",
+              "explanation": "This is incorrect as naming friction actually sets the stage to discuss operational costs, not avoid them."
+            }
+          ]
+        },
+        {
+          "id": "prc-3",
+          "type": "checkpoint_true_false",
+          "taughtPoint": "The sequence of relevance before proof.",
+          "primary": {
+            "statement": "Proof should come before recognizing the problem in a sales conversation.",
+            "correct": false,
+            "explanation": "This statement is false because the lesson emphasizes that proof should come after the buyer recognizes the problem to avoid sounding like a pitch."
+          },
+          "alternates": [
+            {
+              "statement": "It's important to invite confirmation after naming the friction.",
+              "correct": true,
+              "explanation": "This statement is true as inviting confirmation is a key step after naming the friction, ensuring the buyer is engaged and aligned."
+            },
+            {
+              "statement": "Leading with features is the best way to start a sales conversation.",
+              "correct": false,
+              "explanation": "This statement is false because the lesson advises against leading with features, logos, or ROI, focusing instead on relevance."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "Objection Handling",
+      "lesson": "Happy with our ATS",
+      "from_placeholder": false,
+      "has_salvage": false,
+      "types": [
+        "checkpoint_mcq",
+        "checkpoint_true_false",
+        "checkpoint_rank_priority"
+      ],
+      "items": [
+        {
+          "id": "prc-1",
+          "type": "checkpoint_mcq",
+          "taughtPoint": "Acknowledge the ATS before discussing scheduling issues.",
+          "primary": {
+            "question": "What is the first step when handling objections related to the ATS?",
+            "options": [
+              "Isolate scheduling issues",
+              "Acknowledge the ATS",
+              "Suggest replacing the ATS",
+              "Ignore the ATS"
+            ],
+            "correct": "Acknowledge the ATS",
+            "explanation": "The lesson emphasizes the importance of acknowledging the ATS before addressing any scheduling issues, as this helps to validate the client's current system."
+          },
+          "alternates": [
+            {
+              "question": "What should you do after acknowledging the ATS?",
+              "options": [
+                "Discuss the benefits of HarborFlow",
+                "Isolate scheduling issues",
+                "Ask if they are satisfied with their ATS",
+                "Propose a different ATS"
+              ],
+              "correct": "Isolate scheduling issues",
+              "explanation": "After acknowledging the ATS, the next step is to isolate scheduling issues, as panels can still slip even when the ATS is functioning well."
+            }
+          ]
+        },
+        {
+          "id": "prc-2",
+          "type": "checkpoint_true_false",
+          "taughtPoint": "HarborFlow complements the ATS rather than replacing it.",
+          "primary": {
+            "statement": "HarborFlow replaces the ATS for scheduling purposes.",
+            "correct": false,
+            "explanation": "The lesson clearly states that HarborFlow sits beside the ATS and does not replace it, highlighting its role as a complementary tool."
+          },
+          "alternates": [
+            {
+              "statement": "HarborFlow is designed to work alongside the ATS.",
+              "correct": true,
+              "explanation": "This statement is true as the lesson indicates that HarborFlow is meant to enhance the scheduling process while the ATS remains the system of record."
+            }
+          ]
+        },
+        {
+          "id": "prc-3",
+          "type": "checkpoint_rank_priority",
+          "taughtPoint": "The sequence of addressing ATS-related objections.",
+          "primary": {
+            "prompt": "Rank the following steps in the correct order for handling objections related to the ATS.",
+            "items": [
+              {
+                "id": "1",
+                "text": "Acknowledge the ATS"
+              },
+              {
+                "id": "2",
+                "text": "Isolate scheduling issues"
+              },
+              {
+                "id": "3",
+                "text": "Discuss HarborFlow"
+              }
+            ],
+            "explanation": "The correct order starts with acknowledging the ATS, followed by isolating scheduling issues, and finally discussing how HarborFlow can assist, ensuring a logical flow in the conversation."
+          },
+          "alternates": [
+            {
+              "prompt": "Rank the following steps in the correct order for addressing ATS objections.",
+              "items": [
+                {
+                  "id": "1",
+                  "text": "Isolate scheduling issues"
+                },
+                {
+                  "id": "2",
+                  "text": "Acknowledge the ATS"
+                },
+                {
+                  "id": "3",
+                  "text": "Discuss HarborFlow"
+                }
+              ],
+              "explanation": "This order is incorrect because it places isolating scheduling issues before acknowledging the ATS, which is a crucial first step in the process."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "Understanding Your ICP",
+      "lesson": "Pain vs preference",
+      "from_placeholder": false,
+      "has_salvage": false,
+      "types": [
+        "checkpoint_mcq",
+        "checkpoint_true_false",
+        "checkpoint_rank_priority"
+      ],
+      "items": [
+        {
+          "id": "prc-1",
+          "type": "checkpoint_mcq",
+          "taughtPoint": "Understanding the difference between pain and preference",
+          "primary": {
+            "question": "What is the primary characteristic of pain in the context of recruiting?",
+            "options": [
+              "It is a vague desire for improvement.",
+              "It involves concrete operational problems.",
+              "It is focused on future aspirations."
+            ],
+            "correct": "It involves concrete operational problems.",
+            "explanation": "Pain refers to specific operational issues with felt costs, such as missed SLAs, which are concrete problems that need addressing."
+          },
+          "alternates": [
+            {
+              "question": "What does preference typically sound like in a recruiting context?",
+              "options": [
+                "We want better tooling.",
+                "We need to fix our current issues.",
+                "We are experiencing significant losses."
+              ],
+              "correct": "We want better tooling.",
+              "explanation": "Preference expresses a desire for improvement without the urgency that pain conveys, highlighting a less immediate need."
+            },
+            {
+              "question": "Which of the following is NOT an example of pain?",
+              "options": [
+                "Lost candidates",
+                "Evening panels",
+                "Desire for a new software interface"
+              ],
+              "correct": "Desire for a new software interface",
+              "explanation": "A desire for a new interface is a preference, not pain, as it lacks the urgency and concrete operational impact of lost candidates or evening panels."
+            }
+          ]
+        },
+        {
+          "id": "prc-2",
+          "type": "checkpoint_true_false",
+          "taughtPoint": "Recognizing the urgency of pain versus preference",
+          "primary": {
+            "statement": "Pain in recruiting is characterized by urgency and concrete operational problems.",
+            "correct": true,
+            "explanation": "Pain signifies urgent issues that have tangible costs, such as missed SLAs, making it critical to address immediately."
+          },
+          "alternates": [
+            {
+              "statement": "Preference is often associated with immediate operational challenges.",
+              "correct": false,
+              "explanation": "Preference lacks the urgency of pain; it describes a desire for improvement rather than an immediate operational issue."
+            },
+            {
+              "statement": "Pain can be seen as a vague feeling without specific examples.",
+              "correct": false,
+              "explanation": "Pain is concrete and specific, involving identifiable operational problems rather than vague feelings."
+            }
+          ]
+        },
+        {
+          "id": "prc-3",
+          "type": "checkpoint_rank_priority",
+          "taughtPoint": "Identifying the order of addressing pain and preference",
+          "primary": {
+            "prompt": "Rank the following steps in addressing issues in recruiting, starting with the most urgent.",
+            "items": [
+              {
+                "id": "1",
+                "text": "Identify concrete operational problems (pain)"
+              },
+              {
+                "id": "2",
+                "text": "Discuss potential improvements (preference)"
+              },
+              {
+                "id": "3",
+                "text": "Implement solutions"
+              }
+            ],
+            "explanation": "Identifying concrete operational problems (pain) must come first, as these are urgent issues that need immediate attention before discussing preferences or implementing solutions."
+          },
+          "alternates": [
+            {
+              "prompt": "Rank the following steps in order of urgency when dealing with recruitment challenges.",
+              "items": [
+                {
+                  "id": "1",
+                  "text": "Discuss potential improvements (preference)"
+                },
+                {
+                  "id": "2",
+                  "text": "Identify concrete operational problems (pain)"
+                },
+                {
+                  "id": "3",
+                  "text": "Implement solutions"
+                }
+              ],
+              "explanation": "This order is incorrect because discussing preferences should come after identifying urgent operational problems, which is the primary focus."
+            },
+            {
+              "prompt": "Rank the following steps for addressing recruitment issues.",
+              "items": [
+                {
+                  "id": "1",
+                  "text": "Implement solutions"
+                },
+                {
+                  "id": "2",
+                  "text": "Identify concrete operational problems (pain)"
+                },
+                {
+                  "id": "3",
+                  "text": "Discuss potential improvements (preference)"
+                }
+              ],
+              "explanation": "This order is incorrect because implementing solutions should only occur after identifying the urgent operational problems that need to be addressed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "Understanding Your ICP",
+      "lesson": "Pain vs preference",
+      "from_placeholder": false,
+      "has_salvage": false,
+      "types": [
+        "checkpoint_type_answer",
+        "checkpoint_mcq",
+        "checkpoint_true_false"
+      ],
+      "items": [
+        {
+          "id": "prc-1",
+          "type": "checkpoint_type_answer",
+          "taughtPoint": "Understanding the difference between pain and preference.",
+          "primary": {
+            "prompt": "What is the key distinction between pain and preference in sales?",
+            "acceptedAnswers": [
+              "Pain is urgent and costly",
+              "Pain involves concrete operational problems"
+            ],
+            "explanation": "Pain represents urgent issues with tangible costs, such as missed SLAs, whereas preference lacks that urgency and is more about wanting improvements."
+          },
+          "alternates": [
+            {
+              "prompt": "What is the key distinction between pain and preference in sales?",
+              "acceptedAnswers": [
+                "Preference is about wanting better tools",
+                "Preference is less urgent than pain"
+              ],
+              "explanation": "Preference is characterized by a desire for better tools, but it does not carry the same immediate urgency or cost implications as pain does."
+            }
+          ]
+        },
+        {
+          "id": "prc-2",
+          "type": "checkpoint_mcq",
+          "taughtPoint": "Identifying examples of pain in a sales context.",
+          "primary": {
+            "question": "Which of the following is an example of pain?",
+            "options": [
+              "We want better tooling",
+              "Evening panels",
+              "Improving team collaboration",
+              "Increasing customer satisfaction"
+            ],
+            "correct": "Evening panels",
+            "explanation": "Evening panels represent a concrete operational problem that incurs costs, aligning with the definition of pain as described in the lesson."
+          },
+          "alternates": [
+            {
+              "question": "Which of the following is an example of pain?",
+              "options": [
+                "We want better tooling",
+                "Missed SLAs",
+                "Improving team collaboration",
+                "Increasing customer satisfaction"
+              ],
+              "correct": "Missed SLAs",
+              "explanation": "Missed SLAs are a clear example of pain, as they represent a serious operational issue with felt costs, unlike preference statements."
+            }
+          ]
+        },
+        {
+          "id": "prc-3",
+          "type": "checkpoint_true_false",
+          "taughtPoint": "Understanding the urgency of pain versus preference.",
+          "primary": {
+            "statement": "Pain is characterized by urgency and high costs.",
+            "correct": true,
+            "explanation": "The lesson states that pain is associated with urgent operational problems that have significant costs, distinguishing it from preference."
+          },
+          "alternates": [
+            {
+              "statement": "Preference is always more urgent than pain.",
+              "correct": false,
+              "explanation": "This statement is false because preference lacks the urgency and cost implications that define pain."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

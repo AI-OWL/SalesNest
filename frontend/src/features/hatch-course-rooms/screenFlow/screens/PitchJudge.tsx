@@ -399,7 +399,7 @@ export function PitchJudge({ screen, onComplete, onWrong, onCorrect }: PitchJudg
             }} />
           </div>
           <span style={{ fontFamily: fontApp, fontSize: "0.65rem", color: "hsl(var(--muted-foreground))", minWidth: 28, whiteSpace: "nowrap" }}>
-            {displayScorePct > 0 ? `${displayScorePct}%` : "—"}
+            {displayScorePct > 0 ? `${displayScorePct}%` : "0"}
           </span>
         </div>
       </div>

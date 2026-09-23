@@ -23,9 +23,9 @@ export function formatMinutes(minutes: number): string {
 }
 
 export function formatDate(value: string | null): string {
-  if (!value) return '—';
+  if (!value) return '0';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime())) return '0';
   return date.toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',

@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import { ClipboardCheck } from 'lucide-react';
 import { OWNER_TABLE_SHELL_CLASS } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import {
   AnimatedTableRow,
@@ -85,7 +87,7 @@ function CellDetailPanel({
                   <p className="text-[11px] text-[color:var(--t3)]">Pass rate</p>
                   <p className="text-[18px] font-semibold tabular-nums text-[color:var(--t1)]">
                     {detail.data.pass_rate == null
-                      ? '—'
+                      ? '0'
                       : formatPct(detail.data.pass_rate)}
                   </p>
                   <p className="text-[11px] text-[color:var(--t3)]">
@@ -390,7 +392,7 @@ export function ObjectionBankTab({
   summary: {
     category_count: number;
     weakest_name?: string | null;
-    weakest_avg: number;
+    weakest_avg: number | null;
     market_signal_count: number;
     market_signal_names: string[];
   };
@@ -407,7 +409,9 @@ export function ObjectionBankTab({
         <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t1)]/80">
           {summary.category_count} objection categories
           {summary.weakest_name
-            ? ` · weakest ${summary.weakest_name} (${formatPct(summary.weakest_avg)})`
+            ? ` · weakest ${summary.weakest_name}${
+                summary.weakest_avg != null ? ` (${formatPct(summary.weakest_avg)})` : ''
+              }`
             : ''}
           {summary.market_signal_count > 0
             ? ` · market signal: ${summary.market_signal_names.join(', ')}`
@@ -431,6 +435,16 @@ export function ObjectionBankTab({
         </div>
       </div>
 
+      {categories.length === 0 ? (
+        <PeoplePanel>
+          <PeopleEmptyState
+            icon={ClipboardCheck}
+            title="No objection categories yet"
+            detail="Objections are built from Company DNA on each rooftop, plus Hatch roleplay scores. Finish DNA or run practice to populate this tab."
+          />
+        </PeoplePanel>
+      ) : (
+        <>
       <div className="flex flex-wrap gap-3 text-[11.5px] text-[color:var(--t2)]">
         {(['strong', 'moderate', 'weak', 'insufficient'] as const).map((k) => (
           <span key={k} className="inline-flex items-center gap-1.5">
@@ -447,6 +461,8 @@ export function ObjectionBankTab({
         />
       ) : (
         <ListView categories={categories} />
+      )}
+        </>
       )}
 
       {cell ? (

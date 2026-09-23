@@ -219,14 +219,14 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     }
   }
 
-  // Company DNA multi-column reads
+  // Company DNA / generator multi-column reads ({ body } or { text })
   if (Array.isArray(c.columns)) {
     for (const col of c.columns) {
       const row = asRecord(col)
       if (!row) continue
-      const heading = pickString(row, ['heading'])
+      const heading = pickString(row, ['heading', 'title', 'label', 'name'])
       if (heading) sections.push({ type: 'heading', title: heading })
-      const body = pickString(row, ['body'])
+      const body = pickString(row, ['body', 'text', 'copy', 'content'])
       if (body) sections.push({ type: 'paragraph', text: body })
       pushLabeledItems(sections, row, 'introduceLabel', 'introduceItems')
       pushLabeledItems(sections, row, 'explainLabel', 'explainItems')
@@ -234,24 +234,44 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     }
   }
 
-  // Example cards (DNA read_company_examples)
-  if (Array.isArray(c.cards) && t.includes('example')) {
+  // Example / KPI cards (DNA examples + generator {title,text} / {title,body})
+  if (Array.isArray(c.cards) && c.cards.length) {
     for (const card of c.cards) {
       const row = asRecord(card)
       if (!row) continue
-      const topic = pickString(row, ['topic', 'title']) ?? 'Example'
+
+      const topic = pickString(row, ['topic', 'title', 'heading', 'label', 'name'])
       const q = pickString(row, ['prospectQuestion', 'question'])
       const good = pickString(row, ['goodResponse', 'good'])
       const bad = pickString(row, ['badResponse', 'bad'])
-      const lines: string[] = []
-      if (q) lines.push(`Prospect: ${q}`)
-      if (good) lines.push(`Strong response: ${good}`)
-      if (bad) lines.push(`Weak response: ${bad}`)
-      const goodWhy = stringArray(row.goodWhyItems)
-      const badWhy = stringArray(row.badWhyItems)
-      if (goodWhy.length) lines.push(`Why it works: ${goodWhy.join(' · ')}`)
-      if (badWhy.length) lines.push(`Why it fails: ${badWhy.join(' · ')}`)
-      sections.push({ type: 'example_card', title: topic, text: lines.join('\n\n') })
+      const body = pickString(row, ['body', 'text', 'copy', 'content'])
+
+      if (q || good || bad) {
+        const lines: string[] = []
+        if (q) lines.push(`Prospect: ${q}`)
+        if (good) lines.push(`Strong response: ${good}`)
+        if (bad) lines.push(`Weak response: ${bad}`)
+        const goodWhy = stringArray(row.goodWhyItems)
+        const badWhy = stringArray(row.badWhyItems)
+        if (goodWhy.length) lines.push(`Why it works: ${goodWhy.join(' · ')}`)
+        if (badWhy.length) lines.push(`Why it fails: ${badWhy.join(' · ')}`)
+        sections.push({
+          type: 'example_card',
+          title: topic ?? 'Example',
+          text: lines.join('\n\n'),
+        })
+        continue
+      }
+
+      if (body) {
+        sections.push({
+          type: 'heading',
+          title: topic ?? undefined,
+          text: body,
+        })
+      } else if (topic) {
+        sections.push({ type: 'paragraph', text: topic })
+      }
     }
   }
 
@@ -261,7 +281,7 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     sections.push({ type: 'bullets', title: 'You will learn', items: learningItems })
   }
 
-  const body = pickString(c, ['body', 'message', 'instruction', 'scenarioBrief'])
+  const body = pickString(c, ['body', 'text', 'message', 'instruction', 'scenarioBrief', 'copy'])
   if (body) sections.push({ type: 'paragraph', text: body })
 
   const whatYoullDo = stringArray(c.whatYoullDo)

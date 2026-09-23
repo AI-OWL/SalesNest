@@ -76,12 +76,12 @@ function Section({
 }
 
 function fmtPct(n: number | null | undefined): string {
-  if (n == null) return '—';
+  if (n == null) return '0';
   return `${Math.round(n)}%`;
 }
 
 function fmtNum(n: number | null | undefined, suffix = ''): string {
-  if (n == null) return '—';
+  if (n == null) return '0';
   return `${n}${suffix}`;
 }
 
@@ -105,7 +105,7 @@ function RooftopReport({ row }: { row: RooftopRankRow }) {
                 : 'text-[color:var(--t1)]',
             )}
           >
-            {row.readinessAvg ?? '—'}
+            {row.readinessAvg ?? '0'}
           </p>
         </div>
       </div>
@@ -149,7 +149,7 @@ function ManagerReport({ row }: { row: ManagerRankRow }) {
           label="Response time"
           value={
             row.responseHours == null
-              ? '—'
+              ? '0'
               : row.responseHours < 24
                 ? `${Math.round(row.responseHours)}h`
                 : `${Math.round(row.responseHours / 24)}d`
@@ -270,7 +270,7 @@ function RoiReport({ row }: { row: TrainingRoiRow }) {
         <Stat label="Close rate" value={fmtPct(row.closeRate)} />
         <Stat
           label="GP / vehicle"
-          value={row.grossProfitPerVehicle == null ? '—' : formatMoneyShort(row.grossProfitPerVehicle)}
+          value={row.grossProfitPerVehicle == null ? '0' : formatMoneyShort(row.grossProfitPerVehicle)}
           hint="Needs CRM feed"
         />
         <Stat
@@ -313,12 +313,12 @@ function SkillStoreReport({
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <Stat
           label="Excels at"
-          value={strongest ?? '—'}
+          value={strongest ?? ''}
           hint={strongPass == null ? undefined : `${Math.round(strongPass)}% pass`}
         />
         <Stat
           label="Struggles with"
-          value={weakest ?? '—'}
+          value={weakest ?? ''}
           hint={weakPass == null ? undefined : `${Math.round(weakPass)}% pass`}
         />
       </div>

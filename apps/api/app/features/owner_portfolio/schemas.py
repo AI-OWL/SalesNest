@@ -892,7 +892,7 @@ class DnaContentItemOut(BaseModel):
 
 class DnaSummaryOut(BaseModel):
     counts_by_category: dict[str, int] = Field(default_factory=dict)
-    freshness_pct: int = 100
+    freshness_pct: int = 0
     current_count: int = 0
     aging_count: int = 0
     stale_count: int = 0
@@ -1056,7 +1056,7 @@ class ObjectionHeatmapOut(BaseModel):
 class ObjectionsSummaryOut(BaseModel):
     category_count: int = 0
     weakest_name: Optional[str] = None
-    weakest_avg: float = 0
+    weakest_avg: Optional[float] = None
     market_signal_count: int = 0
     market_signal_names: list[str] = Field(default_factory=list)
 

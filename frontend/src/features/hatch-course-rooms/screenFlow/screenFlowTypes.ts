@@ -8,6 +8,9 @@ import type {
   BuildResponseScreen,
   CircleCategoryScreen,
   RankPriorityScreen,
+  McqScreen,
+  TrueFalseScreen,
+  TypeAnswerScreen,
 } from "./checkpoints/checkpointTypes";
 
 /**
@@ -28,6 +31,8 @@ export type LessonFooterNavHandlers = {
   onBack: () => "consumed" | "done";
   continueLabel?: string;
   pageLabel?: string;
+  /** When true, footer Continue stays disabled (in-block pagination). */
+  continueDisabled?: boolean;
 };
 
 export type ScreenType =
@@ -66,6 +71,7 @@ export type ScreenType =
   | "read_pitch_engagement_practice"
   | SalesRampReadScreenType
   | "quiz"
+  | "knowledge_check"
   | "activity_so_what"
   | "activity_pitch_judge"
   | "activity_signal_decoder"
@@ -85,6 +91,9 @@ export type ScreenType =
   | "checkpoint_build_response"
   | "checkpoint_circle_category"
   | "checkpoint_rank_priority"
+  | "checkpoint_mcq"
+  | "checkpoint_true_false"
+  | "checkpoint_type_answer"
   | "read_personality_types"
   | "note_icp_verify"
   | "note_personality_adapt"
@@ -372,7 +381,7 @@ export interface QuizQuestionPayload {
 }
 
 export interface QuizScreenPayload extends QuizQuestionPayload {
-  /** 4–5 questions when the module quiz is a set. Legacy screens omit this. */
+  /** 5 questions when the module quiz is a set. Legacy screens omit this. */
   questions?: QuizQuestionPayload[];
   /** When true, MCQ fetches a fresh LLM question set per learner (Company DNA). */
   dynamicPerLearner?: boolean;
@@ -383,6 +392,20 @@ export interface QuizScreen {
   type: "quiz";
   id: string;
   payload: QuizScreenPayload;
+}
+
+/**
+ * Feature 2 — module pre-assessment sequential checkpoint session.
+ * Payload mirrors SequentialCheckpointSession (version 1 + items[5–7]).
+ */
+export interface KnowledgeCheckScreen {
+  type: "knowledge_check";
+  id: string;
+  payload: {
+    version: 1;
+    title?: string;
+    items: unknown[];
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -805,6 +828,7 @@ export type Screen =
   | NoteIcpVerifyScreen
   | NotePersonalityAdaptScreen
   | QuizScreen
+  | KnowledgeCheckScreen
   | SoWhatScreen
   | PitchJudgeScreen
   | SignalDecoderScreen
@@ -824,6 +848,9 @@ export type Screen =
   | BuildResponseScreen
   | CircleCategoryScreen
   | RankPriorityScreen
+  | McqScreen
+  | TrueFalseScreen
+  | TypeAnswerScreen
   | ArenaIntroScreen
   | SituationBriefScreen
   | SituationBrief2Screen

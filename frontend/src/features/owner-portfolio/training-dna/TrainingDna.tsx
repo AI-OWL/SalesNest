@@ -25,6 +25,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { uiTextPlaceholder } from '@/lib/ui/uiEmptyDash';
 import { FRESHNESS_META, formatPct } from './shared';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
@@ -130,8 +131,16 @@ export function TrainingDna() {
             metrics={[
               {
                 title: 'DNA current',
-                value: `${data.dna.summary.freshness_pct}%`,
-                caption: `${data.dna.summary.stale_count + data.dna.summary.aging_count} aging or stale`,
+                value:
+                  data.dna.summary.tracked_count === 0
+                    ? '0%'
+                    : `${data.dna.summary.freshness_pct}%`,
+                caption:
+                  data.dna.summary.tracked_count === 0
+                    ? data.dna.summary.gap_count > 0
+                      ? `${data.dna.summary.gap_count} section${data.dna.summary.gap_count === 1 ? '' : 's'} missing DNA`
+                      : 'No DNA sections yet'
+                    : `${data.dna.summary.stale_count + data.dna.summary.aging_count} aging or stale`,
                 icon: Dna,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
                 onClick: () => openKpi('dna'),
@@ -140,7 +149,10 @@ export function TrainingDna() {
               {
                 title: 'Modules',
                 value: String(data.modules.summary.total_modules),
-                caption: `${data.modules.summary.flagged_count} flagged`,
+                caption:
+                  data.modules.summary.total_modules === 0
+                    ? 'No Hatch modules in this scope'
+                    : `${data.modules.summary.flagged_count} flagged`,
                 icon: BookOpen,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
                 onClick: () => openKpi('modules'),
@@ -148,10 +160,14 @@ export function TrainingDna() {
               },
               {
                 title: 'Weakest objection',
-                value: data.objections.summary.weakest_name ?? '—',
+                value: uiTextPlaceholder(data.objections.summary.weakest_name ?? '') || '—',
                 caption: data.objections.summary.weakest_name
-                  ? `${formatPct(data.objections.summary.weakest_avg)} pass rate`
-                  : `${data.objections.summary.category_count} categories`,
+                  ? data.objections.summary.weakest_avg != null
+                    ? `${formatPct(data.objections.summary.weakest_avg)} pass rate`
+                    : 'Not enough attempt data'
+                  : data.objections.summary.category_count === 0
+                    ? 'Add objections in Company DNA'
+                    : `${data.objections.summary.category_count} categories`,
                 icon: ClipboardCheck,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
                 onClick: () => openKpi('objections'),
@@ -237,13 +253,15 @@ export function TrainingDna() {
                   { label: 'Categories', value: String(data.objections.summary.category_count) },
                   {
                     label: 'Weakest',
-                    value: data.objections.summary.weakest_name ?? '—',
+                    value: data.objections.summary.weakest_name ?? '',
                   },
                   {
                     label: 'Pass rate',
-                    value: data.objections.summary.weakest_name
-                      ? formatPct(data.objections.summary.weakest_avg)
-                      : '—',
+                    value:
+                      data.objections.summary.weakest_name &&
+                      data.objections.summary.weakest_avg != null
+                        ? formatPct(data.objections.summary.weakest_avg)
+                        : '—',
                   },
                 ]
         }

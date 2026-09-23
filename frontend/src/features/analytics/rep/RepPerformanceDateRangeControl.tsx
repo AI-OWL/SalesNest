@@ -100,7 +100,7 @@ export function RepPerformanceDateRangeControl({
           'inline-flex h-9 min-w-[168px] items-center justify-between gap-2 rounded-[10px]',
           'border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-3',
           'text-[13px] font-medium text-[color:var(--t1)]',
-          'transition-colors hover:border-[color:rgba(255,255,255,0.12)] hover:bg-[color:var(--s3)]',
+          'transition-colors hover:border-[color:rgba(16,24,40,0.16)] hover:bg-[color:var(--s1)] dark:hover:border-[color:rgba(255,255,255,0.12)] dark:hover:bg-[color:var(--s3)]',
           open && 'border-[color:var(--blue)]/30 bg-[color:var(--blue)]/[0.06]',
         )}
       >

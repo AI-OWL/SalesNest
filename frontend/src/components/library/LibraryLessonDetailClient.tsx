@@ -447,7 +447,18 @@ export function LibraryLessonDetailClient({
           ) : null}
 
           <div className={cn('w-full', canManage && 'select-text')}>
-            <LibraryLessonBlockPreview lesson={lesson} lessonIndex={lessonIndex} moduleId={moduleId} courseId={courseId} />
+            <LibraryLessonBlockPreview
+              lesson={lesson}
+              lessonIndex={lessonIndex}
+              moduleId={moduleId}
+              courseId={courseId}
+              onLessonContentGenerated={async () => {
+                console.log('[hatch-generate] LibraryLessonDetail onGenerated → load()')
+                await load({ silent: false })
+                console.log('[hatch-generate] LibraryLessonDetail load() done')
+                setToast('Lesson generated')
+              }}
+            />
           </div>
 
           {lessonBodyEmpty && canManage ? (
@@ -457,7 +468,9 @@ export function LibraryLessonDetailClient({
               blockId={lesson.id}
               title={title}
               onGenerated={async () => {
+                console.log('[hatch-generate] LibraryLessonDetail outer card onGenerated → load()')
                 await load({ silent: false })
+                console.log('[hatch-generate] LibraryLessonDetail outer card load() done')
                 setToast('Lesson generated')
               }}
             />

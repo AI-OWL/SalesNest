@@ -786,7 +786,7 @@ export function ManagerHomeContent() {
                       Skill health
                     </p>
                     <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                      {callsAnalyzed > 0 && skillAverage > 0 ? `${skillAverage}%` : '—'}
+                      {callsAnalyzed > 0 && skillAverage > 0 ? `${skillAverage}%` : '0'}
                     </p>
                     <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
                       {callsAnalyzed > 0 ? 'Composite across eight voice dimensions.' : 'Unlocked after scored calls.'}
@@ -806,7 +806,7 @@ export function ManagerHomeContent() {
                       Board position
                     </p>
                     <p className="mt-2 text-3xl font-bold tabular-nums text-amber-700 dark:text-amber-300">
-                      {rank > 0 ? `#${rank}` : '—'}
+                      {rank > 0 ? `#${rank}` : '0'}
                     </p>
                     <p className="mt-1.5 text-xs leading-snug text-muted-foreground">
                       {rank === 1 ? 'You are leading by XP — defend it with consistency.' : 'XP + score quality move you up.'}
@@ -879,7 +879,7 @@ export function ManagerHomeContent() {
                   <div className="w-px self-stretch bg-border" aria-hidden />
                   <div className="flex flex-col items-center px-5 pb-4">
                     <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">
-                      {avgScore > 0 ? `${Math.round(avgScore)}%` : '—'}
+                      {avgScore > 0 ? `${Math.round(avgScore)}%` : '0'}
                     </p>
                     <p className="mt-1 text-xs font-normal" style={{ color: 'var(--sn-text-2)' }}>
                       Avg Score
@@ -888,7 +888,7 @@ export function ManagerHomeContent() {
                   <div className="w-px self-stretch bg-border" aria-hidden />
                   <div className="flex flex-col items-center px-5 pb-4">
                     <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">
-                      {rank > 0 ? `#${rank}` : '—'}
+                      {rank > 0 ? `#${rank}` : '0'}
                     </p>
                     <p className="mt-1 text-xs font-normal" style={{ color: 'var(--sn-text-2)' }}>
                       Rank
@@ -951,7 +951,7 @@ export function ManagerHomeContent() {
                         <p className="mt-px text-[13px] font-normal" style={{ color: 'var(--sn-text-2)' }}>
                           Current average:{' '}
                           <strong className="font-semibold text-foreground">
-                            {skillAverage > 0 ? `${skillAverage}%` : '—'}
+                            {skillAverage > 0 ? `${skillAverage}%` : '0'}
                           </strong>
                         </p>
                       </div>

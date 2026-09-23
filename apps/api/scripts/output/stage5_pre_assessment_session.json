@@ -1,0 +1,264 @@
+{
+  "module_title": "Opening with buyer relevance",
+  "flow_tail": [
+    "activity_so_what",
+    "knowledge_check",
+    "module_assessment",
+    "module_assessment_report",
+    "complete"
+  ],
+  "from_placeholder": false,
+  "valid": true,
+  "reason": "",
+  "session": {
+    "version": 1,
+    "title": "Knowledge check",
+    "items": [
+      {
+        "id": "kc-1",
+        "type": "checkpoint_fill_blank",
+        "taughtPoint": "An ICP pain is a concrete operational problem with felt cost \u2014 not a vague preference.",
+        "primary": {
+          "sentence": "An ICP pain should be identified as a ___ problem that has a felt cost.",
+          "options": [
+            "vague",
+            "concrete",
+            "abstract",
+            "theoretical"
+          ],
+          "correct": "concrete",
+          "explanation": "Identifying an ICP pain as a concrete problem allows for a better understanding of the actual costs involved, leading to more effective solutions."
+        },
+        "alternates": [
+          {
+            "sentence": "An ICP pain should be identified as a ___ problem that has a felt cost.",
+            "options": [
+              "vague",
+              "concrete",
+              "abstract",
+              "theoretical"
+            ],
+            "correct": "vague",
+            "explanation": "Choosing 'vague' misrepresents the nature of ICP pains, which must be concrete to address real operational issues effectively."
+          }
+        ]
+      },
+      {
+        "id": "kc-2",
+        "type": "checkpoint_rank_priority",
+        "taughtPoint": "Invite the hiring manager to a 15-minute panel-friction debrief, not a full product demo.",
+        "primary": {
+          "prompt": "Rank the following steps in order of priority when engaging a hiring manager:",
+          "items": [
+            {
+              "id": "1",
+              "text": "Schedule a full product demo"
+            },
+            {
+              "id": "2",
+              "text": "Invite to a 15-minute debrief"
+            },
+            {
+              "id": "3",
+              "text": "Discuss panel orchestration"
+            }
+          ],
+          "correct": [
+            "2",
+            "3",
+            "1"
+          ],
+          "explanation": "Starting with a brief debrief allows for focused discussion on immediate needs, while a full demo can overwhelm and distract from key issues."
+        },
+        "alternates": [
+          {
+            "prompt": "Rank the following steps in order of priority when engaging a hiring manager:",
+            "items": [
+              {
+                "id": "1",
+                "text": "Schedule a full product demo"
+              },
+              {
+                "id": "2",
+                "text": "Invite to a 15-minute debrief"
+              },
+              {
+                "id": "3",
+                "text": "Discuss panel orchestration"
+              }
+            ],
+            "correct": [
+              "2",
+              "3",
+              "1"
+            ],
+            "explanation": "Starting with a brief debrief allows for focused discussion on immediate needs, while a full demo can overwhelm and distract from key issues. (Also check: Invite the hiring manager to a 15-minute panel-friction debrief, not a full product demo. from a different angle.)"
+          }
+        ]
+      },
+      {
+        "id": "kc-3",
+        "type": "checkpoint_traffic_light",
+        "taughtPoint": "Next-step language must be concrete (calendar hold beats 'I'll send something').",
+        "primary": {
+          "prompt": "Evaluate the following next-step phrases:",
+          "greenLabel": "Concrete",
+          "yellowLabel": "Ambiguous",
+          "redLabel": "Unclear",
+          "items": [
+            {
+              "id": "1",
+              "text": "I'll send you an email",
+              "zone": "red"
+            },
+            {
+              "id": "2",
+              "text": "Let's hold a time for next week",
+              "zone": "green"
+            },
+            {
+              "id": "3",
+              "text": "I'll get back to you soon",
+              "zone": "yellow"
+            },
+            {
+              "id": "4",
+              "text": "Can we discuss this later?",
+              "zone": "red"
+            }
+          ],
+          "explanation": "Concrete next-step language, like scheduling a time, ensures clarity and commitment, while vague phrases lead to uncertainty."
+        },
+        "alternates": [
+          {
+            "prompt": "Evaluate the following next-step phrases:",
+            "greenLabel": "Concrete",
+            "yellowLabel": "Ambiguous",
+            "redLabel": "Unclear",
+            "items": [
+              {
+                "id": "1",
+                "text": "I'll send you an email",
+                "zone": "red"
+              },
+              {
+                "id": "2",
+                "text": "Let's hold a time for next week",
+                "zone": "green"
+              },
+              {
+                "id": "3",
+                "text": "I'll get back to you soon",
+                "zone": "yellow"
+              },
+              {
+                "id": "4",
+                "text": "Can we discuss this later?",
+                "zone": "red"
+              }
+            ],
+            "explanation": "Concrete next-step language, like scheduling a time, ensures clarity and commitment, while vague phrases lead to uncertainty. (Also check: Next-step language must be concrete (calendar hold beats 'I'll send something'). from a different angle.)"
+          }
+        ]
+      },
+      {
+        "id": "kc-4",
+        "type": "checkpoint_true_false",
+        "taughtPoint": "HarborFlow sits beside the ATS \u2014 it does not replace the system of record.",
+        "primary": {
+          "statement": "HarborFlow replaces the ATS for interview scheduling.",
+          "correct": false,
+          "explanation": "HarborFlow complements the ATS by enhancing scheduling capabilities without replacing the existing system of record."
+        },
+        "alternates": [
+          {
+            "statement": "HarborFlow replaces the ATS for interview scheduling.",
+            "correct": false,
+            "explanation": "HarborFlow complements the ATS by enhancing scheduling capabilities without replacing the existing system of record. (Also check: HarborFlow sits beside the ATS \u2014 it does not replace the system of record. from a different angle.)"
+          }
+        ]
+      },
+      {
+        "id": "kc-5",
+        "type": "checkpoint_build_response",
+        "taughtPoint": "Qualify need before budget theater when staffing high-volume eng roles.",
+        "primary": {
+          "prompt": "What should you prioritize before discussing budget?",
+          "chips": [
+            "Qualifying the need",
+            "Discussing budget",
+            "Understanding pain points"
+          ],
+          "explanation": "Prioritizing the qualification of need ensures that the solution aligns with the hiring manager's actual challenges before diving into budget discussions."
+        },
+        "alternates": [
+          {
+            "prompt": "What should you prioritize before discussing budget?",
+            "chips": [
+              "Qualifying the need",
+              "Discussing budget",
+              "Understanding pain points"
+            ],
+            "explanation": "Prioritizing the qualification of need ensures that the solution aligns with the hiring manager's actual challenges before diving into budget discussions. (Also check: Qualify need before budget theater when staffing high-volume eng roles. from a different angle.)"
+          }
+        ]
+      },
+      {
+        "id": "kc-6",
+        "type": "checkpoint_predict_reveal",
+        "taughtPoint": "Panel orchestration beats calendar-only tools for multi-interviewer scheduling.",
+        "primary": {
+          "question": "What is more effective for scheduling interviews with multiple panelists?",
+          "options": [
+            "Panel orchestration tools",
+            "Calendar-only tools"
+          ],
+          "correctIndex": 0,
+          "reveal": "Panel orchestration tools streamline the scheduling process, accommodating the complexities of multiple interviewers.",
+          "explanation": "Using panel orchestration tools allows for better coordination among multiple interviewers, making the process smoother and more efficient."
+        },
+        "alternates": [
+          {
+            "question": "What is more effective for scheduling interviews with multiple panelists?",
+            "options": [
+              "Panel orchestration tools",
+              "Calendar-only tools"
+            ],
+            "correctIndex": 0,
+            "reveal": "Using panel orchestration tools allows for better coordination among multiple interviewers, making the process smoother and more efficient. (Also check: Panel orchestration beats calendar-only tools for multi-interviewer scheduling. from a different angle.)",
+            "explanation": "Using panel orchestration tools allows for better coordination among multiple interviewers, making the process smoother and more efficient. (Also check: Panel orchestration beats calendar-only tools for multi-interviewer scheduling. from a different angle.)"
+          }
+        ]
+      },
+      {
+        "id": "kc-7",
+        "type": "checkpoint_mcq",
+        "taughtPoint": "Recruiters feel chaos; hiring managers own offer-accept risk.",
+        "primary": {
+          "question": "Who primarily owns the risk of offer acceptance?",
+          "options": [
+            "Recruiters",
+            "Hiring managers",
+            "Candidates",
+            "HR departments"
+          ],
+          "correct": "Hiring managers",
+          "explanation": "Hiring managers are responsible for the final offer acceptance, which directly impacts their team's success and hiring outcomes."
+        },
+        "alternates": [
+          {
+            "question": "Who primarily owns the risk of offer acceptance?",
+            "options": [
+              "Recruiters",
+              "Hiring managers",
+              "Candidates",
+              "HR departments"
+            ],
+            "correct": "Hiring managers",
+            "explanation": "Hiring managers are responsible for the final offer acceptance, which directly impacts their team's success and hiring outcomes. (Also check: Recruiters feel chaos; hiring managers own offer-accept risk. from a different angle.)"
+          }
+        ]
+      }
+    ]
+  }
+}

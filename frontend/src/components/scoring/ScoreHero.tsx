@@ -108,7 +108,7 @@ export function ScoreHero({ scores, xpAwarded, objections, isGenerating, error }
                 </>
               ) : (
                 <>
-                  <span className="text-4xl font-bold text-muted-foreground">—</span>
+                  <span className="text-4xl font-bold text-muted-foreground">0</span>
                   <span className="text-sm text-muted-foreground uppercase tracking-wide mt-1">
                     Score
                   </span>
@@ -127,7 +127,7 @@ export function ScoreHero({ scores, xpAwarded, objections, isGenerating, error }
             </span>
           ) : (
             <span className="px-4 py-1.5 bg-muted rounded-full text-sm font-medium text-muted-foreground">
-              {isGenerating ? 'Analyzing…' : '—'}
+              {isGenerating ? 'Analyzing…' : '0'}
             </span>
           )}
 
@@ -153,7 +153,7 @@ export function ScoreHero({ scores, xpAwarded, objections, isGenerating, error }
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-sm font-medium text-foreground">{cat.label}</span>
                     <span className="text-sm font-bold text-foreground">
-                      {hasScores ? cat.value : '—'}
+                      {hasScores ? cat.value : '0'}
                     </span>
                   </div>
                   <div className="h-2.5 bg-muted rounded-full overflow-hidden shadow-[inset_0_1px_3px_rgba(0,0,0,0.12)]">

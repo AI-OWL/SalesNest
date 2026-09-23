@@ -108,6 +108,15 @@
     padding-bottom: 0;
   }
 
+  @keyframes hatch-question-countdown {
+    from {
+      transform: scaleX(1);
+    }
+    to {
+      transform: scaleX(0);
+    }
+  }
+
   /* Cal.com demo embed: always dark, independent of page theme */
   .demo-cal-embed cal-inline,
   .demo-cal-embed iframe.cal-embed {
@@ -212,6 +221,19 @@ textarea {
 
 .course-complete-modal .text-foreground {
   color: var(--t1) !important;
+}
+
+/* Frosted glass modal scrim — blur only, no grey/black dim (light + dark). */
+.sn-modal-blur-backdrop {
+  background-color: transparent !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sn-modal-blur-backdrop {
+    background-color: color-mix(in oklab, var(--bg) 55%, transparent) !important;
+  }
 }
 
 /* ============================================
@@ -1038,6 +1060,75 @@ html:not(.dark) .sn-dashboard {
 .dark .sn-training-canvas {
   background: var(--bg);
   color: var(--t1);
+}
+
+/* Training Hub — DISC scenario tiles (flat fill, no gradient fade) */
+@layer components {
+  .training-disc-card {
+    overflow: hidden;
+    border: 1px solid var(--line2);
+    color: var(--t1);
+    --training-disc-muted: var(--t2);
+    --training-disc-subtle: var(--t3);
+    box-shadow:
+      0 1px 2px rgba(16, 24, 40, 0.04),
+      0 6px 20px -14px rgba(16, 24, 40, 0.12);
+  }
+
+  /* D rose · I amber · S blue · C violet — soft flat fills */
+  .training-disc-card--d {
+    --training-disc-accent: #9f1239;
+    --training-disc-fill: #ffe4e6;
+    background-color: color-mix(in oklab, var(--training-disc-fill) 55%, var(--s1));
+  }
+
+  .training-disc-card--i {
+    --training-disc-accent: #a16207;
+    --training-disc-fill: #fef3c7;
+    background-color: color-mix(in oklab, var(--training-disc-fill) 55%, var(--s1));
+  }
+
+  .training-disc-card--s {
+    --training-disc-accent: #1d4ed8;
+    --training-disc-fill: #dbeafe;
+    background-color: color-mix(in oklab, var(--training-disc-fill) 52%, var(--s1));
+  }
+
+  .training-disc-card--c {
+    --training-disc-accent: #5b21b6;
+    --training-disc-fill: #ede9fe;
+    background-color: color-mix(in oklab, var(--training-disc-fill) 52%, var(--s1));
+  }
+
+  html.dark .training-disc-card {
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.03) inset,
+      0 8px 24px -16px rgba(0, 0, 0, 0.55);
+  }
+
+  html.dark .training-disc-card--d {
+    --training-disc-accent: #fda4af;
+    --training-disc-fill: #4c0519;
+    background-color: color-mix(in oklab, var(--training-disc-fill) 22%, var(--s2));
+  }
+
+  html.dark .training-disc-card--i {
+    --training-disc-accent: #fcd34d;
+    --training-disc-fill: #451a03;
+    background-color: color-mix(in oklab, var(--training-disc-fill) 22%, var(--s2));
+  }
+
+  html.dark .training-disc-card--s {
+    --training-disc-accent: #93c5fd;
+    --training-disc-fill: #172554;
+    background-color: color-mix(in oklab, var(--training-disc-fill) 20%, var(--s2));
+  }
+
+  html.dark .training-disc-card--c {
+    --training-disc-accent: #c4b5fd;
+    --training-disc-fill: #2e1065;
+    background-color: color-mix(in oklab, var(--training-disc-fill) 20%, var(--s2));
+  }
 }
 
 /* ── Skeleton pulse ──

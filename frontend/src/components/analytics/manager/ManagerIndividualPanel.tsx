@@ -108,7 +108,7 @@ function formatDuration(seconds: number): string {
 }
 
 function formatWhen(iso: string | null | undefined): string {
-  if (!iso) return '—';
+  if (!iso) return '0';
   const t = new Date(iso);
   if (Number.isNaN(t.getTime())) return iso;
   return t.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -398,7 +398,7 @@ function VoiceReportCard({ row }: { row: MemberVoiceSessionRow }) {
               scoreToneClass(row.overall_score),
             )}
           >
-            {row.overall_score ?? '—'}
+            {row.overall_score ?? '0'}
           </span>
           {row.grade ? (
             <span className="mt-0.5 text-[10px] font-medium text-[color:var(--t3)]">{row.grade}</span>
@@ -442,7 +442,7 @@ function VoiceReportCard({ row }: { row: MemberVoiceSessionRow }) {
                     scoreToneClass(d.value),
                   )}
                 >
-                  {d.value ?? '—'}
+                  {d.value ?? '0'}
                 </p>
                 <ProgressBar
                   value={d.value ?? 0}
@@ -528,16 +528,16 @@ function CourseCard({ module: m }: { module: HatchRepModuleProgressRow }) {
       <ProgressBar value={pct} tone={tone} className="mt-3.5" />
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
-          { label: 'Quiz', value: quiz, empty: m.assessment_quiz_passed === false ? 'Fail' : '—' },
+          { label: 'Quiz', value: quiz, empty: m.assessment_quiz_passed === false ? 'Fail' : '0' },
           {
             label: 'Voice',
             value: voice,
-            empty: m.end_of_module_voice_enabled ? 'Not done' : '—',
+            empty: m.end_of_module_voice_enabled ? 'Not done' : '0',
           },
           {
             label: 'Milestone',
             value: milestone,
-            empty: m.milestone_call_passed === false ? 'Fail' : '—',
+            empty: m.milestone_call_passed === false ? 'Fail' : '0',
           },
           {
             label: 'Last activity',

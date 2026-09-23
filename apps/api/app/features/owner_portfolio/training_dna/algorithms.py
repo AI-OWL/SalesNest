@@ -119,7 +119,7 @@ def portfolio_freshness_pct(
     stale = sum(1 for s in tracked if s == FreshnessStatus.STALE.value)
     gaps = sum(1 for s in statuses if s == FreshnessStatus.GAP.value)
     total_tracked = len(tracked)
-    pct = round((current / total_tracked) * 100) if total_tracked else 100
+    pct = round((current / total_tracked) * 100) if total_tracked else 0
     return {
         "freshness_pct": pct,
         "current_count": current,

@@ -102,6 +102,7 @@ export function OwnerLocationSetupPage() {
         <SalesNestLogo variant="full" className="mb-8 text-base sm:text-lg" />
 
         <OwnerPageHeader
+          branchSwitcher={false}
           eyebrow="New branch"
           title={`Set up ${store?.name ?? 'this branch'}`}
           subtitle={

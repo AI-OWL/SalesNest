@@ -340,7 +340,7 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
                     flags={r.flags}
                     detail={
                       <div className="grid grid-cols-3 gap-3">
-                        <Stat label="Quiz score" value={r.quiz_score != null ? `${r.quiz_score}%` : '—'} tone={r.quiz_score != null && r.quiz_score >= 85 && r.time_spent_minutes < 5 ? 'red' : 'neutral'} />
+                        <Stat label="Quiz score" value={r.quiz_score != null ? `${r.quiz_score}%` : '0'} tone={r.quiz_score != null && r.quiz_score >= 85 && r.time_spent_minutes < 5 ? 'red' : 'neutral'} />
                         <Stat label="Time spent" value={`${r.time_spent_minutes} min`} tone={r.time_spent_minutes < 3 ? 'red' : r.time_spent_minutes < 6 ? 'amber' : 'green'} />
                         <Stat label="Attempts" value={String(r.quiz_attempts)} tone={r.quiz_attempts >= 3 ? 'red' : r.quiz_attempts === 2 ? 'amber' : 'green'} />
                       </div>
@@ -381,7 +381,7 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
                     detail={
                       <div className="grid grid-cols-3 gap-3">
                         <Stat label="Pending tasks" value={String(m.pending_tasks)} tone={m.pending_tasks >= 3 ? 'red' : m.pending_tasks >= 1 ? 'amber' : 'green'} />
-                        <Stat label="Oldest task" value={m.oldest_pending_hours != null ? `${Math.round(m.oldest_pending_hours)}h` : '—'} tone={(m.oldest_pending_hours ?? 0) > 72 ? 'red' : (m.oldest_pending_hours ?? 0) > 24 ? 'amber' : 'green'} />
+                        <Stat label="Oldest task" value={m.oldest_pending_hours != null ? `${Math.round(m.oldest_pending_hours)}h` : '0'} tone={(m.oldest_pending_hours ?? 0) > 72 ? 'red' : (m.oldest_pending_hours ?? 0) > 24 ? 'amber' : 'green'} />
                         <Stat label="Ramp delay" value={`+${m.ramp_delay_days}d`} tone={m.ramp_delay_days > 2 ? 'red' : m.ramp_delay_days > 0.5 ? 'amber' : 'green'} />
                       </div>
                     }

@@ -208,11 +208,8 @@ export function RepHomeLearningResumeStrip({
         </div>
 
         <div className="flex shrink-0 flex-nowrap items-center gap-3 sm:gap-4">
-          <div className="flex min-w-0 max-w-[min(220px,calc(100vw-10rem))] items-center gap-2 sm:max-w-[220px]">
-            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
-              <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${barPct}%` }} />
-            </div>
-            <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">{barPct}%</span>
+          <div className="h-1.5 w-[min(220px,calc(100vw-10rem))] shrink-0 overflow-hidden rounded-full bg-[color:var(--s4)] sm:w-[220px]">
+            <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${barPct}%` }} />
           </div>
           <Link
             href={continueHref}

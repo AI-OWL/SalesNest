@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { cn } from '@/lib/utils';
+import { firstNameFromLabel } from '@/lib/utils/display';
 import {
   HATCH_DEEP_PANEL_CLASS,
   HATCH_HUB_AMBIENT_STYLE,
@@ -153,7 +154,11 @@ export default function HatchAdminProgressPage() {
                   </tr>
                 ) : (
                   data.reps.map((rep) => {
-                    const name = rep.full_name?.trim() || rep.email || 'User';
+                    const name =
+                      firstNameFromLabel(rep.full_name) ||
+                      rep.full_name?.trim() ||
+                      rep.email ||
+                      'User';
                     const pct = Math.round(rep.progress_percent || 0);
                     const score = rep.avg_score ?? 0;
                     const scoreColor =
@@ -196,18 +201,18 @@ export default function HatchAdminProgressPage() {
                         </td>
                         <td className="px-4 py-3 sm:px-5">
                           <span className="font-medium tabular-nums" style={{ color: scoreColor }}>
-                            {score > 0 ? score : '—'}
+                            {score > 0 ? score : '0'}
                           </span>
                         </td>
                         <td className="px-4 py-3 tabular-nums text-muted-foreground sm:px-5">
                           {voicePending > 0 ? (
                             <span className="font-medium text-amber-600 dark:text-amber-400">{voicePending}</span>
                           ) : (
-                            '—'
+                            '0'
                           )}
                         </td>
                         <td className="px-4 py-3 text-xs text-muted-foreground sm:px-5">
-                          {rep.last_active_at ? new Date(rep.last_active_at).toLocaleDateString() : '—'}
+                          {rep.last_active_at ? new Date(rep.last_active_at).toLocaleDateString() : '0'}
                         </td>
                       </tr>
                     );

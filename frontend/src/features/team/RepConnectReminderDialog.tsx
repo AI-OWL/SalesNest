@@ -112,9 +112,9 @@ export function RepConnectReminderDialog({
               <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
                 Preview
               </p>
-              <p className="mt-2 text-[13px] font-semibold text-[color:var(--t1)]">{title || '—'}</p>
+              <p className="mt-2 text-[13px] font-semibold text-[color:var(--t1)]">{title || ''}</p>
               <p className="mt-1 whitespace-pre-wrap text-[12px] leading-relaxed text-[color:var(--t2)]">
-                {body || '—'}
+                {body || ''}
               </p>
               <p className="mt-2 text-[11px] font-medium text-[color:var(--blue)]">
                 {draft.action_label} →

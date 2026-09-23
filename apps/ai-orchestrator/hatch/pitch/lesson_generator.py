@@ -584,7 +584,10 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
 
     cert = parsed.get("certification")
     if isinstance(cert, dict):
-        from hatch.module_assessment.scope_guard import guard_assessment_llm_fields
+        from hatch.module_assessment.scope_guard import (
+            guard_assessment_llm_fields,
+            lock_assessment_payload_to_company,
+        )
 
         base = dict(bundle["module_assessment"])
         guarded = guard_assessment_llm_fields(
@@ -599,13 +602,14 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
                 else None
             ),
             fallback_questions=list(base.get("certificationQuestions") or []),
+            company_name=name,
         )
         base["scenarioBrief"] = guarded["scenarioBrief"]
         if guarded["objectives"]:
             base["objectives"] = guarded["objectives"]
         if guarded["certificationQuestions"]:
             base["certificationQuestions"] = guarded["certificationQuestions"]
-        bundle["module_assessment"] = base
+        bundle["module_assessment"] = lock_assessment_payload_to_company(base, "Your Pitch", name)
 
 
 async def payload_for_pitch_block(

@@ -143,7 +143,11 @@ async def list_training_sessions(
     # If user_id not provided, use current user
     if not user_id:
         user_id = current_user.id
-    return await engine.list_sessions(str(user_id), limit=limit)
+    try:
+        return await engine.list_sessions(str(user_id), limit=limit)
+    except Exception:
+        logger.exception("list_training_sessions failed for user %s", user_id)
+        return []
 
 
 @router.get("/dashboard")

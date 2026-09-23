@@ -127,6 +127,30 @@ class TrainingData:
             if isinstance(raw, str) and raw.strip():
                 persona_name = raw.strip()
 
+        score_num = None
+        if overall_score is not None:
+            try:
+                score_num = float(overall_score)
+            except (TypeError, ValueError):
+                score_num = None
+
+        def _str_list(val: object) -> list:
+            if not val:
+                return []
+            if isinstance(val, str):
+                text = val.strip()
+                return [text] if text else []
+            if isinstance(val, (list, tuple)):
+                out: list = []
+                for item in val:
+                    if item is None:
+                        continue
+                    text = str(item).strip()
+                    if text:
+                        out.append(text)
+                return out
+            return []
+
         return TrainingSessionResponse(
             id=str(session.id),
             session_id=str(session.id),  # Alias for compatibility
@@ -138,21 +162,20 @@ class TrainingData:
             lead_source=lead_source,
             persona_name=persona_name,
             session_type=session.session_type or "voice",
-            metadata=session.session_metadata,
+            metadata=session.session_metadata if isinstance(session.session_metadata, dict) else {},
             transcript=[],  # Will be loaded separately if needed
             scores=None,  # Will be loaded from session_scores if available
-            duration_seconds=session.duration_seconds or 0,
-            duration=session.duration_seconds or 0,  # Alias for compatibility
-            status=session.status,
+            duration_seconds=int(session.duration_seconds or 0),
+            duration=int(session.duration_seconds or 0),  # Alias for compatibility
+            status=session.status or "in_progress",
             started_at=session.started_at,
             completed_at=session.completed_at,
             created_at=session.created_at,
-            # Score-related fields
-            overall_score=overall_score,
-            score=overall_score,  # Alias for compatibility
+            overall_score=score_num,
+            score=score_num,
             analysis_status=self._analysis_status(session, overall_score),
-            strengths=strengths,
-            improvements=improvements,
+            strengths=_str_list(strengths),
+            improvements=_str_list(improvements),
             feedback=feedback or (strengths[0] if strengths else None),
             description=feedback or (strengths[0] if strengths else None),  # Alias
         )
@@ -237,10 +260,9 @@ class TrainingData:
                     q = q.limit(limit)
                 sessions = q.all()
 
-                return [
-                    self._model_to_response(s)
-                    for s in sessions
-                    if is_visible_practice_session(
+                rows = []
+                for s in sessions:
+                    if not is_visible_practice_session(
                         status=s.status,
                         duration_seconds=s.duration_seconds,
                         has_score=bool(
@@ -250,8 +272,13 @@ class TrainingData:
                                 and s.report_card.overall_score is not None
                             )
                         ),
-                    )
-                ]
+                    ):
+                        continue
+                    try:
+                        rows.append(self._model_to_response(s))
+                    except Exception as row_err:
+                        print(f"Error mapping session {getattr(s, 'id', None)}: {row_err}")
+                return rows
         except Exception as e:
             print(f"Error fetching sessions for user {user_id}: {e}")
             return []

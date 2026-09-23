@@ -43,6 +43,8 @@ export interface LibraryCourse {
   /** Course has draft module(s) built before latest DNA/CRM refresh. */
   dna_stale?: boolean
   stale_module_count?: number
+  /** Modules that still need generated / real lesson content. */
+  incomplete_module_count?: number
   /** Background library generation job state for this course row. */
   generation_status?: 'queued' | 'running' | 'failed' | null
   generation_progress_pct?: number | null

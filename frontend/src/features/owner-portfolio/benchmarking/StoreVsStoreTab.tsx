@@ -156,10 +156,10 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {(
           [
-            ['Readiness', current?.readinessAvg != null ? String(current.readinessAvg) : '—'],
-            ['Ramp', current?.rampDays != null ? `${current.rampDays}d` : '—'],
-            ['Turnover', current?.turnoverRate != null ? `${current.turnoverRate}%` : '—'],
-            ['Close rate', current?.closeRate != null ? `${current.closeRate}%` : '—'],
+            ['Readiness', current?.readinessAvg != null ? String(current.readinessAvg) : '0'],
+            ['Ramp', current?.rampDays != null ? `${current.rampDays}d` : '0'],
+            ['Turnover', current?.turnoverRate != null ? `${current.turnoverRate}%` : '0'],
+            ['Close rate', current?.closeRate != null ? `${current.closeRate}%` : '0'],
           ] as const
         ).map(([label, value]) => (
           <div
@@ -300,19 +300,19 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
               </TeamTableCell>
               <TeamTableCell compact>
                 {row.readinessAvg == null ? (
-                  <span className="text-[color:var(--t2)]">—</span>
+                  <span className="text-[color:var(--t2)]">0</span>
                 ) : (
                   <ToneChip tone={tone}>{row.readinessAvg}</ToneChip>
                 )}
               </TeamTableCell>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                {row.rampDays == null ? '—' : `${row.rampDays}d`}
+                {row.rampDays == null ? '0' : `${row.rampDays}d`}
               </TeamTableCell>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                {row.turnoverRate == null ? '—' : `${row.turnoverRate}%`}
+                {row.turnoverRate == null ? '0' : `${row.turnoverRate}%`}
               </TeamTableCell>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-                {row.closeRate == null ? '—' : `${row.closeRate}%`}
+                {row.closeRate == null ? '0' : `${row.closeRate}%`}
               </TeamTableCell>
             </TeamTableDataRow>
           );

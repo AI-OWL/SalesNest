@@ -66,15 +66,15 @@ function prospectCueCells(p: ProspectCueSource): { label: string; value: string 
   const stake = (p.personalStake ?? "").trim();
   if (need || buy || stake) {
     return [
-      { label: "Their need", value: need || "—" },
-      { label: "How they buy", value: buy || "—" },
-      { label: "What's at stake", value: stake || "—" },
+      { label: "Their need", value: need || "" },
+      { label: "How they buy", value: buy || "" },
+      { label: "What's at stake", value: stake || "" },
     ];
   }
   return [
-    { label: "Their need", value: (p.companySize ?? "").trim() || "—" },
-    { label: "How they buy", value: (p.techStack ?? "").trim() || "—" },
-    { label: "What's at stake", value: (p.teamStructure ?? "").trim() || "—" },
+    { label: "Their need", value: (p.companySize ?? "").trim() || "" },
+    { label: "How they buy", value: (p.techStack ?? "").trim() || "" },
+    { label: "What's at stake", value: (p.teamStructure ?? "").trim() || "" },
   ];
 }
 

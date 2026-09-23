@@ -9,7 +9,6 @@ import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/pe
 import {
   OWNER_TABLE_PAGINATION_CLASS,
   OWNER_TABLE_SHELL_CLASS,
-  PEOPLE_TABLE_BODY_CLASS,
   PEOPLE_TABLE_PAGE_SIZE,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
@@ -25,6 +24,10 @@ import {
   requestTypeMeta,
 } from '../shared';
 import { ActionItemCard } from './ActionItemCard';
+
+/** Shorter scroll region than generic people tables — cards are dense rows. */
+const ACTION_ITEMS_LIST_CLASS =
+  'max-h-[min(480px,56vh)] overflow-y-auto overflow-x-auto';
 
 const VIEW_OPTS = [
   { id: 'pending', label: 'Pending' },
@@ -318,7 +321,7 @@ export function ActionItemsTab({
           />
         ) : (
           <>
-            <div className={PEOPLE_TABLE_BODY_CLASS}>
+            <div className={ACTION_ITEMS_LIST_CLASS}>
               {paged.slice.map((item) => (
                 <ActionItemCard
                   key={item.id}

@@ -44,7 +44,7 @@ export function repScoreKpiTone(score: number | null | undefined): StatCardKpiTo
 }
 
 export function repScoreDeltaLabel(score: number | null | undefined): string {
-  if (score == null || Number.isNaN(score)) return '—'
+  if (score == null || Number.isNaN(score)) return '0'
   if (score >= 75) return 'Strong'
   if (score >= 55) return 'Mixed'
   return 'Needs work'
@@ -58,7 +58,7 @@ export function talkRatioTone(repPct: number | null): StatCardKpiTone {
 }
 
 export function talkRatioDeltaLabel(repPct: number | null): string {
-  if (repPct == null) return '—'
+  if (repPct == null) return '0'
   if (repPct > 70) return 'Too high'
   if (repPct > 60) return 'A bit high'
   return 'Balanced'
@@ -232,7 +232,7 @@ export function buildRepHeaderStatCards(session: UnifiedSession, dimensions: Per
     kpiTone: talkRatioTone(talkPct),
     deltaLabel: talkRatioDeltaLabel(talkPct),
     iconShellClass: talkRatioIconShellClass(talkPct),
-    valueDisplay: talkPct != null ? `${talkPct}%` : '—',
+    valueDisplay: talkPct != null ? `${talkPct}%` : '0',
   })
 
   if (worst) {

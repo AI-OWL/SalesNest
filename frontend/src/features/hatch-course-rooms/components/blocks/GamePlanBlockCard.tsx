@@ -87,7 +87,7 @@ export function GamePlanBlockCard({ block, isCompleted, onMarkComplete, darkMode
               {(item.consequence ?? item.why) && (
                 <div>
                   <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Outcome</span>
-                  <p className="mt-1 text-muted-foreground">{item.consequence ?? item.why ?? '—'}</p>
+                  <p className="mt-1 text-muted-foreground">{item.consequence ?? item.why ?? '0'}</p>
                 </div>
               )}
             </div>
@@ -131,7 +131,7 @@ export function GamePlanBlockCard({ block, isCompleted, onMarkComplete, darkMode
               </div>
               <div>
                 <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Outcome</span>
-                <p className="mt-1 text-muted-foreground">{item.why ?? '—'}</p>
+                <p className="mt-1 text-muted-foreground">{item.why ?? '0'}</p>
               </div>
             </div>
           </motion.div>

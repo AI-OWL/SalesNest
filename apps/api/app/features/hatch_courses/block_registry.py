@@ -356,10 +356,10 @@ BLOCK_CATALOG = {
     },
     # ── QUIZ ───────────────────────────────────────────────
     "quiz": {
-        "description": "Quiz screen with 4–5 scenario-based multiple-choice questions.",
+        "description": "Quiz screen with 5 scenario-based multiple-choice questions (legacy pre-assessment check).",
         "content_schema": {
             "questions": (
-                "array of 4-5 objects, each with:"
+                "array of 5 objects, each with:"
                 "\n  - question: string — the scenario or question"
                 "\n  - options: string[4] — exactly 4 answer options"
                 "\n  - correct_answer: number — 0-based index of the single correct option"
@@ -391,6 +391,52 @@ BLOCK_CATALOG = {
                         "Asking what's been missing keeps the focus on their needs "
                         "and opens discovery instead of a feature dump."
                     ),
+                }
+            ],
+        },
+    },
+    "knowledge_check": {
+        "description": (
+            "Feature 2 module pre-assessment: sequential mixed-type checkpoint session "
+            "(5–7 items) before voice certification."
+        ),
+        "content_schema": {
+            "version": "1",
+            "title": "optional string — screen title",
+            "items": (
+                "array of 5–7 objects, each with:"
+                "\n  - id: string"
+                "\n  - type: one of the checkpoint_* block types"
+                "\n  - taughtPoint: string — which taught point this item tests"
+                "\n  - primary: type payload + explanation"
+                "\n  - alternates: array of same-type payloads + explanation (at least 1)"
+            ),
+        },
+        "generation_guidelines": (
+            "Prefer generating via the dedicated pre-assessment session pipeline "
+            "(Phase 2b) rather than the generic planner. Items must cover RECALL + "
+            "STRUCTURE + CLASSIFY axes. Every primary/alternate needs an explanation."
+        ),
+        "example": {
+            "version": 1,
+            "title": "Knowledge check",
+            "items": [
+                {
+                    "id": "kc-1",
+                    "type": "checkpoint_true_false",
+                    "taughtPoint": "Lead with buyer friction, not features",
+                    "primary": {
+                        "statement": "A strong open leads with ROI and logos before naming friction.",
+                        "correct": False,
+                        "explanation": "Name the buyer's scheduling friction first; proof comes after relevance.",
+                    },
+                    "alternates": [
+                        {
+                            "statement": "Permission to explore belongs after naming cost and friction.",
+                            "correct": True,
+                            "explanation": "Observation → cost → permission is the three-beat open order.",
+                        }
+                    ],
                 }
             ],
         },
@@ -1219,17 +1265,19 @@ BLOCK_CATALOG = {
             "prospectName and prospectRole describe the buyer the bot will play. "
             "objectives: exactly three distinct, observable behaviors the AI prospect can stress-test for THIS "
             "module only — not generic 'listen well' or off-topic skills. "
-            "Set passingScore to 65 and durationSeconds to 180 exactly."
+            "Set passingScore to 65 and durationSeconds to 180 exactly. "
+            "Never use sample company names from the example payload. Ground every field in THIS org's "
+            "Company DNA and THIS module title only."
         ),
         "example": {
             "moduleTitle": "Your Discovery Questions",
             "scenarioTitle": "Six minutes before the QBR — they're freezing you out",
             "prospectName": "Morgan Ellis",
-            "prospectRole": "Director of Revenue Operations · Helix SaaS",
+            "prospectRole": "Director of Revenue Operations · [THIS COMPANY from Company DNA — never copy a sample firm]",
             "scenarioBrief": (
-                "Morgan agreed to a short call but is defensive: last vendor wasted their time with demos "
-                "that ignored how their team actually sells. They need proof you will run discovery on their "
-                "terms before any pitch — and they are late for a board prep in twenty minutes."
+                "You're calling a buyer at THIS company (use the real name from Company DNA). "
+                "They agreed to a short call but are defensive: last vendor wasted their time. "
+                "Use only this module's skill — do not run another company's pitch or another module's role-play."
             ),
             "objectives": [
                 "Open with one permissioned question that ties to their stated risk (time + credibility), not a pitch.",
@@ -1504,6 +1552,86 @@ BLOCK_CATALOG = {
                 {"id": "3", "text": "Preferred timeline for a change"},
                 {"id": "4", "text": "Nice-to-have feature wishlist"},
             ],
+        },
+    },
+    # ── CHECKPOINT: MCQ ───────────────────────────────────
+    "checkpoint_mcq": {
+        "description": ("Micro-checkpoint: multiple-choice question with one correct option."),
+        "content_schema": {
+            "question": "string — the question stem",
+            "options": "string[3-4] — answer choices; exactly one is correct",
+            "correct": "string — must exactly match one of options",
+        },
+        "generation_guidelines": (
+            "Ask one clear comprehension question grounded in the lesson. "
+            "Distractors should be plausible lesson-adjacent mistakes, not nonsense. "
+            "Keep options under ~90 chars; stem under ~140 chars."
+        ),
+        "example": {
+            "question": "What should you do first when a buyer says 'we're happy with our ATS'?",
+            "options": [
+                "Acknowledge the ATS, then isolate scheduling friction",
+                "List every HarborFlow feature that beats the ATS",
+                "Offer a discount to switch systems this quarter",
+                "Ask them to forward their ATS contract",
+            ],
+            "correct": "Acknowledge the ATS, then isolate scheduling friction",
+        },
+    },
+    # ── CHECKPOINT: TRUE / FALSE ──────────────────────────
+    "checkpoint_true_false": {
+        "description": ("Micro-checkpoint: judge a single statement as true or false."),
+        "content_schema": {
+            "statement": "string — claim the learner evaluates",
+            "correct": "boolean — true if the statement is correct",
+        },
+        "generation_guidelines": (
+            "Write one crisp statement about a lesson rule. Prefer claims that catch a "
+            "common misconception (e.g. leading with features before relevance). "
+            "correct must be a JSON boolean."
+        ),
+        "example": {
+            "statement": (
+                "You should lead a HarborFlow open with customer logos and ROI before "
+                "naming the buyer's scheduling friction."
+            ),
+            "correct": False,
+        },
+    },
+    # ── CHECKPOINT: TYPE ANSWER ───────────────────────────
+    "checkpoint_type_answer": {
+        "description": (
+            "Micro-checkpoint: learner types a short answer graded locally against "
+            "accepted paraphrases (no live LLM grading)."
+        ),
+        "content_schema": {
+            "prompt": "string — what the learner should type",
+            "acceptedAnswers": (
+                "string[1+] — canonical answer plus acceptable paraphrases "
+                "(graded with normalize/fuzzy match)"
+            ),
+            "keywords": "string[1-3] — core terms expected INSIDE a correct answer "
+            "(not the concept title); used by local fuzzy grading",
+            "maxLen": "number? — max character length for the input (default ~120)",
+        },
+        "generation_guidelines": (
+            "Ask for a short phrase the lesson taught (2–8 words ideal). "
+            "Include 2–4 acceptedAnswers covering natural paraphrases. "
+            "Optional keywords catch answers that include the key terms. "
+            "Do not require long essays."
+        ),
+        "example": {
+            "prompt": "In one short phrase: what comes before proof in a strong open?",
+            "acceptedAnswers": [
+                "buyer relevance",
+                "relevance",
+                "naming the friction",
+                "a specific observation",
+                "diagnose the problem first",
+                "earn relevance before ROI",
+            ],
+            "keywords": ["relevance"],
+            "maxLen": 80,
         },
     },
     # ── COMPLETE ─────────────────────────────────────────

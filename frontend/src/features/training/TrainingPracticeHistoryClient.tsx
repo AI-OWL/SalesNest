@@ -49,8 +49,9 @@ const KPI_TILE = cn(
   'hover:border-[color:rgba(255,255,255,0.12)] hover:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
 );
 
-/** Enough room for Transcript + Coaching + gap without clipping. */
-const HISTORY_GRID_COLS = '36px minmax(0,1fr) 100px 108px 84px minmax(248px,max-content)';
+/** Admin: Transcript + Coaching. Rep: Coaching only. */
+const HISTORY_GRID_COLS_ADMIN = '36px minmax(0,1fr) 100px 108px 84px minmax(248px,max-content)';
+const HISTORY_GRID_COLS_REP = '36px minmax(0,1fr) 100px 108px 84px minmax(120px,max-content)';
 
 type SessionRecord = {
   id: string;
@@ -178,6 +179,7 @@ export function TrainingPracticeHistoryClient({
 }) {
   const paths = useMemo(() => trainingPracticeHistoryPaths(variant), [variant]);
   const isAdmin = variant === 'admin';
+  const historyGridCols = isAdmin ? HISTORY_GRID_COLS_ADMIN : HISTORY_GRID_COLS_REP;
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -237,7 +239,7 @@ export function TrainingPracticeHistoryClient({
             },
             {
               name: 'Average score',
-              value: avgScore == null ? '—' : String(avgScore),
+              value: avgScore == null ? '0' : String(avgScore),
               change:
                 avgScore == null
                   ? 'Unscored runs'
@@ -259,7 +261,7 @@ export function TrainingPracticeHistoryClient({
             },
             {
               name: 'Personal best',
-              value: bestScore == null ? '—' : String(bestScore),
+              value: bestScore == null ? '0' : String(bestScore),
               change: bestScore == null ? 'Set a scored run' : 'Top result so far',
               deltaClass: bestScore != null ? 'text-[color:var(--g)]' : 'text-[color:var(--t2)]',
               Icon: Trophy,
@@ -279,7 +281,7 @@ export function TrainingPracticeHistoryClient({
             },
             {
               name: 'Average score',
-              value: avgScore == null ? '—' : String(avgScore),
+              value: avgScore == null ? '0' : String(avgScore),
               change:
                 avgScore == null
                   ? 'Unscored runs'
@@ -303,7 +305,7 @@ export function TrainingPracticeHistoryClient({
             },
             {
               name: 'Personal best',
-              value: bestScore == null ? '—' : String(bestScore),
+              value: bestScore == null ? '0' : String(bestScore),
               change: bestScore == null ? 'Set a scored run' : 'Top result so far',
               deltaClass: bestScore != null ? 'text-[color:var(--g)]' : 'text-[color:var(--t2)]',
               Icon: Trophy,
@@ -613,7 +615,7 @@ export function TrainingPracticeHistoryClient({
               {/* Head */}
               <div
                 className="grid min-w-[720px] items-center gap-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40"
-                style={{ gridTemplateColumns: HISTORY_GRID_COLS }}
+                style={{ gridTemplateColumns: historyGridCols }}
               >
                 {/* # header — empty, just padding */}
                 <div className="px-4 py-2.5" />
@@ -678,7 +680,7 @@ export function TrainingPracticeHistoryClient({
                             'group grid min-w-[720px] items-center gap-0 border-b transition-colors hover:bg-[color:var(--s2)]/45',
                             LINE,
                           )}
-                          style={{ gridTemplateColumns: HISTORY_GRID_COLS, minHeight: rowMinH }}
+                          style={{ gridTemplateColumns: historyGridCols, minHeight: rowMinH }}
                         >
                           {/* Row number */}
                           <div className="flex items-center justify-center px-1">
@@ -720,7 +722,7 @@ export function TrainingPracticeHistoryClient({
                               scoreBadgeClass(session.score),
                             )}>
                               <span className="text-[13px] font-semibold tabular-nums leading-none">
-                                {session.score ?? '—'}
+                                {session.score ?? '0'}
                               </span>
                               <span className="text-[10px] font-medium leading-none opacity-70 whitespace-nowrap">
                                 {scoreBadgeLabel(session.score, session.processing)}
@@ -738,16 +740,18 @@ export function TrainingPracticeHistoryClient({
 
                           {/* Actions — wide column + nowrap so Coaching never clips */}
                           <div className="flex min-w-0 items-center justify-end gap-2 px-3 py-3 sm:px-4">
-                            <Link
-                              href={session.transcriptHref}
-                              className={cn(
-                                'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border bg-[color:var(--s2)] px-2.5 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] whitespace-nowrap sm:px-3',
-                                LINE,
-                              )}
-                            >
-                              <FileText className="h-3.5 w-3.5 shrink-0 text-[color:var(--t2)]" />
-                              Transcript
-                            </Link>
+                            {isAdmin ? (
+                              <Link
+                                href={session.transcriptHref}
+                                className={cn(
+                                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border bg-[color:var(--s2)] px-2.5 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] whitespace-nowrap sm:px-3',
+                                  LINE,
+                                )}
+                              >
+                                <FileText className="h-3.5 w-3.5 shrink-0 text-[color:var(--t2)]" />
+                                Transcript
+                              </Link>
+                            ) : null}
                             <Link
                               href={session.feedbackHref}
                               className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)] px-2.5 text-[12px] font-medium text-white transition-colors hover:bg-[color:var(--blue-h)] whitespace-nowrap sm:px-3"

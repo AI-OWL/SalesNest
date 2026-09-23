@@ -36,7 +36,7 @@ export function ConsumptionTrendTab({ model }: { model: CostAnalysisModel }) {
     const totalMinutes = trend.reduce((sum, point) => sum + point.minutes, 0);
     const peak = trend.reduce(
       (best, point) => (point.minutes > best.minutes ? point : best),
-      trend[0] ?? { label: '—', minutes: 0, sessions: 0, calls: 0, month: '' },
+      trend[0] ?? { label: '0', minutes: 0, sessions: 0, calls: 0, month: '' },
     );
     const current = trend[trend.length - 1];
     const previous = trend[trend.length - 2];

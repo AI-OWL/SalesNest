@@ -324,7 +324,7 @@ function SkillMixDetailDialog({
               />
               <SkillMixMetricTile
                 label="Lowest row"
-                value={lowest ? String(lowest.avgScore) : '—'}
+                value={lowest ? String(lowest.avgScore) : '0'}
                 hint={lowest?.moduleTitle ?? 'No rows yet'}
               />
               <SkillMixMetricTile

@@ -1,0 +1,79 @@
+{# Feature 2 — module pre-assessment sequential session (Phase 2b) #}
+MODULE PRE-ASSESSMENT KNOWLEDGE CHECK (strict):
+You are writing a {{ item_count }}-question sequential check that appears AFTER the
+learner finishes ALL lessons in this module, immediately before voice certification.
+Ground EVERY question in the taught points below — do not invent unrelated sales trivia.
+
+MODULE: {{ module_title }}
+
+TAUGHT POINTS (source of truth — only test these):
+{% for p in taught_points %}- {{ p }}
+{% endfor %}
+
+{% if company_context %}
+COMPANY CONTEXT (tone / product vocabulary only — do not invent lesson facts):
+{{ company_context }}
+{% endif %}
+
+Return ONLY valid JSON with this exact shape:
+{
+  "version": 1,
+  "title": "Knowledge check",
+  "items": [
+    {
+      "id": "kc-1",
+      "type": "<one of the allowed checkpoint_* types>",
+      "taughtPoint": "<which taught point this item tests>",
+      "primary": { ...type payload fields..., "explanation": "<why correct; teach the concept>" },
+      "alternates": [
+        { ...SAME type payload fields..., "explanation": "<why correct for this alternate>" }
+      ]
+    }
+  ]
+}
+
+CRITICAL SHAPE RULE:
+- Type payload fields MUST live inside "primary" and each "alternates[]" — NEVER on the item root.
+- Exactly {{ item_count }} items.
+- Every item MUST include non-empty "alternates" (at least 1) and non-empty "taughtPoint".
+- Every primary AND alternate MUST include a non-empty "explanation" (1–2 coaching sentences).
+- For checkpoint_predict_reveal also include "reveal" (can match explanation).
+
+Allowed types ONLY:
+checkpoint_fill_blank, checkpoint_traffic_light, checkpoint_predict_reveal,
+checkpoint_tune_the_line, checkpoint_build_response, checkpoint_circle_category,
+checkpoint_rank_priority, checkpoint_mcq, checkpoint_true_false, checkpoint_type_answer
+
+Payload field contracts by type:
+- checkpoint_fill_blank: sentence (with ___), options[3-4], correct (exact option)
+- checkpoint_traffic_light: prompt?, greenLabel, yellowLabel, redLabel,
+  items[{id,text,zone}] with zone in green|yellow|red (4–6 items), PLUS explanation
+- checkpoint_predict_reveal: question, options[exactly 2], correctIndex 0|1, reveal, explanation
+- checkpoint_tune_the_line: leftLabel, rightLabel, variants[3-5], correctMin, correctMax, explanation
+- checkpoint_build_response: prompt?, chips[3-5] in CORRECT order, explanation
+- checkpoint_circle_category: buyerLine, categories[3-5], correct (exact category), explanation
+- checkpoint_rank_priority: prompt?, items[{id,text}] already sorted CORRECT top→bottom (3–5), PLUS explanation
+- checkpoint_mcq: question, options[3-4], correct (exact option), explanation
+- checkpoint_true_false: statement, correct (JSON boolean true|false), explanation
+- checkpoint_type_answer: prompt, acceptedAnswers[4-6], keywords[1-3], explanation
+
+TYPE SELECTION — three-axis portfolio (same as Feature 1 post-read):
+AXIS RECALL — mcq | true_false | type_answer | fill_blank
+AXIS STRUCTURE — rank_priority | build_response | predict_reveal
+AXIS CLASSIFY — traffic_light | circle_category | tune_the_line
+
+Rules:
+1. Use THREE DIFFERENT types minimum; never repeat a type inside this pack when avoidable.
+2. Cover all three axes at least once across the {{ item_count }} items.
+3. Prefer the FOR THIS PACK preferred types below; swap only within the same axis if needed.
+{% if preferred_types %}
+FOR THIS PACK preferred types (in order; extras rotate axes):
+{% for t in preferred_types %}- {{ t }}
+{% endfor %}
+{% endif %}
+4. Spread items across distinct taught points — do not re-test the same point five ways.
+5. Keep copy short and concrete; wrong answers should be plausible distractors.
+6. checkpoint_type_answer keywords must be terms INSIDE a typed answer (not concept titles).
+7. checkpoint_true_false correct MUST be JSON boolean true|false.
+   Every true_false primary AND alternate MUST include a non-empty "statement" string
+   (the claim to confirm/deny) — never omit statement.

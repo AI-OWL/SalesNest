@@ -101,7 +101,7 @@ function backupToneClass(count: number) {
 }
 
 function formatKeyReps(row: BenchStrengthRow) {
-  if (!row.keyReps.length) return { primary: '—', more: null as string | null };
+  if (!row.keyReps.length) return { primary: '', more: null as string | null };
   const first = row.keyReps[0]!;
   return {
     primary: first.name,
@@ -416,8 +416,8 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
       >
         {paged.slice.map((row, i) => {
           const reps = formatKeyReps(row);
-          const place = [row.city, row.state].filter((x) => x && x !== '—').join(', ') || '—';
-          const rank = rankByStore.get(row.store) ?? '—';
+          const place = [row.city, row.state].filter((x) => x && x !== '').join(', ') || '';
+          const rank = rankByStore.get(row.store) ?? '0';
           return (
             <TeamTableDataRow key={row.store} index={i}>
               <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">

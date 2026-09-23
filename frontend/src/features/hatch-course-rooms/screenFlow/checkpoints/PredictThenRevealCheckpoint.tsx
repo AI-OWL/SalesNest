@@ -5,8 +5,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import type { PredictRevealScreen } from './checkpointTypes';
 import { CHECKPOINT_MOTION, settleTransition } from './checkpointMotion';
-import { CheckpointShell } from './CheckpointShell';
+import { CheckpointChrome } from './CheckpointChrome';
 import { checkpointCoachProps } from './checkpointCoachProps';
+import type { CheckpointInteractionProps } from './checkpointInteractionProps';
 import {
   cpChipBase,
   cpChipCorrect,
@@ -19,7 +20,7 @@ import {
 
 const fontApp = 'var(--font-app)';
 
-export interface PredictThenRevealCheckpointProps {
+export interface PredictThenRevealCheckpointProps extends CheckpointInteractionProps {
   screen: PredictRevealScreen;
   onComplete: () => void;
   variant?: 'learner' | 'admin';
@@ -31,6 +32,9 @@ export function PredictThenRevealCheckpoint({
   onComplete,
   variant = 'learner',
   moduleId,
+  mode = 'screen',
+  onIncorrect,
+  explanation,
 }: PredictThenRevealCheckpointProps) {
   const config = screen.payload;
   const options = Array.isArray(config.options) ? config.options.slice(0, 2) : [];
@@ -38,6 +42,14 @@ export function PredictThenRevealCheckpoint({
   const [showReveal, setShowReveal] = useState(false);
   const doneRef = useRef(false);
   const completedRef = useRef(false);
+  const reportedWrongRef = useRef(false);
+
+  const teach =
+    (typeof explanation === 'string' && explanation.trim()) ||
+    (typeof config.reveal === 'string' ? config.reveal.trim() : '') ||
+    (typeof (config as { explanation?: string }).explanation === 'string'
+      ? String((config as { explanation?: string }).explanation).trim()
+      : '');
 
   useEffect(() => {
     if (picked == null) return;
@@ -47,16 +59,55 @@ export function PredictThenRevealCheckpoint({
   }, [picked]);
 
   useEffect(() => {
-    if (!showReveal || completedRef.current) return;
+    if (!showReveal || picked == null) return;
+    const correct = picked === config.correctIndex;
+
+    /**
+     * Mode-dependent gate (intentional — not a bug):
+     *
+     * - mode="screen" (legacy full-screen checkpoint_* flow): soft unlock.
+     *   Any pick + reveal completes the step so Continue unlocks; wrong guesses
+     *   are still a learning moment (registry: "Wrong guesses still unlock
+     *   Continue after the reveal").
+     *
+     * - mode="embedded" (Feature 1 PostReadCheckPopup / CheckpointQuestionPlayer):
+     *   hard gate. Wrong → onIncorrect (explanation + alternate swap); only a
+     *   correct pick calls onComplete. Do not "fix" embedded to match screen.
+     */
+    if (mode === 'embedded') {
+      if (correct) {
+        if (completedRef.current) return;
+        completedRef.current = true;
+        onComplete();
+        return;
+      }
+      if (reportedWrongRef.current) return;
+      reportedWrongRef.current = true;
+      onIncorrect?.({
+        correct: false,
+        explanation: teach,
+        nudge: null,
+      });
+      return;
+    }
+
+    // Full-screen legacy soft unlock (see comment above).
+    if (completedRef.current) return;
     completedRef.current = true;
     onComplete();
-  }, [showReveal, onComplete]);
+  }, [showReveal, picked, config.correctIndex, mode, onComplete, onIncorrect, teach]);
 
   if (options.length < 2) {
     return (
-      <CheckpointShell title="Checkpoint · Predict then reveal" moduleId={moduleId} status="idle" {...checkpointCoachProps(screen, variant)}>
+      <CheckpointChrome
+        mode={mode}
+        title="Checkpoint · Predict then reveal"
+        moduleId={moduleId}
+        status="idle"
+        coach={checkpointCoachProps(screen, variant)}
+      >
         <p className="text-sm text-[color:var(--t2)]">This checkpoint is missing options.</p>
-      </CheckpointShell>
+      </CheckpointChrome>
     );
   }
 
@@ -68,18 +119,21 @@ export function PredictThenRevealCheckpoint({
 
   const locked = picked != null;
   const correct = picked === config.correctIndex;
-  // Wrong must be 'wrong' (not 'done') so the mascot fires the wrong trigger.
   const shellStatus = showReveal ? (correct ? 'correct' : 'wrong') : 'idle';
 
   return (
-    <CheckpointShell
+    <CheckpointChrome
+      mode={mode}
       title="Checkpoint · Predict then reveal"
       moduleId={moduleId}
       status={shellStatus}
       showRetryHint={false}
-      {...checkpointCoachProps(screen, variant, 'Make your prediction, then check the reveal.')}
+      coach={checkpointCoachProps(screen, variant, 'Make your prediction, then check the reveal.')}
     >
-      <p className="text-[1.05rem] font-medium leading-snug text-[color:var(--t1)] sm:text-[1.125rem]" style={{ fontFamily: fontApp }}>
+      <p
+        className="text-[1.05rem] font-medium leading-snug text-[color:var(--t1)] sm:text-[1.125rem]"
+        style={{ fontFamily: fontApp }}
+      >
         {config.question}
       </p>
 
@@ -130,7 +184,7 @@ export function PredictThenRevealCheckpoint({
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">
               {correct ? 'Right' : 'Actually'}
             </p>
-            <p className="mt-2">{config.reveal}</p>
+            <p className="mt-2">{config.reveal || teach}</p>
           </motion.div>
         ) : locked ? (
           <motion.p
@@ -153,6 +207,6 @@ export function PredictThenRevealCheckpoint({
           </motion.p>
         )}
       </AnimatePresence>
-    </CheckpointShell>
+    </CheckpointChrome>
   );
 }

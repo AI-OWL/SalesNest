@@ -277,12 +277,12 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                       <TableCell className="px-4 py-3.5 text-[15px] font-semibold tabular-nums text-[color:var(--blue)]">
                         {sc.projection.readinessLiftPct != null
                           ? `+${sc.projection.readinessLiftPct}%`
-                          : '—'}
+                          : '0'}
                       </TableCell>
                       <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
                         {sc.projection.timeframeWeeks != null
                           ? `~${sc.projection.timeframeWeeks}w`
-                          : '—'}
+                          : '0'}
                       </TableCell>
                       <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]/75">
                         {sc.savedAt}

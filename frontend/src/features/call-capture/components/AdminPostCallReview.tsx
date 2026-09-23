@@ -87,7 +87,7 @@ function ManagerStatCard({ card, index }: { card: StatCardModel; index: number }
   return (
     <WorkspaceKpiStatisticCard
       title={card.label}
-      valueDisplay={card.score != null ? String(card.score) : '—'}
+      valueDisplay={card.score != null ? String(card.score) : '0'}
       deltaDisplay={deltaLabel}
       tone={tone}
       comparisonLead=""
@@ -500,7 +500,7 @@ function TeamWeekTabContent({
                       className="block text-[18px] font-bold tabular-nums leading-none"
                       style={{ color: managerScoreColor(row.score) }}
                     >
-                      {row.score ?? '—'}
+                      {row.score ?? '0'}
                     </span>
                     <span
                       className={cn(

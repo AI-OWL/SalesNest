@@ -35,12 +35,12 @@ const MEGA_MENUS = {
           {
             icon: Library,
             title: 'Hatch module builder',
-            body: 'Generate role-based onboarding and practice modules.',
+            body: 'Generate role based onboarding and practice modules.',
             href: '/lp/product/ai-module-builder',
           },
           {
             icon: Mic2,
-            title: 'Voice role-play',
+            title: 'Voice role play',
             body: 'Rehearse discovery and objections before real leads.',
             href: '/lp/product/voice-role-play',
           },
@@ -107,7 +107,7 @@ const MEGA_MENUS = {
         items: [
           {
             icon: Users,
-            title: 'Seat-based pricing',
+            title: 'Seat based pricing',
             body: 'Based on reps, voice roleplay volume, and manager seats.',
             href: '/#pricing',
           },

@@ -13,11 +13,13 @@ import {
   Trophy,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isUiEmDash } from '@/lib/ui/uiEmptyDash';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { capSkillScore } from '@/components/analytics/SkillRadar';
 import type { WeeklyIntelligenceReport } from '@/components/analytics/WeeklyIntelligencePanel';
 import type { CallProfileData } from './RepDeepAnalytics';
 import { deltaQuip, formatSkillLabel, scoreVibe, skillMeta } from './repAnalyticsCopy';
+import { REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_INSET_CARD_CLASS } from './repAnalyticsUi';
 
 type FrictionItem = { text: string; severity: string; frequency: number };
 type GoldenItem = { title: string };
@@ -33,7 +35,6 @@ export type LiveCoachInput = {
 type PlaybookItem = {
   id: string;
   icon: typeof Target;
-  accent: string;
   title: string;
   body: string;
   action: string;
@@ -55,7 +56,6 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
       items.push({
         id: 'weakest-skill',
         icon: Target,
-        accent: 'border-amber-500/25 bg-amber-500/8',
         title: `Level up: ${meta.name}`,
         body: `${meta.fix} Your ${meta.name.toLowerCase()} sits at ${weakest.score} right now.`,
         action: 'Practice this skill',
@@ -68,7 +68,6 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
       items.push({
         id: 'strength',
         icon: Trophy,
-        accent: 'border-emerald-500/25 bg-emerald-500/8',
         title: `Weapon: ${meta.name}`,
         body: meta.win,
         action: 'Use it on your next call',
@@ -82,7 +81,6 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
     items.push({
       id: 'objection',
       icon: Flame,
-      accent: 'border-red-400/20 bg-red-400/6',
       title: 'Deal blocker spotted',
       body: `"${topObj.text.slice(0, 80)}${topObj.text.length > 80 ? '…' : ''}" keeps showing up when scores dip. Drill it.`,
       action: 'Run objection reps',
@@ -96,7 +94,6 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
     items.push({
       id: 'voice',
       icon: Mic,
-      accent: 'border-violet-500/25 bg-violet-500/8',
       title: 'Voice upgrade',
       body: voiceFix,
       action: 'Jump into voice practice',
@@ -105,11 +102,10 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
   }
 
   const tp = input.weekly?.time_pattern;
-  if (tp?.best_day && tp.best_day !== '—') {
+  if (tp?.best_day && !isUiEmDash(tp.best_day)) {
     items.push({
       id: 'timing',
       icon: Sparkles,
-      accent: 'border-[color:var(--blue)]/25 bg-[color:var(--blue)]/6',
       title: `Power hour: ${tp.best_day}`,
       body: `You score best around ${tp.best_hour_range}. Block practice then and ride the momentum.`,
       action: 'Schedule a rep now',
@@ -123,7 +119,6 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
     items.push({
       id: 'declining',
       icon: Lightbulb,
-      accent: 'border-amber-500/20 bg-amber-500/6',
       title: `${meta.name} slipped`,
       body: `${meta.fix} Down ${Math.abs(Math.round(declining.delta))} pts vs last week.`,
       action: 'Get it back',
@@ -136,7 +131,6 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
     items.push({
       id: 'golden',
       icon: Trophy,
-      accent: 'border-emerald-500/20 bg-emerald-500/6',
       title: 'Keep doing this',
       body: topStrength.title,
       action: 'Double down',
@@ -148,7 +142,6 @@ function buildPlaybook(input: LiveCoachInput): PlaybookItem[] {
     items.push({
       id: 'start',
       icon: Play,
-      accent: 'border-[color:var(--blue)]/25 bg-[color:var(--blue)]/6',
       title: 'Your playbook is loading…',
       body: 'Run one scored practice call and we will tell you exactly what to fix and what to flex.',
       action: 'Start first session',
@@ -180,7 +173,7 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
   return (
     <section
       aria-label="Live deal coach"
-      className="overflow-hidden rounded-[14px] border border-[color:var(--line2)] bg-gradient-to-br from-[color:var(--blue)]/10 via-[color:var(--s3)] to-[color:var(--s3)] shadow-[0_4px_24px_rgba(0,0,0,0.28)]"
+      className={cn(REP_ANALYTICS_CARD_SURFACE, 'overflow-hidden rounded-[14px]')}
     >
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-stretch sm:gap-5 sm:p-6">
         <div className="min-w-0 flex-1 space-y-3">
@@ -223,8 +216,8 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
 
         <div
           className={cn(
-            'flex min-w-0 flex-1 flex-col justify-between rounded-xl border p-4 sm:max-w-[min(100%,22rem)]',
-            current.accent,
+            'flex min-w-0 flex-1 flex-col justify-between p-4 sm:max-w-[min(100%,22rem)]',
+            REP_ANALYTICS_INSET_CARD_CLASS,
           )}
         >
           <div>

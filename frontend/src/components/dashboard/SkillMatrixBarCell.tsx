@@ -44,7 +44,7 @@ export function SkillMatrixBarCell({
           hasData ? 'text-foreground' : 'text-muted-foreground',
         )}
       >
-        {hasData ? score : '—'}
+        {hasData ? score : '0'}
       </span>
     </div>
   );

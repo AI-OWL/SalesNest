@@ -11,6 +11,7 @@ from uuid import UUID
 
 from hatch.company_dna.context_chunks import build_chunked_prompt
 from hatch.new_hire_bundles.shared import (
+    company_name,
     guided_practice,
     standard_assessment,
 )
@@ -343,9 +344,11 @@ async def payload_for_pedagogy_block(
         from hatch.module_assessment.scope_guard import (
             default_trainee_scenario_brief,
             guard_assessment_llm_fields,
+            lock_assessment_payload_to_company,
         )
 
-        fallback_brief = default_trainee_scenario_brief(module_title)
+        org_name = company_name(build_full_generation_context(organization_id))
+        fallback_brief = default_trainee_scenario_brief(module_title, org_name)
         fallback_objectives = ["clarity", "confidence", "customer focus"]
         fallback_questions = [
             "Walk me through how you would handle this module's core skill on a call."
@@ -360,7 +363,9 @@ async def payload_for_pedagogy_block(
                 "Situation card — e.g. 'You're calling a buyer who…'. Never write "
                 "'You are a buyer evaluating…' or instruct the reader as if they are the "
                 "bot. Stay within this module's skill — do not invent discovery, pitch, "
-                "objection, or close tasks unless this module is about that skill.\n\n"
+                "objection, or close tasks unless this module is about that skill. "
+                "The situation MUST be this company's buyers and this module only — never "
+                "another company's product or another module's role-play.\n\n"
                 'Return {"scenarioBrief":"...","objectives":["..."],"certificationQuestions":["..."]}'
             ),
         )
@@ -381,19 +386,26 @@ async def payload_for_pedagogy_block(
                     else None
                 ),
                 fallback_questions=fallback_questions,
+                company_name=org_name,
             )
-            return standard_assessment(
+            payload = standard_assessment(
                 module_title,
                 guarded["scenarioBrief"],
                 guarded["objectives"] or fallback_objectives,
                 guarded["certificationQuestions"] or fallback_questions,
             )
-        return standard_assessment(
+            if org_name:
+                payload["prospectRole"] = f"Buyer · {org_name} prospect"
+            return lock_assessment_payload_to_company(payload, module_title, org_name)
+        fallback_payload = standard_assessment(
             module_title,
             fallback_brief,
             fallback_objectives,
             fallback_questions,
         )
+        if org_name:
+            fallback_payload["prospectRole"] = f"Buyer · {org_name} prospect"
+        return lock_assessment_payload_to_company(fallback_payload, module_title, org_name)
 
     if block_type == "read" and "practice" in str((brief or {}).get("topic", "")).lower():
         return guided_practice(

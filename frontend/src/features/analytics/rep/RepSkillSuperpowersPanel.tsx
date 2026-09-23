@@ -95,7 +95,7 @@ export function RepSkillSuperpowersPanel({
   if (!data?.current || rows.length === 0) {
     return (
       <p className="py-10 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
-        Complete a scored practice call and we will map your strengths across eight core sales skills.
+        Practice to see your skill snapshot.
       </p>
     );
   }
@@ -107,24 +107,24 @@ export function RepSkillSuperpowersPanel({
       <dl className={repAnalyticsUi.kpiGrid}>
         <RepKpiCard
           label="Overall average"
-          value={String(avgScore ?? '—')}
+          value={String(avgScore ?? 0)}
           change={`${calls} call${calls === 1 ? '' : 's'} scored`}
           icon={Award}
           iconShell={REP_KPI_ICON_SHELL.violet}
         />
         <RepKpiCard
           label="Focus today"
-          value={weakest ? String(weakest.score) : '—'}
+          value={weakest ? String(weakest.score) : '0'}
           change={weakest ? plainSkillLabel(weakest.key) : 'No data yet'}
-          changeClassName="text-amber-300/90"
+          changeClassName="text-amber-700 dark:text-amber-300/90"
           icon={Target}
           iconShell={REP_KPI_ICON_SHELL.amber}
         />
         <RepKpiCard
           label="Strongest skill"
-          value={strongest ? String(strongest.score) : '—'}
+          value={strongest ? String(strongest.score) : '0'}
           change={strongest ? plainSkillLabel(strongest.key) : 'No data yet'}
-          changeClassName="text-emerald-400"
+          changeClassName="text-emerald-700 dark:text-emerald-400"
           icon={TrendingUp}
           iconShell={REP_KPI_ICON_SHELL.emerald}
         />

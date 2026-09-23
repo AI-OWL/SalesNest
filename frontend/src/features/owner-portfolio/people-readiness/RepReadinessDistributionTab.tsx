@@ -159,10 +159,10 @@ function BranchRepsRoster({
             />
           </TeamTableCell>
           <TeamTableCell compact className="text-[color:var(--t2)]">
-            {[rep.pinpointer, rep.weakObjectionCategories[0]].filter(Boolean).join(' · ') || '—'}
+            {[rep.pinpointer, rep.weakObjectionCategories[0]].filter(Boolean).join(' · ') || '0'}
           </TeamTableCell>
           <TeamTableCell compact className="text-right tabular-nums text-[color:var(--t2)]">
-            {rep.quizScore != null ? String(rep.quizScore) : '—'}
+            {rep.quizScore != null ? String(rep.quizScore) : '0'}
           </TeamTableCell>
         </TeamTableDataRow>
       ))}

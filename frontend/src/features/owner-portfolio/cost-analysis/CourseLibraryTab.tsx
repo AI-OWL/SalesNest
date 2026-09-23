@@ -115,7 +115,7 @@ export function CourseLibraryTab({ model }: { model: CostAnalysisModel }) {
             </TeamTableCell>
             <TeamTableCell compact>
               {course.completionPct == null ? (
-                <span className={cn('text-[13px]', PR.faint)}>—</span>
+                <span className={cn('text-[13px]', PR.faint)}>0%</span>
               ) : (
                 <div className="flex items-center gap-2.5">
                   <ProgressBar className="min-w-[72px]" size="xs" value={course.completionPct} tone="green" />

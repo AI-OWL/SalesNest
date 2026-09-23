@@ -35,7 +35,7 @@ export function TeamInviteInlineSummary({
       <WorkspaceKpiStatisticCard
         title="On roster"
         valueDisplay={String(rosterCount)}
-        deltaDisplay="—"
+        deltaDisplay=""
         tone="neutral"
         comparisonLead="active members"
         priorDisplay="Joined your workspace"
@@ -45,7 +45,7 @@ export function TeamInviteInlineSummary({
       <WorkspaceKpiStatisticCard
         title="Pending invites"
         valueDisplay={String(pendingCount)}
-        deltaDisplay="—"
+        deltaDisplay=""
         tone="neutral"
         comparisonLead="awaiting accept"
         priorDisplay="Email invites sent"
@@ -55,7 +55,7 @@ export function TeamInviteInlineSummary({
       <WorkspaceKpiStatisticCard
         title="Sales reps"
         valueDisplay={String(repCount)}
-        deltaDisplay="—"
+        deltaDisplay=""
         tone="neutral"
         comparisonLead="practice seats"
         priorDisplay="Rep role"

@@ -12,6 +12,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { firstNameFromLabel } from '@/lib/utils/display'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { useTeamConnectionsData } from '@/features/team/useTeamConnectionsData'
@@ -231,7 +232,7 @@ export function TeamConnectionsTabContent({
         <WorkspaceKpiStatisticCard
           title="Sales reps"
           valueDisplay={String(totalReps)}
-          deltaDisplay="—"
+          deltaDisplay=""
           tone="neutral"
           comparisonLead="on the roster"
           priorDisplay="Rep role only"
@@ -241,7 +242,7 @@ export function TeamConnectionsTabContent({
         <WorkspaceKpiStatisticCard
           title="Needs connection"
           valueDisplay={String(gapsCount)}
-          deltaDisplay="—"
+          deltaDisplay=""
           tone="neutral"
           comparisonLead="missing at least one tool"
           priorDisplay="Use Remind to nudge reps"
@@ -255,7 +256,7 @@ export function TeamConnectionsTabContent({
               ? `${fullyConnected} / ${totalReps}`
               : String(fullyConnected)
           }
-          deltaDisplay="—"
+          deltaDisplay=""
           tone="neutral"
           comparisonLead="all required tools linked"
           priorDisplay={
@@ -364,7 +365,9 @@ export function TeamConnectionsTabContent({
             connectionsPagination.slice.map((row) => (
               <tr key={row.profile_id} className={teamTableDataRowClass()}>
                 <TeamTableCell>
-                  <p className="truncate font-medium text-[color:var(--t1)]">{row.full_name}</p>
+                  <p className="truncate font-medium text-[color:var(--t1)]">
+                    {firstNameFromLabel(row.full_name) || row.full_name}
+                  </p>
                   {row.email ? (
                     <p className="truncate text-[11px] text-[color:var(--t3)]">{row.email}</p>
                   ) : null}
@@ -382,7 +385,7 @@ export function TeamConnectionsTabContent({
                 </TeamTableCell>
                 <TeamTableCell className="text-right">
                   {row.is_fully_connected ? (
-                    <span className="text-[11px] text-[color:var(--t3)]">—</span>
+                    <span className="text-[11px] text-[color:var(--t3)]">0</span>
                   ) : (
                     <button
                       type="button"

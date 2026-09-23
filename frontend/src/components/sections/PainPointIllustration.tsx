@@ -58,7 +58,6 @@ export function PainPointIllustration({ id }: { id: PainPointIllustrationId }) {
         <div className={styles.forecastCard}>
           <div className={styles.forecastHead}>
             <p className={styles.forecastTitle}>Readiness by motion</p>
-            <span className={styles.chip}>Blind spots</span>
           </div>
           <div className={styles.forecast}>
             {bars.map((bar, i) => (
@@ -81,12 +80,12 @@ export function PainPointIllustration({ id }: { id: PainPointIllustrationId }) {
 
   if (id === 'coaching') {
     const nodes = [
-      { x: -108, y: -42, on: true, label: 'A1' },
-      { x: 108, y: -28, on: true, label: 'A2' },
-      { x: -96, y: 58, on: false, label: 'B1' },
-      { x: 8, y: 82, on: false, label: 'B2' },
-      { x: 102, y: 52, on: false, label: 'B3' },
-      { x: -8, y: -86, on: false, label: 'C1' },
+      { x: -108, y: -42, on: true, label: 'John' },
+      { x: 108, y: -28, on: true, label: 'Mia' },
+      { x: -96, y: 58, on: false, label: 'Sam' },
+      { x: 8, y: 82, on: false, label: 'Leo' },
+      { x: 102, y: 52, on: false, label: 'Eva' },
+      { x: -8, y: -86, on: false, label: 'Raj' },
     ]
     return (
       <div className={styles.stage} aria-hidden>
@@ -132,7 +131,6 @@ export function PainPointIllustration({ id }: { id: PainPointIllustrationId }) {
             <span className={styles.liveDot} />
             Live opportunity
           </p>
-          <p className={styles.dealValue}>$48k</p>
         </div>
         <p className={styles.dealTitle}>Skills still forming on the call</p>
         <p className={styles.dealMeta}>Discovery · first real objection</p>

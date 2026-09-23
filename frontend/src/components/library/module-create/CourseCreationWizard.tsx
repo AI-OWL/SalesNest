@@ -510,7 +510,7 @@ function ReviewRow({ label, value, onEdit }: { label: string; value: string; onE
       <div className="min-w-0 flex-1">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">{label}</p>
         <p className={cn('mt-0.5 text-[13px] leading-relaxed', value ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]')}>
-          {value || '—'}
+          {value || '0'}
         </p>
       </div>
       <button
@@ -1989,7 +1989,7 @@ export function CourseCreationWizard({
 
         <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5">
           <ReviewRow label="Audience" value={audienceLabel} onEdit={() => setStep(0)} />
-          <ReviewRow label="Course name" value={state.courseName.trim() || '—'} onEdit={() => setStep(1)} />
+          <ReviewRow label="Course name" value={state.courseName.trim() || ''} onEdit={() => setStep(1)} />
           <ReviewRow label="Goal" value={state.courseGoal} onEdit={() => setStep(1)} />
           {state.expectations.trim() ? (
             <ReviewRow label="Expected outcomes" value={state.expectations} onEdit={() => setStep(1)} />

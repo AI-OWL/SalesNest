@@ -221,7 +221,7 @@ function DualRadar({
 function MetricBars({ entry, caps }: { entry: Entry; caps: BoardCaps }) {
   const rows = [
     { label: 'Sessions', pct: caps.maxSess > 0 ? Math.min(100, (entry.sessions / caps.maxSess) * 100) : 0, raw: String(entry.sessions) },
-    { label: 'Avg score', pct: entry.avgScore >= 0 ? entry.avgScore : 0, raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '—' },
+    { label: 'Avg score', pct: entry.avgScore >= 0 ? entry.avgScore : 0, raw: entry.avgScore >= 0 ? `${entry.avgScore}%` : '0' },
     { label: 'Lifetime XP', pct: caps.maxXp > 0 ? Math.min(100, (entry.score / caps.maxXp) * 100) : 0, raw: entry.score.toLocaleString() },
     { label: 'Streak', pct: caps.maxStreak > 0 ? Math.min(100, (entry.streak / caps.maxStreak) * 100) : 0, raw: `${entry.streak}d` },
   ]
@@ -301,7 +301,7 @@ function PodiumCard({
         <div className="flex items-center justify-between gap-2 text-xs">
           <span className="font-medium text-[color:var(--t2)]">Avg score</span>
           <span className={cn('font-bold tabular-nums', entry.avgScore >= 0 ? scoreHueClass(avg) : 'text-[color:var(--t3)]')}>
-            {entry.avgScore >= 0 ? `${entry.avgScore}%` : '—'}
+            {entry.avgScore >= 0 ? `${entry.avgScore}%` : '0'}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
@@ -517,7 +517,7 @@ export function RankingsTabContent({
       ? Math.round(withAvg.reduce((s, e) => s + e.avgScore, 0) / withAvg.length)
       : null
     const top = [...data].sort((a, b) => a.rank - b.rank)[0]
-    return { count: data.length, avgTeam, topName: top?.name ?? '—', totalXp: data.reduce((s, e) => s + e.score, 0) }
+    return { count: data.length, avgTeam, topName: top?.name ?? '', totalXp: data.reduce((s, e) => s + e.score, 0) }
   }, [isOwner, data])
 
   const toggleCompare = useCallback((id: string) => {
@@ -603,7 +603,7 @@ export function RankingsTabContent({
           <WorkspaceKpiStatisticCard
             title="Reps on board"
             valueDisplay={String(teamPulse.count)}
-            deltaDisplay="—"
+            deltaDisplay=""
             tone="neutral"
             comparisonLead="in your org"
             priorDisplay="Active on the board"
@@ -612,8 +612,8 @@ export function RankingsTabContent({
           />
           <WorkspaceKpiStatisticCard
             title="Team avg score"
-            valueDisplay={teamPulse.avgTeam != null ? String(teamPulse.avgTeam) : '—'}
-            deltaDisplay="—"
+            valueDisplay={teamPulse.avgTeam != null ? String(teamPulse.avgTeam) : '0'}
+            deltaDisplay=""
             tone="neutral"
             comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
             priorDisplay="Session quality"
@@ -623,7 +623,7 @@ export function RankingsTabContent({
           <WorkspaceKpiStatisticCard
             title="Team XP"
             valueDisplay={teamPulse.totalXp.toLocaleString()}
-            deltaDisplay="—"
+            deltaDisplay=""
             tone="neutral"
             comparisonLead={RANGE_LABELS[uiRange].toLowerCase()}
             priorDisplay="Lifetime points"
@@ -633,7 +633,7 @@ export function RankingsTabContent({
           <WorkspaceKpiStatisticCard
             title="Top rep"
             valueDisplay={teamPulse.topName}
-            deltaDisplay="—"
+            deltaDisplay=""
             tone="neutral"
             comparisonLead="by XP rank"
             priorDisplay="Current leader"
@@ -654,8 +654,8 @@ export function RankingsTabContent({
         >
           <WorkspaceKpiStatisticCard
             title="Your rank"
-            valueDisplay={`#${myEntry?.rank ?? summary?.rank ?? '—'}`}
-            deltaDisplay="—"
+            valueDisplay={`#${myEntry?.rank ?? summary?.rank ?? '0'}`}
+            deltaDisplay=""
             tone="neutral"
             comparisonLead="on the board"
             priorDisplay="Current position"
@@ -665,7 +665,7 @@ export function RankingsTabContent({
           <WorkspaceKpiStatisticCard
             title="Lifetime XP"
             valueDisplay={(myEntry?.score ?? summary?.xp_total ?? 0).toLocaleString()}
-            deltaDisplay="—"
+            deltaDisplay=""
             tone="neutral"
             comparisonLead="total earned"
             priorDisplay="All-time points"
@@ -679,9 +679,9 @@ export function RankingsTabContent({
                 ? String(myEntry.avgScore)
                 : summary?.average_score != null
                   ? String(summary.average_score)
-                  : '—'
+                  : '0'
             }
-            deltaDisplay="—"
+            deltaDisplay=""
             tone="neutral"
             comparisonLead="session quality"
             priorDisplay="Practice average"
@@ -691,7 +691,7 @@ export function RankingsTabContent({
           <WorkspaceKpiStatisticCard
             title="Streak"
             valueDisplay={`${myEntry?.streak ?? summary?.streak_current ?? 0}`}
-            deltaDisplay="—"
+            deltaDisplay=""
             tone="neutral"
             comparisonLead="days"
             priorDisplay="Daily practice"
@@ -907,7 +907,7 @@ export function RankingsTabContent({
                       <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums text-[color:var(--t2)]')}>{row.sessions}</td>
                       <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums')}>
                         <span className={cn('font-medium', row.avgScore >= 0 ? scoreHueClass(row.avgScore) : 'text-[color:var(--t3)]')}>
-                          {row.avgScore >= 0 ? `${row.avgScore}%` : '—'}
+                          {row.avgScore >= 0 ? `${row.avgScore}%` : '0'}
                         </span>
                       </td>
                       <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right')}>
@@ -1018,7 +1018,7 @@ export function RankingsTabContent({
                       {[
                         { k: 'Rank', v: `#${insightRow.rank}` },
                         { k: 'Sessions', v: String(insightRow.sessions) },
-                        { k: 'Avg', v: insightRow.avgScore >= 0 ? `${insightRow.avgScore}%` : '—' },
+                        { k: 'Avg', v: insightRow.avgScore >= 0 ? `${insightRow.avgScore}%` : '0' },
                         { k: 'XP', v: insightRow.score.toLocaleString() },
                       ].map((c) => (
                         <div key={c.k} className="min-w-0 overflow-hidden rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">

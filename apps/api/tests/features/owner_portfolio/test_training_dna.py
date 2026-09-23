@@ -79,6 +79,12 @@ def test_gap_when_no_content():
     assert reason is not None
 
 
+def test_portfolio_freshness_pct_empty_is_zero_not_hundred():
+    summary = portfolio_freshness_pct([], get_status=lambda i: i["s"])
+    assert summary["freshness_pct"] == 0
+    assert summary["tracked_count"] == 0
+
+
 def test_portfolio_freshness_pct_excludes_gaps_from_pct_denom():
     items = [
         {"s": "current"},
@@ -279,6 +285,15 @@ def test_weekly_avg_omits_empty_weeks():
     ]
     series = weekly_avg(pairs, n=10, now=now)
     assert series == [75.0]
+
+
+def test_build_dna_items_emits_gap_rows_when_no_content():
+    from app.features.owner_portfolio.training_dna.dna import build_dna_items
+
+    items = build_dna_items(units=[], state={}, dna_map={}, modules=[])
+    assert len(items) == 4
+    assert all(i["is_gap"] for i in items)
+    assert all(i["freshness_status"] == "gap" for i in items)
 
 
 def test_section_content_from_live_fields():

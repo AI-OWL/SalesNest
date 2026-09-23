@@ -78,7 +78,7 @@ import {
 import { libraryModuleEditorHref } from '@/lib/library/moduleEditorHref'
 import { libraryLessonDetailHref } from '@/lib/library/lessonDetailHref'
 import { blockMinutes } from '@/lib/library/courseDetailDerivations'
-import { moduleHasCompleteLessons } from '@/features/hatch-course/lib/moduleContentComplete'
+import { moduleHasCompleteLessons, hatchModuleEditorialLabel, lessonContentNeedsGeneration } from '@/features/hatch-course/lib/moduleContentComplete'
 import { motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { useHatchCourseStore, type CreationStep } from '@/store/hatchCourseStore'
@@ -181,12 +181,19 @@ function moduleStatus(
   module: CurriculumModule,
   incomplete: boolean,
 ): { label: string; dotClassName: string } {
-  if (incomplete) return { label: 'Needs lessons', dotClassName: 'bg-[color:var(--a)]' }
-  if (module.dna_stale) return { label: 'Needs refresh', dotClassName: 'bg-[color:var(--a)]' }
-  if (module.status.toLowerCase() === 'ready') {
-    return { label: 'Ready', dotClassName: 'bg-[color:var(--g)]' }
+  // Prefer shared editorial labels (Needs lessons over Draft).
+  void incomplete
+  const editorial = hatchModuleEditorialLabel(module)
+  if (editorial.tone === 'needs') {
+    return { label: editorial.label, dotClassName: 'bg-[color:var(--a)]' }
   }
-  return { label: 'Draft', dotClassName: 'bg-[color:var(--a)]' }
+  if (editorial.tone === 'refresh') {
+    return { label: editorial.label, dotClassName: 'bg-[color:var(--a)]' }
+  }
+  if (editorial.tone === 'ready') {
+    return { label: editorial.label, dotClassName: 'bg-[color:var(--g)]' }
+  }
+  return { label: editorial.label, dotClassName: 'bg-[color:var(--a)]' }
 }
 
 function learnerModuleStatus(
@@ -1368,13 +1375,23 @@ function SortableModuleRow({
             <span className="block truncate text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
               {module.title}
             </span>
-            <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[color:var(--t2)]">
+            <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[color:var(--t2)]">
               <span>{empty ? 'No lessons' : `${lessons.length} lessons`}</span>
-              <span className="text-[color:var(--t3)]" aria-hidden>·</span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className={cn('size-1.5 rounded-full', status.dotClassName)} aria-hidden />
-                {status.label}
-              </span>
+              {!learnerMode && incomplete ? (
+                <span className="inline-flex items-center rounded-md bg-[color:var(--at)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--a)]">
+                  Needs lessons
+                </span>
+              ) : (
+                <>
+                  <span className="text-[color:var(--t3)]" aria-hidden>
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className={cn('size-1.5 rounded-full', status.dotClassName)} aria-hidden />
+                    {status.label}
+                  </span>
+                </>
+              )}
             </span>
           </span>
         </button>
@@ -1460,6 +1477,12 @@ function SortableModuleRow({
                   const href = lessonHref
                     ? lessonHref(module.id, lesson.id)
                     : libraryLessonDetailHref(courseId, module.id, lesson.id)
+                  const sourceBlock =
+                    module.content_blocks.find((b) => b.id === lesson.parentBlockId) ??
+                    module.content_blocks.find((b) => b.id === lesson.id)
+                  const lessonNeedsContent =
+                    !learnerMode &&
+                    (!sourceBlock || lessonContentNeedsGeneration(sourceBlock.content))
                   const lessonAccess: LessonAccess = learnerMode
                     ? getLearnerOutlineLessonAccess({
                         lessonId: lesson.id,
@@ -1519,6 +1542,11 @@ function SortableModuleRow({
                           {learnerMode && lessonAccess === 'current' ? (
                             <span className="rounded-md bg-[color:var(--bt)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
                               Current
+                            </span>
+                          ) : null}
+                          {lessonNeedsContent ? (
+                            <span className="rounded-md bg-[color:var(--at)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--a)]">
+                              Needs content
                             </span>
                           ) : null}
                           <span

@@ -287,7 +287,7 @@ function WeeklyReportInner() {
                 />
                 <StatCard
                   label="Avg score"
-                  value={avgScore || '—'}
+                  value={avgScore || '0'}
                   suffix={avgScore ? '/100' : undefined}
                   sub="across all sessions"
                   icon={BarChart2}
@@ -295,7 +295,7 @@ function WeeklyReportInner() {
                 />
                 <StatCard
                   label="Best score"
-                  value={bestScore || '—'}
+                  value={bestScore || '0'}
                   suffix={bestScore ? '/100' : undefined}
                   sub={`${streak} day streak`}
                   icon={Star}

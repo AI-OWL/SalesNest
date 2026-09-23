@@ -131,7 +131,7 @@ export function SessionRow({
                 )}
                 style={hasScore ? { color: scoreColor } : undefined}
               >
-                {hasScore ? score : '—'}
+                {hasScore ? score : '0'}
               </span>
               {hasScore && delta !== 0 ? (
                 <span
@@ -149,7 +149,7 @@ export function SessionRow({
           </div>
         </div>
         <div role="gridcell" className="flex items-center text-[13px] tabular-nums text-[color:var(--t2)]">
-          {session.durationMins > 0 ? `${session.durationMins}m` : '—'}
+          {session.durationMins > 0 ? `${session.durationMins}m` : '0'}
         </div>
         <div role="gridcell" className="flex items-center">
           <TrendSparkline values={session.trendData} latestScore={score > 0 ? score : 0} />

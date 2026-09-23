@@ -10,6 +10,9 @@ import type { CompanyExampleCard } from '@/features/hatch-course-rooms/screenFlo
 import { ExampleCardsEditor } from './ExampleCardsEditor';
 import { JsonContentEditor } from './JsonContentEditor';
 import { CheckpointBlockForm } from './CheckpointBlockForm';
+import { PostReadCheckEditor } from './PostReadCheckEditor';
+import type { PostReadCheck } from '@/features/hatch-course-rooms/screenFlow/checkpoints/checkpointQuestionContract';
+import { isValidPostReadCheck } from '@/features/hatch-course-rooms/screenFlow/checkpoints/postReadCheck';
 import { SoWhatBlockForm } from './SoWhatBlockForm';
 import { AdminLearnerStepPreview, isLearnerPreviewOnlyBlock } from './AdminLearnerStepPreview';
 import { ReadMomentsEditor } from './ReadMomentsEditor';
@@ -68,6 +71,9 @@ const BLOCK_TYPE_LABELS: Record<string, string> = {
   checkpoint_build_response: 'Build the response',
   checkpoint_circle_category: 'Circle the category',
   checkpoint_rank_priority: 'Rank by priority',
+  checkpoint_mcq: 'Multiple choice',
+  checkpoint_true_false: 'True or false',
+  checkpoint_type_answer: 'Type the answer',
 };
 
 const fieldLabelClass = editorFieldLabel;
@@ -163,7 +169,30 @@ function parseCardsFromContent(content: Record<string, unknown>): CompanyExample
         badResponse: typeof rec.badResponse === 'string' ? rec.badResponse : '',
         badWhyItems: getArray(rec, 'badWhyItems').filter((x) => typeof x === 'string') as string[],
       };
-    });
+    })
+    .filter(
+      (c) =>
+        Boolean(c.topic?.trim()) ||
+        Boolean(c.prospectQuestion.trim()) ||
+        Boolean(c.goodResponse.trim()) ||
+        Boolean(c.badResponse.trim()),
+    );
+}
+
+function cardsLookLikeCompanyExamples(content: Record<string, unknown>): boolean {
+  return getArray(content, 'cards').some((c) => {
+    if (!c || typeof c !== 'object') return false;
+    const rec = c as Record<string, unknown>;
+    return Boolean(
+      (typeof rec.prospectQuestion === 'string' && rec.prospectQuestion.trim()) ||
+        (typeof rec.goodResponse === 'string' && rec.goodResponse.trim()) ||
+        (typeof rec.badResponse === 'string' && rec.badResponse.trim()) ||
+        (typeof rec.topic === 'string' &&
+          rec.topic.trim() &&
+          !(typeof rec.text === 'string' && rec.text.trim()) &&
+          !(typeof rec.body === 'string' && rec.body.trim())),
+    );
+  });
 }
 
 interface ContentBlockEditorProps {
@@ -225,8 +254,20 @@ export function ContentBlockEditor({
   const [readBody, setReadBody] = useState(() => readBodyFromContent(blockContent));
   const [readMoments, setReadMoments] = useState<StandardReadMoment[]>(() => parseMomentsFromContent(blockContent));
   const [exampleCards, setExampleCards] = useState<CompanyExampleCard[]>(() => parseCardsFromContent(blockContent));
+  const [postReadCheck, setPostReadCheck] = useState<PostReadCheck | null>(() => {
+    const raw = (blockContent as Record<string, unknown>).postReadCheck;
+    return isValidPostReadCheck(raw) ? raw : null;
+  });
   const usesMomentsEditor = readMoments.length > 0 || getArray(blockContent, 'moments').length > 0;
-  const usesCardsEditor = exampleCards.length > 0 || getArray(blockContent, 'cards').length > 0;
+  const usesCardsEditor =
+    cardsLookLikeCompanyExamples(blockContent) ||
+    exampleCards.some(
+      (c) =>
+        Boolean(c.topic?.trim()) ||
+        Boolean(c.prospectQuestion.trim()) ||
+        Boolean(c.goodResponse.trim()) ||
+        Boolean(c.badResponse.trim()),
+    );
 
   const [quizQuestion, setQuizQuestion] = useState(() =>
     getString(blockContent as Record<string, unknown>, 'question')
@@ -496,24 +537,39 @@ export function ContentBlockEditor({
           moments: readMoments.filter((m) => m.text.trim()),
         };
       } else if (usesCardsEditor || exampleCards.length > 0) {
+        const filteredCards = exampleCards.filter(
+          (c) => c.prospectQuestion.trim() || c.goodResponse.trim() || c.badResponse.trim(),
+        );
+        const originalCards = getArray(content, 'cards');
         content = {
           ...content,
           title: readTitle || getString(content, 'title') || 'Read',
-          cards: exampleCards.filter(
-            (c) => c.prospectQuestion.trim() || c.goodResponse.trim() || c.badResponse.trim(),
-          ),
+          // Prefer structured company-example edits; otherwise keep generator {title,text} cards.
+          cards: filteredCards.length > 0 ? filteredCards : originalCards,
         };
       } else {
+        const preservedCards = getArray(content, 'cards');
         content = {
           ...content,
           title: readTitle || 'Read',
-          blocks: [
-            {
-              type: 'paragraph',
-              content: readBody,
-            },
-          ],
+          ...(preservedCards.length
+            ? { cards: preservedCards }
+            : {
+                blocks: [
+                  {
+                    type: 'paragraph',
+                    content: readBody,
+                  },
+                ],
+              }),
         };
+      }
+      if (postReadCheck && isValidPostReadCheck(postReadCheck)) {
+        content = { ...content, postReadCheck };
+      } else if ('postReadCheck' in content) {
+        // Keep prior invalid draft out of silent drops only when still present on block;
+        // clearing uses explicit editor Load placeholder / edits.
+        delete content.postReadCheck;
       }
     } else if (blockType === 'quiz') {
       content = {
@@ -676,6 +732,7 @@ export function ContentBlockEditor({
     readEyebrow,
     readMoments,
     readTitle,
+    postReadCheck,
     usesCardsEditor,
     usesMomentsEditor,
   ]);
@@ -803,6 +860,14 @@ export function ContentBlockEditor({
                 )}
 
                 <EditorSaveRow saving={saving} saved={saved} onSave={() => void handleSaveForm()} />
+
+                <PostReadCheckEditor
+                  value={postReadCheck}
+                  onChange={(next) => setPostReadCheck(next)}
+                  saving={saving}
+                  saved={saved}
+                  onSave={() => void handleSaveForm()}
+                />
               </div>
             )}
 

@@ -21,12 +21,12 @@ class QuizQuestionShape(BaseModel):
 
 
 class ModuleQuizShape(BaseModel):
-    """In-module quiz: 4 or 5 questions."""
+    """In-module quiz: exactly 5 questions before voice certification."""
 
     model_config = ConfigDict(extra="forbid")
 
     questions: list[QuizQuestionShape] = Field(
-        description="Four or five MCQs that test judgment, not trivia."
+        description="Five MCQs that test judgment, not trivia."
     )
 
 

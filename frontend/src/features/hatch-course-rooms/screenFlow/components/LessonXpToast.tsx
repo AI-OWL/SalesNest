@@ -25,16 +25,16 @@ export function LessonXpToast() {
   const xpDelta = toast?.xpDelta ?? 0;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-16 z-40 flex justify-center px-4 sm:top-[4.5rem]">
+    <div className="pointer-events-none absolute right-3 top-3 z-40 flex justify-end sm:right-5 sm:top-4">
       <AnimatePresence mode="wait">
         {toast ? (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, y: 18, scale: 0.72 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -28, scale: 0.92 }}
+            initial={{ opacity: 0, x: 16, y: 8, scale: 0.88 }}
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 12, y: -8, scale: 0.94 }}
             transition={{ type: 'spring', stiffness: 520, damping: 22, mass: 0.7 }}
-            className="flex flex-col items-center gap-1.5"
+            className="flex flex-col items-end gap-1.5"
           >
             {combo ? (
               <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[color:var(--a)]">
@@ -47,8 +47,8 @@ export function LessonXpToast() {
                 <span
                   className={cn(
                     'inline-flex h-11 items-center gap-1.5 rounded-full px-4',
-                    'bg-[color:color-mix(in_oklab,var(--g)_52%,#16352c)] text-white',
-                    'shadow-[0_4px_0_0_color-mix(in_oklab,var(--g)_38%,#0c1f1a)]',
+                    'bg-[color:var(--g)] text-white',
+                    'shadow-[0_4px_0_0_color-mix(in_oklab,var(--g)_72%,black)]',
                   )}
                 >
                   <span className="text-[17px] font-black tabular-nums leading-none">
@@ -81,7 +81,7 @@ export function LessonXpToast() {
                   </span>
                 </span>
               ) : toast.label ? (
-                <span className="inline-flex h-11 items-center rounded-full bg-[color:color-mix(in_oklab,var(--g)_52%,#16352c)] px-4 text-[15px] font-extrabold text-white shadow-[0_4px_0_0_color-mix(in_oklab,var(--g)_38%,#0c1f1a)]">
+                <span className="inline-flex h-11 items-center rounded-full bg-[color:var(--g)] px-4 text-[15px] font-extrabold text-white shadow-[0_4px_0_0_color-mix(in_oklab,var(--g)_72%,black)]">
                   {toast.label}
                 </span>
               ) : null}

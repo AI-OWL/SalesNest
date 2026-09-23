@@ -172,7 +172,7 @@ function formatMetricValue(key: string, value: unknown): string {
     if (key.endsWith('_pct') || key === 'rebuttal_pct') return `${value}%`;
     return String(value);
   }
-  return String(value ?? '—');
+  return String(value ?? '0');
 }
 
 function diagnosisForArea(
@@ -332,7 +332,7 @@ function AreaDetailBody({
         <MetricTile
           label="Completeness"
           value={
-            qualityArea?.completeness_pct != null ? `${qualityArea.completeness_pct}%` : '—'
+            qualityArea?.completeness_pct != null ? `${qualityArea.completeness_pct}%` : '0'
           }
           hint="Fields filled in Company DNA"
         />
@@ -511,7 +511,7 @@ function AreaDetailBody({
               label="Team avg"
               value={
                 performanceArea.team_avg_score == null
-                  ? '—'
+                  ? '0'
                   : String(Math.round(performanceArea.team_avg_score))
               }
               hint="Avg practice score for this focus"
@@ -754,7 +754,7 @@ export function DnaMatrixAreaDetailDialog({
                                     <div>
                                       <p className="text-[11px] text-[color:var(--t2)]">Complete</p>
                                       <p className="text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
-                                        {qa?.completeness_pct ?? '—'}
+                                        {qa?.completeness_pct ?? '0'}
                                         {qa ? '%' : ''}
                                       </p>
                                     </div>

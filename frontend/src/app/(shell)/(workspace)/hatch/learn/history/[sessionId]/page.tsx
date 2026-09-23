@@ -11,6 +11,9 @@ import {
 import type { TranscriptLine } from '@/components/training/SessionTranscriptView';
 import { authFetch } from '@/lib/api/authFetch';
 import { normalizeTranscriptMessages } from '@/features/training/normalizeTranscript';
+import { parsePracticeAgainMeta, practiceAgainHrefHasScenario, type PracticeAgainSessionMeta } from '@/features/training/practiceAgainHref';
+import { resolveCoachingPracticeHref } from '@/features/training/resolveCoachingPracticeHref';
+import { useAuthStore } from '@/store/authStore';
 
 function coachingFromScoresPayload(data: {
   status?: string;
@@ -20,15 +23,39 @@ function coachingFromScoresPayload(data: {
     improvements?: string[];
     next_steps?: string[];
     metrics?: Record<string, unknown>;
+    objections?: {
+      total_raised?: number;
+      total_overcome?: number;
+      details?: Array<{
+        objection?: string;
+        overcome?: boolean;
+        rep_response?: string;
+        better_response?: string | null;
+      }>;
+    };
   };
 }): SessionCoachingData | null {
   if (data?.status === 'ready' && data?.scores?.scores) {
+    const obj = data.scores.objections;
     return {
       status: 'ready',
       scores: data.scores.scores,
       strengths: data.scores.strengths ?? [],
       improvements: data.scores.improvements ?? [],
       next_steps: data.scores.next_steps ?? [],
+      metrics: data.scores.metrics ?? {},
+      objections: obj
+        ? {
+            total_raised: obj.total_raised ?? 0,
+            total_overcome: obj.total_overcome ?? 0,
+            details: (obj.details ?? []).map((d) => ({
+              objection: String(d.objection ?? ''),
+              overcome: Boolean(d.overcome),
+              rep_response: String(d.rep_response ?? ''),
+              better_response: d.better_response ?? null,
+            })),
+          }
+        : undefined,
     };
   }
   if (data?.status === 'pending') {
@@ -58,7 +85,26 @@ export default function HatchLearnSessionDetailPage() {
   const [coaching, setCoaching] = useState<SessionCoachingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [transcriptError, setTranscriptError] = useState<string | null>(null);
+  const [sessionMeta, setSessionMeta] = useState<PracticeAgainSessionMeta>({});
+  const [practiceAgainHref, setPracticeAgainHref] = useState<string | null>(null);
+  const [practiceAgainBusy, setPracticeAgainBusy] = useState(false);
+  const getToken = useAuthStore((s) => s.getToken);
   const scorePostedCountRef = useRef(0);
+  const [sessionLoaded, setSessionLoaded] = useState(false);
+
+  useEffect(() => {
+    setSessionLoaded(false);
+    setSessionMeta({});
+    setPracticeAgainHref(null);
+  }, [sessionId]);
+
+  const fetchSessionMeta = useCallback(async () => {
+    const res = await authFetch<{ metadata?: unknown }>(`/api/training/sessions/${sessionId}`);
+    if (res.data) {
+      setSessionMeta(parsePracticeAgainMeta(res.data.metadata));
+    }
+    setSessionLoaded(true);
+  }, [sessionId]);
 
   const fetchTranscript = useCallback(async () => {
     const res = await authFetch<{
@@ -96,6 +142,16 @@ export default function HatchLearnSessionDetailPage() {
         improvements?: string[];
         next_steps?: string[];
         metrics?: Record<string, unknown>;
+        objections?: {
+          total_raised?: number;
+          total_overcome?: number;
+          details?: Array<{
+            objection?: string;
+            overcome?: boolean;
+            rep_response?: string;
+            better_response?: string | null;
+          }>;
+        };
       };
     }>(`/api/scoring/sessions/${sessionId}/scores`);
     if (res.error || !res.data) {
@@ -132,6 +188,9 @@ export default function HatchLearnSessionDetailPage() {
     const maxTicks = 90;
 
     const run = async (tick: number) => {
+      if (tick === 0) {
+        await fetchSessionMeta();
+      }
       await fetchTranscript();
       if (cancelled) return 'empty' as const;
       const status = await fetchScores();
@@ -168,7 +227,32 @@ export default function HatchLearnSessionDetailPage() {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [fetchTranscript, fetchScores, triggerScore]);
+  }, [fetchTranscript, fetchScores, fetchSessionMeta, triggerScore]);
+
+  useEffect(() => {
+    if (!sessionLoaded || coaching?.status !== 'ready') return;
+    let cancelled = false;
+    void (async () => {
+      const href = await resolveCoachingPracticeHref(getToken, sessionMeta, coaching);
+      if (!cancelled) setPracticeAgainHref(href);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionLoaded, sessionMeta, coaching, getToken]);
+
+  const handlePracticeAgain = useCallback(async () => {
+    setPracticeAgainBusy(true);
+    try {
+      const href =
+        practiceAgainHref && practiceAgainHrefHasScenario(practiceAgainHref)
+          ? practiceAgainHref
+          : await resolveCoachingPracticeHref(getToken, sessionMeta, coaching);
+      router.push(href);
+    } finally {
+      setPracticeAgainBusy(false);
+    }
+  }, [practiceAgainHref, getToken, sessionMeta, coaching, router]);
 
   const fullAnalysisHref = useMemo(
     () => `/training/${sessionId}/results?returnTo=${encodeURIComponent('/hatch/learn/history')}`,
@@ -185,7 +269,12 @@ export default function HatchLearnSessionDetailPage() {
         isLoading={loading}
         transcriptLoadError={transcriptError}
         coaching={coaching}
-        onPracticeAgain={() => router.push('/training#training-hub-practice')}
+        onPracticeAgain={handlePracticeAgain}
+        practiceAgainBusy={practiceAgainBusy}
+        practiceAgainReady={
+          coaching?.status === 'ready' &&
+          Boolean(practiceAgainHref && practiceAgainHrefHasScenario(practiceAgainHref))
+        }
       />
     </HatchLearnDashboardShell>
   );

@@ -277,13 +277,13 @@ function StoreRow({
             {store.name}
           </button>
         </td>
-        <td className={cn(TD, 'text-[color:var(--t2)]')}>{store.region_name || '—'}</td>
-        <td className={cn(TD, 'text-[color:var(--t2)]')}>{store.address || '—'}</td>
+        <td className={cn(TD, 'text-[color:var(--t2)]')}>{store.region_name || ''}</td>
+        <td className={cn(TD, 'text-[color:var(--t2)]')}>{store.address || ''}</td>
         <td className={TD}>
           <StatusPill label={meta.label} className={meta.className} />
         </td>
         <td className={cn(TD, 'text-[color:var(--t2)]')}>
-          {store.assigned_admin_names.join(', ') || '—'}
+          {store.assigned_admin_names.join(', ') || ''}
         </td>
         <td className={cn(TD, 'text-[color:var(--t2)]')}>
           {formatExactDate(store.created_at)}

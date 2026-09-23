@@ -498,7 +498,7 @@ function UserRow({
                   <dt className="text-[color:var(--t3)]">Email</dt>
                   <dd>{user.email}</dd>
                   <dt className="text-[color:var(--t3)]">Phone</dt>
-                  <dd>{user.phone || '—'}</dd>
+                  <dd>{user.phone || '0'}</dd>
                 </dl>
 
                 {user.missing_store_assignment ? (

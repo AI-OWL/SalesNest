@@ -141,7 +141,10 @@ async def _generate_bundle_slug(
         timeout=180.0,
     )
     if parsed and isinstance(parsed.get("lessons"), dict):
-        from hatch.module_assessment.scope_guard import guard_assessment_llm_fields
+        from hatch.module_assessment.scope_guard import (
+            guard_assessment_llm_fields,
+            lock_assessment_payload_to_company,
+        )
 
         for key, val in parsed["lessons"].items():
             if key not in bundle or not isinstance(val, dict):
@@ -164,6 +167,7 @@ async def _generate_bundle_slug(
                         else None
                     ),
                     fallback_questions=list(base.get("certificationQuestions") or []),
+                    company_name=name,
                 )
                 merged = {**base, **val}
                 merged["scenarioBrief"] = guarded["scenarioBrief"]
@@ -171,7 +175,9 @@ async def _generate_bundle_slug(
                     merged["objectives"] = guarded["objectives"]
                 if guarded["certificationQuestions"]:
                     merged["certificationQuestions"] = guarded["certificationQuestions"]
-                bundle[key] = merged
+                bundle[key] = lock_assessment_payload_to_company(
+                    merged, module_title or title, name
+                )
             else:
                 bundle[key] = {**bundle[key], **val}
     return bundle

@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 import { listDealerships, selectDealership, createDealership } from '@/features/owner-portfolio/api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import { ownerKpiCount } from '@/features/owner-portfolio/ownerKpiDisplay';
 import {
   OwnerKpiBreakdownDrawer,
   useOwnerKpiDrawer,
@@ -117,6 +118,7 @@ interface InviteManagerDialogProps {
   onOpenChange: (open: boolean) => void;
   dealerships: { id: string; name: string; brand: string | null }[];
   hireRole: 'admin' | 'salesrep';
+  initialDealershipId?: string | null;
   onSent: (info: {
     email: string;
     storeName: string;
@@ -130,6 +132,7 @@ function InviteManagerDialog({
   onOpenChange,
   dealerships,
   hireRole,
+  initialDealershipId,
   onSent,
 }: InviteManagerDialogProps) {
   const qc = useQueryClient();
@@ -147,10 +150,17 @@ function InviteManagerDialog({
 
   useEffect(() => {
     if (!open) return;
+    if (
+      initialDealershipId &&
+      dealerships.some((d) => d.id === initialDealershipId)
+    ) {
+      setDealershipId(initialDealershipId);
+      return;
+    }
     if (!dealerships.some((d) => d.id === dealershipId) && dealerships[0]?.id) {
       setDealershipId(dealerships[0].id);
     }
-  }, [open, dealerships, dealershipId]);
+  }, [open, dealerships, dealershipId, initialDealershipId]);
 
   const invite = useMutation({
     mutationFn: async () => {
@@ -438,9 +448,9 @@ function inviteStatusMeta(status: string) {
 }
 
 function formatInviteDate(iso?: string | null) {
-  if (!iso) return '—';
+  if (!iso) return '0';
   const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '—';
+  if (Number.isNaN(date.getTime())) return '0';
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
@@ -477,6 +487,7 @@ export function OwnerManagersPage() {
   const [q, setQ] = useState('');
   const [storeFilter, setStoreFilter] = useState('all');
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteStoreId, setInviteStoreId] = useState<string | null>(null);
   const [hireRole, setHireRole] = useState<'admin' | 'salesrep'>('admin');
   const { toast, show } = useSettingsToast();
   const kpi = useOwnerKpiDrawer<'managers' | 'courses' | 'queue' | 'coverage'>();
@@ -491,10 +502,25 @@ export function OwnerManagersPage() {
     [router, searchParams],
   );
 
-  const openHire = (role: 'admin' | 'salesrep') => {
+  const openHire = (role: 'admin' | 'salesrep', storeId?: string) => {
     setHireRole(role);
+    if (storeId) setInviteStoreId(storeId);
     setInviteOpen(true);
   };
+
+  useEffect(() => {
+    const store = searchParams.get('store');
+    const invite = searchParams.get('invite');
+    if (invite !== '1' && !store) return;
+    if (store) setInviteStoreId(store);
+    setHireRole('admin');
+    setInviteOpen(true);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('invite');
+    params.delete('store');
+    const qs = params.toString();
+    router.replace(qs ? `?${qs}` : '/owner/managers', { scroll: false });
+  }, [searchParams, router]);
 
   const dealershipQuery = useQuery({
     queryKey: ['owner-dealerships'],
@@ -694,7 +720,7 @@ export function OwnerManagersPage() {
             metrics={[
               {
                 title: 'Managers',
-                value: loading ? '—' : String(managers.length),
+                value: ownerKpiCount(loading, managers.length),
                 caption: 'Store admins on this rooftop',
                 icon: Users,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
@@ -706,7 +732,7 @@ export function OwnerManagersPage() {
               },
               {
                 title: 'Courses this week',
-                value: loading ? '—' : String(coursesThisWeek),
+                value: ownerKpiCount(loading, coursesThisWeek),
                 caption: `${coursesCreated} in their libraries`,
                 icon: BookOpen,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
@@ -718,7 +744,7 @@ export function OwnerManagersPage() {
               },
               {
                 title: 'Coaching queue',
-                value: loading ? '—' : String(pendingReviews),
+                value: ownerKpiCount(loading, pendingReviews),
                 caption:
                   pendingReviews > 0 ? 'Flags waiting on managers' : 'No pending reviews',
                 icon: Clock3,
@@ -734,7 +760,7 @@ export function OwnerManagersPage() {
               },
               {
                 title: 'Need a manager',
-                value: loading ? '—' : String(storesNeedingManager),
+                value: ownerKpiCount(loading, storesNeedingManager),
                 caption:
                   storesNeedingManager > 0
                     ? 'Invite an admin for each open store'
@@ -898,7 +924,7 @@ export function OwnerManagersPage() {
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-[12px] text-[color:var(--t3)]">—</span>
+                              <span className="text-[12px] text-[color:var(--t3)]" />
                             )}
                           </TableCell>
                         </AnimatedTableRow>
@@ -1036,14 +1062,14 @@ export function OwnerManagersPage() {
                           </span>
                           <div className="min-w-0">
                             <p className="truncate text-[15px] font-semibold">
-                              {m.full_name?.trim() || '—'}
+                              {m.full_name?.trim() || '0'}
                             </p>
                             <p className="truncate text-[12px] text-[color:var(--t2)]">{m.email}</p>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell className="px-4 py-3.5">
-                        <p className="text-[14px]">{m.focus || '—'}</p>
+                        <p className="text-[14px]">{m.focus || '0'}</p>
                         <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
                           {formatAgo(m.last_course_at)}
                         </p>
@@ -1066,7 +1092,7 @@ export function OwnerManagersPage() {
                             className="size-3.5 shrink-0 text-[color:var(--t3)]"
                             aria-hidden
                           />
-                          <span className="truncate">{m.dealership_name ?? '—'}</span>
+                          <span className="truncate">{m.dealership_name ?? '0'}</span>
                         </span>
                         <span className="mt-1 block text-[12px] text-[color:var(--t2)]">
                           {roleLabel(m.role)}
@@ -1152,7 +1178,7 @@ export function OwnerManagersPage() {
                   detail: d.brand ?? 'No admin assigned',
                   trailing: 'Invite',
                   onSelect: () => {
-                    openHire('admin');
+                    openHire('admin', d.id);
                     kpi.clear();
                   },
                 }))
@@ -1218,9 +1244,13 @@ export function OwnerManagersPage() {
 
       <InviteManagerDialog
         open={inviteOpen}
-        onOpenChange={setInviteOpen}
+        onOpenChange={(open) => {
+          setInviteOpen(open);
+          if (!open) setInviteStoreId(null);
+        }}
         dealerships={dealerships}
         hireRole={hireRole}
+        initialDealershipId={inviteStoreId}
         onSent={({ email, storeName, role, emailDelivered }) => {
           handleSectionChange('invitations');
           const who = role === 'admin' ? 'manager' : 'sales rep';

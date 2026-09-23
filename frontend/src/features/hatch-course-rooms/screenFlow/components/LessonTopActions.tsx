@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Compact right-side lesson chrome: sound settings, score, and session XP.
+ * Compact right-side lesson chrome: settings, score, and session XP.
  */
 
 import { useEffect, useRef, useState } from 'react';

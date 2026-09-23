@@ -169,9 +169,34 @@ def test_module_has_complete_content_ignores_missing_lesson_videos():
         blocks.append(
             SimpleNamespace(
                 order_index=order_index,
+                block_type=flow[order_index],
                 content={"title": f"Lesson {n}", "moments": [{"text": f"Body {n}"}]},
             )
         )
+    db.query.return_value.filter.return_value.all.return_value = blocks
+    assert module_has_complete_content(db, module) is True
+
+
+def test_module_has_complete_content_accepts_one_based_order_index():
+    """ContentGenerator._write_module_to_db uses enumerate(..., start=1)."""
+    flow = [
+        "intro",
+        "read",
+        "knowledge_check",
+        "module_assessment",
+        "module_assessment_report",
+        "complete",
+    ]
+    module = SimpleNamespace(id=uuid4(), block_flow=flow, status="draft")
+    db = MagicMock()
+    blocks = [
+        SimpleNamespace(
+            order_index=i + 1,
+            block_type=bt,
+            content={"title": bt, "body": f"Content for {bt}"},
+        )
+        for i, bt in enumerate(flow)
+    ]
     db.query.return_value.filter.return_value.all.return_value = blocks
     assert module_has_complete_content(db, module) is True
 

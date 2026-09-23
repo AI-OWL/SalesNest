@@ -1,7 +1,7 @@
 """Normalize messy quiz JSON into one learner-facing payload.
 
 Old courses stored a single question at the top level.
-New courses store `questions: [4-5 items]`.
+New courses store `questions: [5 items]`.
 This file speaks both dialects so nothing breaks.
 """
 
@@ -180,6 +180,20 @@ def _bank(topic: str) -> list[dict[str, Any]]:
                 "Specs and social proof without their context do not prove fit."
             ),
         },
+        {
+            "question": f"Before a live voice check on {t}, what proves you are ready?",
+            "options": [
+                "You can explain the idea in your own words and handle light pushback",
+                "You memorized a long script word for word",
+                "You skipped practice because the call will be easy",
+                "You only know internal jargon and feature names",
+            ],
+            "correct_answer": 0,
+            "explanation": (
+                "Own-words clarity plus light pushback is what the voice check measures. "
+                "Scripts and jargon without buyer language usually fall apart live."
+            ),
+        },
     ]
 
 
@@ -189,7 +203,7 @@ def deliver_module_quiz(
     topic: str = "",
     pad_if_short: bool = True,
 ) -> dict[str, Any]:
-    """Schema-normalized quiz that passed the 4–5 question gate, or raise."""
+    """Schema-normalized quiz that passed the 5-question gate, or raise."""
     questions = [normalize_question(q) for q in extract_questions(raw)]
     if pad_if_short and len(questions) < MODULE_QUIZ_MIN_QUESTIONS:
         questions = _pad_questions(questions, topic=topic)

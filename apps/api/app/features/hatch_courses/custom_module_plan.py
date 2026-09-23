@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 from uuid import UUID
@@ -11,6 +12,8 @@ from app.features.hatch_courses.course_pedagogy import (
     PEDAGOGY_SUFFIX,
     pick_module_activity,
 )
+
+logger = logging.getLogger(__name__)
 
 # Cap so 5–10 sibling modules stay well under a typical planner prompt budget.
 MAX_SIBLING_MODULES = 10
@@ -394,12 +397,14 @@ def preview_line_for_block(block_type: str, *, quiz_topics: Sequence[str], quiz_
 
 
 def _ensure_suffix(flow: List[str], *, include_intro: bool = True) -> List[str]:
+    from app.features.hatch_courses.course_pedagogy import ensure_pre_assessment_practice
+
     core = [b for b in flow if b not in PEDAGOGY_SUFFIX and b != "intro"]
     if not core:
         core = ["quiz"]
     if include_intro:
         core = ["intro", *core]
-    return [*core, *PEDAGOGY_SUFFIX]
+    return ensure_pre_assessment_practice([*core, *PEDAGOGY_SUFFIX])
 
 
 def _quiz_topics_from_siblings(sibling_titles: Sequence[str], quiz_count: int) -> List[str]:

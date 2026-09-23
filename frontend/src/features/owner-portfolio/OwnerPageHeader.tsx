@@ -1,7 +1,12 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { isOwnerRole } from '@/lib/auth/roles';
+import { useAuthRole } from '@/lib/auth/useAuthRole';
+import { DealershipSwitcher } from '@/features/owner-portfolio/branch/DealershipSwitcher';
+import { ownerPathShowsPortfolioAll } from '@/features/owner-portfolio/branch/ownerPath';
 
 /** Branches-page eyebrow: blue · uppercase · 11px. */
 export const OWNER_PAGE_EYEBROW_CLASS =
@@ -27,6 +32,8 @@ export type OwnerPageHeaderProps = {
   meta?: ReactNode;
   /** Right-side actions (Invite, Export, switchers). */
   action?: ReactNode;
+  /** Branch dropdown for owners (default on). */
+  branchSwitcher?: boolean;
   className?: string;
   titleClassName?: string;
 };
@@ -41,9 +48,14 @@ export function OwnerPageHeader({
   subtitle,
   meta,
   action,
+  branchSwitcher = true,
   className,
   titleClassName,
 }: OwnerPageHeaderProps) {
+  const role = useAuthRole();
+  const pathname = usePathname();
+  const showBranchSwitcher = branchSwitcher && isOwnerRole(role);
+
   return (
     <div
       className={cn(
@@ -63,7 +75,17 @@ export function OwnerPageHeader({
           <p className={OWNER_PAGE_META_CLASS}>{meta}</p>
         ) : null}
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {showBranchSwitcher || action ? (
+        <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
+          {showBranchSwitcher ? (
+            <DealershipSwitcher
+              placement="header"
+              showPortfolioAll={ownerPathShowsPortfolioAll(pathname)}
+            />
+          ) : null}
+          {action ? <div className="w-full sm:w-auto">{action}</div> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

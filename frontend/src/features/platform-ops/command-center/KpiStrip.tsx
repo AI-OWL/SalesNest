@@ -25,7 +25,7 @@ export function KpiStrip({ items }: { items: KpiCard[] }) {
               kpi.alert
                 ? 'border-[color:color-mix(in_oklab,var(--r)_50%,var(--line))]'
                 : 'border-[color:var(--line)]',
-              emphasized && roleView !== 'all' ? 'ring-1 ring-[color:var(--blue)]/25' : null,
+              emphasized ? 'ring-1 ring-[color:var(--blue)]/25' : null,
               density === 'compact' ? 'p-3' : 'p-4',
             )}
           >

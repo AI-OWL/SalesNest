@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import {
   Area,
   AreaChart,
@@ -113,7 +113,7 @@ function chartHeight() {
   return useCommandCenterStore.getState().density === 'compact' ? 160 : 220;
 }
 
-export function ChartBox({ children, empty }: { children: ReactNode; empty?: string | null }) {
+export function ChartBox({ children, empty }: { children: ReactElement; empty?: string | null }) {
   const density = useCommandCenterStore((s) => s.density);
   const h = density === 'compact' ? 160 : 220;
   if (empty) return <WidgetEmpty message={empty} />;
@@ -312,7 +312,7 @@ export function ScatterBlock({ data }: { data: ScatterData }) {
         <CartesianGrid {...GRID} />
         <XAxis type="number" dataKey="x" name={data.x_label} tick={TICK} />
         <YAxis type="number" dataKey="y" name={data.y_label} tick={TICK} width={42} />
-        <Tooltip cursor={{ strokeDasharray: '3 3' }} {...CC_TOOLTIP} />
+        <Tooltip {...CC_TOOLTIP} cursor={{ strokeDasharray: '3 3' }} />
         <Scatter data={rows} isAnimationActive={false}>
           {rows.map((row) => (
             <Cell key={row.name} fill={row.fill} />

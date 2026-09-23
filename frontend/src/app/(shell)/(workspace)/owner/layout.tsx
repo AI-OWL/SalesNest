@@ -3,6 +3,7 @@
 import { type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { RoleProtectedRoute } from '@/components/auth/RoleProtectedRoute';
+import { PlatformAdminWorkspaceRedirect } from '@/components/auth/PlatformAdminWorkspaceRedirect';
 import { HatchAdminShell } from '@/components/hatch/HatchAdminShell';
 
 /**
@@ -16,6 +17,7 @@ export default function OwnerLayout({ children }: { children: ReactNode }) {
 
   return (
     <RoleProtectedRoute requiredRoles={['owner']} fallbackPath="/dashboard">
+      <PlatformAdminWorkspaceRedirect />
       {isLocationSetup ? children : <HatchAdminShell>{children}</HatchAdminShell>}
     </RoleProtectedRoute>
   );

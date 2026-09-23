@@ -7,7 +7,7 @@ import { SalesRepHomeDashboard } from '@/features/home/SalesRepHomeDashboard'
 import { ManagerHomeContent } from '@/features/home/ManagerHomeContent'
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
-import { isStaffRole, isOwnerRole } from '@/lib/auth/roles'
+import { isStaffRole, isOwnerRole, isPlatformAdminRole } from '@/lib/auth/roles'
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
 
 export default function Home() {
@@ -15,14 +15,14 @@ export default function Home() {
   const role = useAuthRole()
 
   useEffect(() => {
-    if (isOwnerRole(role) || isStaffRole(role)) {
+    if (isPlatformAdminRole(role) || isOwnerRole(role) || isStaffRole(role)) {
       router.replace(defaultAppHomeForRole(role))
     }
   }, [role, router])
 
-  useAppTopLoader(role == null || isStaffRole(role))
+  useAppTopLoader(role == null || isStaffRole(role) || isPlatformAdminRole(role))
 
-  if (role == null || isStaffRole(role)) {
+  if (role == null || isStaffRole(role) || isPlatformAdminRole(role)) {
     return (
       <RouteMorphLoading
         label={isStaffRole(role) ? 'Loading command center' : 'Loading your workspace'}

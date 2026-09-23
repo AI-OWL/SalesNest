@@ -23,7 +23,7 @@ from app.models.profiles import Profile
 
 from .dev_auth import profile_for_user
 from .rbac import UserRole, has_minimum_role, has_permission
-from .role_model import is_admin_role, is_owner_role, normalize_role
+from .role_model import is_admin_role, is_owner_role, is_platform_admin_role, normalize_role
 from .routes import get_current_user
 
 UNIT_HEADER = "x-salesnest-unit-id"
@@ -51,6 +51,10 @@ class AuthContext:
     @property
     def is_owner(self) -> bool:
         return is_owner_role(self.role)
+
+    @property
+    def is_platform_admin(self) -> bool:
+        return is_platform_admin_role(self.role)
 
 
 def _extract_user_id(user) -> str:
@@ -129,6 +133,21 @@ def require_admin():
             raise HTTPException(status_code=400, detail="User has no organization")
         if not auth.is_admin:
             raise HTTPException(status_code=403, detail="Admin access required")
+        return auth
+
+    return _dep
+
+
+def require_salesnest_admin():
+    """Internal SalesNest ops console — no organization required."""
+
+    async def _dep(auth: AuthContext = Depends(get_auth_context)) -> AuthContext:
+        if not auth.is_platform_admin:
+            raise HTTPException(
+                status_code=401,
+                detail="SalesNest admin access required",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
         return auth
 
     return _dep

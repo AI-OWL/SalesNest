@@ -25,11 +25,17 @@ import { useAuthRole } from '@/lib/auth/useAuthRole';
 import { useGamificationStore } from '@/store/gamificationStore';
 import { AppTourProvider } from '@/features/app-tour';
 import { prefetchLibraryNav, prefetchWorkspaceNav } from '@/lib/nav/prefetchMainNav';
+import { isPlatformAdminRole } from '@/lib/auth/roles';
 import { getTrainingDashboard } from '@/features/training/api';
 import {
   trainingDashboardQueryKey,
   TRAINING_DASHBOARD_STALE_MS,
 } from '@/features/training/dashboardQuery';
+import { fetchCommandCenterOverview } from '@/features/platform-ops/api/services';
+import {
+  commandCenterOverviewQueryKey,
+  opsQueryDefaults,
+} from '@/features/platform-ops/api/queryDefaults';
 
 const SupportChatWidget = dynamic(
   () =>
@@ -87,18 +93,33 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
 
   useEffect(() => {
     if (!user || initialized || initRef.current) return;
+    // Wait for role hydration so we don't kick off XP APIs for platform ops.
+    if (role == null) return;
+    if (isPlatformAdminRole(role)) return;
     initRef.current = true;
     // Defer XP/achievements so workspace dashboard gets DB connections first.
     const t = window.setTimeout(() => {
       initialize();
     }, 5_000);
     return () => window.clearTimeout(t);
-  }, [user, initialized, initialize]);
+  }, [user, initialized, initialize, role]);
 
   // Warm nav caches well after first paint so login + home are not competing for bandwidth.
+  const isPlatformAdmin = isPlatformAdminRole(role);
+
+  // Prefetch Command Center (not the legacy dashboard overview) once auth is ready.
+  useEffect(() => {
+    if (!isPlatformAdmin || !user?.id) return;
+    void queryClient.prefetchQuery({
+      queryKey: commandCenterOverviewQueryKey('30d'),
+      queryFn: () => fetchCommandCenterOverview('30d'),
+      ...opsQueryDefaults,
+    });
+  }, [isPlatformAdmin, user?.id, queryClient]);
+
   useEffect(() => {
     const uid = user?.id;
-    if (!uid || navPrefetchRef.current || role == null) return;
+    if (!uid || navPrefetchRef.current || role == null || isPlatformAdmin) return;
     navPrefetchRef.current = true;
 
     const run = () => {
@@ -133,11 +154,11 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
             return () => window.clearTimeout(t);
           };
     return schedule(run);
-  }, [user?.id, queryClient, role]);
+  }, [user?.id, queryClient, role, isPlatformAdmin]);
 
   useEffect(() => {
-    if (!user?.id || role == null || role === 'salesrep') return;
-    if (!DNA_PREFETCH_ROLES.includes(role)) return;
+    if (!user?.id || role == null || role === 'salesrep' || isPlatformAdmin) return;
+    if (!DNA_PREFETCH_ROLES.includes(role as (typeof DNA_PREFETCH_ROLES)[number])) return;
     const run = () => {
       void Promise.all([
         queryClient.prefetchQuery({
@@ -156,7 +177,7 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
     };
     const t = window.setTimeout(run, 6_000);
     return () => window.clearTimeout(t);
-  }, [user?.id, role, queryClient]);
+  }, [user?.id, role, queryClient, isPlatformAdmin]);
 
   /** Stable DOM for `children` so route changes do not remount the page tree when `enterpriseFrame` toggles. */
   const mainInner = (
@@ -183,8 +204,10 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
       {!hideSidebarForBranchGate ? <Sidebar /> : null}
       <AppTourProvider />
       <SettingsModal />
-      {!suppressLearnerChrome && !hideSidebarForBranchGate ? <StreakAtRiskReminder /> : null}
-      {user && !hideSidebarForBranchGate ? <SupportChatWidget /> : null}
+      {!suppressLearnerChrome && !hideSidebarForBranchGate && !isPlatformAdmin ? (
+        <StreakAtRiskReminder />
+      ) : null}
+      {user && !hideSidebarForBranchGate && !isPlatformAdmin ? <SupportChatWidget /> : null}
       <main
         className={cn(
           'relative flex min-h-0 min-w-0 flex-1 flex-col font-sans not-italic',
@@ -201,10 +224,14 @@ export function AppShell({ children, enterpriseFrame }: AppShellProps) {
             'pt-[calc(52px+env(safe-area-inset-top,0px))] md:pt-0',
         )}
       >
-        {!hideSidebarForBranchGate ? <RepHomeLearningResumeStrip variant="banner" /> : null}
-        {!hideSidebarForBranchGate ? <CompanyDnaResumeStrip variant="banner" /> : null}
+        {!hideSidebarForBranchGate && !isPlatformAdmin ? (
+          <RepHomeLearningResumeStrip variant="banner" />
+        ) : null}
+        {!hideSidebarForBranchGate && !isPlatformAdmin ? (
+          <CompanyDnaResumeStrip variant="banner" />
+        ) : null}
         {mainInner}
-        {enterpriseFrame && !isModuleEditor && !hideSidebarForBranchGate ? (
+        {enterpriseFrame && !isModuleEditor && !hideSidebarForBranchGate && !isPlatformAdmin ? (
           <HatchAdminFooter />
         ) : null}
       </main>

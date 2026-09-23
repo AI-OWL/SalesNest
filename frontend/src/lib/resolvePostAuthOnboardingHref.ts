@@ -8,7 +8,7 @@ import { profileNeedsDnaReview, teamDnaReviewHref } from '@/lib/auth/dnaReviewPe
 import {
   shouldSkipAdminTeamOnboarding,
 } from '@/lib/repWorkspaceIntegrationsOnboarding';
-import { isOwnerRole } from '@/lib/auth/roles';
+import { isOwnerRole, isPlatformAdminRole } from '@/lib/auth/roles';
 
 type MinimalUser = {
   is_anonymous?: boolean;
@@ -81,6 +81,9 @@ export function resolvePostAuthOnboardingHref(opts: {
   const { redirectFromQuery, profile, user, defaultHomeForRole, role } = opts;
   const profileRole = (profile as { role?: string } | null | undefined)?.role;
   const effectiveRole = role ?? profileRole;
+  if (isPlatformAdminRole(effectiveRole)) {
+    return defaultHomeForRole;
+  }
   const safeRedirect = parseSafeRedirect(redirectFromQuery);
   const onboardingCompleted = Boolean(
     (profile as { onboarding_completed?: boolean } | null | undefined)?.onboarding_completed,

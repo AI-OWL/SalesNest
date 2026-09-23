@@ -27,7 +27,8 @@ function pathUsesEnterpriseFrame(pathname: string): boolean {
     pathname.startsWith('/settings') ||
     pathname.startsWith('/billing') ||
     pathname.startsWith('/notifications') ||
-    pathname.startsWith('/profile')
+    pathname.startsWith('/profile') ||
+    pathname.startsWith('/ops')
   );
 }
 
@@ -51,6 +52,7 @@ function loadingLabelForPath(pathname: string): string {
   if (pathname.startsWith('/hatch/learn')) return 'Loading learning program';
   if (pathname.startsWith('/home/programs')) return 'Loading your courses';
   if (pathname.startsWith('/owner')) return '';
+  if (pathname.startsWith('/ops')) return 'Loading platform ops';
   return 'Loading your workspace';
 }
 

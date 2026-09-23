@@ -172,13 +172,17 @@ async function refreshAuthUserAfterPasswordChange(
 export { isLocalMode };
 
 // RBAC Roles - Canonical: admin | salesrep
-export type UserRole = 'owner' | 'admin' | 'salesrep';
+export type UserRole = 'owner' | 'admin' | 'salesrep' | 'salesnest-admin';
 
 const ADMIN_ROLES: UserRole[] = ['owner', 'admin'];
 
 /** Normalize legacy role strings to the canonical set. */
 function normalizeRole(role: string | null | undefined): UserRole {
   if (!role) return 'salesrep';
+  const lower = role.toLowerCase();
+  if (lower === 'salesnest-admin' || lower === 'salesnest_admin') {
+    return 'salesnest-admin';
+  }
   const map: Record<string, UserRole> = {
     superadmin: 'admin',
     owner: 'owner',
@@ -189,7 +193,7 @@ function normalizeRole(role: string | null | undefined): UserRole {
     learner: 'salesrep',
     rep: 'salesrep',
   };
-  return map[role.toLowerCase()] ?? 'salesrep';
+  return map[lower] ?? 'salesrep';
 }
 
 function defaultSignupRole(email: string, fullName: string): UserRole {
@@ -397,8 +401,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   isAdmin: () => ADMIN_ROLES.includes(get().role),
   hasRole: (required: UserRole) => {
+    const current = get().role;
+    if (current === 'salesnest-admin' || required === 'salesnest-admin') {
+      return current === required;
+    }
     const hierarchy: UserRole[] = ['admin', 'salesrep'];
-    return hierarchy.indexOf(get().role) <= hierarchy.indexOf(required);
+    return hierarchy.indexOf(current) <= hierarchy.indexOf(required);
   },
 
   awaitInitialized: async () => {
@@ -581,6 +589,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
                 'manage_teams',
               ],
               salesrep: ['view_own_data'],
+              'salesnest-admin': ['platform_ops'],
             };
             set({ permissions: defaultPermissions[role] || [] });
             return;

@@ -52,7 +52,8 @@ import {
 } from '@/lib/hatchSidebarNav';
 import { useHatchAdminStore } from '@/store/hatchAdminStore';
 import { defaultAppHomeForRole } from '@/lib/defaultAppHome';
-import { isOwnerRole, isStaffRole } from '@/lib/auth/roles';
+import { isOwnerRole, isPlatformAdminRole, isStaffRole } from '@/lib/auth/roles';
+import { PLATFORM_OPS_NAV_ITEMS } from '@/features/platform-ops/nav';
 import {
   fetchBriefingUnreadCount,
   ownerBriefingUnreadQueryKey,
@@ -126,6 +127,7 @@ function formatRoleLabel(raw: string | undefined | null): string {
   if (raw == null || String(raw).trim() === '') return 'Sales rep';
   let t = String(raw).trim();
   if (/^salesrep$/i.test(t)) return 'Sales rep';
+  if (/^salesnest[-_]admin$/i.test(t)) return 'Platform admin';
   t = t.replace(/[_-]+/g, ' ');
   t = t.replace(/([a-z])([A-Z])/g, '$1 $2');
   t = t.replace(/\s+/g, ' ').trim();
@@ -398,7 +400,8 @@ export function Sidebar() {
   const closeMobileMenu = () => setMobileOpen(false);
 
   const avatarUrl = user?.user_metadata?.avatar_url;
-  const showAvatar = role != null && role !== 'salesrep' && avatarUrl && !avatarError;
+  const showAvatar =
+    role != null && role !== 'salesrep' && !isPlatformAdminRole(role) && avatarUrl && !avatarError;
   useEffect(() => {
     setAvatarError(false);
   }, [avatarUrl]);
@@ -484,6 +487,12 @@ export function Sidebar() {
     }
     if (href === '/owner/training-dna') {
       return pathname === '/owner/training-dna' || pathname.startsWith('/owner/training-dna/');
+    }
+    if (href === '/ops/overview') {
+      return pathname === '/ops' || pathname === '/ops/overview';
+    }
+    if (href.startsWith('/ops/')) {
+      return pathname === href || pathname.startsWith(`${href}/`);
     }
     if (href === '/dashboard') return pathname === '/dashboard' || pathname === '/workspace';
     if (href === '/workspace') return pathname === '/workspace';
@@ -605,6 +614,13 @@ export function Sidebar() {
 
   const primaryMenu = useMemo((): NavItem[] => {
     if (role == null) return [];
+    if (isPlatformAdminRole(role)) {
+      return PLATFORM_OPS_NAV_ITEMS.map((item) => ({
+        label: item.label,
+        href: item.href,
+        icon: item.icon,
+      }));
+    }
     if (role === 'salesrep') {
       return [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },

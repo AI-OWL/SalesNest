@@ -1,5 +1,7 @@
 /** Rep workspace tools onboarding — optional after accepting a team invite. */
 
+import { isPlatformAdminRole } from '@/lib/auth/roles';
+
 export const REP_WORKSPACE_INTEGRATIONS_PATH = '/onboarding/workspace-integrations'
 
 export function isSalesRepRole(role: string | null | undefined): boolean {
@@ -13,12 +15,15 @@ export function shouldSkipAdminTeamOnboarding(
   role?: string | null,
   options?: { inviteRole?: string | null },
 ): boolean {
+  if (isPlatformAdminRole(options?.inviteRole)) return true
   if (isSalesRepRole(options?.inviteRole)) return true
   const profileRole = (profile as { role?: string | null } | null | undefined)?.role
   // Profile role wins so a default store role of `salesrep` cannot skip admin onboarding.
   if (profileRole != null && String(profileRole).trim() !== '') {
+    if (isPlatformAdminRole(profileRole)) return true
     return isSalesRepRole(profileRole)
   }
+  if (isPlatformAdminRole(role)) return true
   if (!profile || typeof profile !== 'object') return false
   return isSalesRepRole(role)
 }

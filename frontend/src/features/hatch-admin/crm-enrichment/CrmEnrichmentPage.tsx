@@ -26,7 +26,7 @@ const PROVIDER_LABEL: Record<string, string> = {
 };
 
 const STATE2_BENEFIT_ROWS: { Icon: typeof MessageSquare; label: string }[] = [
-  { Icon: MessageSquare, label: 'Objections extracted from closed-lost deal reasons' },
+  { Icon: MessageSquare, label: 'Objections extracted from closed lost deal reasons' },
   { Icon: FileText, label: 'Buyer language patterns from deal notes' },
   { Icon: BarChart2, label: 'Win/loss breakdown by pipeline stage' },
   { Icon: LineChart, label: 'Competitor mentions found in lost deals' },
@@ -434,7 +434,7 @@ export function CrmEnrichmentPage() {
         <div className="flex w-full overflow-hidden rounded-2xl border border-border/80">
           {[
             { label: 'Deals analyzed', value: String(crmStatus?.deals_analyzed ?? 0), sub: `Last ${timelineN} days` },
-            { label: 'Objections found', value: String(crmStatus?.objections_found ?? 0), sub: 'From closed-lost reasons' },
+            { label: 'Objections found', value: String(crmStatus?.objections_found ?? 0), sub: 'From closed lost reasons' },
             { label: 'Win rate', value: hasWin && winNum !== null ? `${winNum.toFixed(1)}%` : '0', sub: 'Across analyzed deals' },
           ].map((stat, i, arr) => (
             <div key={stat.label} className={cn('flex-1 px-5 py-5 text-center', i < arr.length - 1 && 'border-r border-border/80')}>

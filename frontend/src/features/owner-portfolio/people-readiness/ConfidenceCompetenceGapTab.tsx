@@ -209,7 +209,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
             <PeopleEmptyState
               icon={Eye}
               title="No confidence / competence pairs yet"
-              detail="Scatter appears once self-ratings and roleplay scores are available."
+              detail="Scatter appears once self ratings and roleplay scores are available."
             />
           ) : (
             <div className="px-5 pb-5 pt-5 sm:px-6">

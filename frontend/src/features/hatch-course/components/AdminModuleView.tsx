@@ -1044,7 +1044,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                   aria-valuemin={EDITOR_SPLIT_MIN}
                   aria-valuemax={EDITOR_SPLIT_MAX}
                   aria-valuenow={Math.round(editorSplitPct)}
-                  title="Drag to resize · double-click to reset"
+                  title="Drag to resize · double click to reset"
                   tabIndex={0}
                   onPointerDown={onSplitPointerDown}
                   onPointerMove={onSplitPointerMove}

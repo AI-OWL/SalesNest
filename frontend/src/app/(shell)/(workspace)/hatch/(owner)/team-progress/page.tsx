@@ -245,7 +245,7 @@ export default function HatchTeamProgressPage() {
       <HatchPageHeader
         badge="Team analytics"
         title="Team progress"
-        description="Completion trends, score distribution, and a per-module heatmap so you can coach with context."
+        description="Completion trends, score distribution, and a per module heatmap so you can coach with context."
         backHref="/workspace"
         backLabel="Back to Command Center"
       />

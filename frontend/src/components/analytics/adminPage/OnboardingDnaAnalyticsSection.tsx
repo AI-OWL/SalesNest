@@ -111,7 +111,7 @@ function FixNextSection({ quality }: { quality: DnaQualityPayload }) {
   return (
     <AdminBlock
       title="Fix next"
-      subtitle="Highest-impact gaps to raise training readiness."
+      subtitle="Highest impact gaps to raise training readiness."
     >
       <div className={cn(SURFACE, 'px-4 py-1 sm:px-5')}>
         {quality.fix_next.length === 0 ? (
@@ -155,10 +155,10 @@ function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
       <AdminDetailTable
         density="tight"
         columns={[
-          { label: 'Area', align: 'left', className: 'min-w-[10rem] w-[40%]' },
-          { label: 'Completeness', align: 'left', className: 'min-w-[6.5rem] w-[22%]' },
-          { label: 'Quality', align: 'left', className: 'min-w-[6.5rem] w-[22%]' },
-          { label: '', align: 'left', className: 'whitespace-nowrap w-[16%]' },
+          { label: 'Area', align: 'left', className: 'min w-[10rem] w-[40%]' },
+          { label: 'Completeness', align: 'left', className: 'min w-[6.5rem] w-[22%]' },
+          { label: 'Quality', align: 'left', className: 'min w-[6.5rem] w-[22%]' },
+          { label: '', align: 'left', className: 'whitespace nowrap w-[16%]' },
         ]}
         empty="No DNA areas scored yet."
         rows={quality.areas.map((area) => ({

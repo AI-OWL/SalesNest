@@ -171,7 +171,7 @@ function buildPracticeVolume(
         return t != null && t >= w && t < end;
       }).length;
       out.push({
-        label: cursor.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }),
+        label: cursor.toLocaleDateString(undefined, { month: 'short', year: '2 digit' }),
         count,
         startMs: w,
       });
@@ -1375,7 +1375,7 @@ export default function HatchLearnAnalyticsPage() {
                           )}
                         </>
                       ) : (
-                        <EmptyInsight message="No style-fit data yet." />
+                        <EmptyInsight message="No style fit data yet." />
                       )}
                     </>
                   )}
@@ -1388,7 +1388,7 @@ export default function HatchLearnAnalyticsPage() {
                           </div>
                         ) : null
                       ) : (
-                        <EmptyInsight message="No weak-spot data yet." />
+                        <EmptyInsight message="No weak spot data yet." />
                       )}
                     </div>
                   )}

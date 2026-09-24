@@ -601,7 +601,7 @@ export function CompanyDnaOnboardingWizard() {
             {step === 2 && (
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
                 <div className="space-y-2">
-                  <h2 className="text-xl font-bold text-black dark:text-[color:var(--t1)] sm:text-2xl">Your analyst-grade snapshot</h2>
+                  <h2 className="text-xl font-bold text-black dark:text-[color:var(--t1)] sm:text-2xl">Your analyst grade snapshot</h2>
                   <p className="text-sm text-[color:var(--t2)]">
                     Curated for clarity — we keep enriching in the background as you use SalesNest.
                   </p>

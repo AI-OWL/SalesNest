@@ -1484,7 +1484,7 @@ export function CourseCreationWizard({
             label="Describe the audience"
             value={customAudienceText}
             onChange={setCustomAudienceText}
-            placeholder="e.g. Part-time contractors new to SaaS sales…"
+            placeholder="e.g. Part time contractors new to SaaS sales…"
           />
         )}
       </div>
@@ -1620,7 +1620,7 @@ export function CourseCreationWizard({
           <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
             <StepHeading
               title="Standard new hire program"
-              sub="Your org’s Sales Ramp — a fixed 13-module path from Company DNA through voice readiness."
+              sub="Your org’s Sales Ramp — a fixed 13 module path from Company DNA through voice readiness."
             />
             <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-4">
               <p className="text-[11px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">
@@ -1861,7 +1861,7 @@ export function CourseCreationWizard({
             <textarea
               value={state.extraNotes}
               onChange={(e) => upd('extraNotes', e.target.value)}
-              placeholder="Any must-cover scenarios, tone preferences, or edge cases to include…"
+              placeholder="Any must cover scenarios, tone preferences, or edge cases to include…"
               maxLength={2000}
               rows={3}
               className={cn(fieldBase, 'resize-none')}
@@ -1881,7 +1881,7 @@ export function CourseCreationWizard({
               <input
                 value={state.ctxProduct}
                 onChange={(e) => upd('ctxProduct', e.target.value)}
-                placeholder="e.g. our mid-market onboarding package"
+                placeholder="e.g. our mid market onboarding package"
                 maxLength={300}
                 className={fieldBase}
               />
@@ -1891,7 +1891,7 @@ export function CourseCreationWizard({
               <input
                 value={state.ctxProspect}
                 onChange={(e) => upd('ctxProspect', e.target.value)}
-                placeholder="e.g. skeptical VP of Ops at a 200-person manufacturer"
+                placeholder="e.g. skeptical VP of Ops at a 200 person manufacturer"
                 maxLength={300}
                 className={fieldBase}
               />

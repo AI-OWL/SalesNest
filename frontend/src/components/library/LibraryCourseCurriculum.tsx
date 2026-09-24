@@ -887,7 +887,7 @@ export function LibraryCourseCurriculum({
                         setDescription(event.target.value)
                         if (structureError) setStructureError(null)
                       }}
-                      placeholder="e.g. Teach reps how to handle mid-funnel pricing pushback without discounting too early."
+                      placeholder="e.g. Teach reps how to handle mid funnel pricing pushback without discounting too early."
                     />
                   </EditorField>
                   <p className="pt-1 text-[11px] tabular-nums text-[color:var(--t3)]">

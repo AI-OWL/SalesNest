@@ -69,7 +69,7 @@ const PROFILES: Record<CRMProvider, CrmDnaMappingProfile> = {
         id: 'contacts',
         crmSource: 'People & lead records',
         companyDnaTarget: 'Buyer context',
-        detail: 'Names, sources, and journey data for role-play setup.',
+        detail: 'Names, sources, and journey data for role play setup.',
       },
       {
         id: 'activity',

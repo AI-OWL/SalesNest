@@ -97,7 +97,7 @@ export default function HatchAdminProgressPage() {
         <HatchPageHeader
           badge="Progress"
           title="Team progress"
-          description="Enrollment-based progress through the published Hatch course. Voice drill gaps and heatmaps live on Team overview."
+          description="Enrollment based progress through the published Hatch course. Voice drill gaps and heatmaps live on Team overview."
           onBack={() => router.back()}
         />
 

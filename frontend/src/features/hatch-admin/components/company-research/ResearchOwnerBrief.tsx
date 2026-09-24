@@ -543,7 +543,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {str(sb.end_to_end_deal_motion) ? (
               <div className="mt-4">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">End-to-end deal motion</p>
+                <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">End to end deal motion</p>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{str(sb.end_to_end_deal_motion)}</p>
               </div>
             ) : null}

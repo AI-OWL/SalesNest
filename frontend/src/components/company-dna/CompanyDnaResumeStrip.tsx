@@ -86,7 +86,7 @@ function resumeCopyHeuristic(dna: CompanyDnaWire): { headline: string; detail: s
 
   return {
     headline: 'Keep Company DNA fresh',
-    detail: 'Review sources and weak pillars so modules stay on-brand.',
+    detail: 'Review sources and weak pillars so modules stay on brand.',
   }
 }
 

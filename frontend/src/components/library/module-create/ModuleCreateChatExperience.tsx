@@ -1453,7 +1453,7 @@ export function ModuleCreateChatExperience({
                     >
                       Edit outline
                     </button>
-                    <span className="text-[12px] text-[color:var(--t3)]">Opens full-screen editor · coach refine · raw text</span>
+                    <span className="text-[12px] text-[color:var(--t3)]">Opens full screen editor · coach refine · raw text</span>
                   </div>
 
                   <section className="space-y-3">

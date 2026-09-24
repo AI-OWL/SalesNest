@@ -59,7 +59,7 @@ const QUADRANT_COPY: Record<
     meaning:
       'DNA is weak and training barely uses it. Reps have little grounded content to practice.',
     action: 'Fill Company DNA for these areas first, then publish scenarios or course modules from that DNA.',
-    why: 'Blind spots are the highest-risk gaps — coaching and drills will feel generic until DNA exists.',
+    why: 'Blind spots are the highest risk gaps — coaching and drills will feel generic until DNA exists.',
     emptyHint: 'No areas here — good. Keep filling DNA before you scale training volume.',
   },
   thin_drills: {

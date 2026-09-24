@@ -473,7 +473,7 @@ export function RepProfileDrawer({
                         <span
                           className={cn(
                             'w-8 text-right text-[10px] font-semibold tabular-nums',
-                            delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]',
+                            delta > 0 ? 'text emerald-400' : delta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]',
                           )}
                         >
                           {delta > 0 ? `+${delta}` : delta < 0 ? String(delta) : '0'}

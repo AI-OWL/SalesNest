@@ -59,7 +59,7 @@ function ReviewHeader({
   return (
     <section className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden p-0')}>
       <div className="border-b border-[color:var(--line2)] p-6 sm:p-8">
-        <p className={cn('text-[11px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Post-call review</p>
+        <p className={cn('text-[11px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Post call review</p>
         <h1 className="mt-2 text-[clamp(1.35rem,3vw,1.75rem)] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
           {postCallReviewTitle(session)}
         </h1>
@@ -165,7 +165,7 @@ export function PostCallReview({
   if (!view) {
     return (
       <ReportEmptyState
-        message="Your post-call review is not ready yet."
+        message="Your post call review is not ready yet."
         icon={<Sparkles className="size-5 shrink-0 text-[color:var(--t3)]" aria-hidden />}
       />
     )
@@ -178,7 +178,7 @@ export function PostCallReview({
       <ReviewHeader session={session} score={score} verdict={verdict} />
 
       <div className="border-b border-[color:var(--line2)] pb-1">
-        <PageSectionTabBar tabs={REVIEW_TABS} active={tab} onChange={setTab} ariaLabel="Post-call review sections" />
+        <PageSectionTabBar tabs={REVIEW_TABS} active={tab} onChange={setTab} ariaLabel="Post call review sections" />
       </div>
 
       {showTranscriptRetry && noTranscript && onRetryTranscript ? (

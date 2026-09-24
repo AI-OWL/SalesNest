@@ -253,7 +253,7 @@ function buildAttentionItems(
     push({
       id: 'low-score-cluster',
       tone: 'amber',
-      title: 'Low-score cluster detected',
+      title: 'Low score cluster detected',
       highlight: `${lowScoreCount} reps below 40`,
       detail: ' — run objection and discovery calibration this week.',
       href: '/analytics',

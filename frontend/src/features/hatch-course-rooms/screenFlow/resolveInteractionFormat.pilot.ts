@@ -40,7 +40,7 @@ const liveObjection: Record<string, Record<string, unknown>> = {
   },
   read_objection_confidence: {
     content: {
-      body: [{ text: 'Role-playing…', heading: 'Practice Makes Perfect' }],
+      body: [{ text: 'Role playing…', heading: 'Practice Makes Perfect' }],
     },
   },
   read_objection_redirect: {
@@ -61,7 +61,7 @@ const liveObjection: Record<string, Record<string, unknown>> = {
   },
   read_objection_practice_intro: {
     content: {
-      body: [{ text: 'Practice matters.', heading: 'Real-Life Scenarios Matter' }],
+      body: [{ text: 'Practice matters.', heading: 'Real Life Scenarios Matter' }],
     },
   },
 };

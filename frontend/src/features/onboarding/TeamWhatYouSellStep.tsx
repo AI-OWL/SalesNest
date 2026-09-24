@@ -30,8 +30,8 @@ const PRODUCT_QUESTION_KEYS = [
 
 export const PRICING_MODEL_OPTIONS = [
   { value: 'subscription', label: 'Subscription' },
-  { value: 'one_time', label: 'One-time purchase' },
-  { value: 'usage_based', label: 'Usage-based' },
+  { value: 'one_time', label: 'One time purchase' },
+  { value: 'usage_based', label: 'Usage based' },
   { value: 'enterprise_custom', label: 'Custom / enterprise' },
   { value: 'other', label: 'Other — describe' },
 ] as const;
@@ -42,7 +42,7 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Core offer',
     title: 'Describe your core product or service',
-    hint: 'Lead with a one-line pitch, then a few sentences on what you deliver and who benefits — we may suggest a draft from your website.',
+    hint: 'Lead with a one line pitch, then a few sentences on what you deliver and who benefits — we may suggest a draft from your website.',
     optional: false,
   },
   {
@@ -54,7 +54,7 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Competition',
     title: 'Who are your top competitors?',
-    hint: 'Include named rivals and alternatives like in-house build or status quo.',
+    hint: 'Include named rivals and alternatives like in house build or status quo.',
     optional: false,
   },
   {
@@ -290,7 +290,7 @@ export function TeamWhatYouSellStep({
             onChange={onCoreProductChange}
             modalTitle={WIZARD_STEPS[0].title}
             modalDescription={WIZARD_STEPS[0].hint}
-            placeholder="One-line pitch, then what you deliver and who benefits day-to-day."
+            placeholder="One line pitch, then what you deliver and who benefits day to day."
             onAttach={openDocPicker}
           />
         );
@@ -314,7 +314,7 @@ export function TeamWhatYouSellStep({
             onChange={onCompetitorsChange}
             modalTitle={WIZARD_STEPS[2].title}
             modalDescription={WIZARD_STEPS[2].hint}
-            placeholder="One per line, or comma-separated (e.g. Acme Co, Beta Inc, In-house build, Do nothing)."
+            placeholder="One per line, or comma separated (e.g. Acme Co, Beta Inc, In house build, Do nothing)."
             onAttach={openDocPicker}
           />
         );

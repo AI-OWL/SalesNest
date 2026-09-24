@@ -54,7 +54,7 @@ export function catalogExampleVariant(
       });
     case 'checkpoint_traffic_light':
       return withExplanation({
-        prompt: 'Sort each first-touch LinkedIn line by quality.',
+        prompt: 'Sort each first touch LinkedIn line by quality.',
         greenLabel: 'Send it',
         yellowLabel: 'Rewrite',
         redLabel: "Don't send",
@@ -71,7 +71,7 @@ export function catalogExampleVariant(
           },
           {
             id: 'c',
-            text: 'We automate interview scheduling with AI. Book a 15-min demo:',
+            text: 'We automate interview scheduling with AI. Book a 15 min demo:',
             zone: 'red' as const,
           },
           {
@@ -116,7 +116,7 @@ export function catalogExampleVariant(
           { id: '1', text: 'The problem they own and feel urgency on' },
           { id: '2', text: 'Who else influences the decision' },
           { id: '3', text: 'Preferred timeline for a change' },
-          { id: '4', text: 'Nice-to-have feature wishlist' },
+          { id: '4', text: 'Nice to have feature wishlist' },
         ],
       });
     case 'checkpoint_mcq':

@@ -159,7 +159,7 @@ export function ModulesCompletedDualLineChart({
             <span className="font-semibold tabular-nums text-[color:var(--t1)]">{lastB}</span>
           </div>
         </div>
-        <p className="text-[11px] text-[color:var(--t3)]">Hover a point for per-rep breakdown</p>
+        <p className="text-[11px] text-[color:var(--t3)]">Hover a point for per rep breakdown</p>
       </div>
 
       <div className="relative min-h-[260px] w-full sm:min-h-[300px]">

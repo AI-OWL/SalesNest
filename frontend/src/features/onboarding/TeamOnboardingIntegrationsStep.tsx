@@ -191,7 +191,7 @@ export function TeamOnboardingIntegrationsStep({
           <IntegrationCard
             icon={<FileUp className="h-6 w-6 text-[color:var(--t2)]" aria-hidden />}
             title="Upload recordings & playbooks"
-            description="Call recordings, meeting transcripts, perfect-call examples, battlecards, or decks — we index them for DNA and course generation."
+            description="Call recordings, meeting transcripts, perfect call examples, battlecards, or decks — we index them for DNA and course generation."
             active={docTouched}
             highlight={highlightUpload}
             footer={

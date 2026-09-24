@@ -275,7 +275,7 @@ const PILLS: { id: LibraryCategoryFilter; label: string }[] = [
   { id: 'new_hire', label: 'New hire' },
   { id: 'enterprise', label: 'Enterprise' },
   { id: 'objections', label: 'Objections' },
-  { id: 'ai_generated', label: 'AI-assisted' },
+  { id: 'ai_generated', label: 'AI assisted' },
 ];
 
 export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {

@@ -79,14 +79,14 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
       cards: [
         {
           body: "When speaking with Jamie, the VP of Sales at Acme Corp, I emphasized how SalesNest could streamline their onboarding process.",
-          heading: 'Effective Customer-Focused Pitch',
+          heading: 'Effective Customer Focused Pitch',
         },
         {
           body: "In a call with Dana, the Sales Enablement Manager at TechSolutions, I focused too much on our platform's features.",
-          heading: 'Ineffective Self-Focused Pitch',
+          heading: 'Ineffective Self Focused Pitch',
         },
       ],
-      title: 'Customer-Focused vs. Self-Focused Pitch Examples',
+      title: 'Customer Focused vs. Self Focused Pitch Examples',
     },
   },
   {
@@ -115,7 +115,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
       learningContentItems: [
         {
           body: 'Practicing pitch delivery with realistic buyer personas enhances readiness and builds confidence.',
-          heading: 'The Power of Role-Play',
+          heading: 'The Power of Role Play',
         },
         {
           body: 'Different buyer profiles require different approaches.',
@@ -229,7 +229,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
     },
   },
   {
-    name: '12 — Content-only text cards (read_role_examples)',
+    name: '12 — Content only text cards (read_role_examples)',
     blockType: 'read_role_examples',
     raw: {
       cards: [
@@ -309,7 +309,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
           sections: [
             {
               heading: 'Encouraging Detailed Responses',
-              body: "Effective discovery questions should be open-ended to prompt buyers to share their perspectives.",
+              body: "Effective discovery questions should be open ended to prompt buyers to share their perspectives.",
             },
           ],
         },
@@ -460,7 +460,7 @@ const FIXTURES: { name: string; blockType: string; raw: unknown }[] = [
         },
         {
           kind: 'quote',
-          text: '"Our AI-powered platform simulates real corporate conversations..."',
+          text: '"Our AI powered platform simulates real corporate conversations..."',
           label: 'Say this when explaining how AI benefits training:',
           caption: 'This highlights the practical application of AI...',
         },

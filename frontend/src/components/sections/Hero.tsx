@@ -161,7 +161,7 @@ export function Hero() {
                       { label: 'Company DNA', pct: 100, color: 'linear-gradient(90deg,#3dffc0,#2ee8a8)' },
                       { label: 'Objection handling', pct: 74, color: 'linear-gradient(90deg,#6366f1,#818cf8)' },
                       { label: 'Voice coaching', pct: 52, color: 'linear-gradient(90deg,#fbbf24,#f59e0b)' },
-                      { label: 'Pre-call warmup', pct: 88, color: 'linear-gradient(90deg,#60a5fa,#3b82f6)' },
+                      { label: 'Pre call warmup', pct: 88, color: 'linear-gradient(90deg,#60a5fa,#3b82f6)' },
                     ].map((p) => (
                       <div key={p.label} className={styles.progressRow}>
                         <span className={styles.progressLabel}>{p.label}</span>

@@ -487,10 +487,10 @@ function SecuritySection({
   };
 
   return (
-    <SectionLayout title="Account & Security" description="Manage sign-in details and protect your account.">
+    <SectionLayout title="Account & Security" description="Manage sign in details and protect your account.">
       <Panel>
         <PanelHeader
-          title="Sign-in email"
+          title="Sign in email"
           description="The address you use to log in"
         />
         <PanelBody className="space-y-4">

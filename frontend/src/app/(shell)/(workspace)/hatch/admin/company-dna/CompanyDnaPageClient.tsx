@@ -45,8 +45,8 @@ const dna = {
   loadSpinner: 'text-primary',
   // Header
   eyebrow: 'text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground',
-  title: 'mt-2 text-center text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-3xl',
-  subtitle: 'mt-2 text-center text-sm leading-relaxed text-muted-foreground',
+  title: 'mt-2 text center text-2xl font semibold leading tight tracking tight text foreground sm:text-3xl',
+  subtitle: 'mt-2 text center text sm leading relaxed text muted foreground',
   stepLabel: 'mt-8 text-center text-xs text-muted-foreground',
   // Source pills row
   sourcesRow: 'mt-4 flex flex-wrap items-center justify-center gap-2',
@@ -77,7 +77,7 @@ const dna = {
   field: 'min-w-0 space-y-1.5 border-t border-border py-4 first:border-t-0 first:pt-0 last:pb-0',
   fieldLabelRow: 'flex flex-wrap items-baseline gap-x-2 gap-y-0.5',
   label: 'text-[11px] font-semibold uppercase leading-none tracking-[0.06em] text-muted-foreground',
-  subSectionLabel: 'mt-6 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/80 first:mt-0',
+  subSectionLabel: 'mt-6 text-[10px] font semibold uppercase tracking-[0.12em] text muted foreground/80 first:mt-0',
   input: 'mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
   textarea: 'mt-1 min-h-[88px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
   select: 'mt-1 flex h-9 w-full cursor-pointer rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
@@ -870,7 +870,7 @@ export default function CompanyDnaPageClient() {
                   </div>
                 </div>
                 <div className={dna.fieldFull}>
-                  <div className={dna.fieldLabelRow}><span className={dna.label}>One-line description</span><ConfidenceBadge level={readFieldConfidence(ai,'company_description')} fieldKey="company_description" ai={ai} /><FieldSourceNote fieldKey="company_description" level={readFieldConfidence(ai,'company_description')} ai={ai} /></div>
+                  <div className={dna.fieldLabelRow}><span className={dna.label}>One line description</span><ConfidenceBadge level={readFieldConfidence(ai,'company_description')} fieldKey="company_description" ai={ai} /><FieldSourceNote fieldKey="company_description" level={readFieldConfidence(ai,'company_description')} ai={ai} /></div>
                   {editing ? <input className={dna.input} value={form.company_description||''} onChange={(e)=>setForm((f)=>({...f,company_description:e.target.value}))} placeholder="What you do in one line"/> : <DisplayValue onAdd={startEdit}>{form.company_description||''}</DisplayValue>}
                 </div>
                 {readRecentNewsFromAi(ai).length > 0 ? (

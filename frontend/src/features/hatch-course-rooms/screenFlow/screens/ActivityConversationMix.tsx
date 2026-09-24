@@ -63,10 +63,10 @@ const WARDROBE: Record<
 const ALL_MOVE_IDS = Object.keys(WARDROBE);
 
 const PERSONALITY: Record<WardrobePersonality, { label: string; tagline: string }> = {
-  driver: { label: "Driver", tagline: "Results-focused. No fluff." },
+  driver: { label: "Driver", tagline: "Results focused. No fluff." },
   expressive: { label: "Expressive", tagline: "Energetic. Needs the big picture." },
-  analytical: { label: "Analytical", tagline: "Data-driven. Process first." },
-  amiable: { label: "Amiable", tagline: "Relationship-led. Consensus needed." },
+  analytical: { label: "Analytical", tagline: "Data driven. Process first." },
+  amiable: { label: "Amiable", tagline: "Relationship led. Consensus needed." },
 };
 
 type ViewPhase = "brief" | "live";
@@ -106,7 +106,7 @@ function reaction(p: WardrobePersonality, result: MixResult): { quote: string; w
     driver: {
       sync: { quote: "Okay — you're speaking my language. Let's go.", why: "All three moves signalled speed, outcomes, and respect for their time. Drivers open up when they feel you're on their level." },
       drift: { quote: "I'll hear you out. Get to the point fast.", why: "Two right moves bought patience, but the miss softened an approach that should have stayed sharp." },
-      static: { quote: "This isn't the right energy. We're done.", why: "Rapport-building and vision read as delays. Every touch needs to signal direct value." },
+      static: { quote: "This isn't the right energy. We're done.", why: "Rapport building and vision read as delays. Every touch needs to signal direct value." },
     },
     expressive: {
       sync: { quote: "YES. This is exactly the energy I needed.", why: "Vision, story, and validation hit every part of how Expressives process trust. They felt understood and inspired." },

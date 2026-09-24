@@ -302,7 +302,7 @@ export function ArenaMentorDebrief({
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendMessage(inputVal)}
-              placeholder="Optional follow-up on this call…"
+              placeholder="Optional follow up on this call…"
               className="flex-1 bg-transparent border-none text-foreground text-sm outline-none placeholder:text-muted-foreground"
             />
             <button

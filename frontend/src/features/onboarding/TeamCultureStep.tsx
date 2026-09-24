@@ -29,8 +29,8 @@ import { formatCultureFoundation } from '@/features/onboarding/teamOnboardingCon
 export const COMMUNICATION_STYLE_OPTIONS = [
   { id: 'formal', label: 'Formal' },
   { id: 'conversational', label: 'Conversational' },
-  { id: 'data_driven', label: 'Data-driven' },
-  { id: 'relationship_first', label: 'Relationship-first' },
+  { id: 'data_driven', label: 'Data driven' },
+  { id: 'relationship_first', label: 'Relationship first' },
   { id: 'other', label: 'Other' },
 ] as const;
 
@@ -114,12 +114,12 @@ const WIZARD_STEPS = [
   },
   {
     microLabel: 'Culture',
-    title: 'Values and day-one pride',
+    title: 'Values and day one pride',
     hint: 'Core values you hire and fire by, plus the story every new hire hears in week one — not the PR version.',
   },
   {
     microLabel: 'Guardrails',
-    title: 'What is off-limits?',
+    title: 'What is off limits?',
     hint: 'One rule per line — discrete guardrails are easier to enforce in coaching. Especially important for regulated industries.',
   },
 ] as const;
@@ -405,7 +405,7 @@ export function TeamCultureStep({
                       value={coreValues}
                       onChange={onCoreValuesChange}
                       rows={5}
-                      placeholder={'• Ownership\n• Straight talk\n• Customer-first\n(one per line — real values, not PR)'}
+                      placeholder={'• Ownership\n• Straight talk\n• Customer first\n(one per line — real values, not PR)'}
                       disabled={busy}
                       expandTitle="Core values"
                       attachControl={<TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />}
@@ -418,7 +418,7 @@ export function TeamCultureStep({
                         value={coreValues}
                         onChange={(e) => onCoreValuesChange(e.target.value)}
                         className={cn(onbQuizInputCls(), 'min-h-[120px] resize-none', teamOnboardingTextareaAttachPad)}
-                        placeholder={'• Ownership\n• Straight talk\n• Customer-first\n(one per line — real values, not PR)'}
+                        placeholder={'• Ownership\n• Straight talk\n• Customer first\n(one per line — real values, not PR)'}
                       />
                       <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
                       <OnboardingWordCount text={coreValues} />

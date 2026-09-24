@@ -222,7 +222,7 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
                   },
                   {
                     id: 'custom' as const,
-                    title: 'Custom / one-off',
+                    title: 'Custom / one off',
                     sub: 'Single module, specific topic',
                     accent: 'var(--lab-sig)',
                     bg: 'var(--lab-sig-10)',

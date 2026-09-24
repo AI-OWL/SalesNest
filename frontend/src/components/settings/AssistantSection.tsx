@@ -15,8 +15,8 @@ const LS_KEY = 'sn-ai-assistant';
 
 const PRESETS = [
   { id: 'friendly', label: 'Friendly', desc: 'Warm, approachable, conversational' },
-  { id: 'professional', label: 'Professional', desc: 'Polished, direct, business-focused' },
-  { id: 'direct', label: 'Direct', desc: 'Concise, no-fluff, straight to the point' },
+  { id: 'professional', label: 'Professional', desc: 'Polished, direct, business focused' },
+  { id: 'direct', label: 'Direct', desc: 'Concise, no fluff, straight to the point' },
   { id: 'empathetic', label: 'Empathetic', desc: 'Listening, patient, understanding' },
 ] as const;
 
@@ -291,14 +291,14 @@ export function SettingsAssistantSection({
         </CardHeader>
         <CardContent>
           <PushToggleRow
-            label="Auto-start conversation"
+            label="Auto start conversation"
             description="Hatch begins speaking when call starts"
             checked={autoStart}
             onChange={setAutoStart}
           />
           <PushToggleRow
-            label="Barge-in enabled"
-            description="You can interrupt Hatch mid-sentence"
+            label="Barge in enabled"
+            description="You can interrupt Hatch mid sentence"
             checked={bargeIn}
             onChange={setBargeIn}
           />

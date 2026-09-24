@@ -29,7 +29,7 @@ const LEGAL_POINTS = [
   {
     icon: Lock,
     title: 'Not used for model training',
-    body: 'We never use your company materials to train general-purpose AI models.',
+    body: 'We never use your company materials to train general purpose AI models.',
   },
   {
     icon: ShieldCheck,
@@ -52,7 +52,7 @@ export function TeamOnboardingLegalStep({
   return (
     <div className={cn('mx-auto flex h-full min-h-0 w-full flex-col gap-5', ONBOARDING_CONTENT_MAX_W)}>
       <OnboardingPageHeader
-        title={isReconfirm ? 'Re-confirm to continue' : 'Review & confirm'}
+        title={isReconfirm ? 'Re confirm to continue' : 'Review & confirm'}
         description={
           isReconfirm
             ? "You've already reviewed our data policy. Re-confirm below and our system will automatically analyze your updated documents."
@@ -136,7 +136,7 @@ export function TeamOnboardingLegalStep({
               id="onb-legal-accept"
               checked={accepted}
               onCheckedChange={onAcceptedChange}
-              title={isReconfirm ? 'Re-confirm automated analysis' : 'I understand and agree'}
+              title={isReconfirm ? 'Re confirm automated analysis' : 'I understand and agree'}
               description={
                 isReconfirm
                   ? 'I consent to SalesNest automatically re-analyzing my updated documents.'

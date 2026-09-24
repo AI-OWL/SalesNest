@@ -336,7 +336,7 @@ export default function CompanyIntelligencePage() {
     <div className="mx-auto max-w-[1400px] px-4 py-8">
       <HatchPageHeader
         title="KIA America Intelligence"
-        description="Research hub: national OEM trajectories, model-vs-model maps, CFO/CMO/sales lenses, and a pinned local market from the Location tab. Refresh rebuilds the U.S. cache and (when configured) fetches a live web pulse."
+        description="Research hub: national OEM trajectories, model vs model maps, CFO/CMO/sales lenses, and a pinned local market from the Location tab. Refresh rebuilds the U.S. cache and (when configured) fetches a live web pulse."
         backHref="/hatch/admin"
         backLabel="Back to program admin"
         actions={
@@ -488,7 +488,7 @@ export default function CompanyIntelligencePage() {
               ) : null}
 
               {typeof report.external_research_pulse === 'string' && report.external_research_pulse.length > 0 && (
-                <IntelCard eyebrow="Outside-in" title="Recent market pulse (web-grounded)">
+                <IntelCard eyebrow="Outside in" title="Recent market pulse (web grounded)">
                   <div className="flex items-start gap-2">
                     <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden />
                     <div>
@@ -521,7 +521,7 @@ export default function CompanyIntelligencePage() {
                 </IntelCard>
               )}
               {typeof report.five_year_narrative === 'string' && (
-                <IntelCard title="Five-year narrative">
+                <IntelCard title="Five year narrative">
                   <p className="text-sm leading-relaxed text-muted-foreground">{report.five_year_narrative}</p>
                 </IntelCard>
               )}
@@ -556,7 +556,7 @@ export default function CompanyIntelligencePage() {
                 <CompanyIntelOemTrajectoryChart
                   data={oemTrajectoryData}
                   title="KIA vs Toyota / Hyundai / Honda"
-                  subtitle="Pick a horizon to compare directional share paths. Model-generated for visualization — validate material decisions with OEM data."
+                  subtitle="Pick a horizon to compare directional share paths. Model generated for visualization — validate material decisions with OEM data."
                 />
               </IntelCard>
 
@@ -569,7 +569,7 @@ export default function CompanyIntelligencePage() {
               )}
 
               {oemSnapshot.length > 0 && (
-                <IntelCard title="Cross-OEM snapshot — latest estimated share">
+                <IntelCard title="Cross OEM snapshot — latest estimated share">
                   <p className="mb-4 text-xs text-muted-foreground">
                     Benchmark snapshot (model estimates). Compare KIA&apos;s position vs Toyota, Hyundai, Honda, and
                     others.
@@ -626,7 +626,7 @@ export default function CompanyIntelligencePage() {
                           <th className="px-3 py-2">Segment</th>
                           <th className="px-3 py-2">KIA</th>
                           <th className="px-3 py-2">Rival</th>
-                          <th className="px-3 py-2">Why cross-shop</th>
+                          <th className="px-3 py-2">Why cross shop</th>
                           <th className="px-3 py-2">Pressure</th>
                           <th className="px-3 py-2">Showroom talk track</th>
                         </tr>
@@ -653,7 +653,7 @@ export default function CompanyIntelligencePage() {
               )}
 
               {rivalGrowth.length > 0 && (
-                <IntelCard eyebrow="Why rivals grow" title="Growth engines &amp; counter-moves">
+                <IntelCard eyebrow="Why rivals grow" title="Growth engines &amp; counter moves">
                   <div className="grid gap-4 md:grid-cols-2">
                     {rivalGrowth.map((r) => (
                       <div
@@ -693,7 +693,7 @@ export default function CompanyIntelligencePage() {
 
               {gapDimensions.length > 0 && (
                 <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
-                  <h2 className="mb-1 text-lg font-semibold">Where KIA may lag — multi-lens analysis</h2>
+                  <h2 className="mb-1 text-lg font-semibold">Where KIA may lag — multi lens analysis</h2>
                   <p className="mb-4 text-sm text-muted-foreground">
                     Severity 1 = minor gap, 5 = urgent. Fixes emphasize ethical, sustainable retail practices — not
                     predatory tactics.
@@ -1097,7 +1097,7 @@ export default function CompanyIntelligencePage() {
                 </IntelCard>
               )}
 
-              <IntelCard eyebrow="Comparable OEMs" title="Multi-brand trajectory (same ranges as Competition)">
+              <IntelCard eyebrow="Comparable OEMs" title="Multi brand trajectory (same ranges as Competition)">
                 <div className="mb-4 flex flex-wrap gap-2">
                   {TIMELINE_OPTS.map(({ key, label }) => (
                     <Button

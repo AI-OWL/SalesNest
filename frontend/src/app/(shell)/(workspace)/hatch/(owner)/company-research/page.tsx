@@ -287,7 +287,7 @@ export default function CompanyResearchPage() {
         badge={industryBadge ?? undefined}
         badgeIcon={<Sparkles className="h-3 w-3" />}
         title="Company research"
-        description="Run intelligence, upload internal PDFs/DOCX for accuracy, then open the Hatch brief: overview, senior sales analyst brain, marketing lab, and manager-ready priorities. Owner-only."
+        description="Run intelligence, upload internal PDFs/DOCX for accuracy, then open the Hatch brief: overview, senior sales analyst brain, marketing lab, and manager ready priorities. Owner only."
         backHref="/workspace"
         backLabel="Back to Command Center"
         actions={

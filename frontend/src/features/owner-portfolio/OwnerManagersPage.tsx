@@ -667,7 +667,7 @@ export function OwnerManagersPage() {
       <OwnerPageHeader
         eyebrow="Operations"
         title="Team & Managers"
-        subtitle="See what store admins are running this week, hire into the rooftop, and watch the sales-rep leaderboard."
+        subtitle="See what store admins are running this week, hire into the rooftop, and watch the sales rep leaderboard."
         meta={
           !loading && managersQuery.isSuccess ? (
             <>

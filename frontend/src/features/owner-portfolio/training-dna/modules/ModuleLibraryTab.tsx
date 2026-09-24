@@ -179,7 +179,7 @@ function ModuleDetailPanel({
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-[12px] font-semibold text-[color:var(--t1)]">Pass-rate trend</p>
+              <p className="text-[12px] font-semibold text-[color:var(--t1)]">Pass rate trend</p>
               <MiniSpark
                 values={module.pass_rate_history}
                 className="text-[color:var(--blue)]"

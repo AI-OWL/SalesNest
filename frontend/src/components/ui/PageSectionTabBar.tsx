@@ -33,7 +33,7 @@ export function PageSectionTabBar<T extends string>({
   className,
 }: PageSectionTabBarProps<T>) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className={cn('flex items-center gap-7', className)}>
+    <div role="tablist" aria-label={ariaLabel} className={cn('flex items center gap-7', className)}>
       {tabs.map((tab) => {
         const selected = active === tab.id
         const Icon = tab.icon

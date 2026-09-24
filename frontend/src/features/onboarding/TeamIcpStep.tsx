@@ -50,7 +50,7 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Objections',
     title: 'What objections do you hear most?',
-    hint: 'One pair per line: objection | how you handle it. Rebuttals power role-play coaching.',
+    hint: 'One pair per line: objection | how you handle it. Rebuttals power role play coaching.',
   },
   {
     microLabel: 'Buyer nuance',
@@ -323,7 +323,7 @@ export function TeamIcpStep({
             value={primaryBuyerRole}
             onChange={(e) => onPrimaryBuyerRoleChange(e.target.value)}
             className={onbQuizInputCls()}
-            placeholder="e.g. Owner-operator, 12-person HVAC company; or VP Sales, 200-person SaaS"
+            placeholder="e.g. Owner operator, 12 person HVAC company; or VP Sales, 200 person SaaS"
           />
         </div>
         <div>
@@ -462,7 +462,7 @@ export function TeamIcpStep({
                       value={icpSummary}
                       onChange={(e) => onIcpSummaryChange(e.target.value)}
                       className={cn(onbQuizInputCls(), 'min-h-[100px] resize-none', teamOnboardingTextareaAttachPad)}
-                      placeholder="e.g. Regional employers, 50–500 staff; or mid-market manufacturers in the Midwest"
+                      placeholder="e.g. Regional employers, 50–500 staff; or mid market manufacturers in the Midwest"
                     />
                     <TeamOnboardingAttachInlineTextarea onClick={openDocPicker} />
                     <OnboardingWordCount text={icpSummary} />
@@ -484,7 +484,7 @@ export function TeamIcpStep({
                     value={secondaryPersonas}
                     onChange={(e) => onSecondaryPersonasChange(e.target.value)}
                     className={cn(onbQuizInputCls(), 'min-h-[80px] resize-none')}
-                    placeholder="e.g. Ops manager, spouse co-owner, procurement on larger deals"
+                    placeholder="e.g. Ops manager, spouse co owner, procurement on larger deals"
                   />
                 </div>
                 <div>

@@ -708,7 +708,7 @@ export function TeamAnalyticsSection({
 
         {brief.morningQueue.length === 0 ? (
           <AnalyticsCard>
-            <AllClearNote>Nobody needs you this morning. Use the roster to spot-check.</AllClearNote>
+            <AllClearNote>Nobody needs you this morning. Use the roster to spot check.</AllClearNote>
           </AnalyticsCard>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

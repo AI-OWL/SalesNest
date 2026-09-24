@@ -185,7 +185,7 @@ function BillingLoaded({
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
           <Meter label="Voice minutes" meter={data.voice} />
-          <Meter label="Call-capture" meter={data.call_capture} />
+          <Meter label="Call capture" meter={data.call_capture} />
           <Meter label="Hatch courses" meter={data.courses} />
         </CardContent>
       </Card>

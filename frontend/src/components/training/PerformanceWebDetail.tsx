@@ -105,7 +105,7 @@ function PerformanceRadar({
       viewBox={`0 0 ${size} ${size}`}
       className="mx-auto h-auto w-full max-w-[min(100%,440px)]"
       role="img"
-      aria-label="Multi-axis performance radar chart"
+      aria-label="Multi axis performance radar chart"
     >
       <defs>
         <radialGradient id={gradientId} cx="50%" cy="45%" r="70%">

@@ -824,7 +824,7 @@ function HeatmapStrip({
                 'h-5 w-5 cursor-default rounded-sm transition-all hover:ring-1 hover:ring-primary/30',
                 intensity,
               )}
-              title={`${new Date(day.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${day.minutes}m, ${day.sessions} session(s)`}
+              title={`${new Date(day.date + 'T12:00:00').toLocaleDateString('en US', { month: 'short', day: 'numeric' })}: ${day.minutes}m, ${day.sessions} session(s)`}
             />
           )
         })}

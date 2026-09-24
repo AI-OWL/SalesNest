@@ -607,7 +607,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                   />
                 ) : model.tone ? (
                   <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-                    <span className="font-medium text-[color:var(--t3)]">Tone / must-include</span> · {model.tone}
+                    <span className="font-medium text-[color:var(--t3)]">Tone / must include</span> · {model.tone}
                   </p>
                 ) : null}
               </div>

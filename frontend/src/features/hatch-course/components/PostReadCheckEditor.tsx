@@ -208,7 +208,7 @@ export function PostReadCheckEditor({
             label="Taught point (optional)"
             value={item.taughtPoint ?? ''}
             onChange={(v) => updateItem(index, { taughtPoint: v })}
-            placeholder="Sub-point this question checks"
+            placeholder="Sub point this question checks"
           />
 
           <HairlineField

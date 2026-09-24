@@ -60,7 +60,7 @@ export function CustomScenarioInput({ onSubmit, className }: CustomScenarioInput
               if (error) setError(null);
             }}
             onKeyDown={handleKeyDown}
-            placeholder="Describe your client… (e.g., seller stuck on Zillow price, first-time buyer with cold feet)"
+            placeholder="Describe your client… (e.g., seller stuck on Zillow price, first time buyer with cold feet)"
             disabled={loading}
             className="min-w-0 flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/55
               outline-none disabled:opacity-60"

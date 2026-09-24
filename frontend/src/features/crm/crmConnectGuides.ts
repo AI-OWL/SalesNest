@@ -82,7 +82,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
   gmail: {
     id: 'gmail',
     title: 'Gmail (coming soon)',
-    summary: 'Gmail integration is on the roadmap. It will ingest thread tone and follow-up patterns for coaching.',
+    summary: 'Gmail integration is on the roadmap. It will ingest thread tone and follow up patterns for coaching.',
     steps: [
       'This connector is not available yet.',
       'Use **Request an integration** at the bottom of this page to tell us your Gmail / Google Workspace setup.',
@@ -106,7 +106,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
   zoho: {
     id: 'zoho',
     title: 'Zoho CRM (coming soon)',
-    summary: 'Zoho CRM integration is planned for multi-module sync across global teams.',
+    summary: 'Zoho CRM integration is planned for multi module sync across global teams.',
     steps: [
       'This connector is not available yet.',
       'Submit a request from this page with your Zoho edition and region.',

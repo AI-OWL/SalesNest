@@ -188,7 +188,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
             title="New hire onboarding"
             badge="From day one"
             description="Full curriculum: foundational modules in order so new reps ramp with consistent theory before voice drills."
-            cta="Build new-hire track"
+            cta="Build new hire track"
             onClick={() => router.push('/hatch/admin/course/create?audience=new-hire')}
           />
           <PathCard
@@ -204,7 +204,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
             accent="amber"
             icon={FileStack}
             title="Custom theory module"
-            badge="One-off / admin-led"
+            badge="One off / admin led"
             description="Create a focused module from your material (or generate from Company DNA). Ideal for a campaign, launch, or coaching moment."
             cta="Create or generate module"
             onClick={() => router.push('/library?audience=custom')}

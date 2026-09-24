@@ -25,12 +25,12 @@ from .schemas import (
     HatchLeaderboardRowResponse,
 )
 from .service import (
+    _leaderboard_stats_from_row,
     assert_peer_in_cohort,
     build_flash_learning_context,
     build_hatch_leaderboard,
     build_peer_hatch_context,
     generate_flash_learning_llm,
-    _leaderboard_stats_from_row,
 )
 
 router = APIRouter()
@@ -66,7 +66,9 @@ async def hatch_leaderboard_rank_insight(
 ):
     rows, _total = await run_in_threadpool(build_hatch_leaderboard, str(current_user.id))
     viewer_row = next((r for r in rows if r.user_id == str(current_user.id)), None)
-    stats = LeaderboardInsightStats(**_leaderboard_stats_from_row(viewer_row)) if viewer_row else None
+    stats = (
+        LeaderboardInsightStats(**_leaderboard_stats_from_row(viewer_row)) if viewer_row else None
+    )
 
     payload = {
         "viewer_id": str(current_user.id),

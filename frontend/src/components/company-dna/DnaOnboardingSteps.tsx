@@ -145,7 +145,7 @@ const STEPS: StepDef[] = [
     blockKey: 'company_identity',
     fields: [
       { key: 'organization_name',    label: 'Company name',       placeholder: 'Acme Corp' },
-      { key: 'industry_subvertical', label: 'Sub-vertical',       placeholder: 'e.g. Outbound SaaS for logistics' },
+      { key: 'industry_subvertical', label: 'Sub vertical',       placeholder: 'e.g. Outbound SaaS for logistics' },
       { key: 'company_stage',        label: 'Company stage',      placeholder: 'e.g. Series A, Growth' },
       { key: 'geography_markets',    label: 'Target markets',     placeholder: 'e.g. North America, UK' },
       { key: 'headcount_total',      label: 'Company headcount',  placeholder: 'e.g. 50–200' },
@@ -206,7 +206,7 @@ const STEPS: StepDef[] = [
     accentColor: 'bg-[color:color-mix(in_oklab,#a855f7_14%,var(--s3))]',
     blockKey: 'what_you_sell_block',
     fields: [
-      { key: 'one_line_pitch',                  label: 'One-line pitch',              placeholder: 'We help X do Y so they can Z', multiline: true },
+      { key: 'one_line_pitch',                  label: 'One line pitch',              placeholder: 'We help X do Y so they can Z', multiline: true },
       { key: 'core_product_service',             label: 'Core product / service',      placeholder: 'What exactly do you sell?' },
       { key: 'key_features_or_differentiators',  label: 'Key features / differentiators', placeholder: 'What makes you different?', multiline: true },
       { key: 'pricing_model',                    label: 'Pricing model',               placeholder: 'e.g. SaaS subscription, per seat' },
@@ -262,7 +262,7 @@ const STEPS: StepDef[] = [
     accentColor: 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))]',
     blockKey: 'icp_block',
     fields: [
-      { key: 'ideal_customer_profile', label: 'Ideal customer profile',   placeholder: 'Describe your best-fit customer', multiline: true },
+      { key: 'ideal_customer_profile', label: 'Ideal customer profile',   placeholder: 'Describe your best fit customer', multiline: true },
       { key: 'primary_buyer_persona',  label: 'Primary buyer persona',    placeholder: 'e.g. VP of Sales at a 100–500 person SaaS company' },
       { key: 'secondary_personas',     label: 'Secondary personas',       placeholder: 'e.g. CFO, RevOps lead', multiline: true },
       { key: 'pain_points',            label: 'Pain points',              placeholder: 'What problems are they solving?', multiline: true },
@@ -369,8 +369,8 @@ const STEPS: StepDef[] = [
     blockKey: 'culture_block',
     fields: [
       { key: 'core_values',     label: 'Core values',          placeholder: 'e.g. Transparency, accountability', multiline: true },
-      { key: 'day_one_pride',   label: 'Day-one pride',        placeholder: 'What should new hires be proud of on day one?', multiline: true },
-      { key: 'off_limits',      label: 'Off-limits topics',    placeholder: 'Topics or language to avoid', multiline: true },
+      { key: 'day_one_pride',   label: 'Day one pride',        placeholder: 'What should new hires be proud of on day one?', multiline: true },
+      { key: 'off_limits',      label: 'Off limits topics',    placeholder: 'Topics or language to avoid', multiline: true },
       { key: 'voice_style_ids', label: 'Communication style',  placeholder: 'e.g. Direct, consultative, challenger' },
     ],
     getValues: (draft) => {
@@ -1393,7 +1393,7 @@ function EditDrawer({
       onClick={(e) => { if (e.target === e.currentTarget && !saving) handleClose() }}
     >
       <div
-        role="dialog" aria-modal="true" aria-labelledby="dna-drawer-title"
+        role="dialog" aria-modal="true" aria-labelledby="dna drawer title"
         className={cn(
           'flex h-[100dvh] w-full max-w-[min(100vw-1rem,34rem)] flex-col bg-[color:var(--s1)] shadow-2xl transition-transform duration-300 sm:border-l sm:border-[color:var(--line)]',
           mounted && !isClosing ? 'translate-x-0' : 'translate-x-full',

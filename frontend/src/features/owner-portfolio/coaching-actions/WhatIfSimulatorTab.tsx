@@ -121,7 +121,7 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
       <PeopleEmptyState
         icon={FlaskConical}
         title={`No store data yet at ${active.name}`}
-        detail="This rooftop needs a baseline before a coaching what-if can run."
+        detail="This rooftop needs a baseline before a coaching what if can run."
       />
     );
   }

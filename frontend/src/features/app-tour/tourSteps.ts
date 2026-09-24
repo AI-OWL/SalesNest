@@ -53,7 +53,7 @@ const SALESREP_STEPS: AppTourStep[] = [
     id: 'chrome',
     target: 'global-chrome',
     title: 'Quick access',
-    body: 'Notifications, theme, settings, and sign-out sit right under your streak — always one click away.',
+    body: 'Notifications, theme, settings, and sign out sit right under your streak — always one click away.',
     placement: 'right',
   },
   {
@@ -82,14 +82,14 @@ const ADMIN_STEPS: AppTourStep[] = [
     id: 'new-course',
     target: 'nav-new-course',
     title: 'Create lessons',
-    body: 'Spin up a new Hatch program or library lesson. Content is grounded in your Company DNA and rep-ready out of the box.',
+    body: 'Spin up a new Hatch program or library lesson. Content is grounded in your Company DNA and rep ready out of the box.',
     placement: 'right',
   },
   {
     id: 'analytics',
     target: 'nav-analytics',
     title: 'Analytics',
-    body: 'Team-wide performance, module completion, and coaching signals. Drill into reps or teams from here.',
+    body: 'Team wide performance, module completion, and coaching signals. Drill into reps or teams from here.',
     placement: 'right',
   },
   {
@@ -138,7 +138,7 @@ const ADMIN_STEPS: AppTourStep[] = [
     id: 'chrome',
     target: 'global-chrome',
     title: 'Quick access',
-    body: 'Notifications, theme, settings, and sign-out live at the bottom of the sidebar — always one click away.',
+    body: 'Notifications, theme, settings, and sign out live at the bottom of the sidebar — always one click away.',
     placement: 'right',
   },
   {
@@ -166,6 +166,6 @@ export function tourIdForNavItem(href: string, label: string): string | undefine
   if (href === '/settings/integrations') return 'nav-integrations';
   if (href === '/notifications') return 'nav-notifications';
   if (href === '/settings') return 'nav-settings';
-  if (label === 'New lesson') return 'nav-new-course';
+  if (label === 'New lesson') return 'nav new course';
   return undefined;
 }

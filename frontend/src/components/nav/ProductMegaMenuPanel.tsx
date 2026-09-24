@@ -59,7 +59,7 @@ const FOR_LEADERS: CapabilityItem[] = [
   },
   {
     icon: MapPin,
-    title: 'Multi-Location Management',
+    title: 'Multi Location Management',
     body: 'Create consistency across teams, stores, and locations.',
     href: '/lp/product/multi-location-management',
   },
@@ -75,7 +75,7 @@ const ADDITIONAL_CAPABILITIES: CapabilityItem[] = [
   {
     icon: Shield,
     title: 'Security',
-    body: 'Enterprise-ready protection',
+    body: 'Enterprise ready protection',
     href: '/lp/product/security',
   },
   {
@@ -157,7 +157,7 @@ export function ProductMegaMenuPanel({ onNavigate }: { onNavigate: () => void })
           Product
         </p>
         <p className="mt-4 pl-4 text-sm leading-relaxed text-[color:var(--text-subhead)]">
-          A complete platform to train, practice, coach, and measure your sales team — all in one
+          A complete platform to train, practice, coach, and measure your sales team, all in one
           place.
         </p>
         <Link

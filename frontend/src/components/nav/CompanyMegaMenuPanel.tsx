@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import type { LucideIcon } from 'lucide-react'
-import { ArrowRight, BookOpen, ShieldCheck, Target, Users } from 'lucide-react'
+import { ArrowRight, BookOpen, ShieldCheck, Target } from 'lucide-react'
 
 type CompanyMenuItem = {
   icon: LucideIcon
@@ -32,12 +32,6 @@ const TRUST_ITEMS: CompanyMenuItem[] = [
     title: 'Security & Privacy',
     body: 'How SalesNest protects company and customer information.',
     href: '/lp/product/security',
-  },
-  {
-    icon: Users,
-    title: 'Contact',
-    body: 'Talk with our team about SalesNest, partnerships, or support.',
-    href: '/lp/request-demo',
   },
 ]
 

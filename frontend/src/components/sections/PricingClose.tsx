@@ -8,7 +8,7 @@ const INCLUDED = [
   'Realistic voice roleplay for sales conversations',
   'Turn real sales conversations into training opportunities',
   'Create new training content in minutes',
-  'Video-supported lessons and training',
+  'Video supported lessons and training',
   'No setup or onboarding fees',
 ]
 

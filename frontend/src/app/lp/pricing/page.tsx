@@ -26,9 +26,9 @@ import {
 import { cn } from '@/lib/utils'
 
 const COMPANY_SIZES = [
-  '1-25 reps',
-  '26-100 reps',
-  '101-500 reps',
+  '1 to 25 reps',
+  '26 to 100 reps',
+  '101 to 500 reps',
   '500+ reps',
 ] as const
 
@@ -344,7 +344,7 @@ export default function MarketingPricingPage() {
                         value={form.challenges}
                         onChange={(event) => updateField('challenges', event.target.value)}
                         rows={4}
-                        placeholder="New-hire ramp, objection handling, roleplay practice, manager reporting..."
+                        placeholder="New hire ramp, objection handling, roleplay practice, manager reporting..."
                       />
                     </FieldContent>
                   </Field>
@@ -367,7 +367,7 @@ export default function MarketingPricingPage() {
             </form>
 
             <div className="mt-8 grid gap-3 border-t border-[#D7E0EC] pt-6">
-              {['No public price sheet', 'Demo-guided quote', 'Company email required'].map((item) => (
+              {['No public price sheet', 'Demo guided quote', 'Company email required'].map((item) => (
                 <div key={item} className="flex items-center gap-3 text-sm font-bold text-[#506076]">
                   <Check className="size-4 text-[#4F8EF7]" aria-hidden />
                   {item}

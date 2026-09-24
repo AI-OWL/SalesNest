@@ -7,7 +7,7 @@ export default function MarketingSolutionsPage() {
         <p className="section-eyebrow">Solutions</p>
         <h1 className="lp-h1 sm:text-center">Training that fits how your team sells</h1>
         <p className="lp-lead sm:text-center">
-          SalesNest helps revenue teams train, practice, coach, and measure readiness — whether you
+          SalesNest helps revenue teams train, practice, coach, and measure readiness, whether you
           run one location or many.
         </p>
       </header>

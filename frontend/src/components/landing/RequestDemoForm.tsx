@@ -20,7 +20,7 @@ export function RequestDemoForm({ fromOnboarding = false, compact = false }: Req
   const mailto = `mailto:${contactEmail}?subject=${encodeURIComponent(
     fromOnboarding ? 'SalesNest enterprise / org rollout' : 'SalesNest demo request',
   )}&body=${encodeURIComponent(
-    `Source: ${fromOnboarding ? 'Onboarding — Organization' : 'Website'}\nCompany: ${company}\nEmail: ${email}\n\nWhat to cover:\n${notes}`,
+    `Source: ${fromOnboarding ? 'Onboarding, Organization' : 'Website'}\nCompany: ${company}\nEmail: ${email}\n\nWhat to cover:\n${notes}`,
   )}`
 
   return (
@@ -37,7 +37,7 @@ export function RequestDemoForm({ fromOnboarding = false, compact = false }: Req
             Request a demo
           </h2>
           <p className="mx-auto mt-3 max-w-md text-sm text-[color:var(--t2)] sm:text-base">
-            Tell us a bit about your team and we&apos;ll find a time that works — usually within one
+            Tell us a bit about your team and we&apos;ll find a time that works, usually within one
             business day.
           </p>
         </div>

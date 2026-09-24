@@ -384,11 +384,6 @@ export function TrainingPracticeHistoryClient({
         <RepPageHeader
           roleLabel="Practice"
           pageTitle="Practice history"
-          subtitle={
-            isAdmin
-              ? 'Your Training Hub practice runs — scores, transcripts, and AI coaching analysis.'
-              : "Scores, transcripts, and coaching for every voice session you've logged."
-          }
           belowSubtitle={
             isAdmin ? undefined : (
               <>

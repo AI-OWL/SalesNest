@@ -172,7 +172,6 @@ export function SalesRepProfilePage() {
             <RepPageHeader
               roleLabel="Profile"
               pageTitle={displayName}
-              subtitle={`${roleLabel}${user.email ? ` · ${user.email}` : ''}. XP, practice streaks, and badges from your Hatch sessions.`}
               belowSubtitle={
                 <>
                   <Link href="/training" className={NAV_LINK}>

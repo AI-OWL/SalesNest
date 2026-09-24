@@ -65,13 +65,12 @@ export default function PracticeHubPage() {
         <RepPageHeader
           roleLabel="Training"
           pageTitle="Training Hub"
-          subtitle={
-            role === 'admin'
-              ? 'The same practice scenarios your reps see. Assign to teammates, and review your own scores in Practice history.'
-              : 'Voice reps with Hatch buyers. Start from a scenario or describe your own.'
-          }
+          subtitle="Practice customer conversations with realistic scenarios, or create your own"
         />
-        <TrainingHubBrowse coachPreset={coachPlan.coachPreset} />
+        <TrainingHubBrowse
+          coachPreset={coachPlan.coachPreset}
+          prioritySessionName={coachPlan.prioritySessionName}
+        />
       </div>
     </HatchLearnDashboardShell>
   );

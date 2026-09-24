@@ -9,14 +9,13 @@ import {
   useState,
 } from 'react';
 import { useRouter } from 'next/navigation';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronLeft, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Building2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
 import { authFetch } from '@/lib/api/authFetch';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 import {
-  generatePlaygroundScenarios,
   getPlaygroundScenarios,
   startPlaygroundSession,
   type PlaygroundScenario,
@@ -36,6 +35,7 @@ import {
 import { filterLibraryScenariosTwoTier } from './trainingHubTaxonomyFilter';
 import { resolveDashboardIndustryToHub } from './industryContextMapping';
 import type { TrainingHubCoachPreset } from '@/features/training/trainingCoachPlan';
+import { pickRecommendedTrainingScenario } from '@/features/training/pickRecommendedTrainingScenario';
 import { type CallDirection } from './components/CallDirectionSelector';
 import { type TrainingCallCase } from './components/TrainingCaseSelector';
 import { ScenarioPreviewDialog } from './components/ScenarioPreviewDialog';
@@ -55,7 +55,6 @@ import {
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const PLAYGROUND_QUERY_KEY = ['playground-scenarios-hub'] as const;
-const SLOW_SCENARIO_FETCH_MS = 2800;
 const SCENARIO_PAGE_SIZE = 9;
 
 /** Display labels without hyphens / dashes on the Training Hub surface. */
@@ -70,7 +69,13 @@ function hubDisplayLabel(text: string): string {
 /** Soft panel surface for custom practice / DNA gate (no hard borders). */
 const HUB_SECTION_CLASS = 'rounded-2xl bg-[color:var(--s2)]/70 p-6 sm:p-7';
 
-export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCoachPreset | null }) {
+export function TrainingHubBrowse({
+  coachPreset,
+  prioritySessionName,
+}: {
+  coachPreset?: TrainingHubCoachPreset | null;
+  prioritySessionName?: string | null;
+}) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const appliedCoachPreset = useRef(false);
@@ -105,13 +110,13 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     return () => { cancelled = true; };
   }, [setIndustryContext, user?.id]);
 
-  const [coachBanner, setCoachBanner] = useState<string | null>(null);
+  const [recommendedDismissed, setRecommendedDismissed] = useState(false);
+  const [recommendedStarting, setRecommendedStarting] = useState(false);
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
   /** Industry motion filter (pills). */
   const [subFocusId, setSubFocusId] = useState<string>('');
   const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
-  const [showRegeneratingBanner, setShowRegeneratingBanner] = useState(false);
   const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
   const [assignScenario, setAssignScenario] = useState<PlaygroundScenario | null>(null);
   const [previewStarting, setPreviewStarting] = useState(false);
@@ -175,23 +180,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   );
   const hasCompanyDna = data?.has_company_dna ?? false;
 
-  const regenerate = useMutation({
-    mutationFn: async () => {
-      const token = await getToken();
-      if (!token) throw new Error('Not signed in');
-      return generatePlaygroundScenarios(token);
-    },
-    onSuccess: (res) => {
-      queryClient.setQueryData([...PLAYGROUND_QUERY_KEY, user?.id], res);
-    },
-  });
-
-  useEffect(() => {
-    if (!regenerate.isPending) { setShowRegeneratingBanner(false); return; }
-    const t = window.setTimeout(() => setShowRegeneratingBanner(true), SLOW_SCENARIO_FETCH_MS);
-    return () => window.clearTimeout(t);
-  }, [regenerate.isPending]);
-
   const category = useMemo(
     () => TRAINING_HUB_CATEGORIES.find((c) => c.id === industryId) ?? FIRST_INDUSTRY,
     [industryId],
@@ -209,7 +197,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   const motionFocusPills = useMemo(
     () => [
-      { id: '', label: 'All motions' },
+      { id: '', label: 'All topics' },
       ...category.subcategories.map((sub) => ({
         id: sub.id,
         label: hubDisplayLabel(sub.label),
@@ -279,21 +267,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     appliedCoachPreset.current = true;
     setTrainingPracticeCase(coachPreset.trainingPracticeCase);
     setCallPracticeDirection(coachPreset.callPracticeDirection);
-
-    const profileCat =
-      TRAINING_HUB_CATEGORIES.find((c) => c.id === industryId) ??
-      TRAINING_HUB_CATEGORIES.find(
-        (c) => c.id === resolveDashboardIndustryToHub(activeIndustryContext.id),
-      );
-    const sub = profileCat?.subcategories.find((s) => s.id === coachPreset.focusId);
-    setCoachBanner(
-      profileCat && sub
-        ? `${hubDisplayLabel(profileCat.label)} · ${hubDisplayLabel(sub.label)} · ${coachPreset.callPracticeDirection}`
-        : profileCat
-          ? `${hubDisplayLabel(profileCat.label)} · ${coachPreset.callPracticeDirection}`
-          : `${coachPreset.callPracticeDirection} (from your history)`,
-    );
-  }, [coachPreset, industryId, activeIndustryContext.id]);
+  }, [coachPreset]);
 
   useEffect(() => {
     if (!coachPreset?.focusId || isPending) return;
@@ -310,6 +284,27 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
     setPreviewScenario(scenario);
   }, []);
+
+  const recommendedScenario = useMemo(() => {
+    if (isPending || recommendedDismissed) return null;
+    return pickRecommendedTrainingScenario({
+      assignedScenarios,
+      libraryScenarios,
+      filteredScenarios,
+      coachPreset,
+      prioritySessionName,
+      category,
+    });
+  }, [
+    isPending,
+    recommendedDismissed,
+    assignedScenarios,
+    libraryScenarios,
+    filteredScenarios,
+    coachPreset,
+    prioritySessionName,
+    category,
+  ]);
 
   // Practice-again from results: open the same Training Hub scenario.
   useEffect(() => {
@@ -379,6 +374,34 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
       await beginPracticeCall(result.session_id);
     } finally { setPreviewStarting(false); }
   }, [previewScenario, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
+
+  const handleStartRecommended = useCallback(async () => {
+    if (!recommendedScenario) return;
+    setRecommendedStarting(true);
+    try {
+      const token = await getToken();
+      if (!token) return;
+      useVoiceSessionStore.getState().disconnect();
+      const result = await startPlaygroundSession(
+        {
+          scenario_id: recommendedScenario.id,
+          call_direction: callPracticeDirection,
+          training_case: trainingPracticeCase,
+        },
+        token,
+      );
+      setRecommendedDismissed(true);
+      await beginPracticeCall(result.session_id);
+    } finally {
+      setRecommendedStarting(false);
+    }
+  }, [
+    recommendedScenario,
+    getToken,
+    beginPracticeCall,
+    callPracticeDirection,
+    trainingPracticeCase,
+  ]);
 
   const handleCustomSubmit = useCallback(async (prompt: string) => {
     if (isAdmin) {
@@ -459,8 +482,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
     user?.id,
   ]);
 
-  const showRegeneratingNotice = showRegeneratingBanner && regenerate.isPending;
-
   // ── DNA gate ──────────────────────────────────────────────────────────────
 
   const showDnaGate =
@@ -469,7 +490,14 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   if (showDnaGate && !isAdmin) {
     return (
       <div id="training-hub-practice" className="space-y-5">
-        {coachBanner && <CoachBar text={coachBanner} onDismiss={() => setCoachBanner(null)} />}
+        {recommendedScenario ? (
+          <RecommendedScenarioBar
+            scenario={recommendedScenario}
+            onStart={() => void handleStartRecommended()}
+            starting={recommendedStarting}
+            onDismiss={() => setRecommendedDismissed(true)}
+          />
+        ) : null}
 
         <section className={cn(HUB_SECTION_CLASS, 'flex items-center gap-5')}>
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]">
@@ -515,7 +543,14 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
 
   return (
     <div id="training-hub-practice" className="space-y-5">
-      {coachBanner && <CoachBar text={coachBanner} onDismiss={() => setCoachBanner(null)} />}
+      {recommendedScenario ? (
+        <RecommendedScenarioBar
+          scenario={recommendedScenario}
+          onStart={() => void handleStartRecommended()}
+          starting={recommendedStarting}
+          onDismiss={() => setRecommendedDismissed(true)}
+        />
+      ) : null}
 
       {isAdmin ? (
         <section className="space-y-4">
@@ -563,28 +598,13 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-              Scenario library
+            Practice scenarios
             </p>
-            <h2 className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
-              Scenarios built from your Company DNA
-            </h2>
+            
             <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Generated from your Company DNA and industry — filter and open a card to preview and
-              start.
+            Choose a prospect situation to practice.
             </p>
           </div>
-
-          {!isPending && (libraryScenarios.length > 0 || hasCompanyDna) ? (
-            <button
-              type="button"
-              disabled={regenerate.isPending}
-              onClick={() => regenerate.mutate()}
-              className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
-            >
-              <RefreshCw className={cn('h-3.5 w-3.5', regenerate.isPending && 'animate-spin')} />
-              {libraryScenarios.length === 0 ? 'Generate scenarios' : 'Regenerate'}
-            </button>
-          ) : null}
         </div>
 
         {isPending ? (
@@ -594,7 +614,7 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
         {motionFocusPills.length > 1 ? (
           <div>
             <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
-              {hubDisplayLabel(category.label)} motions
+              Browse by topic
             </p>
             <div className="flex flex-wrap gap-2">
               {motionFocusPills.map((pill) => {
@@ -614,24 +634,6 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
                   </button>
                 );
               })}
-            </div>
-          </div>
-        ) : null}
-
-        {showRegeneratingNotice ? (
-          <div
-            className="flex items-center gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3"
-            role="status"
-            aria-live="polite"
-          >
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
-            <div>
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">
-                Regenerating your Hatch scenario set…
-              </p>
-              <p className="text-[12px] text-[color:var(--t2)]">
-                Hang tight. The list will refresh when the new set is ready.
-              </p>
             </div>
           </div>
         ) : null}
@@ -660,9 +662,9 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
               <p className="mx-auto mt-1 max-w-sm text-[13px] text-[color:var(--t2)]">
                 {scenarios.length === 0
                   ? hasCompanyDna
-                    ? 'Tap Generate scenarios above. Hatch builds practice cards from your Company DNA (first load can take up to a minute).'
+                    ? 'Scenarios appear here once your workspace has generated practice cards from Company DNA.'
                     : 'Ask your admin to complete Company DNA, or use custom practice below to describe a buyer and start a call.'
-                  : 'Try another motion, regenerate, or use custom practice below.'}
+                  : 'Try another topic or use custom practice below.'}
               </p>
             </div>
           ) : (
@@ -817,22 +819,43 @@ export function TrainingHubBrowse({ coachPreset }: { coachPreset?: TrainingHubCo
   );
 }
 
-// ─── Coach bar ────────────────────────────────────────────────────────────────
+// ─── Recommended strip ────────────────────────────────────────────────────────
 
-function CoachBar({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+function RecommendedScenarioBar({
+  scenario,
+  onStart,
+  starting,
+  onDismiss,
+}: {
+  scenario: PlaygroundScenario;
+  onStart: () => void;
+  starting: boolean;
+  onDismiss: () => void;
+}) {
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3">
-      <p className="flex-1 text-[13px] text-[color:var(--t2)]">
-        <span className="font-semibold text-[color:var(--t1)]">Recommended · </span>{text}
+    <div className="flex flex-col gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <p className="min-w-0 flex-1 text-[13px] leading-snug text-[color:var(--t2)]">
+        <span className="font-semibold text-[color:var(--t1)]">Recommended: </span>
+        {scenario.title}
       </p>
-      <button
-        type="button"
-        aria-label="Dismiss"
-        onClick={onDismiss}
-        className="text-[18px] leading-none text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)]"
-      >
-        ×
-      </button>
+      <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
+        <button
+          type="button"
+          onClick={onStart}
+          disabled={starting}
+          className="inline-flex h-8 items-center rounded-lg bg-[color:var(--blue)] px-3.5 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {starting ? 'Starting…' : 'Start practice'}
+        </button>
+        <button
+          type="button"
+          aria-label="Dismiss recommendation"
+          onClick={onDismiss}
+          className="inline-flex h-8 w-8 items-center justify-center text-[18px] leading-none text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)]"
+        >
+          ×
+        </button>
+      </div>
     </div>
   );
 }

@@ -199,8 +199,8 @@ export function RepHomeProgramsPage() {
           <>
         <RepPageHeader
           roleLabel="Programs"
-          pageTitle="Your courses"
-          subtitle="Every program you are assigned to. Open any card for the full course overview, curriculum, and module progress."
+          pageTitle="Courses"
+          subtitle="View your assigned training and track your progress."
         />
 
         {coursesQuery.isError ? (

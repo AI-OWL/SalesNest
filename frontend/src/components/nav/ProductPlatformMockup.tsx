@@ -1,6 +1,7 @@
 'use client'
 
 import { cn } from '@/lib/utils'
+import Image from "next/image";
 
 type ProductPlatformMockupProps = {
   className?: string
@@ -34,7 +35,7 @@ export function ProductPlatformMockup({
           className,
         )}
       >
-        <img src={imageSrc} alt={imageAlt} className="block h-auto w-full object-cover object-top" />
+        <Image src={imageSrc} alt={imageAlt} width={1600} height={1000} className="block h-auto w-full object-cover object-top"/>
       </div>
     )
   }

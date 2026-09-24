@@ -38,9 +38,7 @@ import { WorkspaceCoachingAlertsPanel } from '@/components/workspace/WorkspaceCo
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 
 function programRoleEyebrow(role: string | undefined | null): string {
-  if (role === 'admin') return 'Admin';
   if (role === 'owner') return 'Owner';
-  if (role === 'salesrep') return 'Rep';
   return 'Workspace';
 }
 
@@ -206,9 +204,6 @@ export function WorkspaceDashboard({
             <h2 className="mt-2 text-[clamp(1.35rem,2.8vw,1.65rem)] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
               {setupCopy.title || workspaceCopy.firstRun.title}
             </h2>
-            <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-              {setupCopy.description || workspaceCopy.firstRun.sub}
-            </p>
             <div className="mt-5">
               <WorkspaceOnboardingEmptyActions
                 phase={onboardingPhase}
@@ -234,9 +229,6 @@ export function WorkspaceDashboard({
                 {workspaceCopy.whatToDoNext.title}
               </h2>
             </div>
-            <p className="max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
-              {workspaceCopy.whatToDoNext.sub}
-            </p>
           </div>
 
           <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">

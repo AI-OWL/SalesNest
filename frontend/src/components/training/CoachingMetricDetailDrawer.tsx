@@ -51,9 +51,6 @@ export function CoachingMetricDetailDrawer({
           <section key={section.title} className="space-y-2.5">
             <div>
               <h3 className="text-[12px] font-semibold text-[color:var(--t1)]">{section.title}</h3>
-              {section.subtitle ? (
-                <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">{section.subtitle}</p>
-              ) : null}
             </div>
             <ul className="space-y-2">
               {section.items.map((item, idx) => (

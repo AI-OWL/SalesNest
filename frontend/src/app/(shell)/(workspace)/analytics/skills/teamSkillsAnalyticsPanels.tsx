@@ -85,9 +85,6 @@ function DrawerSection({
     <section>
       <div className="mb-3">
         <h3 className="text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h3>
-        {subtitle ? (
-          <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
-        ) : null}
       </div>
       {children}
     </section>

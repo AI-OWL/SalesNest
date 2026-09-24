@@ -278,9 +278,6 @@ export function CompanyDnaDashboardOverview({
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
               Teach Company DNA from three places
             </h2>
-            <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-              Anchor on your site, deepen with documents, and optionally pull deal context when you&apos;re ready.
-            </p>
           </div>
           <Button
             type="button"

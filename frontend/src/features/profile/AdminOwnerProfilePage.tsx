@@ -115,7 +115,7 @@ export function AdminOwnerProfilePage() {
             <PageHeader
               className="border-b border-[color:var(--line)] bg-transparent"
               relaxedTitleSpacing
-              overline={isOwner ? 'Owner account' : 'Workspace admin'}
+              overline={isOwner ? 'Owner' : 'Profile'}
               title={displayName}
               description="Your workspace command profile — team, DNA, integrations, and programs. Reps see XP and practice stats on their own profile."
               actions={
@@ -167,10 +167,6 @@ export function AdminOwnerProfilePage() {
                         {email ? (
                           <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">{email}</p>
                         ) : null}
-                        <p className={cn('mt-2 max-w-xl text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
-                          You manage programs, Company DNA, CRM data, and team access. Use the links below to
-                          run the workspace; open Settings for security and notifications.
-                        </p>
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2 sm:justify-end">

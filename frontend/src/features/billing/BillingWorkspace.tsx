@@ -136,8 +136,13 @@ function BillingLoaded({
     <div className="space-y-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Billing</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+            Billing
+          </p>
+          <h1 className="text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+            Billing
+          </h1>
+          <p className="mt-2 text-[13px] leading-snug text-[color:var(--t2)]">
             {isOwner
               ? 'Pay once for the branches you select, or leave a rooftop to its own admin.'
               : `Subscription for ${data.organization_name}. Your owner can also cover this location from the group bill.`}

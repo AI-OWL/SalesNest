@@ -68,12 +68,6 @@ export function OwnerPageHeader({
           Owner · {eyebrow}
         </p>
         <h1 className={cn(OWNER_PAGE_TITLE_CLASS, titleClassName)}>{title}</h1>
-        {subtitle != null && subtitle !== '' ? (
-          <p className={OWNER_PAGE_SUBTITLE_CLASS}>{subtitle}</p>
-        ) : null}
-        {meta != null && meta !== '' ? (
-          <p className={OWNER_PAGE_META_CLASS}>{meta}</p>
-        ) : null}
       </div>
       {showBranchSwitcher || action ? (
         <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">

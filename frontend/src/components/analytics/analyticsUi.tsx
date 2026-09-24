@@ -213,7 +213,6 @@ export function CardHeading({
         {icon ? <IconWell icon={icon} shell={iconShell} className="mt-0.5" /> : null}
         <div className="min-w-0">
           <h3 className={A_CARD_TITLE}>{title}</h3>
-          {subtitle ? <p className={cn('mt-0.5 max-w-[58ch]', A_META)}>{subtitle}</p> : null}
         </div>
       </div>
       {action ? <div className="w-full min-w-0 shrink-0 sm:w-auto sm:max-w-[420px]">{action}</div> : null}
@@ -331,9 +330,6 @@ export function ListPanel({
           <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             {title}
           </h3>
-          {description ? (
-            <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{description}</p>
-          ) : null}
         </div>
         {action ?? (count != null ? <CountPill>{count}</CountPill> : null)}
       </div>
@@ -395,7 +391,6 @@ export function GroupHeading({
     <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
       <div className="min-w-0">
         <h2 className={A_VIEW_TITLE}>{title}</h2>
-        {subtitle ? <p className={cn('mt-1.5 max-w-[68ch]', A_BODY)}>{subtitle}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>

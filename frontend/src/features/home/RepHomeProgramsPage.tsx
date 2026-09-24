@@ -198,7 +198,7 @@ export function RepHomeProgramsPage() {
         ) : (
           <>
         <RepPageHeader
-          roleLabel={summary.total > 0 ? `${summary.total} enrolled program${summary.total === 1 ? '' : 's'}` : 'Rep'}
+          roleLabel="Programs"
           pageTitle="Your courses"
           subtitle="Every program you are assigned to. Open any card for the full course overview, curriculum, and module progress."
         />

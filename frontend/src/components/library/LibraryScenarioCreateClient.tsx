@@ -569,11 +569,10 @@ function StepStrip({ step, total }: { step: number; total: number }) {
   );
 }
 
-function StepHeading({ title, sub }: { title: string; sub: string }) {
+function StepHeading({ title }: { title: string; sub?: string }) {
   return (
     <div className="mb-6">
       <h2 className="text-[22px] font-bold tracking-tight text-[color:var(--t1)]">{title}</h2>
-      <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">{sub}</p>
     </div>
   );
 }

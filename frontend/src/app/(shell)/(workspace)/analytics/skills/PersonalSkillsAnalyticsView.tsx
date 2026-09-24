@@ -318,15 +318,6 @@ export default function PersonalSkillsAnalyticsView() {
               <h1 className="text-[clamp(1.5rem,3vw,2rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
                 Skill Analytics
               </h1>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                Your 8-axis performance profile and growth over time.
-                {!isLoading && callsAnalyzed > 0 && (
-                  <span className="ml-1.5 inline-flex items-center gap-1 text-[color:var(--t2)]">
-                    <span className="inline-block size-1 rounded-full bg-[color:var(--blue)] opacity-70" />
-                    {callsAnalyzed} call{callsAnalyzed !== 1 ? 's' : ''} analyzed
-                  </span>
-                )}
-              </p>
             </div>
             <button
               onClick={() => refetch()}

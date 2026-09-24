@@ -74,9 +74,6 @@ export function OwnerSideDrawer({
                 <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                   {title}
                 </h2>
-                {subtitle ? (
-                  <p className="mt-1 text-[13px] text-[color:var(--t2)]">{subtitle}</p>
-                ) : null}
               </div>
               <button
                 type="button"

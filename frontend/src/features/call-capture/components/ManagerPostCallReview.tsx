@@ -63,7 +63,6 @@ const PANEL =
 const META =
   'inline-flex items-center gap-1.5 rounded-md bg-[color:var(--s2)] px-2.5 py-1 text-[12px] text-[color:var(--t2)]'
 const SECTION_TITLE = 'text-[13px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]'
-const SECTION_DESC = 'mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]'
 
 function SidebarSection({
   title,
@@ -79,8 +78,7 @@ function SidebarSection({
   return (
     <div className={cn('px-4 py-4', className)}>
       <h2 className={SECTION_TITLE}>{title}</h2>
-      {description ? <p className={SECTION_DESC}>{description}</p> : null}
-      <div className={description ? 'mt-4' : 'mt-3'}>{children}</div>
+      <div className="mt-3">{children}</div>
     </div>
   )
 }

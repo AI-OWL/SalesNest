@@ -636,7 +636,7 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
 
   const header = (
     <RepPageHeader
-      roleLabel="Rep"
+      roleLabel="Home"
       greeting={timeGreeting}
       displayFirstName={firstName || undefined}
       subtitle="Pick up your active program below, or view all programs to browse every course you are enrolled in."

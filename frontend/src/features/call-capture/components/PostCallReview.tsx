@@ -63,7 +63,6 @@ function ReviewHeader({
         <h1 className="mt-2 text-[clamp(1.35rem,3vw,1.75rem)] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
           {postCallReviewTitle(session)}
         </h1>
-        {subtitle ? <p className={cn('mt-1 text-[14px]', REPORT_MUTED)}>{subtitle}</p> : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[color:var(--t2)]">
           <span className="inline-flex items-center gap-1.5">

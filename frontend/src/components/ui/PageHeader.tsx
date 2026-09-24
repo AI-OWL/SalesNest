@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 export interface PageHeaderProps {
   overline: string
   title: string
-  description: string
+  description?: string
   backHref?: string
   backLabel?: string
   /** When set, runs instead of navigating to `backHref` (e.g. `router.back()`). */
@@ -116,16 +116,6 @@ export function PageHeader({
       >
         {title}
       </h1>
-      <p
-        className={cn(
-          'font-normal leading-relaxed tracking-normal',
-          layout === 'stacked'
-            ? 'max-w-[min(42rem,100%)] text-[14px] leading-[1.55] text-[color:var(--t1)]/85 sm:text-[15px]'
-            : 'max-w-[min(48rem,100%)] text-[15px] text-[color:var(--t2)]',
-        )}
-      >
-        {description}
-      </p>
     </div>
   )
 

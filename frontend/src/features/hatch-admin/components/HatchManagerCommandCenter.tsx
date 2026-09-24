@@ -28,8 +28,7 @@ import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateR
 import { hasWorkspaceKpiData } from '@/components/workspace/KPICards';
 
 function programRoleEyebrow(role: UserRole): string {
-  if (role === 'admin') return 'Admin';
-  if (role === 'salesrep') return 'Rep';
+  if (role === 'owner') return 'Owner';
   return 'Workspace';
 }
 
@@ -163,19 +162,6 @@ export function HatchManagerCommandCenter({
                   <h1 className="mt-1.5 truncate text-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.65rem] sm:leading-snug">
                     {greeting}, {displayFirstName}
                   </h1>
-                  <p className="mt-2 truncate text-sm text-[color:var(--t2)] sm:text-[15px]">
-                    {dashboard.organization_name}
-                    {industryLine ? (
-                      <>
-                        <span className="text-[color:var(--t3)]"> · </span>
-                        <span>{industryLine}</span>
-                      </>
-                    ) : null}
-                  </p>
-                  <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[color:var(--t3)] sm:text-[15px] sm:leading-[1.55] sm:text-[color:var(--t2)]">
-                    Onboarding velocity, completion, and readiness in one surface—tighten modules so every rep finishes
-                    the path you designed.
-                  </p>
                   {showDateRange ? (
                     <div className="mt-4 flex flex-wrap items-center gap-2 sm:hidden">
                       <AnalyticsDateRangeControl

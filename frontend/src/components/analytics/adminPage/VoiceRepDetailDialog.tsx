@@ -58,7 +58,6 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
     <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
       <div className="mb-3">
         <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</h3>
-        {subtitle ? <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">{subtitle}</p> : null}
       </div>
       {children}
     </section>

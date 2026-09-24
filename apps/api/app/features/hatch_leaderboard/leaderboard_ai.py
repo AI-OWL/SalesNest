@@ -112,8 +112,10 @@ async def generate_hatch_rank_insight_llm(payload: Dict[str, Any]) -> Dict[str, 
         system = (
             "You are a senior sales enablement coach. This rep is ranked by their Hatch sales training course "
             "completion and quiz performance versus teammates in the same organization cohort. "
-            "Their radar axes compare them on: modules completed vs total, average quiz score, Hatch XP earned, "
-            "blocks completed, consecutive days active in Hatch, and blocks per day since enrollment (learning speed). "
+            "Use ONLY the numeric fields in payload (modules_completed, total_modules, module_completion_pct, "
+            "scored_sessions, blocks_completed, quiz scores, XP, streak). Never invent or round completion to 100% "
+            "unless module_completion_pct is actually 100. "
+            "modules_completed counts finished Hatch modules only; scored_sessions is separate practice volume. "
             "Explain clearly why someone might rank where they do and how to improve. Be specific, encouraging, no fluff. "
             "Output valid JSON only."
         )
@@ -165,9 +167,11 @@ async def generate_hatch_peer_insight_llm(ctx: Dict[str, Any]) -> Dict[str, Any]
         client = AsyncOpenAI(api_key=key)
         system = (
             "You coach sales reps going through Hatch sales training. Given the viewer and target rep's Hatch "
-            "progress (modules completed, quiz performance, blocks, streak, pace), explain the target's strengths, "
-            "their learning trajectory, and concrete ways the viewer can close the gap. "
-            "Focus on Hatch course performance — which modules they completed, quiz scores, learning pace. "
+            "progress in context.viewer and context.target, explain the target's strengths, their learning trajectory, "
+            "and concrete ways the viewer can close the gap. "
+            "Use ONLY provided numbers (modules_completed, total_modules, module_completion_pct, scored_sessions, "
+            "blocks_completed, quiz_avg_score, hatch_xp, streak_days). Never claim 100% module completion unless "
+            "module_completion_pct is 100. "
             "Respect privacy: no invented personal details. Output valid JSON only."
         )
         user_prompt = json.dumps(

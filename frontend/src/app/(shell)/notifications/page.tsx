@@ -348,17 +348,12 @@ function NotificationsContent() {
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
         <header className="flex flex-col gap-6 border-b border-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] pb-8 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t2)]">Inbox</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Notifications</p>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
                 Notifications
               </h1>
             </div>
-            <p className="max-w-xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-              {isStaffRole(role)
-                ? 'Team invites, coaching alerts, store health, and workspace signals all in one spot.'
-                : <>Wins, coaching nudges, invites, and the occasional &ldquo;hey, don&apos;t lose your streak.&rdquo; All in one spot.</>}
-            </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
             {unreadCount > 0 ? (

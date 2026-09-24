@@ -333,15 +333,12 @@ export default function AdminAnalyticsPage() {
         >
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
                 Analytics
               </p>
               <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
                 {sectionMeta?.label ?? 'Analytics'}
               </h1>
-              <p className="mt-2 max-w-[58ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
-                {sectionMeta?.blurb ?? 'Track readiness, coaching, and platform health.'}
-              </p>
             </div>
 
             <div className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:items-center">

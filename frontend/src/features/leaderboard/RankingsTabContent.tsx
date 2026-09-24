@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useMemo, useState, type MouseEvent } from 'react'
 import {
-  Flame, Search, Sparkles, Zap, Loader2, Crown,
+  Flame, Search, Zap, Loader2, Crown,
   Trophy, Gauge, Users, GitCompareArrows, TrendingUp, TrendingDown, Minus,
 } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -31,6 +31,12 @@ import {
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog'
+import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer'
+import {
+  buildGamificationRankInsightPayload,
+  RankInsight,
+  RankInsightSections,
+} from '@/features/leaderboard/rankInsight'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -258,14 +264,13 @@ function PodiumCard({
   onOpen: () => void
 }) {
   const theme = PODIUM_THEME[place]
-  const placeWord = place === 1 ? '1st' : place === 2 ? '2nd' : '3rd'
   const avg = entry.avgScore >= 0 ? entry.avgScore : 0
 
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={cn(PODIUM_CARD_BASE, theme.shell, isMe && !isOwner && theme.youRing)}
+      className={cn(PODIUM_CARD_BASE, theme.card, theme.shell, isMe && !isOwner && theme.youRing)}
     >
       <div className="mb-3 flex items-center gap-2">
         <span
@@ -276,7 +281,6 @@ function PodiumCard({
         >
           #{entry.rank}
         </span>
-        <span className={theme.placeLabel}>{placeWord}</span>
         {isMe && !isOwner && (
           <span className={cn('ml-auto rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide', theme.youBadge)}>
             You
@@ -305,7 +309,7 @@ function PodiumCard({
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-medium text-[color:var(--t2)]">Lifetime XP</span>
+          <span className="font-medium text-[color:var(--t2)]">Training XP</span>
           <span className={cn('font-bold tabular-nums', theme.xpClass)}>{entry.score.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
@@ -408,7 +412,9 @@ export function RankingsTabContent({
   const [insightOpen, setInsightOpen] = useState(false)
   const [insightRow, setInsightRow] = useState<Entry | null>(null)
   const [peerInsight, setPeerInsight] = useState<PeerInsight | null>(null)
+  const [rankInsight, setRankInsight] = useState<RankInsight | null>(null)
   const [coachInsight, setCoachInsight] = useState<CoachInsight | null>(null)
+  const [insightLoadError, setInsightLoadError] = useState<string | null>(null)
   const [insightLoading, setInsightLoading] = useState(false)
   const [analysisExpanded, setAnalysisExpanded] = useState(false)
   const [listsExpanded, setListsExpanded] = useState(false)
@@ -552,6 +558,17 @@ export function RankingsTabContent({
     setInsightOpen(true)
   }, [])
 
+  const closeInsight = useCallback(() => {
+    setInsightOpen(false)
+    setInsightRow(null)
+    setPeerInsight(null)
+    setRankInsight(null)
+    setCoachInsight(null)
+    setInsightLoadError(null)
+  }, [])
+
+  const isSelfInsight = Boolean(insightRow && insightRow.user_id === currentUserId && !isOwner)
+
   useEffect(() => {
     if (!focusUserId || loading || !data.length) return
     const entry = data.find((e) => e.user_id === focusUserId)
@@ -566,16 +583,47 @@ export function RankingsTabContent({
     let cancelled = false
     ;(async () => {
       setInsightLoading(true)
+      setInsightLoadError(null)
+      setPeerInsight(null)
+      setRankInsight(null)
+      setCoachInsight(null)
       if (isOwner) {
         const res = await api.post<CoachInsight>('/api/gamification/leaderboard/insights/rep-coach', { target_user_id: insightRow.user_id })
-        if (!cancelled) { if (res.data) setCoachInsight(res.data); setInsightLoading(false) }
+        if (!cancelled) {
+          if (res.data) setCoachInsight(res.data)
+          else setInsightLoadError(res.error ?? 'Could not load coaching profile')
+          setInsightLoading(false)
+        }
+      } else if (insightRow.user_id === currentUserId) {
+        const cohort = data.filter((entry) => entry.user_id !== insightRow.user_id).slice(0, 12)
+        const axes = cohort.length
+          ? buildInsightAxes(insightRow, cohort, caps).map(({ key, label, you, cohort: cohortVal }) => ({
+              key,
+              label,
+              you,
+              cohort: cohortVal,
+            }))
+          : []
+        const res = await api.post<RankInsight>(
+          '/api/gamification/leaderboard/insights/rank',
+          buildGamificationRankInsightPayload(insightRow, cohort, axes),
+        )
+        if (!cancelled) {
+          if (res.data) setRankInsight(res.data)
+          else setInsightLoadError(res.error ?? 'Could not load your profile')
+          setInsightLoading(false)
+        }
       } else {
         const res = await api.post<PeerInsight>('/api/gamification/leaderboard/insights/peer', { target_user_id: insightRow.user_id })
-        if (!cancelled) { if (res.data) setPeerInsight(res.data); setInsightLoading(false) }
+        if (!cancelled) {
+          if (res.data) setPeerInsight(res.data)
+          else setInsightLoadError(res.error ?? 'Could not load peer profile')
+          setInsightLoading(false)
+        }
       }
     })()
     return () => { cancelled = true }
-  }, [insightOpen, insightRow, isOwner])
+  }, [insightOpen, insightRow, isOwner, currentUserId, data, caps])
 
   const colCount = isOwner ? 8 : 7
 
@@ -590,7 +638,10 @@ export function RankingsTabContent({
       aria-busy={loading}
     >
 
-      {/* ── Stats strip ── */}
+      {/* ── Sales Podium: stats + top 3 ── */}
+      <section aria-label="Sales Podium" className="space-y-4">
+        <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">Sales Podium</h2>
+
       {isOwner && !embedded && (loading ? (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[1, 2, 3, 4].map((i) => <div key={i} className="h-[88px] rounded-[12px] sn-skeleton" />)}
@@ -701,15 +752,6 @@ export function RankingsTabContent({
         </section>
       ) : null)}
 
-      {/* ── Top 3 Podium ── */}
-      <div className="space-y-4">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Podium</p>
-          <h2 className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">Top three right now</h2>
-          <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
-            Tap a card to open a coaching profile.
-          </p>
-        </div>
         {embedded && loading ? null : loading ? (
           <PodiumSkeleton />
         ) : podiumSteps.length === 0 ? (
@@ -736,7 +778,7 @@ export function RankingsTabContent({
             ))}
           </div>
         )}
-      </div>
+      </section>
 
       {/* ── Rankings table ── */}
       <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, 'space-y-0 overflow-hidden p-0')} aria-label="Team rankings">
@@ -749,11 +791,6 @@ export function RankingsTabContent({
               <h2 className="mt-1 text-[16px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[17px]">
                 {isOwner ? 'Full team board' : 'Everyone on the board'}
               </h2>
-              <p className="mt-1.5 max-w-[52ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
-                {isOwner
-                  ? 'Search by name, compare two reps, or open a row for a coaching brief.'
-                  : 'Search by name or open a row for a peer snapshot.'}
-              </p>
             </div>
             <div className="relative w-full shrink-0 lg:w-[min(100%,300px)]">
               <label htmlFor="rankings-search" className="sr-only">
@@ -958,35 +995,25 @@ export function RankingsTabContent({
         )}
       </div>
 
-      {/* ── AI Insight Dialog ── */}
-      <Dialog
+      {/* ── AI Insight panel ── */}
+      <OwnerSideDrawer
         open={insightOpen}
-        onOpenChange={(o) => {
-          setInsightOpen(o)
-          if (!o) { setInsightRow(null); setPeerInsight(null); setCoachInsight(null) }
-        }}
+        onClose={closeInsight}
+        title={insightRow?.name ?? 'Rep profile'}
+        subtitle={
+          insightLoading
+            ? 'Loading…'
+            : isOwner && coachInsight?.target_team_rank != null
+              ? `Team #${coachInsight.target_team_rank} · Coaching snapshot`
+              : isSelfInsight
+                ? rankInsight?.subtitle || (insightRow ? `#${insightRow.rank} on the board · Your snapshot` : 'Your snapshot')
+                : !isOwner && peerInsight?.target_rank != null
+                  ? `#${peerInsight.target_rank} on the board · Peer snapshot`
+                  : 'Training signals & Hatch notes'
+        }
+        widthClassName="max-w-2xl"
       >
-        <DialogContent
-          style={{ width: 'min(92vw, 820px)', maxWidth: 'none' }}
-          className="max-h-[min(92vh,880px)] overflow-y-auto border border-[color:var(--line)] bg-[color:var(--s1)] p-0 text-[color:var(--t1)] shadow-lg"
-        >
-          <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
-            <DialogTitle className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
-              <Sparkles className="h-4 w-4" style={{ color: 'var(--blue)' }} />
-              {insightRow?.name ?? 'Rep profile'}
-            </DialogTitle>
-            <DialogDescription className="text-[12px] text-[color:var(--t2)]">
-              {insightLoading
-                ? 'Loading…'
-                : isOwner && coachInsight?.target_team_rank != null
-                  ? `Team #${coachInsight.target_team_rank} · Coaching snapshot`
-                  : !isOwner && peerInsight?.target_rank != null
-                    ? `#${peerInsight.target_rank} on the board · Peer snapshot`
-                        : 'Training signals & Hatch notes'}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 px-6 py-5">
+          <div className="space-y-4">
             {insightLoading ? (
               <div className="flex flex-col items-center justify-center gap-3 py-14 text-[color:var(--t2)]">
                 <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'var(--blue)' }} />
@@ -1057,6 +1084,11 @@ export function RankingsTabContent({
                       </button>
                     )}
                   </>
+                ) : isSelfInsight && rankInsight ? (
+                  <RankInsightSections
+                    insight={rankInsight}
+                    tileClassName="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]"
+                  />
                 ) : !isOwner && peerInsight ? (
                   <>
                     {peerInsight.headline && <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{peerInsight.headline}</p>}
@@ -1079,15 +1111,16 @@ export function RankingsTabContent({
                     )}
                   </>
                 ) : (
-                  <p className="py-6 text-center text-[12px] text-[color:var(--t2)]">Couldn't load Hatch notes.</p>
+                  <p className="py-6 text-center text-[12px] text-[color:var(--t2)]">
+                    {insightLoadError ?? "Couldn't load Hatch notes."}
+                  </p>
                 )}
               </>
             ) : (
               <p className="py-8 text-center text-[12px] text-[color:var(--t2)]">Couldn't open row.</p>
             )}
           </div>
-        </DialogContent>
-      </Dialog>
+      </OwnerSideDrawer>
 
       {/* ── Compare Dialog ── */}
       <Dialog open={compareOpen} onOpenChange={setCompareOpen}>

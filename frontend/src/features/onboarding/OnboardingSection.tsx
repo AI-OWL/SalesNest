@@ -73,9 +73,6 @@ export function OnboardingSection({
           {eyebrow}
         </p>
         <h2 className="text-xl font-semibold tracking-tight text-black dark:text-foreground md:text-2xl">{title}</h2>
-        {description ? (
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
-        ) : null}
       </header>
       {children}
     </section>

@@ -216,9 +216,6 @@ export function SettingsAssistantSection({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground tracking-tight">AI coach</h1>
-        <p className="text-muted-foreground mt-1">
-          Configure your practice partner&apos;s behaviour and voice during roleplay sessions.
-        </p>
       </div>
       <div className="h-px bg-border" />
 

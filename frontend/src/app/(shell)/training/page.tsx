@@ -63,7 +63,7 @@ export default function PracticeHubPage() {
     <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
         <RepPageHeader
-          roleLabel={role === 'admin' ? 'Admin' : 'Rep'}
+          roleLabel="Training"
           pageTitle="Training Hub"
           subtitle={
             role === 'admin'

@@ -54,7 +54,6 @@ function PageHeader({ title, subtitle, eyebrow }: { title: string; subtitle: str
         {eyebrow ?? 'Program admin · Deal intelligence'}
       </p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{title}</h1>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
     </div>
   );
 }
@@ -422,7 +421,6 @@ export function CrmEnrichmentPage() {
         <div className="text-center mb-8">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Setup wizard · Deal intelligence</p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Your pipeline, analyzed</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">We found real objections and patterns from your {providerNameForHeader} deals</p>
           {/* Success pill */}
           <div className="mt-4 flex justify-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card px-4 py-2 text-xs font-medium text-foreground" role="status">

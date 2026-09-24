@@ -410,9 +410,6 @@ export function IntegrationsSection({
           <h2 className="text-balance text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl">
             {heading}
           </h2>
-          {subheading ? (
-            <p className="mt-2 max-w-2xl text-pretty text-sm leading-relaxed text-[color:var(--t2)]">{subheading}</p>
-          ) : null}
         </div>
       ) : null}
 

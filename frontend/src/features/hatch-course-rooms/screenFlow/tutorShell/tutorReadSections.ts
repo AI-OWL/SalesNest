@@ -13,7 +13,13 @@ import {
   chunkNarratableText,
   fitsCleanCoachBeat,
 } from './coach/spokenBeats';
-import { withPreExampleCheckpoints, type HowWouldYouSayConfig } from './howWouldYouSay';
+import {
+  withPreExampleCheckpoints,
+  teachingContextFromSection,
+  topicFromBlockTitle,
+  type HowWouldYouSayConfig,
+  type PreExampleContext,
+} from './howWouldYouSay';
 
 export type TutorReadSection = {
   id: string;
@@ -32,6 +38,8 @@ export type TutorReadSection = {
   };
   /** Coach spoken beats attached at generation (verbatim body + bookends). */
   spokenBeats?: string[];
+  /** Teaching context captured when splitting an example from its lesson body. */
+  preExampleContext?: PreExampleContext;
 };
 
 type JsonRecord = Record<string, unknown>;
@@ -281,6 +289,31 @@ function cardsToSections(cards: unknown[]): TutorReadSection[] {
       return;
     }
     const row = asRecord(item);
+    const topic = str(row.topic);
+    const prospectQuestion = str(row.prospectQuestion);
+    const goodResp = str(row.goodResponse) || str(row.good_response);
+    const badResp = str(row.badResponse) || str(row.bad_response);
+    if (topic || prospectQuestion || goodResp || badResp) {
+      const moments: StandardReadMoment[] = [];
+      if (prospectQuestion || topic) {
+        moments.push({
+          kind: 'point',
+          label: topic || 'Prospect asks:',
+          text: prospectQuestion || topic,
+        });
+      }
+      const goodBad = goodResp
+        ? { good: goodResp, ...(badResp ? { bad: badResp } : {}) }
+        : undefined;
+      out.push({
+        id: `card-${i}`,
+        heading: topic || undefined,
+        moments,
+        ...(goodBad ? { goodBad } : {}),
+      });
+      return;
+    }
+
     const heading =
       str(row.heading) || str(row.title) || str(row.label) || str(row.name);
     const body =
@@ -367,6 +400,7 @@ export function resolveTutorReadSections(
             ...s,
             moments: sanitizeReadMoments(s.moments ?? []),
           })),
+          { blockTitle: title },
         ),
       };
     }
@@ -492,6 +526,11 @@ export function resolveTutorReadSections(
     }
   }
 
+  const resolvedTitle =
+    title && title !== 'Read'
+      ? title
+      : str(blockTitle) || title || 'Read';
+
   // Block-level good/bad → attach to the best-matching section (word overlap with
   // the good line), else the last section. Avoids hardcoding section titles while
   // still landing cost pairs on cost sections, etc.
@@ -499,20 +538,28 @@ export function resolveTutorReadSections(
     const targetIdx = bestSectionIndexForPair(sections, blockGb.good);
     const target = sections[targetIdx];
     if (!target.goodBad) {
-      sections[targetIdx] = { ...target, goodBad: blockGb };
+      const blockTopic = topicFromBlockTitle(resolvedTitle);
+      sections[targetIdx] = {
+        ...target,
+        goodBad: blockGb,
+        ...(blockTopic
+          ? {
+              preExampleContext: {
+                ...(target.preExampleContext ?? {}),
+                topic: target.preExampleContext?.topic ?? blockTopic,
+              },
+            }
+          : {}),
+      };
     }
   }
-
-  const resolvedTitle =
-    title && title !== 'Read'
-      ? title
-      : str(blockTitle) || title || 'Read';
 
   const paginated = withPreExampleCheckpoints(
     paginateTutorSections(sections).map((s) => ({
       ...s,
       moments: sanitizeReadMoments(s.moments),
     })),
+    { blockTitle: resolvedTitle },
   );
 
   console.log('[hatch-generate] resolveTutorReadSections → final', {
@@ -668,6 +715,7 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
   const points = section.moments.filter((m) => m.kind === 'point' && m.text.trim());
   const quotes = section.moments.filter((m) => m.kind === 'quote' && m.text.trim());
   const avoids = section.moments.filter((m) => m.kind === 'avoid' && m.text.trim());
+  const teachContext = teachingContextFromSection(section);
 
   const rawExamplePages: TutorReadSection[] = [];
 
@@ -676,6 +724,7 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
       id: `${section.id}-gb`,
       heading: exampleHeading(section.heading),
       moments: [],
+      preExampleContext: teachContext,
       goodBad: {
         good: section.goodBad?.good?.trim() || '',
         ...(section.goodBad?.bad?.trim()
@@ -702,6 +751,7 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
           id: `${section.id}-ex-${i}`,
           heading: exampleHeading(section.heading),
           moments: [],
+          preExampleContext: teachContext,
           goodBad: {
             good: quote,
             bad: avoid,
@@ -714,6 +764,7 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
           id: `${section.id}-ex-${i}`,
           heading: exampleHeading(section.heading),
           moments: [],
+          preExampleContext: teachContext,
           goodBad: {
             good: quote,
             ...(goodWhy ? { goodWhy } : {}),
@@ -724,6 +775,7 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
           id: `${section.id}-ex-${i}`,
           heading: exampleHeading(section.heading),
           moments: [],
+          preExampleContext: teachContext,
           goodBad: {
             good: '',
             bad: avoid,
@@ -756,6 +808,7 @@ function splitOneTutorSection(section: TutorReadSection): TutorReadSection[] {
         id: `${section.id}-gb`,
         heading: exampleHeading(section.heading),
         moments: [],
+        preExampleContext: teachContext,
         goodBad: {
           good: section.goodBad?.good?.trim() || '',
           ...(section.goodBad?.bad?.trim()

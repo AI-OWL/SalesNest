@@ -1,7 +1,2 @@
-/**
- * Marketing landing page toggles.
- * Pricing is hidden by default. Set `NEXT_PUBLIC_SHOW_LANDING_PRICING=true` to show
- * the Pricing nav link and pricing section on `/`.
- */
-export const SHOW_LANDING_PRICING =
-  process.env.NEXT_PUBLIC_SHOW_LANDING_PRICING === 'true'
+/** Reserved for future marketing toggles. Landing pricing was removed from `/`. */
+export const SHOW_LANDING_PRICING = false

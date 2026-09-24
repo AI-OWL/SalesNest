@@ -4,12 +4,12 @@ import { ArrowRight, CircleCheck } from 'lucide-react'
 import { BookDemoButton } from '@/components/landing/BookDemoButton'
 
 const INCLUDED = [
-  'Company DNA enrichment and onboarding',
-  'Full AI course generation',
-  'Voice roleplay and call capture',
-  'Lesson video included',
-  'No setup or onboarding fee',
-  '3 seat minimum on every published plan',
+  'Training tailored to your company and sales process',
+  'Realistic voice roleplay for sales conversations',
+  'Turn real sales conversations into training opportunities',
+  'Create new training content in minutes',
+  'Video-supported lessons and training',
+  'No setup or onboarding fees',
 ]
 
 /**
@@ -19,20 +19,20 @@ const INCLUDED = [
 export function PricingClose() {
   return (
     <section
-      id="pricing-details"
+      id="pricing"
       className="relative px-[clamp(24px,5vw,48px)] py-[clamp(3.5rem,8vh,6rem)]"
     >
       <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
         <div>
           <p className="font-mono text-[10px] font-medium uppercase tracking-[0.32em] text-[#505058]">
-            Every plan
+            
           </p>
           <h2 className="mt-3 font-display text-[clamp(28px,4vw,40px)] font-bold tracking-[-0.035em] text-[color:var(--text)]">
-            The product does not get smaller on a cheaper seat.
+          Built to perform. Designed to scale.
           </h2>
           <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-[color:var(--text-40)]">
-            Tiers differ by usage (voice minutes, call capture, and course volume), not by locking
-            the core. Annual prepay is 10% off, billed once per year. Enterprise is quoted.
+          Every plan includes the core SalesNest platform. Pricing scales with usage, team size, and organizational needs, so SalesNest can grow from a single sales team to an entire organization.
+
           </p>
           <ul className="mt-6 grid gap-3 sm:grid-cols-2">
             {INCLUDED.map((item) => (

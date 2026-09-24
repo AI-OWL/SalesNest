@@ -8,7 +8,6 @@ import { PainPoints } from '@/components/sections/PainPoints'
 import { Journey } from '@/components/sections/Journey'
 import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
-import { PricingSection } from '@/components/sections/PricingSection'
 import { PricingClose } from '@/components/sections/PricingClose'
 import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
@@ -63,12 +62,6 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
 
           <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
             <TestimonialsSection />
-          </CosmosFlowBoundary>
-
-          <hr className="section-divider" />
-
-          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
-            <PricingSection />
           </CosmosFlowBoundary>
 
           <hr className="section-divider" />

@@ -69,6 +69,34 @@ export const productFeatures = [
     author: 'VP Sales',
   },
   {
+    slug: 'multi-location-management',
+    navTitle: 'Multi-location management',
+    eyebrow: 'Multi-Location Management',
+    title: 'Create consistency across teams, stores, and locations.',
+    description:
+      'Multi-location management helps owners and leaders roll out the same sales standard everywhere — assign Hatch programs by rooftop, compare readiness across sites, and coach each location without rebuilding training from scratch.',
+    roi: [
+      { value: '1', label: 'training standard across every location' },
+      { value: '3x', label: 'faster rollout to new stores' },
+      { value: '100%', label: 'visibility into location-level readiness' },
+    ],
+    how: [
+      'Set Company DNA and programs once at the portfolio level',
+      'Assign modules and practice paths by store or team',
+      'Compare readiness, completion, and skill gaps by location',
+      'Coach managers with location-specific priorities',
+    ],
+    outcomes: [
+      'Consistent rep experience',
+      'Faster new-store ramp',
+      'Portfolio-wide visibility',
+      'Local coaching with shared standards',
+    ],
+    testimonial:
+      'We stopped reinventing onboarding at every rooftop. One playbook, every location — and we can finally see which stores need help.',
+    author: 'Regional Sales Director',
+  },
+  {
     slug: 'readiness-analytics',
     navTitle: 'Readiness analytics',
     eyebrow: 'Readiness Analytics',
@@ -90,6 +118,57 @@ export const productFeatures = [
     testimonial:
       'Instead of asking who finished training, we can see who is actually ready and where managers should spend time.',
     author: 'Sales Operations Director',
+  },
+  {
+    slug: 'security',
+    navTitle: 'Security',
+    eyebrow: 'Security',
+    title: 'Enterprise-ready protection for your training data and teams.',
+    description:
+      'Security keeps Company DNA, practice transcripts, and manager analytics inside a controlled workspace — with role-based access, audit-friendly permissions, and privacy practices designed for B2B revenue teams.',
+    how: [
+      'Assign permissions by role, team, and location',
+      'Keep sensitive Company DNA and transcripts scoped to the right users',
+      'Give managers visibility without exposing rep data broadly',
+      'Roll out with policies that match how your org buys software',
+    ],
+    outcomes: [
+      'Controlled data access',
+      'Manager-safe visibility',
+      'Enterprise procurement confidence',
+      'Responsible AI practice',
+    ],
+    testimonial:
+      'Security and privacy were non-negotiable for us. SalesNest gave our team practice without putting buyer data or internal talk tracks at risk.',
+    author: 'IT & Security Lead',
+  },
+  {
+    slug: 'administration',
+    navTitle: 'Administration',
+    eyebrow: 'Administration',
+    title: 'Manage users, teams, and training programs at scale.',
+    description:
+      'Administration gives leaders one place to invite reps, assign roles, structure teams and locations, publish Hatch programs, and control who sees what — without juggling spreadsheets or one-off access requests.',
+    roi: [
+      { value: '5m', label: 'to invite a cohort and assign a ramp path' },
+      { value: '1', label: 'admin view for users, roles, and locations' },
+      { value: '100%', label: 'of programs assigned from a single workspace' },
+    ],
+    how: [
+      'Invite reps and managers with the right roles',
+      'Organize teams, stores, and locations',
+      'Assign Hatch courses and practice paths by cohort',
+      'Control permissions and rollout from one admin hub',
+    ],
+    outcomes: [
+      'Faster onboarding setup',
+      'Consistent access control',
+      'Multi-location visibility',
+      'Scalable program assignment',
+    ],
+    testimonial:
+      'We finally stopped chasing access tickets. Admins can stand up a new location and assign training in minutes.',
+    author: 'Sales Operations Manager',
   },
   {
     slug: 'crm-sync',

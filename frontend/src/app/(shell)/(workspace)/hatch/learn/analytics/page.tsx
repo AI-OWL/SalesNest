@@ -171,7 +171,7 @@ function buildPracticeVolume(
         return t != null && t >= w && t < end;
       }).length;
       out.push({
-        label: cursor.toLocaleDateString(undefined, { month: 'short', year: '2 digit' }),
+        label: cursor.toLocaleDateString(undefined, { month: 'short', year: '2-digit' }),
         count,
         startMs: w,
       });

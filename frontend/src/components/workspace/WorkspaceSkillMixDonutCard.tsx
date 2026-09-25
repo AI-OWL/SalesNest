@@ -55,9 +55,6 @@ export function WorkspaceSkillMixDonutCard({ chartData, className }: WorkspaceSk
         <h2 className="mt-1 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
           Where reps lean (by dimension)
         </h2>
-        <p className="mt-1.5 max-w-[56ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
-          Hover a slice or a row — center updates with the same motion as the chart.
-        </p>
       </div>
 
       <div

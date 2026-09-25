@@ -17,7 +17,7 @@ type SoWhatBlockFormProps = {
 }
 
 const LADDER = [
-  { label: 'Surface prompt', hint: 'Operational — what they gain or avoid in the day-to-day.' },
+  { label: 'Surface prompt', hint: 'Operational — what they gain or avoid in the day to day.' },
   { label: 'Deeper prompt', hint: 'Strategic — what they can do now that they could not before.' },
   { label: 'Core prompt', hint: 'The outcome they would actually pay for.' },
 ] as const

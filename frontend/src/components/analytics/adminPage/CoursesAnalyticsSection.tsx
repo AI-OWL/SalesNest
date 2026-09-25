@@ -196,7 +196,7 @@ export function CoursesAnalyticsSection({
     return (
       <EmptyPanel
         title="No courses published yet"
-        hint="Publish a Hatch course and enroll reps — lesson funnel, pass rates, and at-risk modules will appear here."
+        hint="Publish a Hatch course and enroll reps — lesson funnel, pass rates, and at risk modules will appear here."
       />
     );
   }

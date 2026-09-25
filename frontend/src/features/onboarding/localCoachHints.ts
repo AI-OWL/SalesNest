@@ -15,7 +15,7 @@ const INDUSTRY_PLAYBOOKS: Record<
   { headline: string; bullets: string[] }
 > = {
   automobile: {
-    headline: 'Automotive-only enablement: from first call to delivery.',
+    headline: 'Automotive only enablement: from first call to delivery.',
     bullets: [
       'Training Hub and practice scenarios stay in automotive retail & fleet — showroom, phone, and digital retail.',
       'Drills cover test drives, trade-ins, payment objections, and F&I handoffs with buyer-realistic bots.',
@@ -31,7 +31,7 @@ const INDUSTRY_PLAYBOOKS: Record<
     ],
   },
   saas_b2b: {
-    headline: 'B2B SaaS pipeline: discovery, ROI, and multi-threaded deals.',
+    headline: 'B2B SaaS pipeline: discovery, ROI, and multi threaded deals.',
     bullets: [
       'Practice discovery, demo storytelling, security review, and champion building — SaaS-native language.',
       'Playground scenarios avoid consumer or retail scripts; everything maps to your ICP and sales motion.',
@@ -39,7 +39,7 @@ const INDUSTRY_PLAYBOOKS: Record<
     ],
   },
   financial_services: {
-    headline: 'Financial services — compliance-aware, trust-first selling.',
+    headline: 'Financial services — compliance aware, trust first selling.',
     bullets: [
       'Talk tracks stress suitability, disclosure tone, and risk framing appropriate to regulated buyers.',
       'Scenarios skip unrelated industries; coaching aligns to wealth, lending, or insurance contexts you chose.',

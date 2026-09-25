@@ -115,7 +115,7 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
                 value={geography}
                 onChange={onGeographyChange}
                 rows={2}
-                placeholder="e.g. US & Canada — mid-market commercial"
+                placeholder="e.g. US & Canada — mid market commercial"
                 disabled={busy}
               />
             </div>
@@ -154,7 +154,7 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
                 value={structure}
                 onChange={onStructureChange}
                 rows={4}
-                placeholder="SDRs qualify inbound; AEs own mid-market West…"
+                placeholder="SDRs qualify inbound; AEs own mid market West…"
                 disabled={busy}
               />
               <OnboardingWordCount text={structure} />

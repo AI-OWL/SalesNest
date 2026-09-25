@@ -80,7 +80,7 @@ const AnimatedNumber = ({ value }: { value: number }) => {
 
 const DEFAULT_FILTER_ITEMS = [
   { value: 'delivery', label: 'Delivery' },
-  { value: 'dine-in', label: 'Dine-in' },
+  { value: 'dine-in', label: 'Dine in' },
 ];
 
 export const PerformanceBenchmarkCard = React.forwardRef<HTMLDivElement, PerformanceBenchmarkCardProps>(

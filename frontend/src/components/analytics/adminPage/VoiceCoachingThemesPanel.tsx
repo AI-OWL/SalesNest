@@ -171,7 +171,7 @@ export function VoiceCoachingThemesPanel({
             {chartData.map((t) => (
               <Cell
                 key={t.full}
-                fill={active.label === t.full ? 'var(--blue)' : 'color-mix(in oklab, var(--blue) 55%, var(--t3))'}
+                fill={active.label === t.full ? 'var(--blue)' : 'color mix(in oklab, var(--blue) 55%, var(--t3))'}
                 opacity={active.label === t.full ? 1 : 0.75}
               />
             ))}

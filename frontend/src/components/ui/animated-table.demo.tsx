@@ -35,7 +35,7 @@ const products = [
   },
   {
     id: 'PROD003',
-    name: 'Noise-Cancelling Headphones',
+    name: 'Noise Cancelling Headphones',
     category: 'Audio',
     price: '$199.99',
     stock: 45,

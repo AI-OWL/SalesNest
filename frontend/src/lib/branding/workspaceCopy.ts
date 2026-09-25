@@ -44,7 +44,7 @@ export const workspaceCopy = {
   },
   attentionFooter: 'Manage people on the Team page. See history under Analytics.',
   aiDisclaimer: {
-    label: 'AI-generated content',
+    label: 'AI generated content',
     body:
       'Training modules and materials are created with SalesNest AI and may contain errors or inaccuracies. Review and validate all content before you share it with your team. Not professional advice.',
   },

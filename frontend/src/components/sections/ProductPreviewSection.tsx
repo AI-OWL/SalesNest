@@ -101,7 +101,7 @@ export function ProductPreviewSection({
                     Product screenshot
                   </p>
                   <p className="mt-1.5 max-w-[16rem] text-xs leading-relaxed text-[color:var(--text-40)]">
-                    Drop your image here — pass <code className="text-[color:var(--brand)]">imageSrc</code> to this section.
+                    Drop your image here. Pass <code className="text-[color:var(--brand)]">imageSrc</code> to this section.
                   </p>
                 </div>
               </div>

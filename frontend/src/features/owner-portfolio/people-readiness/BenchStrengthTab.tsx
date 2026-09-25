@@ -403,7 +403,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
             <PeopleEmptyState
               icon={MapIcon}
               title="No stores mapped yet"
-              detail="Coverage ranking appears once stores have bench-strength data."
+              detail="Coverage ranking appears once stores have bench strength data."
             />
           ) : undefined
         }

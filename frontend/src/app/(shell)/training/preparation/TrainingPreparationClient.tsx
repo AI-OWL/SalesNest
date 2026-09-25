@@ -382,9 +382,6 @@ export default function TrainingPreparationPage() {
                 <h1 className="mt-1 text-[1.35rem] font-semibold leading-tight tracking-tight text-[color:var(--t1)]">
                   Review your call brief
                 </h1>
-                <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  Read the buyer context below, choose your call setup, then start when you are ready.
-                </p>
               </div>
             </div>
 

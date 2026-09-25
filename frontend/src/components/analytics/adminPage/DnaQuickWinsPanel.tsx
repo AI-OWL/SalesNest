@@ -35,7 +35,7 @@ export function DnaQuickWinsPanel({ summary, gaps }: Props) {
   return (
     <AdminBlock
       title="Fix next"
-      subtitle="Highest-impact DNA gaps to close first."
+      subtitle="Highest impact DNA gaps to close first."
       className="h-full"
     >
       {!summary.hasGaps ? (

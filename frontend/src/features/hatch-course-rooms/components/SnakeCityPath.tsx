@@ -32,16 +32,16 @@ interface PersonaMeta {
 }
 
 const PERSONAS: PersonaMeta[] = [
-  { slug: 'scout',      name: 'Scout',      role: 'Prospecting Expert',   accent: '#5DCAA5', bldgStyle: 'corporate', desc: "Master the art of prospecting. Learn how to identify high-value targets, navigate company structures, and find the right entry points." },
+  { slug: 'scout',      name: 'Scout',      role: 'Prospecting Expert',   accent: '#5DCAA5', bldgStyle: 'corporate', desc: "Master the art of prospecting. Learn how to identify high value targets, navigate company structures, and find the right entry points." },
   { slug: 'diplomat',   name: 'Diplomat',   role: 'Relationship Manager', accent: '#ED93B1', bldgStyle: 'glass',     desc: "Build undeniable rapport. Discover how to establish trust instantly and map out the internal dynamics of your buyer's organization." },
   { slug: 'marksman',   name: 'Marksman',   role: 'Targeting Specialist', accent: '#85B7EB', bldgStyle: 'corporate', desc: "Sharpen your Ideal Customer Profile. Learn to qualify leads with precision and focus your energy only on deals that will close." },
   { slug: 'detective',  name: 'Detective',  role: 'Discovery Lead',       accent: '#FAC775', bldgStyle: 'brick',     desc: "Uncover the real pain points. Master active listening and the specific questioning frameworks needed to execute a flawless discovery call." },
   { slug: 'judge',      name: 'Judge',      role: 'Qualification Pro',    accent: '#B4B2A9', bldgStyle: 'civic',     desc: "Evaluate the deal's viability. Learn the strict criteria for moving a prospect forward or knowing exactly when to walk away." },
-  { slug: 'guardian',   name: 'Guardian',   role: 'Objection Handler',    accent: '#5DCAA5', bldgStyle: 'industrial',desc: "Defend the value of your solution. Equip yourself with the exact talk-tracks needed to disarm common and difficult sales objections." },
+  { slug: 'guardian',   name: 'Guardian',   role: 'Objection Handler',    accent: '#5DCAA5', bldgStyle: 'industrial',desc: "Defend the value of your solution. Equip yourself with the exact talk tracks needed to disarm common and difficult sales objections." },
   { slug: 'strategist', name: 'Strategist', role: 'Deal Architect',       accent: '#AFA9EC', bldgStyle: 'glass',     desc: "Map the path to signature. Learn how to navigate complex procurement processes and build consensus among multiple stakeholders." },
   { slug: 'negotiator', name: 'Negotiator', role: 'Terms Director',       accent: '#FAC775', bldgStyle: 'corporate', desc: "Protect your margins. Master the psychology of B2B negotiation, giving concessions strategically while securing favorable terms." },
   { slug: 'closer',     name: 'Closer',     role: 'Contract Executive',   accent: '#F09595', bldgStyle: 'brick',     desc: "Bring the deal across the finish line. Learn the closing sequences that turn verbal agreements into signed contracts." },
-  { slug: 'champion',   name: 'Champion',   role: 'Success Advisor',      accent: '#FFE066', bldgStyle: 'civic',     desc: "Solidify the post-sale relationship. Ensure a flawless handoff to customer success and position the account for future expansion." },
+  { slug: 'champion',   name: 'Champion',   role: 'Success Advisor',      accent: '#FFE066', bldgStyle: 'civic',     desc: "Solidify the post sale relationship. Ensure a flawless handoff to customer success and position the account for future expansion." },
 ];
 
 /* ─── Persona avatars ──────────────────────────────────────────────────── */

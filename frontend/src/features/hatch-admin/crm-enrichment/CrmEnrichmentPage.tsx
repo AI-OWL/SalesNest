@@ -26,7 +26,7 @@ const PROVIDER_LABEL: Record<string, string> = {
 };
 
 const STATE2_BENEFIT_ROWS: { Icon: typeof MessageSquare; label: string }[] = [
-  { Icon: MessageSquare, label: 'Objections extracted from closed-lost deal reasons' },
+  { Icon: MessageSquare, label: 'Objections extracted from closed lost deal reasons' },
   { Icon: FileText, label: 'Buyer language patterns from deal notes' },
   { Icon: BarChart2, label: 'Win/loss breakdown by pipeline stage' },
   { Icon: LineChart, label: 'Competitor mentions found in lost deals' },
@@ -54,7 +54,6 @@ function PageHeader({ title, subtitle, eyebrow }: { title: string; subtitle: str
         {eyebrow ?? 'Program admin · Deal intelligence'}
       </p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{title}</h1>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
     </div>
   );
 }
@@ -422,7 +421,6 @@ export function CrmEnrichmentPage() {
         <div className="text-center mb-8">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Setup wizard · Deal intelligence</p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Your pipeline, analyzed</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">We found real objections and patterns from your {providerNameForHeader} deals</p>
           {/* Success pill */}
           <div className="mt-4 flex justify-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card px-4 py-2 text-xs font-medium text-foreground" role="status">
@@ -436,7 +434,7 @@ export function CrmEnrichmentPage() {
         <div className="flex w-full overflow-hidden rounded-2xl border border-border/80">
           {[
             { label: 'Deals analyzed', value: String(crmStatus?.deals_analyzed ?? 0), sub: `Last ${timelineN} days` },
-            { label: 'Objections found', value: String(crmStatus?.objections_found ?? 0), sub: 'From closed-lost reasons' },
+            { label: 'Objections found', value: String(crmStatus?.objections_found ?? 0), sub: 'From closed lost reasons' },
             { label: 'Win rate', value: hasWin && winNum !== null ? `${winNum.toFixed(1)}%` : '0', sub: 'Across analyzed deals' },
           ].map((stat, i, arr) => (
             <div key={stat.label} className={cn('flex-1 px-5 py-5 text-center', i < arr.length - 1 && 'border-r border-border/80')}>

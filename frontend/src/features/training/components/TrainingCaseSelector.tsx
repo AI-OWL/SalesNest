@@ -118,7 +118,7 @@ export function TrainingCaseSelector({
           name={name}
           selected={value === 'worst_case'}
           title="Worst case"
-          description="Enterprise red-team: higher baseline tension, faster emotional escalation on weak answers."
+          description="Enterprise red team: higher baseline tension, faster emotional escalation on weak answers."
           icon={Flame}
           onSelect={() => onChange('worst_case')}
         />

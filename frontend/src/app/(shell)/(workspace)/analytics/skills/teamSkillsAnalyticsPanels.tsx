@@ -85,9 +85,6 @@ function DrawerSection({
     <section>
       <div className="mb-3">
         <h3 className="text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h3>
-        {subtitle ? (
-          <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
-        ) : null}
       </div>
       {children}
     </section>
@@ -476,7 +473,7 @@ export function RepProfileDrawer({
                         <span
                           className={cn(
                             'w-8 text-right text-[10px] font-semibold tabular-nums',
-                            delta > 0 ? 'text-emerald-400' : delta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]',
+                            delta > 0 ? 'text emerald-400' : delta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]',
                           )}
                         >
                           {delta > 0 ? `+${delta}` : delta < 0 ? String(delta) : '0'}

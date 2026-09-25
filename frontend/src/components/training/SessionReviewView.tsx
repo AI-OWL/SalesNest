@@ -435,9 +435,6 @@ export function SessionReviewView({
             <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
               Session coaching
             </h1>
-            <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Scores, strengths, and growth areas from your practice call, plus the full conversation below.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {durationSeconds > 0 ? (

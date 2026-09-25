@@ -1273,7 +1273,7 @@ export function TeamOnboardingFlow() {
             .split(/\n/)
             .map((l) => l.trim().replace(/^[-•*]\s*/, ''))
             .filter((l) => l.length >= 3).length >= 2 && !wo(cultureOffLimits),
-        hint: 'Add at least two off-limits rules — one per line (max 400 words).',
+        hint: 'Add at least two off limits rules — one per line (max 400 words).',
       },
     ];
     const failed = checks.find((c) => !c.ok);
@@ -1779,13 +1779,13 @@ export function TeamOnboardingFlow() {
           },
           {
             id: 'val',
-            label: 'Values & day-one pride',
+            label: 'Values & day one pride',
             value: formatCultureFoundation(cultureCoreValues, cultureDayOnePride),
             onEdit: () => startFinalReviewEdit(6, { cultureWizardIndex: 1 }),
           },
           {
             id: 'off',
-            label: 'Off-limits / guardrails',
+            label: 'Off limits / guardrails',
             value: cultureOffLimits.trim() || '—',
             onEdit: () => startFinalReviewEdit(6, { cultureWizardIndex: 2 }),
           },

@@ -179,7 +179,7 @@ export function buildBranchHighlights(
     });
   } else if (metrics.risk === 'High') {
     issues.push({
-      label: 'High drop-off risk',
+      label: 'High drop off risk',
       detail: 'Retention signals are weak versus healthier branches in your group.',
       tone: 'bad',
     });

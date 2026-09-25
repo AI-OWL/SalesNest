@@ -39,17 +39,6 @@ export function OnboardingPageHeader({
       >
         {title}
       </h1>
-      {description ? (
-        <p
-          className={cn(
-            'text-pretty leading-relaxed text-[color:var(--t2)]',
-            compact ? 'text-[13px] sm:text-sm' : 'text-sm',
-            align === 'center' && 'mx-auto max-w-md',
-          )}
-        >
-          {description}
-        </p>
-      ) : null}
     </header>
   );
 }

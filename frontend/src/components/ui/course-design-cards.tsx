@@ -205,7 +205,7 @@ export function CourseDesignCardsRow({
       : workspaceEmptyStateCopy('assign_course')
     : null;
   return (
-    <section aria-label="Team training progress" className={cn('min-w-0 pt-5 sm:pt-8', className)}>
+    <section aria-label="Team training progress" className={cn('min w-0 pt-5 sm:pt-8', className)}>
       <header className="mb-3">
         <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[color:var(--t3)]">
           {workspaceCopy.repProgress.eyebrow}

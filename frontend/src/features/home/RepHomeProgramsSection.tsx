@@ -12,7 +12,6 @@ import {
 import type { RepHomeEnrolledCourse } from '@/features/home/repHomeEnrolledCourses';
 import {
   REP_HOME_NAV_LINK,
-  REP_HOME_SECTION_DESC,
   REP_HOME_SECTION_EYEBROW,
   REP_HOME_SECTION_TITLE,
 } from '@/features/home/repHomePageChrome';
@@ -59,9 +58,6 @@ export function RepHomeProgramsSection({
         <div className="min-w-0">
           <p className={REP_HOME_SECTION_EYEBROW}>Programs</p>
           <h3 className={cn(REP_HOME_SECTION_TITLE, 'mt-1')}>Your programs</h3>
-          <p className={REP_HOME_SECTION_DESC}>
-            Start or continue learning, or open a program for the full overview.
-          </p>
         </div>
         {hasViewAll ? (
           <Link href={REP_HOME_PROGRAMS_PATH} className={cn(REP_HOME_NAV_LINK, 'shrink-0 self-start')}>

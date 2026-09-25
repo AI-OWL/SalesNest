@@ -257,9 +257,6 @@ export function SettingsTeamInvitesSection() {
       <div className={cn(SETTINGS_PANEL, 'overflow-hidden')}>
         <div className="border-b border-[color:var(--line2)] px-5 py-4">
           <p className="text-[14px] font-semibold text-[color:var(--t1)]">Invite teammate</p>
-          <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
-            They'll receive an email with a link to join your workspace.
-          </p>
         </div>
         <form onSubmit={(e) => void handleSendInvite(e)} className="px-5 py-5">
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_148px_auto] lg:items-end">

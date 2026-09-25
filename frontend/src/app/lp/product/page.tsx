@@ -16,7 +16,7 @@ const features = [
   },
   {
     icon: Mic2,
-    title: 'Voice role-play',
+    title: 'Voice role play',
     href: '/lp/product/voice-role-play',
     body: 'Let reps rehearse discovery, objections, and qualification before they touch real pipeline.',
   },
@@ -47,7 +47,7 @@ export default function MarketingProductPage() {
         <p className="section-eyebrow">Product</p>
         <h1 className="lp-h1">Hatch sales training built from your real company context</h1>
         <p className="lp-lead">
-          SalesNest helps teams turn Company DNA into modules, voice practice, and manager-ready proof of readiness.
+          SalesNest helps teams turn Company DNA into modules, voice practice, and manager ready proof of readiness.
         </p>
       </header>
 

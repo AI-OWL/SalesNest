@@ -141,8 +141,8 @@ export function PainPointIllustration({ id }: { id: PainPointIllustrationId }) {
         </div>
         <div>
           <div className={styles.meterLabel}>
-            <span>Readiness</span>
             <span>At risk</span>
+            <span>Readiness</span>
           </div>
           <div className={styles.meter}>
             <div className={styles.meterFill} />

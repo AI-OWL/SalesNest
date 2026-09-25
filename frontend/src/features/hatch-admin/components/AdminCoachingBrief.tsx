@@ -52,7 +52,7 @@ export function AdminCoachingBrief({
           <div className={cn(kpiTile, 'border-l-2 border-l-sky-400/50')}>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">This week</p>
             <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sky-200">{sessions_this_week}</p>
-            <p className="mt-2 text-[11px] leading-snug text-zinc-500">Module touches, sims, and scored check-ins</p>
+            <p className="mt-2 text-[11px] leading-snug text-zinc-500">Module touches, sims, and scored check ins</p>
           </div>
           <div className={cn(kpiTile, 'border-l-2 border-l-rose-400/50')}>
             <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">Training modules</p>

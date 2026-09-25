@@ -382,13 +382,8 @@ export function TrainingPracticeHistoryClient({
         )}
 
         <RepPageHeader
-          roleLabel={isAdmin ? 'Admin' : 'Rep'}
+          roleLabel="Practice"
           pageTitle="Practice history"
-          subtitle={
-            isAdmin
-              ? 'Your Training Hub practice runs — scores, transcripts, and AI coaching analysis.'
-              : "Scores, transcripts, and coaching for every voice session you've logged."
-          }
           belowSubtitle={
             isAdmin ? undefined : (
               <>
@@ -523,9 +518,6 @@ export function TrainingPracticeHistoryClient({
               <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div className="min-w-0">
                   <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">All sessions</h2>
-                  <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
-                    Filter by date, score band, or coaching readiness — then open transcript or debrief.
-                  </p>
                 </div>
               </div>
               <div className={cn('flex flex-col gap-3 sm:flex-row sm:items-center', 'sm:gap-4')}>

@@ -881,7 +881,7 @@ export function ContentBlockEditor({
                     rows={3}
                     value={quizQuestion}
                     onChange={(e) => setQuizQuestion(e.target.value)}
-                    placeholder="Scenario-based question"
+                    placeholder="Scenario based question"
                   />
                 </div>
                 <div className="space-y-2">

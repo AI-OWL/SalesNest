@@ -175,9 +175,9 @@ export function extractSavedWebSources(files: Record<string, unknown>[]): SavedW
 const SCRAPE_TARGETS: { title: string; detail: string }[] = [
   { title: 'Positioning & headlines', detail: 'How you describe the product, categories, and value on key pages.' },
   { title: 'Offer & differentiation', detail: 'Feature language, integrations, competitor comparisons surfaced in copy.' },
-  { title: 'Buyer-facing language', detail: 'Phrases prospects see — useful for tailoring discovery drills.' },
-  { title: 'Pricing & packaging hints', detail: 'Public plans, FAQs, ROI claims when published on-site.' },
-  { title: 'Proof & trust signals', detail: 'Logos, case studies, stats, testimonials referenced on-page.' },
+  { title: 'Buyer facing language', detail: 'Phrases prospects see — useful for tailoring discovery drills.' },
+  { title: 'Pricing & packaging hints', detail: 'Public plans, FAQs, ROI claims when published on site.' },
+  { title: 'Proof & trust signals', detail: 'Logos, case studies, stats, testimonials referenced on page.' },
 ]
 
 function formatShortDate(iso: string | null | undefined): string {
@@ -871,7 +871,7 @@ export function AddContentModal({
                       onChange={(e) => setPasteText(e.target.value)}
                       disabled={busy}
                       rows={10}
-                      placeholder="Paste buyer roles, pains, objections, pricing talk-tracks, or anything your reps should practice against…"
+                      placeholder="Paste buyer roles, pains, objections, pricing talk tracks, or anything your reps should practice against…"
                       className="mt-1.5 w-full resize-y rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2.5 text-[13px] leading-relaxed text-[color:var(--t1)] outline-none focus:border-[color:var(--bb)]"
                     />
                     <p className={cn('mt-1.5 text-[11px]', TXT_MUTED)}>

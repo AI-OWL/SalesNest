@@ -74,9 +74,6 @@ export function HatchPageHeader({
               </span>
             ) : null}
           </div>
-          {description ? (
-            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
-          ) : null}
         </div>
       </div>
       {actions ? (

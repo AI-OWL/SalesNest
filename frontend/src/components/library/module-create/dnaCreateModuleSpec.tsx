@@ -61,9 +61,9 @@ export const DNA_SKILL_PRESETS: { label: string; description: string; Icon: Luci
   { label: 'Objection handling', description: 'Handle pushback with confidence and structure.', Icon: Shield },
   { label: 'Discovery questions', description: 'Run deeper discovery without losing momentum.', Icon: MessageCircle },
   { label: 'Tone & pacing', description: 'Keep calls clear, calm, and persuasive.', Icon: Mic2 },
-  { label: 'Competitive positioning', description: 'Differentiate against alternatives in-market.', Icon: Swords },
+  { label: 'Competitive positioning', description: 'Differentiate against alternatives in market.', Icon: Swords },
   { label: 'Closing techniques', description: 'Advance commitment and secure next steps.', Icon: Target },
-  { label: 'Follow-up cadence', description: 'Build consistent follow-up sequences that convert.', Icon: Mail },
+  { label: 'Follow up cadence', description: 'Build consistent follow up sequences that convert.', Icon: Mail },
   { label: 'Product knowledge', description: 'Tell the product story with relevant detail.', Icon: BookOpen },
 ]
 

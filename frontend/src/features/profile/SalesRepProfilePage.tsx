@@ -170,9 +170,8 @@ export function SalesRepProfilePage() {
     <HatchLearnDashboardShell>
           <div className="sn-dashboard-readable w-full space-y-8">
             <RepPageHeader
-              roleLabel={`Level ${level}`}
+              roleLabel="Profile"
               pageTitle={displayName}
-              subtitle={`${roleLabel}${user.email ? ` · ${user.email}` : ''}. XP, practice streaks, and badges from your Hatch sessions.`}
               belowSubtitle={
                 <>
                   <Link href="/training" className={NAV_LINK}>
@@ -250,11 +249,6 @@ export function SalesRepProfilePage() {
                         </span>
                       </>
                     ) : null}
-                  </p>
-                  <p className="mt-1.5 max-w-3xl text-[13px] leading-relaxed text-[color:var(--t2)]">
-                    {unlockedCount > 0
-                      ? `${unlockedCount} badge${unlockedCount === 1 ? '' : 's'} unlocked — keep practicing to level up and climb the leaderboard.`
-                      : 'Complete practice sessions to earn XP, unlock badges, and fill in your activity calendar.'}
                   </p>
                 </div>
                 {userRank != null && userRank > 0 ? (

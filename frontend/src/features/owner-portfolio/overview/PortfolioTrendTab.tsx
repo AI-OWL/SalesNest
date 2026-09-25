@@ -356,7 +356,7 @@ export function PortfolioTrendTab({
         </ChartBlock>
 
         <ChartBlock
-          title="Turnover rate (rolling 30-day)"
+          title="Turnover rate (rolling 30 day)"
           subtitle={
             peerBenchmark == null
               ? 'Estimated from stalled hires vs active ramp'

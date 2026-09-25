@@ -56,7 +56,6 @@ export function AnalysisPageHeader({
           <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
             {title}
           </h1>
-          <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
         </div>
         {chips ? <div className="flex flex-wrap items-center gap-2">{chips}</div> : null}
       </div>

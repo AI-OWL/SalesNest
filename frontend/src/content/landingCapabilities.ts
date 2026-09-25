@@ -29,7 +29,7 @@ export const LANDING_CAPABILITIES: LandingCapabilityData[] = [
     id: 'courses-from-dna',
     label: 'Courses from your DNA',
     story:
-      'Hatch drafts courses by role — new hire to veteran — so people practice the motion they actually run.',
+      'Hatch drafts courses by role, from new hire to veteran, so people practice the motion they actually run.',
     iconKey: 'sparkles',
   },
   {
@@ -55,7 +55,7 @@ export const LANDING_CAPABILITIES: LandingCapabilityData[] = [
   {
     id: 'see-it-live',
     label: 'See it on your motion',
-    story: 'Placement, library, quizzes, certifications — book a demo and we run it on your product.',
+    story: 'Placement, library, quizzes, certifications. Book a demo and we run it on your product.',
     iconKey: 'ellipsis',
   },
 ]

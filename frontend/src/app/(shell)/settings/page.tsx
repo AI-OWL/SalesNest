@@ -34,7 +34,6 @@ import { BillingWorkspace } from '@/features/billing/BillingWorkspace';
 import { isOwnerRole } from '@/lib/auth/roles';
 import {
   OWNER_PAGE_EYEBROW_CLASS,
-  OWNER_PAGE_SUBTITLE_CLASS,
   OWNER_PAGE_TITLE_CLASS,
 } from '@/features/owner-portfolio/OwnerPageHeader';
 import {
@@ -130,11 +129,6 @@ function SectionLayout({
         <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
           {title}
         </h2>
-        {description ? (
-          <p className="mt-1.5 max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
-            {description}
-          </p>
-        ) : null}
       </div>
       {children}
     </div>
@@ -166,9 +160,6 @@ function PanelHeader({
     <div className="flex items-start justify-between gap-4 border-b border-[color:var(--line2)] px-5 py-4">
       <div className="min-w-0">
         <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
-        {description ? (
-          <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{description}</p>
-        ) : null}
       </div>
       {right}
     </div>
@@ -496,10 +487,10 @@ function SecuritySection({
   };
 
   return (
-    <SectionLayout title="Account & Security" description="Manage sign-in details and protect your account.">
+    <SectionLayout title="Account & Security" description="Manage sign in details and protect your account.">
       <Panel>
         <PanelHeader
-          title="Sign-in email"
+          title="Sign in email"
           description="The address you use to log in"
         />
         <PanelBody className="space-y-4">
@@ -1067,12 +1058,7 @@ function SettingsContent() {
   const { toast, show: showToast } = useToast();
   const isSalesRep = role === 'salesrep';
   const isOwner = isOwnerRole(role);
-  const settingsEyebrow = isSalesRep ? 'Learner' : isOwner ? 'Settings' : 'Account';
-  const settingsSubtitle = isSalesRep
-    ? 'Manage your profile and connected apps'
-    : isOwner
-      ? 'Your account, rooftop access, alert prefs, and live CRM connections'
-      : 'Manage your account, team, and preferences';
+  const settingsEyebrow = 'Settings';
   const visibleTabs = useMemo(() => getVisibleSettingsTabs(role), [role]);
   const visibleMobileTabs = useMemo(() => getVisibleMobileSettingsTabs(role), [role]);
 
@@ -1188,19 +1174,15 @@ function SettingsContent() {
                 <>
                   <p className={OWNER_PAGE_EYEBROW_CLASS}>Owner · {settingsEyebrow}</p>
                   <h1 className={OWNER_PAGE_TITLE_CLASS}>Settings</h1>
-                  <p className={OWNER_PAGE_SUBTITLE_CLASS}>{settingsSubtitle}</p>
                 </>
               ) : (
                 <>
-                  <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                  <p className={OWNER_PAGE_EYEBROW_CLASS}>
                     {settingsEyebrow}
                   </p>
                   <h1 className="mt-1 text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
                     Settings
                   </h1>
-                  <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                    {settingsSubtitle}
-                  </p>
                 </>
               )}
             </div>

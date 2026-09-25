@@ -302,15 +302,6 @@ export default function LearningAnalyticsClient() {
                     ? 'Team performance'
                     : 'Manager standup'}
               </h1>
-              <p className="mt-2 max-w-[58ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
-                {showEmptySetup
-                  ? 'Track readiness and risk once your team starts training.'
-                  : tab === 'standup'
-                    ? 'Who to talk to, who can go live, and what to do next.'
-                    : tab === 'performance'
-                      ? 'Team trends and the people behind the numbers.'
-                      : 'Readiness, scores, scenarios, and courses still open.'}
-              </p>
             </div>
 
             {!showEmptySetup ? (

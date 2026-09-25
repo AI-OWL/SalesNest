@@ -997,7 +997,6 @@ export default function HatchLearnAnalyticsPage() {
             <RepPageHeader
               roleLabel="Analytics"
               pageTitle="Performance Report"
-              subtitle="Your full rep dossier: superpowers, voice, modules, streaks, and live coaching from real session data."
               belowSubtitle={
                 <>
                   <Link href={REP_HOME_PROGRAMS_PATH} className={REP_ANALYTICS_OUTLINE_BTN_CLASS}>
@@ -1376,7 +1375,7 @@ export default function HatchLearnAnalyticsPage() {
                           )}
                         </>
                       ) : (
-                        <EmptyInsight message="No style-fit data yet." />
+                        <EmptyInsight message="No style fit data yet." />
                       )}
                     </>
                   )}
@@ -1389,7 +1388,7 @@ export default function HatchLearnAnalyticsPage() {
                           </div>
                         ) : null
                       ) : (
-                        <EmptyInsight message="No weak-spot data yet." />
+                        <EmptyInsight message="No weak spot data yet." />
                       )}
                     </div>
                   )}

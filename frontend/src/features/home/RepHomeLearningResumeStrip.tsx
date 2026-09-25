@@ -164,7 +164,7 @@ export function RepHomeLearningResumeStrip({
 
   if (variant === 'sidebar') {
     return (
-      <div role="status" aria-live="polite" className={cn('sn-sidebar__notification', className)}>
+      <div role="status" aria-live="polite" className={cn('sn sidebar__notification', className)}>
         <p className="text-[11px] font-semibold leading-snug text-[color:var(--t1)]" title={stripHoverTitle}>
           Next step in your course
         </p>

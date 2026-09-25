@@ -125,7 +125,7 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
         </p>
       ) : null}
 
-      <section className="space-y-4" aria-label="Auto-surfaced recommendations">
+      <section className="space-y-4" aria-label="Auto surfaced recommendations">
         <div className="flex items-center gap-2">
           <Lightbulb className="size-4 text-[color:var(--a)]" aria-hidden />
           <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">
@@ -200,7 +200,7 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
           <PeopleEmptyState
             icon={ClipboardList}
             title="No playbooks in the library yet"
-            detail="Push a recommendation above to start the closed-loop record. Results stay blank until measured."
+            detail="Push a recommendation above to start the closed loop record. Results stay blank until measured."
           />
         }
         page={paged.page}

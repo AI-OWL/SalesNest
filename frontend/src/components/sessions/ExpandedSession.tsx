@@ -161,7 +161,7 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
         <div className="grid gap-5 lg:grid-cols-3 lg:gap-6">
           <AnalysisColumn
             title="Skill scores"
-            subtitle="Five-dimension rubric — where this rep is strongest vs developing."
+            subtitle="Five dimension rubric — where this rep is strongest vs developing."
             accent="brand"
             icon="skills"
           >

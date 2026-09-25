@@ -190,7 +190,7 @@ function UnsupportedPreviewFallback({
         <FileTypeIcon file={file} className="h-7 w-7" />
       </span>
       <div className="max-w-sm space-y-1">
-        <p className="text-[14px] font-medium text-[color:var(--t1)]">In-browser preview unavailable</p>
+        <p className="text-[14px] font-medium text-[color:var(--t1)]">In browser preview unavailable</p>
         <p className="text-[13px] leading-relaxed text-[color:var(--t3)]">{detail}</p>
       </div>
       {url ? (

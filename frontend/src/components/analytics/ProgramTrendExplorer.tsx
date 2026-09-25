@@ -303,7 +303,7 @@ export function ProgramTrendExplorer({
         </ChartContainer>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-0.5 text-[10px] text-[color:var(--t3)] sm:text-[11px]">
           <span>Dashed line = average across visible periods.</span>
-          <span className="tabular-nums">Range auto-scaled to data</span>
+          <span className="tabular-nums">Range auto scaled to data</span>
         </div>
       </div>
     </div>

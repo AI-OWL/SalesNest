@@ -38,7 +38,7 @@ const titles: Record<DnaSectionKey, { title: string; sub: string }> = {
   },
   all: {
     title: 'Edit company profile',
-    sub: 'Update high-level fields.',
+    sub: 'Update high level fields.',
   },
 }
 

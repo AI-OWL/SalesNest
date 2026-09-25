@@ -20,7 +20,7 @@ export function HatchAdminFooter({ className }: HatchAdminFooterProps) {
         className,
       )}
       role="contentinfo"
-      aria-label="AI-generated content disclaimer"
+      aria-label="AI generated content disclaimer"
       data-hatch-admin-footer=""
     >
       <p className="m-0 text-[10px] leading-relaxed text-[color:color-mix(in_oklab,var(--t3)_75%,transparent)] sm:truncate">

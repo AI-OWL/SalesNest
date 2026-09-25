@@ -102,7 +102,7 @@ export function buildDashboardCoachingBrief(params: {
     bullets.push({
       kind: 'advisory',
       bold: `${3 - totalSessions} more scored sessions`,
-      text: 'until your eight-axis profile fully stabilizes — variety of scenarios helps.',
+      text: 'until your eight axis profile fully stabilizes — variety of scenarios helps.',
     })
   }
 
@@ -131,7 +131,7 @@ export function buildDashboardCoachingBrief(params: {
     bullets.push({
       kind: 'advisory',
       bold: 'Recalibrate',
-      text: 'Last sessions cooled slightly — shorten calls, slow pacing, and re-check objections.',
+      text: 'Last sessions cooled slightly — shorten calls, slow pacing, and re check objections.',
     })
   }
 

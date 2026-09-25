@@ -54,7 +54,7 @@ import { DnaMetricCard } from '@/components/company-dna/DnaMetricCard'
 import { DnaMetricDetailDrawer, type DnaMetricDrawerKind } from '@/components/company-dna/DnaMetricDetailDrawer'
 import { buildDnaSourceInventory } from '@/lib/profileStrength/buildDnaSourceInventory'
 import { getTeamOnboardingDraft } from '@/lib/teamOnboardingPersistence'
-import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
+import { DNA_LABEL_UPPER, DNA_PAGE_EYEBROW, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -161,7 +161,7 @@ function DnaPageHeader({
 
   return (
     <header className="flex flex-col gap-3">
-      <p className={DNA_LABEL_UPPER}>Workspace</p>
+      <p className={DNA_PAGE_EYEBROW}>Company DNA</p>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           {showBack ? (
@@ -264,11 +264,6 @@ function DocSection({
             <h2 className={cn('font-semibold tracking-tight text-[color:var(--t1)]', prominentHeader ? 'text-[15px] sm:text-[16px]' : 'text-[14px]')}>
               {title}
             </h2>
-            {subtitle ? (
-              <p className={cn('leading-snug', DNA_CARD_MUTED, prominentHeader ? 'mt-1 max-w-[60ch] text-[13px] sm:text-[13.5px]' : 'mt-0.5 text-[13px]')}>
-                {subtitle}
-              </p>
-            ) : null}
           </div>
         </div>
         {headerActions ? (
@@ -1071,7 +1066,7 @@ export function CompanyDnaPageClient() {
       <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
           <header className="flex flex-col gap-3">
-            <p className={DNA_LABEL_UPPER}>Workspace</p>
+            <p className={DNA_PAGE_EYEBROW}>Company DNA</p>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">Company DNA</h1>

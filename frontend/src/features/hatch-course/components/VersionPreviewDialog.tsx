@@ -22,7 +22,7 @@ const TRIGGER_LABELS: Record<string, { label: string; color: string }> = {
   manual: { label: 'Manual', color: 'bg-primary/15 text-primary' },
   ai_edit: { label: 'Hatch Edit', color: 'bg-accent/15 text-accent' },
   content_regeneration: { label: 'Regenerated', color: 'bg-warning/15 text-warning' },
-  pre_restore: { label: 'Pre-Restore', color: 'bg-muted text-muted-foreground' },
+  pre_restore: { label: 'Pre Restore', color: 'bg-muted text-muted-foreground' },
 };
 
 function formatFullTimestamp(dateStr: string): string {

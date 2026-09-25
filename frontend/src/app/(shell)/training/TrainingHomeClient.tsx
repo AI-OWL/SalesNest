@@ -146,7 +146,7 @@ export default function PracticeHubPage() {
               />
               <HubCard
                 icon={Rocket}
-                title="30-Day Fast Track"
+                title="30 Day Fast Track"
                 description="Structured program from uncertain to unstoppable in 30 days."
                 href="/fast-track"
                 accent="var(--sn-red)"

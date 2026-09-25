@@ -1450,7 +1450,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                       value={industrySubvertical}
                       onChange={(v) => onIndustrySubverticalChange?.(v)}
                       rows={4}
-                      placeholder='e.g. "Outbound sales SaaS for mid-market logistics"'
+                      placeholder='e.g. "Outbound sales SaaS for mid market logistics"'
                       disabled={busy}
                       attachControl={
                         <button
@@ -1472,7 +1472,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                           rows={3}
                           value={industrySubvertical}
                           onChange={(e) => onIndustrySubverticalChange?.(e.target.value)}
-                          placeholder='e.g. "Outbound sales SaaS for mid-market logistics"'
+                          placeholder='e.g. "Outbound sales SaaS for mid market logistics"'
                           className={cn(embInputCls(false), 'min-h-[80px] resize-y pb-9 text-[14px] leading-relaxed')}
                         />
                         <button

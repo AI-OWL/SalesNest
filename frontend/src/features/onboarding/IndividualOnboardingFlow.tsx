@@ -391,7 +391,7 @@ export function IndividualOnboardingFlow() {
               id="role"
               eyebrow="Step 1"
               title="How do you operate?"
-              description="Choose the lane that matches your day-to-day. You can switch to team onboarding if you lead a large org."
+              description="Choose the lane that matches your day to day. You can switch to team onboarding if you lead a large org."
             >
               <div className="grid gap-3 md:grid-cols-2">
                 <button

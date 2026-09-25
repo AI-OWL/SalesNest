@@ -45,20 +45,18 @@ export function HowWouldYouSayCheckpoint({
       <h3 className="mt-2 text-lg font-semibold tracking-tight text-[color:var(--t1)] sm:text-xl">
         {config.prompt}
       </h3>
-      {config.scenario ? (
-        <div
-          className={cn(
-            'mt-5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3',
-          )}
-        >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
-            Not this
-          </p>
-          <p className="mt-2 text-[1.05rem] leading-[1.65] text-[color:var(--t1)]">
-            {config.scenario}
-          </p>
-        </div>
-      ) : null}
+      <div
+        className={cn(
+          'mt-5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3',
+        )}
+      >
+        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+          {config.scenarioLabel}
+        </p>
+        <p className="mt-2 text-[1.05rem] leading-[1.65] text-[color:var(--t1)]">
+          {config.scenario}
+        </p>
+      </div>
       <form onSubmit={submit} className="mt-6 space-y-3">
         <label className="block text-[13px] font-medium text-[color:var(--t2)]">
           Your line

@@ -20,7 +20,7 @@ function TrendRow({ delta }: { delta: number }) {
     return (
       <span className="inline-flex items-center gap-1.5 text-[12px] text-[color:var(--t2)]">
         <ArrowUpRight className="size-3.5 shrink-0 text-[color:var(--g)]" aria-hidden />
-        <span>7-day</span>
+        <span>7 day</span>
         <span className="font-semibold tabular-nums text-[color:var(--t1)]">+{abs}%</span>
       </span>
     );
@@ -29,7 +29,7 @@ function TrendRow({ delta }: { delta: number }) {
     return (
       <span className="inline-flex items-center gap-1.5 text-[12px] text-[color:var(--t2)]">
         <ArrowDownRight className="size-3.5 shrink-0 text-[color:var(--r)]" aria-hidden />
-        <span>7-day</span>
+        <span>7 day</span>
         <span className="font-semibold tabular-nums text-[color:var(--t1)]">−{abs}%</span>
       </span>
     );
@@ -37,7 +37,7 @@ function TrendRow({ delta }: { delta: number }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-[12px] text-[color:var(--t3)]">
       <Minus className="size-3.5 shrink-0" aria-hidden />
-      <span>7-day 0%</span>
+      <span>7 day 0%</span>
     </span>
   );
 }

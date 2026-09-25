@@ -14,6 +14,7 @@ class HatchLeaderboardRowResponse(BaseModel):
     streak: int
     change: int = 0
     total_modules: int = 0
+    scored_sessions: int = 0
     days_since_enrollment: int = 1
 
 

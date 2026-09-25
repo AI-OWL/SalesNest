@@ -244,10 +244,10 @@ function RampReport({ row }: { row: RampStoreRow }) {
         <Stat label="New hires" value={String(row.hireCount)} />
         <Stat label="Avg days to floor" value={fmtNum(row.avgDaysToFloor, 'd')} />
         <Stat label="Median days" value={fmtNum(row.medianDaysToFloor, 'd')} />
-        <Stat label="On-track" value={fmtPct(row.onTrackPct)} />
+        <Stat label="On track" value={fmtPct(row.onTrackPct)} />
         <Stat label="Avg readiness" value={fmtNum(row.avgReadiness)} />
       </div>
-      <Section title="Time-to-floor" icon={Clock3}>
+      <Section title="Time to floor" icon={Clock3}>
         <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
           {row.avgDaysToFloor == null
             ? 'Not enough onboarding completions to estimate time-to-floor yet.'
@@ -368,7 +368,7 @@ export function LeaderboardReportDrawer({
     Icon = Users;
   } else if (selection?.kind === 'ramp') {
     title = selection.row.store;
-    subtitle = 'Ramp-up / time-to-floor report';
+    subtitle = 'Ramp up / time to floor report';
     body = <RampReport row={selection.row} />;
     Icon = Clock3;
   } else if (selection?.kind === 'roi') {

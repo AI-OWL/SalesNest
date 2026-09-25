@@ -472,7 +472,6 @@ export function AdminBlock({
       <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0 flex-1">
           <h2 className={ADMIN_SECTION_TITLE}>{title}</h2>
-          {subtitle ? <p className={cn('mt-1.5 max-w-[58ch]', A_META)}>{subtitle}</p> : null}
         </div>
         {action ? (
           <div className="w-full shrink-0 sm:w-auto sm:max-w-[280px] sm:pt-0.5">{action}</div>

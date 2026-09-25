@@ -22,7 +22,7 @@ export function OwnerSelectBranchEmpty({
       <PeopleEmptyState
         icon={Building2}
         title={`Select a branch to see ${tabName} for that rooftop`}
-        detail="Check out a branch so this view stays scoped to one store. Portfolio-wide comparison stays behind Compare with other branches."
+        detail="Check out a branch so this view stays scoped to one store. Portfolio wide comparison stays behind Compare with other branches."
         action={
           <Link href="/owner/locations" className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex')}>
             Go to Branches

@@ -370,11 +370,6 @@ export function LibraryLessonDetailClient({
             <h1 className="mt-4 text-[26px] font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
               {title}
             </h1>
-            {subtitle ? (
-              <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-[color:var(--t2)]">
-                {subtitle}
-              </p>
-            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span
                 className={cn(

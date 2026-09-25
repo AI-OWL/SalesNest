@@ -35,18 +35,6 @@ export function WorkspacePageHeader({
         <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
           {greeting}, {displayFirstName}
         </h1>
-        <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
-          {company}
-          {industryLine?.trim() ? (
-            <>
-              <span className="text-[color:var(--t3)]"> · </span>
-              <span className="text-[color:color-mix(in_oklab,var(--t2)_88%,var(--t1)_12%)]">{industryLine.trim()}</span>
-            </>
-          ) : null}
-        </p>
-        {contextLine?.trim() ? (
-          <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t3)]">{contextLine.trim()}</p>
-        ) : null}
       </div>
       {showDateRange ? (
         <div className="flex shrink-0 items-center gap-2">

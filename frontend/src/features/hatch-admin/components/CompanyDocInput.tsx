@@ -140,7 +140,7 @@ export function CompanyDocInput({ onExtractedText, disabled, variant = 'default'
                 <ul className="mt-2 space-y-1.5">
                   {[
                     { icon: '📋', text: 'Sales playbooks and scripts' },
-                    { icon: '🏢', text: 'Company overview / one-pagers' },
+                    { icon: '🏢', text: 'Company overview / one pagers' },
                     { icon: '💰', text: 'Pricing sheets and product catalogs' },
                     { icon: '❓', text: 'FAQ documents and objection guides' },
                     { icon: '📣', text: 'Marketing materials and brochures' },
@@ -168,7 +168,7 @@ export function CompanyDocInput({ onExtractedText, disabled, variant = 'default'
               onChange={(e) => setPastedText(e.target.value)}
               disabled={disabled}
               rows={textareaRows}
-              placeholder="Paste your company's one-pager, pitch deck text, or product description…"
+              placeholder="Paste your company's one pager, pitch deck text, or product description…"
             />
             <Button
               className={cell ? 'shrink-0' : undefined}

@@ -38,7 +38,7 @@ import {
 const INSIGHT_TABS = [
   { id: 'rooftops' as const, label: 'Rooftop Leaderboards', icon: Building2 },
   { id: 'skill-gaps' as const, label: 'Skill Gaps', icon: Target },
-  { id: 'ramp' as const, label: 'Ramp-Up Speed', icon: Clock3 },
+  { id: 'ramp' as const, label: 'Ramp Up Speed', icon: Clock3 },
   { id: 'training-roi' as const, label: 'Training ROI', icon: TrendingUp },
 ];
 
@@ -362,7 +362,7 @@ function RampSection({
       <PeoplePagedTableShell
         icon={Clock3}
         iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
-        title="Time-to-floor by store"
+        title="Time to floor by store"
         subtitle="Sorted fastest first · select a store for the ramp report"
         columns={
           <>
@@ -370,7 +370,7 @@ function RampSection({
             <TeamTableHeadCell>New hires</TeamTableHeadCell>
             <TeamTableHeadCell>Avg days</TeamTableHeadCell>
             <TeamTableHeadCell>Median</TeamTableHeadCell>
-            <TeamTableHeadCell>On-track</TeamTableHeadCell>
+            <TeamTableHeadCell>On track</TeamTableHeadCell>
             <TeamTableHeadCell>Avg readiness</TeamTableHeadCell>
           </>
         }
@@ -380,8 +380,8 @@ function RampSection({
           model.rampByStore.length === 0 ? (
             <PeopleEmptyState
               icon={Clock3}
-              title="No new-hire ramp data yet"
-              detail="Once hires enroll and progress through modules, time-to-floor appears per store."
+              title="No new hire ramp data yet"
+              detail="Once hires enroll and progress through modules, time to floor appears per store."
             />
           ) : undefined
         }

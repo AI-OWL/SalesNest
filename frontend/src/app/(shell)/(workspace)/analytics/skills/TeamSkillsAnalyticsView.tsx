@@ -343,11 +343,6 @@ export default function TeamSkillsAnalyticsView({
                 <h1 className="text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
                   Team skill analytics
                 </h1>
-                <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  {noTeamData
-                    ? 'Skill profiles and radar charts appear here once reps complete practice sessions.'
-                    : 'Eight voice dimensions across enrolled reps — compare team shape, spot gaps, and coach from scored practice sessions.'}
-                </p>
               </div>
 
               <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">

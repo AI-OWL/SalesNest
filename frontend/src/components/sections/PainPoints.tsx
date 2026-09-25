@@ -47,7 +47,7 @@ export function PainPoints() {
         title={
           <>
             Great selling exists on your team.{' '}
-            <em className="not-italic text-[#4f8ef7] [font-style:italic]">t just doesn’t happen consistently.</em>
+            <em className="not-italic text-[#4f8ef7] [font-style:italic]">It just doesn’t happen consistently.</em>
           </>
         }
       />

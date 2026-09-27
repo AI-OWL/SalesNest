@@ -19,6 +19,6 @@ def console_agent_config() -> dict[str, Any]:
         "opening_line": "Yeah, this is Jordan — who's this?",
         "defer_greeting": False,
         "call_direction": "outbound",
-        "openai_voice": "nova",
+        "voice_gender": "male",
         "llm_model": "gpt-4o-mini",
     }

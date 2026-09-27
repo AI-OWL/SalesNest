@@ -43,6 +43,7 @@ from .hatch_modules import HatchModule
 from .hatch_placement_attempts import HatchPlacementAttempt
 from .hatch_placement_config import HatchPlacementConfig
 from .hatch_quiz_attempts import HatchQuizAttempt
+from .landing_voice_leads import LandingVoiceLead
 from .leads import Lead
 from .organization_onboarding import OrganizationOnboarding
 
@@ -114,6 +115,7 @@ __all__ = [
     "SessionScore",
     "SocialProfileSnapshot",
     "EmotionProfileRecord",
+    "LandingVoiceLead",
     "Lead",
     "ScoutingReport",
     "ResearchCache",

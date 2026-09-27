@@ -18,6 +18,7 @@ from app.features.platform_ops.endpoints import (
     notifications,
     reliability,
     support,
+    voice_leads,
 )
 
 api_router = APIRouter()
@@ -36,6 +37,7 @@ _secured.include_router(engagement.router, tags=["platform-ops-engagement"])
 _secured.include_router(metering.router, tags=["platform-ops-metering"])
 _secured.include_router(infra_cost.router, tags=["platform-ops-infra-cost"])
 _secured.include_router(support.router, tags=["platform-ops-support"])
+_secured.include_router(voice_leads.router, tags=["platform-ops-voice-leads"])
 _secured.include_router(reliability.router, tags=["platform-ops-reliability"])
 _secured.include_router(notifications.router, tags=["platform-ops-notifications"])
 

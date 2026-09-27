@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import {
   LayoutDashboard,
   Building2,
+  UserPlus,
   TrendingUp,
   Zap,
   ReceiptText,
@@ -20,6 +21,7 @@ export type PlatformOpsNavItem = {
 export const PLATFORM_OPS_NAV_ITEMS: PlatformOpsNavItem[] = [
   { label: 'Home', href: '/ops/overview', icon: LayoutDashboard },
   { label: 'Clients', href: '/ops/clients', icon: Building2 },
+  { label: 'Leads', href: '/ops/leads', icon: UserPlus },
   { label: 'Client Health', href: '/ops/engagement', icon: TrendingUp },
   { label: 'Generation Jobs', href: '/ops/generation', icon: Zap },
   { label: 'API Costs', href: '/ops/metering', icon: ReceiptText },

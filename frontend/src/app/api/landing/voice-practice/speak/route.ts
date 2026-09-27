@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { practiceSessionHeader } from '../_proxy'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
   const body = await req.text()
   const upstream = await fetch(`${apiBase()}/api/landing/voice-practice/speak`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...practiceSessionHeader(req) },
     body,
     cache: 'no-store',
     signal: AbortSignal.timeout(60_000),

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server'
+import { practiceSessionHeader } from '../../_proxy'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,11 +11,16 @@ function apiBase() {
   ).replace(/\/$/, '')
 }
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const id = encodeURIComponent(params.id || '')
   const upstream = await fetch(
-    `${apiBase()}/api/landing/voice-practice/opening/${id}`,
-    { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(60_000) },
+    `${apiBase()}/api/landing/voice-practice/opening/${id}${req.nextUrl.search}`,
+    {
+      method: 'GET',
+      headers: practiceSessionHeader(req),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(60_000),
+    },
   )
   if (!upstream.ok) {
     const detail = await upstream.text()

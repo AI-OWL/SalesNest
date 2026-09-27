@@ -146,6 +146,9 @@ class Settings(BaseSettings):
     TWILIO_ACCOUNT_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""
     TWILIO_VOICE_NUMBER: str = ""
+    # Public practice-call SMS. Blank uses Textbelt's shared free key (one text per day).
+    # A key from https://textbelt.com removes that cap.
+    TEXTBELT_API_KEY: str = ""
     CALL_CAPTURE_OAUTH_STATE_TTL_SECONDS: int = 600
     CALL_CAPTURE_CALENDAR_POLL_INTERVAL_SECONDS: int = 600
     CALL_CAPTURE_CALENDAR_LOOKAHEAD_HOURS: int = 24
@@ -188,6 +191,8 @@ class Settings(BaseSettings):
     # Transactional email (Resend). If RESEND_API_KEY is unset, invite emails are only logged.
     RESEND_API_KEY: str = ""
     EMAIL_FROM: str = "SalesNest <info@salesnest.org>"
+    # Same web API key as the Firebase client. Used to confirm the phone OTP token.
+    FIREBASE_WEB_API_KEY: str = ""
     # Internal org-admin provisioning (POST /api/internal/provision-org). Unset = route returns 503.
     PROVISION_SERVICE_KEY: str = ""
     # CRM "Request integration" form — replace with your real SalesNest inbox before production

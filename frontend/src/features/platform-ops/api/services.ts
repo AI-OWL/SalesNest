@@ -23,6 +23,8 @@ import type {
   SupportOverview,
   SupportTicketListResponse,
   TeamMember,
+  VoiceLeadFilters,
+  VoiceLeadListResponse,
 } from '@/features/platform-ops/api/types';
 import type {
   CommandCenterAlerts,
@@ -170,4 +172,8 @@ export function fetchInfraCostKpiDetail(key: InfraKpiKey) {
 
 export function fetchInfraCostDbTelemetry() {
   return platformOpsApi.get<DbTelemetry>('/infra-cost/db');
+}
+
+export function fetchVoiceLeads(filters: VoiceLeadFilters = {}) {
+  return platformOpsApi.get<VoiceLeadListResponse>(`/voice-leads${buildQuery(filters)}`);
 }

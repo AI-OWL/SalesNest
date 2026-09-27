@@ -6,40 +6,86 @@ import logging
 import os
 from typing import Any
 
-from livekit.agents import AgentSession, TurnHandlingOptions
+from livekit.agents import AgentSession, TurnHandlingOptions, inference
 from livekit.agents.inference import TurnDetector
 from livekit.agents.voice.events import ConversationItemAddedEvent
 from livekit.plugins import deepgram, openai, silero
 
+from salesnest_agent.voice_pool import assign_voice
+
 logger = logging.getLogger("salesnest-voice")
 
 
+# Added silence before the model may start. Hard cap so a turn is not parked for seconds.
+_ENDPOINTING_CAP_SECONDS = 0.8
+
+
+def _bounded_delay(value: Any, default: float) -> float:
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError):
+        seconds = default
+    return min(max(seconds, 0.15), _ENDPOINTING_CAP_SECONDS)
+
+
+def _livekit_tts(config: dict[str, Any]) -> inference.TTS:
+    explicit_model = str(config.get("tts_model") or "").strip()
+    explicit_voice = str(config.get("tts_voice") or "").strip()
+    if explicit_model and explicit_voice:
+        model, voice, label = explicit_model, explicit_voice, explicit_voice
+    else:
+        chosen = assign_voice(
+            str(config.get("session_id") or "session"),
+            str(config.get("voice_gender") or "neutral"),
+        )
+        model, voice, label = chosen.model, chosen.voice, chosen.label
+    logger.info("livekit_voice label=%s model=%s voice=%s", label, model, voice)
+    return inference.TTS(model=model, voice=voice, language="en")
+
+
 def build_agent_session(config: dict[str, Any], *, console: bool = False) -> AgentSession:
-    openai_voice = (config.get("openai_voice") or "nova").strip()
     llm_model = (config.get("llm_model") or "gpt-4o-mini").strip()
     dg_model = os.getenv("DEEPGRAM_MODEL") or ("nova-3" if console else "nova-2-general")
+    min_endpoint = _bounded_delay(config.get("min_endpointing_delay"), 0.22)
+    max_endpoint = _bounded_delay(config.get("max_endpointing_delay"), 0.55)
+    if max_endpoint < min_endpoint:
+        max_endpoint = min_endpoint
+    try:
+        endpointing_ms = int(config.get("deepgram_endpointing_ms") or 200)
+    except (TypeError, ValueError):
+        endpointing_ms = 200
+    endpointing_ms = min(max(endpointing_ms, 50), 400)
+    try:
+        vad_silence = float(config.get("vad_min_silence_seconds") or 0.22)
+    except (TypeError, ValueError):
+        vad_silence = 0.22
+    vad_silence = min(max(vad_silence, 0.15), 0.4)
 
-    # Semantic turn detection (LiveKit TurnDetector) pairs with Silero VAD for natural
-    # end-of-turn — avoids cutting reps off mid-thought vs aggressive STT endpointing alone.
+    # Silero's stock 550ms silence plus a 2.8s endpoint wait blew the turn budget.
+    # Speech-end and the endpoint cap stay under 800ms so the reply can start.
     stt = deepgram.STT(
         model=dg_model,
         language="en-US",
-        endpointing_ms=300,
-        utterance_end_ms=1200 if console else None,
+        endpointing_ms=endpointing_ms,
+        utterance_end_ms=700 if console else None,
     )
 
     session_kwargs: dict[str, Any] = {
-        "vad": silero.VAD.load(),
+        "vad": silero.VAD.load(
+            min_silence_duration=vad_silence,
+            min_speech_duration=0.05,
+            prefix_padding_duration=0.2,
+        ),
         "stt": stt,
         "llm": openai.LLM(model=llm_model),
-        "tts": openai.TTS(model=os.getenv("OPENAI_TTS_MODEL") or "tts-1", voice=openai_voice),
+        "tts": _livekit_tts(config),
         "turn_detection": TurnDetector(),
-        "min_endpointing_delay": 0.45,
-        "max_endpointing_delay": 2.8,
+        "min_endpointing_delay": min_endpoint,
+        "max_endpointing_delay": max_endpoint,
         "turn_handling": TurnHandlingOptions(
             interruption={
                 "resume_false_interruption": True,
-                "false_interruption_timeout": 1.0,
+                "false_interruption_timeout": 0.6,
             },
             preemptive_generation={"enabled": not console, "max_retries": 2},
         ),

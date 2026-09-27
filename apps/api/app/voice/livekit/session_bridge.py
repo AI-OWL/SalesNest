@@ -67,9 +67,24 @@ async def build_agent_config_for_session(
             system_prompt = f"{system_prompt}\n\n{build_scenario_system_context(esc)}"
 
     from app.prompts.voice.compose import compose_training_system_prompt
+    from app.voice.persona.physiological_speech import (
+        DEEPGRAM_ENDPOINTING_MS,
+        VAD_MIN_SILENCE_SECONDS,
+        endpointing_budget,
+        persona_binds_dave_identity,
+        prosody_reminder,
+        render_physiological_block,
+        resolve_physiological_persona,
+    )
 
     digest_cap = int(getattr(voice_settings, "TRAINING_HATCH_DIGEST_MAX_CHARS", 4000) or 4000)
     system_prompt = compose_training_system_prompt(system_prompt, meta, digest_max_chars=digest_cap)
+    emotion_persona = resolve_physiological_persona(meta, voice_params)
+    bind_dave = persona_binds_dave_identity(emotion_persona, meta)
+    physiology = render_physiological_block(emotion_persona, bind_dave_identity=bind_dave)
+    # After the role lock so a long backstory cannot bury breath, pitch, and interruption rules.
+    system_prompt = f"{physiology}\n\n{system_prompt}\n\n{physiology}"
+    min_endpoint, max_endpoint = endpointing_budget(emotion_persona)
 
     opening = _resolve_livekit_opening_line(
         prep.get("opening_line_override"),
@@ -87,9 +102,16 @@ async def build_agent_config_for_session(
         "scenario_title": meta.get("scenario_title") or meta.get("title"),
         "scenario_id": meta.get("scenario_id"),
         "openai_voice": voice_params.get("openai_voice") or voice_settings.TTS_OPENAI_DEFAULT_VOICE,
+        "voice_gender": voice_params.get("voice_gender") or "neutral",
         "llm_model": voice_settings.LLM_MODEL or "gpt-4o-mini",
         "call_direction": call_direction,
         "training_case": training_case,
+        "emotion_persona": emotion_persona.value,
+        "prosody_reminder": prosody_reminder(emotion_persona, bind_dave_identity=bind_dave),
+        "min_endpointing_delay": min_endpoint,
+        "max_endpointing_delay": max_endpoint,
+        "deepgram_endpointing_ms": DEEPGRAM_ENDPOINTING_MS,
+        "vad_min_silence_seconds": VAD_MIN_SILENCE_SECONDS,
     }
 
 

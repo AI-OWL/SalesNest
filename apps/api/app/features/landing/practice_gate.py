@@ -45,7 +45,9 @@ def normalize_phone(raw: str) -> str:
         else:
             digits = ""
     if not re.fullmatch(r"\+[1-9]\d{7,14}", digits or ""):
-        raise ContactError("Enter a valid mobile number, including the country code if it is outside the US.")
+        raise ContactError(
+            "Enter a valid mobile number, including the country code if it is outside the US."
+        )
     return digits
 
 

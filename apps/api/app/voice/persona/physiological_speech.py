@@ -88,11 +88,15 @@ def resolve_physiological_persona(
     """Explicit session switch wins. Otherwise anger-shaped emotion selects Dave's acoustics."""
     meta = metadata or {}
     params = voice_params or {}
-    explicit = str(meta.get("emotion_persona") or meta.get("physiological_persona") or "").strip().lower()
+    explicit = (
+        str(meta.get("emotion_persona") or meta.get("physiological_persona") or "").strip().lower()
+    )
     if explicit in {item.value for item in PhysiologicalPersona}:
         return PhysiologicalPersona(explicit)
     emotion = str(params.get("dominant_emotion") or "").strip().lower()
-    if emotion in _ANGER_EMOTIONS or any(token in emotion for token in ("anger", "irritat", "hostil")):
+    if emotion in _ANGER_EMOTIONS or any(
+        token in emotion for token in ("anger", "irritat", "hostil")
+    ):
         return PhysiologicalPersona.IRRITATED_EXEC_DAVE
     return PhysiologicalPersona.SOURCE_FILTER
 
@@ -105,7 +109,9 @@ def persona_binds_dave_identity(
     if persona is not PhysiologicalPersona.IRRITATED_EXEC_DAVE:
         return False
     meta = metadata or {}
-    explicit = str(meta.get("emotion_persona") or meta.get("physiological_persona") or "").strip().lower()
+    explicit = (
+        str(meta.get("emotion_persona") or meta.get("physiological_persona") or "").strip().lower()
+    )
     return explicit == PhysiologicalPersona.IRRITATED_EXEC_DAVE.value
 
 
@@ -128,7 +134,9 @@ def prosody_reminder(persona: PhysiologicalPersona, *, bind_dave_identity: bool)
     if persona is PhysiologicalPersona.IRRITATED_EXEC_DAVE and bind_dave_identity:
         return _DAVE_TURN_REMINDER
     if persona is PhysiologicalPersona.IRRITATED_EXEC_DAVE:
-        return _DAVE_TURN_REMINDER.replace("You are still the irritated buyer", "Stay the named buyer, still irritated")
+        return _DAVE_TURN_REMINDER.replace(
+            "You are still the irritated buyer", "Stay the named buyer, still irritated"
+        )
     return _TURN_REMINDER
 
 

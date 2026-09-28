@@ -63,6 +63,7 @@ parameters_json=$(jq -n \
   --arg research_cache_ttl_hours "${RESEARCH_CACHE_TTL_HOURS:-}" \
   --arg resend_api_key "${RESEND_API_KEY:-}" \
   --arg email_from "${EMAIL_FROM:-}" \
+  --arg firebase_web_api_key "${FIREBASE_WEB_API_KEY:-}" \
   --arg livekit_url "${LIVEKIT_URL:-}" \
   --arg livekit_api_key "${LIVEKIT_API_KEY:-}" \
   --arg livekit_api_secret "${LIVEKIT_API_SECRET:-}" \
@@ -99,6 +100,7 @@ parameters_json=$(jq -n \
       ("export RESEARCH_CACHE_TTL_HOURS=" + ($research_cache_ttl_hours|@sh)),
       ("export RESEND_API_KEY=" + ($resend_api_key|@sh)),
       ("export EMAIL_FROM=" + ($email_from|@sh)),
+      ("export FIREBASE_WEB_API_KEY=" + ($firebase_web_api_key|@sh)),
       ("export LIVEKIT_URL=" + ($livekit_url|@sh)),
       ("export LIVEKIT_API_KEY=" + ($livekit_api_key|@sh)),
       ("export LIVEKIT_API_SECRET=" + ($livekit_api_secret|@sh)),

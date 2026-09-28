@@ -4,7 +4,6 @@ import pytest
 from fastapi import HTTPException
 
 from app.features.landing.practice_catalog import DOMAIN_NAMES, public_catalog
-from app.features.landing.scenario_writer import fallback_scenarios, parse_model_scenarios
 from app.features.landing.practice_gate import (
     ContactError,
     hash_secret,
@@ -13,6 +12,7 @@ from app.features.landing.practice_gate import (
     secrets_match,
 )
 from app.features.landing.routes import VoiceTurnRequest, landing_voice_catalog, landing_voice_reply
+from app.features.landing.scenario_writer import fallback_scenarios, parse_model_scenarios
 
 
 def test_catalog_is_names_only_and_custom_domains_get_two_buyers():

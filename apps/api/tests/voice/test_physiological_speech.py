@@ -11,9 +11,7 @@ from app.voice.persona.physiological_speech import (
 
 
 def test_every_buyer_gets_breath_pitch_and_mouth_cues():
-    block = render_physiological_block(
-        PhysiologicalPersona.SOURCE_FILTER, bind_dave_identity=False
-    )
+    block = render_physiological_block(PhysiologicalPersona.SOURCE_FILTER, bind_dave_identity=False)
     assert "[sigh]" in block
     assert "—" in block
     assert "Tch..." in block

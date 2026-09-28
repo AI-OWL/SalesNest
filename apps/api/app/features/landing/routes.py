@@ -168,7 +168,9 @@ async def landing_voice_session_end(request: Request):
 @router.post("/voice-practice/turn")
 async def landing_voice_turn(body: VoiceTurnRequest, request: Request):
     persona = persona_for_call(_practice_token(request, body.session_token), body.persona_id)
-    reply = await customer_reply(persona, _history_with_opening(persona, body.history), body.user_text)
+    reply = await customer_reply(
+        persona, _history_with_opening(persona, body.history), body.user_text
+    )
     return {"reply": reply, "persona_id": persona["id"], "name": persona["name"]}
 
 
@@ -176,7 +178,9 @@ async def landing_voice_turn(body: VoiceTurnRequest, request: Request):
 async def landing_voice_reply(body: VoiceTurnRequest, request: Request):
     """Buyer text + spoken audio in one round trip so the line does not stall."""
     persona = persona_for_call(_practice_token(request, body.session_token), body.persona_id)
-    reply = await customer_reply(persona, _history_with_opening(persona, body.history), body.user_text)
+    reply = await customer_reply(
+        persona, _history_with_opening(persona, body.history), body.user_text
+    )
     response = await landing_mp3(
         reply,
         gender=persona["gender"],

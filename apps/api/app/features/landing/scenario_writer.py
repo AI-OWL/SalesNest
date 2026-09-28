@@ -188,9 +188,8 @@ async def write_scenarios(domain_label: str) -> list[dict[str, str]]:
             )
             response.raise_for_status()
             content = (
-                (((response.json() or {}).get("choices") or [{}])[0].get("message") or {}).get("content")
-                or ""
-            )
+                ((response.json() or {}).get("choices") or [{}])[0].get("message") or {}
+            ).get("content") or ""
         parsed = parse_model_scenarios(industry, content)
         if parsed:
             return parsed

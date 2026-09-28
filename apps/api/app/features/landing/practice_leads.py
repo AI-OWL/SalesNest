@@ -15,7 +15,6 @@ from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
 from app.features.landing.practice_catalog import find_domain, public_catalog, slugify
-from app.features.landing.scenario_writer import public_scenario, write_scenarios
 from app.features.landing.practice_gate import (
     CODE_TTL_SECONDS,
     SESSION_TTL_SECONDS,
@@ -29,6 +28,7 @@ from app.features.landing.practice_gate import (
     secrets_match,
     send_verification_email,
 )
+from app.features.landing.scenario_writer import public_scenario, write_scenarios
 
 logger = logging.getLogger(__name__)
 
@@ -146,7 +146,9 @@ async def _deliver_email(email: str, email_code: str) -> tuple[bool, Optional[st
 
     email_error = await asyncio.to_thread(send_verification_email, email, email_code)
     if email_error == "email_sender_unverified":
-        note = "The text code is on the way. The practice email could not be sent from SalesNest yet."
+        note = (
+            "The text code is on the way. The practice email could not be sent from SalesNest yet."
+        )
     elif email_error:
         note = "We could not email a code. Check the address, or resend."
     else:
@@ -181,17 +183,21 @@ def _mark_delivery(lead_id: str, email_delivered: bool, sms_delivered: bool) -> 
 def _recent_send_count(db: Session, column: str, value: str) -> int:
     if column not in {"email", "phone_e164"}:
         raise ValueError(column)
-    row = db.execute(
-        text(
-            f"""
+    row = (
+        db.execute(
+            text(
+                f"""
             SELECT count(*) AS n
               FROM public.landing_voice_leads
              WHERE {column} = :value
                AND created_at > now() - interval '1 hour'
             """
-        ),
-        {"value": value},
-    ).mappings().first()
+            ),
+            {"value": value},
+        )
+        .mappings()
+        .first()
+    )
     return int(row["n"] if row else 0)
 
 
@@ -280,7 +286,9 @@ def resolve_domain_choice(domain_id: str | None, domain_name: str | None) -> tup
         return found
     name = re.sub(r"\s+", " ", (domain_name or "").strip())
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &/'.,+-]{1,59}", name):
-        raise HTTPException(status_code=400, detail="Enter an industry name, or pick one from the list.")
+        raise HTTPException(
+            status_code=400, detail="Enter an industry name, or pick one from the list."
+        )
     return slugify(name), name
 
 
@@ -316,17 +324,21 @@ async def create_scenario_draft(*, domain_id: str | None, domain_name: str | Non
 
 
 def _scenario_from_draft(db: Session, draft_id: str, scenario_id: str) -> dict | None:
-    row = db.execute(
-        text(
-            """
+    row = (
+        db.execute(
+            text(
+                """
             SELECT domain_id, domain_label, scenarios
               FROM public.landing_voice_scenario_drafts
              WHERE id = CAST(:id AS uuid)
                AND created_at > now() - interval '6 hours'
             """
-        ),
-        {"id": draft_id},
-    ).mappings().first()
+            ),
+            {"id": draft_id},
+        )
+        .mappings()
+        .first()
+    )
     if not row:
         return None
     scenarios = row["scenarios"]
@@ -360,9 +372,14 @@ async def start_verification(*, email: str, phone: str, draft_id: str, scenario_
         if not scenario:
             raise HTTPException(status_code=400, detail="Choose a domain and one of its scenarios.")
         if _recent_send_count(db, "email", normalized_email) >= MAX_SENDS_PER_HOUR:
-            raise HTTPException(status_code=429, detail="Too many codes sent to that email. Try again in an hour.")
+            raise HTTPException(
+                status_code=429, detail="Too many codes sent to that email. Try again in an hour."
+            )
         if _recent_send_count(db, "phone_e164", normalized_phone) >= MAX_SENDS_PER_HOUR:
-            raise HTTPException(status_code=429, detail="Too many codes sent to that mobile number. Try again in an hour.")
+            raise HTTPException(
+                status_code=429,
+                detail="Too many codes sent to that mobile number. Try again in an hour.",
+            )
         _insert_lead(
             db,
             lead_id=lead_id,
@@ -396,14 +413,20 @@ async def start_verification(*, email: str, phone: str, draft_id: str, scenario_
         email_delivered,
         sms_delivered,
     )
-    return _gate_payload(lead_id, normalized_email, normalized_phone, email_delivered, sms_delivered, note, preview)
+    return _gate_payload(
+        lead_id, normalized_email, normalized_phone, email_delivered, sms_delivered, note, preview
+    )
 
 
 def _load_lead(db: Session, lead_id: str) -> Optional[dict]:
-    return db.execute(
-        text("SELECT * FROM public.landing_voice_leads WHERE id = CAST(:id AS uuid)"),
-        {"id": lead_id},
-    ).mappings().first()
+    return (
+        db.execute(
+            text("SELECT * FROM public.landing_voice_leads WHERE id = CAST(:id AS uuid)"),
+            {"id": lead_id},
+        )
+        .mappings()
+        .first()
+    )
 
 
 async def resend_codes(lead_id: str) -> dict:
@@ -411,14 +434,24 @@ async def resend_codes(lead_id: str) -> dict:
     try:
         lead = _load_lead(db, lead_id)
         if not lead:
-            raise HTTPException(status_code=404, detail="Start again with your email and mobile number.")
+            raise HTTPException(
+                status_code=404, detail="Start again with your email and mobile number."
+            )
         if lead["verified_at"] is not None:
-            raise HTTPException(status_code=400, detail="This contact is already verified. Start the practice call.")
+            raise HTTPException(
+                status_code=400, detail="This contact is already verified. Start the practice call."
+            )
         if int(lead["resend_count"] or 0) >= MAX_RESENDS:
-            raise HTTPException(status_code=429, detail="Code limit reached. Start again in a little while.")
+            raise HTTPException(
+                status_code=429, detail="Code limit reached. Start again in a little while."
+            )
         sent_at = _aware(lead["last_code_sent_at"])
-        if sent_at and datetime.now(timezone.utc) - sent_at < timedelta(seconds=RESEND_COOLDOWN_SECONDS):
-            raise HTTPException(status_code=429, detail="Wait a few seconds before resending the codes.")
+        if sent_at and datetime.now(timezone.utc) - sent_at < timedelta(
+            seconds=RESEND_COOLDOWN_SECONDS
+        ):
+            raise HTTPException(
+                status_code=429, detail="Wait a few seconds before resending the codes."
+            )
         email_code = new_code()
         phone_code = new_code()
         db.execute(
@@ -477,14 +510,23 @@ async def verify_codes(*, lead_id: str, email_code: str, firebase_id_token: str 
     try:
         lead = _load_lead(db, lead_id)
         if not lead:
-            raise HTTPException(status_code=404, detail="Start again with your email and mobile number.")
+            raise HTTPException(
+                status_code=404, detail="Start again with your email and mobile number."
+            )
         if lead["verified_at"] is not None:
-            raise HTTPException(status_code=400, detail="Already verified. Start the practice call from this browser.")
+            raise HTTPException(
+                status_code=400,
+                detail="Already verified. Start the practice call from this browser.",
+            )
         expires = _aware(lead["code_expires_at"])
         if expires is None or expires <= datetime.now(timezone.utc):
-            raise HTTPException(status_code=400, detail="Those codes expired. Resend them and try again.")
+            raise HTTPException(
+                status_code=400, detail="Those codes expired. Resend them and try again."
+            )
         if int(lead["verify_attempts"] or 0) >= MAX_VERIFY_ATTEMPTS:
-            raise HTTPException(status_code=429, detail="Too many attempts. Resend the codes and try again.")
+            raise HTTPException(
+                status_code=429, detail="Too many attempts. Resend the codes and try again."
+            )
 
         email_ok = secrets_match(
             lead["email_code_hash"],
@@ -528,8 +570,13 @@ async def verify_codes(*, lead_id: str, email_code: str, firebase_id_token: str 
     try:
         lead = _load_lead(db, lead_id)
         if not lead or lead["verified_at"] is not None:
-            raise HTTPException(status_code=400, detail="Already verified. Start the practice call from this browser.")
-        if not secrets_match(lead["email_code_hash"], hash_secret(lead_id, "email", (email_code or "").strip())):
+            raise HTTPException(
+                status_code=400,
+                detail="Already verified. Start the practice call from this browser.",
+            )
+        if not secrets_match(
+            lead["email_code_hash"], hash_secret(lead_id, "email", (email_code or "").strip())
+        ):
             raise HTTPException(status_code=400, detail="The email code doesn't match.")
         db.execute(
             text(
@@ -575,9 +622,10 @@ def _lead_for_token(token: str) -> dict:
         )
     db = _open()
     try:
-        row = db.execute(
-            text(
-                """
+        row = (
+            db.execute(
+                text(
+                    """
                 SELECT id::text AS id, scenario_id, buyer_name, buyer_gender,
                        opening_line, fallback_line, system_prompt, session_expires_at
                   FROM public.landing_voice_leads
@@ -585,9 +633,12 @@ def _lead_for_token(token: str) -> dict:
                    AND verified_at IS NOT NULL
                    AND session_expires_at > now()
                 """
-            ),
-            {"token_hash": hash_secret("session", "token", cleaned)},
-        ).mappings().first()
+                ),
+                {"token_hash": hash_secret("session", "token", cleaned)},
+            )
+            .mappings()
+            .first()
+        )
     finally:
         db.close()
     if not row:
@@ -620,7 +671,9 @@ def persona_for_call(token: str, persona_id: str) -> dict:
             status_code=409,
             detail="This scenario has no buyer script. Pick the scenario again.",
         )
-    gender = lead.get("buyer_gender") if lead.get("buyer_gender") in ("male", "female") else "female"
+    gender = (
+        lead.get("buyer_gender") if lead.get("buyer_gender") in ("male", "female") else "female"
+    )
     return {
         "id": lead["scenario_id"],
         "name": lead["buyer_name"],
@@ -687,7 +740,9 @@ def _duration_seconds(started: Any, ended: Any) -> Optional[int]:
 
 def _lead_out(row: Any) -> dict:
     now = datetime.now(timezone.utc)
-    expires = _aware(row["code_expires_at"]) if isinstance(row["code_expires_at"], datetime) else None
+    expires = (
+        _aware(row["code_expires_at"]) if isinstance(row["code_expires_at"], datetime) else None
+    )
     pending = row["status"] == "pending"
     return {
         "id": str(row["id"]),
@@ -752,24 +807,33 @@ def list_voice_leads(
     """
     db = _open()
     try:
-        total = db.execute(
-            text(f"SELECT count(*) AS n FROM public.landing_voice_leads {where}"),
-            params,
-        ).mappings().first()
-        rows = db.execute(
-            text(
-                f"""
+        total = (
+            db.execute(
+                text(f"SELECT count(*) AS n FROM public.landing_voice_leads {where}"),
+                params,
+            )
+            .mappings()
+            .first()
+        )
+        rows = (
+            db.execute(
+                text(
+                    f"""
                 SELECT * FROM public.landing_voice_leads
                 {where}
                 ORDER BY captured_at DESC
                 LIMIT :limit OFFSET :offset
                 """
-            ),
-            params,
-        ).mappings().all()
-        summary = db.execute(
-            text(
-                """
+                ),
+                params,
+            )
+            .mappings()
+            .all()
+        )
+        summary = (
+            db.execute(
+                text(
+                    """
                 SELECT
                     count(*) AS captured,
                     count(*) FILTER (WHERE verified_at IS NOT NULL) AS verified,
@@ -777,8 +841,11 @@ def list_voice_leads(
                     count(*) FILTER (WHERE call_ended_at IS NOT NULL) AS calls_completed
                 FROM public.landing_voice_leads
                 """
+                )
             )
-        ).mappings().first()
+            .mappings()
+            .first()
+        )
     finally:
         db.close()
     summary = summary or {}

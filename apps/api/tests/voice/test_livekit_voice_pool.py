@@ -4,12 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-_PATH = (
-    Path(__file__).resolve().parents[3]
-    / "voice-agent"
-    / "salesnest_agent"
-    / "voice_pool.py"
-)
+_PATH = Path(__file__).resolve().parents[3] / "voice-agent" / "salesnest_agent" / "voice_pool.py"
 _spec = importlib.util.spec_from_file_location("salesnest_voice_pool", _PATH)
 assert _spec and _spec.loader
 pool = importlib.util.module_from_spec(_spec)

@@ -11,5 +11,6 @@ module "network" {
   subnet_cidr              = var.subnet_cidr
   app_ports                = var.app_ports
   app_instance_target_tags = var.app_instance_target_tags
+  iap_tunnel_ports         = var.iap_tunnel_ports
   enable_nat               = var.enable_nat
 }

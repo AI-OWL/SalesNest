@@ -29,6 +29,12 @@ variable "image_retention_count" {
   default     = 10
 }
 
+variable "cleanup_policy_dry_run" {
+  description = "When true, cleanup policies only log what would be deleted; set false after reviewing dry-run logs"
+  type        = bool
+  default     = true
+}
+
 variable "labels" {
   description = "Labels applied to each repository"
   type        = map(string)

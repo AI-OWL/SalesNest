@@ -1,0 +1,9 @@
+# Copy to terraform.tfvars (gitignored) and replace placeholders.
+
+project_id        = "REPLACE_ME_GCP_PROJECT_ID"
+state_bucket_name = "REPLACE_ME_TERRAFORM_STATE_BUCKET"
+# Four parts: REGION-docker.pkg.dev / PROJECT_ID / REPOSITORY_ID / IMAGE_NAME:TAG
+# Example: us-east5-docker.pkg.dev/my-project/salesnest-dev-frontend/frontend:latest
+container_image = "us-east5-docker.pkg.dev/REPLACE_ME_PROJECT/REPLACE_ME_REPO/REPLACE_ME_IMAGE:REPLACE_ME_TAG"
+
+api_public_url = "https://salesnest.org"

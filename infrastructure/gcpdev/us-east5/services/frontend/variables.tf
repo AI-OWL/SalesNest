@@ -30,3 +30,9 @@ variable "container_image" {
   description = "Full container image reference for the frontend service"
   type        = string
 }
+
+variable "api_public_url" {
+  description = "Public API base URL passed to the frontend container (must match the TLS certificate hostname)"
+  type        = string
+  default     = "https://salesnest.org"
+}

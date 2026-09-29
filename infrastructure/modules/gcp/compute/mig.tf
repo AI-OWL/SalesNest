@@ -12,6 +12,13 @@ locals {
   )
 }
 
+check "update_max_surge_regional_zones" {
+  assert {
+    condition     = var.update_max_surge == 0 || var.update_max_surge >= length(local.distribution_zones)
+    error_message = "update_max_surge must be 0 or >= the number of distribution_policy_zones (${length(local.distribution_zones)}); regional MIGs require maxSurge 0 or at least one surge per zone."
+  }
+}
+
 resource "google_compute_region_health_check" "main" {
   project = var.project_id
   name    = "${var.name}-hc"
@@ -54,7 +61,7 @@ resource "google_compute_region_instance_group_manager" "main" {
   update_policy {
     type                         = "PROACTIVE"
     minimal_action               = "REPLACE"
-    max_surge_fixed              = 1
+    max_surge_fixed              = var.update_max_surge
     max_unavailable_fixed        = 0
     instance_redistribution_type = "PROACTIVE"
   }

@@ -39,6 +39,13 @@ variable "app_instance_target_tags" {
   default     = ["salesnest-frontend"]
 }
 
+# IAP tunnel debug ports (SSH + app listeners); narrow this list once debugging is done.
+variable "iap_tunnel_ports" {
+  description = "TCP ports reachable from IAP tunnel forwarding to tagged app VMs"
+  type        = list(string)
+  default     = ["22", "3000", "8000", "8080"]
+}
+
 variable "enable_nat" {
   description = "Create Cloud NAT for outbound internet from the subnet"
   type        = bool

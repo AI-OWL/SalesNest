@@ -22,7 +22,11 @@ module "frontend" {
   cpu_target            = 0.70
   memory_target_percent = null
   install_ops_agent     = false
-  network               = data.terraform_remote_state.network.outputs.network
-  subnetwork            = data.terraform_remote_state.network.outputs.subnetwork
-  network_tags          = data.terraform_remote_state.network.outputs.app_instance_target_tags
+  env_vars = {
+    API_URL             = var.api_public_url
+    NEXT_PUBLIC_API_URL = var.api_public_url
+  }
+  network      = data.terraform_remote_state.network.outputs.network
+  subnetwork   = data.terraform_remote_state.network.outputs.subnetwork
+  network_tags = data.terraform_remote_state.network.outputs.app_instance_target_tags
 }

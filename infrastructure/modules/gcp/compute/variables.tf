@@ -164,3 +164,9 @@ variable "zones" {
   default     = null
   nullable    = true
 }
+
+variable "update_max_surge" {
+  description = "Rolling update max_surge_fixed for the regional MIG; must be 0 or >= number of distribution_policy_zones (default up to 3 UP zones from google_compute_zones, or length of var.zones when set)"
+  type        = number
+  default     = 3
+}

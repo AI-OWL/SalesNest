@@ -34,4 +34,8 @@
 - **Memory (optional):** When `memory_target_percent` is set (1–100), the regional autoscaler also tracks Ops Agent `agent.googleapis.com/memory/percent_used` with `type = GAUGE` and `filter = metric.labels.state = "used"` so only **used** RAM is scaled on (without the filter, Monitoring sums all `state` labels). The gauge **target** is the percent value directly (e.g. `75` for 75% used memory). Requires `install_ops_agent = true`.
 - **Cooldown:** `autoscaler_cooldown_sec` (default 300) is the minimum time between scale events; set high enough to cover boot + health checks (backend uses 600).
 
-Used by `gcpdev/.../services/frontend` and `backend`. A later phase can add external HTTP(S) load balancing in front of the MIG named port.
+### Rolling updates (regional MIG)
+
+`distribution_policy_zones` defaults to up to **three** UP zones from `google_compute_zones` (or `var.zones` when set). For regional groups, Google requires `maxSurge` fixed to be **0** or **≥ number of zones** ([regional MIG updates](https://cloud.google.com/compute/docs/instance-groups/rolling-out-updates-to-managed-instance-groups#regional_mig)). This module sets `update_max_surge` (default **3**) on `update_policy.max_surge_fixed`, with `max_unavailable_fixed = 0` (surge-only, no downtime during replace). `minimal_action = REPLACE`, `type = PROACTIVE`, and `instance_redistribution_type = PROACTIVE` match template-only rollouts. A plan-time `check` enforces `update_max_surge == 0 || update_max_surge >= len(distribution_zones)`.
+
+Used by `gcpdev/.../services/frontend`, `backend`, and `voice-agent`. A later phase can add external HTTP(S) load balancing in front of the MIG named port.

@@ -30,6 +30,12 @@ variable "app_instance_target_tags" {
   default     = ["salesnest-app"]
 }
 
+variable "iap_tunnel_ports" {
+  description = "TCP ports allowed from the IAP tunnel source range (35.235.240.0/20) to tagged app instances"
+  type        = list(string)
+  default     = ["22"]
+}
+
 variable "enable_nat" {
   description = "Create Cloud Router and Cloud NAT for outbound internet from the subnet"
   type        = bool

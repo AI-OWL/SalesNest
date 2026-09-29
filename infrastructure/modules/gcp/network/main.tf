@@ -42,19 +42,19 @@ resource "google_compute_firewall" "allow_lb_health_checks" {
   target_tags = var.app_instance_target_tags
 }
 
-# SSH via Identity-Aware Proxy (IAP) tunnel.
+# TCP via Identity-Aware Proxy (IAP) tunnel forwarding.
 resource "google_compute_firewall" "allow_iap_ssh" {
   project = var.project_id
   name    = "${var.name}-allow-iap-ssh"
   network = google_compute_network.main.name
 
-  description = "Allow SSH from IAP tunnel range"
+  description = "IAP TCP forwarding"
 
   direction = "INGRESS"
 
   allow {
     protocol = "tcp"
-    ports    = ["22"]
+    ports    = var.iap_tunnel_ports
   }
 
   source_ranges = ["35.235.240.0/20"]

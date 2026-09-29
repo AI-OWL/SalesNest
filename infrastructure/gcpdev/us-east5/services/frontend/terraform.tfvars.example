@@ -7,3 +7,6 @@ state_bucket_name = "REPLACE_ME_TERRAFORM_STATE_BUCKET"
 container_image = "us-east5-docker.pkg.dev/REPLACE_ME_PROJECT/REPLACE_ME_REPO/REPLACE_ME_IMAGE:REPLACE_ME_TAG"
 
 api_public_url = "https://salesnest.org"
+
+# Omit or leave unset for automatic zones; set to skip exhausted zones (e.g. us-east5-b).
+# zones = ["us-east5-a", "us-east5-c"]

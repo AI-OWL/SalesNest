@@ -36,3 +36,9 @@ variable "api_public_url" {
   type        = string
   default     = "https://salesnest.org"
 }
+
+variable "zones" {
+  description = "Restrict the regional MIG to these zones; empty list uses the compute module automatic zone selection (up to three UP zones in the region)"
+  type        = list(string)
+  default     = []
+}

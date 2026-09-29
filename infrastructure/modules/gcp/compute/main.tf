@@ -69,7 +69,7 @@ salesnest_fetch_secret() {
     if [ -n "$resp" ]; then
       payload="$(printf '%s' "$resp" | jq -er '.payload.data // empty' 2>/dev/null | base64 -d 2>/dev/null || true)"
       if [ -n "$payload" ]; then
-        if printf '%s' "$payload" | grep -q $'\n'; then
+        if [[ "$payload" == *$'\n'* ]]; then
 %{if var.fail_on_missing_secret~}
           echo "[startup] ERROR: secret env $env_name ($secret_id): value is multi-line, not supported by --env-file"
           exit 1

@@ -136,7 +136,7 @@ export function ScheduleMeetingBot({
         throw new Error(result.error || 'Could not schedule the bot for this meeting.')
       }
       if (result.status === 'skipped' && result.reason === 'recall_not_configured') {
-        throw new Error('Bot scheduling is not configured on the server. Contact your admin.')
+        throw new Error('Meeting join is not set up yet. Ask your admin.')
       }
 
       setMeetingUrl('')
@@ -173,10 +173,10 @@ export function ScheduleMeetingBot({
         </span>
         <div className="min-w-0 flex-1 space-y-4">
           <div className="space-y-1.5">
-            <h2 className="text-[16px] font-semibold text-[color:var(--t1)]">
+            <h2 className="text-sn-md font-semibold text-[color:var(--t1)]">
               {CALL_CAPTURE_LINK.scheduleTitle}
             </h2>
-            <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
               {CALL_CAPTURE_LINK.scheduleSubtitle}
             </p>
           </div>
@@ -197,12 +197,12 @@ export function ScheduleMeetingBot({
                   <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
                 )}
                 <div className="space-y-2">
-                  <p className="text-[13px] font-medium text-[color:var(--t1)]">
+                  <p className="text-sn-sm font-medium text-[color:var(--t1)]">
                     {pollPhase === 'ready'
                       ? CALL_CAPTURE_LINK.scheduleSuccessTitle
                       : CALL_CAPTURE_LINK.scheduleSuccessTitle}
                   </p>
-                  <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">{statusMessage}</p>
+                  <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">{statusMessage}</p>
                   <div className="flex flex-wrap gap-2">
                     {pollPhase === 'ready' ? (
                       <Button variant="secondary" size="sm" asChild>
@@ -255,7 +255,7 @@ export function ScheduleMeetingBot({
                   disabled={busy}
                   aria-label="Meeting link"
                   aria-invalid={Boolean(error)}
-                  className="h-10 flex-1 border-[color:var(--line)] bg-[color:var(--s1)] text-[13px] placeholder:text-[color:var(--t3)]"
+                  className="h-10 flex-1 border-[color:var(--line)] bg-[color:var(--s1)] text-sn-sm placeholder:text-[color:var(--t3)]"
                 />
                 <Button
                   size="sm"
@@ -274,11 +274,11 @@ export function ScheduleMeetingBot({
                 </Button>
               </div>
               {error ? (
-                <p className="text-[12px] text-red-400" role="alert">
+                <p className="text-sn-xs text-red-400" role="alert">
                   {error}
                 </p>
               ) : (
-                <p className="text-[11px] text-[color:var(--t3)]">
+                <p className="text-sn-xs text-[color:var(--t3)]">
                   Supports Google Meet, Zoom, and Webex links. After the call, check{' '}
                   <Link
                     href="/home/call-insights"

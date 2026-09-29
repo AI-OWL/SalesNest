@@ -22,16 +22,16 @@ export function RepCompletion({ reps }: { reps: RepCompletionRow[] }) {
 
   return (
     <section
-      className="flex min-h-0 flex-col overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]"
+      className="flex min-h-0 flex-col overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased"
       aria-label="Rep completion"
     >
       <div className="border-b border-[color:var(--line)] px-[18px] pb-2.5 pt-3">
-        <p className="text-[10px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Team</p>
-        <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Rep completion</h2>
+        <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Team</p>
+        <h2 className="mt-0.5 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Rep completion</h2>
       </div>
       <div className="px-[18px] pb-3 pt-[14px]">
         {list.length === 0 ? (
-          <p className="py-4 text-[11px] text-[color:var(--t3)]">No rep completion data yet.</p>
+          <p className="py-4 text-sn-xs text-[color:var(--t3)]">No rep completion data yet.</p>
         ) : (
           list.map((r, i) => {
             const c = bandColors(r.completion_pct);
@@ -51,7 +51,7 @@ export function RepCompletion({ reps }: { reps: RepCompletionRow[] }) {
                 >
                   {r.initials}
                 </span>
-                <span className="min-w-[70px] max-w-[90px] shrink-0 truncate text-[11px] font-medium text-[color:var(--t1)]">
+                <span className="min-w-[70px] max-w-[90px] shrink-0 truncate text-sn-xs font-medium text-[color:var(--t1)]">
                   {r.name}
                 </span>
                 <span className="mx-1 min-w-0 flex-1">
@@ -59,7 +59,7 @@ export function RepCompletion({ reps }: { reps: RepCompletionRow[] }) {
                     <span className="block h-full rounded-sm" style={{ width: `${r.completion_pct}%`, background: c.fg }} />
                   </span>
                 </span>
-                <span className="min-w-[28px] shrink-0 text-right text-[11px] font-semibold tabular-nums" style={{ color: c.fg }}>
+                <span className="min-w-[28px] shrink-0 text-right text-sn-xs font-semibold tabular-nums" style={{ color: c.fg }}>
                   {r.completion_pct}%
                 </span>
               </button>
@@ -69,7 +69,7 @@ export function RepCompletion({ reps }: { reps: RepCompletionRow[] }) {
         <button
           type="button"
           onClick={() => router.push('/team')}
-          className="mt-2 cursor-pointer border-0 bg-transparent p-0 text-left text-[11px] font-medium text-[color:var(--blue)]"
+          className="mt-2 cursor-pointer border-0 bg-transparent p-0 text-left text-sn-xs font-medium text-[color:var(--blue)]"
         >
           View all →
         </button>

@@ -136,7 +136,7 @@ function buildActivityLog(
         title: stale ? `${name} sync overdue` : `${name} sync complete`,
         description: stale
           ? 'Run a sync to refresh deals and objections for coaching.'
-          : `${conn.last_sync_deals_count ?? 0} deals · ${conn.last_sync_objections_count ?? 0} objections in Company DNA.`,
+          : `${conn.last_sync_deals_count ?? 0} deals · ${conn.last_sync_objections_count ?? 0} objections in Company Information.`,
         occurredAt: conn.last_sync_at,
         severity: stale ? 'warning' : 'success',
         pill: stale ? 'Action needed' : 'Success',
@@ -238,7 +238,7 @@ function mapProviderToIntegration(
   )
 
   const statsExplainer: string | undefined = !liveConnected
-    ? 'Connect to pull deals, objections, and pipeline intelligence into Company DNA.'
+    ? 'Connect to pull deals, objections, and pipeline intelligence into Company Information.'
     : undefined
 
   const leadsCountDisconnected = liveConnected ? dealsSynced : null

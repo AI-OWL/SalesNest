@@ -19,7 +19,7 @@ interface PersonaClusterFilterProps {
 const CLUSTER_CONFIG = {
   Strategist: {
     label: 'Strategist',
-    description: 'Logic-driven, results-focused, authority-oriented',
+    description: 'Logic driven, results focused, authority oriented',
     icon: Brain,
     color: 'bg-blue-500',
     textColor: 'text-blue-700',
@@ -28,7 +28,7 @@ const CLUSTER_CONFIG = {
   },
   Explorer: {
     label: 'Explorer',
-    description: 'Creative, vision-focused, flexible',
+    description: 'Creative, vision focused, flexible',
     icon: Rocket,
     color: 'bg-rose-500',
     textColor: 'text-rose-700',
@@ -37,7 +37,7 @@ const CLUSTER_CONFIG = {
   },
   Supporter: {
     label: 'Supporter',
-    description: 'Trust-building, community-oriented, values-driven',
+    description: 'Trust building, community oriented, values driven',
     icon: Heart,
     color: 'bg-green-500',
     textColor: 'text-green-700',
@@ -46,7 +46,7 @@ const CLUSTER_CONFIG = {
   },
   Doer: {
     label: 'Doer',
-    description: 'Action-oriented, results-focused, practical',
+    description: 'Action oriented, results focused, practical',
     icon: Zap,
     color: 'bg-orange-500',
     textColor: 'text-orange-700',

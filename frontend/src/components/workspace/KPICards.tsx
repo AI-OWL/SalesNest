@@ -1,7 +1,9 @@
 'use client';
 
 import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import { Activity, GraduationCap, PieChart, Users } from 'lucide-react';
+import { InsightSidePanel, type InsightFact } from '@/components/analytics/InsightSidePanel';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
@@ -217,13 +219,80 @@ export type KpiMetricsStripProps = {
   rangeScoped?: boolean;
 };
 
-export function KpiMetricsStrip({ dateRange, kpi, rangeScoped = true }: KpiMetricsStripProps) {
+function kpiReview(
+  label: string,
+  value: string,
+  comparison: string,
+  dashboard: EnhancedDashboardData,
+): { summary: string; facts: InsightFact[]; learn: string[] } {
+  const stats = dashboard.team_stats;
+  const facts: InsightFact[] = [
+    { label: 'Enrolled', detail: String(stats?.total_enrolled ?? 0) },
+    { label: 'In progress', detail: String(stats?.in_progress ?? 0) },
+    { label: 'Completed', detail: String(stats?.completed ?? 0) },
+    { label: 'Graduated', detail: String(stats?.graduated ?? 0) },
+  ];
+  const movement = comparison === KPI_NO_PRIOR_PERIOD ? 'No change from the previous period.' : comparison;
+
+  if (label.startsWith('Enrolled')) {
+    return {
+      summary: `${value} reps are enrolled. ${movement}`,
+      facts,
+      learn: ['Invite anyone who should be practicing.', 'Open Team to see who has started.'],
+    };
+  }
+  if (label.startsWith('Average completion')) {
+    return {
+      summary: `Average progress is ${value}. ${movement}`,
+      facts,
+      learn: ['Look at reps under halfway.', 'Assign the next module instead of a long catch-up.'],
+    };
+  }
+  if (label.startsWith('Practice sessions')) {
+    return {
+      summary: `${value} practice sessions in this period. ${movement}`,
+      facts: facts.slice(0, 3),
+      learn: ['A short practice keeps the streak.', 'Start with the module most reps have not opened.'],
+    };
+  }
+  return {
+    summary: `${value} reps have finished the path. ${movement}`,
+    facts,
+    learn: ['Note who finished and what they practiced.', 'Point the next group at the same path.'],
+  };
+}
+
+export function KpiMetricsStrip({
+  dateRange,
+  kpi,
+  rangeScoped = true,
+  dashboard,
+}: KpiMetricsStripProps & { dashboard?: EnhancedDashboardData }) {
   const previousPeriod = analyticsRangePreviousPeriodPhrase(dateRange);
   const metricsCaption = analyticsRangeMetricsCaption(dateRange);
+  const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
+  const selectedCard = CARDS.find((card) => card.label === selectedLabel) ?? null;
+  const selectedTitle = selectedCard
+    ? cardTitle(selectedCard.label, dateRange, rangeScoped && selectedCard.rangeScopedTitle)
+    : '';
+  const selectedValue = selectedCard
+    ? formatKpiValueDisplay(kpi[selectedCard.valueKey], selectedCard.unit)
+    : '';
+  const selectedComparison = selectedCard
+    ? formatKpiComparisonSentence(
+        kpi.deltas[selectedCard.deltaKey],
+        selectedCard.deltaAsPercent,
+        previousPeriod,
+      )
+    : '';
+  const review =
+    selectedCard && dashboard
+      ? kpiReview(selectedCard.label, selectedValue, selectedComparison, dashboard)
+      : null;
 
   return (
     <section aria-label="Key metrics" className="shrink-0">
-      <p className="mb-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+      <p className="mb-2.5 text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
         Key metrics · {metricsCaption}
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
@@ -231,20 +300,35 @@ export function KpiMetricsStrip({ dateRange, kpi, rangeScoped = true }: KpiMetri
           const raw = kpi.deltas[card.deltaKey];
           const comparisonText = formatKpiComparisonSentence(raw, card.deltaAsPercent, previousPeriod);
           const value = kpi[card.valueKey];
+          const title = cardTitle(card.label, dateRange, rangeScoped && card.rangeScopedTitle);
           return (
             <WorkspaceKpiStatisticCard
               key={card.label}
-              title={cardTitle(card.label, dateRange, rangeScoped && card.rangeScopedTitle)}
+              title={title}
               valueDisplay={formatKpiValueDisplay(value, card.unit)}
               comparisonLead=""
               priorDisplay={comparisonText}
               motionDelayMs={index * 55}
               headerIcon={card.headerIcon}
               headerIconShellClassName={card.headerIconShellClassName}
+              selected={selectedLabel === card.label}
+              onClick={dashboard ? () => setSelectedLabel(card.label) : undefined}
             />
           );
         })}
       </div>
+      {dashboard ? (
+        <InsightSidePanel
+          open={Boolean(review)}
+          onClose={() => setSelectedLabel(null)}
+          title={selectedTitle}
+          value={selectedValue}
+          summary={review?.summary ?? ''}
+          facts={review?.facts}
+          learnTitle="How to improve"
+          learn={review?.learn}
+        />
+      ) : null}
     </section>
   );
 }
@@ -253,5 +337,5 @@ export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsPr
   const rangeScoped = Boolean(teamAnalytics?.workspace_kpis);
   const kpi = resolveWorkspaceKpiData(dashboard, cc, teamAnalytics);
 
-  return <KpiMetricsStrip dateRange={dateRange} kpi={kpi} rangeScoped={rangeScoped} />;
+  return <KpiMetricsStrip dateRange={dateRange} kpi={kpi} rangeScoped={rangeScoped} dashboard={dashboard} />;
 }

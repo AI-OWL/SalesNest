@@ -15,8 +15,8 @@ const LS_KEY = 'sn-ai-assistant';
 
 const PRESETS = [
   { id: 'friendly', label: 'Friendly', desc: 'Warm, approachable, conversational' },
-  { id: 'professional', label: 'Professional', desc: 'Polished, direct, business-focused' },
-  { id: 'direct', label: 'Direct', desc: 'Concise, no-fluff, straight to the point' },
+  { id: 'professional', label: 'Professional', desc: 'Polished, direct, business focused' },
+  { id: 'direct', label: 'Direct', desc: 'Concise, no fluff, straight to the point' },
   { id: 'empathetic', label: 'Empathetic', desc: 'Listening, patient, understanding' },
 ] as const;
 
@@ -105,7 +105,7 @@ function PushToggleRow({
         {description ? <p className="text-xs text-muted-foreground mt-0.5">{description}</p> : null}
       </div>
       <div className="flex flex-col items-center gap-1 shrink-0">
-        <span className="text-[10px] font-bold text-muted-foreground tracking-wide">PUSH</span>
+        <span className="text-sn-xs font-bold text-muted-foreground tracking-wide">PUSH</span>
         <button
           type="button"
           role="switch"
@@ -216,9 +216,6 @@ export function SettingsAssistantSection({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground tracking-tight">AI coach</h1>
-        <p className="text-muted-foreground mt-1">
-          Configure your practice partner&apos;s behaviour and voice during roleplay sessions.
-        </p>
       </div>
       <div className="h-px bg-border" />
 
@@ -294,14 +291,14 @@ export function SettingsAssistantSection({
         </CardHeader>
         <CardContent>
           <PushToggleRow
-            label="Auto-start conversation"
+            label="Auto start conversation"
             description="Hatch begins speaking when call starts"
             checked={autoStart}
             onChange={setAutoStart}
           />
           <PushToggleRow
-            label="Barge-in enabled"
-            description="You can interrupt Hatch mid-sentence"
+            label="Barge in enabled"
+            description="You can interrupt Hatch mid sentence"
             checked={bargeIn}
             onChange={setBargeIn}
           />

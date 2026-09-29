@@ -86,12 +86,12 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden px-4 sm:px-6">
       <div className="w-full shrink-0 pb-6">
-        <button type="button" className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)]" onClick={onBack} disabled={busy}>
+        <button type="button" className="mb-1 inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t2)]" onClick={onBack} disabled={busy}>
           <ArrowLeft className="h-3.5 w-3.5" /> {reviewEditBackLabel(returnToFinalReview)}
         </button>
-        <h1 className="mt-1.5 text-[13px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Sales team structure</h1>
+        <h1 className="mt-1.5 text-sn-sm font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Sales team structure</h1>
         {workspaceTeamSizeLabel ? (
-          <p className="mt-2 text-[12px] text-[color:var(--t2)]">
+          <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
             Workspace size: <span className="font-medium text-[color:var(--t1)]">{workspaceTeamSizeLabel}</span>
             <span className="text-[color:var(--t3)]"> · set at signup</span>
           </p>
@@ -102,9 +102,9 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
         <div className="sn-scrollbar-none min-h-0 flex-1 space-y-7 overflow-y-auto p-4 sm:p-5">
           {/* Geography */}
           <div>
-            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Geography</span>
+            <span className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Geography</span>
             <h2 className={cn(onbWizardQuestionTitle, 'mt-1')}>Where do you sell?</h2>
-            <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-1.5 max-w-prose text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Regions, countries, or segments you focus on — not your ICP profile.
             </p>
             <div className="mt-3">
@@ -115,7 +115,7 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
                 value={geography}
                 onChange={onGeographyChange}
                 rows={2}
-                placeholder="e.g. US & Canada — mid-market commercial"
+                placeholder="e.g. US & Canada — mid market commercial"
                 disabled={busy}
               />
             </div>
@@ -123,9 +123,9 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
 
           {/* Headcount */}
           <div className="border-t border-[color:var(--line)] pt-6">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Headcount</span>
+            <span className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Headcount</span>
             <h2 className={cn(onbWizardQuestionTitle, 'mt-1')}>Approximate company headcount</h2>
-            <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-1.5 max-w-prose text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Total employees across the company (rough number is fine).
             </p>
             <div className="mt-3">
@@ -141,9 +141,9 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
 
           {/* Structure */}
           <div className="border-t border-[color:var(--line)] pt-6">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Structure</span>
+            <span className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Structure</span>
             <h2 className={cn(onbWizardQuestionTitle, 'mt-1')}>How is your sales team structured?</h2>
-            <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-1.5 max-w-prose text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Roles, territories, SDR/AE split, managers — one short paragraph.
             </p>
             <div className="mt-3">
@@ -154,7 +154,7 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
                 value={structure}
                 onChange={onStructureChange}
                 rows={4}
-                placeholder="SDRs qualify inbound; AEs own mid-market West…"
+                placeholder="SDRs qualify inbound; AEs own mid market West…"
                 disabled={busy}
               />
               <OnboardingWordCount text={structure} />
@@ -178,7 +178,7 @@ export function TeamSalesTeamStructureStep(props: TeamSalesTeamStructureStepProp
             </button>
           </div>
           {attempted && blockingHint ? (
-            <p className="mt-2 text-center text-[11px] font-medium text-[color:var(--r,#ef4444)]">{blockingHint}</p>
+            <p className="mt-2 text-center text-sn-xs font-medium text-[color:var(--r,#ef4444)]">{blockingHint}</p>
           ) : null}
         </div>
       </div>

@@ -114,7 +114,7 @@ export const CompanyDnaHeroCard = React.forwardRef<HTMLDivElement, CompanyDnaHer
           </div>
 
           <div>
-            <p className="mb-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">Overall strength</p>
+            <p className="mb-0.5 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">Overall strength</p>
             <p className="text-3xl font-bold tracking-tight tabular-nums text-[color:var(--t1)]">{Math.round(strengthPercent)}%</p>
           </div>
 

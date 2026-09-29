@@ -112,18 +112,18 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         Queue of reps needing coaching intervention from live LMS signals: issue, suggested plan,
         and assign to manager.
       </p>
 
       {error ? (
-        <p className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-4 py-3 text-[13px] text-[color:var(--r)]">
+        <p className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-4 py-3 text-sn-sm text-[color:var(--r)]">
           {error}
         </p>
       ) : null}
       {toast ? (
-        <p className="flex items-start gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_8%,var(--s2))] px-4 py-3 text-[13px] text-[color:var(--t1)]">
+        <p className="flex items-start gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_8%,var(--s2))] px-4 py-3 text-sn-sm text-[color:var(--t1)]">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
           {toast}
         </p>
@@ -152,6 +152,7 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[1100px]"
       >
         {paged.slice.map((row, i) => {
@@ -169,7 +170,7 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
               <TeamTableCell compact className="max-w-[220px] text-[color:var(--t1)]">
                 {row.issue}
               </TeamTableCell>
-              <TeamTableCell compact className="max-w-[280px] text-[12.5px] text-[color:var(--t2)]">
+              <TeamTableCell compact className="max-w-[280px] text-sn-sm text-[color:var(--t2)]">
                 {row.coachingPlan ?? '0'}
               </TeamTableCell>
               <TeamTableCell compact>
@@ -184,7 +185,7 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
                     className={cn(
                       'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5',
                       'bg-[color:color-mix(in_oklab,var(--g)_12%,transparent)]',
-                      'text-[12px] font-semibold text-[color:var(--g)]',
+                      'text-sn-xs font-semibold text-[color:var(--g)]',
                     )}
                   >
                     <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
@@ -197,7 +198,7 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
                     onClick={() => assignMutation.mutate(row)}
                     className={cn(
                       'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3',
-                      'bg-[color:var(--blue)] text-[12.5px] font-semibold text-white',
+                      'bg-[color:var(--blue)] text-sn-sm font-semibold text-white',
                       'shadow-[0_1px_2px_rgba(15,23,42,0.12)]',
                       'transition-[filter,transform,box-shadow] duration-150',
                       'hover:brightness-110 hover:shadow-[0_2px_8px_color-mix(in_oklab,var(--blue)_35%,transparent)]',
@@ -222,7 +223,7 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
       </PeoplePagedTableShell>
       {otherRows.length > 0 ? (
         <CompareWithOtherBranches>
-          <p className="text-[13px] text-[color:var(--t2)]">
+          <p className="text-sn-sm text-[color:var(--t2)]">
             {otherRows.length} flagged rep{otherRows.length === 1 ? '' : 's'} at other rooftops
             {' · '}
             {[...new Set(otherRows.map((r) => r.store))].join(', ')}

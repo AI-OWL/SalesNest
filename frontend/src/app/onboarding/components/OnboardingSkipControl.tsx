@@ -73,7 +73,7 @@ export function OnboardingSkipControl() {
           disabled={busy}
           onClick={() => setConfirmOpen(true)}
           className={cn(
-            'pointer-events-auto inline-flex h-8 items-center rounded-full px-3 text-[12px] font-medium text-[color:var(--t3)]',
+            'pointer-events-auto inline-flex h-8 items-center rounded-full px-3 text-sn-xs font-medium text-[color:var(--t3)]',
             'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]',
           )}
@@ -81,7 +81,7 @@ export function OnboardingSkipControl() {
           {busy ? 'Skipping…' : 'Skip setup'}
         </button>
         {error ? (
-          <p className="pointer-events-auto max-w-[14rem] rounded-md bg-destructive/10 px-2 py-1 text-[11px] text-destructive">
+          <p className="pointer-events-auto max-w-[14rem] rounded-md bg-destructive/10 px-2 py-1 text-sn-xs text-destructive">
             {error}
           </p>
         ) : null}
@@ -100,13 +100,13 @@ export function OnboardingSkipControl() {
           )}
         >
           <div className="px-6 pb-6 pt-7">
-            <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
               Company setup
             </p>
-            <DialogTitle className="mt-2 text-left text-[18px] font-semibold leading-snug tracking-[-0.025em] text-[color:var(--t1)]">
+            <DialogTitle className="mt-2 text-left text-sn-lg font-semibold leading-snug tracking-[-0.025em] text-[color:var(--t1)]">
               Skip setup for now?
             </DialogTitle>
-            <DialogDescription className="mt-2.5 text-left text-[13px] leading-[1.55] text-[color:var(--t2)]">
+            <DialogDescription className="mt-2.5 text-left text-sn-sm leading-[1.55] text-[color:var(--t2)]">
               You can finish company details anytime from your workspace. Progress on this step
               won&apos;t be saved until onboarding is complete.
             </DialogDescription>
@@ -117,7 +117,7 @@ export function OnboardingSkipControl() {
                 disabled={busy}
                 onClick={() => void runSkip()}
                 className={cn(
-                  'inline-flex h-9 items-center gap-1.5 text-[12px] font-medium text-[color:var(--t3)]',
+                  'inline-flex h-9 items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t3)]',
                   'transition-colors hover:text-[color:var(--t2)] disabled:opacity-50',
                 )}
               >
@@ -136,7 +136,7 @@ export function OnboardingSkipControl() {
                 onClick={() => setConfirmOpen(false)}
                 className={cn(
                   'inline-flex h-9 items-center justify-center rounded-lg px-4',
-                  'bg-[color:var(--onb-blue)] text-[12px] font-semibold text-white',
+                  'bg-[color:var(--onb-blue)] text-sn-xs font-semibold text-white',
                   'transition-opacity hover:opacity-90 disabled:opacity-50',
                 )}
               >

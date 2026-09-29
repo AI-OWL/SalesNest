@@ -19,7 +19,7 @@ Overage, once minute or call caps are hit: voice at roughly $0.12–$0.15/min, c
 
 ## Why it's structured this way
 
-Every tier gets the full product, not a stripped-down version of it. Company DNA enrichment, onboarding, and full AI course generation are included starting at Starter, because they're cheap to serve (a few cents per event) and they're the actual reason a customer buys SalesNest over a generic LMS. What differs between tiers is usage volume (voice minutes, call-capture depth) and, at Enterprise, procurement-driven access features like SSO and dedicated capacity. That's a deliberate departure from gating the core AI generation behind higher tiers, which the earlier draft did.
+Every tier gets the full product, not a stripped-down version of it. Company Information enrichment, onboarding, and full AI course generation are included starting at Starter, because they're cheap to serve (a few cents per event) and they're the actual reason a customer buys SalesNest over a generic LMS. What differs between tiers is usage volume (voice minutes, call-capture depth) and, at Enterprise, procurement-driven access features like SSO and dedicated capacity. That's a deliberate departure from gating the core AI generation behind higher tiers, which the earlier draft did.
 
 Seat minimums are also flattened to 3 across every plan, rather than climbing to 15, 25, and 50 seats on higher tiers. Given customer org size varies a lot, seat-count cliffs would have forced a mismatch between a customer's actual team size and the tier that fits their usage needs.
 

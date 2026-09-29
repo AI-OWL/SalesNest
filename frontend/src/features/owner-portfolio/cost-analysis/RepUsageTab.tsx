@@ -86,6 +86,7 @@ export function RepUsageTab({ model }: { model: CostAnalysisModel }) {
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[760px]"
       >
         {paged.slice.map((rep, i) => (
@@ -101,7 +102,7 @@ export function RepUsageTab({ model }: { model: CostAnalysisModel }) {
                   value={(rep.minutes / maxMinutes) * 100}
                   tone="info"
                 />
-                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                <span className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
                   {formatMinutes(rep.minutes)}
                 </span>
               </div>

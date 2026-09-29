@@ -75,7 +75,7 @@ export function LibraryScenarioAssignPicker({
               onChange={(e) => setSearchRep(e.target.value)}
               placeholder="Search by name…"
               className={cn(
-                'h-10 w-full rounded-xl pl-9 pr-3 text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]',
+                'h-10 w-full rounded-xl pl-9 pr-3 text-sn-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]',
                 hub
                   ? 'bg-[color:var(--s3)] ring-1 ring-[color:var(--line2)] focus:ring-[color:var(--blue)]'
                   : 'border border-[color:var(--line2)] bg-[color:var(--s3)]/80 focus:border-[color:var(--blue)]',
@@ -85,7 +85,7 @@ export function LibraryScenarioAssignPicker({
           {hub ? (
             <button
               type="button"
-              className="shrink-0 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+              className="shrink-0 text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
               onClick={() => setIds(allSelected ? [] : members.map((m) => m.user_id))}
             >
               {allSelected ? 'Clear' : 'Select all'}
@@ -96,13 +96,13 @@ export function LibraryScenarioAssignPicker({
 
       {!hub ? (
         <div className="flex items-center justify-between px-0.5">
-          <p className="text-[12px] font-medium text-[color:var(--t3)]">
+          <p className="text-sn-xs font-medium text-[color:var(--t3)]">
             {hideActions ? 'Teammates' : `${selectedIds.length} selected`}
           </p>
           {members.length > 0 ? (
             <button
               type="button"
-              className="text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+              className="text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
               onClick={() => setIds(allSelected ? [] : members.map((m) => m.user_id))}
             >
               {allSelected ? 'Clear all' : 'Select all'}
@@ -122,11 +122,11 @@ export function LibraryScenarioAssignPicker({
             <Loader2 className="size-5 animate-spin text-[color:var(--blue)]" />
           </div>
         ) : members.length === 0 ? (
-          <p className="px-4 py-10 text-center text-[13px] text-[color:var(--t2)]">
+          <p className="px-4 py-10 text-center text-sn-sm text-[color:var(--t2)]">
             Invite teammates first, then you can assign this scenario.
           </p>
         ) : filtered.length === 0 ? (
-          <p className="px-4 py-10 text-center text-[13px] text-[color:var(--t2)]">No matches.</p>
+          <p className="px-4 py-10 text-center text-sn-sm text-[color:var(--t2)]">No matches.</p>
         ) : hub ? (
           <ul className="space-y-2">
             {filtered.map((m) => {
@@ -157,23 +157,23 @@ export function LibraryScenarioAssignPicker({
                     >
                       {selected ? <Check className="size-3 stroke-[2.5]" /> : null}
                     </span>
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[13px] font-bold text-[color:var(--blue)] ring-2 ring-[color:var(--blue)]/20">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-sn-sm font-bold text-[color:var(--blue)] ring-2 ring-[color:var(--blue)]/20">
                       {initials(m.full_name, m.email)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-semibold text-[color:var(--t1)]">
+                      <span className="block truncate text-sn-base font-semibold text-[color:var(--t1)]">
                         {m.full_name || 'Teammate'}
                       </span>
                       {m.email ? (
-                        <span className="mt-0.5 block truncate text-[12px] text-[color:var(--t2)]">{m.email}</span>
+                        <span className="mt-0.5 block truncate text-sn-xs text-[color:var(--t2)]">{m.email}</span>
                       ) : null}
                     </span>
                     {practiced ? (
-                      <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                      <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-sn-xs font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                         {typeof score === 'number' ? `Practiced · ${Math.round(score)}` : 'Practiced'}
                       </span>
                     ) : practiceByUserId ? (
-                      <span className="shrink-0 rounded-full bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)]">
+                      <span className="shrink-0 rounded-full bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)]">
                         Not practiced
                       </span>
                     ) : null}
@@ -212,23 +212,23 @@ export function LibraryScenarioAssignPicker({
                     >
                       {selected ? <Check className="size-3 stroke-[2.5]" /> : null}
                     </span>
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-[11px] font-semibold text-[color:var(--blue)]">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold text-[color:var(--blue)]">
                       {initials(m.full_name, m.email)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-medium text-[color:var(--t1)]">
+                      <span className="block truncate text-sn-base font-medium text-[color:var(--t1)]">
                         {m.full_name || 'Teammate'}
                       </span>
                       {m.email ? (
-                        <span className="block truncate text-[12px] text-[color:var(--t3)]">{m.email}</span>
+                        <span className="block truncate text-sn-xs text-[color:var(--t3)]">{m.email}</span>
                       ) : null}
                     </span>
                     {practiced ? (
-                      <span className="shrink-0 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[color:var(--g)]">
+                      <span className="shrink-0 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-sn-xs font-semibold tabular-nums text-[color:var(--g)]">
                         {typeof score === 'number' ? `Practiced · ${Math.round(score)}` : 'Practiced'}
                       </span>
                     ) : practiceByUserId ? (
-                      <span className="shrink-0 rounded-full bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t3)]">
+                      <span className="shrink-0 rounded-full bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t3)]">
                         Not yet
                       </span>
                     ) : null}
@@ -246,7 +246,7 @@ export function LibraryScenarioAssignPicker({
             <button
               type="button"
               onClick={onCancel}
-              className="h-10 rounded-xl px-4 text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]"
+              className="h-10 rounded-xl px-4 text-sn-sm font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]"
             >
               Cancel
             </button>

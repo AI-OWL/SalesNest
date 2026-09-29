@@ -160,7 +160,7 @@ export function PostReadCheckEditor({
     <div className="space-y-5 border-t border-[color:var(--line2)] pt-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">
             Post-read check
           </p>
           <p className="mt-1 text-sm text-[color:var(--t2)]">
@@ -208,7 +208,7 @@ export function PostReadCheckEditor({
             label="Taught point (optional)"
             value={item.taughtPoint ?? ''}
             onChange={(v) => updateItem(index, { taughtPoint: v })}
-            placeholder="Sub-point this question checks"
+            placeholder="Sub point this question checks"
           />
 
           <HairlineField
@@ -225,11 +225,11 @@ export function PostReadCheckEditor({
           />
 
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
               Primary payload (JSON)
             </p>
             <textarea
-              className={cn(editorInputClass, 'min-h-[8rem] font-mono text-[12px]')}
+              className={cn(editorInputClass, 'min-h-[8rem] font-mono text-sn-xs')}
               defaultValue={JSON.stringify(item.primary, null, 2)}
               key={`${item.id}-${item.type}-primary`}
               onBlur={(e) => setPrimaryJson(index, e.target.value)}
@@ -237,18 +237,18 @@ export function PostReadCheckEditor({
             {jsonErrors[index] ? (
               <p className="text-xs text-[color:var(--r)]">{jsonErrors[index]}</p>
             ) : (
-              <p className="text-[11px] text-[color:var(--t3)]">
+              <p className="text-sn-xs text-[color:var(--t3)]">
                 Include type fields plus &quot;explanation&quot;. Blur to apply.
               </p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
               Alternates ({item.alternates?.length ?? 0})
             </p>
             <textarea
-              className={cn(editorInputClass, 'min-h-[6rem] font-mono text-[12px]')}
+              className={cn(editorInputClass, 'min-h-[6rem] font-mono text-sn-xs')}
               defaultValue={JSON.stringify(item.alternates ?? [], null, 2)}
               key={`${item.id}-${item.type}-alts`}
               onBlur={(e) => {

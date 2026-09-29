@@ -41,7 +41,7 @@ function ToastStack({
       {items.map((t) => (
         <div
           key={t.id}
-          className="pointer-events-auto flex max-w-[min(360px,calc(100vw-2rem))] items-start gap-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--s1)] px-4 py-3 text-[12px] text-[color:var(--t1)] shadow-lg"
+          className="pointer-events-auto flex max-w-[min(360px,calc(100vw-2rem))] items-start gap-2 rounded-lg border border-[color:var(--line)] bg-[color:var(--s1)] px-4 py-3 text-sn-xs text-[color:var(--t1)] shadow-lg"
         >
           <span
             className={
@@ -57,7 +57,7 @@ function ToastStack({
           <p className="flex-1 leading-snug">{t.text}</p>
           <button
             type="button"
-            className="shrink-0 text-[11px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            className="shrink-0 text-sn-xs text-[color:var(--t2)] hover:text-[color:var(--t1)]"
             onClick={() => onDismiss(t.id)}
           >
             ×
@@ -128,7 +128,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         router.replace('/library/create', { scroll: false })
         if (!dnaLockToastShown.current) {
           dnaLockToastShown.current = true
-          pushToast('Company DNA builder unlocks at 40% overall health — starting you in Upload instead.', 'info')
+          pushToast('Company Information builder unlocks at 40% overall health — starting you in Upload instead.', 'info')
         }
         return
       }
@@ -154,7 +154,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
         router.replace('/library/create', { scroll: false })
         if (!dnaLockToastShown.current) {
           dnaLockToastShown.current = true
-          pushToast('Company DNA builder unlocks at 40% overall health — starting you in Upload instead.', 'info')
+          pushToast('Company Information builder unlocks at 40% overall health — starting you in Upload instead.', 'info')
         }
         return
       }
@@ -313,7 +313,7 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
     flow === 'chat'
       ? 'Coach chat'
       : flow === 'dna'
-        ? 'Company DNA'
+        ? 'Company Information'
         : flow === 'wizard'
           ? 'Hatch'
           : 'Upload or manual'
@@ -356,11 +356,11 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
                   <ChevronLeft className="size-5 shrink-0" aria-hidden strokeWidth={2} />
                 </button>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t3)]">Modules</p>
+                  <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--t3)]">Modules</p>
                   <h1 className="mt-2 text-balance text-[clamp(1.75rem,2.5vw+1rem,2.25rem)] font-semibold leading-tight tracking-[-0.02em] text-[color:var(--t1)]">
-                    Company DNA
+                    Company Information
                   </h1>
-                  <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-[color:var(--t2)]">
+                  <p className="mt-3 max-w-[52ch] text-sn-base leading-relaxed text-[color:var(--t2)]">
                     Turn your saved profile into a focused module—choose who it is for, pick up to three skills, then
                     finalize. Your work saves as a draft until you publish.
                   </p>
@@ -383,11 +383,11 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
               <ChevronLeft className="size-5 shrink-0 opacity-90" aria-hidden strokeWidth={2} />
             </button>
             <div className="min-w-0 flex-1 sm:border-l sm:border-[color:var(--line)] sm:pl-6">
-              <span className="mb-3 block text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--blue)]">Create lesson</span>
-              <h1 className="text-[28px] font-bold leading-tight tracking-[-0.04em] text-[color:var(--t1)]">{flowSubtitle}</h1>
-              <p className="mt-4 max-w-[min(48rem,100%)] text-[15px] font-normal leading-relaxed text-[color:var(--t2)]">
+              <span className="mb-3 block text-sn-xs font-medium uppercase tracking-[0.08em] text-[color:var(--blue)]">Create lesson</span>
+              <h1 className="text-sn-xl font-bold leading-tight tracking-[-0.04em] text-[color:var(--t1)]">{flowSubtitle}</h1>
+              <p className="mt-4 max-w-[min(48rem,100%)] text-sn-base font-normal leading-relaxed text-[color:var(--t2)]">
                 {flow === 'wizard'
-                  ? 'Answer adaptive questions (or upload a doc first). We fold in whatever Company DNA you already have, then draft a module when you are ready.'
+                  ? 'Answer adaptive questions (or upload a doc first). We fold in whatever Company Information you already have, then draft a module when you are ready.'
                   : 'Bring your own material, paste notes, or start from scratch — then shape how it lands in the library.'}
               </p>
             </div>
@@ -432,23 +432,23 @@ export function ModuleCreatePageClient({ initialTracks }: ModuleCreatePageClient
             aria-labelledby={`${pageId}-abandon-title`}
             className="w-full max-w-sm rounded-xl border border-[color:var(--line)] bg-[color:var(--s1)] p-5 shadow-xl"
           >
-            <h3 id={`${pageId}-abandon-title`} className="text-[15px] font-semibold text-[color:var(--t1)]">
+            <h3 id={`${pageId}-abandon-title`} className="text-sn-base font-semibold text-[color:var(--t1)]">
               Leave this flow?
             </h3>
-            <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+            <p className="mt-2 text-sn-sm text-[color:var(--t2)]">
               Coach progress is saved on this device — you can pick it up from <span className="font-medium">Library → New in library</span> or Continue on the coach screen. Leaving now keeps that draft unless you discard it from the coach banner.
             </p>
             <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button
                 type="button"
-                className="rounded-[7px] border border-[color:var(--line)] bg-transparent px-4 py-2 text-[12px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]"
+                className="rounded-[7px] border border-[color:var(--line)] bg-transparent px-4 py-2 text-sn-xs font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]"
                 onClick={() => setAbandonOpen(false)}
               >
                 Keep editing
               </button>
               <button
                 type="button"
-                className="rounded-[7px] bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white hover:bg-[color:var(--blue-h)]"
+                className="rounded-[7px] bg-[color:var(--blue)] px-4 py-2 text-sn-xs font-semibold text-white hover:bg-[color:var(--blue-h)]"
                 onClick={() => {
                   setAbandonOpen(false)
                   setDirty(false)

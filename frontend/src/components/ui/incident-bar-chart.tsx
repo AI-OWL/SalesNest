@@ -91,7 +91,7 @@ export type IncidentBarChartProps = {
   variant?: 'embedded' | 'card';
   /**
    * Grow chart to fill remaining column space (parent should be a flex column with `flex-1`).
-   * Used beside Company DNA so Pulse + incident match row height without inner scroll.
+   * Used beside Company Information so Pulse + incident match row height without inner scroll.
    */
   fillVertical?: boolean;
   /** When false, title/subtitle above the chart are omitted (parent supplies the card header). */
@@ -151,7 +151,7 @@ export default function IncidentBarChart({
           chartWidth={320}
           chartHeight={120}
           data={data}
-          titleClass="shrink-0 px-3 pb-1 pt-2 text-left text-[15px] font-semibold tracking-tight text-[color:var(--t1)]"
+          titleClass="shrink-0 px-3 pb-1 pt-2 text-left text-sn-base font-semibold tracking-tight text-[color:var(--t1)]"
           useWorkspaceTokens
         />
       </div>
@@ -166,7 +166,7 @@ export default function IncidentBarChart({
         chartWidth={chartWidth}
         chartHeight={chartHeight}
         data={data}
-        titleClass="px-3 pb-2 pt-1 text-left text-[15px] font-semibold tracking-tight text-[color:var(--t1)]"
+        titleClass="px-3 pb-2 pt-1 text-left text-sn-base font-semibold tracking-tight text-[color:var(--t1)]"
         useWorkspaceTokens
       />
     </div>
@@ -272,14 +272,14 @@ function IncidentBarChartInner({
         animate={{ opacity: 1, y: 0 }}
         className={cn('flex w-full items-center gap-2', rowPad)}
       >
-          <div className={cn('flex w-1/2 min-w-0 flex-row items-center gap-2 text-[12px]', rowLabel)}>
+          <div className={cn('flex w-1/2 min-w-0 flex-row items-center gap-2 text-sn-xs', rowLabel)}>
             <DiamondAlertIcon />
             <span className="truncate" title="Mean Time to Respond">
               Mean time to respond
             </span>
           </div>
           <div className="flex w-1/2 justify-end gap-2">
-            <span className={cn('text-[15px] font-semibold tabular-nums', value)}>6 Hours</span>
+            <span className={cn('text-sn-base font-semibold tabular-nums', value)}>6 Hours</span>
             <TrendUpBadge base="#E84045" stroke="#F08083" />
           </div>
       </motion.div>
@@ -289,14 +289,14 @@ function IncidentBarChartInner({
         transition={{ delay: 0.05 }}
         className={cn('flex w-full items-center gap-2', rowPad)}
       >
-          <div className={cn('flex w-1/2 min-w-0 flex-row items-center gap-2 text-[12px]', rowLabel)}>
+          <div className={cn('flex w-1/2 min-w-0 flex-row items-center gap-2 text-sn-xs', rowLabel)}>
             <CircleAlertIcon />
             <span className="truncate" title="Incident Response Time">
               Incident response time
             </span>
           </div>
           <div className="flex w-1/2 justify-end gap-2">
-            <span className={cn('text-[15px] font-semibold tabular-nums', value)}>4 Hours</span>
+            <span className={cn('text-sn-base font-semibold tabular-nums', value)}>4 Hours</span>
             <TrendUpBadge base="#E84045" stroke="#F08083" />
           </div>
       </motion.div>
@@ -306,14 +306,14 @@ function IncidentBarChartInner({
         transition={{ delay: 0.1 }}
         className={cn('flex w-full items-center gap-2', rowPad)}
       >
-          <div className={cn('flex w-1/2 min-w-0 flex-row items-center gap-2 text-[12px]', rowLabel)}>
+          <div className={cn('flex w-1/2 min-w-0 flex-row items-center gap-2 text-sn-xs', rowLabel)}>
             <TriangleAlertIcon />
             <span className="truncate" title="Incident Escalation Rate">
               Incident escalation rate
             </span>
           </div>
           <div className="flex w-1/2 justify-end gap-2">
-            <span className={cn('text-[15px] font-semibold tabular-nums', value)}>10%</span>
+            <span className={cn('text-sn-base font-semibold tabular-nums', value)}>10%</span>
             <TrendDownBadge base="#40E5D1" stroke="#40E5D1" />
           </div>
       </motion.div>
@@ -326,7 +326,7 @@ function IncidentBarChartInner({
         {showChrome ? (
           <>
             <h3 className={titleClass}>Incident report</h3>
-            <p className={cn('mb-1 shrink-0 px-3 text-[10px] leading-snug', sub)}>Sample category mix · operational view</p>
+            <p className={cn('mb-1 shrink-0 px-3 text-sn-xs leading-snug', sub)}>Sample category mix · operational view</p>
           </>
         ) : null}
         {chartBlock}
@@ -340,7 +340,7 @@ function IncidentBarChartInner({
       {showChrome ? (
         <>
           <h3 className={titleClass}>Incident report</h3>
-          <p className={cn('mb-2 px-3 text-[10px] leading-snug', sub)}>Sample category mix · operational view</p>
+          <p className={cn('mb-2 px-3 text-sn-xs leading-snug', sub)}>Sample category mix · operational view</p>
         </>
       ) : null}
       {chartBlock}

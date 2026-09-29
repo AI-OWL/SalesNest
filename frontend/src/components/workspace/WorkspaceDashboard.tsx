@@ -38,9 +38,7 @@ import { WorkspaceCoachingAlertsPanel } from '@/components/workspace/WorkspaceCo
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 
 function programRoleEyebrow(role: string | undefined | null): string {
-  if (role === 'admin') return 'Admin';
   if (role === 'owner') return 'Owner';
-  if (role === 'salesrep') return 'Rep';
   return 'Workspace';
 }
 
@@ -167,7 +165,7 @@ export function WorkspaceDashboard({
   const workspaceContextLine = useMemo(() => {
     const parts: string[] = [];
     const dnaPct = resolveWorkspaceDnaDisplayPct(companyDna, profile);
-    if (dnaPct > 0) parts.push(`Company DNA ${dnaPct}%`);
+    if (dnaPct > 0) parts.push(`Company Information ${dnaPct}%`);
     const courseTitle =
       dashboard.course_summary?.title?.trim() ||
       dashboard.new_hire_course_title?.trim() ||
@@ -181,8 +179,8 @@ export function WorkspaceDashboard({
   }, [dashboard, companyDna, profile]);
 
   return (
-    <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
-      <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-12 pt-0 [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased">
+      <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-12 pt-0">
         <WorkspacePageHeader
           roleLabel={programRoleEyebrow(role)}
           greeting={greeting}
@@ -200,21 +198,18 @@ export function WorkspaceDashboard({
             aria-label="Get started"
             className="rounded-2xl border border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-6 py-6 sm:px-8 sm:py-7"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
               Get started
             </p>
             <h2 className="mt-2 text-[clamp(1.35rem,2.8vw,1.65rem)] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
               {setupCopy.title || workspaceCopy.firstRun.title}
             </h2>
-            <p className="mt-2 max-w-[52ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
-              {setupCopy.description || workspaceCopy.firstRun.sub}
-            </p>
             <div className="mt-5">
               <WorkspaceOnboardingEmptyActions
                 phase={onboardingPhase}
                 createCourseHref="/library/create?cohort=new_hire&from=workspace"
                 assignHref="/library?tab=courses"
-                className="[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]"
+                className="[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-sn-base"
               />
             </div>
           </section>
@@ -224,19 +219,16 @@ export function WorkspaceDashboard({
           <KPICards dateRange={dateRange} dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
         </div>
 
-        <section aria-label="Company DNA and what to do next" className="min-w-0 pb-3">
+        <section aria-label="Company Information and what to do next" className="min-w-0 pb-3">
           <div className="mb-3 mt-2 flex flex-col gap-2">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+              <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
                 {workspaceCopy.whatToDoNext.eyebrow}
               </p>
-              <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+              <h2 className="mt-0.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
                 {workspaceCopy.whatToDoNext.title}
               </h2>
             </div>
-            <p className="max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
-              {workspaceCopy.whatToDoNext.sub}
-            </p>
           </div>
 
           <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">

@@ -23,7 +23,7 @@ export function IntegrationsStatsStrip({ availableCount, metrics, loading = fals
     : metrics.leadsStatus === 'warning'
       ? 'Run a sync to pull deals and objections'
       : metrics.leadsMapped > 0
-        ? 'Pipeline + objections in Company DNA'
+        ? 'Pipeline + objections in Company Information'
         : 'No deals synced yet'
 
   const setupSubtitle = loading

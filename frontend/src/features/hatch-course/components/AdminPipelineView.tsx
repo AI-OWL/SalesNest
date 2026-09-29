@@ -354,7 +354,7 @@ export function AdminPipelineView({
                   <div
                     className={`rounded-full flex flex-col items-center justify-center min-w-[200px] px-4 py-2.5 border transition-all ${capsuleClass}`}
                   >
-                    <span className="text-[10px] font-bold uppercase tracking-wider opacity-60">
+                    <span className="text-sn-xs font-bold uppercase tracking-wider opacity-60">
                       Module {index + 1}
                     </span>
                     {!isEditing ? (
@@ -398,7 +398,7 @@ export function AdminPipelineView({
                           e.stopPropagation();
                           setEditingModuleId(module.id);
                         }}
-                        className="mt-1 text-[10px] opacity-60 max-w-[220px] text-center line-clamp-2 hover:underline underline-offset-4"
+                        className="mt-1 text-sn-xs opacity-60 max-w-[220px] text-center line-clamp-2 hover:underline underline-offset-4"
                         title="Click to edit description"
                       >
                         {module.description ? module.description : 'Add description'}
@@ -418,7 +418,7 @@ export function AdminPipelineView({
                             handleSaveEdit();
                           }
                         }}
-                        className="mt-1 w-[260px] max-w-full rounded-lg border border-border bg-background/80 px-3 py-1.5 text-[10px] leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 resize-y"
+                        className="mt-1 w-[260px] max-w-full rounded-lg border border-border bg-background/80 px-3 py-1.5 text-sn-xs leading-relaxed text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 resize-y"
                         rows={2}
                         placeholder="Description (optional)"
                       />
@@ -426,7 +426,7 @@ export function AdminPipelineView({
 
                     {isEditing ? (
                       <label
-                        className="mt-1 flex items-center gap-2 text-[10px] text-muted-foreground"
+                        className="mt-1 flex items-center gap-2 text-sn-xs text-muted-foreground"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <input
@@ -439,7 +439,7 @@ export function AdminPipelineView({
                       </label>
                     ) : null}
 
-                    <span className="text-[10px] opacity-50 mt-1">
+                    <span className="text-sn-xs opacity-50 mt-1">
                       {blockCount} block{blockCount !== 1 ? 's' : ''}
                     </span>
                   </div>

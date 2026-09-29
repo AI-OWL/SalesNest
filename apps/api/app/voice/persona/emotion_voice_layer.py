@@ -124,10 +124,15 @@ def apply_emotion_modulation(
     vp["speech_rate"] = _fmt_pct(sp)
     vp["pitch"] = _fmt_pitch(pi)
     vp["volume"] = _fmt_db(vo)
+    vp["dominant_emotion"] = dom_em or "neutral"
+    vp["valence"] = er
+    vp["arousal"] = ar
+    vp["dominance"] = dom
 
     g = str(getattr(gender, "gender", "unknown") or "unknown")
     if g == "nonbinary":
         g = "neutral"
+    vp["voice_gender"] = g if g in ("male", "female", "neutral") else "neutral"
     if g in ("male", "female"):
         vp["openai_voice"] = _select_gender_voice(g, emotion, vp)
     elif g == "neutral":

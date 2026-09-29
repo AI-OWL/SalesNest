@@ -73,13 +73,13 @@ export function OnboardingTopProgress({
           <button type="button" onClick={onBack} className={backBtnCls} aria-label="Back">
             <ChevronLeft className="h-4 w-4" aria-hidden />
           </button>
-          <p className="min-w-0 flex-1 text-center text-[11px] font-medium tracking-tight text-[color:var(--t2)] sm:text-xs">
+          <p className="min-w-0 flex-1 text-center text-sn-xs font-medium tracking-tight text-[color:var(--t2)] sm:text-xs">
             {stepLabel}
           </p>
           <span className="h-8 w-8 shrink-0" aria-hidden />
         </div>
       ) : (
-        <p className="pt-1.5 text-center text-[11px] font-medium tracking-tight text-[color:var(--t2)] sm:text-xs">
+        <p className="pt-1.5 text-center text-sn-xs font-medium tracking-tight text-[color:var(--t2)] sm:text-xs">
           {stepLabel}
         </p>
       )}

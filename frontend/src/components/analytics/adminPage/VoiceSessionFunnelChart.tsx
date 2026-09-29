@@ -86,8 +86,8 @@ export function VoiceSessionFunnelChart({
             >
               <div className="mb-2 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">{step.label}</p>
-                  <p className="mt-0.5 text-[11px] tabular-nums text-[color:var(--t2)]">
+                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{step.label}</p>
+                  <p className="mt-0.5 text-sn-xs tabular-nums text-[color:var(--t2)]">
                     {step.count.toLocaleString()} sessions
                     {step.dropPct != null && step.dropPct > 0 ? (
                       <span className="text-[color:var(--a)]"> · −{step.dropPct}% from prior</span>
@@ -98,7 +98,7 @@ export function VoiceSessionFunnelChart({
                 </div>
                 <span
                   className={cn(
-                    'shrink-0 text-[18px] font-semibold tabular-nums tracking-[-0.03em]',
+                    'shrink-0 text-sn-lg font-semibold tabular-nums tracking-[-0.03em]',
                     step.reachPct < 50
                       ? 'text-[color:var(--a)]'
                       : step.reachPct < 75

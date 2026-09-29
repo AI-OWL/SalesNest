@@ -87,7 +87,7 @@ export const MODULE_METAS: ModuleMeta[] = [
   {
     name: 'Building Rapport',
     role: 'Build trust and strong relationships that open doors.',
-    desc: 'Defend margins and master the trade-off. Create win-win scenarios without giving away the farm.',
+    desc: 'Defend margins and master the trade off. Create win win scenarios without giving away the farm.',
     estimatedMin: 20,
     artId: 'rapport',
   },
@@ -100,8 +100,8 @@ export const MODULE_METAS: ModuleMeta[] = [
   },
   {
     name: 'Conversation Arena',
-    role: 'Put it together in a realistic AI-powered sales conversation.',
-    desc: 'You own the full cycle. Step into any high-stakes conversation, set up a seamless CS handoff, and prime accounts for expansion.',
+    role: 'Put it together in a realistic AI powered sales conversation.',
+    desc: 'You own the full cycle. Step into any high stakes conversation, set up a seamless CS handoff, and prime accounts for expansion.',
     estimatedMin: 35,
     artId: 'arena',
   },
@@ -636,10 +636,9 @@ export function SalesRepHomeDashboard({ layout = 'home' }: { layout?: 'home' | '
 
   const header = (
     <RepPageHeader
-      roleLabel="Rep"
+      roleLabel="Home"
       greeting={timeGreeting}
       displayFirstName={firstName || undefined}
-      subtitle="Pick up your active program below, or view all programs to browse every course you are enrolled in."
     />
   );
 

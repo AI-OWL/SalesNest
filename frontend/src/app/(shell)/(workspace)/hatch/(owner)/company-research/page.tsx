@@ -287,7 +287,7 @@ export default function CompanyResearchPage() {
         badge={industryBadge ?? undefined}
         badgeIcon={<Sparkles className="h-3 w-3" />}
         title="Company research"
-        description="Run intelligence, upload internal PDFs/DOCX for accuracy, then open the Hatch brief: overview, senior sales analyst brain, marketing lab, and manager-ready priorities. Owner-only."
+        description="Run intelligence, upload internal PDFs/DOCX for accuracy, then open the Hatch brief: overview, senior sales analyst brain, marketing lab, and manager ready priorities. Owner only."
         backHref="/workspace"
         backLabel="Back to Command Center"
         actions={
@@ -375,7 +375,7 @@ export default function CompanyResearchPage() {
           </div>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          Research is keyed as <code className="rounded bg-muted px-1 py-0.5 font-mono text-[11px]">{companyId}</code>
+          Research is keyed as <code className="rounded bg-muted px-1 py-0.5 font-mono text-sn-xs">{companyId}</code>
           . Industry from signup still applies; location sharpens regional demand and showroom context.
         </p>
       </section>
@@ -474,7 +474,7 @@ export default function CompanyResearchPage() {
               <div className="space-y-5 px-5 py-5 sm:px-6">
                 {arrStr((report as Record<string, unknown>).headline_insights).length > 0 ? (
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Headline insights</p>
+                    <p className="text-sn-xs font-bold uppercase tracking-wide text-muted-foreground">Headline insights</p>
                     <ul className="mt-2 space-y-2">
                       {arrStr((report as Record<string, unknown>).headline_insights).map((x) => (
                         <li key={x} className="flex gap-2 text-sm text-foreground/90">
@@ -487,7 +487,7 @@ export default function CompanyResearchPage() {
                 ) : null}
                 {(report as Record<string, unknown>).overview_ai_analysis ? (
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Hatch overview</p>
+                    <p className="text-sn-xs font-bold uppercase tracking-wide text-muted-foreground">Hatch overview</p>
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
                       {str((report as Record<string, unknown>).overview_ai_analysis)}
                     </p>
@@ -495,7 +495,7 @@ export default function CompanyResearchPage() {
                 ) : null}
                 {(report as Record<string, unknown>).competitive_usa_narrative ? (
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                    <p className="text-sn-xs font-bold uppercase tracking-wide text-muted-foreground">
                       Competitive USA narrative
                     </p>
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
@@ -505,7 +505,7 @@ export default function CompanyResearchPage() {
                 ) : null}
                 {arrStr((report as Record<string, unknown>).dealer_implications).length > 0 ? (
                   <div>
-                    <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                    <p className="text-sn-xs font-bold uppercase tracking-wide text-muted-foreground">
                       Dealer implications
                     </p>
                     <ul className="mt-2 space-y-2">
@@ -534,7 +534,7 @@ export default function CompanyResearchPage() {
           <p className="text-lg font-bold text-foreground">Generate your owner brief</p>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">
             We&apos;ll combine the cached intelligence snapshot for {target.companyLabel || 'your company'} with your
-            Company DNA and any documents you uploaded (see <strong className="text-foreground">Your docs</strong> in the
+            Company Information and any documents you uploaded (see <strong className="text-foreground">Your docs</strong> in the
             brief) into a structured GM-ready analysis.
           </p>
           <Button

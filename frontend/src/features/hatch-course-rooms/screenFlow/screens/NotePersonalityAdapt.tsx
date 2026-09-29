@@ -20,7 +20,7 @@ const PERSONALITY_META: Record<
   }
 > = {
   driver: {
-    tagline: "Results-focused. No fluff.",
+    tagline: "Results focused. No fluff.",
     reminder: "Outcomes first, respect their time, clear next step.",
     Icon: Zap,
   },
@@ -30,12 +30,12 @@ const PERSONALITY_META: Record<
     Icon: Sparkles,
   },
   analytical: {
-    tagline: "Data-driven. Process first.",
+    tagline: "Data driven. Process first.",
     reminder: "Proof, patience, no hype — let them verify.",
     Icon: Microscope,
   },
   amiable: {
-    tagline: "Relationship-led. Consensus needed.",
+    tagline: "Relationship led. Consensus needed.",
     reminder: "Warmth and safety; no pressure, include their people.",
     Icon: HeartHandshake,
   },

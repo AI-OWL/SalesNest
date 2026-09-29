@@ -943,7 +943,7 @@ def agent_briefing_bulk_approve(
     )
 
 
-# ─── Training & Company DNA ─────────────────────────────────────────────────
+# ─── Training & Company Information ─────────────────────────────────────────────────
 
 
 def training_dna(db: Session, auth: AuthContext) -> TrainingDnaOut:

@@ -141,7 +141,7 @@ export default function HatchLearnTranscriptPage() {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[color:var(--blue)]">Replay</p>
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.09em] text-[color:var(--blue)]">Replay</p>
               <h1 className="mt-1 text-2xl font-bold tracking-[-0.02em] text-[color:var(--t1)] md:text-3xl">Conversation Transcript</h1>
               <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-xs text-[color:var(--t2)]">
                 <Clock3 className="h-3.5 w-3.5 text-[color:var(--blue)]" />

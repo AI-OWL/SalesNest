@@ -40,7 +40,7 @@ export function rejectionSummary(rejections: FileUploadFileRejection[]): string 
   return `"${name}" could not be added. Use PDF or Word (.pdf, .doc, .docx).`
 }
 
-/** PDF / Word queue for Company DNA — dropzone + list, matches modal tokens. */
+/** PDF / Word queue for Company Information — dropzone + list, matches modal tokens. */
 export function CompanyDnaDocumentFileUpload({
   disabled,
   acceptedFiles,
@@ -80,7 +80,7 @@ export function CompanyDnaDocumentFileUpload({
               </FileUpload.Dropzone>
 
               {uploadHint ? (
-                <p className="text-center text-[12px] font-medium text-[color:var(--r)]">{uploadHint}</p>
+                <p className="text-center text-sn-xs font-medium text-[color:var(--r)]">{uploadHint}</p>
               ) : null}
 
               {list.length > 0 ? (
@@ -132,7 +132,7 @@ export function CompanyDnaDocumentFileUpload({
       </FileUpload.Root>
 
       {fileSteps.length > 0 ? (
-        <ul className="space-y-1.5 rounded-xl border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-4 py-3 text-left text-[12px] text-[color:var(--blue)]">
+        <ul className="space-y-1.5 rounded-xl border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-4 py-3 text-left text-sn-xs text-[color:var(--blue)]">
           {fileSteps.map((s) => (
             <li key={s}>• {s}</li>
           ))}

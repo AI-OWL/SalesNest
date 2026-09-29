@@ -20,7 +20,7 @@ function SourceBadge({ source }: { source: string }) {
   return (
     <span
       className={cn(
-        'inline-flex rounded-md px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide',
+        'inline-flex rounded-md px-2 py-0.5 text-sn-xs font-medium uppercase tracking-wide',
         live
           ? 'bg-[color:color-mix(in_oklab,hsl(var(--success))_18%,transparent)] text-[color:hsl(var(--success))]'
           : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -93,17 +93,17 @@ export function InfraKpiDetailDrawer({
         <div className="space-y-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
+              <p className="text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t3)]">
                 Amount
               </p>
-              <p className="mt-1 text-[32px] font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
+              <p className="mt-1 text-sn-2xl font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
                 {money(detail.amount_usd)}
               </p>
             </div>
             <SourceBadge source={detail.source} />
           </div>
 
-          <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{detail.why}</p>
+          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{detail.why}</p>
 
           {detail.stats.length > 0 ? (
             <div className="grid grid-cols-3 gap-2">
@@ -112,8 +112,8 @@ export function InfraKpiDetailDrawer({
                   key={stat.label}
                   className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5"
                 >
-                  <p className="text-[11px] text-[color:var(--t3)]">{stat.label}</p>
-                  <p className="mt-0.5 truncate text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+                  <p className="text-sn-xs text-[color:var(--t3)]">{stat.label}</p>
+                  <p className="mt-0.5 truncate text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
                     {stat.value}
                   </p>
                 </div>
@@ -123,7 +123,7 @@ export function InfraKpiDetailDrawer({
 
           {series.length > 0 ? (
             <section className="space-y-2">
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+              <h3 className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
                 Daily spend
               </h3>
               <div className="h-44 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/40 p-2">
@@ -174,7 +174,7 @@ export function InfraKpiDetailDrawer({
 
           {bars.length > 0 ? (
             <section className="space-y-2">
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+              <h3 className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
                 Breakdown
               </h3>
               <div className="h-52 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/40 p-2">
@@ -220,19 +220,19 @@ export function InfraKpiDetailDrawer({
                     className="flex items-center justify-between gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
+                      <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                         {item.service}
                       </p>
-                      <p className="truncate text-[11px] text-[color:var(--t3)]">
+                      <p className="truncate text-sn-xs text-[color:var(--t3)]">
                         {item.category}
                         {item.hint ? ` · ${item.hint}` : ''}
                       </p>
                     </div>
                     <div className="shrink-0 text-right">
-                      <p className="text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                      <p className="text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
                         {money(item.amount_usd)}
                       </p>
-                      <p className="text-[11px] tabular-nums text-[color:var(--t3)]">
+                      <p className="text-sn-xs tabular-nums text-[color:var(--t3)]">
                         {item.share_pct.toFixed(1)}%
                       </p>
                     </div>
@@ -244,10 +244,10 @@ export function InfraKpiDetailDrawer({
 
           {detail.narrative ? (
             <section className="space-y-2">
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+              <h3 className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
                 Growth estimate
               </h3>
-              <p className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-4 py-3 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 {detail.narrative}
               </p>
             </section>
@@ -255,10 +255,10 @@ export function InfraKpiDetailDrawer({
 
           {detail.assumptions.filter(Boolean).length > 0 ? (
             <section className="space-y-2">
-              <h3 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+              <h3 className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
                 Assumptions
               </h3>
-              <ul className="space-y-1.5 text-[12px] leading-relaxed text-[color:var(--t3)]">
+              <ul className="space-y-1.5 text-sn-xs leading-relaxed text-[color:var(--t3)]">
                 {detail.assumptions.filter(Boolean).map((line) => (
                   <li key={line} className="flex gap-2">
                     <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[color:var(--t3)]" />

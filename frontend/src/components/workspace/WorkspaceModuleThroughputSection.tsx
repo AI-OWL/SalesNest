@@ -43,24 +43,18 @@ export function WorkspaceModuleThroughputSection({
     <section aria-label="Module performance" className="min-w-0 shrink-0 pt-5 sm:pt-8">
       <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">
             {workspaceCopy.modulePerformance.eyebrow}
           </p>
-          <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+          <h2 className="mt-0.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
             {workspaceCopy.modulePerformance.title}
           </h2>
-          <p className="mt-2 max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
-            {workspaceCopy.modulePerformance.sub}
-          </p>
-          <p className="mt-1 max-w-[min(100%,64ch)] text-[11px] leading-relaxed text-[color:var(--t3)]">
-            {workspaceCopy.modulePerformance.hint}
-          </p>
         </div>
         <Link
           href="/library"
           className={cn(
             'group/cta inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-[9px] border border-[color:var(--line2)]',
-            'bg-[color:var(--s3)] px-3 py-2 text-[12px] font-medium text-[color:var(--t1)] transition-[background-color,color,border-color] duration-150 ease-out',
+            'bg-[color:var(--s3)] px-3 py-2 text-sn-xs font-medium text-[color:var(--t1)] transition-[background-color,color,border-color] duration-150 ease-out',
             'hover:bg-[color:var(--s4)]',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
           )}
@@ -74,17 +68,17 @@ export function WorkspaceModuleThroughputSection({
         <ModulePerformanceTable bare modules={moduleRows} rangeDays={rangeDays} />
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
             {emptyCopy?.title || workspaceCopy.modulePerformance.emptyTitle}
           </p>
-          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
             {emptyCopy?.description || workspaceCopy.modulePerformance.emptySub}
           </p>
           <WorkspaceOnboardingEmptyActions
             phase={emptyActionPhase}
             variant="repProgress"
             assignHref="/library?tab=courses"
-            className="mt-4 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-2.5 [&_a]:text-[13px]"
+            className="mt-4 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-2.5 [&_a]:text-sn-sm"
           />
         </div>
       )}

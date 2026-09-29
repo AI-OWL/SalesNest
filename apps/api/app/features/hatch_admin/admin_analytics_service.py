@@ -383,7 +383,7 @@ class AdminAnalyticsService:
             dna_source = None
             if dna_row is not None:
                 try:
-                    wire = _dna_to_wire(dna_row)
+                    wire = _dna_to_wire(dna_row, db=db)
                     dna_source = infer_dna_upload_source(wire, dna_row.ai_insights)
                     completeness = {
                         "product": 0,

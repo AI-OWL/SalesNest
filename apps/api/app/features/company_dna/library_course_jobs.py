@@ -255,7 +255,7 @@ async def run_library_course_job(
             status="running",
             progress_pct=5,
             current_step=1,
-            step_label="Loading Company DNA",
+            step_label="Loading Company Information",
         )
         wire = await run_in_threadpool(_svc.get_or_create, organization_id)
 
@@ -318,7 +318,7 @@ async def run_library_course_job(
         if module_count == 0:
             _fail(
                 "We could not build any modules for this course. "
-                "Check Company DNA and try again, or contact support if this keeps happening."
+                "Check Company Information and try again, or contact support if this keeps happening."
             )
             return
 

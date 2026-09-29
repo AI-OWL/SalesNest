@@ -76,7 +76,7 @@ export function FillInTheBlankCheckpoint({
       </p>
 
       <p
-        className="mt-4 text-[15px] leading-relaxed text-[color:var(--t1)]"
+        className="mt-4 text-sn-base leading-relaxed text-[color:var(--t1)]"
         style={{ fontFamily: fontApp }}
       >
         {parts.map((chunk, i) => (

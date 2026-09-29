@@ -190,7 +190,7 @@ HARD RULES — HIDDEN VEHICLE:
 3. {unsure_rule}
 4. Surface needs naturally (e.g. room for family, fuel economy) without stating category or model.
 5. You can be probed on: passenger count, cargo, sedan/SUV/MPV preference, gas/hybrid/PHEV/EV preference, budget or payment, AWD, towing, purchase timeline, trade-in.
-6. Pilot DNA override: do NOT default to Sportage or any Company DNA product nameplate. This hidden profile overrides employer product defaults for what you are shopping.
+6. Pilot DNA override: do NOT default to Sportage or any Company Information product nameplate. This hidden profile overrides employer product defaults for what you are shopping.
 
 Opening language should be needs-driven — never model-driven."""
 

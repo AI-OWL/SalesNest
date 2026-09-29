@@ -347,7 +347,7 @@ export function SoWhatMachine({
             {featurePrompt ?? "Type one feature of your product. Your coach will push you 3 levels deeper. By the end you'll have the real reason someone buys."}
           </p>
           <p style={{ fontFamily: fontApp, fontSize: "0.78rem", color: "hsl(var(--muted-foreground) / 0.9)", lineHeight: 1.5, marginTop: -8, marginBottom: 16 }}>
-            Your feature and each answer are checked against Company DNA: ICP, pains, and value props. Gibberish and generic talk won’t pass.
+            Your feature and each answer are checked against Company Information: ICP, pains, and value props. Gibberish and generic talk won’t pass.
           </p>
           <div style={{
             height: 4,
@@ -432,7 +432,7 @@ export function SoWhatMachine({
             )}
             {grading && !submitted ? (
               <p style={{ marginTop: 10, fontFamily: fontApp, fontSize: "0.75rem", color: "hsl(var(--muted-foreground))" }}>
-                Checking against Company DNA…
+                Checking against Company Information…
               </p>
             ) : null}
           </div>
@@ -461,7 +461,7 @@ export function SoWhatMachine({
                             level={i + 1}
                             pill={LADDER_LEVELS[i].pill}
                             typing
-                            typingLabel={grading ? "Checking against Company DNA…" : undefined}
+                            typingLabel={grading ? "Checking against Company Information…" : undefined}
                           />
                         ) : (
                           <div style={{ width: "100%" }}>
@@ -603,7 +603,7 @@ export function SoWhatMachine({
                       <SoWhatCoachBubble
                         level={3}
                         pill="CORE"
-                        text="That's it. This is what your buyer actually cares about, grounded in your company DNA. Lead with this on every call."
+                        text="That's it. This is what your buyer actually cares about, grounded in your Company Information. Lead with this on every call."
                         final
                       />
                     </ChatRow>

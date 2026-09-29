@@ -102,7 +102,7 @@ function RiskRow({
           className="flex min-w-0 items-start gap-3 text-left"
           aria-expanded={open}
         >
-          <span className="mt-0.5 w-5 shrink-0 text-[12px] font-bold tabular-nums text-[color:var(--t2)]">
+          <span className="mt-0.5 w-5 shrink-0 text-sn-xs font-bold tabular-nums text-[color:var(--t2)]">
             {rank}
           </span>
           <span
@@ -112,10 +112,10 @@ function RiskRow({
             <Icon className="size-4" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-bold text-[color:var(--t1)]">
+            <span className="block text-sn-base font-bold text-[color:var(--t1)]">
               {risk.store_name} · {risk.risk_type}
             </span>
-            <span className="mt-1 block text-[13px] leading-snug text-[color:var(--t1)]/80">
+            <span className="mt-1 block text-sn-sm leading-snug text-[color:var(--t1)]/80">
               {risk.root_cause}
             </span>
           </span>
@@ -133,7 +133,7 @@ function RiskRow({
             type="button"
             onClick={runPrimary}
             disabled={message.isPending}
-            className="inline-flex h-8 w-[9.75rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 text-[12px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+            className="inline-flex h-8 w-[9.75rem] shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 text-sn-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
             {verb === 'Message Manager' ? (
               <MessageSquare className="size-3.5 shrink-0" aria-hidden />
@@ -146,7 +146,7 @@ function RiskRow({
             type="button"
             onClick={() => dismiss.mutate()}
             disabled={dismiss.isPending}
-            className="inline-flex h-8 w-[5.5rem] shrink-0 items-center justify-center gap-1 rounded-lg text-[12px] font-medium text-[color:var(--t1)]/75 hover:text-[color:var(--t1)]"
+            className="inline-flex h-8 w-[5.5rem] shrink-0 items-center justify-center gap-1 rounded-lg text-sn-xs font-medium text-[color:var(--t1)]/75 hover:text-[color:var(--t1)]"
           >
             <X className="size-3.5 shrink-0" aria-hidden />
             Dismiss
@@ -164,7 +164,7 @@ function RiskRow({
               <div className="absolute right-0 z-20 mt-1 min-w-[10rem] rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] py-1 shadow-lg">
                 <button
                   type="button"
-                  className="block w-full px-3 py-2 text-left text-[12px] text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                  className="block w-full px-3 py-2 text-left text-sn-xs text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
                   onClick={() => {
                     setMenuOpen(false);
                     dismiss.mutate();
@@ -188,14 +188,14 @@ function RiskRow({
             className="overflow-hidden border-t border-[color:var(--line2)]"
           >
             <div className="space-y-3 px-5 py-4 pl-[3.25rem] sm:pl-16">
-              <p className="text-[13px] text-[color:var(--t1)]/80">
+              <p className="text-sn-sm text-[color:var(--t1)]/80">
                 {risk.timeline_note ||
                   (risk.detected_at
                     ? `First detected ${new Date(risk.detected_at).toLocaleDateString()}`
                     : 'Timeline unavailable')}
               </p>
               <div className="h-16 py-2">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
                   Health signal (30d)
                 </p>
                 {risk.signal_30d && risk.signal_30d.length > 0 ? (
@@ -210,7 +210,7 @@ function RiskRow({
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-[12px] text-[color:var(--t3)]">
+                  <p className="mt-2 text-sn-xs text-[color:var(--t3)]">
                     Not enough LMS history for a sparkline yet.
                   </p>
                 )}
@@ -219,21 +219,21 @@ function RiskRow({
                 <button
                   type="button"
                   onClick={() => message.mutate()}
-                  className="rounded-lg border border-[color:var(--line2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)]"
+                  className="rounded-lg border border-[color:var(--line2)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--t1)]"
                 >
                   Message Manager
                 </button>
                 <button
                   type="button"
                   onClick={() => onViewDetail(risk.dealership_id)}
-                  className="rounded-lg border border-[color:var(--line2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)]"
+                  className="rounded-lg border border-[color:var(--line2)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--t1)]"
                 >
                   View Detail
                 </button>
                 <button
                   type="button"
                   onClick={() => dismiss.mutate()}
-                  className="rounded-lg px-3 py-1.5 text-[12px] font-medium text-[color:var(--t2)]"
+                  className="rounded-lg px-3 py-1.5 text-sn-xs font-medium text-[color:var(--t2)]"
                 >
                   Dismiss
                 </button>
@@ -268,13 +268,13 @@ export function BiggestRisksTab({
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
             Active intervention signals
           </p>
-          <p className="mt-1.5 text-[32px] font-bold leading-none tracking-[-0.04em] text-[color:var(--r)] sm:text-[36px]">
+          <p className="mt-1.5 text-sn-2xl font-bold leading-none tracking-[-0.04em] text-[color:var(--r)] sm:text-sn-2xl">
             {open.length}
           </p>
-          <p className="mt-2 text-[13px] text-[color:var(--t1)]/80">
+          <p className="mt-2 text-sn-sm text-[color:var(--t1)]/80">
             active risk{open.length !== 1 ? 's' : ''}
             {resolvedLastWeek > 0
               ? ` · ${resolvedLastWeek} resolved last week`
@@ -285,7 +285,7 @@ export function BiggestRisksTab({
           type="button"
           onClick={() => onToggleResolved(!showResolved)}
           className={cn(
-            'self-start text-[13px] font-semibold transition-colors sm:self-auto',
+            'self-start text-sn-sm font-semibold transition-colors sm:self-auto',
             showResolved
               ? 'text-[color:var(--blue)]'
               : 'text-[color:var(--t1)]/80 hover:text-[color:var(--t1)]',
@@ -329,7 +329,7 @@ export function BiggestRisksTab({
 
       {showResolved ? (
         <section className="pt-2" aria-label="Resolved risks">
-          <h3 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t2)]">
+          <h3 className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t2)]">
             Closed tickets · last 30 days
           </h3>
           {resolved.length === 0 ? (
@@ -346,11 +346,11 @@ export function BiggestRisksTab({
                     key={r.id}
                     className="border-b border-[color:var(--line2)] py-3 last:border-0"
                   >
-                    <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+                    <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
                       {r.store_name} · {r.risk_type}
                     </p>
-                    <p className="mt-1 text-[12px] text-[color:var(--t1)]/75">{r.root_cause}</p>
-                    <p className="mt-1.5 text-[12px] text-[color:var(--g)]">
+                    <p className="mt-1 text-sn-xs text-[color:var(--t1)]/75">{r.root_cause}</p>
+                    <p className="mt-1.5 text-sn-xs text-[color:var(--g)]">
                       {r.resolution_note ||
                         (r.days_to_resolution != null
                           ? `Cleared in ${r.days_to_resolution}d`

@@ -13,7 +13,7 @@ export interface HowItWorksStep {
 }
 
 interface HowItWorksProps extends React.HTMLAttributes<HTMLElement> {
-  /** Small label above title (e.g. “Company DNA”) */
+  /** Small label above title (e.g. “Company Information”) */
   eyebrow?: string
   /** Heading shown above the step row */
   title?: string
@@ -67,10 +67,10 @@ const StepCard: React.FC<StepCardProps> = ({
         {icon}
       </div>
 
-      <h3 className="mb-2 text-[17px] font-semibold tracking-[-0.02em] sm:text-xl">{title}</h3>
+      <h3 className="mb-2 text-sn-md font-semibold tracking-[-0.02em] sm:text-xl">{title}</h3>
       <p
         className={cn(
-          'mb-6 text-[13px] leading-relaxed sm:text-[15px]',
+          'mb-6 text-sn-sm leading-relaxed sm:text-sn-base',
           enterprise ? 'text-[color:var(--t2)]' : 'text-muted-foreground',
         )}
       >
@@ -96,7 +96,7 @@ const StepCard: React.FC<StepCardProps> = ({
             </div>
             <span
               className={cn(
-                'text-[13px] leading-snug sm:text-[14px]',
+                'text-sn-sm leading-snug sm:text-sn-base',
                 enterprise ? 'text-[color:var(--t2)]' : 'text-muted-foreground',
               )}
             >
@@ -111,7 +111,7 @@ const StepCard: React.FC<StepCardProps> = ({
 
 /**
  * Responsive “How it works” section: numbered connectors + step cards.
- * Pass `steps` from the product domain (Company DNA, onboarding, etc.).
+ * Pass `steps` from the product domain (Company Information, onboarding, etc.).
  */
 export const HowItWorks: React.FC<HowItWorksProps> = ({
   className,
@@ -142,7 +142,7 @@ export const HowItWorks: React.FC<HowItWorksProps> = ({
           )}
         >
           {eyebrow ? (
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
               {eyebrow}
             </p>
           ) : null}
@@ -152,7 +152,7 @@ export const HowItWorks: React.FC<HowItWorksProps> = ({
               'font-bold tracking-tight',
               enterprise
                 ? cn(
-                    'text-[22px] font-semibold text-[color:var(--t1)] sm:text-2xl',
+                    'text-sn-xl font-semibold text-[color:var(--t1)] sm:text-2xl',
                     eyebrow ? 'mt-1.5' : 'mt-0',
                   )
                 : cn('text-4xl text-foreground sm:text-5xl', eyebrow ? 'mt-4' : ''),
@@ -165,7 +165,7 @@ export const HowItWorks: React.FC<HowItWorksProps> = ({
               className={cn(
                 'mt-4',
                 enterprise
-                  ? 'text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[15px]'
+                  ? 'text-sn-sm leading-relaxed text-[color:var(--t2)] sm:text-sn-base'
                   : 'text-lg text-muted-foreground',
               )}
             >

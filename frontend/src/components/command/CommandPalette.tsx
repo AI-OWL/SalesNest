@@ -302,10 +302,10 @@ export function CommandPalette() {
                     onChange={e => { setQuery(e.target.value); setSelectedIdx(0) }}
                     onKeyDown={handleKeyDown}
                     placeholder="Search or jump to..."
-                    className="flex-1 bg-transparent outline-none text-[15px] text-foreground placeholder:text-muted-foreground"
+                    className="flex-1 bg-transparent outline-none text-sn-base text-foreground placeholder:text-muted-foreground"
                   />
                   <div className="flex items-center gap-1">
-                    <kbd className="px-1.5 py-0.5 text-[10px] rounded border text-muted-foreground" style={{ borderColor: 'var(--sn-border-md)' }}>esc</kbd>
+                    <kbd className="px-1.5 py-0.5 text-sn-xs rounded border text-muted-foreground" style={{ borderColor: 'var(--sn-border-md)' }}>esc</kbd>
                     {query && (
                       <button onClick={() => setQuery('')} className="ml-1 text-muted-foreground hover:text-foreground transition-colors">
                         <X className="w-3.5 h-3.5" />
@@ -323,7 +323,7 @@ export function CommandPalette() {
                   ) : (
                     Object.entries(sections).map(([section, items]) => (
                       <div key={section}>
-                        <div className="px-4 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
+                        <div className="px-4 pt-3 pb-1 text-sn-xs font-semibold uppercase tracking-widest text-muted-foreground">
                           {SECTION_LABELS[section] || section}
                         </div>
                         {items.map(item => {
@@ -367,7 +367,7 @@ export function CommandPalette() {
 
                 {/* Footer */}
                 <div
-                  className="flex items-center justify-between px-4 py-2 text-[11px] text-muted-foreground border-t"
+                  className="flex items-center justify-between px-4 py-2 text-sn-xs text-muted-foreground border-t"
                   style={{ borderColor: 'var(--sn-border, rgba(255,255,255,0.07))' }}
                 >
                   <div className="flex items-center gap-3">
@@ -399,7 +399,7 @@ export function CommandPaletteTrigger({ className }: { className?: string }) {
     >
       <Search className="w-3.5 h-3.5" />
       <span className="hidden sm:inline">Search...</span>
-      <kbd className="hidden sm:flex items-center gap-0.5 text-[10px] opacity-60">
+      <kbd className="hidden sm:flex items-center gap-0.5 text-sn-xs opacity-60">
         <span>⌘</span><span>K</span>
       </kbd>
     </button>

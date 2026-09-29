@@ -34,14 +34,14 @@ function GateRow({ gate }: { gate: Gate }) {
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] font-semibold text-[color:var(--t1)]">{gate.label}</p>
+          <p className="text-sn-xs font-semibold text-[color:var(--t1)]">{gate.label}</p>
           {gate.met ? (
             <CheckCircle2 className="size-4 shrink-0 text-[color:var(--g)]" aria-label="Complete" />
           ) : (
             <AlertCircle className="size-4 shrink-0 text-[color:var(--a)]" aria-label="Incomplete" />
           )}
         </div>
-        <p className="mt-0.5 text-[11px] leading-relaxed text-[color:var(--t2)]">{gate.detail}</p>
+        <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">{gate.detail}</p>
       </div>
     </div>
   );
@@ -66,16 +66,16 @@ export function DnaReadinessBlockersPanel({ summary }: Props) {
       label: 'Area coverage',
       detail: areasMet
         ? 'All five DNA dimensions are on track.'
-        : `${summary.onTrackCount}/5 areas at ≥${DNA_GAP_THRESHOLD}%. Fill weak spots in Company DNA.`,
+        : `${summary.onTrackCount}/5 areas at ≥${DNA_GAP_THRESHOLD}%. Fill weak spots in Company Information.`,
       met: areasMet,
       icon: CheckCircle2,
     },
     {
       id: 'course',
-      label: 'Published curriculum',
+      label: 'Published training',
       detail: summary.hasPublishedCourse
-        ? `${summary.publishedCourseCount} live course${summary.publishedCourseCount === 1 ? '' : 's'} available for reps.`
-        : 'Publish at least one course so reps can start training.',
+        ? `${summary.publishedCourseCount} live training program${summary.publishedCourseCount === 1 ? '' : 's'} available for reps.`
+        : 'Publish at least one training program so reps can start.',
       met: summary.hasPublishedCourse,
       icon: BookOpen,
     },
@@ -89,7 +89,7 @@ export function DnaReadinessBlockersPanel({ summary }: Props) {
         title="Readiness blockers"
         subtitle={
           summary.orgReady
-            ? 'All gates passed. Reps can train on live curriculum.'
+            ? 'Everything is ready. Reps can start training.'
             : `${blockers.length} blocker${blockers.length === 1 ? '' : 's'} before the org is training ready.`
         }
       />
@@ -97,7 +97,7 @@ export function DnaReadinessBlockersPanel({ summary }: Props) {
       <div className="mt-3 space-y-2.5">
         <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-4 py-3.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-semibold text-[color:var(--t1)]">Overall DNA progress</span>
+            <span className="text-sn-xs font-semibold text-[color:var(--t1)]">Overall DNA progress</span>
             <ToneChip tone={dnaMet ? 'green' : 'amber'}>{summary.overallPct}%</ToneChip>
           </div>
           <div className="mt-2.5">
@@ -113,13 +113,13 @@ export function DnaReadinessBlockersPanel({ summary }: Props) {
 
         {summary.coachTips.length > 0 ? (
           <div className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--blue)_20%,var(--line2))] bg-[color:var(--bt)]/25 px-4 py-3.5">
-            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
+            <p className="flex items-center gap-1.5 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
               <Lightbulb className="size-3.5" aria-hidden />
               Suggested next steps
             </p>
             <ul className="mt-2 space-y-1.5">
               {summary.coachTips.slice(0, 3).map((tip) => (
-                <li key={tip} className="text-[12px] leading-relaxed text-[color:var(--t1)]">
+                <li key={tip} className="text-sn-xs leading-relaxed text-[color:var(--t1)]">
                   {tip}
                 </li>
               ))}

@@ -27,7 +27,7 @@ const BRIEFING_SECTIONS: Record<string, string> = {
 };
 
 const DNA_SECTIONS: Record<string, string> = {
-  dna: 'Company DNA Manager',
+  dna: 'Company Information Manager',
   modules: 'Hatch Module Library',
   objections: 'Objection Bank',
 };

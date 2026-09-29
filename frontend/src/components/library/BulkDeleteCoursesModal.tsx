@@ -103,22 +103,22 @@ export function BulkDeleteCoursesModal({ courses, onClose, onConfirmed }: BulkDe
             <h2 id="bulk-delete-title" className="text-lg font-bold text-[color:var(--t1)]">
               Delete {deletable.length} course{deletable.length === 1 ? '' : 's'}?
             </h2>
-            <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">
               This permanently removes draft courses and their module scaffolding. Live
               courses are not deleted.
             </p>
             {skipped > 0 ? (
-              <p className="mt-2 text-[12px] text-[color:var(--t3)]">
+              <p className="mt-2 text-sn-xs text-[color:var(--t3)]">
                 {skipped} live course{skipped === 1 ? '' : 's'} will be skipped.
               </p>
             ) : null}
-            {error ? <p className="mt-3 text-[13px] text-red-500">{error}</p> : null}
+            {error ? <p className="mt-3 text-sn-sm text-red-500">{error}</p> : null}
           </div>
         </div>
         <div className="mt-6 flex justify-end gap-2">
           <button
             type="button"
-            className="rounded-lg border border-[color:var(--line)] px-4 py-2 text-[13px] font-medium"
+            className="rounded-lg border border-[color:var(--line)] px-4 py-2 text-sn-sm font-medium"
             disabled={loading}
             onClick={onClose}
           >
@@ -126,7 +126,7 @@ export function BulkDeleteCoursesModal({ courses, onClose, onConfirmed }: BulkDe
           </button>
           <button
             type="button"
-            className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sn-sm font-semibold text-white disabled:opacity-50"
             disabled={loading || deletable.length === 0}
             onClick={() => void confirm()}
           >

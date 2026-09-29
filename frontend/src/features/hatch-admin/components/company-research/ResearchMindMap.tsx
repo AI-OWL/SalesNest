@@ -65,7 +65,7 @@ function SubBranch({
           ) : null}
           <p
             className={cn(
-              'text-[13px] leading-snug text-foreground/90',
+              'text-sn-sm leading-snug text-foreground/90',
               depth === 1 && 'font-medium',
               depth > 1 && 'text-muted-foreground',
             )}
@@ -108,7 +108,7 @@ function BranchCard({
       )}
     >
       <div className="border-b border-border/40 px-4 py-3 dark:border-white/[0.06]">
-        <p className="text-[13px] font-semibold leading-snug tracking-tight text-foreground">{node.label}</p>
+        <p className="text-sn-sm font-semibold leading-snug tracking-tight text-foreground">{node.label}</p>
       </div>
       <div className="flex-1 px-4 pb-4 pt-2">
         <SubBranch nodes={allNodes} parentId={node.id} depth={1} />
@@ -155,7 +155,7 @@ export function ResearchMindMap({ mindMap }: { mindMap: unknown }) {
             <GitBranch className="h-5 w-5" aria-hidden />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-violet-700 dark:text-violet-300/95">
+            <p className="text-sn-xs font-bold uppercase tracking-[0.16em] text-violet-700 dark:text-violet-300/95">
               Strategy mind map
             </p>
             <h3 className="mt-1 text-lg font-bold leading-tight tracking-tight text-foreground sm:text-xl">
@@ -173,11 +173,11 @@ export function ResearchMindMap({ mindMap }: { mindMap: unknown }) {
                 'dark:from-primary/20 dark:via-[hsl(224_30%_13%)] dark:to-violet-500/15 dark:ring-primary/25',
               )}
             >
-              <div className="absolute -top-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-background px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-primary shadow-sm dark:bg-[hsl(224_35%_12%)]">
+              <div className="absolute -top-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-background px-2 py-0.5 text-sn-xs font-bold uppercase tracking-wider text-primary shadow-sm dark:bg-[hsl(224_35%_12%)]">
                 <Circle className="h-2 w-2 fill-primary text-primary" aria-hidden />
                 Focus
               </div>
-              <p className="pt-2 text-base font-semibold leading-snug text-foreground sm:text-[17px]">{root.label}</p>
+              <p className="pt-2 text-base font-semibold leading-snug text-foreground sm:text-sn-md">{root.label}</p>
             </div>
           </div>
         ) : null}
@@ -188,7 +188,7 @@ export function ResearchMindMap({ mindMap }: { mindMap: unknown }) {
           <p className="py-6 text-center text-sm text-muted-foreground">No branches in this mind map.</p>
         ) : (
           <>
-            <p className="mb-3 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="mb-3 text-center text-sn-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               Key themes &amp; threads
             </p>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

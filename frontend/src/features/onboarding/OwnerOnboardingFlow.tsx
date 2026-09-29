@@ -53,12 +53,12 @@ const MODE_COPY: Record<
 > = {
   self: {
     title: 'I’ll do it now',
-    hint: 'Upload documents and build Company DNA next.',
+    hint: 'Upload documents and build Company Information next.',
     icon: Sparkles,
   },
   invite: {
     title: 'Invite a manager',
-    hint: 'They finish Company DNA when they sign in.',
+    hint: 'They finish Company Information when they sign in.',
     icon: Mail,
   },
   later: {
@@ -102,7 +102,7 @@ export function OwnerOnboardingFlow() {
       return stores.length === 1 ? 'What’s your store called?' : 'Add your stores';
     }
     if (step === 'assign') {
-      return single ? 'Who sets up Company DNA?' : 'Who sets up DNA for each store?';
+      return single ? 'Who sets up Company Information?' : 'Who sets up DNA for each store?';
     }
     if (step === 'done') {
       return named.some((s) => s.mode === 'invite') ? 'Invite sent' : 'Stores are ready';
@@ -114,11 +114,11 @@ export function OwnerOnboardingFlow() {
     if (step === 'stores') {
       return stores.length === 1
         ? 'You only need a name. Add more stores now or later from Settings.'
-        : 'Each store gets its own Company DNA. A name is enough to create it.';
+        : 'Each store gets its own Company Information. A name is enough to create it.';
     }
     if (step === 'assign') {
       return single
-        ? `Choose how ${named[0]?.name.trim() || 'this store'} gets Company DNA.`
+        ? `Choose how ${named[0]?.name.trim() || 'this store'} gets Company Information.`
         : 'Pick one option per store. Decide later will not block your portfolio.';
     }
     if (step === 'done') {
@@ -129,10 +129,10 @@ export function OwnerOnboardingFlow() {
           .filter(Boolean)
           .join(', ');
         return emails
-          ? `${emails} can finish Company DNA when they sign in.`
-          : 'Your manager can finish Company DNA when they sign in.';
+          ? `${emails} can finish Company Information when they sign in.`
+          : 'Your manager can finish Company Information when they sign in.';
       }
-      return 'You can finish Company DNA later from any store.';
+      return 'You can finish Company Information later from any store.';
     }
     return 'We copy the finished DNA onto each store as its own record.';
   }, [step, single, stores.length, named]);
@@ -258,7 +258,7 @@ export function OwnerOnboardingFlow() {
             step === 'stores'
               ? 'Stores'
               : step === 'assign'
-                ? 'Company DNA'
+                ? 'Company Information'
                 : step === 'done'
                   ? 'Done'
                   : 'Shared DNA'
@@ -276,13 +276,13 @@ export function OwnerOnboardingFlow() {
 
       <div className="mx-auto flex w-full min-w-0 max-w-xl flex-1 flex-col overflow-y-auto px-4 pb-10 pt-16 sm:px-6 sm:pt-[4.75rem]">
         <header className="mb-5 space-y-2 text-center sm:mb-7">
-          <p className="text-[12px] font-medium uppercase tracking-[0.1em] text-[color:var(--onb-blue)]">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.1em] text-[color:var(--onb-blue)]">
             Owner setup
           </p>
           <h1 className="hyphens-none text-balance text-2xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.75rem]">
             {title}
           </h1>
-          <p className="hyphens-none mx-auto max-w-md text-[14px] leading-relaxed text-[color:var(--t2)] sm:text-[15px]">
+          <p className="hyphens-none mx-auto max-w-md text-sn-base leading-relaxed text-[color:var(--t2)] sm:text-sn-base">
             {subtitle}
           </p>
         </header>
@@ -334,7 +334,7 @@ export function OwnerOnboardingFlow() {
                   </div>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[color:var(--onb-blue)] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-sn-base font-medium text-[color:var(--onb-blue)] hover:underline"
                     onClick={() =>
                       setStores((prev) => [
                         ...prev,
@@ -368,7 +368,7 @@ export function OwnerOnboardingFlow() {
                   {named.map((s) => (
                     <div key={s.key} className="space-y-3">
                       {!single ? (
-                        <p className="text-[15px] font-semibold text-[color:var(--t1)]">
+                        <p className="text-sn-base font-semibold text-[color:var(--t1)]">
                           {s.name.trim()}
                         </p>
                       ) : null}
@@ -406,10 +406,10 @@ export function OwnerOnboardingFlow() {
                                 <Icon className="size-4" aria-hidden />
                               </span>
                               <span className="min-w-0 flex-1 pt-0.5">
-                                <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+                                <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
                                   {meta.title}
                                 </span>
-                                <span className="mt-0.5 block text-[13px] leading-snug text-[color:var(--t2)]">
+                                <span className="mt-0.5 block text-sn-sm leading-snug text-[color:var(--t2)]">
                                   {meta.hint}
                                 </span>
                               </span>
@@ -445,7 +445,7 @@ export function OwnerOnboardingFlow() {
                             className={onbInputCls(Boolean(s.email.trim()) && !isValidEmail(s.email))}
                           />
                           {s.email.trim() && !isValidEmail(s.email) ? (
-                            <p className="px-0.5 pb-1 text-[12px] text-red-400">
+                            <p className="px-0.5 pb-1 text-sn-xs text-red-400">
                               Enter a full email address.
                             </p>
                           ) : (
@@ -462,7 +462,7 @@ export function OwnerOnboardingFlow() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <button
                       type="button"
-                      className="text-left text-[13px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+                      className="text-left text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
                       onClick={() => {
                         setError(null);
                         setStep('stores');
@@ -487,7 +487,7 @@ export function OwnerOnboardingFlow() {
                       )}
                     </Button>
                   </div>
-                  <p className="mt-3 text-[12px] leading-relaxed text-[color:var(--t3)]">{nextHint}</p>
+                  <p className="mt-3 text-sn-xs leading-relaxed text-[color:var(--t3)]">{nextHint}</p>
                 </OnboardingCardFooter>
               </>
             ) : null}
@@ -513,10 +513,10 @@ export function OwnerOnboardingFlow() {
                   >
                     <Copy className="mt-0.5 size-5 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
                     <span>
-                      <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+                      <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
                         One shared wizard
                       </span>
-                      <span className="mt-1 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      <span className="mt-1 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         Upload once. We copy that DNA onto each store as its own editable copy.
                       </span>
                     </span>
@@ -533,10 +533,10 @@ export function OwnerOnboardingFlow() {
                   >
                     <Layers className="mt-0.5 size-5 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
                     <span>
-                      <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+                      <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
                         Separate wizard per store
                       </span>
-                      <span className="mt-1 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      <span className="mt-1 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         Best if stores sell different brands or have very different playbooks.
                       </span>
                     </span>
@@ -546,7 +546,7 @@ export function OwnerOnboardingFlow() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <button
                       type="button"
-                      className="text-left text-[13px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+                      className="text-left text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
                       onClick={() => setStep('assign')}
                     >
                       Back
@@ -561,7 +561,7 @@ export function OwnerOnboardingFlow() {
                       {busy ? <Loader2 className="size-4 animate-spin" /> : 'Start DNA setup'}
                     </Button>
                   </div>
-                  <p className="mt-3 text-[12px] leading-relaxed text-[color:var(--t3)]">{nextHint}</p>
+                  <p className="mt-3 text-sn-xs leading-relaxed text-[color:var(--t3)]">{nextHint}</p>
                 </OnboardingCardFooter>
               </>
             ) : null}
@@ -580,8 +580,8 @@ export function OwnerOnboardingFlow() {
                         <Check className="mt-0.5 size-4 shrink-0 text-[color:var(--onb-blue)]" />
                       )}
                       <div>
-                        <p className="text-[14px] font-semibold text-[color:var(--t1)]">{s.name.trim()}</p>
-                        <p className="text-[13px] text-[color:var(--t2)]">
+                        <p className="text-sn-base font-semibold text-[color:var(--t1)]">{s.name.trim()}</p>
+                        <p className="text-sn-sm text-[color:var(--t2)]">
                           {s.mode === 'invite'
                             ? `Invite sent to ${s.email.trim()}`
                             : 'Saved. DNA can wait.'}
@@ -609,7 +609,7 @@ export function OwnerOnboardingFlow() {
         </AnimatePresence>
 
         {error ? (
-          <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-center text-[14px] text-red-400" role="alert">
+          <p className="mt-4 rounded-xl bg-red-500/10 px-4 py-3 text-center text-sn-base text-red-400" role="alert">
             {error}
           </p>
         ) : null}

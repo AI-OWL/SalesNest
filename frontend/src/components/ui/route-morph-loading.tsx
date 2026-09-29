@@ -52,7 +52,7 @@ export function RouteMorphLoading({
       aria-label={label}
     >
       <div className="relative flex w-full max-w-[220px] flex-col items-center gap-3">
-        <p className="text-center text-[13px] font-medium tracking-wide text-[color:var(--t2)]">
+        <p className="text-center text-sn-sm font-medium tracking-wide text-[color:var(--t2)]">
           {label}
         </p>
         <div

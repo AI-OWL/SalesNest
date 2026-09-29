@@ -177,7 +177,7 @@ export function ArenaMentorDebrief({
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[minmax(280px,340px)_1fr] gap-5 w-full max-w-[1100px] min-h-[520px] lg:min-h-[640px] lg:h-[min(78vh,820px)]">
         {/* ── LEFT: Call transcript ── */}
         <div className="flex flex-col h-full min-h-0 max-h-[min(52vh,480px)] lg:max-h-none border border-[color:var(--line2)] bg-[color:var(--s1)] p-6 overflow-y-auto rounded-2xl custom-scrollbar shadow-[0_8px_28px_hsl(var(--foreground)/0.06)]">
-          <div className="text-[10px] font-black tracking-widest uppercase mb-2 text-[color:var(--blue)]">
+          <div className="text-sn-xs font-black tracking-widest uppercase mb-2 text-[color:var(--blue)]">
             Call transcript
           </div>
           <div className="text-sm font-semibold text-foreground mb-1">{prospectName}</div>
@@ -190,7 +190,7 @@ export function ArenaMentorDebrief({
               <div
                 key={line.id}
                 className={cn(
-                  "p-4 text-[13px] leading-relaxed border border-[color:var(--line2)] rounded-xl transition-all",
+                  "p-4 text-sn-sm leading-relaxed border border-[color:var(--line2)] rounded-xl transition-all",
                   line.annotation?.type === "win"
                     ? "border-[hsl(var(--success)/0.35)] bg-[hsl(var(--success)/0.08)]"
                     : line.annotation?.type === "miss"
@@ -198,12 +198,12 @@ export function ArenaMentorDebrief({
                       : "bg-[color:var(--s2)]"
                 )}
               >
-                <div className="font-bold text-[10px] mb-1 text-muted-foreground uppercase">
+                <div className="font-bold text-sn-xs mb-1 text-muted-foreground uppercase">
                   {line.annotation?.type === "win" ? "Win" : line.annotation?.type === "miss" ? "Miss" : "Log"}
                 </div>
                 <p className="text-foreground/90 mb-2">"{line.text}"</p>
                 {line.annotation && (
-                  <p className={cn("text-[11px] font-bold", line.annotation.type === "win" ? "text-success" : "text-destructive")}>
+                  <p className={cn("text-sn-xs font-bold", line.annotation.type === "win" ? "text-success" : "text-destructive")}>
                     {line.annotation.text}
                   </p>
                 )}
@@ -232,7 +232,7 @@ export function ArenaMentorDebrief({
                 <div className="mt-1 flex items-center gap-2">
                   <span
                     className={cn(
-                      "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest",
+                      "inline-flex items-center rounded-full px-2 py-0.5 text-sn-xs font-bold uppercase tracking-widest",
                       passed ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive"
                     )}
                   >
@@ -302,13 +302,13 @@ export function ArenaMentorDebrief({
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && sendMessage(inputVal)}
-              placeholder="Optional follow-up on this call…"
+              placeholder="Optional follow up on this call…"
               className="flex-1 bg-transparent border-none text-foreground text-sm outline-none placeholder:text-muted-foreground"
             />
             <button
               type="button"
               onClick={() => sendMessage(inputVal)}
-              className="shrink-0 bg-[color:var(--blue)] text-white px-5 py-2.5 font-black text-[10px] uppercase rounded-lg hover:bg-[color:var(--blue-h)] transition-all shadow-[0_2px_12px_color-mix(in_oklab,var(--blue)_28%,transparent)]"
+              className="shrink-0 bg-[color:var(--blue)] text-white px-5 py-2.5 font-black text-sn-xs uppercase rounded-lg hover:bg-[color:var(--blue-h)] transition-all shadow-[0_2px_12px_color-mix(in_oklab,var(--blue)_28%,transparent)]"
             >
               Send
             </button>

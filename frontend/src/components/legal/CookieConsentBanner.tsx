@@ -94,13 +94,13 @@ export function CookieConsentBanner() {
                 >
                   <h2
                     id="cookie-consent-title"
-                    className="text-[13px] font-bold tracking-[-0.01em] text-[#1f2937] sm:text-sm"
+                    className="text-sn-sm font-bold tracking-[-0.01em] text-[#1f2937] sm:text-sm"
                   >
                     We value your privacy
                   </h2>
                   <p
                     id="cookie-consent-description"
-                    className="mt-1.5 text-[11px] leading-relaxed text-[#6b7280] sm:text-xs"
+                    className="mt-1.5 text-sn-xs leading-relaxed text-[#6b7280] sm:text-xs"
                   >
                     This site uses cookies to improve your browsing experience, analyze site traffic, and
                     show personalized content.{' '}
@@ -121,10 +121,10 @@ export function CookieConsentBanner() {
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.18 }}
                 >
-                  <h2 className="text-[13px] font-bold tracking-[-0.01em] text-[#1f2937] sm:text-sm">
+                  <h2 className="text-sn-sm font-bold tracking-[-0.01em] text-[#1f2937] sm:text-sm">
                     Customize cookies
                   </h2>
-                  <p className="mt-1.5 text-[11px] leading-relaxed text-[#6b7280] sm:text-xs">
+                  <p className="mt-1.5 text-sn-xs leading-relaxed text-[#6b7280] sm:text-xs">
                     Choose which optional cookies we can use. Essential cookies stay on so the site works.
                   </p>
                   <ul className="mt-3 space-y-2">
@@ -148,10 +148,10 @@ export function CookieConsentBanner() {
                             <p className="text-xs font-semibold text-[#1f2937]">
                               {copy.title}
                               {copy.required ? (
-                                <span className="ml-1 text-[10px] font-medium text-[#6b7280]">Required</span>
+                                <span className="ml-1 text-sn-xs font-medium text-[#6b7280]">Required</span>
                               ) : null}
                             </p>
-                            <p className="mt-0.5 text-[10px] leading-relaxed text-[#6b7280]">{copy.description}</p>
+                            <p className="mt-0.5 text-sn-xs leading-relaxed text-[#6b7280]">{copy.description}</p>
                           </div>
                           <CookieToggle
                             checked={checked}
@@ -174,7 +174,7 @@ export function CookieConsentBanner() {
                 <button
                   type="button"
                   onClick={acceptAll}
-                  className="rounded-md bg-[#111827] px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-[#1f2937] sm:text-xs"
+                  className="rounded-md bg-[#111827] px-3 py-2 text-sn-xs font-semibold text-white transition-colors hover:bg-[#1f2937] sm:text-xs"
                 >
                   Accept All
                 </button>
@@ -182,14 +182,14 @@ export function CookieConsentBanner() {
                   <button
                     type="button"
                     onClick={rejectAll}
-                    className="rounded-md border border-[#d1d5db] bg-white px-2.5 py-2 text-[11px] font-semibold text-[#374151] transition-colors hover:bg-[#f9fafb] sm:text-xs"
+                    className="rounded-md border border-[#d1d5db] bg-white px-2.5 py-2 text-sn-xs font-semibold text-[#374151] transition-colors hover:bg-[#f9fafb] sm:text-xs"
                   >
                     Reject All
                   </button>
                   <button
                     type="button"
                     onClick={openCustomize}
-                    className="rounded-md border border-[#2563eb] bg-white px-2.5 py-2 text-[11px] font-semibold text-[#1f2937] transition-colors hover:bg-[#eff6ff] sm:text-xs"
+                    className="rounded-md border border-[#2563eb] bg-white px-2.5 py-2 text-sn-xs font-semibold text-[#1f2937] transition-colors hover:bg-[#eff6ff] sm:text-xs"
                   >
                     Customize
                   </button>
@@ -200,14 +200,14 @@ export function CookieConsentBanner() {
                 <button
                   type="button"
                   onClick={() => savePreferences({ analytics, marketing })}
-                  className="rounded-md bg-[#111827] px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-[#1f2937] sm:text-xs"
+                  className="rounded-md bg-[#111827] px-3 py-2 text-sn-xs font-semibold text-white transition-colors hover:bg-[#1f2937] sm:text-xs"
                 >
                   Save preferences
                 </button>
                 <button
                   type="button"
                   onClick={closeCustomize}
-                  className="rounded-md border border-[#d1d5db] bg-white px-3 py-2 text-[11px] font-semibold text-[#374151] transition-colors hover:bg-[#f9fafb] sm:text-xs"
+                  className="rounded-md border border-[#d1d5db] bg-white px-3 py-2 text-sn-xs font-semibold text-[#374151] transition-colors hover:bg-[#f9fafb] sm:text-xs"
                 >
                   Back
                 </button>

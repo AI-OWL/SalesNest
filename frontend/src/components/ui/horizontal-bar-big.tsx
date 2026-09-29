@@ -159,7 +159,7 @@ export function HorizontalBarBig({
       <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-[color:var(--line)] px-3 pb-3 pt-3 sm:px-4">
         <div className="min-w-0">
           <h3 className="text-left text-sm font-semibold tracking-tight text-[color:var(--t1)] sm:text-base">{title}</h3>
-          <p className="mt-1 max-w-[48ch] text-[12px] leading-relaxed text-[color:var(--t2)] sm:text-[13px]">{subtitle}</p>
+          <p className="mt-1 max-w-[48ch] text-sn-xs leading-relaxed text-[color:var(--t2)] sm:text-sn-sm">{subtitle}</p>
         </div>
         {showRangeSelector ? (
           <>
@@ -170,7 +170,7 @@ export function HorizontalBarBig({
               id="horizontal-bar-range"
               value={rangeValue}
               onChange={(e) => onRangeChange?.(e.target.value)}
-              className="h-8 shrink-0 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 text-[11px] font-medium text-[color:var(--t1)] outline-none ring-offset-0 focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+              className="h-8 shrink-0 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 text-sn-xs font-medium text-[color:var(--t1)] outline-none ring-offset-0 focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
             >
               {rangeOptions.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -224,20 +224,20 @@ export function HorizontalBarBig({
 
       <div className="grid shrink-0 grid-cols-2 gap-4 border-t border-[color:var(--line)] px-3 py-4 sm:gap-5 sm:px-4">
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">{statLeft.label}</span>
+          <span className="text-sn-xs font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">{statLeft.label}</span>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xl font-semibold tabular-nums text-[color:var(--t1)] sm:text-2xl">{statLeft.count}</span>
             <TrendChip trend={statLeft.trend} pct={Math.abs(statLeft.deltaPct)} />
           </div>
-          <span className="text-[12px] leading-snug text-[color:var(--t2)]">{statLeft.comparisonText}</span>
+          <span className="text-sn-xs leading-snug text-[color:var(--t2)]">{statLeft.comparisonText}</span>
         </div>
         <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">{statRight.label}</span>
+          <span className="text-sn-xs font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">{statRight.label}</span>
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xl font-semibold tabular-nums text-[color:var(--t1)] sm:text-2xl">{statRight.count}</span>
             <TrendChip trend={statRight.trend} pct={Math.abs(statRight.deltaPct)} />
           </div>
-          <span className="text-[12px] leading-snug text-[color:var(--t2)]">{statRight.comparisonText}</span>
+          <span className="text-sn-xs leading-snug text-[color:var(--t2)]">{statRight.comparisonText}</span>
         </div>
       </div>
 
@@ -250,13 +250,13 @@ export function HorizontalBarBig({
             transition={{ delay: metric.delay ?? 0 }}
             className="flex w-full items-center gap-2 py-3.5"
           >
-            <div className="flex w-1/2 min-w-0 items-center gap-2 text-[12px] font-medium text-[color:var(--t2)] sm:text-[13px]">
+            <div className="flex w-1/2 min-w-0 items-center gap-2 text-sn-xs font-medium text-[color:var(--t2)] sm:text-sn-sm">
               <span className="truncate" title={metric.label}>
                 {metric.label}
               </span>
             </div>
             <div className="flex w-1/2 items-center justify-end gap-2">
-              <span className="text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">{metric.value}</span>
+              <span className="text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">{metric.value}</span>
               <MetricTrendIcon trend={metric.trend} />
             </div>
           </motion.div>

@@ -39,17 +39,6 @@ export function OnboardingPageHeader({
       >
         {title}
       </h1>
-      {description ? (
-        <p
-          className={cn(
-            'text-pretty leading-relaxed text-[color:var(--t2)]',
-            compact ? 'text-[13px] sm:text-sm' : 'text-sm',
-            align === 'center' && 'mx-auto max-w-md',
-          )}
-        >
-          {description}
-        </p>
-      ) : null}
     </header>
   );
 }
@@ -117,8 +106,8 @@ export function OnboardingConfirmRow({
         className="mt-0.5"
       />
       <span className="min-w-0 space-y-0.5">
-        <span className="block text-[14px] font-medium text-[color:var(--t1)]">{title}</span>
-        <span className="block text-[13px] leading-relaxed text-[color:var(--t2)]">{description}</span>
+        <span className="block text-sn-base font-medium text-[color:var(--t1)]">{title}</span>
+        <span className="block text-sn-sm leading-relaxed text-[color:var(--t2)]">{description}</span>
       </span>
     </label>
   );

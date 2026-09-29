@@ -47,7 +47,7 @@ const OUTCOME_STYLE: Record<string, string> = {
 };
 
 const DATE_INPUT =
-  'h-8 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 text-[12.5px] text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)]';
+  'h-8 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 text-sn-sm text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)]';
 
 export function AlertsHistoryTab({
   summary,
@@ -97,13 +97,13 @@ export function AlertsHistoryTab({
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t1)]/80">
+        <p className="max-w-xl text-sn-sm leading-relaxed text-[color:var(--t1)]/80">
           {summary.headline ||
             `${summary.resolution_rate_within_window}% resolved within 14 days · avg ${summary.avg_days_to_resolution} days`}
           {' · '}
           {summary.recurrence_headline || `${summary.recurrence_rate}% recurrence`}
         </p>
-        <p className="text-[12.5px] text-[color:var(--t2)]">
+        <p className="text-sn-sm text-[color:var(--t2)]">
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">
             {filtered.length}
           </span>{' '}
@@ -121,7 +121,7 @@ export function AlertsHistoryTab({
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <label className="block min-w-0">
-            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <span className="mb-1.5 block text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               From
             </span>
             <input
@@ -132,7 +132,7 @@ export function AlertsHistoryTab({
             />
           </label>
           <label className="block min-w-0">
-            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <span className="mb-1.5 block text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               To
             </span>
             <input
@@ -143,7 +143,7 @@ export function AlertsHistoryTab({
             />
           </label>
           <label className="block min-w-0">
-            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <span className="mb-1.5 block text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Store
             </span>
             <OwnerSelect
@@ -158,7 +158,7 @@ export function AlertsHistoryTab({
             />
           </label>
           <label className="block min-w-0">
-            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <span className="mb-1.5 block text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Type
             </span>
             <OwnerSelect
@@ -173,7 +173,7 @@ export function AlertsHistoryTab({
             />
           </label>
           <label className="block min-w-0">
-            <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <span className="mb-1.5 block text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Outcome
             </span>
             <OwnerSelect
@@ -197,7 +197,7 @@ export function AlertsHistoryTab({
           <div className="flex items-center justify-end">
             <button
               type="button"
-              className="text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+              className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
               onClick={() => {
                 setStoreFilter('all');
                 setTypeFilter('all');
@@ -278,7 +278,7 @@ export function AlertsHistoryTab({
                         <TeamTableCell>
                           <span
                             className={cn(
-                              'inline-flex rounded-full px-2 py-0.5 text-[11.5px] font-medium',
+                              'inline-flex rounded-full px-2 py-0.5 text-sn-xs font-medium',
                               outcomeStyle,
                             )}
                           >
@@ -312,16 +312,16 @@ export function AlertsHistoryTab({
                                 <div className="space-y-4 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-5 sm:px-6">
                                   {row.detail?.headline ? (
                                     <div>
-                                      <p className="text-[14px] font-semibold text-[color:var(--t1)]">
+                                      <p className="text-sn-base font-semibold text-[color:var(--t1)]">
                                         {row.detail.headline}
                                       </p>
                                       {row.detail.detail_line ? (
-                                        <p className="mt-1 text-[13px] text-[color:var(--t1)]/75">
+                                        <p className="mt-1 text-sn-sm text-[color:var(--t1)]/75">
                                           {row.detail.detail_line}
                                         </p>
                                       ) : null}
                                       {row.detail.trigger_explanation ? (
-                                        <p className="mt-2 text-[12.5px] text-[color:var(--t2)]">
+                                        <p className="mt-2 text-sn-sm text-[color:var(--t2)]">
                                           <span className="font-medium text-[color:var(--t1)]">
                                             Why this surfaced ·{' '}
                                           </span>

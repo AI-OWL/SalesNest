@@ -327,7 +327,7 @@ function MomentumBanner({
           <span className="text-xl font-bold">
             {scoreDelta > 0 ? `+${scoreDelta}` : scoreDelta}
           </span>
-          <div className="mt-0.5 text-[10px] opacity-70">vs last wk</div>
+          <div className="mt-0.5 text-sn-xs opacity-70">vs last wk</div>
         </div>
       </div>
     </div>
@@ -352,7 +352,7 @@ function QuickStatsRow({ report }: { report: WeeklyIntelligenceReport }) {
         <div key={label} className="rounded-xl bg-muted/50 p-3 text-center">
           <Icon size={14} className="mx-auto mb-1.5 text-muted-foreground/90" />
           <div className="text-lg font-semibold leading-none text-foreground">{value}</div>
-          <div className="mt-1 text-[11px] text-muted-foreground">{label}</div>
+          <div className="mt-1 text-sn-xs text-muted-foreground">{label}</div>
         </div>
       ))}
     </div>
@@ -500,13 +500,13 @@ function OverviewTab({ report }: { report: WeeklyIntelligenceReport }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-emerald-500/20 bg-emerald-900/20 p-4">
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
+          <div className="mb-2 text-sn-xs font-semibold uppercase tracking-widest text-emerald-400">
             Biggest win
           </div>
           <p className="text-sm leading-relaxed text-foreground/90">{n?.biggest_win ?? ''}</p>
         </div>
         <div className="rounded-2xl border border-amber-500/20 bg-amber-900/20 p-4">
-          <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-amber-400">
+          <div className="mb-2 text-sn-xs font-semibold uppercase tracking-widest text-amber-400">
             Biggest opportunity
           </div>
           <p className="text-sm leading-relaxed text-foreground/90">{n?.biggest_opportunity ?? ''}</p>
@@ -598,10 +598,10 @@ function SessionsTab({ sessions }: { sessions: SessionSummary[] }) {
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] text-emerald-400">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-sn-xs text-emerald-400">
               ✓ {session.top_strength_this_call}
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] text-amber-400">
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-sn-xs text-amber-400">
               ↑ {session.top_weakness_this_call}
             </span>
           </div>
@@ -664,10 +664,10 @@ function SkillsTab({ trends }: { trends: SkillTrend[] }) {
           </div>
 
           <div className="mt-1.5 flex justify-between">
-            <span className="text-[11px] text-muted-foreground/90">
+            <span className="text-sn-xs text-muted-foreground/90">
               Last week: {trend.last_week_avg.toFixed(0)}
             </span>
-            <span className="text-[11px] font-medium text-muted-foreground">
+            <span className="text-sn-xs font-medium text-muted-foreground">
               This week: {trend.this_week_avg.toFixed(0)}
             </span>
           </div>
@@ -746,7 +746,7 @@ function TimingTab({
                 {score > 0 ? score.toFixed(0) : '0'}
               </div>
               <div className="mt-1 text-xs font-medium text-muted-foreground">{label}</div>
-              <div className="text-[10px] text-muted-foreground/90">{sub}</div>
+              <div className="text-sn-xs text-muted-foreground/90">{sub}</div>
             </div>
           ))}
         </div>
@@ -824,17 +824,17 @@ function HeatmapStrip({
                 'h-5 w-5 cursor-default rounded-sm transition-all hover:ring-1 hover:ring-primary/30',
                 intensity,
               )}
-              title={`${new Date(day.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${day.minutes}m, ${day.sessions} session(s)`}
+              title={`${new Date(day.date + 'T12:00:00').toLocaleDateString('en US', { month: 'short', day: 'numeric' })}: ${day.minutes}m, ${day.sessions} session(s)`}
             />
           )
         })}
       </div>
       <div className="mt-3 flex items-center justify-end gap-1.5">
-        <span className="text-[10px] text-muted-foreground/90">Less</span>
+        <span className="text-sn-xs text-muted-foreground/90">Less</span>
         {['bg-muted/50', 'bg-primary/25', 'bg-primary/45', 'bg-primary/70', 'bg-primary'].map((c, i) => (
           <div key={i} className={cn('h-3 w-3 rounded-sm', c)} />
         ))}
-        <span className="text-[10px] text-muted-foreground/90">More</span>
+        <span className="text-sn-xs text-muted-foreground/90">More</span>
       </div>
     </div>
   )

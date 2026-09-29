@@ -30,7 +30,7 @@ function StatusPill({ status }: { status: WorkspaceLiveStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.06em]',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sn-xs font-semibold uppercase tracking-[0.06em]',
         status === 'live' &&
           'bg-[color:color-mix(in_oklab,#30d158_12%,var(--s3))] text-[#30d158]',
         status === 'syncing' &&
@@ -82,15 +82,15 @@ function ConnectedWorkspaceCard({
       </div>
 
       <div className="mt-4 min-w-0 flex-1">
-        <h3 className="text-[14px] font-semibold tracking-tight text-[color:var(--t1)]">{meta.label}</h3>
-        <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+        <h3 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">{meta.label}</h3>
+        <p className="mt-1.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
           {meta.defaultDescription}
         </p>
-        <p className="mt-3 text-[11px] text-[color:var(--t3)]">
+        <p className="mt-3 text-sn-xs text-[color:var(--t3)]">
           Last sync · {formatWorkspaceSyncTime(connection.last_sync_at)}
         </p>
         {connection.last_sync_error ? (
-          <p className="mt-1 text-[11px] text-[#ff6b6b]">{connection.last_sync_error}</p>
+          <p className="mt-1 text-sn-xs text-[#ff6b6b]">{connection.last_sync_error}</p>
         ) : null}
       </div>
 
@@ -99,14 +99,14 @@ function ConnectedWorkspaceCard({
           type="button"
           disabled={busy || liveStatus === 'syncing'}
           onClick={onSync}
-          className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] text-[12px] font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:opacity-50"
+          className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] text-sn-xs font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:opacity-50"
         >
           <RefreshCw className={cn('size-3.5', busy && 'animate-spin')} aria-hidden />
           {busy || liveStatus === 'syncing' ? 'Syncing…' : 'Sync now'}
         </button>
         <Link
           href={INTEGRATIONS_HREF}
-          className="inline-flex h-8 items-center justify-center rounded-lg px-3 text-[12px] font-medium text-[color:var(--blue)] hover:underline"
+          className="inline-flex h-8 items-center justify-center rounded-lg px-3 text-sn-xs font-medium text-[color:var(--blue)] hover:underline"
         >
           Manage
         </Link>
@@ -121,14 +121,14 @@ function EmptyWorkspaceState() {
       <span className="mx-auto flex size-11 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]">
         <Plug className="size-5" aria-hidden />
       </span>
-      <h3 className="mt-4 text-[15px] font-semibold text-[color:var(--t1)]">No workspace tools connected</h3>
-      <p className="mx-auto mt-2 max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <h3 className="mt-4 text-sn-base font-semibold text-[color:var(--t1)]">No workspace tools connected</h3>
+      <p className="mx-auto mt-2 max-w-md text-sn-sm leading-relaxed text-[color:var(--t2)]">
         Connect Google Drive or other workspace apps from Integrations. Once linked, live sync status appears here on
-        Company DNA.
+        Company Information.
       </p>
       <Link
         href={INTEGRATIONS_HREF}
-        className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white transition hover:opacity-90"
+        className="mt-5 inline-flex h-10 items-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white transition hover:opacity-90"
       >
         Connect in Integrations
         <ArrowRight className="size-4" aria-hidden />
@@ -174,17 +174,17 @@ export function CompanyDnaWorkspaceIntegrations() {
               <Cloud className="size-4" aria-hidden />
             </span>
             <div>
-              <h2 className="text-[14px] font-semibold tracking-tight text-[color:var(--t1)]">
+              <h2 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">
                 Connected workspaces
               </h2>
-              <p className="text-[12px] text-[color:var(--t2)]">
-                Live status for tools syncing into Company DNA
+              <p className="text-sn-xs text-[color:var(--t2)]">
+                Live status for tools syncing into Company Information
               </p>
             </div>
           </div>
           <Link
             href={INTEGRATIONS_HREF}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:text-[color:var(--blue)]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sn-xs font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:text-[color:var(--blue)]"
           >
             Manage integrations
             <ArrowRight className="size-3.5 opacity-70" aria-hidden />
@@ -193,13 +193,13 @@ export function CompanyDnaWorkspaceIntegrations() {
 
         <div className="px-6 py-5 sm:px-7 sm:py-6">
           {friendlyError ? (
-            <p className="mb-4 rounded-lg border border-[color:color-mix(in_oklab,#ff453a_35%,var(--line2))] bg-[color:color-mix(in_oklab,#ff453a_8%,var(--s2))] px-3 py-2 text-[12px] text-[#ff6b6b]">
+            <p className="mb-4 rounded-lg border border-[color:color-mix(in_oklab,#ff453a_35%,var(--line2))] bg-[color:color-mix(in_oklab,#ff453a_8%,var(--s2))] px-3 py-2 text-sn-xs text-[#ff6b6b]">
               {friendlyError}
             </p>
           ) : null}
 
           {loading && !connectionsLoaded ? (
-            <div className="flex items-center gap-2 py-8 text-[13px] text-[color:var(--t2)]">
+            <div className="flex items-center gap-2 py-8 text-sn-sm text-[color:var(--t2)]">
               <Loader2 className="size-4 animate-spin" aria-hidden />
               Loading connected workspaces…
             </div>

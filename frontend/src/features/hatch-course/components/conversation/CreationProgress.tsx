@@ -93,7 +93,7 @@ export function CreationProgress({
           </div>
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+          <p className="text-sn-xs font-medium uppercase tracking-wide text-muted-foreground">
             {activeIndex >= 0
               ? `Step ${activeIndex + 1} of ${steps.length}`
               : `${Math.min(completedCount, steps.length)} of ${steps.length} done`}
@@ -111,7 +111,7 @@ export function CreationProgress({
             transition={{ type: 'spring', stiffness: 120, damping: 22, mass: 0.8 }}
           />
         </div>
-        <p className="text-[11px] leading-snug text-muted-foreground">{resolvedTimingHint}</p>
+        <p className="text-sn-xs leading-snug text-muted-foreground">{resolvedTimingHint}</p>
       </div>
 
       <LayoutGroup>
@@ -155,7 +155,7 @@ export function CreationProgress({
                     <div className="min-w-0 flex-1">
                       <p
                         className={cn(
-                          'text-[13px] font-medium leading-snug',
+                          'text-sn-sm font-medium leading-snug',
                           isDone && 'text-[color:var(--blue)]',
                           isActive && 'text-[color:var(--t1)]',
                           isPending && 'text-[color:var(--t2)]',
@@ -164,7 +164,7 @@ export function CreationProgress({
                         {step.label}
                       </p>
                       {isActive && (
-                        <p className="mt-1 text-[11px] leading-snug text-[color:var(--t2)]">
+                        <p className="mt-1 text-sn-xs leading-snug text-[color:var(--t2)]">
                           Generating content for this module…
                         </p>
                       )}

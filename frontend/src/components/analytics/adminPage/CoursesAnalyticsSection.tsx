@@ -97,7 +97,7 @@ function CoursesTableSearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
+        className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
         aria-label={placeholder}
       />
     </div>
@@ -196,7 +196,7 @@ export function CoursesAnalyticsSection({
     return (
       <EmptyPanel
         title="No courses published yet"
-        hint="Publish a Hatch course and enroll reps — lesson funnel, pass rates, and at-risk modules will appear here."
+        hint="Publish a Hatch course and enroll reps — lesson funnel, pass rates, and at risk modules will appear here."
       />
     );
   }
@@ -292,7 +292,7 @@ export function CoursesAnalyticsSection({
                       <div key="d" className="inline-flex min-w-[4.5rem] flex-col items-end gap-1">
                         <span
                           className={cn(
-                            'text-[13px] font-semibold tabular-nums leading-none',
+                            'text-sn-sm font-semibold tabular-nums leading-none',
                             row.dropoffPct >= 25
                               ? 'text-[color:var(--r)]'
                               : row.dropoffPct >= 15
@@ -391,7 +391,7 @@ export function CoursesAnalyticsSection({
                   onChange={setQuery}
                   placeholder={searchPlaceholder}
                 />
-                <span className="text-[12px] tabular-nums text-[color:var(--t2)]">
+                <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">
                   {filteredLessons.length} of {lessons.length} lessons
                 </span>
               </div>
@@ -420,7 +420,7 @@ export function CoursesAnalyticsSection({
                   <div key="t" className="min-w-0 max-w-[22rem]">
                     <p className="truncate font-semibold text-[color:var(--t1)]">{lesson.title}</p>
                     {lesson.format ? (
-                      <p className="mt-0.5 truncate text-[11px] capitalize text-[color:var(--t3)]">
+                      <p className="mt-0.5 truncate text-sn-xs capitalize text-[color:var(--t3)]">
                         {lesson.format.replace(/_/g, ' ')}
                       </p>
                     ) : null}
@@ -465,7 +465,7 @@ export function CoursesAnalyticsSection({
                     >
                       {Math.round(lesson.avgMinutes)}m
                       {lesson.longerThanUsual ? (
-                        <span className="ml-1 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--a)]">
+                        <span className="ml-1 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--a)]">
                           long
                         </span>
                       ) : null}
@@ -489,7 +489,7 @@ export function CoursesAnalyticsSection({
                   onChange={setQuery}
                   placeholder={searchPlaceholder}
                 />
-                <span className="text-[12px] tabular-nums text-[color:var(--t2)]">
+                <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">
                   {filteredReps.length} of {repRows.length} reps
                 </span>
               </div>
@@ -510,7 +510,7 @@ export function CoursesAnalyticsSection({
                 key: r.userId,
                 cells: [
                   <div key="n" className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-[10px] font-semibold tracking-wide text-[color:var(--t2)]">
+                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                       {r.name
                         .split(' ')
                         .map((p) => p[0])
@@ -522,7 +522,7 @@ export function CoursesAnalyticsSection({
                     <span className="truncate font-semibold text-[color:var(--t1)]">{r.name}</span>
                   </div>,
                   <div key="p" className="min-w-[9rem] max-w-[13rem]">
-                    <div className="mb-1.5 flex justify-between gap-2 text-[11px] tabular-nums">
+                    <div className="mb-1.5 flex justify-between gap-2 text-sn-xs tabular-nums">
                       <span className="font-semibold text-[color:var(--t1)]">{r.progressPct}%</span>
                       <span className="text-[color:var(--t3)]">
                         {r.passedModules}/{r.totalModules || '0'}
@@ -541,7 +541,7 @@ export function CoursesAnalyticsSection({
                   <span key="cur" className="line-clamp-1 max-w-[16ch] text-[color:var(--t2)]">
                     {r.currentModule ?? 'Not started'}
                   </span>,
-                  <span key="la" className="tabular-nums text-[12px] text-[color:var(--t2)]">
+                  <span key="la" className="tabular-nums text-sn-xs text-[color:var(--t2)]">
                     {formatLastActive(r.lastActive)}
                   </span>,
                   <AdminPill key="st" tone={st.tone}>

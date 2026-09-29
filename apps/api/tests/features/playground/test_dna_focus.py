@@ -166,6 +166,27 @@ def test_focus_dna_context_pricing_includes_pricing_context():
     assert "48000" in ctx
 
 
+def test_policies_and_company_sections_come_from_playbook():
+    now = datetime.now(timezone.utc)
+    wire = CompanyDnaWire.model_validate(
+        {
+            "id": uuid4(),
+            "workspace_id": uuid4(),
+            "company_name": "Northstar",
+            "last_updated_at": now,
+            "created_at": now,
+            "health_scores": HealthScores(),
+            "pricing_context": "Annual contracts",
+            "company_playbook": "Discount policy requires manager approval above 10 percent.",
+        }
+    )
+    areas = focus_areas_from_wire(wire)
+    ids = [a.id for a in areas]
+    assert "pricing" in ids
+    assert "policies" in ids
+    assert "company" in ids
+
+
 def test_distribute_persona_counts_splits_twelve_evenly():
     from app.features.playground.dna_focus import distribute_persona_counts
 

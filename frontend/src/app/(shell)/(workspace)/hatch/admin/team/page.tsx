@@ -8,6 +8,7 @@ import { RepProgressTable } from '@/features/hatch-admin/components/RepProgressT
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import { InsightSidePanel } from '@/components/analytics/InsightSidePanel';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { TrainingFlowBackButton } from '@/components/navigation/TrainingFlowBackButton';
 import {
@@ -42,6 +43,7 @@ export default function TeamProgressPage() {
   const [snapshot, setSnapshot] = useState<TeamProgressSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [kpiTitle, setKpiTitle] = useState<string | null>(null);
   const inFlightRef = useRef(false);
 
   const loadProgress = useCallback(async (opts?: { silent?: boolean }) => {
@@ -94,7 +96,7 @@ export default function TeamProgressPage() {
 
   return (
     <HatchLeadLibraryPageChrome flat className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-7 pt-0 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+      <div className="flex min-h-full min-w-0 flex-1 flex-col gap-[14px] overflow-y-auto px-7 pb-7 pt-0 antialiased">
 
         <header className="flex min-w-0 shrink-0 items-start gap-3 pb-2 pt-7">
           <TrainingFlowBackButton
@@ -104,17 +106,17 @@ export default function TeamProgressPage() {
             className="mt-1 shrink-0"
           />
           <div className="min-w-0 flex-1">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Roster</p>
-            <h1 className="mb-2 text-[26px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">Team</h1>
-            <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+            <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Roster</p>
+            <h1 className="mb-2 text-sn-xl font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">Team</h1>
+            <p className="text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
               Monitor enrollment and how far each hire has moved through Hatch.
             </p>
           </div>
         </header>
 
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">Assigning training</p>
-          <p className="mt-1 text-[12px] font-medium leading-relaxed text-[color:var(--t2)]">
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Assigning training</p>
+          <p className="mt-1 text-sn-xs font-medium leading-relaxed text-[color:var(--t2)]">
             Assign Hatch courses from{' '}
             <Link href="/library" className="font-semibold text-[color:var(--blue)] underline-offset-4 hover:underline">
               The Lab
@@ -124,7 +126,7 @@ export default function TeamProgressPage() {
         </div>
 
         {error ? (
-          <div className="rounded-[12px] border border-[color:color-mix(in_oklab,var(--r)_35%,var(--line2))] bg-[color:var(--s2)] px-4 py-3 text-[13px] text-[color:var(--t1)]">
+          <div className="rounded-[12px] border border-[color:color-mix(in_oklab,var(--r)_35%,var(--line2))] bg-[color:var(--s2)] px-4 py-3 text-sn-sm text-[color:var(--t1)]">
             {error}
           </div>
         ) : null}
@@ -141,6 +143,8 @@ export default function TeamProgressPage() {
               headerIcon={Users}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
               motionDelayMs={0}
+              selected={kpiTitle === 'Total enrolled'}
+              onClick={() => setKpiTitle('Total enrolled')}
             />
             <WorkspaceKpiStatisticCard
               title="In progress"
@@ -152,6 +156,8 @@ export default function TeamProgressPage() {
               headerIcon={Activity}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
               motionDelayMs={55}
+              selected={kpiTitle === 'In progress'}
+              onClick={() => setKpiTitle('In progress')}
             />
             <WorkspaceKpiStatisticCard
               title="Completed"
@@ -163,6 +169,8 @@ export default function TeamProgressPage() {
               headerIcon={CheckCircle2}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
               motionDelayMs={110}
+              selected={kpiTitle === 'Completed'}
+              onClick={() => setKpiTitle('Completed')}
             />
             <WorkspaceKpiStatisticCard
               title="Graduated"
@@ -174,6 +182,8 @@ export default function TeamProgressPage() {
               headerIcon={GraduationCap}
               headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.yellow}
               motionDelayMs={165}
+              selected={kpiTitle === 'Graduated'}
+              onClick={() => setKpiTitle('Graduated')}
             />
           </section>
         ) : null}
@@ -184,13 +194,13 @@ export default function TeamProgressPage() {
         >
           <header className="flex items-center justify-between border-b border-[color:var(--line)] px-[18px] pb-2.5 pt-[13px]">
             <div>
-              <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Enrollment</p>
-              <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Team roster</h2>
+              <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Enrollment</p>
+              <h2 className="mt-0.5 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Team roster</h2>
             </div>
             {!teamStats || teamStats.total_enrolled === 0 ? (
               <Link
                 href="/team/invite"
-                className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
+                className="inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-sn-xs font-semibold text-white transition-opacity hover:opacity-90"
               >
                 Invite reps
               </Link>
@@ -205,8 +215,8 @@ export default function TeamProgressPage() {
           ) : (
             <div className="px-[18px] py-12 text-center">
               <Users className="mx-auto mb-3 h-9 w-9 text-[color:var(--t3)]" aria-hidden />
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">No team members enrolled yet</p>
-              <p className="mx-auto mt-1.5 max-w-sm text-[12px] leading-relaxed text-[color:var(--t2)]">
+              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">No team members enrolled yet</p>
+              <p className="mx-auto mt-1.5 max-w-sm text-sn-xs leading-relaxed text-[color:var(--t2)]">
                 Invite team members, open a course in The Lab, and assign it to see progress here.
               </p>
             </div>
@@ -214,6 +224,43 @@ export default function TeamProgressPage() {
         </section>
 
       </div>
+      {teamStats ? (
+        <InsightSidePanel
+          open={kpiTitle != null}
+          onClose={() => setKpiTitle(null)}
+          title={kpiTitle ?? ''}
+          value={
+            kpiTitle === 'In progress'
+              ? String(teamStats.in_progress)
+              : kpiTitle === 'Completed'
+                ? String(teamStats.completed)
+                : kpiTitle === 'Graduated'
+                  ? String(teamStats.graduated)
+                  : String(teamStats.total_enrolled)
+          }
+          summary={
+            kpiTitle === 'In progress'
+              ? 'These reps have started Hatch and have not finished yet. They are the people currently moving through lessons.'
+              : kpiTitle === 'Completed'
+                ? 'These reps finished the training assigned to them. Completion is the step before graduation.'
+                : kpiTitle === 'Graduated'
+                  ? 'Graduated reps finished Hatch and are ready for live work. Use them as the example for reps still in progress.'
+                  : 'Everyone assigned to a Hatch program. Enrolled, in progress, completed, and graduated reps are all in this count.'
+          }
+          facts={[
+            { label: 'Enrolled', detail: String(teamStats.total_enrolled) },
+            { label: 'In progress', detail: String(teamStats.in_progress) },
+            { label: 'Completed', detail: String(teamStats.completed) },
+            { label: 'Graduated', detail: String(teamStats.graduated) },
+          ]}
+          learnTitle="What to do"
+          learn={
+            kpiTitle === 'Graduated'
+              ? ['Give live work to a graduated rep, and have reps still in progress follow the same lesson path.']
+              : ['Open a rep in the list to see their progress, then point them at the next lesson.']
+          }
+        />
+      ) : null}
     </HatchLeadLibraryPageChrome>
   );
 }

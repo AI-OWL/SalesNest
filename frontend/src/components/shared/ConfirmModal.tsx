@@ -61,7 +61,7 @@ export function ConfirmModal({
           ) : null}
           <DialogTitle
             className={cn(
-              'text-[15px] font-semibold leading-snug text-[color:var(--t1)]',
+              'text-sn-base font-semibold leading-snug text-[color:var(--t1)]',
               isDestructive && 'text-center',
             )}
           >
@@ -70,7 +70,7 @@ export function ConfirmModal({
           {description ? (
             <DialogDescription
               className={cn(
-                'text-[13px] leading-relaxed text-[color:var(--t2)]',
+                'text-sn-sm leading-relaxed text-[color:var(--t2)]',
                 isDestructive && 'text-center',
               )}
             >

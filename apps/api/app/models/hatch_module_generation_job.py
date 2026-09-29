@@ -1,5 +1,5 @@
 """
-Background job row for Company DNA → Hatch course module scaffolding (SQS-driven).
+Background job row for Company Information → Hatch course module scaffolding (SQS-driven).
 """
 
 import uuid

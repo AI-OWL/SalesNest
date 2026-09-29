@@ -64,7 +64,7 @@ def screen_system_prompt(*, new_hire: bool = False) -> str:
 
 def dna_bundle_enhancement_extra(module_title: str) -> str:
     return (
-        f"Enhance every lesson block for module «{module_title}» using Company DNA. "
+        f"Enhance every lesson block for module «{module_title}» using Company Information. "
         "Preserve JSON keys and structure; replace generic template text with company-specific "
         "copy, buyer scenarios, and objection language. Include good/bad example cards where "
         "the block is an examples lesson. "
@@ -77,7 +77,7 @@ def dna_bundle_enhancement_extra(module_title: str) -> str:
 
 def custom_course_llm_extra() -> str:
     return (
-        "Write as Hatch Coach. Ground every lesson in Company DNA. "
+        "Write as Hatch Coach. Ground every lesson in Company Information. "
         "Teach behavior: explain the why, guide when wrong, appreciate when correct. "
         f"{COACH_FULL_CONTRACT.strip()}\n"
         f"{COACH_VOICE_QUIZ_FEEDBACK.strip()}\n"

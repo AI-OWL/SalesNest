@@ -54,9 +54,9 @@ export function DnaFormSection({
           </span>
         ) : null}
         <div className="min-w-0 flex-1">
-          <h3 className="text-[13px] font-semibold leading-tight tracking-tight text-foreground">{title}</h3>
+          <h3 className="text-sn-sm font-semibold leading-tight tracking-tight text-foreground">{title}</h3>
           {subtitle ? (
-            <p className="mt-0.5 text-[12px] leading-snug text-muted-foreground">{subtitle}</p>
+            <p className="mt-0.5 text-sn-xs leading-snug text-muted-foreground">{subtitle}</p>
           ) : null}
         </div>
       </div>
@@ -84,11 +84,11 @@ export function DnaLiveAiTips({
       )}
       role="status"
     >
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-violet-900 dark:text-violet-100">
+      <div className="flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-wide text-violet-900 dark:text-violet-100">
         <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden />
         {title}
       </div>
-      <ul className="mt-2 space-y-1.5 text-[13px] leading-snug text-foreground/90">
+      <ul className="mt-2 space-y-1.5 text-sn-sm leading-snug text-foreground/90">
         {lines.map((line, i) => (
           <li key={i} className="flex gap-2">
             <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-violet-500/70" aria-hidden />

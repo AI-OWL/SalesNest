@@ -61,7 +61,7 @@ function ReviewCallout({
   return (
     <div
       className={cn(
-        'rounded-xl border px-4 py-3 text-[13px] leading-relaxed',
+        'rounded-xl border px-4 py-3 text-sn-sm leading-relaxed',
         tone === 'warn'
           ? 'border-amber-500/25 bg-amber-500/[0.04] text-[color:var(--t2)]'
           : 'border-[color:var(--line2)] bg-[color:var(--s2)]/50 text-[color:var(--t2)]',
@@ -282,7 +282,7 @@ export function TeamOnboardingReviewStep({
         });
         if (pct < DNA_REVIEW_COMPLETENESS_THRESHOLD) {
           throw new Error(
-            `Company DNA is ${pct}% — reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% by filling the highlighted fields.`,
+            `Company Information is ${pct}% — reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% by filling the highlighted fields.`,
           );
         }
         const companyName = (
@@ -352,7 +352,7 @@ export function TeamOnboardingReviewStep({
     <div className={cn('mx-auto flex w-full flex-col gap-4 py-1 sm:gap-5', REVIEW_CONTENT_MAX_W)}>
       <OnboardingPageHeader
         compact
-        title="Review your Company DNA"
+        title="Review your Company Information"
         description={
           isTestMode
             ? undefined
@@ -383,7 +383,7 @@ export function TeamOnboardingReviewStep({
         )}
       >
         <div className="shrink-0 border-b border-[color:var(--line)] px-5 pt-4 sm:px-7">
-          <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+          <p className="mb-2.5 text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
             Extracted answers
           </p>
           <nav
@@ -403,7 +403,7 @@ export function TeamOnboardingReviewStep({
                   aria-selected={isActive}
                   onClick={() => setActiveTabIndex(index)}
                   className={cn(
-                    'relative shrink-0 rounded-t-lg px-3 pb-2.5 pt-1.5 text-[13px] font-medium transition-colors',
+                    'relative shrink-0 rounded-t-lg px-3 pb-2.5 pt-1.5 text-sn-sm font-medium transition-colors',
                     isActive
                       ? 'bg-[color:var(--s2)] text-[color:var(--t1)]'
                       : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -411,7 +411,7 @@ export function TeamOnboardingReviewStep({
                 >
                   {group.section.shortLabel}
                   {openGaps > 0 && !dnaReady ? (
-                    <span className="ml-1.5 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-[hsl(var(--destructive)/0.12)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-[hsl(var(--destructive))]">
+                    <span className="ml-1.5 inline-flex min-w-[1.125rem] items-center justify-center rounded-full bg-[hsl(var(--destructive)/0.12)] px-1.5 py-0.5 text-sn-xs font-semibold tabular-nums text-[hsl(var(--destructive))]">
                       {openGaps}
                     </span>
                   ) : allFilled ? (
@@ -438,8 +438,8 @@ export function TeamOnboardingReviewStep({
               <ActiveIcon className="h-4 w-4" aria-hidden />
             </span>
             <div className="min-w-0">
-              <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">{activeSection.title}</h2>
-              <p className="mt-0.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">{activeSection.title}</h2>
+              <p className="mt-0.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 {activeSection.description}
               </p>
             </div>
@@ -462,7 +462,7 @@ export function TeamOnboardingReviewStep({
 
           {fieldPartitions.required.length > 0 ? (
             <div className={cn(fieldPartitions.populated.length > 0 && 'mt-6 border-t border-[color:var(--line)] pt-6')}>
-              <p className="mb-4 text-[12px] font-semibold uppercase tracking-[0.08em] text-[hsl(var(--destructive))]">
+              <p className="mb-4 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[hsl(var(--destructive))]">
                 Still needed
               </p>
               <div className="space-y-5">
@@ -487,11 +487,11 @@ export function TeamOnboardingReviewStep({
                   'mt-6 border-t border-[color:var(--line)] pt-6',
               )}
             >
-              <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              <p className="mb-1 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
                 Optional enhancements
               </p>
-              <p className="mb-4 text-[12px] text-[color:var(--t2)]">
-                Add anytime — also available on your Company DNA page later.
+              <p className="mb-4 text-sn-xs text-[color:var(--t2)]">
+                Add anytime — also available on your Company Information page later.
               </p>
               <div className="space-y-5">
                 {fieldPartitions.optional.map((def) => (
@@ -524,7 +524,7 @@ export function TeamOnboardingReviewStep({
 
         <OnboardingCardFooter className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--s1)]">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+            <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
               {isTestMode
                 ? 'End of UI preview.'
                 : embeddedReviewOnly
@@ -543,7 +543,7 @@ export function TeamOnboardingReviewStep({
             </p>
             <div className="flex flex-wrap items-center justify-end gap-2">
               {confirmError ? (
-                <p className="w-full text-[12px] text-[hsl(var(--destructive))] sm:mr-auto sm:w-auto" role="alert">
+                <p className="w-full text-sn-xs text-[hsl(var(--destructive))] sm:mr-auto sm:w-auto" role="alert">
                   {confirmError}
                 </p>
               ) : null}

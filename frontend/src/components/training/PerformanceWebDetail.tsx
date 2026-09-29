@@ -105,7 +105,7 @@ function PerformanceRadar({
       viewBox={`0 0 ${size} ${size}`}
       className="mx-auto h-auto w-full max-w-[min(100%,440px)]"
       role="img"
-      aria-label="Multi-axis performance radar chart"
+      aria-label="Multi axis performance radar chart"
     >
       <defs>
         <radialGradient id={gradientId} cx="50%" cy="45%" r="70%">
@@ -234,15 +234,15 @@ function KpiCard({
 }) {
   return (
     <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3.5">
-      <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[color:var(--t1)]">
+      <p className="flex items-center gap-1.5 text-sn-xs font-bold uppercase tracking-[0.08em] text-[color:var(--t1)]">
         <Icon className="size-3 shrink-0 text-[color:var(--blue)]" aria-hidden />
         {label}
       </p>
-      <p className="mt-1.5 truncate text-[12px] text-[color:var(--t2)]" title={title}>
+      <p className="mt-1.5 truncate text-sn-xs text-[color:var(--t2)]" title={title}>
         {title}
       </p>
       <p
-        className="mt-1 text-[22px] font-semibold leading-none tracking-tight tabular-nums text-[color:var(--t1)]"
+        className="mt-1 text-sn-xl font-semibold leading-none tracking-tight tabular-nums text-[color:var(--t1)]"
         style={valueColor ? { color: valueColor } : undefined}
       >
         {value}
@@ -259,7 +259,7 @@ function ScoreRow({ axis }: { axis: PerformanceAxis }) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-[12px] text-[color:var(--t1)]" title={axis.label}>
+        <span className="min-w-0 truncate text-sn-xs text-[color:var(--t1)]" title={axis.label}>
           {axis.label}
         </span>
         <div className="flex shrink-0 items-center gap-2">
@@ -272,7 +272,7 @@ function ScoreRow({ axis }: { axis: PerformanceAxis }) {
               Below target
             </span>
           )}
-          <span className="w-7 text-right text-[12px] font-semibold tabular-nums" style={{ color: axis.color }}>
+          <span className="w-7 text-right text-sn-xs font-semibold tabular-nums" style={{ color: axis.color }}>
             {axis.value}
           </span>
         </div>
@@ -299,8 +299,8 @@ function ScoreGroup({ title, hint, axes }: { title: string; hint?: string; axes:
   return (
     <div className="space-y-3">
       <div className="border-b border-[color:var(--line2)] pb-2">
-        <h4 className="text-[10px] font-bold uppercase tracking-[0.09em] text-[color:var(--t1)]">{title}</h4>
-        {hint && <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{hint}</p>}
+        <h4 className="text-sn-xs font-bold uppercase tracking-[0.09em] text-[color:var(--t1)]">{title}</h4>
+        {hint && <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">{hint}</p>}
       </div>
       <div className="space-y-3">
         {axes.map((a) => <ScoreRow key={a.key} axis={a} />)}
@@ -398,10 +398,10 @@ export function PerformanceWebDetail({
         {/* Radar panel */}
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col gap-5 px-5 py-6 sm:px-7 sm:py-8')}>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[color:var(--t1)]">
+            <p className="text-sn-xs font-bold uppercase tracking-[0.08em] text-[color:var(--t1)]">
               Performance web
             </p>
-            <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
               Nine dimensions. Dashed ring = {BENCH} stretch goal.
             </p>
           </div>
@@ -415,7 +415,7 @@ export function PerformanceWebDetail({
           />
 
           {/* Legend */}
-          <div className="flex items-center justify-center gap-5 text-[11px] text-[color:var(--t2)]">
+          <div className="flex items-center justify-center gap-5 text-sn-xs text-[color:var(--t2)]">
             <span className="inline-flex items-center gap-2">
               <span
                 className="inline-block h-0 w-5 border-t border-dashed"
@@ -441,10 +441,10 @@ export function PerformanceWebDetail({
         {/* Breakdown panel */}
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col gap-5 px-5 py-6 sm:px-5 sm:py-6')}>
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[color:var(--t1)]">
+            <p className="text-sn-xs font-bold uppercase tracking-[0.08em] text-[color:var(--t1)]">
               Dimension breakdown
             </p>
-            <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+            <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
               Scores grouped by area, with target markers.
             </p>
           </div>

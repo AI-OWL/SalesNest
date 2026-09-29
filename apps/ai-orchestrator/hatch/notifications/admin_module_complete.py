@@ -35,7 +35,7 @@ def notify_admins_module_completed(
     performance: Dict[str, Any],
 ) -> int:
     """
-    Notify owner/admin profiles in the org when a rep completes a module (e.g. Company DNA).
+    Notify owner/admin profiles in the org when a rep completes a module (e.g. Company Information).
     Returns count of admins notified.
     """
     from app.models.profiles import Profile

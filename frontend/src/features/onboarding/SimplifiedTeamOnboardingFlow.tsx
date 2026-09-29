@@ -946,7 +946,7 @@ export function SimplifiedTeamOnboardingFlow({
             />
             {gapFillError ? (
               <p
-                className="mx-auto mt-3 max-w-4xl rounded-xl border border-[hsl(var(--destructive)/0.25)] bg-[hsl(var(--destructive)/0.06)] px-4 py-3 text-[13px] text-[hsl(var(--destructive))]"
+                className="mx-auto mt-3 max-w-4xl rounded-xl border border-[hsl(var(--destructive)/0.25)] bg-[hsl(var(--destructive)/0.06)] px-4 py-3 text-sn-sm text-[hsl(var(--destructive))]"
                 role="alert"
               >
                 {gapFillError}
@@ -954,7 +954,7 @@ export function SimplifiedTeamOnboardingFlow({
             ) : null}
             {gapFillNotice ? (
               <p
-                className="mx-auto mt-3 max-w-4xl rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 text-[13px] text-emerald-700 dark:text-emerald-400"
+                className="mx-auto mt-3 max-w-4xl rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-4 py-3 text-sn-sm text-emerald-700 dark:text-emerald-400"
                 role="status"
               >
                 {gapFillNotice}
@@ -993,7 +993,7 @@ export function SimplifiedTeamOnboardingFlow({
             />
             {backgroundError && step === 3 ? (
               <p
-                className="mx-auto mt-4 max-w-2xl rounded-xl border border-[hsl(var(--destructive)/0.25)] bg-[hsl(var(--destructive)/0.06)] px-4 py-3 text-center text-[13px] text-[hsl(var(--destructive))]"
+                className="mx-auto mt-4 max-w-2xl rounded-xl border border-[hsl(var(--destructive)/0.25)] bg-[hsl(var(--destructive)/0.06)] px-4 py-3 text-center text-sn-sm text-[hsl(var(--destructive))]"
                 role="alert"
               >
                 {backgroundError}

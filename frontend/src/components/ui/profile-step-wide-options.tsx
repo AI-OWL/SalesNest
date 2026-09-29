@@ -38,7 +38,7 @@ export function ProfileStepWideOptions({
             disabled={disabled}
             onClick={() => onSelect(o.id)}
             className={cn(
-              'flex w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3.5 text-left text-[15px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t1)] transition-all duration-200',
+              'flex w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3.5 text-left text-sn-base font-medium leading-snug tracking-[-0.02em] text-[color:var(--t1)] transition-all duration-200',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)]',
               selected
                 ? 'border-[color:color-mix(in_oklab,var(--onb-blue)_55%,var(--line2)_45%)] bg-[color:var(--s4)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'

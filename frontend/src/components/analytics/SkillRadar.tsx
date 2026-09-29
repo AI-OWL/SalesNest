@@ -184,7 +184,7 @@ export function SkillRadar({ data, loading, compact = false }: Props) {
                 style={{ background: 'var(--sn-bg-card)', borderColor: 'var(--sn-border)' }}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] uppercase tracking-wider font-semibold" style={{ color }}>
+                  <span className="text-sn-xs uppercase tracking-wider font-semibold" style={{ color }}>
                     {label}
                   </span>
                   <DeltaBadge delta={delta} />

@@ -7,9 +7,6 @@ export default function LibraryTracksPage() {
         Learning tracks
       </p>
       <h1 className="mt-1 text-lg font-semibold">Manage tracks</h1>
-      <p className="mt-2 max-w-lg text-sm" style={{ color: 'var(--t2)' }}>
-        Full track editor is not wired in this build. Use the library home to browse tracks, or return to the module grid.
-      </p>
       <Link href="/library" className="mt-4 inline-block text-sm font-medium" style={{ color: 'var(--blue)' }}>
         ← Back to library
       </Link>

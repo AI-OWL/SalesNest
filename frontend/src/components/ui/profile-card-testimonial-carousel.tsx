@@ -22,7 +22,7 @@ export interface TestimonialCarouselProps {
 }
 
 function voicePath(id: string) {
-  return `/api/landing/testimonial-voice/${id}`;
+  return `/api/landing/testimonial-voice/${id}?v=story2`;
 }
 
 function PlayOverlay({
@@ -62,7 +62,7 @@ function PlayOverlay({
           <Play className="h-7 w-7 translate-x-0.5" aria-hidden />
         )}
       </span>
-      <span className="rounded-full bg-black/50 px-3 py-1 text-[11px] font-semibold tracking-wide text-white/90 backdrop-blur-sm">
+      <span className="rounded-full bg-black/50 px-3 py-1 text-sn-xs font-semibold tracking-wide text-white/90 backdrop-blur-sm">
         {label}
       </span>
     </button>
@@ -134,7 +134,7 @@ export function TestimonialCarousel({
   return (
     <div className={cn("mx-auto w-full max-w-5xl px-4", className)}>
       <div className="relative hidden items-center md:flex">
-        <div className="relative h-[420px] w-[420px] flex-shrink-0 overflow-hidden rounded-3xl bg-[#10141c] ring-1 ring-[#4f8ef7]/25 lg:h-[470px] lg:w-[470px]">
+        <div className="relative h-[min(42dvh,380px)] w-[min(42dvh,380px)] flex-shrink-0 overflow-hidden rounded-3xl bg-[#10141c] ring-1 ring-[#4f8ef7]/25 lg:h-[min(48dvh,440px)] lg:w-[min(48dvh,440px)]">
           <AnimatePresence mode="wait">
             <motion.div
               key={current.imageUrl}
@@ -172,7 +172,7 @@ export function TestimonialCarousel({
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.35, ease: "easeInOut" }}
             >
-              <p className="mb-3 font-mono text-[10px] font-medium uppercase tracking-[0.28em] text-[#4f8ef7]">
+              <p className="mb-3 font-mono text-sn-xs font-medium uppercase tracking-[0.28em] text-[#4f8ef7]">
                 {speaking ? "Live story" : ready ? "Tap photo to hear" : "Customer story"}
               </p>
               <h2 className="mb-1.5 font-display text-2xl font-bold tracking-tight text-[color:var(--text)]">
@@ -190,7 +190,7 @@ export function TestimonialCarousel({
       </div>
 
       <div className="mx-auto max-w-sm text-center md:hidden">
-        <div className="relative mb-6 aspect-square w-full overflow-hidden rounded-3xl bg-[#10141c] ring-1 ring-[#4f8ef7]/25">
+        <div className="relative mx-auto mb-4 aspect-square w-full max-h-[34dvh] max-w-sm overflow-hidden rounded-3xl bg-[#10141c] ring-1 ring-[#4f8ef7]/25">
           <AnimatePresence mode="wait">
             <motion.div
               key={current.imageUrl}

@@ -12,7 +12,7 @@ export function ChapterLabel({
   return (
     <p
       className={cn(
-        'mb-0 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground sm:text-xs',
+        'mb-0 text-sn-xs font-medium uppercase tracking-[0.14em] text-muted-foreground sm:text-xs',
         className,
       )}
     >

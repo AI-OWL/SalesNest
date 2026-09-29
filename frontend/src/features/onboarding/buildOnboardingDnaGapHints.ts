@@ -147,7 +147,7 @@ export function buildOnboardingDnaEnhancementFields(
     .slice(0, 6);
 }
 
-/** Human-readable labels for unanswered enhancement fields (Company DNA / dashboard reminders). */
+/** Human-readable labels for unanswered enhancement fields (Company Information / dashboard reminders). */
 export function dnaEnhancementReminderLabels(
   report: RagGapReport | null | undefined,
   dnaPct: number,
@@ -158,7 +158,7 @@ export function dnaEnhancementReminderLabels(
   );
 }
 
-/** Unfilled optional DNA fields from live workspace wire (for Company DNA page). */
+/** Unfilled optional DNA fields from live workspace wire (for Company Information page). */
 export function buildDnaEnhancementRemindersFromWire(dna: CompanyDnaWire | null): string[] {
   if (!dna) return [];
   const overall = Math.min(

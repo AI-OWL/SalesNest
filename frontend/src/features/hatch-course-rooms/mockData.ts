@@ -17,7 +17,7 @@ export const mockCourseSalesFundamentals = {
     {
       id: 'mod-product',
       title: 'Understanding Product',
-      description: 'What you sell, who it’s for, and how it’s different. Five-phase flow: cold attempt → insight → apply → perform → lock.',
+      description: 'What you sell, who it’s for, and how it’s different. Five phase flow: cold attempt → insight → apply → perform → lock.',
       difficulty: 'easy',
       estMinutes: 22,
       blocks: [
@@ -157,7 +157,7 @@ export const mockCourseSalesFundamentals = {
           id: 'proto-mod-placeholder',
           payload: {
             title: 'Prototype blocks',
-            body: 'Real flow is loaded from getFlowForModule(mod-prototype-ui-blocks).',
+            body: 'Real flow is loaded from getFlowForModule(mod prototype ui blocks).',
           },
         },
       ],
@@ -189,7 +189,7 @@ export const mockCourseSalesFundamentals = {
           id: 'sf-m2-concept',
           title: 'Who you’re selling to',
           content: {
-            body: 'The best reps know the person behind the title. Use this to ask better questions and avoid pitchy, one-size-fits-all talk.',
+            body: 'The best reps know the person behind the title. Use this to ask better questions and avoid pitchy, one size fits all talk.',
             concepts: [
               'Who are you talking to? (role, goals, constraints)',
               'What are their tendencies? (how they buy, who’s involved)',
@@ -238,7 +238,7 @@ export const mockCourseSalesFundamentals = {
           title: 'One thing to remember',
           content: {
             headline: 'Know who you’re selling to — tendencies, worries, what they’ve tried.',
-            body: 'The whole value of Hatch is understanding who you’re selling to. Use that to ask better questions and avoid one-size-fits-all pitch. Read this; then practice on the phone.',
+            body: 'The whole value of Hatch is understanding who you’re selling to. Use that to ask better questions and avoid one size fits all pitch. Read this; then practice on the phone.',
           },
         },
         {
@@ -279,7 +279,7 @@ export const mockCourseSalesFundamentals = {
         {
           type: 'interactive_call',
           id: 'sf-m2-roleplay',
-          title: 'Practice: Ask an ICP-informed question',
+          title: 'Practice: Ask an ICP informed question',
           content: {
             scenario: 'Based on the prospect profile you saw (Jordan Chen, VP Sales, CRM adoption issues), ask one discovery question that shows you understand their situation. Don’t pitch — just one question.',
             persona: 'VP Sales, mid-market, rolled out CRM 18 months ago',
@@ -294,7 +294,7 @@ export const mockCourseSalesFundamentals = {
           id: 'sf-m2-reflect',
           title: 'One commitment',
           content: {
-            prompt: 'What one ICP-related question will you use on your next call?',
+            prompt: 'What one ICP related question will you use on your next call?',
             placeholder: 'Tip: Say it out loud first. e.g. I will ask "What’s been missing so far?" before positioning our product.',
           },
         },
@@ -327,7 +327,7 @@ export const mockCourseSalesFundamentals = {
           id: 'sf-m3-concept',
           title: 'Common objections',
           content: {
-            body: 'Price often means "I don’t see the value yet" or "I need to get buy-in." Timing: clarify what would need to be true for "now." Competition: ask what’s been missing. Acknowledge first, then clarify, then reframe. Don’t lead with features.',
+            body: 'Price often means "I don’t see the value yet" or "I need to get buy in." Timing: clarify what would need to be true for "now." Competition: ask what’s been missing. Acknowledge first, then clarify, then reframe. Don’t lead with features.',
             concepts: [
               'Price: "What would need to be true for this to fit your plan?"',
               'Timing: "What would need to happen for you to know in the next 2 weeks?"',
@@ -634,7 +634,7 @@ export const mockCourseFullCurriculum: Course = {
     {
       id: 'mod-k-product',
       title: 'Understanding Your Product',
-      description: 'What it is, why it matters, how it works. Key features, use cases, and the 30-second explainer. Quizzes in between.',
+      description: 'What it is, why it matters, how it works. Key features, use cases, and the 30 second explainer. Quizzes in between.',
       difficulty: 'easy',
       estMinutes: 25,
       blocks: [
@@ -643,7 +643,7 @@ export const mockCourseFullCurriculum: Course = {
           id: 'k1-intro',
           title: 'Welcome to Understanding Your Product',
           content: {
-            body: 'This module is read-and-learn. You’ll go through multiple explanation blocks: what your product is, why it matters, how it works, the key features, common use cases, and how to explain it in 30 seconds. Quizzes in between check your understanding.',
+            body: 'This module is read and learn. You’ll go through multiple explanation blocks: what your product is, why it matters, how it works, the key features, common use cases, and how to explain it in 30 seconds. Quizzes in between check your understanding.',
             whatYoullDo: [
               'Read what it is, why it matters, how it works',
               'Quiz to test understanding',
@@ -790,7 +790,7 @@ export const mockCourseFullCurriculum: Course = {
         {
           type: 'interactive_call',
           id: 'k1-roleplay',
-          title: 'Practice: 30-second explainer',
+          title: 'Practice: 30 second explainer',
           content: {
             scenario: 'A prospect asks: "So what do you guys do?" You have 30 seconds. Say what you sell: one problem, one audience, one outcome, one differentiator.',
             persona: 'Prospect on a call, listening',
@@ -857,7 +857,7 @@ export const mockCourseFullCurriculum: Course = {
           id: 'k2-pains-fears',
           title: 'Their pain points and fears',
           content: {
-            body: 'What hurts them and what they’re afraid of. Reps who know this ask better questions and avoid pitchy, one-size-fits-all talk.',
+            body: 'What hurts them and what they’re afraid of. Reps who know this ask better questions and avoid pitchy, one size fits all talk.',
             concepts: [
               'Pain: e.g. Reps not ramping fast enough, inconsistent messaging.',
               'Fear: e.g. Another failed initiative, wasting budget.',
@@ -904,7 +904,7 @@ export const mockCourseFullCurriculum: Course = {
           id: 'k2-tendencies',
           title: 'Their tendencies',
           content: {
-            body: 'How they buy and communicate: analytical (data, proof) or relationship-focused (trust, rapport). Adapt your style.',
+            body: 'How they buy and communicate: analytical (data, proof) or relationship focused (trust, rapport). Adapt your style.',
             concepts: [
               'Analytical: want data, ROI, comparisons — give them proof and structure.',
               'Relationship-focused: want to like you and feel heard — ask, listen, summarize.',
@@ -1006,7 +1006,7 @@ export const mockCourseFullCurriculum: Course = {
           id: 'k2-reflect',
           title: 'One commitment',
           content: {
-            prompt: 'What one ICP-related question will you use on your next call?',
+            prompt: 'What one ICP related question will you use on your next call?',
             placeholder: 'e.g. I will ask "What happens if nothing changes?" to surface stakes.',
           },
         },
@@ -1172,7 +1172,7 @@ export const mockCourseFullCurriculum: Course = {
           id: 's4-what-makes-good',
           title: 'What makes a good opener',
           content: {
-            body: 'Clear who you are and why you’re calling. Ask for permission (e.g. 15 minutes). One open-ended question to gauge interest. No pitch dump before they’re engaged.',
+            body: 'Clear who you are and why you’re calling. Ask for permission (e.g. 15 minutes). One open ended question to gauge interest. No pitch dump before they’re engaged.',
             concepts: [
               'One sentence: who you are and why you’re calling.',
               'Ask for permission: "Do you have 15 minutes to see if this is relevant?"',
@@ -1199,11 +1199,11 @@ export const mockCourseFullCurriculum: Course = {
             ],
           },
         },
-        { type: 'interactive_call', id: 's4-rp-1', title: 'Practice: Friendly prospect', content: { scenario: 'You’re opening a call. The prospect is friendly and has 15 minutes. Nail your opener: who you are, why you’re calling, ask for permission, one question to gauge interest.', persona: 'Friendly prospect, has time', coachingHints: ['One sentence intro.', 'Ask for 15 minutes.', 'One open-ended question about their situation.'] } },
+        { type: 'interactive_call', id: 's4-rp-1', title: 'Practice: Friendly prospect', content: { scenario: 'You’re opening a call. The prospect is friendly and has 15 minutes. Nail your opener: who you are, why you’re calling, ask for permission, one question to gauge interest.', persona: 'Friendly prospect, has time', coachingHints: ['One sentence intro.', 'Ask for 15 minutes.', 'One open ended question about their situation.'] } },
         { type: 'interactive_call', id: 's4-rp-2', title: 'Practice: Skeptical prospect', content: { scenario: 'The prospect sounds skeptical: "I get a lot of these calls." Open the call and ask for a short window without sounding pushy.', persona: 'Skeptical, gets many cold calls', coachingHints: ['Acknowledge their time. One sentence on why you’re calling.', 'Ask for 10–15 minutes to see if it’s relevant.', 'One question about their current situation.'] } },
         { type: 'interactive_call', id: 's4-rp-3', title: 'Practice: Busy prospect who cuts you off', content: { scenario: 'They say: "I’m busy. What is this about?" You have 10 seconds. State who you are and why you’re calling in one sentence, then ask for a short window later.', persona: 'Busy, cuts you off', coachingHints: ['One sentence only: who you are, what you help with.', 'Ask for 10 minutes later this week.', 'Don’t pitch — just get permission.'] } },
-        { type: 'interactive_call', id: 's4-rp-4', title: 'Practice: Opener call #4', content: { scenario: 'Open the call. State who you are and why you’re calling. Ask for 15 minutes. One question to gauge interest.', persona: 'Neutral, mid-level manager', coachingHints: ['Clear intro, permission, one question.'] } },
-        { type: 'interactive_call', id: 's4-rp-5', title: 'Practice: Opener call #5', content: { scenario: 'Same drill: opener, permission, one question. Focus on clarity and brevity.', persona: 'VP, time-conscious', coachingHints: ['Respect their time. One sentence, one ask, one question.'] } },
+        { type: 'interactive_call', id: 's4-rp-4', title: 'Practice: Opener call #4', content: { scenario: 'Open the call. State who you are and why you’re calling. Ask for 15 minutes. One question to gauge interest.', persona: 'Neutral, mid level manager', coachingHints: ['Clear intro, permission, one question.'] } },
+        { type: 'interactive_call', id: 's4-rp-5', title: 'Practice: Opener call #5', content: { scenario: 'Same drill: opener, permission, one question. Focus on clarity and brevity.', persona: 'VP, time conscious', coachingHints: ['Respect their time. One sentence, one ask, one question.'] } },
         {
           type: 'debrief',
           id: 's4-reflect',
@@ -1276,10 +1276,10 @@ export const mockCourseFullCurriculum: Course = {
             body: '"What got you thinking about this?" "How’s that been weighing on you?" "What happens if you don’t solve this?" "What would need to be true for you to move on this in the next few weeks?" Summarize back: "So it sounds like the main pain is X. Is that right?"',
           },
         },
-        { type: 'interactive_call', id: 's5-rp-1', title: 'Practice: Discovery only #1', content: { scenario: 'Discovery-only call. Your goal: ask questions that surface their current state, why it matters, and what happens if nothing changes. Do not pitch.', persona: 'VP Sales, open', coachingHints: ['Current state question.', 'Emotional why.', '"What happens if nothing changes?"'] } },
-        { type: 'interactive_call', id: 's5-rp-2', title: 'Practice: Discovery only #2', content: { scenario: 'Discovery only. Ask questions. Get them to name the pain. Summarize back. No pitch.', persona: 'Director, analytical', coachingHints: ['Open-ended questions.', 'Summarize before proposing.'] } },
-        { type: 'interactive_call', id: 's5-rp-3', title: 'Practice: Discovery only #3', content: { scenario: 'Discovery only. Uncover emotional pain. Get them to sell themselves.', persona: 'Manager, relationship-focused', coachingHints: ['"How’s that been weighing on you?"', '"What would need to be true?"'] } },
-        { type: 'interactive_call', id: 's5-rp-4', title: 'Practice: Discovery only #4', content: { scenario: 'Discovery only. Current state → emotional why → timeline → alternative. Then summarize.', persona: 'Mid-market, time-pressed', coachingHints: ['Stick to the pattern.', 'One good summary.'] } },
+        { type: 'interactive_call', id: 's5-rp-1', title: 'Practice: Discovery only #1', content: { scenario: 'Discovery only call. Your goal: ask questions that surface their current state, why it matters, and what happens if nothing changes. Do not pitch.', persona: 'VP Sales, open', coachingHints: ['Current state question.', 'Emotional why.', '"What happens if nothing changes?"'] } },
+        { type: 'interactive_call', id: 's5-rp-2', title: 'Practice: Discovery only #2', content: { scenario: 'Discovery only. Ask questions. Get them to name the pain. Summarize back. No pitch.', persona: 'Director, analytical', coachingHints: ['Open ended questions.', 'Summarize before proposing.'] } },
+        { type: 'interactive_call', id: 's5-rp-3', title: 'Practice: Discovery only #3', content: { scenario: 'Discovery only. Uncover emotional pain. Get them to sell themselves.', persona: 'Manager, relationship focused', coachingHints: ['"How’s that been weighing on you?"', '"What would need to be true?"'] } },
+        { type: 'interactive_call', id: 's5-rp-4', title: 'Practice: Discovery only #4', content: { scenario: 'Discovery only. Current state → emotional why → timeline → alternative. Then summarize.', persona: 'Mid market, time pressed', coachingHints: ['Stick to the pattern.', 'One good summary.'] } },
         { type: 'interactive_call', id: 's5-rp-5', title: 'Practice: Discovery only #5', content: { scenario: 'Discovery only. Make them feel the pain. Get them to say why it matters.', persona: 'Skeptical but engaged', coachingHints: ['Listen. Summarize. Don’t pitch yet.'] } },
         {
           type: 'debrief',
@@ -1307,7 +1307,7 @@ export const mockCourseFullCurriculum: Course = {
           id: 's6-intro',
           title: 'Welcome to Handling Objections',
           content: {
-            body: 'Quick reminder of common objections and the pattern (acknowledge, clarify, reframe). You’ll choose the best response, type what you’d say, then do a few live roleplays — so new reps can build confidence without back-to-back speaking.',
+            body: 'Quick reminder of common objections and the pattern (acknowledge, clarify, reframe). You’ll choose the best response, type what you’d say, then do a few live roleplays — so new reps can build confidence without back to back speaking.',
             whatYoullDo: [
               'Brief reminder: common objections and framework',
               'Choose the best response (checkpoints)',
@@ -1382,7 +1382,7 @@ export const mockCourseFullCurriculum: Course = {
             exampleGood: 'I get that budget matters. What would need to be true for this to fit your plan or approval process?',
           },
         },
-        { type: 'interactive_call', id: 's6-rp-price-1', title: 'Practice: "Too expensive" — live', content: { scenario: 'They say: "This is more than we planned to spend." Use the pattern: acknowledge, clarify, reframe.', persona: 'Budget holder, value-focused', coachingHints: ['Acknowledge. Ask what would need to be true for it to fit.'] } },
+        { type: 'interactive_call', id: 's6-rp-price-1', title: 'Practice: "Too expensive" — live', content: { scenario: 'They say: "This is more than we planned to spend." Use the pattern: acknowledge, clarify, reframe.', persona: 'Budget holder, value focused', coachingHints: ['Acknowledge. Ask what would need to be true for it to fit.'] } },
         {
           type: 'quiz',
           id: 's6-check-time',
@@ -1415,7 +1415,7 @@ export const mockCourseFullCurriculum: Course = {
           },
         },
         { type: 'interactive_call', id: 's6-rp-time-1', title: 'Practice: "Not the right time" — live', content: { scenario: 'They say: "Not the right time." Acknowledge, clarify (what would need to happen?), reframe.', persona: 'Busy, pushing out', coachingHints: ['What would need to happen for "now" to be right?'] } },
-        { type: 'interactive_call', id: 's6-rp-boss', title: 'Practice: "Need to talk to my boss"', content: { scenario: 'They say: "I need to talk to my boss." Use the pattern. Who else? What do they care about?', persona: 'Champion, not decision-maker', coachingHints: ['Who’s involved? What would they care about most?'] } },
+        { type: 'interactive_call', id: 's6-rp-boss', title: 'Practice: "Need to talk to my boss"', content: { scenario: 'They say: "I need to talk to my boss." Use the pattern. Who else? What do they care about?', persona: 'Champion, not decision maker', coachingHints: ['Who’s involved? What would they care about most?'] } },
         { type: 'interactive_call', id: 's6-rp-competitor', title: 'Practice: "Already using competitor"', content: { scenario: '"We’re already using [competitor]." What’s been missing? Explore the gap.', persona: 'Uses competitor, open to change', coachingHints: ['What’s been missing so far? Don’t badmouth.'] } },
         {
           type: 'quiz',

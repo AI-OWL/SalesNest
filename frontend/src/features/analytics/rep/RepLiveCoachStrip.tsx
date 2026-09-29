@@ -178,11 +178,11 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
       <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-stretch sm:gap-5 sm:p-6">
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-[color:var(--blue)]/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-[color:var(--blue)]">
+            <span className="rounded-full bg-[color:var(--blue)]/15 px-2.5 py-0.5 text-sn-xs font-bold uppercase tracking-[0.1em] text-[color:var(--blue)]">
               Live coach
             </span>
             {vibe ? (
-              <span className={cn('text-[11px] font-semibold', vibe.className)}>
+              <span className={cn('text-sn-xs font-semibold', vibe.className)}>
                 {vibe.label}
                 {headlineScore != null ? ` · ${headlineScore} avg` : ''}
               </span>
@@ -191,7 +191,7 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
           <h2 className="text-[clamp(1.1rem,2.2vw,1.35rem)] font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
             What to fix to close more deals
           </h2>
-          <p className="max-w-[48ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <p className="max-w-[48ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
             Pulled from your real scores, objections, and voice data. Tap a card for your next move.
           </p>
 
@@ -202,7 +202,7 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
                 type="button"
                 onClick={() => setActive(i)}
                 className={cn(
-                  'rounded-full px-3 py-1.5 text-[11px] font-semibold transition-all',
+                  'rounded-full px-3 py-1.5 text-sn-xs font-semibold transition-all',
                   i === active
                     ? 'bg-[color:var(--blue)] text-white shadow-[0_2px_12px_rgba(79,142,247,0.35)]'
                     : 'bg-[color:var(--s2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--t1)]',
@@ -223,13 +223,13 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
           <div>
             <div className="mb-2 flex items-center gap-2">
               <Icon className="size-4 shrink-0 text-[color:var(--t1)]" aria-hidden />
-              <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{current.title}</p>
+              <p className="text-sn-base font-semibold leading-snug text-[color:var(--t1)]">{current.title}</p>
             </div>
-            <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{current.body}</p>
+            <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{current.body}</p>
           </div>
           <Link
             href={current.href}
-            className="mt-4 inline-flex h-9 w-fit items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            className="mt-4 inline-flex h-9 w-fit items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
           >
             {current.action}
             <ChevronRight className="size-3.5" aria-hidden />

@@ -1,4 +1,4 @@
-"""Load live Company DNA + Hatch LMS for Training & Company DNA."""
+"""Load live Company Information + Hatch LMS for Training & Company Information."""
 
 from __future__ import annotations
 

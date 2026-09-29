@@ -169,7 +169,7 @@ export function OnboardingInteractiveGapList({
                 <span
                   className={cn(
                     'min-w-0 flex-1 font-medium text-[color:var(--t1)]',
-                    compact ? 'text-[13px]' : 'text-[14px]',
+                    compact ? 'text-sn-sm' : 'text-sn-base',
                   )}
                 >
                   {field.fieldLabel}
@@ -197,13 +197,13 @@ export function OnboardingInteractiveGapList({
                       rows={4}
                       className={cn(
                         onbQuizInputCls(false),
-                        'min-h-[100px] resize-y text-[14px] leading-relaxed',
+                        'min-h-[100px] resize-y text-sn-base leading-relaxed',
                       )}
                     />
 
                     <div className="flex items-center gap-3">
                       <div className="h-px flex-1 bg-[color:var(--line)]" aria-hidden />
-                      <span className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
+                      <span className="text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t3)]">
                         or
                       </span>
                       <div className="h-px flex-1 bg-[color:var(--line)]" aria-hidden />
@@ -212,7 +212,7 @@ export function OnboardingInteractiveGapList({
                     <button
                       type="button"
                       onClick={() => openFilePicker(field.fieldId)}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--s3)] px-4 py-3 text-[13px] font-medium text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-[color:var(--s3)] px-4 py-3 text-sn-sm font-medium text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
                     >
                       <Paperclip className="h-4 w-4 shrink-0" aria-hidden />
                       Attach a document
@@ -226,7 +226,7 @@ export function OnboardingInteractiveGapList({
                             className="flex items-center gap-2 rounded-lg bg-[color:var(--s3)] px-3 py-2 ring-1 ring-inset ring-[color:var(--line)]"
                           >
                             <Paperclip className="h-3.5 w-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
-                            <span className="min-w-0 flex-1 truncate text-[13px] text-[color:var(--t1)]">
+                            <span className="min-w-0 flex-1 truncate text-sn-sm text-[color:var(--t1)]">
                               {file.name}
                             </span>
                             <button
@@ -243,7 +243,7 @@ export function OnboardingInteractiveGapList({
                     ) : null}
 
                     {docError && openFieldId === field.fieldId ? (
-                      <p className="text-[12px] text-[hsl(var(--destructive))]" role="alert">
+                      <p className="text-sn-xs text-[hsl(var(--destructive))]" role="alert">
                         {docError}
                       </p>
                     ) : null}

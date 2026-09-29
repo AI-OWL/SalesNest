@@ -1,4 +1,4 @@
-"""Company DNA overview module helpers."""
+"""Company Information overview module helpers."""
 
 from app.features.company_dna.company_overview_module import (
     _heuristic_intro,
@@ -7,8 +7,8 @@ from app.features.company_dna.company_overview_module import (
 
 
 def test_is_company_overview_module_titles():
-    assert is_company_overview_module("Company DNA")
-    assert is_company_overview_module("Company DNA — Overview")
+    assert is_company_overview_module("Company Information")
+    assert is_company_overview_module("Company Information — Overview")
     assert is_company_overview_module("Company Info")
     assert is_company_overview_module("Understanding the company you represent")
     assert not is_company_overview_module("Your Pitch")

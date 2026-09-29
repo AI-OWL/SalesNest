@@ -42,13 +42,13 @@ const DEAL_CRM_ROWS: CrmDnaMappingRow[] = [
 
 const PROFILES: Record<CRMProvider, CrmDnaMappingProfile> = {
   hubspot: {
-    title: 'HubSpot → Company DNA',
+    title: 'HubSpot → Company Information',
     summary:
-      'Sync pulls HubSpot deals and lost-reason fields, then enriches Company DNA for onboarding steps and Hatch coaching.',
+      'Sync pulls HubSpot deals and lost-reason fields, then enriches Company Information for onboarding steps and Hatch coaching.',
     rows: DEAL_CRM_ROWS,
   },
   salesforce: {
-    title: 'Salesforce → Company DNA',
+    title: 'Salesforce → Company Information',
     summary:
       'Opportunities, stages, and loss reasons map into the same DNA surfaces — pipeline, objections, and competitive context.',
     rows: DEAL_CRM_ROWS.map((r) =>
@@ -61,7 +61,7 @@ const PROFILES: Record<CRMProvider, CrmDnaMappingProfile> = {
     ),
   },
   followupboss: {
-    title: 'Follow Up Boss → Company DNA',
+    title: 'Follow Up Boss → Company Information',
     summary:
       'FUB sync focuses on people and activity. Full deal-level objection mining works best with HubSpot or Salesforce.',
     rows: [
@@ -69,7 +69,7 @@ const PROFILES: Record<CRMProvider, CrmDnaMappingProfile> = {
         id: 'contacts',
         crmSource: 'People & lead records',
         companyDnaTarget: 'Buyer context',
-        detail: 'Names, sources, and journey data for role-play setup.',
+        detail: 'Names, sources, and journey data for role play setup.',
       },
       {
         id: 'activity',

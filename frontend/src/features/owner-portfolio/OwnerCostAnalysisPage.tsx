@@ -36,7 +36,7 @@ import { cn } from '@/lib/utils';
 const SECTION_TABS = [
   { id: 'plan' as const, label: 'Plan' },
   { id: 'trend' as const, label: 'Trend' },
-  { id: 'library' as const, label: 'Courses' },
+  { id: 'library' as const, label: 'Training' },
   { id: 'reps' as const, label: 'Reps' },
 ] as const;
 
@@ -91,10 +91,10 @@ export function OwnerCostAnalysisPage() {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
-          <p className="text-[15px] font-semibold text-[color:var(--t1)]">
+          <p className="text-sn-base font-semibold text-[color:var(--t1)]">
             Could not load Cost Analysis
           </p>
-          <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+          <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
             {(usage.error as Error)?.message ?? 'Please try again.'}
           </p>
         </div>

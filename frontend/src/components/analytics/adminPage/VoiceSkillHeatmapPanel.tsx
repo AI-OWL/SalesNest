@@ -71,7 +71,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
             'bg-[color:var(--s3)]',
           )}
         >
-          <p className="text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
             No skill samples yet. After scored practice, gaps and actions appear here.
           </p>
         </div>
@@ -116,7 +116,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                     key={col.label}
                     scope="col"
                     className={cn(
-                      'h-8 px-3 text-[10.5px] font-medium tracking-[0.02em] text-[color:var(--t2)]',
+                      'h-8 px-3 text-sn-xs font-medium tracking-[0.02em] text-[color:var(--t2)]',
                       col.align === 'right' && 'text-right',
                     )}
                   >
@@ -157,7 +157,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                             )}
                             aria-hidden
                           />
-                          <span className="text-[12.5px] font-semibold text-[color:var(--t1)]">
+                          <span className="text-sn-sm font-semibold text-[color:var(--t1)]">
                             {skill.label}
                           </span>
                         </span>
@@ -184,7 +184,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                           />
                           <span
                             className={cn(
-                              'text-[10px] font-medium tabular-nums',
+                              'text-sn-xs font-medium tabular-nums',
                               skill.trajectory === 'improving' && 'text-[color:var(--g)]',
                               skill.trajectory === 'declining' && 'text-[color:var(--r)]',
                               skill.trajectory !== 'improving' &&
@@ -196,7 +196,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                           </span>
                         </div>
                       </td>
-                      <td className="px-3 py-2 text-right align-middle text-[12.5px] font-medium tabular-nums text-[color:var(--t1)]">
+                      <td className="px-3 py-2 text-right align-middle text-sn-sm font-medium tabular-nums text-[color:var(--t1)]">
                         {skill.sessionCount}
                       </td>
                       <td className="px-3 py-2 text-right align-middle">
@@ -205,26 +205,26 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                             <span className="tabular-nums">{skill.weakRepCount}</span>
                           </AdminPill>
                         ) : (
-                          <span className="text-[12.5px] tabular-nums text-[color:var(--t3)]">
+                          <span className="text-sn-sm tabular-nums text-[color:var(--t3)]">
                             0
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 align-middle text-[12px] font-medium text-[color:var(--blue)]">
+                      <td className="px-3 py-2 align-middle text-sn-xs font-medium text-[color:var(--blue)]">
                         {shortAction(skill)}
                       </td>
                     </tr>
                     {open ? (
                       <tr className="border-b border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s2)_40%,var(--s3))]">
                         <td colSpan={6} className="px-3 py-2">
-                          <p className="mb-1.5 text-[11px] leading-snug text-[color:var(--t2)]">
+                          <p className="mb-1.5 text-sn-xs leading-snug text-[color:var(--t2)]">
                             <span className="font-semibold text-[color:var(--blue)]">
                               Do next ·{' '}
                             </span>
                             {skill.recommendedAction}
                           </p>
                           {skill.reps.length === 0 ? (
-                            <p className="text-[12px] text-[color:var(--t2)]">
+                            <p className="text-sn-xs text-[color:var(--t2)]">
                               No scored reps — assign practice so scores appear.
                             </p>
                           ) : skill.scoredRepCount === 1 && skill.reps[0] ? (
@@ -239,7 +239,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                                 A_FOCUS,
                               )}
                             >
-                              <span className="truncate text-[12px] text-[color:var(--t1)]">
+                              <span className="truncate text-sn-xs text-[color:var(--t1)]">
                                 Only {skill.reps[0].name.split(/\s+/)[0]} has practiced
                                 {skill.reps[0].lastPracticedAt
                                   ? ` · ${formatPracticeDate(skill.reps[0].lastPracticedAt)}`
@@ -269,7 +269,7 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                                       A_FOCUS,
                                     )}
                                   >
-                                    <span className="min-w-0 truncate text-[12px] text-[color:var(--t1)]">
+                                    <span className="min-w-0 truncate text-sn-xs text-[color:var(--t1)]">
                                       {rep.name}
                                       <span className="text-[color:var(--t3)]">
                                         {rep.lastPracticedAt

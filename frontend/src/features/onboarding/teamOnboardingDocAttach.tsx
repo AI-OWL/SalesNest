@@ -109,7 +109,7 @@ export function TeamOnboardingDocChips({
   return (
     <div className="mt-3 space-y-2">
       {docUploadError ? (
-        <p className="text-[11px] text-red-400/90" role="alert">
+        <p className="text-sn-xs text-red-400/90" role="alert">
           {docUploadError}
         </p>
       ) : null}
@@ -118,7 +118,7 @@ export function TeamOnboardingDocChips({
           {docFiles.map(({ id, file }) => (
             <span
               key={id}
-              className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[11px] text-[color:var(--t1)]"
+              className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs text-[color:var(--t1)]"
             >
               <FileText className="h-3 w-3 shrink-0 text-[color:var(--t2)]" aria-hidden />
               <span className="max-w-[140px] truncate sm:max-w-[180px]">{file.name}</span>
@@ -134,7 +134,7 @@ export function TeamOnboardingDocChips({
           ))}
         </div>
       ) : null}
-      <p className="text-[11px] text-[color:var(--t3)]">
+      <p className="text-sn-xs text-[color:var(--t3)]">
         <Paperclip className="mr-0.5 inline h-3 w-3 align-text-bottom" aria-hidden />
         Attach PDF, Word, PowerPoint, Excel, or images from any question — we read them to pre-fill your answers.
       </p>

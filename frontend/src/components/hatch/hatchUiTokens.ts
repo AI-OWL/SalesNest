@@ -133,7 +133,7 @@ export const TABLE_BODY_TEXT_CLASS =
   'text-[color:color-mix(in_oklab,var(--t1)_36%,var(--t2)_64%)]';
 
 export const HATCH_LEARN_TABLE_HEAD_TEXT_CLASS =
-  'text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]';
+  'text-sm font-medium normal-case tracking-normal text-muted-foreground';
 
 export const HATCH_LEARN_TABLE_THEAD_STICKY_CLASS = cn(
   'sticky top-0 z-10',
@@ -201,7 +201,7 @@ export const WORKSPACE_KPI_ICON_SHELL = {
  */
 /** Error / request-timeout alerts on tinted red surfaces (Hatch learn, training hub). */
 export const HATCH_ERROR_ALERT_BANNER_CLASS = cn(
-  'rounded-lg border border-red-500/30 bg-red-500/8 px-4 py-3 text-[13px] leading-snug',
+  'rounded-lg border border-red-500/30 bg-red-500/8 px-4 py-3 text-sn-sm leading-snug',
   'text-red-800 dark:text-red-200',
 );
 

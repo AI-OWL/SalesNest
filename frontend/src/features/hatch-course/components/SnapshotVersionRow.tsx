@@ -9,7 +9,7 @@ const TRIGGER_LABELS: Record<string, { label: string; color: string }> = {
   manual: { label: 'Manual', color: 'bg-primary/15 text-primary' },
   ai_edit: { label: 'Hatch Edit', color: 'bg-accent/15 text-accent' },
   content_regeneration: { label: 'Regenerated', color: 'bg-warning/15 text-warning' },
-  pre_restore: { label: 'Pre-Restore', color: 'bg-muted text-muted-foreground' },
+  pre_restore: { label: 'Pre Restore', color: 'bg-muted text-muted-foreground' },
 };
 
 function formatFullTime(dateStr: string): string {
@@ -115,7 +115,7 @@ export function SnapshotVersionRow({
             v{snapshot.version_number}
           </span>
           <span
-            className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full shrink-0 ${trigger.color}`}
+            className={`text-sn-xs font-medium px-1.5 py-0.5 rounded-full shrink-0 ${trigger.color}`}
           >
             {trigger.label}
           </span>
@@ -130,7 +130,7 @@ export function SnapshotVersionRow({
               <Button
                 variant="destructive"
                 size="sm"
-                className="h-6 text-[11px] px-2"
+                className="h-6 text-sn-xs px-2"
                 onClick={() => onRestore(snapshot)}
                 disabled={restoring}
               >
@@ -139,7 +139,7 @@ export function SnapshotVersionRow({
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 text-[11px] px-2"
+                className="h-6 text-sn-xs px-2"
                 onClick={() => setConfirmRestore(false)}
               >
                 Cancel
@@ -173,12 +173,12 @@ export function SnapshotVersionRow({
         {changeSummary.map((chip) => (
           <span
             key={chip}
-            className="text-[10px] px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground"
+            className="text-sn-xs px-1.5 py-0.5 rounded-md bg-muted text-muted-foreground"
           >
             {chip}
           </span>
         ))}
-        <span className="text-[10px] text-muted-foreground ml-auto shrink-0">
+        <span className="text-sn-xs text-muted-foreground ml-auto shrink-0">
           {formatFullTime(snapshot.created_at)}{' '}
           <span className="opacity-60">({formatRelativeTime(snapshot.created_at)})</span>
         </span>

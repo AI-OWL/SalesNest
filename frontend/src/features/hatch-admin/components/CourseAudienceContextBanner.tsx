@@ -14,17 +14,17 @@ export function CourseAudienceContextBanner() {
     audience === 'new-hire'
       ? {
           title: 'New hire — full onboarding path',
-          body: 'Structure a complete curriculum from day one. Reps progress through theory, then practice each milestone with the voice agent using that module’s context — with session-level reports like Training Hub.',
+          body: 'Structure a complete curriculum from day one. Reps progress through theory, then practice each milestone with the voice agent using that module’s context — with session level reports like Training Hub.',
         }
       : audience === 'existing'
         ? {
             title: 'Experienced reps — targeted modules',
-            body: 'Assign only the modules this team needs. Learners still get end-of-module voice practice with full module context, plus a dedicated session report.',
+            body: 'Assign only the modules this team needs. Learners still get end of module voice practice with full module context, plus a dedicated session report.',
           }
         : audience === 'custom'
           ? {
               title: 'Custom theory module',
-              body: 'Add or generate a focused module from your content or Company DNA. After the module, reps practice with the voice agent grounded in what they learned — then receive a full post-session report.',
+              body: 'Add or generate a focused module from your content or Company Information. After the module, reps practice with the voice agent grounded in what they learned — then receive a full post session report.',
             }
           : null;
 

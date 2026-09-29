@@ -478,7 +478,7 @@ async def _generate_scoped_tutor_answer(
 ) -> str | None:
     """
     Fresh generation via the same openai_chat_json helper used by lesson Hatch assist.
-    Narrow inputs: Company DNA + this module's content only.
+    Narrow inputs: Company Information + this module's content only.
     Cached on (block_id, normalized question, request_type) so similar asks on
     the same screen reuse a recent in-scope reply.
     """
@@ -500,7 +500,7 @@ MODULE_SKILL_SCOPE: {skill_scope or "(see module title)"}
 CURRENT_SCREEN: {block_title}
 REQUEST_TYPE: {request_type or "FOLLOW_UP_SAME_TOPIC"}
 
-COMPANY_CONTEXT (Company DNA — facts only):
+COMPANY_CONTEXT (Company Information — facts only):
 {(company_context or "").strip()[:6000] or "(none)"}
 
 MODULE_CONTENT (this module only — not the full course):

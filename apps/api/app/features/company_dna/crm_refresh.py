@@ -1,4 +1,4 @@
-"""Refresh Company DNA from CRM and mark draft modules stale until regenerated."""
+"""Refresh Company Information from CRM and mark draft modules stale until regenerated."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ import logging
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Tuple
 from uuid import UUID
+
+from sqlalchemy.orm import Session
 
 from app.database import get_db_session
 from app.models import CompanyDna, CRMConnection, HatchConfig, HatchCourse, HatchModule
@@ -74,27 +76,32 @@ def mark_draft_modules_dna_stale(organization_id: UUID) -> int:
     return marked
 
 
-def count_stale_draft_modules(organization_id: UUID) -> int:
-    with get_db_session() as db:
-        courses = (
-            db.query(HatchCourse.id).filter(HatchCourse.organization_id == organization_id).all()
+def _count_stale_draft_modules(db: Session, organization_id: UUID) -> int:
+    courses = db.query(HatchCourse.id).filter(HatchCourse.organization_id == organization_id).all()
+    if not courses:
+        return 0
+    course_ids = [c.id for c in courses]
+    modules = (
+        db.query(HatchModule.module_metadata)
+        .filter(
+            HatchModule.course_id.in_(course_ids),
+            HatchModule.status == "draft",
         )
-        if not courses:
-            return 0
-        course_ids = [c.id for c in courses]
-        modules = (
-            db.query(HatchModule.module_metadata)
-            .filter(
-                HatchModule.course_id.in_(course_ids),
-                HatchModule.status == "draft",
-            )
-            .all()
-        )
+        .all()
+    )
     count = 0
     for (meta,) in modules:
         if isinstance(meta, dict) and meta.get("dna_stale") is True:
             count += 1
     return count
+
+
+def count_stale_draft_modules(organization_id: UUID, db: Optional[Session] = None) -> int:
+    """Count draft modules flagged stale. Pass ``db`` to reuse an open session."""
+    if db is not None:
+        return _count_stale_draft_modules(db, organization_id)
+    with get_db_session() as session:
+        return _count_stale_draft_modules(session, organization_id)
 
 
 def clear_module_dna_stale(module_id: UUID) -> None:
@@ -128,22 +135,32 @@ def merge_dna_crm_refresh_settings(organization_id: UUID, patch: Dict[str, Any])
         db.flush()
 
 
-def get_dna_crm_refresh_settings(organization_id: UUID) -> Dict[str, Any]:
+def _read_dna_crm_refresh_settings(db: Session, organization_id: UUID) -> Dict[str, Any]:
     from app.models import Organization
 
-    with get_db_session() as db:
-        org = db.query(Organization).filter(Organization.id == organization_id).first()
-        if not org or not isinstance(org.settings, dict):
-            return {}
-        raw = org.settings.get(DNA_CRM_REFRESH_KEY)
-        return dict(raw) if isinstance(raw, dict) else {}
+    org = db.query(Organization).filter(Organization.id == organization_id).first()
+    if not org or not isinstance(org.settings, dict):
+        return {}
+    raw = org.settings.get(DNA_CRM_REFRESH_KEY)
+    return dict(raw) if isinstance(raw, dict) else {}
 
 
-def should_show_stale_draft_hint(organization_id: UUID) -> Tuple[bool, int]:
-    stale_count = count_stale_draft_modules(organization_id)
+def get_dna_crm_refresh_settings(
+    organization_id: UUID, db: Optional[Session] = None
+) -> Dict[str, Any]:
+    if db is not None:
+        return _read_dna_crm_refresh_settings(db, organization_id)
+    with get_db_session() as session:
+        return _read_dna_crm_refresh_settings(session, organization_id)
+
+
+def should_show_stale_draft_hint(
+    organization_id: UUID, db: Optional[Session] = None
+) -> Tuple[bool, int]:
+    stale_count = count_stale_draft_modules(organization_id, db=db)
     if stale_count > 0:
         return True, stale_count
-    refresh = get_dna_crm_refresh_settings(organization_id)
+    refresh = get_dna_crm_refresh_settings(organization_id, db=db)
     if refresh.get("status") == "complete" and int(refresh.get("modules_marked_stale") or 0) > 0:
         return True, int(refresh.get("modules_marked_stale") or 0)
     return False, 0

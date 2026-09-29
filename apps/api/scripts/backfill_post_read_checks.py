@@ -72,7 +72,7 @@ OUTPUT_DIR = BACKEND_ROOT / "scripts" / "output"
 
 # Explicitly excluded (stale in-progress at planning time).
 DEFAULT_EXCLUDE_MODULE_IDS = {
-    "8270999e-20a7-4e8d-b69c-c211dc2e2577",  # coughlin … / Company DNA
+    "8270999e-20a7-4e8d-b69c-c211dc2e2577",  # coughlin … / Company Information
     "3f87bce1-8f77-4d37-8296-54975ac53da2",  # coughlin … / Your Role and Impact
     "dd15b345-d73d-413e-96f9-d8ec022b100c",  # salesnest_new_hire / Understanding Your ICP
 }

@@ -61,18 +61,18 @@ export function InviteWrongWorkspaceCard({
         <Building2 className="size-6" aria-hidden />
       </div>
 
-      <h1 className="mt-5 text-center text-[22px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
+      <h1 className="mt-5 text-center text-sn-xl font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
         Different workspace
       </h1>
 
-      <p className="mt-3 text-center text-[14px] leading-relaxed text-[color:var(--t2)]">
+      <p className="mt-3 text-center text-sn-base leading-relaxed text-[color:var(--t2)]">
         This invite is for{' '}
         <span className="font-semibold text-[color:var(--t1)]">{targetOrgName}</span>, but you&apos;re signed in to
         another workspace.
       </p>
 
       {invitedEmail ? (
-        <p className="mt-3 flex items-center justify-center gap-2 text-center text-[13px] text-[color:var(--t2)]">
+        <p className="mt-3 flex items-center justify-center gap-2 text-center text-sn-sm text-[color:var(--t2)]">
           <Mail className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
           <span>
             Invited as{' '}
@@ -86,7 +86,7 @@ export function InviteWrongWorkspaceCard({
           <Button
             type="button"
             variant="gradient"
-            className="h-11 w-full text-[14px] font-semibold"
+            className="h-11 w-full text-sn-base font-semibold"
             disabled={joining}
             onClick={() => void onJoinWorkspace()}
           >
@@ -97,7 +97,7 @@ export function InviteWrongWorkspaceCard({
           <Button
             type="button"
             variant="gradient"
-            className="h-11 w-full text-[14px] font-semibold"
+            className="h-11 w-full text-sn-base font-semibold"
             disabled={signingOut}
             onClick={() => void handleSignInWithInviteAccount()}
           >
@@ -113,17 +113,17 @@ export function InviteWrongWorkspaceCard({
         )}
 
         {!canSwitchInPlace ? (
-          <p className="px-1 text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
+          <p className="px-1 text-center text-sn-xs leading-relaxed text-[color:var(--t3)]">
             We&apos;ll sign you out completely, then open Google so you can pick the account for this invite.
           </p>
         ) : (
           <>
-            <p className="px-1 text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
+            <p className="px-1 text-center text-sn-xs leading-relaxed text-[color:var(--t3)]">
               Your sign-in email matches this invite — you can join without signing out.
             </p>
             <button
               type="button"
-              className="text-center text-[12px] font-medium text-[color:var(--blue)] underline-offset-2 hover:underline disabled:opacity-50"
+              className="text-center text-sn-xs font-medium text-[color:var(--blue)] underline-offset-2 hover:underline disabled:opacity-50"
               disabled={signingOut}
               onClick={() => void handleSignInWithInviteAccount()}
             >
@@ -135,7 +135,7 @@ export function InviteWrongWorkspaceCard({
         <Button
           type="button"
           variant="outline"
-          className="h-10 w-full border-[color:var(--line2)] bg-transparent text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+          className="h-10 w-full border-[color:var(--line2)] bg-transparent text-sn-sm font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
           asChild
         >
           <Link href="/home">Stay in my current workspace</Link>

@@ -140,7 +140,7 @@ export default function TrainingStructurePage() {
         <SetupHeadline as="h1" className="mt-1.5">
           Configure training
         </SetupHeadline>
-        <p className="mx-auto mt-1.5 max-w-[420px] text-[13px] font-normal leading-snug text-muted-foreground">
+        <p className="mx-auto mt-1.5 max-w-[420px] text-sn-sm font-normal leading-snug text-muted-foreground">
           Set completion rules, duration, and pacing before you generate your course.
         </p>
       </header>
@@ -159,7 +159,7 @@ export default function TrainingStructurePage() {
       ) : null}
 
       <section className="mx-auto mb-6 max-w-5xl">
-        <p className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+        <p className="mb-2 flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
           <span className="h-2 w-2 rounded-full bg-emerald-500/90" aria-hidden />
           Completion rules
         </p>
@@ -185,9 +185,9 @@ export default function TrainingStructurePage() {
                     <Icon className="h-3.5 w-3.5 opacity-90" />
                   )}
                 </IconCircle>
-                <h3 className="text-[13px] font-semibold leading-tight tracking-tight text-foreground">{r.title}</h3>
+                <h3 className="text-sn-sm font-semibold leading-tight tracking-tight text-foreground">{r.title}</h3>
                 <p className="mt-1.5 flex-1 text-xs font-normal leading-snug text-muted-foreground">{r.description}</p>
-                <p className="mt-2 text-[11px] font-medium">
+                <p className="mt-2 text-sn-xs font-medium">
                   <span
                     className={
                       r.active
@@ -231,10 +231,10 @@ export default function TrainingStructurePage() {
                     Selected
                   </span>
                 ) : null}
-                <span className="text-[22px] leading-none sm:text-2xl" aria-hidden>
+                <span className="text-sn-xl leading-none sm:text-2xl" aria-hidden>
                   {meta.emoji}
                 </span>
-                <span className="text-[13px] font-semibold leading-tight tracking-tight text-foreground">{meta.title}</span>
+                <span className="text-sn-sm font-semibold leading-tight tracking-tight text-foreground">{meta.title}</span>
                 <span className="text-xs font-normal leading-snug text-muted-foreground">{meta.subtitle}</span>
               </button>
             );
@@ -243,7 +243,7 @@ export default function TrainingStructurePage() {
 
         <div className="hatch-setup-tile mt-3 space-y-4 rounded-xl border border-border/70 bg-background p-4 shadow-md sm:p-5 dark:border-white/10">
           <div>
-            <Label className="text-[13px] font-semibold text-foreground">Modules per day: {modulesPerDay}</Label>
+            <Label className="text-sn-sm font-semibold text-foreground">Modules per day: {modulesPerDay}</Label>
             <p className="mt-0.5 text-xs font-normal leading-snug text-muted-foreground">
               How many modules reps should aim to complete each training day.
             </p>
@@ -258,7 +258,7 @@ export default function TrainingStructurePage() {
           </div>
           <div className="flex flex-col gap-2 border-t border-border/60 pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <Label className="text-[13px] font-semibold text-foreground">Daily reminder</Label>
+              <Label className="text-sn-sm font-semibold text-foreground">Daily reminder</Label>
               <p className="text-xs font-normal leading-snug text-muted-foreground">Email nudge to stay on pace.</p>
             </div>
             <div className="flex flex-wrap items-center gap-3">

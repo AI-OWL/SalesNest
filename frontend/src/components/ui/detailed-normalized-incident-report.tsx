@@ -219,7 +219,7 @@ export default function DetailedNormalizedIncidentReport({
           Incident report
         </h3>
       ) : !embedded ? (
-        <p className="px-1 pb-3 pt-1 text-[11px] leading-snug text-[color:var(--t3)]">
+        <p className="px-1 pb-3 pt-1 text-sn-xs leading-snug text-[color:var(--t3)]">
           Normalized share of session time by focus area · last 7 days (sample).
         </p>
       ) : null}
@@ -230,7 +230,7 @@ export default function DetailedNormalizedIncidentReport({
             <div className="h-3.5 w-3.5 shrink-0 rounded-sm" style={{ backgroundColor: item.color }} aria-hidden />
             <span
               className={cn(
-                'text-[11px] font-medium transition-colors duration-300',
+                'text-sn-xs font-medium transition-colors duration-300',
                 embedded ? 'text-[color:var(--t2)]' : 'text-xs text-gray-500 dark:text-gray-400',
               )}
             >
@@ -307,7 +307,7 @@ export default function DetailedNormalizedIncidentReport({
           >
             <div
               className={cn(
-                'flex w-1/2 min-w-0 flex-row items-center gap-2 text-[13px] transition-colors duration-300',
+                'flex w-1/2 min-w-0 flex-row items-center gap-2 text-sn-sm transition-colors duration-300',
                 embedded ? 'text-[color:var(--t2)]' : 'text-base text-gray-500 dark:text-gray-400',
               )}
             >

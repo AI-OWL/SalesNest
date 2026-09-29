@@ -1,4 +1,4 @@
-"""Tests for Company DNA injection into Training Hub voice practice."""
+"""Tests for Company Information injection into Training Hub voice practice."""
 
 from app.features.company_dna.voice_dna_context import (
     company_dna_row_to_voice_dict,

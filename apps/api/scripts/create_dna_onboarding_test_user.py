@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Create a Supabase Auth user + SQLAlchemy profile for Company DNA onboarding QA.
+Create a Supabase Auth user + SQLAlchemy profile for Company Information onboarding QA.
 
 - Role: admin (test-prefix emails are always admin).
-- onboarding_completed: False so the pilot Company DNA wizard can run.
+- onboarding_completed: False so the pilot Company Information wizard can run.
 
 Requires: DB_MODE=supabase, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (via backend/.env or env).
 

@@ -103,7 +103,7 @@ function PatternSummaryBar({ summary }: { summary: string }) {
   return (
     <div className="flex gap-3 rounded-xl border border-[color:color-mix(in_oklab,var(--pu)_28%,var(--line2))] bg-[color:var(--put)] px-5 py-4">
       <Sparkles className="mt-0.5 size-5 shrink-0 text-[color:var(--pu)]" aria-hidden />
-      <p className="text-[14px] leading-relaxed text-[color:var(--t1)]">{summary}</p>
+      <p className="text-sn-base leading-relaxed text-[color:var(--t1)]">{summary}</p>
     </div>
   )
 }
@@ -186,7 +186,7 @@ function PerformanceTabContent({
             <span className="flex size-8 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] ring-1 ring-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))]">
               <BarChart3 className="size-4 text-[color:var(--blue)]" aria-hidden />
             </span>
-            <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Skill scores</h2>
+            <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Skill scores</h2>
           </div>
 
           <ul>
@@ -199,7 +199,7 @@ function PerformanceTabContent({
                 )}
               >
                 <SkillIcon skillKey={skill.key} />
-                <span className="w-32 shrink-0 text-[13px] font-medium text-[color:var(--t1)]">
+                <span className="w-32 shrink-0 text-sn-sm font-medium text-[color:var(--t1)]">
                   {SKILL_SHORT_LABELS[skill.key] ?? skill.label}
                 </span>
                 <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s1)]">
@@ -212,7 +212,7 @@ function PerformanceTabContent({
                   />
                 </div>
                 <span
-                  className="w-8 shrink-0 text-right text-[13px] font-semibold tabular-nums"
+                  className="w-8 shrink-0 text-right text-sn-sm font-semibold tabular-nums"
                   style={{ color: skillRowScoreColor(skill.score) }}
                 >
                   {skill.score}
@@ -222,20 +222,20 @@ function PerformanceTabContent({
           </ul>
 
           <div className="mt-5 border-t border-[color:var(--line2)] pt-5">
-            <p className="mb-3 text-[12px] font-semibold text-[color:var(--t1)]">Talk distribution</p>
+            <p className="mb-3 text-sn-xs font-semibold text-[color:var(--t1)]">Talk distribution</p>
             {talk.repPct != null && talk.clientPct != null ? (
               <>
                 <div className="flex h-4 overflow-hidden rounded-full">
                   <div className="bg-[color:var(--blue)] transition-all" style={{ width: `${talk.repPct}%` }} />
                   <div className="bg-[color:var(--g)] transition-all" style={{ width: `${talk.clientPct}%` }} />
                 </div>
-                <div className="mt-2 flex justify-between text-[11px] font-medium">
+                <div className="mt-2 flex justify-between text-sn-xs font-medium">
                   <span className="text-[color:var(--blue)]">Rep {talk.repPct}%</span>
                   <span className="text-[color:var(--g)]">Client {talk.clientPct}%</span>
                 </div>
               </>
             ) : (
-              <p className={cn('text-[12px]', REPORT_MUTED)}>Talk ratio unavailable for this call.</p>
+              <p className={cn('text-sn-xs', REPORT_MUTED)}>Talk ratio unavailable for this call.</p>
             )}
           </div>
         </section>
@@ -247,16 +247,16 @@ function PerformanceTabContent({
               <span className="flex size-8 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] ring-1 ring-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))]">
                 <Clock className="size-4 text-[color:var(--blue)]" aria-hidden />
               </span>
-              <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">What happened</h2>
+              <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">What happened</h2>
             </div>
             <div className="flex flex-wrap gap-2">
               {winCount > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--gt)] px-2.5 py-1 text-[10px] font-bold text-[color:var(--g)]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--gt)] px-2.5 py-1 text-sn-xs font-bold text-[color:var(--g)]">
                   {winCount} win{winCount === 1 ? '' : 's'}
                 </span>
               ) : null}
               {missCount > 0 ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--rt)] px-2.5 py-1 text-[10px] font-bold text-[color:var(--r)]">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--rt)] px-2.5 py-1 text-sn-xs font-bold text-[color:var(--r)]">
                   {missCount} miss{missCount === 1 ? '' : 'es'}
                 </span>
               ) : null}
@@ -282,13 +282,13 @@ function PerformanceTabContent({
                 >
                   <div className="mb-1.5 flex flex-wrap items-center gap-2">
                     {moment.timestampLabel ? (
-                      <span className="font-mono text-[10px] font-semibold text-[color:var(--t2)]">
+                      <span className="font-mono text-sn-xs font-semibold text-[color:var(--t2)]">
                         {moment.timestampLabel}
                       </span>
                     ) : null}
                     <span
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sn-xs font-bold uppercase tracking-wide',
                         styles.badge,
                       )}
                     >
@@ -296,15 +296,15 @@ function PerformanceTabContent({
                       {momentTypeLabel(moment.type)}
                     </span>
                   </div>
-                    <h3 className="text-[13px] font-medium text-[color:var(--t1)]">{moment.label}</h3>
-                    <p className={cn('mt-1.5 text-[12px] leading-relaxed', REPORT_BODY)}>
+                    <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">{moment.label}</h3>
+                    <p className={cn('mt-1.5 text-sn-xs leading-relaxed', REPORT_BODY)}>
                       {moment.coaching_note || moment.quote}
                     </p>
                   </li>
                 )
               })
             ) : (
-              <li className={cn('rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-10 text-center text-[13px]', REPORT_MUTED)}>
+              <li className={cn('rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-10 text-center text-sn-sm', REPORT_MUTED)}>
                 No key moments identified for this call.
               </li>
             )}
@@ -317,13 +317,13 @@ function PerformanceTabContent({
           <div className="flex min-w-0 gap-3">
             <AlertTriangle className="mt-0.5 size-5 shrink-0 text-[color:var(--a)]" aria-hidden />
             <div>
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">{decliningPattern.description}</p>
-              <p className={cn('mt-1 text-[12px]', REPORT_MUTED)}>{decliningPattern.reason}</p>
+              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{decliningPattern.description}</p>
+              <p className={cn('mt-1 text-sn-xs', REPORT_MUTED)}>{decliningPattern.reason}</p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {assignFlash ? (
-              <span className="inline-flex items-center gap-1 text-[12px] text-[color:var(--g)]">
+              <span className="inline-flex items-center gap-1 text-sn-xs text-[color:var(--g)]">
                 <Check className="size-3.5" aria-hidden />
                 Assigned
               </span>
@@ -368,8 +368,8 @@ function RepTrendsTabContent({ sessions, sessionId }: { sessions: UnifiedSession
     return (
       <section className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col items-center px-6 py-14 text-center')}>
         <BarChart3 className="mb-3 size-8 text-[color:var(--t3)]" aria-hidden />
-        <p className="text-[14px] font-medium text-[color:var(--t1)]">Not enough history yet</p>
-        <p className={cn('mt-1 max-w-sm text-[13px]', REPORT_MUTED)}>
+        <p className="text-sn-base font-medium text-[color:var(--t1)]">Not enough history yet</p>
+        <p className={cn('mt-1 max-w-sm text-sn-sm', REPORT_MUTED)}>
           Complete a few more reviewed calls to see dimension trends.
         </p>
       </section>
@@ -387,10 +387,10 @@ function RepTrendsTabContent({ sessions, sessionId }: { sessions: UnifiedSession
         return (
           <section key={chart.key} className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6')}>
             <div className="mb-1 flex items-start justify-between gap-2">
-              <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">{chart.label}</h3>
+              <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">{chart.label}</h3>
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 text-[11px] font-semibold',
+                  'inline-flex items-center gap-1 text-sn-xs font-semibold',
                   trendUp && 'text-[color:var(--g)]',
                   trendDown && 'text-[color:var(--r)]',
                   !trendUp && !trendDown && 'text-[color:var(--t2)]',
@@ -400,7 +400,7 @@ function RepTrendsTabContent({ sessions, sessionId }: { sessions: UnifiedSession
                 {trendUp ? '↑ improving' : trendDown ? '↓ declining' : trendLabel(chart.trend.trend)}
               </span>
             </div>
-            <p className={cn('mb-4 text-[11px]', REPORT_MUTED)}>{trendNote(chart.trend.trend)}</p>
+            <p className={cn('mb-4 text-sn-xs', REPORT_MUTED)}>{trendNote(chart.trend.trend)}</p>
 
             <div className="flex items-end justify-center gap-2" style={{ minHeight: '5.5rem' }}>
               {chart.trend.points.map((point, idx) => {
@@ -423,7 +423,7 @@ function RepTrendsTabContent({ sessions, sessionId }: { sessions: UnifiedSession
                         background: point.isCurrent ? chart.color : 'transparent',
                       }}
                     />
-                    <span className="text-[10px] font-bold tabular-nums text-[color:var(--t1)]">{point.score}</span>
+                    <span className="text-sn-xs font-bold tabular-nums text-[color:var(--t1)]">{point.score}</span>
                     <span className={cn('text-[9px] font-medium', REPORT_CAPTION)}>{label}</span>
                   </div>
                 )
@@ -446,8 +446,8 @@ function TeamWeekTabContent({
   return (
     <section className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')}>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
-        <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Team this week</h2>
-        <span className={cn('rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-semibold tabular-nums', REPORT_CAPTION)}>
+        <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Team this week</h2>
+        <span className={cn('rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs font-semibold tabular-nums', REPORT_CAPTION)}>
           {rows.length} {rows.length === 1 ? 'call' : 'calls'}
         </span>
       </div>
@@ -468,7 +468,7 @@ function TeamWeekTabContent({
               >
                 <span
                   className={cn(
-                    'inline-flex size-10 shrink-0 items-center justify-center rounded-full text-[11px] font-bold border',
+                    'inline-flex size-10 shrink-0 items-center justify-center rounded-full text-sn-xs font-bold border',
                     callStatusBadgeClass(row.status),
                   )}
                 >
@@ -482,14 +482,14 @@ function TeamWeekTabContent({
 
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
-                    <span className="text-[14px] font-semibold text-[color:var(--t1)]">{row.repName}</span>
+                    <span className="text-sn-base font-semibold text-[color:var(--t1)]">{row.repName}</span>
                     {row.isCurrent ? (
                       <span className="rounded-full bg-[color:var(--blue)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
                         Viewing
                       </span>
                     ) : null}
                   </span>
-                  <span className={cn('mt-0.5 block truncate text-[12px]', REPORT_MUTED)}>
+                  <span className={cn('mt-0.5 block truncate text-sn-xs', REPORT_MUTED)}>
                     {row.company} · {row.dealType}
                   </span>
                 </span>
@@ -497,7 +497,7 @@ function TeamWeekTabContent({
                 <span className="flex shrink-0 items-center gap-3">
                   <span className="text-right">
                     <span
-                      className="block text-[18px] font-bold tabular-nums leading-none"
+                      className="block text-sn-lg font-bold tabular-nums leading-none"
                       style={{ color: managerScoreColor(row.score) }}
                     >
                       {row.score ?? '0'}
@@ -527,8 +527,8 @@ function TeamWeekTabContent({
       ) : (
         <div className="flex flex-col items-center px-6 py-14 text-center">
           <Users className="mb-3 size-8 text-[color:var(--t3)]" aria-hidden />
-          <p className="text-[14px] font-medium text-[color:var(--t1)]">No team calls this week</p>
-          <p className={cn('mt-1 max-w-sm text-[13px]', REPORT_MUTED)}>
+          <p className="text-sn-base font-medium text-[color:var(--t1)]">No team calls this week</p>
+          <p className={cn('mt-1 max-w-sm text-sn-sm', REPORT_MUTED)}>
             When reps complete calls, they&apos;ll appear here for quick comparison.
           </p>
         </div>
@@ -607,7 +607,7 @@ export function AdminPostCallReview({
           <div className="flex min-w-0 items-start gap-4">
             <span
               className={cn(
-                'inline-flex size-12 shrink-0 items-center justify-center rounded-full border text-[14px] font-bold',
+                'inline-flex size-12 shrink-0 items-center justify-center rounded-full border text-sn-base font-bold',
                 callStatusBadgeClass(status),
               )}
             >
@@ -615,18 +615,18 @@ export function AdminPostCallReview({
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{meta.repName}</h2>
-                <span className={cn('rounded-full border px-2.5 py-0.5 text-[11px] font-semibold', callStatusBadgeClass(status))}>
+                <h2 className="text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{meta.repName}</h2>
+                <span className={cn('rounded-full border px-2.5 py-0.5 text-sn-xs font-semibold', callStatusBadgeClass(status))}>
                   {callStatusLabel(status)}
                 </span>
               </div>
-              <p className={cn('mt-1.5 text-[14px] leading-relaxed', REPORT_BODY)}>{metadataParts.join(' · ')}</p>
+              <p className={cn('mt-1.5 text-sn-base leading-relaxed', REPORT_BODY)}>{metadataParts.join(' · ')}</p>
             </div>
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {!meta.repViewed ? (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] text-[color:var(--t2)]">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-sn-xs text-[color:var(--t2)]">
                 <EyeOff className="size-3.5" aria-hidden />
                 Rep hasn&apos;t viewed
               </span>
@@ -636,7 +636,7 @@ export function AdminPostCallReview({
               disabled={flagBusy}
               onClick={() => void handleToggleFlag()}
               className={cn(
-                'inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-[12px] font-medium transition-colors',
+                'inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sn-xs font-medium transition-colors',
                 session.flagged_for_1on1
                   ? 'border-[color:var(--ab)] bg-[color:var(--at)] text-[color:var(--t1)]'
                   : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:text-[color:var(--t1)]',

@@ -164,17 +164,17 @@ function CoverageTooltip({
     <div className="min-w-[168px] rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.18)]">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
+          <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
             {String(label)}
           </p>
           {point.isCurrent ? (
-            <p className="mt-0.5 text-[11px] font-semibold text-[color:var(--blue)]">Current branch</p>
+            <p className="mt-0.5 text-sn-xs font-semibold text-[color:var(--blue)]">Current branch</p>
           ) : (
-            <p className={cn('mt-0.5 text-[11px]', PR.faint)}>{depthZoneLabel(point.depth)}</p>
+            <p className={cn('mt-0.5 text-sn-xs', PR.faint)}>{depthZoneLabel(point.depth)}</p>
           )}
         </div>
         <span
-          className="shrink-0 rounded-full px-2 py-0.5 text-[12px] font-bold tabular-nums"
+          className="shrink-0 rounded-full px-2 py-0.5 text-sn-xs font-bold tabular-nums"
           style={{
             color,
             background: `color-mix(in oklab, ${color} 14%, transparent)`,
@@ -184,7 +184,7 @@ function CoverageTooltip({
         </span>
       </div>
       <div className="mt-2.5 h-px bg-[color:color-mix(in_oklab,var(--t1)_8%,transparent)]" />
-      <p className={cn('mt-2 text-[12px]', PR.dim)}>Avg backup depth across key roles</p>
+      <p className={cn('mt-2 text-sn-xs', PR.dim)}>Avg backup depth across key roles</p>
     </div>
   );
 }
@@ -249,11 +249,11 @@ export function CoverageMapPanel({
           subtitle={`${chartData.length} branches · Avg backup depth across your portfolio`}
         />
         <div className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--t1)_8%,transparent)] bg-[color:var(--s4)]/55 px-3 py-2 text-right">
-          <p className={cn('text-[10.5px] font-semibold uppercase tracking-[0.06em]', PR.faint)}>
+          <p className={cn('text-sn-xs font-semibold uppercase tracking-[0.06em]', PR.faint)}>
             Portfolio avg
           </p>
           <p
-            className="mt-0.5 text-[18px] font-bold tabular-nums tracking-[-0.03em]"
+            className="mt-0.5 text-sn-lg font-bold tabular-nums tracking-[-0.03em]"
             style={{ color: depthColor(avgDepth) }}
           >
             {avgDepth.toFixed(1)}
@@ -334,8 +334,8 @@ export function CoverageMapPanel({
               className="size-2 shrink-0 rounded-full bg-[color:var(--blue)]"
               aria-hidden
             />
-            <span className="text-[11.5px] font-medium text-[color:var(--t2)]">{item.label}</span>
-            <span className={cn('text-[11px]', PR.faint)}>· {item.hint}</span>
+            <span className="text-sn-xs font-medium text-[color:var(--t2)]">{item.label}</span>
+            <span className={cn('text-sn-xs', PR.faint)}>· {item.hint}</span>
           </div>
         ))}
       </div>

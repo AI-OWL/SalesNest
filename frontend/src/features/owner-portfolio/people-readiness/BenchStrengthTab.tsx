@@ -78,7 +78,7 @@ function SeverityChip({ severity }: { severity: BenchSeverity }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sn-xs font-bold',
         meta.chipClass,
       )}
     >
@@ -167,7 +167,7 @@ function SortableHead({
         type="button"
         onClick={onClick}
         className={cn(
-          'inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]',
+          'inline-flex items-center gap-1 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]',
           align === 'right' && 'w-full justify-end',
           active && 'text-[color:var(--t1)]',
         )}
@@ -189,7 +189,7 @@ function BackupMeter({ count }: { count: number }) {
   const filled = Math.min(3, count);
   return (
     <div className="flex items-center gap-2">
-      <span className={cn('w-6 text-[13px] font-semibold tabular-nums', backupToneClass(count))}>
+      <span className={cn('w-6 text-sn-sm font-semibold tabular-nums', backupToneClass(count))}>
         {count >= 3 ? '3+' : count}
       </span>
       <div className="flex gap-0.5" aria-hidden>
@@ -209,7 +209,7 @@ function BackupMeter({ count }: { count: number }) {
           />
         ))}
       </div>
-      <span className="text-[12px] text-[color:var(--t2)]">
+      <span className="text-sn-xs text-[color:var(--t2)]">
         {count <= 0 ? 'None' : count === 1 ? 'Marginal' : 'Good'}
       </span>
     </div>
@@ -346,7 +346,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search role or rep"
-                className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[12.5px] shadow-none"
+                className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-sm shadow-none"
               />
             </div>
           </>
@@ -403,7 +403,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
             <PeopleEmptyState
               icon={MapIcon}
               title="No stores mapped yet"
-              detail="Coverage ranking appears once stores have bench-strength data."
+              detail="Coverage ranking appears once stores have bench strength data."
             />
           ) : undefined
         }
@@ -412,6 +412,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[980px]"
       >
         {paged.slice.map((row, i) => {
@@ -434,14 +435,14 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
                   />
                   <div className="min-w-0">
                     <p className="truncate font-medium text-[color:var(--t1)]">{row.store}</p>
-                    <p className="mt-0.5 truncate text-[12px] text-[color:var(--t2)]">{place}</p>
+                    <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">{place}</p>
                   </div>
                 </div>
               </TeamTableCell>
               <TeamTableCell compact>
                 <p className="truncate text-[color:var(--t1)]">{reps.primary}</p>
                 {reps.more ? (
-                  <p className="mt-0.5 truncate text-[12px] text-[color:var(--t2)]">{reps.more}</p>
+                  <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">{reps.more}</p>
                 ) : null}
               </TeamTableCell>
               <TeamTableCell compact>
@@ -456,7 +457,7 @@ export function BenchStrengthTab({ model }: { model: PeopleReadinessModel }) {
               <TeamTableCell compact className="text-right">
                 <span
                   className={cn(
-                    'text-[13px] font-semibold tabular-nums',
+                    'text-sn-sm font-semibold tabular-nums',
                     gapToneClass(row.coverageGapDays),
                   )}
                 >

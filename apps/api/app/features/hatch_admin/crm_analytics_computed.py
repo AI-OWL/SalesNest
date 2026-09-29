@@ -48,7 +48,7 @@ def connection_detail(c: IntegrationConnectionRow) -> str:
         deals = c.last_sync_deals_count or 0
         objections = c.last_sync_objections_count or 0
         if deals > 0 or objections > 0:
-            return f"{deals} deals · {objections} objections in Company DNA"
+            return f"{deals} deals · {objections} objections in Company Information"
     if (c.last_sync_status or "").strip():
         return c.last_sync_status.strip()
     return "No sync history yet"

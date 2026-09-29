@@ -1,5 +1,5 @@
 """
-Bridge CRM deal enrichment into Company DNA columns and LLM prompt context.
+Bridge CRM deal enrichment into Company Information columns and LLM prompt context.
 
 Ensures objections, buyer language, lost stages, competitors, and deal stats
 from HubSpot/Salesforce reach module generation, library flows, and voice role-play.

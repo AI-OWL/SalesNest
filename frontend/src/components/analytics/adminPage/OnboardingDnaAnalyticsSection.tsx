@@ -86,7 +86,7 @@ function InlineMetricBar({
 }) {
   return (
     <div className="flex w-full max-w-[7.5rem] items-center gap-1.5">
-      <span className="w-7 shrink-0 text-right text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">
+      <span className="w-7 shrink-0 text-right text-sn-xs font-semibold tabular-nums text-[color:var(--t1)]">
         {value}%
       </span>
       <ProgressBar value={value} tone={tone} size="xs" className="min-w-0 flex-1" />
@@ -111,12 +111,12 @@ function FixNextSection({ quality }: { quality: DnaQualityPayload }) {
   return (
     <AdminBlock
       title="Fix next"
-      subtitle="Highest-impact gaps to raise training readiness."
+      subtitle="Highest impact gaps to raise training readiness."
     >
       <div className={cn(SURFACE, 'px-4 py-1 sm:px-5')}>
         {quality.fix_next.length === 0 ? (
           <div className="py-4">
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">DNA looks solid</p>
+            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">DNA looks solid</p>
             <p className={cn('mt-1 max-w-[48ch]', A_META)}>
               Keep refreshing from CRM sync and field feedback so quality stays current.
             </p>
@@ -125,13 +125,13 @@ function FixNextSection({ quality }: { quality: DnaQualityPayload }) {
           <ol className="divide-y divide-[color:var(--line2)]/60">
             {quality.fix_next.map((item, i) => (
               <li key={`${item.area}-${i}`} className="flex gap-3 py-3.5">
-                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-semibold text-[color:var(--blue)]">
+                <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-sn-xs font-semibold text-[color:var(--blue)]">
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[13px] font-semibold text-[color:var(--t1)]">{item.title}</p>
-                    <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">
+                    <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{item.title}</p>
+                    <span className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">
                       {item.kind === 'quality' ? 'Quality' : 'Empty'}
                     </span>
                   </div>
@@ -155,21 +155,21 @@ function DnaQualitySection({ quality }: { quality: DnaQualityPayload }) {
       <AdminDetailTable
         density="tight"
         columns={[
-          { label: 'Area', align: 'left', className: 'min-w-[10rem] w-[40%]' },
-          { label: 'Completeness', align: 'left', className: 'min-w-[6.5rem] w-[22%]' },
-          { label: 'Quality', align: 'left', className: 'min-w-[6.5rem] w-[22%]' },
-          { label: '', align: 'left', className: 'whitespace-nowrap w-[16%]' },
+          { label: 'Area', align: 'left', className: 'min w-[10rem] w-[40%]' },
+          { label: 'Completeness', align: 'left', className: 'min w-[6.5rem] w-[22%]' },
+          { label: 'Quality', align: 'left', className: 'min w-[6.5rem] w-[22%]' },
+          { label: '', align: 'left', className: 'whitespace nowrap w-[16%]' },
         ]}
         empty="No DNA areas scored yet."
         rows={quality.areas.map((area) => ({
           key: area.key,
           cells: [
             <div key="l" className="min-w-0">
-              <p className="text-[13px] font-medium leading-snug text-[color:var(--t1)]">
+              <p className="text-sn-sm font-medium leading-snug text-[color:var(--t1)]">
                 {area.label}
               </p>
               {area.detail ? (
-                <p className="mt-0.5 text-[11.5px] leading-snug text-[color:var(--t2)]">
+                <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)]">
                   {area.detail}
                 </p>
               ) : null}
@@ -211,7 +211,7 @@ function DnaPerformanceSection({ performance }: { performance: DnaPerformancePay
           {performance.mismatches.slice(0, 3).map((m) => (
             <li
               key={m}
-              className={cn(SURFACE, 'px-3.5 py-2.5 text-[12.5px] leading-snug text-[color:var(--t1)]')}
+              className={cn(SURFACE, 'px-3.5 py-2.5 text-sn-sm leading-snug text-[color:var(--t1)]')}
             >
               {m}
             </li>
@@ -232,16 +232,16 @@ function DnaPerformanceSection({ performance }: { performance: DnaPerformancePay
         rows={performance.areas.map((a) => ({
           key: a.key,
           cells: [
-            <span key="l" className="text-[12.5px] font-medium text-[color:var(--t1)]">
+            <span key="l" className="text-sn-sm font-medium text-[color:var(--t1)]">
               {a.label}
             </span>,
-            <span key="d" className="tabular-nums text-[12.5px]">
+            <span key="d" className="tabular-nums text-sn-sm">
               {a.dna_score}%
             </span>,
-            <span key="t" className="tabular-nums text-[12.5px]">
+            <span key="t" className="tabular-nums text-sn-sm">
               {a.team_avg_score == null ? ADMIN_EMPTY : Math.round(a.team_avg_score)}
             </span>,
-            <span key="n" className="tabular-nums text-[12.5px]">
+            <span key="n" className="tabular-nums text-sn-sm">
               {a.session_count}
             </span>,
             <AdminPill key="s" tone={perfTone(a.status)}>
@@ -334,17 +334,17 @@ function SetupChecklistSection({
               />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <p className="text-[13px] font-medium text-[color:var(--t1)]">{item.title}</p>
+                  <p className="text-sn-sm font-medium text-[color:var(--t1)]">{item.title}</p>
                   <span
                     className={cn(
-                      'text-[11.5px] font-medium',
+                      'text-sn-xs font-medium',
                       item.ok ? 'text-[color:var(--g)]' : 'text-[color:var(--a)]',
                     )}
                   >
                     {item.ok ? 'Done' : 'Needed'}
                   </span>
                 </div>
-                <p className={cn('mt-0.5 text-[12px]', A_META)}>{item.detail}</p>
+                <p className={cn('mt-0.5 text-sn-xs', A_META)}>{item.detail}</p>
               </div>
             </li>
           ))}
@@ -352,7 +352,7 @@ function SetupChecklistSection({
         {crmDate || first?.source ? (
           <p className={cn('border-t border-[color:var(--line2)]/60 py-3', A_META)}>
             Source: {first?.source ?? 'Manual'}
-            {crmDate ? ` · last CRM enrichment ${crmDate}` : ''}
+            {crmDate ? ` · last CRM update ${crmDate}` : ''}
           </p>
         ) : null}
       </div>
@@ -395,8 +395,8 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
     return (
       <ViewMotion>
         <EmptyPanel
-          title="Company DNA not started"
-          hint="Build Company DNA to see quality, coverage, and setup readiness for training."
+          title="Company Information not started"
+          hint="Build Company Information to see quality, coverage, and setup readiness for training."
         />
       </ViewMotion>
     );
@@ -416,7 +416,7 @@ export function OnboardingDnaAnalyticsSection({ sectionData }: Props) {
       ) : (
         <EmptyPanel
           title="DNA quality unavailable"
-          hint="Quality scoring needs a Company DNA record."
+          hint="Quality scoring needs a Company Information record."
           minHeight={0}
           className="py-4"
         />

@@ -108,9 +108,6 @@ function SectionLayout({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground tracking-tight">{title}</h1>
-        {description && (
-          <p className="text-muted-foreground mt-1">{description}</p>
-        )}
       </div>
       <div className="h-px bg-border" />
       {children}
@@ -174,7 +171,7 @@ function NotificationPushRow({
         )}
       </div>
       <div className="flex flex-col items-center gap-1 shrink-0">
-        <span className="text-[10px] font-bold text-muted-foreground tracking-wide">PUSH</span>
+        <span className="text-sn-xs font-bold text-muted-foreground tracking-wide">PUSH</span>
         <Toggle checked={pushEnabled} onChange={onPushChange} disabled={locked} />
       </div>
     </div>
@@ -535,7 +532,7 @@ function SecuritySection({ showToast }: { showToast: (msg: string, type?: 'succe
       <Card className={settingsSurfaceCard}>
         <CardHeader>
           <CardTitle className="text-base font-semibold text-foreground tracking-tight">Email Address</CardTitle>
-          <CardDescription>Your sign-in email address</CardDescription>
+          <CardDescription>Your sign in email address</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-3 p-3 bg-muted rounded-xl">
@@ -783,7 +780,7 @@ export function NotificationsSection({ showToast }: { showToast: (msg: string, t
       icon: Shield,
       items: [
         { key: 'product_updates',      label: 'Product updates',       desc: 'New features and improvements' },
-        { key: 'security_alerts',      label: 'Security alerts',       desc: 'New sign-ins and security events', locked: true },
+        { key: 'security_alerts',      label: 'Security alerts',       desc: 'New sign ins and security events', locked: true },
         { key: 'billing_notifications', label: 'Billing notifications', desc: 'Receipts and plan changes' },
       ],
     },
@@ -797,7 +794,7 @@ export function NotificationsSection({ showToast }: { showToast: (msg: string, t
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-foreground">Mute All Notifications</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Temporarily silence all in-app push toasts</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Temporarily silence all in app push toasts</p>
             </div>
             <Toggle
               checked={prefs.mute_all ?? false}

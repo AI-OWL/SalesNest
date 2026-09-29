@@ -36,7 +36,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         Manager response lag from pending coaching alerts. Login cadence, coaching session counts,
         and DNA edits stay blank until those feeds exist.
       </p>
@@ -67,6 +67,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[1100px]"
       >
         {paged.slice.map((row, i) => (
@@ -105,7 +106,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
             </TeamTableCell>
             <TeamTableCell compact>
               {row.engagementScore == null ? (
-                <span className="text-[12px] tabular-nums text-[color:var(--t2)]">0</span>
+                <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">0</span>
               ) : (
                 <ToneChip
                   tone={

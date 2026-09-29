@@ -49,7 +49,7 @@ function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string 
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         {eyebrow?.trim() ? (
           <p
-            className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
+            className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
             style={{ fontFamily: fontApp }}
           >
             {eyebrow.trim()}

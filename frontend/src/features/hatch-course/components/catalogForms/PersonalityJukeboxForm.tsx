@@ -175,7 +175,7 @@ export function PersonalityJukeboxForm({
 
   return (
     <div className="space-y-4">
-      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
         Each round shows a prospect quote and four personality “tracks.” Mark which track is correct.
       </p>
       <div className="space-y-3">
@@ -234,7 +234,7 @@ export function PersonalityJukeboxForm({
                 >
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <span className="text-[11px] text-[color:var(--t3)]">Id</span>
+                      <span className="text-sn-xs text-[color:var(--t3)]">Id</span>
                       <input
                         className={editorInputClass}
                         value={track.id}
@@ -243,7 +243,7 @@ export function PersonalityJukeboxForm({
                       />
                     </div>
                     <div className="space-y-1">
-                      <span className="text-[11px] text-[color:var(--t3)]">Personality type</span>
+                      <span className="text-sn-xs text-[color:var(--t3)]">Personality type</span>
                       <select
                         className={editorSelectClass}
                         value={track.personalityType}
@@ -262,7 +262,7 @@ export function PersonalityJukeboxForm({
                     </div>
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-[color:var(--t3)]">Station name</span>
+                    <span className="text-sn-xs text-[color:var(--t3)]">Station name</span>
                     <input
                       className={editorInputClass}
                       value={track.name}
@@ -271,7 +271,7 @@ export function PersonalityJukeboxForm({
                     />
                   </div>
                   <div className="space-y-1">
-                    <span className="text-[11px] text-[color:var(--t3)]">Vibe</span>
+                    <span className="text-sn-xs text-[color:var(--t3)]">Vibe</span>
                     <input
                       className={editorInputClass}
                       value={track.vibe}

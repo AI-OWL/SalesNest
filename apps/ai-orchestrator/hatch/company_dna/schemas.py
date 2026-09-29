@@ -1,4 +1,4 @@
-"""JSON shapes for Company DNA Hatch screens (frontend-aligned)."""
+"""JSON shapes for Company Information Hatch screens (frontend-aligned)."""
 
 from __future__ import annotations
 

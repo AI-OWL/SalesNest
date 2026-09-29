@@ -26,7 +26,7 @@ const PROVIDER_LABEL: Record<string, string> = {
 };
 
 const STATE2_BENEFIT_ROWS: { Icon: typeof MessageSquare; label: string }[] = [
-  { Icon: MessageSquare, label: 'Objections extracted from closed-lost deal reasons' },
+  { Icon: MessageSquare, label: 'Objections extracted from closed lost deal reasons' },
   { Icon: FileText, label: 'Buyer language patterns from deal notes' },
   { Icon: BarChart2, label: 'Win/loss breakdown by pipeline stage' },
   { Icon: LineChart, label: 'Competitor mentions found in lost deals' },
@@ -50,11 +50,10 @@ function PageShell({ children }: { children: ReactNode }) {
 function PageHeader({ title, subtitle, eyebrow }: { title: string; subtitle: string; eyebrow?: string }) {
   return (
     <div className="text-center mb-8">
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+      <p className="text-sn-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
         {eyebrow ?? 'Program admin · Deal intelligence'}
       </p>
       <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{title}</h1>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">{subtitle}</p>
     </div>
   );
 }
@@ -66,7 +65,7 @@ function BackToCompanyDna({ href }: { href: string }) {
       className="mb-6 -ml-1 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
     >
       <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden />
-      Back to Company DNA
+      Back to Company Information
     </Link>
   );
 }
@@ -201,7 +200,7 @@ export function CrmEnrichmentPage() {
     setStartError(null);
     try {
       await startOAuthFlow(provider, token, { returnTo: paths.crmEnrichment });
-    } catch (e) { setStartError(e instanceof Error ? e.message : 'Could not start OAuth'); }
+    } catch (e) { setStartError(e instanceof Error ? e.message : 'Could not connect. Try again.'); }
   };
 
   const markSkipped = () => {
@@ -228,7 +227,7 @@ export function CrmEnrichmentPage() {
     >
       <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400 sm:mt-0" strokeWidth={2.5} aria-hidden />
       <span>
-        <span className="font-semibold">Success.</span> Your company DNA is saved. You can start or review deal analysis below.
+        <span className="font-semibold">Company Information saved.</span> You can review deal notes below.
       </span>
     </div>
   ) : null;
@@ -252,8 +251,8 @@ export function CrmEnrichmentPage() {
         <BackToCompanyDna href={paths.dna} />
         <PageHeader
           eyebrow="Setup wizard · Deal intelligence"
-          title="Enrich with real deal data"
-          subtitle="Connect your CRM to pull objections, win patterns, and competitive intelligence from your closed deals"
+          title="Learn from your deals"
+          subtitle="Connect your CRM to pull objections, wins, and competitor notes from closed deals"
         />
         {dnaSavedBanner}
         <div className={cn('rounded-2xl border border-border/80 p-8 text-center', HATCH_COMMAND_DEEP_TILE_CLASS)}>
@@ -304,7 +303,7 @@ export function CrmEnrichmentPage() {
       <PageShell>
         <BackToCompanyDna href={paths.dna} />
         {dnaSavedBanner}
-        <PageHeader title="Analysis failed" subtitle="Something went wrong while analyzing your deals" />
+        <PageHeader title="Analysis failed" subtitle="Deal analysis couldn't finish. Try again." />
         <div className={cn('rounded-2xl border border-destructive/30 bg-destructive/5 p-8 text-center', HATCH_COMMAND_DEEP_TILE_CLASS)}>
           {crmStatus?.error ? <p className="text-sm text-destructive/90 mb-6">{crmStatus.error}</p> : null}
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -327,7 +326,7 @@ export function CrmEnrichmentPage() {
     return (
       <PageShell>
         <BackToCompanyDna href={paths.dna} />
-        <PageHeader title="Enrich with real deal data" subtitle="Analyze your pipeline to find actual objections, win patterns, and competitive intelligence" />
+        <PageHeader title="Learn from your deals" subtitle="Review your pipeline for objections, wins, and competitor notes" />
         {dnaSavedBanner}
         {paramSuccessFlash ? (
           <div className="mb-6 flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-card px-4 py-3 text-sm font-medium text-foreground" role="status">
@@ -341,7 +340,7 @@ export function CrmEnrichmentPage() {
           <div className="inline-flex items-center gap-2.5 rounded-full border border-border/80 bg-card/60 px-3.5 py-2 text-sm text-foreground" role="status">
             <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary ring-2 ring-primary/25" aria-hidden />
             <span className="font-medium">{name}</span>
-            <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Connected</span>
+            <span className="text-sn-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">Connected</span>
           </div>
 
           {/* Timeline selector */}
@@ -356,7 +355,7 @@ export function CrmEnrichmentPage() {
 
           {/* Benefits */}
           <div className="mt-6 rounded-xl border border-border/60 bg-muted/20 p-4">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground mb-3">What you&rsquo;ll get</p>
+            <p className="text-sn-xs font-bold uppercase tracking-[0.16em] text-muted-foreground mb-3">What you&rsquo;ll get</p>
             <ul className="space-y-0">
               {STATE2_BENEFIT_ROWS.map(({ Icon, label: rowLabel }, idx) => (
                 <li key={rowLabel} className={cn('flex items-center gap-3 py-2.5 text-sm text-foreground/90', idx < STATE2_BENEFIT_ROWS.length - 1 && 'border-b border-border/40')}>
@@ -412,7 +411,7 @@ export function CrmEnrichmentPage() {
     const pipelineInsightLines: string[] = [];
     if (hasWin && winNum === 0) pipelineInsightLines.push('All analyzed deals were closed-lost — pricing or timing may be the primary blocker');
     else if (hasWin && winNum > 0) pipelineInsightLines.push(`Win rate of ${winNum.toFixed(1)}% across analyzed deals`);
-    pipelineInsightLines.push('These objections have been added to your Company DNA automatically');
+    pipelineInsightLines.push('These objections have been added to your Company Information automatically');
 
     return (
       <PageShell>
@@ -420,9 +419,8 @@ export function CrmEnrichmentPage() {
         {dnaSavedBanner}
         {/* Header */}
         <div className="text-center mb-8">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">Setup wizard · Deal intelligence</p>
+          <p className="text-sn-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">Setup wizard · Deal intelligence</p>
           <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Your pipeline, analyzed</h1>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">We found real objections and patterns from your {providerNameForHeader} deals</p>
           {/* Success pill */}
           <div className="mt-4 flex justify-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card px-4 py-2 text-xs font-medium text-foreground" role="status">
@@ -436,11 +434,11 @@ export function CrmEnrichmentPage() {
         <div className="flex w-full overflow-hidden rounded-2xl border border-border/80">
           {[
             { label: 'Deals analyzed', value: String(crmStatus?.deals_analyzed ?? 0), sub: `Last ${timelineN} days` },
-            { label: 'Objections found', value: String(crmStatus?.objections_found ?? 0), sub: 'From closed-lost reasons' },
+            { label: 'Objections found', value: String(crmStatus?.objections_found ?? 0), sub: 'From closed lost reasons' },
             { label: 'Win rate', value: hasWin && winNum !== null ? `${winNum.toFixed(1)}%` : '0', sub: 'Across analyzed deals' },
           ].map((stat, i, arr) => (
             <div key={stat.label} className={cn('flex-1 px-5 py-5 text-center', i < arr.length - 1 && 'border-r border-border/80')}>
-              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{stat.label}</p>
+              <p className="text-sn-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">{stat.label}</p>
               <p className="mt-2 text-3xl font-semibold tabular-nums tracking-tight text-foreground">{stat.value}</p>
               <p className="mt-1.5 text-xs text-muted-foreground">{stat.sub}</p>
             </div>
@@ -451,13 +449,13 @@ export function CrmEnrichmentPage() {
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* Objections card */}
           <div className={cn('rounded-2xl border border-border/80 p-5', HATCH_COMMAND_DEEP_TILE_CLASS)}>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground mb-3">Objections from real deals</p>
+            <p className="text-sn-xs font-bold uppercase tracking-[0.14em] text-muted-foreground mb-3">Objections from real deals</p>
             {topObjections.length > 0 ? (
               <ul role="list">
                 {topObjections.map((o, i) => (
                   <li key={o + String(i)} className="flex items-start justify-between gap-3 border-b border-border/50 py-3 first:pt-0 last:border-0 last:pb-0">
                     <span className="min-w-0 text-sm leading-snug text-foreground/95">{o}</span>
-                    <span className="shrink-0 rounded-md border border-border/80 bg-muted/40 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">CRM</span>
+                    <span className="shrink-0 rounded-md border border-border/80 bg-muted/40 px-1.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wider text-muted-foreground">CRM</span>
                   </li>
                 ))}
               </ul>
@@ -471,7 +469,7 @@ export function CrmEnrichmentPage() {
 
           {/* Insights card */}
           <div className={cn('rounded-2xl border border-border/80 p-5', HATCH_COMMAND_DEEP_TILE_CLASS)}>
-            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground mb-3">Pipeline insights</p>
+            <p className="text-sn-xs font-bold uppercase tracking-[0.14em] text-muted-foreground mb-3">Pipeline insights</p>
             <ul className="space-y-3">
               {pipelineInsightLines.map((line, i) => (
                 <li key={i} className="flex gap-2.5 text-sm leading-relaxed">
@@ -489,7 +487,7 @@ export function CrmEnrichmentPage() {
             Continue to training setup →
           </Button>
           <p className="text-center text-sm text-muted-foreground">
-            Objections saved to Company DNA ·{' '}
+            Objections saved to Company Information ·{' '}
             <Link href={paths.dna} className="font-medium text-primary hover:underline underline-offset-2">View in DNA →</Link>
           </p>
         </div>

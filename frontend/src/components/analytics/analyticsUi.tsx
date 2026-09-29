@@ -13,14 +13,14 @@ import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
    rather than introducing a one-off size inside a view. */
 
 export const A_EYEBROW =
-  'text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]';
+  'text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]';
 export const A_VIEW_TITLE =
-  'text-[19px] font-semibold leading-[1.25] tracking-[-0.025em] text-[color:var(--t1)]';
+  'text-sn-lg font-semibold leading-[1.25] tracking-[-0.025em] text-[color:var(--t1)]';
 export const A_CARD_TITLE =
-  'text-[14px] font-semibold leading-[1.35] tracking-[-0.02em] text-[color:var(--t1)]';
+  'text-sn-base font-semibold leading-[1.35] tracking-[-0.02em] text-[color:var(--t1)]';
 export const A_BODY =
-  'text-[13px] leading-[1.55] text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
-export const A_META = 'text-[12px] leading-[1.5] text-[color:var(--t2)]';
+  'text-sn-sm leading-[1.55] text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
+export const A_META = 'text-sn-xs leading-[1.5] text-[color:var(--t2)]';
 export const A_NUM = 'font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]';
 
 export const A_FOCUS =
@@ -213,7 +213,6 @@ export function CardHeading({
         {icon ? <IconWell icon={icon} shell={iconShell} className="mt-0.5" /> : null}
         <div className="min-w-0">
           <h3 className={A_CARD_TITLE}>{title}</h3>
-          {subtitle ? <p className={cn('mt-0.5 max-w-[58ch]', A_META)}>{subtitle}</p> : null}
         </div>
       </div>
       {action ? <div className="w-full min-w-0 shrink-0 sm:w-auto sm:max-w-[420px]">{action}</div> : null}
@@ -254,7 +253,7 @@ export function MiniBars({
           className={cn(
             'pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2',
             'whitespace-nowrap rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s1)]',
-            'px-2.5 py-1.5 text-[11px] leading-none shadow-[0_8px_24px_rgba(0,0,0,0.35)]',
+            'px-2.5 py-1.5 text-sn-xs leading-none shadow-[0_8px_24px_rgba(0,0,0,0.35)]',
           )}
         >
           <span className="font-semibold text-[color:var(--t1)]">{active.label}</span>
@@ -291,7 +290,7 @@ export function MiniBars({
 /** Count badge in a panel header, matching the team roster panels. */
 export function CountPill({ children }: { children: ReactNode }) {
   return (
-    <span className="shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[color:var(--t2)]">
+    <span className="shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1 text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">
       {children}
     </span>
   );
@@ -328,12 +327,9 @@ export function ListPanel({
       <div className="flex items-start gap-3 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-5 py-4 sm:px-6">
         <IconWell icon={icon} shell={iconShell} className="mt-0.5" />
         <div className="min-w-0 flex-1">
-          <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+          <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             {title}
           </h3>
-          {description ? (
-            <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{description}</p>
-          ) : null}
         </div>
         {action ?? (count != null ? <CountPill>{count}</CountPill> : null)}
       </div>
@@ -367,10 +363,10 @@ export function InsightBanner({
         <div className="flex min-w-0 gap-3">
           <IconWell icon={icon} shell={iconShell} className="mt-0.5" />
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
               {eyebrow}
             </p>
-            <p className="mt-1.5 text-[15px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+            <p className="mt-1.5 text-sn-base font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
               {headline}
             </p>
           </div>
@@ -395,7 +391,6 @@ export function GroupHeading({
     <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
       <div className="min-w-0">
         <h2 className={A_VIEW_TITLE}>{title}</h2>
-        {subtitle ? <p className={cn('mt-1.5 max-w-[68ch]', A_BODY)}>{subtitle}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
@@ -414,7 +409,7 @@ export function ToneChip({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold leading-5',
+        'inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-sn-xs font-semibold leading-5',
         TONE[tone].chip,
         className,
       )}
@@ -470,7 +465,7 @@ export function ProgressBar({
  */
 export function AllClearNote({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-4 flex items-center gap-2 text-[13px] text-[color:var(--t2)]">
+    <p className="mt-4 flex items-center gap-2 text-sn-sm text-[color:var(--t2)]">
       <Check className="size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
       {children}
     </p>
@@ -500,7 +495,7 @@ export function EmptyPanel({
       )}
     >
       {Icon ? <Icon className="mb-0.5 size-4 text-[color:var(--t2)]" aria-hidden /> : null}
-      <p className="text-[12.5px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">{title}</p>
+      <p className="text-sn-sm font-semibold tracking-[-0.01em] text-[color:var(--t1)]">{title}</p>
       {hint ? <p className={cn('max-w-[42ch]', A_META)}>{hint}</p> : null}
     </div>
   );
@@ -650,15 +645,15 @@ export function SparseChartSummary({
   return (
     <div className="flex h-full min-h-[120px] flex-col justify-center gap-3 rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-4 py-5">
       <div>
-        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
-        {hint ? <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{hint}</p> : null}
+        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</p>
+        {hint ? <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">{hint}</p> : null}
       </div>
       {rows.length > 0 ? (
         <ul className="space-y-2">
           {rows.map((r) => (
             <li
               key={r.label}
-              className="flex items-baseline justify-between gap-3 text-[12px]"
+              className="flex items-baseline justify-between gap-3 text-sn-xs"
             >
               <span className="text-[color:var(--t2)]">{r.label}</span>
               <span className="font-semibold tabular-nums text-[color:var(--t1)]">{r.value}</span>
@@ -713,12 +708,12 @@ export function ChartTooltip({
   return (
     <div className="max-w-[280px] rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
       {title != null && title !== '' ? (
-        <p className="mb-1 text-[11px] font-medium text-[color:var(--t2)]">{String(title)}</p>
+        <p className="mb-1 text-sn-xs font-medium text-[color:var(--t2)]">{String(title)}</p>
       ) : null}
       {payload.map((row, i) => (
         <p
           key={`${row.name ?? i}`}
-          className="flex items-center gap-2 text-[12px] text-[color:var(--t2)]"
+          className="flex items-center gap-2 text-sn-xs text-[color:var(--t2)]"
         >
           <span
             className="size-1.5 shrink-0 rounded-full"
@@ -735,7 +730,7 @@ export function ChartTooltip({
       {extra.length > 0 ? (
         <ul className="mt-2 space-y-1 border-t border-[color:var(--line2)] pt-2">
           {extra.slice(0, 8).map((line) => (
-            <li key={line} className="text-[11px] leading-snug text-[color:var(--t2)]">
+            <li key={line} className="text-sn-xs leading-snug text-[color:var(--t2)]">
               {line}
             </li>
           ))}

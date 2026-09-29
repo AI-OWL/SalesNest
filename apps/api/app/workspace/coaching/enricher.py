@@ -1,4 +1,4 @@
-"""Enrich ingest payloads with history, CRM, and Company DNA context."""
+"""Enrich ingest payloads with history, CRM, and Company Information context."""
 
 from __future__ import annotations
 

@@ -45,7 +45,7 @@ export function MetricStrip({ items }: MetricStripProps) {
     <section aria-label="Integration metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
       {items.map((m) => {
         const ctaClass = cn(
-          'mt-2 inline-flex items-center gap-1 text-[11px] font-medium transition-colors',
+          'mt-2 inline-flex items-center gap-1 text-sn-xs font-medium transition-colors',
           m.linkAccentClass,
         )
 
@@ -59,10 +59,10 @@ export function MetricStrip({ items }: MetricStripProps) {
             >
               <m.Icon aria-hidden />
             </div>
-            <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{m.label}</p>
+            <p className="mt-4 text-sn-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">{m.label}</p>
             <p
               className={cn(
-                'mt-1 font-[family-name:var(--font-display)] text-[28px] font-bold tabular-nums leading-none tracking-tight',
+                'mt-1 font-[family-name:var(--font-display)] text-sn-xl font-bold tabular-nums leading-none tracking-tight',
                 m.valueIsPlaceholder ? 'text-muted-foreground' : 'text-foreground',
                 m.valueClass,
               )}
@@ -70,7 +70,7 @@ export function MetricStrip({ items }: MetricStripProps) {
               {m.value}
             </p>
             {m.desc ? (
-              <p className="mt-2 text-[12px] leading-snug text-muted-foreground">{m.desc}</p>
+              <p className="mt-2 text-sn-xs leading-snug text-muted-foreground">{m.desc}</p>
             ) : null}
             {m.cta ? (
               m.cta.href ? (

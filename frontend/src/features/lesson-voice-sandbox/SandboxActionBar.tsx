@@ -45,7 +45,7 @@ export function SandboxActionBar({
             onClick={onBack}
             className={cn(
               'h-12 shrink-0 rounded-xl px-5 gap-2',
-              'font-jakarta text-[0.9375rem] font-semibold tracking-[0.02em] normal-case',
+              'font-sans text-[0.9375rem] font-semibold tracking-[0.02em] normal-case',
               'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
             )}
           >
@@ -60,7 +60,7 @@ export function SandboxActionBar({
           disabled={continueDisabled}
           className={cn(
             'ml-auto h-14 min-w-[min(100%,280px)] rounded-xl px-10',
-            'font-jakarta text-base font-bold tracking-[0.03em] normal-case',
+            'font-sans text-base font-bold tracking-[0.03em] normal-case',
             'inline-flex items-center justify-center gap-2',
             'transition-all duration-150 sm:min-w-[320px]',
             continueDisabled

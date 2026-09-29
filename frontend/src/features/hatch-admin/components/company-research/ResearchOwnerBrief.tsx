@@ -169,7 +169,7 @@ function ResearchCard({
       <div className="border-b border-border/50 px-5 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
         <h3
           className={cn(
-            'flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.12em]',
+            'flex items-center gap-3 text-sn-xs font-bold uppercase tracking-[0.12em]',
             s.heading,
           )}
         >
@@ -226,7 +226,7 @@ function FocusChips({ brief }: { brief: Brief }) {
         'shadow-sm ring-1 ring-inset ring-white/10 dark:ring-white/[0.06]',
       )}
     >
-      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-violet-800 dark:text-violet-200/90">
+      <p className="text-sn-xs font-bold uppercase tracking-[0.14em] text-violet-800 dark:text-violet-200/90">
         Instant focus — what matters first
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -330,13 +330,13 @@ export function ResearchOwnerBrief({
                   <Sparkles className={cn('h-5 w-5', RESEARCH_SECTION_STYLES.sky.icon)} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-sky-800 dark:text-sky-300/90">
+                  <p className="text-sn-xs font-bold uppercase tracking-[0.14em] text-sky-800 dark:text-sky-300/90">
                     Executive summary
                   </p>
                   <h2 className="mt-1.5 text-xl font-bold leading-snug tracking-tight text-foreground sm:text-2xl">
                     {str(brief.executive_headline)}
                   </h2>
-                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-[15px] sm:leading-relaxed">
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-sn-base sm:leading-relaxed">
                     {str(brief.owner_summary)}
                   </p>
                 </div>
@@ -430,7 +430,7 @@ export function ResearchOwnerBrief({
                   className={cn(RESEARCH_NESTED_ROW, 'flex flex-wrap items-start justify-between gap-3 p-4 sm:p-4')}
                 >
                   <div className="min-w-0">
-                    <span className="mb-2 inline-flex rounded-md border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-violet-900 shadow-sm dark:border-violet-400/40 dark:bg-violet-950/50 dark:text-violet-100">
+                    <span className="mb-2 inline-flex rounded-md border border-violet-500/35 bg-violet-500/10 px-2 py-0.5 text-sn-xs font-bold tabular-nums text-violet-900 shadow-sm dark:border-violet-400/40 dark:bg-violet-950/50 dark:text-violet-100">
                       P{str(row.priority)}
                     </span>
                     <p className="text-sm font-semibold text-foreground">{str(row.initiative)}</p>
@@ -543,13 +543,13 @@ export function ResearchOwnerBrief({
             ) : null}
             {str(sb.end_to_end_deal_motion) ? (
               <div className="mt-4">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">End-to-end deal motion</p>
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-muted-foreground">End to end deal motion</p>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{str(sb.end_to_end_deal_motion)}</p>
               </div>
             ) : null}
             {arrStr(sb.sales_team_must_master).length > 0 ? (
               <div className="mt-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300/90">
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300/90">
                   What the team must master
                 </p>
                 <ul className="mt-2 space-y-2">
@@ -569,7 +569,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {arrStr(sb.training_and_coaching_plan).length > 0 ? (
               <div className="mt-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-sky-800 dark:text-sky-300/90">
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-sky-800 dark:text-sky-300/90">
                   Training & coaching
                 </p>
                 <ul className="mt-2 space-y-2">
@@ -586,7 +586,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {arrStr(sb.manager_enablement).length > 0 ? (
               <div className="mt-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200/90">
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200/90">
                   Manager enablement
                 </p>
                 <ul className="mt-2 space-y-2">
@@ -603,7 +603,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {str(sb.negotiation_and_deal_desk) ? (
               <div className="mt-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-fuchsia-800 dark:text-fuchsia-200/90">
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-fuchsia-800 dark:text-fuchsia-200/90">
                   Negotiation & deal desk
                 </p>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{str(sb.negotiation_and_deal_desk)}</p>
@@ -611,7 +611,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {arrStr(sb.business_acceleration_levers).length > 0 ? (
               <div className="mt-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-cyan-800 dark:text-cyan-200/90">
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-cyan-800 dark:text-cyan-200/90">
                   Business acceleration
                 </p>
                 <ul className="mt-2 space-y-2">
@@ -652,13 +652,13 @@ export function ResearchOwnerBrief({
             </h3>
             {str(mk.brand_positioning) ? (
               <div className="mt-4">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">Brand & positioning</p>
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-muted-foreground">Brand & positioning</p>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{str(mk.brand_positioning)}</p>
               </div>
             ) : null}
             {arrStr(mk.channel_mix).length > 0 ? (
               <div className="mt-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-violet-800 dark:text-violet-200/90">
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-violet-800 dark:text-violet-200/90">
                   Channel mix
                 </p>
                 <ul className="mt-2 space-y-2">
@@ -672,7 +672,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {arrStr(mk.campaign_and_creative_themes).length > 0 ? (
               <div className="mt-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200/90">
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-200/90">
                   Campaigns & creative
                 </p>
                 <ul className="mt-2 space-y-2">
@@ -689,7 +689,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {arrStr(mk.content_and_social_plays).length > 0 ? (
               <div className="mt-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-200/90">
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-emerald-800 dark:text-emerald-200/90">
                   Content & social
                 </p>
                 <ul className="mt-2 space-y-2">
@@ -706,7 +706,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {str(mk.measurement_and_experimentation) ? (
               <div className="mt-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-sky-800 dark:text-sky-200/90">
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-sky-800 dark:text-sky-200/90">
                   Measurement & experiments
                 </p>
                 <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
@@ -716,7 +716,7 @@ export function ResearchOwnerBrief({
             ) : null}
             {arrStr(mk.ninety_day_marketing_calendar).length > 0 ? (
               <div className="mt-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-rose-800 dark:text-rose-200/90">
+                <p className="text-sn-xs font-bold uppercase tracking-wide text-rose-800 dark:text-rose-200/90">
                   90-day marketing calendar
                 </p>
                 <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-foreground/90">
@@ -754,7 +754,7 @@ export function ResearchOwnerBrief({
               your real story — not only public market intel.
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              Target: <code className="rounded bg-muted px-1 font-mono text-[11px]">{companyId}</code>
+              Target: <code className="rounded bg-muted px-1 font-mono text-sn-xs">{companyId}</code>
               {contextMeta && contextMeta.total_chars > 0 ? (
                 <span className="ml-2 text-foreground/80">
                   · {contextMeta.total_chars.toLocaleString()} characters indexed

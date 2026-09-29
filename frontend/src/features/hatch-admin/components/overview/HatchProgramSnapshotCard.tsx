@@ -9,7 +9,7 @@ type Props = { dashboard: EnhancedDashboardData };
 
 export function HatchProgramSnapshotCard({ dashboard }: Props) {
   const { course_summary, checklist, has_company_dna, has_hatch_config, invited_count } = dashboard;
-  const title = course_summary.title?.trim() || 'Training curriculum';
+  const title = course_summary.title?.trim() || 'Training';
   const status = (course_summary.status || 'draft').replace(/_/g, ' ');
   const checklistPct =
     checklist.total_count > 0 ? Math.round((checklist.completed_count / checklist.total_count) * 100) : 0;
@@ -23,7 +23,7 @@ export function HatchProgramSnapshotCard({ dashboard }: Props) {
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <span
             className={cn(
-              'rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider',
+              'rounded-full px-2 py-0.5 text-sn-xs font-bold uppercase tracking-wider',
               course_summary.has_content
                 ? 'bg-nestGreen/15 text-nestGreen'
                 : 'bg-zinc-800 text-zinc-400',
@@ -31,7 +31,7 @@ export function HatchProgramSnapshotCard({ dashboard }: Props) {
           >
             {status}
           </span>
-          <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+          <span className="text-sn-xs font-bold uppercase tracking-widest text-zinc-500">
             {course_summary.module_count} modules
           </span>
         </div>
@@ -40,7 +40,7 @@ export function HatchProgramSnapshotCard({ dashboard }: Props) {
         <div className="flex items-center justify-between text-xs">
           <span className="flex items-center gap-2 text-zinc-500">
             <Dna className="h-3.5 w-3.5 text-nestAccent" aria-hidden />
-            Company DNA
+            Company Information
           </span>
           <span className={has_company_dna ? 'font-semibold text-nestGreen' : 'text-zinc-500'}>
             {has_company_dna ? 'Ready' : 'Missing'}
@@ -64,7 +64,7 @@ export function HatchProgramSnapshotCard({ dashboard }: Props) {
         </div>
       </div>
       <div className="mt-4">
-        <div className="mb-1 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+        <div className="mb-1 flex items-center justify-between text-sn-xs font-bold uppercase tracking-widest text-zinc-500">
           <span>Owner checklist</span>
           <span>
             {checklist.completed_count}/{checklist.total_count}
@@ -82,7 +82,7 @@ export function HatchProgramSnapshotCard({ dashboard }: Props) {
         className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-nestAccent transition-opacity hover:opacity-90"
       >
         <BookOpen className="h-3.5 w-3.5" aria-hidden />
-        Open curriculum
+        Open training
       </Link>
     </div>
   );

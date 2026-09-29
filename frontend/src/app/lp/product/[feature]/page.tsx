@@ -23,7 +23,13 @@ export default function ProductFeaturePage({ params }: { params: { feature: stri
           >
             Product
           </Link>
-          <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-end">
+          <div
+            className={
+              'roi' in feature && feature.roi.length > 0
+                ? 'mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-end'
+                : 'mt-8 max-w-4xl'
+            }
+          >
             <div>
               <h1 className="max-w-4xl font-[family-name:var(--font-display)] text-[clamp(2.7rem,6vw,6rem)] font-extrabold leading-[0.96] tracking-[-0.065em] text-[color:var(--text)]">
                 {feature.title}
@@ -45,21 +51,23 @@ export default function ProductFeaturePage({ params }: { params: { feature: stri
               </div>
             </div>
 
-            <div className="lp-feature-panel p-5">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[color:var(--text-40)]">
-                ROI signals
-              </p>
-              <div className="mt-5 grid gap-3">
-                {feature.roi.map((item) => (
-                  <div key={item.label} className="lp-feature-subpanel p-4">
-                    <p className="font-[family-name:var(--font-display)] text-4xl font-extrabold tracking-[-0.055em] text-[color:var(--text)]">
-                      {item.value}
-                    </p>
-                    <p className="mt-1 text-sm leading-relaxed text-[color:var(--text-40)]">{item.label}</p>
-                  </div>
-                ))}
+            {'roi' in feature && feature.roi.length > 0 ? (
+              <div className="lp-feature-panel p-5">
+                <p className="text-sn-xs font-bold uppercase tracking-[0.18em] text-[color:var(--text-40)]">
+                  ROI signals
+                </p>
+                <div className="mt-5 grid gap-3">
+                  {feature.roi.map((item) => (
+                    <div key={item.label} className="lp-feature-subpanel p-4">
+                      <p className="font-[family-name:var(--font-display)] text-4xl font-extrabold tracking-[-0.055em] text-[color:var(--text)]">
+                        {item.value}
+                      </p>
+                      <p className="mt-1 text-sm leading-relaxed text-[color:var(--text-40)]">{item.label}</p>
+                    </div>
+                  ))}
+                </div>
               </div>
-            </div>
+            ) : null}
           </div>
         </div>
       </section>

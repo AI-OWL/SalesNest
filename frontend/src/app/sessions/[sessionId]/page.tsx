@@ -235,7 +235,7 @@ export default function SessionDetailPage() {
               <>
                 <button
                   type="button"
-                  className="btn-ghost inline-flex items-center gap-2 text-[11px] font-semibold"
+                  className="btn-ghost inline-flex items-center gap-2 text-sn-xs font-semibold"
                   onClick={() => router.push(`/training/${sessionId}/transcript`)}
                 >
                   <Eye className="h-4 w-4" />
@@ -243,7 +243,7 @@ export default function SessionDetailPage() {
                 </button>
                 <button
                   type="button"
-                  className="btn-primary inline-flex items-center gap-2 text-[11px] font-semibold"
+                  className="btn-primary inline-flex items-center gap-2 text-sn-xs font-semibold"
                   onClick={() => router.push('/training#training-hub-practice')}
                 >
                   <Play className="h-4 w-4" />
@@ -289,8 +289,8 @@ export default function SessionDetailPage() {
                   <User className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium">Type</p>
-                  <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold border ${typeBadgeStyles[sessionType]}`}>
+                  <p className="text-sn-xs text-muted-foreground font-medium">Type</p>
+                  <span className={`inline-block mt-0.5 px-2 py-0.5 rounded-full text-sn-xs font-bold border ${typeBadgeStyles[sessionType]}`}>
                     {sessionType}
                   </span>
                 </div>
@@ -301,7 +301,7 @@ export default function SessionDetailPage() {
                   <Calendar className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium">Date</p>
+                  <p className="text-sn-xs text-muted-foreground font-medium">Date</p>
                   <p className="text-sm font-bold text-foreground">{formatDate(session.created_at)}</p>
                 </div>
               </div>
@@ -311,7 +311,7 @@ export default function SessionDetailPage() {
                   <Clock className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium">Duration</p>
+                  <p className="text-sn-xs text-muted-foreground font-medium">Duration</p>
                   <p className="text-sm font-bold text-foreground">
                     {session.duration_seconds ? formatDuration(session.duration_seconds) : '—'}
                   </p>
@@ -323,7 +323,7 @@ export default function SessionDetailPage() {
                   <Building2 className="w-4 h-4 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="text-[11px] text-muted-foreground font-medium">Company</p>
+                  <p className="text-sn-xs text-muted-foreground font-medium">Company</p>
                   <p className="text-sm font-bold text-foreground">{companyName}</p>
                 </div>
               </div>

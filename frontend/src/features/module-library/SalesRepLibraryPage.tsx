@@ -90,7 +90,7 @@ const CATEGORIES: CategoryDef[] = [
     icon: MessageSquare,
     bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
     text: 'text-[color:var(--sn-dash-text-brand)]',
-    description: 'Reusable scripts for openers, value pitches, and follow-ups',
+    description: 'Reusable scripts for openers, value pitches, and follow ups',
     emptyHint: 'Talk tracks from completed modules will appear here.',
   },
   {
@@ -101,7 +101,7 @@ const CATEGORIES: CategoryDef[] = [
     bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
     text: 'text-[color:var(--sn-dash-text-brand)]',
     description: 'Proven responses for pushback on price, timing, fit, and more',
-    emptyHint: 'Save objection-handling tracks as you complete the Guardian module.',
+    emptyHint: 'Save objection handling tracks as you complete the Guardian module.',
   },
   {
     slug: 'battlecards',
@@ -110,7 +110,7 @@ const CATEGORIES: CategoryDef[] = [
     icon: Swords,
     bg: 'bg-[color:var(--sn-dash-brand-subtle)]',
     text: 'text-[color:var(--sn-dash-text-brand)]',
-    description: 'Per-ICP and per-competitor cheat sheets you can scan before a call',
+    description: 'Per ICP and per competitor cheat sheets you can scan before a call',
     emptyHint: 'Battlecards your manager pins or you create will live here.',
   },
   {
@@ -165,7 +165,7 @@ const ITEMS: LibraryItem[] = [
   {
     id: 'tt-1',
     category: 'talk-tracks',
-    title: 'The 30-second opener',
+    title: 'The 30 second opener',
     preview: "A pattern interrupt opener that earns the next 5 minutes of the prospect's attention without sounding like every other rep.",
     body: `THE 30-SECOND OPENER
 
@@ -184,7 +184,7 @@ WHY IT WORKS
 • Permission asked + given makes them lean in
 • Peer reference creates pattern recognition
 • Specific outcome > vague claims
-• Low-commitment ask ("15 minutes")
+• Low commitment ask ("15 minutes")
 
 WHEN NOT TO USE
 • If they sound rushed — switch to "I'll be quick: would [specific outcome] be worth 15 min next week?"
@@ -198,7 +198,7 @@ WHEN NOT TO USE
     id: 'tt-2',
     category: 'talk-tracks',
     title: 'Value narrative — problem → outcome',
-    preview: 'A 3-beat structure for explaining what you do without listing features. Follows the "before, breakthrough, after" pattern.',
+    preview: 'A 3 beat structure for explaining what you do without listing features. Follows the "before, breakthrough, after" pattern.',
     body: `VALUE NARRATIVE — 3 BEATS
 
 BEAT 1: BEFORE (the world without you)
@@ -223,7 +223,7 @@ DELIVERY NOTES
     id: 'tt-3',
     category: 'talk-tracks',
     title: 'Voicemail that actually gets returned',
-    preview: 'Sub-25-second voicemail script. Specific, short, ends with a real reason to call back.',
+    preview: 'Sub-25 second voicemail script. Specific, short, ends with a real reason to call back.',
     body: `VOICEMAIL — UNDER 25 SECONDS
 
 "Hi [Name], [You] at [Company]. Quick reason for the call —
@@ -232,14 +232,14 @@ I noticed [specific trigger event from their company: news, hiring, announcement
 
 We just helped [peer company] navigate the same thing and the result was [specific outcome].
 
-Wanted to share what worked for them. I'll send a 2-line email after this with the gist. If it's useful, hit reply. If not, no worries.
+Wanted to share what worked for them. I'll send a 2 line email after this with the gist. If it's useful, hit reply. If not, no worries.
 
 Thanks [Name]."
 
 THE 3 RULES
 1. Trigger event, not generic "I wanted to reach out"
 2. Always pair with an email — voicemail alone is dead
-3. Give them an off-ramp ("if not, no worries") so they don't feel chased`,
+3. Give them an off ramp ("if not, no worries") so they don't feel chased`,
     tags: ['voicemail', 'follow-up', 'cold outreach'],
     source: { kind: 'module', label: 'Module 09 · Closer — Follow Up' },
     updatedAt: '2 weeks ago',
@@ -256,13 +256,13 @@ THE 3 RULES
 
 Quick question: are you happy with how it's working? Most of the people we end up working with had [Competitor X] in place — they didn't switch because [Competitor X] was bad, they switched because [specific limitation that's a fair criticism, not a hatchet job].
 
-If [your tool] is doing what you need, that's great. But if any of that sounds familiar, it might be worth a 15-min comparison call."
+If [your tool] is doing what you need, that's great. But if any of that sounds familiar, it might be worth a 15 min comparison call."
 
 WHY IT WORKS
 • Doesn't trash the competitor (you'll lose credibility)
 • Acknowledges they made a smart choice at the time
 • Plants a real, fair limitation
-• Low-pressure off-ramp`,
+• Low pressure off ramp`,
     tags: ['competitive', 'reframe', 'objection'],
     source: { kind: 'module', label: 'Module 06 · Guardian — Pain Killers' },
     updatedAt: '4 days ago',
@@ -282,7 +282,7 @@ This usually means one of three things. Diagnose before you respond.
 OPTION A — IF IT'S A REAL BUDGET CONSTRAINT
 "Totally fair. Help me understand — is this a 'not now' or 'not at this price ever'? Because the answer changes what I'd recommend.
 
-If it's timing, let's set up a check-in for [next quarter / new fiscal year].
+If it's timing, let's set up a check in for [next quarter / new fiscal year].
 
 If it's price, walk me through what you'd need it to be — and I'll be honest about whether we can get there or not."
 
@@ -314,15 +314,15 @@ Never drop the price without getting something in return: longer term, faster de
 This is almost never about thinking. It's about an unspoken concern.
 
 THE RESPONSE
-"Of course — this is a real decision. Mind if I ask: what specifically do you need to think through? It usually comes down to one of three things — fit, timing, or buy-in from someone else. Which is closest?"
+"Of course — this is a real decision. Mind if I ask: what specifically do you need to think through? It usually comes down to one of three things — fit, timing, or buy in from someone else. Which is closest?"
 
 THEN BRANCH:
 
-IF FIT → "What's the part you're not sure about? Let's pressure-test it now."
+IF FIT → "What's the part you're not sure about? Let's pressure test it now."
 
 IF TIMING → "What needs to be true in [timeframe] for this to be right? Let's plan for that."
 
-IF BUY-IN → "Who else needs to be comfortable with this? Can we set up a call with them so I can answer their questions directly?"
+IF BUY IN → "Who else needs to be comfortable with this? Can we set up a call with them so I can answer their questions directly?"
 
 WHAT NOT TO DO
 • Don't say "great, when should I follow up?" — you're handing them an exit
@@ -337,7 +337,7 @@ WHAT NOT TO DO
     id: 'obj-3',
     category: 'objections',
     title: '"Send me some information"',
-    preview: 'Don\'t take the bait. This is a polite brush-off 80% of the time. Here\'s how to convert it into a real next step.',
+    preview: 'Don\'t take the bait. This is a polite brush off 80% of the time. Here\'s how to convert it into a real next step.',
     body: `"JUST SEND ME SOME INFORMATION"
 
 The prospect is being polite. They want you off the phone.
@@ -345,11 +345,11 @@ The prospect is being polite. They want you off the phone.
 Sending generic info = your email gets ignored. Sending nothing = you're rude.
 
 THE PIVOT
-"Happy to. Quick question first so I send the right thing — what specifically are you trying to solve? I have one-pagers for [3 different use cases], and I don't want to send the wrong one."
+"Happy to. Quick question first so I send the right thing — what specifically are you trying to solve? I have one pagers for [3 different use cases], and I don't want to send the wrong one."
 
 [They tell you. Now you have qualifying info.]
 
-"Got it. I'll send over the [specific] case study and the [specific] one-pager. After you've had a chance to skim it, what's a good time next week to spend 15 minutes on whether it's a fit?"
+"Got it. I'll send over the [specific] case study and the [specific] one pager. After you've had a chance to skim it, what's a good time next week to spend 15 minutes on whether it's a fit?"
 
 WHY IT WORKS
 • You sound helpful, not pushy
@@ -359,7 +359,7 @@ WHY IT WORKS
 IF THEY WON'T COMMIT TO A NEXT CALL
 "No problem. I'll send it over. If after reading it you think it's worth a deeper conversation, just hit reply. If not, no hard feelings."
 
-Then: send it. Send a tight 2-day follow-up. Move on.`,
+Then: send it. Send a tight 2 day follow up. Move on.`,
     tags: ['stall', 'qualification', 'follow-up'],
     source: { kind: 'module', label: 'Module 06 · Guardian — Objections' },
     updatedAt: '2 weeks ago',
@@ -401,8 +401,8 @@ The "I'll tell you where we're worse too" line makes you instantly more credible
   {
     id: 'bc-1',
     category: 'battlecards',
-    title: 'ICP: Mid-market RevOps leaders',
-    preview: 'Profile of our highest-converting buyer persona — including pains, triggers, and language they use.',
+    title: 'ICP: Mid market RevOps leaders',
+    preview: 'Profile of our highest converting buyer persona — including pains, triggers, and language they use.',
     body: `IDEAL CUSTOMER PROFILE — MID-MARKET REVOPS
 
 WHO
@@ -425,18 +425,18 @@ PAINS THAT WIN DEALS
 TRIGGER EVENTS
 • Just raised a round
 • Hired a new CRO
-• Shifted from PLG to sales-led (or vice versa)
+• Shifted from PLG to sales led (or vice versa)
 • Got dinged on a forecast miss in a board meeting
 
 LANGUAGE THEY USE
 • "Source of truth"
 • "Forecast accuracy"
 • "Rep productivity"
-• "Time-to-insight"
+• "Time to insight"
 
 LANGUAGE TO AVOID
-• "Synergies", "leverage", "best-of-breed" — corporate speak
-• "Hatch-powered" without specifics — they've heard it 100x
+• "Synergies", "leverage", "best of breed" — corporate speak
+• "Hatch powered" without specifics — they've heard it 100x
 • Anything that sounds like a marketing landing page`,
     tags: ['ICP', 'RevOps', 'mid-market', 'persona'],
     source: { kind: 'manager', label: 'Pinned by Sarah K.' },
@@ -457,10 +457,10 @@ WHERE SALESFORCE WINS — DON'T FIGHT THESE
 • Brand safety (no one gets fired for buying SFDC)
 
 WHERE WE WIN — LEAD WITH THESE
-• Time-to-value: live in 2 weeks, not 6 months
+• Time to value: live in 2 weeks, not 6 months
 • Total cost: 60% lower at our typical customer size
 • AE adoption: reps actually use it (we have data)
-• Mobile-first: SFDC mobile is universally hated
+• Mobile first: SFDC mobile is universally hated
 
 THE 3 MOMENTS TO BRING UP THE COMPARISON
 1. When they mention "we tried Salesforce" → "What didn't work?"
@@ -474,7 +474,7 @@ PROOF POINTS
 
 THE HONESTY MOVE
 If asked "should we just go with Salesforce?", say:
-"If you're a Fortune 500 with 5,000 reps and 10 years of customizations to migrate — yes, probably. If you're a 200-person company that needs to move fast, that's where we win."
+"If you're a Fortune 500 with 5,000 reps and 10 years of customizations to migrate — yes, probably. If you're a 200 person company that needs to move fast, that's where we win."
 
 Sounds humble, lands as confidence.`,
     tags: ['competitor', 'Salesforce', 'comparison'],
@@ -485,12 +485,12 @@ Sounds humble, lands as confidence.`,
   {
     id: 'bc-3',
     category: 'battlecards',
-    title: 'Industry: B2B SaaS post-Series B',
-    preview: 'Vertical-specific context, common stack, and the 5 questions that move these deals.',
+    title: 'Industry: B2B SaaS post Series B',
+    preview: 'Vertical specific context, common stack, and the 5 questions that move these deals.',
     body: `VERTICAL: B2B SaaS, POST-SERIES B
 
 CONTEXT
-• Just raised, scaling go-to-market team
+• Just raised, scaling go to market team
 • Hiring AEs, building sales infrastructure for the first time
 • CEO/CRO under board pressure to hit numbers and prove the model
 
@@ -502,12 +502,12 @@ TYPICAL STACK
 
 THE 5 QUESTIONS THAT MOVE DEALS
 1. "How are you forecasting today, and how confident is your CRO in those numbers?"
-2. "What's your AE-to-pipeline ratio look like? Are reps creating their own?"
+2. "What's your AE to pipeline ratio look like? Are reps creating their own?"
 3. "When the board asks how the quarter is shaping up — how long does it take you to answer?"
 4. "What broke in the last quarter that shouldn't have broken?"
 5. "If you had to fix one thing in your sales motion before next quarter, what would it be?"
 
-WATCH-OUTS
+WATCH OUTS
 • They've been pitched by 50 vendors — be different, not louder
 • Decision usually involves CRO + RevOps + sometimes CFO for spend
 • Implementation timeline is the real blocker, not price`,
@@ -521,7 +521,7 @@ WATCH-OUTS
   {
     id: 'dq-1',
     category: 'discovery',
-    title: 'First-call discovery — the 7 essentials',
+    title: 'First call discovery — the 7 essentials',
     preview: 'The seven questions every first call should answer. Skip one and you\'ll be back asking it on call two.',
     body: `FIRST-CALL DISCOVERY — THE 7 ESSENTIALS
 
@@ -562,7 +562,7 @@ Asking budget too early. They'll think you're a vendor, not a partner.`,
   {
     id: 'dq-2',
     category: 'discovery',
-    title: 'Pain-funnel questions',
+    title: 'Pain funnel questions',
     preview: 'Five layers deep — go from "we have a problem" to "here\'s exactly what it costs us in dollars and people."',
     body: `THE PAIN FUNNEL
 
@@ -595,7 +595,7 @@ If they say "this is fine, we'll just keep doing it" at layer 5 — they're not 
   {
     id: 'dq-3',
     category: 'discovery',
-    title: 'Champion-building questions',
+    title: 'Champion building questions',
     preview: 'Questions that turn a contact into an internal advocate who sells for you when you\'re not in the room.',
     body: `CHAMPION-BUILDING QUESTIONS
 
@@ -613,7 +613,7 @@ QUESTIONS TO ARM THEM
 
 QUESTIONS TO TEST THEM
 "Would you be comfortable forwarding the proposal to [decision maker] with your endorsement?"
-"Can we set up a 15-min call with [decision maker] in the next two weeks?"
+"Can we set up a 15 min call with [decision maker] in the next two weeks?"
 
 If they hedge on either of those — they're not a champion yet. They're a contact.
 
@@ -630,7 +630,7 @@ Real champions ask YOU questions about how to get the deal done. Contacts wait f
     id: 'cl-1',
     category: 'closing',
     title: 'The "is there any reason" close',
-    preview: 'Low-pressure trial close that surfaces every remaining objection without forcing a yes/no.',
+    preview: 'Low pressure trial close that surfaces every remaining objection without forcing a yes/no.',
     body: `THE "IS THERE ANY REASON" CLOSE
 
 USE WHEN
@@ -690,19 +690,19 @@ If you're out or paused: just tell me — no hard feelings, and we can revisit w
 
 Either way, I'd rather know."
 
-DAY 10 — THE BREAK-UP
+DAY 10 — THE BREAK UP
 "[Name] — closing the loop on this since I haven't heard back. Assuming priorities shifted, which is totally normal.
 
 I'll close out the file on my end. If anything changes in the next quarter, you know where to find me.
 
 Thanks for the conversations — wishing you the best."
 
-WHY THE BREAK-UP WORKS
+WHY THE BREAK UP WORKS
 • It's not aggressive
 • It removes the obligation they feel to respond
-• 40% of break-ups get a response: "wait, no, here's what's going on..."
+• 40% of break ups get a response: "wait, no, here's what's going on..."
 
-If you don't hear back after the break-up — they were never closing.`,
+If you don't hear back after the break up — they were never closing.`,
     tags: ['closing', 'follow-up', 'signature', 'break-up'],
     source: { kind: 'module', label: 'Module 09 · Closer — Closing' },
     updatedAt: '3 days ago',
@@ -711,7 +711,7 @@ If you don't hear back after the break-up — they were never closing.`,
   {
     id: 'cl-3',
     category: 'closing',
-    title: 'Multi-stakeholder closing checklist',
+    title: 'Multi stakeholder closing checklist',
     preview: 'Before pushing for signature, confirm all five gates have been cleared — or you\'ll get a "we need to take this back to..."',
     body: `MULTI-STAKEHOLDER CLOSING — THE 5 GATES
 
@@ -727,7 +727,7 @@ Common timeline killer. Check on day one of the procurement cycle.
 
 GATE 3 — IT / IMPLEMENTATION
 "Has IT confirmed they can support this stack?"
-If they haven't, schedule a 30-min IT call before paper.
+If they haven't, schedule a 30 min IT call before paper.
 
 GATE 4 — FINANCE
 "Is the budget allocated this quarter or do we need to wait?"
@@ -735,10 +735,10 @@ Get the PO process clear: who creates, who approves, how long.
 
 GATE 5 — END USERS
 "Have the people who'll actually use this signed off?"
-End-user resistance is the silent deal killer.
+End user resistance is the silent deal killer.
 
-THE CONFIRM-ALL CALL
-Before final paper, run a 15-min "alignment call" with champion:
+THE CONFIRM ALL CALL
+Before final paper, run a 15 min "alignment call" with champion:
 "I want to make sure we're set up for a clean close. Can you walk me through where each of these gates is?"
 
 If even one is fuzzy — don't push paper. Fix the gate first.`,
@@ -762,13 +762,13 @@ Hi team — leadership locked the Q4 narrative on Monday. Three changes effectiv
 OLD: "The modern revenue platform"
 NEW: "The forecasting platform sales leaders actually trust"
 
-WHY: We tested both with 12 customers. The new line gets a follow-up question 3x more often. Forecasting > generic "revenue."
+WHY: We tested both with 12 customers. The new line gets a follow up question 3x more often. Forecasting > generic "revenue."
 
 2. PRIMARY USE CASE FOCUS
 We're leaning hard into forecasting accuracy this quarter. Lead every conversation with that — not pipeline visibility, not rep productivity.
 
 3. PRICING CONVERSATION
-New floor: $40k/year for any deal under 50 seats. No exceptions without VP approval. We're walking from low-margin business this quarter.
+New floor: $40k/year for any deal under 50 seats. No exceptions without VP approval. We're walking from low margin business this quarter.
 
 EXPECTED OBJECTION
 "That's higher than [last quote / competitor X]"
@@ -798,7 +798,7 @@ Don't open the product. Confirm one more time: "Before I show this — what's th
 
 MIN 2–6: FORECASTING DASHBOARD (THE NEW STAR)
 Lead here. This is where we beat everyone now.
-Walk through: real-time pipeline → Hatch-flagged at-risk deals → roll-up view.
+Walk through: real time pipeline → Hatch flagged at risk deals → roll up view.
 Pause for reactions every 90 seconds.
 
 MIN 6–10: DEAL DETAIL VIEW
@@ -839,7 +839,7 @@ THE BEFORE
 WHAT WE DID
 Implemented in 9 days. AE adoption hit 91% in week 2.
 
-THE AFTER (90 days post-launch)
+THE AFTER (90 days post launch)
 • Forecast accuracy: ±4%
 • Monday reports: automated, ready by 8am
 • CRO told the board: "first quarter in two years I felt confident in the number"
@@ -854,7 +854,7 @@ WHEN TO USE
 • Anyone Series B–D B2B SaaS
 
 WHEN NOT TO USE
-• Enterprise deals (Acme is mid-market — wrong scale)
+• Enterprise deals (Acme is mid market — wrong scale)
 • Deals where the buyer cares more about marketing attribution
 
 ASK ME for the full case study PDF if a prospect wants more detail.
@@ -908,10 +908,10 @@ WORKING ON
 PATTERN 1 — WHEN THEY ASK ABOUT INTEGRATIONS I DON'T KNOW
 I default to "let me get back to you" too often. Need a better holding response.
 
-Try: "We've built this kind of integration before. Let me confirm specifics with our solutions team and have an answer in your inbox by EOD — what would be the deal-breaker on integrations for you?"
+Try: "We've built this kind of integration before. Let me confirm specifics with our solutions team and have an answer in your inbox by EOD — what would be the deal breaker on integrations for you?"
 (Turns the question back into discovery while still being honest about the gap)
 
-PATTERN 2 — WHEN THE BUYER GOES SILENT MID-CALL
+PATTERN 2 — WHEN THE BUYER GOES SILENT MID CALL
 I fill the silence. Bad habit.
 
 Try: count to 5 in my head before saying anything.
@@ -922,7 +922,7 @@ I either dodge it (looks shifty) or quote a number (loses leverage).
 Try: "Happy to share pricing — but only if it'll actually be useful. Mind if I ask 2 questions first so I quote you the right thing?"
 
 BRING TO 1:1
-- Pattern 2 specifically. Sarah said she does the 5-count.`,
+- Pattern 2 specifically. Sarah said she does the 5 count.`,
     tags: ['personal', 'reflection', 'coaching'],
     source: { kind: 'self', label: 'Created by you' },
     updatedAt: '3 days ago',
@@ -939,7 +939,7 @@ BRING TO 1:1
 
 Saw [trigger event]. We just helped [peer company] navigate the same thing — they cut their forecast variance in half.
 
-I'll send a 2-line email after this with the gist. If it's useful, hit reply. If not, no worries.
+I'll send a 2 line email after this with the gist. If it's useful, hit reply. If not, no worries.
 
 Thanks [Name]."
 
@@ -947,7 +947,7 @@ CALLBACK RATES BY VERSION
 - V1: 3% (too long, too generic)
 - V2: 5% (added trigger event — helped)
 - V3: 6% (cut to under 30 sec)
-- V4: 8% (added the "no worries" off-ramp)
+- V4: 8% (added the "no worries" off ramp)
 
 NEXT TO TRY (V5)
 - Drop the company name in the opener
@@ -1014,18 +1014,18 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
   const activeDef = getCategoryDef(activeCategory);
 
   return (
-    <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full min-w-0 flex-1 flex-col overflow-x-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full min-w-0 flex-1 flex-col overflow-x-hidden bg-[color:var(--bg)] antialiased">
       <div className="relative mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-7 pb-7 pt-0 gap-[14px]">
 
         <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7">
           <div className="min-w-0 flex-1">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+            <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
               Library
             </p>
-            <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+            <h1 className="mb-2 text-sn-xl font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
               Sales library
             </h1>
-            <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+            <p className="text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
               {libraryTab === 'programs'
                 ? 'Training programs assigned to you — open a program to browse modules.'
                 : 'Talk tracks, battlecards, and proven scripts you can grab before any call.'}
@@ -1059,7 +1059,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
                   type="button"
                   onClick={() => setLibraryTab(tab.id)}
                   className={cn(
-                    '-mb-px border-b-2 px-4 pb-2.5 text-[13px] font-semibold transition-colors',
+                    '-mb-px border-b-2 px-4 pb-2.5 text-sn-sm font-semibold transition-colors',
                     on
                       ? 'border-[color:var(--blue)] text-[color:var(--blue)]'
                       : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -1133,7 +1133,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
                   Based on your recent practice sessions, these resources might help you most right now.
                 </p>
               </div>
-              <span className="hidden shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider sm:inline-flex"
+              <span className="hidden shrink-0 rounded-full px-2.5 py-1 text-sn-xs font-bold uppercase tracking-wider sm:inline-flex"
                 style={{ backgroundColor: BRAND_BLUE_SUBTLE, color: BRAND_TEXT }}>
                 Soon
               </span>
@@ -1148,7 +1148,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
           {/* Sidebar */}
           <aside className="lg:sticky lg:top-6 lg:w-64 lg:shrink-0">
             <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-3">
-              <p className="section-label px-3 pb-2 pt-1 !text-[10px] !tracking-[0.15em]">
+              <p className="section-label px-3 pb-2 pt-1 !text-sn-xs !tracking-[0.15em]">
                 Categories
               </p>
               <nav className="flex flex-col gap-0.5">
@@ -1198,7 +1198,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
             <div className="mt-4 rounded-2xl border border-dashed border-border bg-muted/20 p-4">
               <p className="text-xs font-semibold text-foreground">Tip</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Press <kbd className="rounded border border-border bg-card px-1 py-0.5 text-[10px] font-mono">/</kbd> from anywhere to jump to search.
+                Press <kbd className="rounded border border-border bg-card px-1 py-0.5 text-sn-xs font-mono">/</kbd> from anywhere to jump to search.
               </p>
             </div>
           </aside>
@@ -1275,7 +1275,7 @@ function LibraryCard({ item, onClick }: { item: LibraryItem; onClick: () => void
         <div className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md', cat.bg)}>
           <Icon className={cn('h-3.5 w-3.5', cat.text)} />
         </div>
-        <span className={cn('text-[10px] font-bold uppercase tracking-wider', cat.text)}>
+        <span className={cn('text-sn-xs font-bold uppercase tracking-wider', cat.text)}>
           {cat.short}
         </span>
       </div>
@@ -1291,13 +1291,13 @@ function LibraryCard({ item, onClick }: { item: LibraryItem; onClick: () => void
           {item.tags.slice(0, 3).map((tag) => (
             <span
               key={tag}
-              className="inline-flex rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+              className="inline-flex rounded-full border border-border bg-muted/40 px-2 py-0.5 text-sn-xs font-medium text-muted-foreground"
             >
               {tag}
             </span>
           ))}
           {item.tags.length > 3 && (
-            <span className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <span className="inline-flex rounded-full px-2 py-0.5 text-sn-xs font-medium text-muted-foreground">
               +{item.tags.length - 3}
             </span>
           )}
@@ -1439,7 +1439,7 @@ function DetailPanel({ item, onClose }: { item: LibraryItem; onClose: () => void
               <Icon className={cn('h-5 w-5', cat.text)} />
             </div>
             <div className="min-w-0">
-              <span className={cn('text-[10px] font-bold uppercase tracking-wider', cat.text)}>
+              <span className={cn('text-sn-xs font-bold uppercase tracking-wider', cat.text)}>
                 {cat.short}
               </span>
               <h2 className="text-lg font-bold text-foreground line-clamp-2">{item.title}</h2>
@@ -1490,7 +1490,7 @@ function DetailPanel({ item, onClose }: { item: LibraryItem; onClose: () => void
         <div className="flex-1 overflow-y-auto px-6 py-6">
           {item.source && (
             <div className="mb-5 flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">From</span>
+              <span className="text-sn-xs font-bold uppercase tracking-wider text-muted-foreground">From</span>
               <span className="text-xs font-semibold text-foreground">{item.source.label}</span>
               {item.source.kind === 'module' && (
                 <button className="ml-auto inline-flex items-center gap-1 text-xs font-semibold" style={{ color: BRAND_TEXT }}>
@@ -1506,7 +1506,7 @@ function DetailPanel({ item, onClose }: { item: LibraryItem; onClose: () => void
 
           {item.tags.length > 0 && (
             <div className="mt-6 border-t border-border pt-5">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Tags</p>
+              <p className="mb-2 text-sn-xs font-bold uppercase tracking-wider text-muted-foreground">Tags</p>
               <div className="flex flex-wrap gap-1.5">
                 {item.tags.map((tag) => (
                   <span

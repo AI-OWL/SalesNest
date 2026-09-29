@@ -43,16 +43,16 @@ function annotationStyles(type: TranscriptAnnotation['type']) {
 function TranscriptLegend({ variant }: { variant: CallTranscriptVariant }) {
   return (
     <div className="flex flex-wrap gap-2">
-      <span className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--gb)] bg-[color:var(--gt)] px-2 py-1 text-[10px] font-medium text-[color:var(--g)]">
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-[color:var(--gb)] bg-[color:var(--gt)] px-2 py-1 text-sn-xs font-medium text-[color:var(--g)]">
         <Check className="size-3" aria-hidden />
         Something you did well
       </span>
-      <span className="inline-flex items-center gap-1.5 rounded-md border border-[color:color-mix(in_oklab,var(--r)_28%,var(--line2))] bg-[color:var(--rt)] px-2 py-1 text-[10px] font-medium text-[color:var(--r)]">
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-[color:color-mix(in_oklab,var(--r)_28%,var(--line2))] bg-[color:var(--rt)] px-2 py-1 text-sn-xs font-medium text-[color:var(--r)]">
         <X className="size-3" aria-hidden />
         Missed opportunity
       </span>
       {variant === 'admin' ? (
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-[color:color-mix(in_oklab,var(--pu)_28%,var(--line2))] bg-[color:var(--put)] px-2 py-1 text-[10px] font-medium text-[color:var(--pu)]">
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-[color:color-mix(in_oklab,var(--pu)_28%,var(--line2))] bg-[color:var(--put)] px-2 py-1 text-sn-xs font-medium text-[color:var(--pu)]">
           <Pencil className="size-3" aria-hidden />
           Manager coaching note
         </span>
@@ -75,8 +75,8 @@ function TranscriptAnnotationRow({ annotation }: { annotation: TranscriptAnnotat
       <div className="flex items-start gap-2">
         <Icon className={cn('mt-0.5 size-3.5 shrink-0', styles.iconClass)} aria-hidden />
         <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">{styles.label}</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t1)]">{annotation.note}</p>
+          <p className="text-sn-xs font-bold uppercase tracking-wide text-[color:var(--t2)]">{styles.label}</p>
+          <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t1)]">{annotation.note}</p>
         </div>
       </div>
     </div>
@@ -123,7 +123,7 @@ export function CallTranscriptPanel({
         <div className={cn(embedded ? 'border-b border-[color:var(--line2)] px-5 py-4 sm:px-6' : 'mb-5')}>
           <TranscriptLegend variant={variant} />
           {variant === 'rep' && !embedded ? (
-            <p className={cn('mt-3 text-[12px]', REPORT_MUTED)}>
+            <p className={cn('mt-3 text-sn-xs', REPORT_MUTED)}>
               Scroll the conversation — green marks wins, red marks moments to revisit. Tap timestamps to orient in the call.
             </p>
           ) : null}
@@ -157,19 +157,19 @@ export function CallTranscriptPanel({
                   <div className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span
                       className={cn(
-                        'text-[10px] font-semibold uppercase tracking-wide',
+                        'text-sn-xs font-semibold uppercase tracking-wide',
                         isRep ? 'text-[color:var(--blue)]' : REPORT_CAPTION,
                       )}
                     >
                       {speakerName}
                     </span>
                     {line.start_ms != null ? (
-                      <span className="font-mono text-[10px] font-medium tabular-nums text-[color:var(--t2)]">
+                      <span className="font-mono text-sn-xs font-medium tabular-nums text-[color:var(--t2)]">
                         {formatMs(line.start_ms)}
                       </span>
                     ) : null}
                   </div>
-                  <p className="text-[14px] leading-relaxed text-[color:var(--t1)]">{line.text}</p>
+                  <p className="text-sn-base leading-relaxed text-[color:var(--t1)]">{line.text}</p>
                 </div>
 
                 {lineAnnotations.length ? (
@@ -183,7 +183,7 @@ export function CallTranscriptPanel({
             )
           })
         ) : (
-          <p className={cn('py-12 text-center text-[13px]', REPORT_MUTED)}>
+          <p className={cn('py-12 text-center text-sn-sm', REPORT_MUTED)}>
             No transcript available for this call yet.
           </p>
         )}

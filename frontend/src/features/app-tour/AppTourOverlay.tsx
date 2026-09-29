@@ -148,7 +148,7 @@ function AppTourCard({
         centered ? 'relative' : 'fixed z-[210]',
         'w-[min(360px,calc(100vw-32px))] overflow-hidden rounded-2xl border border-[color:var(--line2)]',
         'bg-[color:var(--s1)] shadow-[0_20px_56px_-12px_rgba(0,0,0,0.55)]',
-        'antialiased [font-family:var(--font-inter),system-ui,sans-serif]',
+        'antialiased',
       )}
       style={centered ? undefined : style}
     >
@@ -164,7 +164,7 @@ function AppTourCard({
 
       <div className="p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
             Step {stepIndex + 1} of {total}
           </p>
           <button
@@ -177,16 +177,16 @@ function AppTourCard({
           </button>
         </div>
 
-        <h2 id="app-tour-title" className="text-[16px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+        <h2 id="app-tour-title" className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
           {step.title}
         </h2>
-        <p className="mt-2 text-[13px] leading-[1.55] text-[color:var(--t2)]">{step.body}</p>
+        <p className="mt-2 text-sn-sm leading-[1.55] text-[color:var(--t2)]">{step.body}</p>
 
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-[color:var(--line)] pt-4">
           <button
             type="button"
             onClick={onSkip}
-            className="text-[12px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
+            className="text-sn-xs font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
           >
             Skip tour
           </button>
@@ -195,7 +195,7 @@ function AppTourCard({
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex h-9 items-center gap-1 rounded-lg border border-[color:var(--line)] px-3 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)]"
+                className="inline-flex h-9 items-center gap-1 rounded-lg border border-[color:var(--line)] px-3 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)]"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Back
@@ -204,7 +204,7 @@ function AppTourCard({
             <button
               type="button"
               onClick={onNext}
-              className="inline-flex h-9 items-center gap-1 rounded-lg bg-[color:var(--blue)] px-4 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
+              className="inline-flex h-9 items-center gap-1 rounded-lg bg-[color:var(--blue)] px-4 text-sn-xs font-semibold text-white transition-opacity hover:opacity-90"
             >
               {isLast ? 'Done' : 'Next'}
               {!isLast ? <ChevronRight className="h-3.5 w-3.5" /> : null}

@@ -5,7 +5,7 @@ export type CompanyDnaHealthSnapshot = {
   healthScores: Record<string, number>;
 };
 
-/** Poll company DNA until health scores are available after complete-team bootstrap. */
+/** Poll Company Information until health scores are available after complete-team bootstrap. */
 export async function waitForCompanyDnaHealth(
   opts?: { timeoutMs?: number; pollMs?: number },
 ): Promise<CompanyDnaHealthSnapshot> {

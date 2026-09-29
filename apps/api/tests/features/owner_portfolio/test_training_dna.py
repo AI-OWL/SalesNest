@@ -1,4 +1,4 @@
-"""Unit tests for Training & Company DNA algorithms (pure, no DB)."""
+"""Unit tests for Training & Company Information algorithms (pure, no DB)."""
 
 from datetime import datetime, timedelta, timezone
 

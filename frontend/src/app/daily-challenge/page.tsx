@@ -149,7 +149,7 @@ export default function DailyChallengePage() {
         <button
           type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
+          className="inline-flex items-center gap-1.5 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
           Back

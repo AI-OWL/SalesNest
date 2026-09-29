@@ -34,23 +34,23 @@ export function WorkspaceLeaderboard({ reps }: { reps: LeaderboardRep[] }) {
 
   return (
     <section
-      className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]"
+      className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased"
       aria-label="Team leaderboard"
     >
       <header className="flex items-center justify-between border-b border-[color:var(--line)] px-[18px] pb-2.5 pt-[13px]">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Rankings</p>
-          <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Team leaderboard</h2>
+          <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Rankings</p>
+          <h2 className="mt-0.5 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Team leaderboard</h2>
         </div>
         <button
           type="button"
           onClick={() => router.push('/team?tab=rankings')}
-          className="cursor-pointer border-0 bg-transparent p-0 text-[11px] font-medium text-[color:var(--blue)]"
+          className="cursor-pointer border-0 bg-transparent p-0 text-sn-xs font-medium text-[color:var(--blue)]"
         >
           Full board →
         </button>
       </header>
-      <div className="flex items-center border-b border-[color:var(--line)] px-[18px] pb-1.5 pt-2 text-[11px] font-medium text-[color:var(--t3)]">
+      <div className="flex items-center border-b border-[color:var(--line)] px-[18px] pb-1.5 pt-2 text-sn-xs font-medium text-[color:var(--t3)]">
         <span className="w-6 shrink-0 text-left">#</span>
         <span className="w-[34px] shrink-0" aria-hidden />
         <span className="min-w-0 flex-1">Name</span>
@@ -62,7 +62,7 @@ export function WorkspaceLeaderboard({ reps }: { reps: LeaderboardRep[] }) {
       </div>
       <div>
         {list.length === 0 ? (
-          <p className="px-[18px] py-6 text-[11px] text-[color:var(--t3)]">No leaderboard data yet.</p>
+          <p className="px-[18px] py-6 text-sn-xs text-[color:var(--t3)]">No leaderboard data yet.</p>
         ) : (
           list.map((r, i) => {
             const c = scoreColors(r.score);
@@ -78,7 +78,7 @@ export function WorkspaceLeaderboard({ reps }: { reps: LeaderboardRep[] }) {
                 }`}
               >
                 <span
-                  className="w-6 shrink-0 text-left text-[12px] font-semibold tabular-nums"
+                  className="w-6 shrink-0 text-left text-sn-xs font-semibold tabular-nums"
                   style={{ color: rankColor(r.rank, r.score) }}
                 >
                   {r.rank}
@@ -92,10 +92,10 @@ export function WorkspaceLeaderboard({ reps }: { reps: LeaderboardRep[] }) {
                   </span>
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12px] font-medium text-[color:var(--t1)]">{r.name}</span>
-                  <span className="mt-px block truncate text-[11px] text-[color:var(--t3)]">{r.role}</span>
+                  <span className="block truncate text-sn-xs font-medium text-[color:var(--t1)]">{r.name}</span>
+                  <span className="mt-px block truncate text-sn-xs text-[color:var(--t3)]">{r.role}</span>
                 </span>
-                <span className="w-11 shrink-0 text-right text-[13px] font-semibold tabular-nums" style={{ color: c.fg }}>
+                <span className="w-11 shrink-0 text-right text-sn-sm font-semibold tabular-nums" style={{ color: c.fg }}>
                   {r.score}
                 </span>
                 <span className="mx-4 w-[120px] shrink-0">
@@ -103,11 +103,11 @@ export function WorkspaceLeaderboard({ reps }: { reps: LeaderboardRep[] }) {
                     <span className="block h-full rounded-sm" style={{ width: `${r.score}%`, background: c.fill }} />
                   </span>
                 </span>
-                <span className="w-[60px] shrink-0 text-right text-[11px] text-[color:var(--t3)] tabular-nums">{r.xp} XP</span>
-                <span className="w-20 shrink-0 text-right text-[11px] font-medium tabular-nums" style={{ color: c.fg }}>
+                <span className="w-[60px] shrink-0 text-right text-sn-xs text-[color:var(--t3)] tabular-nums">{r.xp} XP</span>
+                <span className="w-20 shrink-0 text-right text-sn-xs font-medium tabular-nums" style={{ color: c.fg }}>
                   {r.completion_pct}%
                 </span>
-                <span className="w-9 shrink-0 text-right text-[11px] font-semibold tabular-nums">
+                <span className="w-9 shrink-0 text-right text-sn-xs font-semibold tabular-nums">
                   {deltaNeutral ? (
                     <span className="text-[color:var(--t3)]">0</span>
                   ) : r.week_delta! > 0 ? (

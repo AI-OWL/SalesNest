@@ -217,7 +217,7 @@ export function teamCompleteRedirectPath(data: TeamOnboardingCompleteResponse): 
 }
 
 /**
- * When redirecting to Company DNA after onboarding, append query flags so the
+ * When redirecting to Company Information after onboarding, append query flags so the
  * dashboard can show a one-shot success toast (deduped via `dna_ts`).
  */
 export function withCompanyDnaReadyQuery(path: string): string {

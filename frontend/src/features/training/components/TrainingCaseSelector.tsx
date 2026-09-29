@@ -20,7 +20,7 @@ type Props = {
 
 function SectionRule({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[13px] font-semibold text-[color:var(--t1)]">{children}</p>
+    <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{children}</p>
   );
 }
 
@@ -83,8 +83,8 @@ function CaseCard({
           <Icon className="h-5 w-5" strokeWidth={2} aria-hidden />
         </div>
         <div className="min-w-0 pt-0.5">
-          <span className="block text-[13px] font-semibold text-[color:var(--t1)]">{title}</span>
-          <span className="mt-1 block text-[12px] leading-relaxed text-[color:var(--t3)]">{description}</span>
+          <span className="block text-sn-sm font-semibold text-[color:var(--t1)]">{title}</span>
+          <span className="mt-1 block text-sn-xs leading-relaxed text-[color:var(--t3)]">{description}</span>
         </div>
       </div>
     </label>
@@ -103,7 +103,7 @@ export function TrainingCaseSelector({
   return (
     <fieldset className={cn('space-y-2', className)}>
       <SectionRule>Call difficulty</SectionRule>
-      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
         Worst case = red-team (faster frustration, less patience). Typical = balanced. Best case = more
         cooperative client while keeping real objections — good for practicing structure and discovery.
       </p>
@@ -118,7 +118,7 @@ export function TrainingCaseSelector({
           name={name}
           selected={value === 'worst_case'}
           title="Worst case"
-          description="Enterprise red-team: higher baseline tension, faster emotional escalation on weak answers."
+          description="Enterprise red team: higher baseline tension, faster emotional escalation on weak answers."
           icon={Flame}
           onSelect={() => onChange('worst_case')}
         />

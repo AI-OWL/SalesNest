@@ -44,7 +44,7 @@ export const NEW_HIRE_SCOPE_ADJUSTMENTS: readonly NewHireScopeAdjustmentOption[]
   {
     id: 'shorten',
     label: 'Shorten course',
-    description: `Condensed to ${NEW_HIRE_SHORTENED_MODULE_COUNT} modules — core Company DNA, ICP, and practice for a faster ramp.`,
+    description: `Condensed to ${NEW_HIRE_SHORTENED_MODULE_COUNT} modules — core Company Information, ICP, and practice for a faster ramp.`,
     beforeLabel: `${STANDARD_NEW_HIRE_MODULE_COUNT} modules`,
     afterLabel: `${NEW_HIRE_SHORTENED_MODULE_COUNT} modules`,
     targetModules: NEW_HIRE_SHORTENED_MODULE_COUNT,
@@ -64,7 +64,7 @@ export function isBrandNewHireAudience(audienceType: string, audienceCustom: str
 }
 
 export function standardNewHireScopeLabel(): string {
-  return `Standard Sales Ramp · ${STANDARD_NEW_HIRE_MODULE_COUNT} modules (from Company DNA)`
+  return `Standard Sales Ramp · ${STANDARD_NEW_HIRE_MODULE_COUNT} modules (from Company Information)`
 }
 
 export function customScopeLabel(

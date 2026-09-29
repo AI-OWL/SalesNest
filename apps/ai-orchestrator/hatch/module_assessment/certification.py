@@ -1,4 +1,4 @@
-"""Company DNA voice certification — prompts live in ``app/prompts/hatch/``."""
+"""Company Information voice certification — prompts live in ``app/prompts/hatch/``."""
 
 from __future__ import annotations
 

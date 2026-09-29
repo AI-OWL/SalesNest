@@ -15,7 +15,7 @@ export interface StandardReadMoment {
 
 export interface StandardReadPayload {
   title: string;
-  /** Category context above the title (e.g. "Company DNA"). */
+  /** Category context above the title (e.g. "Company Information"). */
   eyebrow?: string;
   moments: StandardReadMoment[];
 }

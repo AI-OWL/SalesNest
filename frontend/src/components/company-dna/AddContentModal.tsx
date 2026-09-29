@@ -134,7 +134,7 @@ function explainFromSectionDetails(
 const URL_ANALYSIS_LINES = [
   'We read on-page copy for positioning, offer language, buyer phrases, pricing hints, and proof signals.',
   'Matching excerpts were merged into your product narrative (and objections/pricing when detected).',
-  'Profile strength and the “What you sell” / ICP cards update from this DNA content.',
+  'Profile strength, Products & Services, and Prospects update from this Company Information content.',
 ]
 
 /** Narrow source_files[] to plausible website rows for UX display. */
@@ -175,9 +175,9 @@ export function extractSavedWebSources(files: Record<string, unknown>[]): SavedW
 const SCRAPE_TARGETS: { title: string; detail: string }[] = [
   { title: 'Positioning & headlines', detail: 'How you describe the product, categories, and value on key pages.' },
   { title: 'Offer & differentiation', detail: 'Feature language, integrations, competitor comparisons surfaced in copy.' },
-  { title: 'Buyer-facing language', detail: 'Phrases prospects see — useful for tailoring discovery drills.' },
-  { title: 'Pricing & packaging hints', detail: 'Public plans, FAQs, ROI claims when published on-site.' },
-  { title: 'Proof & trust signals', detail: 'Logos, case studies, stats, testimonials referenced on-page.' },
+  { title: 'Buyer facing language', detail: 'Phrases prospects see — useful for tailoring discovery drills.' },
+  { title: 'Pricing & packaging hints', detail: 'Public plans, FAQs, ROI claims when published on site.' },
+  { title: 'Proof & trust signals', detail: 'Logos, case studies, stats, testimonials referenced on page.' },
 ]
 
 function formatShortDate(iso: string | null | undefined): string {
@@ -306,7 +306,7 @@ export function AddContentModal({
         kind: 'paste',
         count: 1,
         analysisLines: [
-          'We saved your notes into Company DNA and used them to strengthen buyer / ICP context where fields were empty.',
+          'We saved your notes into Company Information and filled empty prospect fields.',
           'Profile strength updates when this content fills gaps the health score tracks.',
         ],
         companyDna: r.data ?? undefined,
@@ -520,10 +520,10 @@ export function AddContentModal({
               {scope === 'crm' ? <Plug className="size-5" strokeWidth={2} aria-hidden /> : null}
             </span>
             <div className="min-w-0 flex-1">
-              <h2 id={`${rid}-t`} className="text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[19px]">
+              <h2 id={`${rid}-t`} className="text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sn-lg">
                 {header.title}
               </h2>
-              <p className={cn('mt-1.5 text-[13px] leading-relaxed', TXT_BODY)}>{header.subtitle}</p>
+              <p className={cn('mt-1.5 text-sn-sm leading-relaxed', TXT_BODY)}>{header.subtitle}</p>
             </div>
           </div>
         </div>
@@ -531,7 +531,7 @@ export function AddContentModal({
         <div className="sn-scrollbar-none flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
           {successBanner ? (
             <div
-              className="mb-4 flex items-start gap-2 rounded-xl border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_10%,var(--s4))] px-3.5 py-3 text-[13px] text-[color:var(--t1)]"
+              className="mb-4 flex items-start gap-2 rounded-xl border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_10%,var(--s4))] px-3.5 py-3 text-sn-sm text-[color:var(--t1)]"
               role="status"
             >
               <Check className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
@@ -551,10 +551,10 @@ export function AddContentModal({
                         className="rounded-lg border border-[color:color-mix(in_oklab,var(--g)_18%,var(--line2))] bg-[color:var(--s2)] px-3 py-2"
                       >
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-[12px] font-semibold text-[color:var(--t1)]">{d.label}</p>
+                          <p className="text-sn-xs font-semibold text-[color:var(--t1)]">{d.label}</p>
                           <span
                             className={cn(
-                              'rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                              'rounded-md px-1.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide',
                               d.applied
                                 ? 'bg-[color:color-mix(in_oklab,var(--g)_14%,var(--s3))] text-[color:var(--g)]'
                                 : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -563,29 +563,29 @@ export function AddContentModal({
                             {d.applied ? 'Saved' : 'Detected'}
                           </span>
                           {d.cardLabel ? (
-                            <span className={cn('text-[11px]', TXT_MUTED)}>→ {d.cardLabel}</span>
+                            <span className={cn('text-sn-xs', TXT_MUTED)}>→ {d.cardLabel}</span>
                           ) : null}
                         </div>
                         {d.snippet ? (
-                          <p className={cn('mt-1 text-[12px] leading-snug', TXT_BODY)}>{d.snippet}</p>
+                          <p className={cn('mt-1 text-sn-xs leading-snug', TXT_BODY)}>{d.snippet}</p>
                         ) : null}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <ul className={cn('mt-1.5 space-y-1 text-[12px] leading-snug', TXT_BODY)}>
+                  <ul className={cn('mt-1.5 space-y-1 text-sn-xs leading-snug', TXT_BODY)}>
                     {successBanner.analysisLines.map((line) => (
                       <li key={line}>{line}</li>
                     ))}
                   </ul>
                 )}
                 {successBanner.uncategorizedNote ? (
-                  <p className={cn('mt-2 text-[12px] leading-snug', TXT_MUTED)}>
+                  <p className={cn('mt-2 text-sn-xs leading-snug', TXT_MUTED)}>
                     {successBanner.uncategorizedNote}
                   </p>
                 ) : null}
-                <p className={cn('mt-2 text-[12px]', TXT_MUTED)}>
-                  Close this window to see updated card progress on Company DNA.
+                <p className={cn('mt-2 text-sn-xs', TXT_MUTED)}>
+                  Close this window to see updated card progress on Company Information.
                 </p>
               </div>
             </div>
@@ -596,8 +596,8 @@ export function AddContentModal({
               <section className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]">
                 {savedWebSources.length === 0 ? (
                   <div className="px-4 py-3.5">
-                    <p className="text-[12px] font-semibold text-[color:var(--t1)]">Saved website links</p>
-                    <p className={cn('mt-1 text-[12px] leading-relaxed', TXT_MUTED)}>
+                    <p className="text-sn-xs font-semibold text-[color:var(--t1)]">Saved website links</p>
+                    <p className={cn('mt-1 text-sn-xs leading-relaxed', TXT_MUTED)}>
                       Once you import a page, its link stays here so the team knows what feeds your profile refresh.
                     </p>
                   </div>
@@ -609,8 +609,8 @@ export function AddContentModal({
                       className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-[color:color-mix(in_oklab,var(--t1)_3%,var(--s2))]"
                     >
                       <div>
-                        <p className="text-[12px] font-semibold text-[color:var(--t1)]">Saved website links</p>
-                        <p className={cn('mt-0.5 text-[12px]', TXT_MUTED)}>
+                        <p className="text-sn-xs font-semibold text-[color:var(--t1)]">Saved website links</p>
+                        <p className={cn('mt-0.5 text-sn-xs', TXT_MUTED)}>
                           {`${savedWebSources.length} link${savedWebSources.length === 1 ? '' : 's'} on file · open external pages in a new tab`}
                         </p>
                       </div>
@@ -629,22 +629,22 @@ export function AddContentModal({
                                 href={s.href}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-[12px] text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s3)]"
+                                className="flex min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sn-xs text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s3)]"
                                 title={s.href}
                               >
                                 <span className="min-w-0 truncate font-medium">{s.label}</span>
-                                <span className={cn('shrink-0 tabular-nums text-[10px]', TXT_MUTED)}>{formatShortDate(s.addedAt)}</span>
+                                <span className={cn('shrink-0 tabular-nums text-sn-xs', TXT_MUTED)}>{formatShortDate(s.addedAt)}</span>
                               </a>
                             ) : (
                               <div
                                 className={cn(
-                                  'flex min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-[12px]',
+                                  'flex min-w-0 items-center justify-between gap-3 rounded-lg px-2 py-2 text-left text-sn-xs',
                                   TXT_BODY,
                                 )}
                                 title={s.label}
                               >
                                 <span className="min-w-0 truncate font-medium">{s.label}</span>
-                                <span className={cn('shrink-0 tabular-nums text-[10px]', TXT_MUTED)}>{formatShortDate(s.addedAt)}</span>
+                                <span className={cn('shrink-0 tabular-nums text-sn-xs', TXT_MUTED)}>{formatShortDate(s.addedAt)}</span>
                               </div>
                             )}
                           </li>
@@ -656,10 +656,10 @@ export function AddContentModal({
               </section>
 
               <section className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
-                <label htmlFor={`${rid}-url`} className="text-[12px] font-semibold text-[color:var(--t1)]">
+                <label htmlFor={`${rid}-url`} className="text-sn-xs font-semibold text-[color:var(--t1)]">
                   Paste a public page URL
                 </label>
-                <p className={cn('mt-1 text-[12px] leading-relaxed', TXT_MUTED)}>
+                <p className={cn('mt-1 text-sn-xs leading-relaxed', TXT_MUTED)}>
                   Homepages, product, pricing, security, and case-study pages all help. Add several, then import in one go.
                 </p>
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -674,14 +674,14 @@ export function AddContentModal({
                       }
                     }}
                     inputMode="url"
-                    className="min-w-0 flex-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2.5 text-[13px] text-[color:var(--t1)] outline-none ring-0 transition-[border-color,box-shadow] focus:border-[color:var(--bb)] focus:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--blue)_25%,transparent)]"
+                    className="min-w-0 flex-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2.5 text-sn-sm text-[color:var(--t1)] outline-none ring-0 transition-[border-color,box-shadow] focus:border-[color:var(--bb)] focus:shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--blue)_25%,transparent)]"
                     placeholder="https://company.com/product"
                     disabled={busy}
                   />
                   <button
                     type="button"
                     disabled={busy}
-                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] disabled:opacity-50"
                     onClick={addToQueue}
                   >
                     <Plus className="size-3.5" aria-hidden />
@@ -694,7 +694,7 @@ export function AddContentModal({
                     {queuedUrls.map((u) => (
                       <li
                         key={u}
-                        className="group flex max-w-full items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] py-1 pl-3 pr-1 text-[11px] text-[color:var(--t1)]"
+                        className="group flex max-w-full items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] py-1 pl-3 pr-1 text-sn-xs text-[color:var(--t1)]"
                       >
                         <span className="max-w-[min(52vw,22rem)] truncate font-mono">{u}</span>
                         <button
@@ -715,7 +715,7 @@ export function AddContentModal({
                 ) : null}
 
                 {error ? (
-                  <p className="mt-3 flex items-start gap-2 text-[12px] font-medium text-[color:var(--r)]">
+                  <p className="mt-3 flex items-start gap-2 text-sn-xs font-medium text-[color:var(--r)]">
                     <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                     {error}
                   </p>
@@ -723,7 +723,7 @@ export function AddContentModal({
               </section>
 
               <section className="rounded-xl border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] p-4">
-                <p className={cn('text-[11px] font-semibold uppercase tracking-[0.1em]', TXT_MUTED)}>
+                <p className={cn('text-sn-xs font-semibold uppercase tracking-[0.1em]', TXT_MUTED)}>
                   What we pull from each page
                 </p>
                 <ul className="mt-3 space-y-2.5">
@@ -738,19 +738,19 @@ export function AddContentModal({
                             : 'border-transparent bg-[color:var(--s3)]/60'
                         }`}
                       >
-                        <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-[10px] font-bold text-[color:var(--blue)]">
+                        <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] text-sn-xs font-bold text-[color:var(--blue)]">
                           {i + 1}
                         </span>
                         <div className="min-w-0">
-                          <p className="text-[12px] font-semibold text-[color:var(--t1)]">{item.title}</p>
-                          <p className={cn('mt-0.5 text-[12px] leading-snug', TXT_BODY)}>{item.detail}</p>
+                          <p className="text-sn-xs font-semibold text-[color:var(--t1)]">{item.title}</p>
+                          <p className={cn('mt-0.5 text-sn-xs leading-snug', TXT_BODY)}>{item.detail}</p>
                         </div>
                       </li>
                     )
                   })}
                 </ul>
                 {importStepLabel ? (
-                  <p className="mt-3 flex items-center gap-2 text-[12px] font-medium text-[color:var(--blue)]">
+                  <p className="mt-3 flex items-center gap-2 text-sn-xs font-medium text-[color:var(--blue)]">
                     <Loader2 className="size-3.5 animate-spin" aria-hidden />
                     {importStepLabel}
                   </p>
@@ -758,7 +758,7 @@ export function AddContentModal({
                 {perUrlStatuses.length > 0 ? (
                   <ul className="mt-3 space-y-1.5 border-t border-[color:color-mix(in_oklab,var(--blue)_15%,var(--line))] pt-3">
                     {perUrlStatuses.map((row) => (
-                      <li key={row.url} className="flex min-w-0 items-start justify-between gap-2 text-[11px]">
+                      <li key={row.url} className="flex min-w-0 items-start justify-between gap-2 text-sn-xs">
                         <span
                           className={cn('min-w-0 truncate font-mono', TXT_BODY)}
                           title={row.note ? `${row.url} — ${row.note}` : row.url}
@@ -782,7 +782,7 @@ export function AddContentModal({
           {scope === 'file' ? (
             <div className="space-y-4">
               {error ? (
-                <p className="flex items-start gap-2 text-[12px] font-medium text-[color:var(--r)]">
+                <p className="flex items-start gap-2 text-sn-xs font-medium text-[color:var(--r)]">
                   <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                   {error}
                 </p>
@@ -793,7 +793,7 @@ export function AddContentModal({
                   role="tab"
                   aria-selected={fileSubview === 'upload'}
                   className={cn(
-                    'min-h-10 flex-1 rounded-lg px-3 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/45',
+                    'min-h-10 flex-1 rounded-lg px-3 text-sn-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/45',
                     fileSubview === 'upload'
                       ? 'bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm'
                       : cn('text-slate-400 hover:text-[color:var(--t2)]'),
@@ -810,7 +810,7 @@ export function AddContentModal({
                   role="tab"
                   aria-selected={fileSubview === 'paste'}
                   className={cn(
-                    'min-h-10 flex-1 rounded-lg px-3 text-[12px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/45',
+                    'min-h-10 flex-1 rounded-lg px-3 text-sn-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6]/45',
                     fileSubview === 'paste'
                       ? 'bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm'
                       : cn('text-slate-400 hover:text-[color:var(--t2)]'),
@@ -842,27 +842,27 @@ export function AddContentModal({
                     fileSteps={fileSteps}
                     uploadHint={fileUploadHint}
                   />
-                  <p className={cn('text-[12px] leading-relaxed', TXT_MUTED)}>
+                  <p className={cn('text-sn-xs leading-relaxed', TXT_MUTED)}>
                     Decks, playbooks, objection sheets, and talk tracks — add files, then analyze in one pass.
                   </p>
                 </>
               ) : (
                 <div className="space-y-3">
                   <div>
-                    <label htmlFor={`${rid}-paste-label`} className="text-[12px] font-semibold text-[color:var(--t1)]">
+                    <label htmlFor={`${rid}-paste-label`} className="text-sn-xs font-semibold text-[color:var(--t1)]">
                       Short label (optional)
                     </label>
                     <input
                       id={`${rid}-paste-label`}
                       value={pasteLabel}
                       onChange={(e) => setPasteLabel(e.target.value)}
-                      placeholder="e.g. ICP notes from Q1 offsite"
+                      placeholder="e.g. Prospect notes from the Q1 offsite"
                       disabled={busy}
-                      className="mt-1.5 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2.5 text-[13px] text-[color:var(--t1)] outline-none focus:border-[color:var(--bb)]"
+                      className="mt-1.5 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2.5 text-sn-sm text-[color:var(--t1)] outline-none focus:border-[color:var(--bb)]"
                     />
                   </div>
                   <div>
-                    <label htmlFor={`${rid}-paste-body`} className="text-[12px] font-semibold text-[color:var(--t1)]">
+                    <label htmlFor={`${rid}-paste-body`} className="text-sn-xs font-semibold text-[color:var(--t1)]">
                       Notes, bullets, or transcript excerpt
                     </label>
                     <textarea
@@ -871,10 +871,10 @@ export function AddContentModal({
                       onChange={(e) => setPasteText(e.target.value)}
                       disabled={busy}
                       rows={10}
-                      placeholder="Paste buyer roles, pains, objections, pricing talk-tracks, or anything your reps should practice against…"
-                      className="mt-1.5 w-full resize-y rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2.5 text-[13px] leading-relaxed text-[color:var(--t1)] outline-none focus:border-[color:var(--bb)]"
+                      placeholder="Paste buyer roles, pains, objections, pricing talk tracks, or anything your reps should practice against…"
+                      className="mt-1.5 w-full resize-y rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2.5 text-sn-sm leading-relaxed text-[color:var(--t1)] outline-none focus:border-[color:var(--bb)]"
                     />
-                    <p className={cn('mt-1.5 text-[11px]', TXT_MUTED)}>
+                    <p className={cn('mt-1.5 text-sn-xs', TXT_MUTED)}>
                       {pasteText.trim().length === 0
                         ? 'Enter notes above to enable Add to profile.'
                         : pasteText.trim().length < 40
@@ -889,8 +889,8 @@ export function AddContentModal({
 
           {scope === 'crm' ? (
             <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5">
-              <p className="text-[14px] font-semibold text-[color:var(--t1)]">Use Integrations</p>
-              <p className={cn('mt-2 text-[13px] leading-relaxed', TXT_BODY)}>
+              <p className="text-sn-base font-semibold text-[color:var(--t1)]">Use Integrations</p>
+              <p className={cn('mt-2 text-sn-sm leading-relaxed', TXT_BODY)}>
                 Open the integrations page to connect HubSpot or Salesforce securely. We only read what your admin authorizes.
               </p>
             </div>
@@ -902,7 +902,7 @@ export function AddContentModal({
             type="button"
             disabled={busy}
             className={cn(
-              'text-[12px] font-medium transition-colors hover:text-[color:var(--t1)] disabled:opacity-40',
+              'text-sn-xs font-medium transition-colors hover:text-[color:var(--t1)] disabled:opacity-40',
               TXT_MUTED,
             )}
             onClick={onClose}
@@ -914,7 +914,7 @@ export function AddContentModal({
             <button
               type="button"
               disabled={busy || (queuedUrls.length === 0 && !normalizeUrl(urlDraft))}
-              className="inline-flex min-h-[44px] min-w-[160px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-none transition-[transform,box-shadow,opacity] hover:-translate-y-px hover:shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] disabled:translate-y-0 disabled:opacity-45"
+              className="inline-flex min-h-[44px] min-w-[160px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white shadow-none transition-[transform,box-shadow,opacity] hover:-translate-y-px hover:shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] disabled:translate-y-0 disabled:opacity-45"
               onClick={() => void runUrlImports()}
             >
               {busy ? (
@@ -935,7 +935,7 @@ export function AddContentModal({
           {scope === 'crm' ? (
             <button
               type="button"
-              className="rounded-xl bg-[color:var(--blue)] px-4 py-2.5 text-[12px] font-semibold text-white"
+              className="rounded-xl bg-[color:var(--blue)] px-4 py-2.5 text-sn-xs font-semibold text-white"
               onClick={() => router.push('/settings/integrations')}
             >
               Open integrations
@@ -947,7 +947,7 @@ export function AddContentModal({
               <button
                 type="button"
                 disabled={busy}
-                className="inline-flex min-h-[44px] min-w-[160px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-none transition-[transform,box-shadow,opacity] hover:-translate-y-px hover:shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] disabled:translate-y-0 disabled:opacity-45"
+                className="inline-flex min-h-[44px] min-w-[160px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white shadow-none transition-[transform,box-shadow,opacity] hover:-translate-y-px hover:shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] disabled:translate-y-0 disabled:opacity-45"
                 onClick={() => void runDocImports()}
               >
                 {busy ? (
@@ -962,7 +962,7 @@ export function AddContentModal({
                 )}
               </button>
             ) : (
-              <span className={cn('text-[12px]', TXT_MUTED)}>
+              <span className={cn('text-sn-xs', TXT_MUTED)}>
                 {busy ? 'Processing…' : 'Add PDF or Word files above, then analyze.'}
               </span>
             )
@@ -972,7 +972,7 @@ export function AddContentModal({
             <button
               type="button"
               disabled={busy || pasteText.trim().length === 0}
-              className="inline-flex min-h-[44px] min-w-[160px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-none transition-[transform,box-shadow,opacity] hover:-translate-y-px hover:shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] disabled:translate-y-0 disabled:opacity-45"
+              className="inline-flex min-h-[44px] min-w-[160px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white shadow-none transition-[transform,box-shadow,opacity] hover:-translate-y-px hover:shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--blue)_55%,transparent)] disabled:translate-y-0 disabled:opacity-45"
               onClick={() => void runPasteSubmit()}
             >
               {busy ? (

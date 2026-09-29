@@ -596,7 +596,7 @@ def maybe_push_admin_dna_gaps(db: Any, *, admin_profile: Any) -> bool:
     if overall >= DNA_COMPLETENESS_ALERT_MAX_PERCENT:
         return False
 
-    missing_area = gaps.gaps[0].label if gaps.gaps else "Company DNA details"
+    missing_area = gaps.gaps[0].label if gaps.gaps else "Company Information details"
     now = datetime.now(timezone.utc)
     _append_inbox_item(
         admin_profile,
@@ -605,7 +605,7 @@ def maybe_push_admin_dna_gaps(db: Any, *, admin_profile: Any) -> bool:
             "type": "dna_gaps",
             "title": f"DNA at {overall}%. Add {missing_area} to improve training.",
             "body": _notification_body(
-                f"Company DNA is {overall}% complete. Strengthen {missing_area} to improve "
+                f"Company Information is {overall}% complete. Strengthen {missing_area} to improve "
                 "AI-generated training quality."
             ),
             "created_at": now.isoformat(),

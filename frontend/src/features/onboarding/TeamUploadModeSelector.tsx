@@ -27,7 +27,7 @@ const OPTIONS: Array<{
     id: 'sections',
     icon: LayoutGrid,
     title: 'By topic',
-    description: 'Separate uploads for Company, Product, ICP, Objections, and more.',
+    description: 'Separate uploads for Company, Products & Services, Prospects, Objections, and more.',
   },
 ];
 
@@ -62,8 +62,8 @@ export function TeamUploadModeSelector({ mode, onModeChange, className }: Props)
               <Icon className="h-[18px] w-[18px]" aria-hidden />
             </span>
             <div className="min-w-0 space-y-1 pt-0.5">
-              <p className="text-[14px] font-semibold tracking-tight text-[color:var(--t1)]">{opt.title}</p>
-              <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{opt.description}</p>
+              <p className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">{opt.title}</p>
+              <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{opt.description}</p>
             </div>
           </button>
         );

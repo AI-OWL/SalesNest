@@ -35,7 +35,7 @@ function pathUsesEnterpriseFrame(pathname: string): boolean {
 function loadingLabelForPath(pathname: string): string {
   if (pathname.startsWith('/library')) return 'Loading courses';
   if (pathname.startsWith('/companydna') || pathname.startsWith('/company-dna')) {
-    return 'Loading Company DNA';
+    return 'Loading Company Information';
   }
   if (pathname.startsWith('/hatch/admin')) return 'Loading admin';
   if (pathname.startsWith('/dashboard') || pathname.startsWith('/workspace')) {

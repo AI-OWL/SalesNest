@@ -61,10 +61,10 @@ function IntegrationCard({
       )}
     >
       <div className="shrink-0">{icon}</div>
-      <h2 className="mt-3 text-[15px] font-semibold tracking-[-0.02em] text-black dark:text-[color:var(--t1)]">
+      <h2 className="mt-3 text-sn-base font-semibold tracking-[-0.02em] text-black dark:text-[color:var(--t1)]">
         {title}
       </h2>
-      <p className="mt-1.5 flex-1 text-[13px] leading-relaxed text-[color:var(--t2)]">{description}</p>
+      <p className="mt-1.5 flex-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">{description}</p>
       <div className="mt-4 shrink-0 space-y-2">{footer}</div>
     </article>
   );
@@ -110,7 +110,7 @@ export function TeamOnboardingIntegrationsStep({
     <div className="mx-auto flex w-full max-w-5xl flex-col text-left">
       <button
         type="button"
-        className="mb-4 inline-flex w-fit items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+        className="mb-4 inline-flex w-fit items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
         onClick={onBack}
         disabled={finishingTeamSetup}
       >
@@ -118,15 +118,15 @@ export function TeamOnboardingIntegrationsStep({
         {backLabel}
       </button>
 
-      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
         AI training data
       </p>
       <h1 className="mt-1.5 text-[1.65rem] font-semibold leading-tight tracking-[-0.03em] text-black dark:text-[color:var(--t1)] sm:text-[1.85rem]">
         Feed our open feedback loop
       </h1>
-      <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-[color:var(--t2)] sm:text-[15px]">
+      <p className="mt-2 max-w-2xl text-sn-base leading-relaxed text-[color:var(--t2)] sm:text-sn-base">
         Connect CRM, upload call recordings, meeting notes, or &quot;perfect call&quot; examples. This real-world signal
-        keeps Company DNA and generated courses grounded — skip anything now and add it later from settings.
+        keeps Company Information and generated courses grounded — skip anything now and add it later from settings.
       </p>
 
       <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -141,14 +141,14 @@ export function TeamOnboardingIntegrationsStep({
                 {CRM_BADGES.map((l) => (
                   <span
                     key={l}
-                    className="rounded-md border border-[color:var(--line)] bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]"
+                    className="rounded-md border border-[color:var(--line)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]"
                   >
                     {l}
                   </span>
                 ))}
               </div>
               {crmTouched ? (
-                <p className="flex items-center gap-1 text-[12px] font-medium text-[color:var(--t2)]">
+                <p className="flex items-center gap-1 text-sn-xs font-medium text-[color:var(--t2)]">
                   <Check className="h-3.5 w-3.5 text-[color:var(--onb-blue)]" aria-hidden />
                   Connected
                 </p>
@@ -176,7 +176,7 @@ export function TeamOnboardingIntegrationsStep({
               {!crmTouched ? (
                 <button
                   type="button"
-                  className="w-full text-left text-[12px] font-medium text-[color:var(--onb-blue)] underline-offset-2 hover:underline"
+                  className="w-full text-left text-sn-xs font-medium text-[color:var(--onb-blue)] underline-offset-2 hover:underline"
                   onClick={focusUploadPath}
                   disabled={finishingTeamSetup || crmOAuthBusy}
                 >
@@ -191,7 +191,7 @@ export function TeamOnboardingIntegrationsStep({
           <IntegrationCard
             icon={<FileUp className="h-6 w-6 text-[color:var(--t2)]" aria-hidden />}
             title="Upload recordings & playbooks"
-            description="Call recordings, meeting transcripts, perfect-call examples, battlecards, or decks — we index them for DNA and course generation."
+            description="Call recordings, meeting transcripts, perfect call examples, battlecards, or decks — we index them for DNA and course generation."
             active={docTouched}
             highlight={highlightUpload}
             footer={
@@ -203,9 +203,9 @@ export function TeamOnboardingIntegrationsStep({
                   className="sr-only"
                   onChange={(e) => onPickFile(e.target.files?.[0] ?? null)}
                 />
-                {docError ? <p className="text-[12px] text-red-400">{docError}</p> : null}
+                {docError ? <p className="text-sn-xs text-red-400">{docError}</p> : null}
                 {docTouched && docFile ? (
-                  <p className="truncate text-[12px] text-[color:var(--t2)]">Uploaded: {docFile.name}</p>
+                  <p className="truncate text-sn-xs text-[color:var(--t2)]">Uploaded: {docFile.name}</p>
                 ) : null}
                 <button
                   type="button"
@@ -223,21 +223,21 @@ export function TeamOnboardingIntegrationsStep({
 
         <IntegrationCard
           icon={<Globe className="h-6 w-6 text-[color:var(--t2)]" aria-hidden />}
-          title="Website enrichment"
+          title="Company website"
           description={
             hasWebsite
-              ? 'We use your company website from setup to prefill product and buyer context — same as a lightweight integration.'
-              : 'Add your website on the company step to pull public context into DNA.'
+              ? 'We use your company website to fill in products, services, and prospect details.'
+              : 'Add your website on the company step so we can pull public details into Company Information.'
           }
           active={hasWebsite}
           footer={
             <>
               {hasWebsite ? (
-                <p className="truncate text-[12px] text-[color:var(--t2)]" title={site}>
+                <p className="truncate text-sn-xs text-[color:var(--t2)]" title={site}>
                   {site}
                 </p>
               ) : (
-                <p className="text-[12px] text-[color:var(--t3)]">No website on file yet</p>
+                <p className="text-sn-xs text-[color:var(--t3)]">No website on file yet</p>
               )}
               <button
                 type="button"
@@ -258,7 +258,7 @@ export function TeamOnboardingIntegrationsStep({
           footer={
             <button
               type="button"
-              className="inline-flex h-11 w-full items-center justify-center rounded-xl text-[13px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+              className="inline-flex h-11 w-full items-center justify-center rounded-xl text-sn-sm font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               onClick={onSkipIntegrations}
               disabled={finishingTeamSetup || crmOAuthBusy}
             >

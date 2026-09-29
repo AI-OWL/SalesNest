@@ -71,11 +71,11 @@ export function OwnerSideDrawer({
           >
             <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
               <div className="min-w-0">
-                <h2 className="text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                <h2 className="text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                   {title}
                 </h2>
                 {subtitle ? (
-                  <p className="mt-1 text-[13px] text-[color:var(--t2)]">{subtitle}</p>
+                  <p className="mt-1 text-sn-sm leading-snug text-[color:var(--t2)]">{subtitle}</p>
                 ) : null}
               </div>
               <button

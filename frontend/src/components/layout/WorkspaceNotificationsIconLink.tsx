@@ -31,7 +31,7 @@ export function WorkspaceNotificationsIconLink({ className }: { className?: stri
         <span
           className={cn(
             'absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full',
-            'bg-[color:var(--blue)] px-1 text-[10px] font-bold leading-none tabular-nums text-white',
+            'bg-[color:var(--blue)] px-1 text-sn-xs font-bold leading-none tabular-nums text-white',
             'ring-2 ring-[color:var(--bg)]',
           )}
           aria-hidden

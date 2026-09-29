@@ -148,7 +148,7 @@ def build_scenario_starter_pills(
     wire: CompanyDnaWire,
     existing_titles: Optional[List[str]] = None,
 ) -> List[str]:
-    """Org-specific situation chips from Company DNA + existing assigned titles."""
+    """Org-specific situation chips from Company Information + existing assigned titles."""
     out: List[str] = []
     seen: set[str] = set()
 

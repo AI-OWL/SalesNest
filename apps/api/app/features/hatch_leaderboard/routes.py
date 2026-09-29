@@ -8,6 +8,7 @@ from app.database import get_db_session
 from app.features.auth.dependencies import get_current_user
 from app.features.gamification.dto import (
     InsightSection,
+    LeaderboardInsightStats,
     LeaderboardPeerInsightRequest,
     LeaderboardPeerInsightResponse,
     LeaderboardRankInsightRequest,
@@ -24,6 +25,7 @@ from .schemas import (
     HatchLeaderboardRowResponse,
 )
 from .service import (
+    _leaderboard_stats_from_row,
     assert_peer_in_cohort,
     build_flash_learning_context,
     build_hatch_leaderboard,
@@ -62,6 +64,12 @@ async def hatch_leaderboard_rank_insight(
     body: LeaderboardRankInsightRequest,
     current_user=Depends(get_current_user),
 ):
+    rows, _total = await run_in_threadpool(build_hatch_leaderboard, str(current_user.id))
+    viewer_row = next((r for r in rows if r.user_id == str(current_user.id)), None)
+    stats = (
+        LeaderboardInsightStats(**_leaderboard_stats_from_row(viewer_row)) if viewer_row else None
+    )
+
     payload = {
         "viewer_id": str(current_user.id),
         "viewer_rank": body.viewer_rank,
@@ -74,6 +82,21 @@ async def hatch_leaderboard_rank_insight(
         "leading_the_board": body.leading_the_board,
         "axes": body.axes,
     }
+    if stats:
+        payload.update(
+            {
+                "viewer_rank": stats.rank or 0,
+                "viewer_xp": stats.hatch_xp,
+                "viewer_sessions": stats.modules_completed,
+                "viewer_avg_score": int(round(stats.quiz_avg_score)),
+                "viewer_streak": stats.streak,
+                "total_modules": stats.total_modules,
+                "module_completion_pct": stats.module_completion_pct,
+                "blocks_completed": stats.blocks_completed,
+                "scored_sessions": stats.scored_sessions,
+                "leading_the_board": stats.rank == 1,
+            }
+        )
     raw = await generate_hatch_rank_insight_llm(payload)
     dive: List[InsightSection] = []
     for s in raw.get("deep_dive") or []:
@@ -90,6 +113,7 @@ async def hatch_leaderboard_rank_insight(
         graph_annotations=list(raw.get("graph_annotations") or []),
         deep_dive=dive,
         next_actions=list(raw.get("next_actions") or []),
+        stats=stats,
     )
 
 
@@ -111,6 +135,15 @@ async def hatch_leaderboard_peer_insight(
         raise HTTPException(status_code=404, detail="Could not load Hatch peer context")
 
     raw = await generate_hatch_peer_insight_llm(ctx)
+    rows, _total = await run_in_threadpool(build_hatch_leaderboard, str(current_user.id))
+    target_row = next((r for r in rows if r.user_id == str(body.target_user_id)), None)
+    viewer_row = next((r for r in rows if r.user_id == str(current_user.id)), None)
+    target_stats = (
+        LeaderboardInsightStats(**_leaderboard_stats_from_row(target_row)) if target_row else None
+    )
+    viewer_stats = (
+        LeaderboardInsightStats(**_leaderboard_stats_from_row(viewer_row)) if viewer_row else None
+    )
     return LeaderboardPeerInsightResponse(
         target_name=str(ctx.get("target_name") or ""),
         target_rank=ctx.get("target_rank"),
@@ -119,6 +152,8 @@ async def hatch_leaderboard_peer_insight(
         session_story=str(raw.get("session_story") or ""),
         your_playbook=list(raw.get("your_playbook") or []),
         bridge_the_gap=list(raw.get("bridge_the_gap") or []),
+        target_stats=target_stats,
+        viewer_stats=viewer_stats,
     )
 
 

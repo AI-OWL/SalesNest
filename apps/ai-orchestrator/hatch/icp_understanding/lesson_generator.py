@@ -1,5 +1,5 @@
 """
-Generate Module 3 — Understanding Your ICP from Company DNA + ICP pedagogy wireframes.
+Generate Module 3 — Understanding Your ICP from Company Information + ICP pedagogy wireframes.
 """
 
 from __future__ import annotations
@@ -66,7 +66,7 @@ def _heuristic_prospect(name: str) -> Dict[str, Any]:
                     "business stage",
                     "demographics",
                 ],
-                "body": f"Use {name}'s Company DNA ICP to define fit clearly.",
+                "body": f"Use {name}'s Company Information ICP to define fit clearly.",
                 "adminCustomizationArea": True,
             },
             {
@@ -545,7 +545,7 @@ async def generate_icp_bundle(organization_id: UUID) -> Dict[str, Any]:
 
     system = lesson_writer_system("icp")
 
-    user = f"""COMPANY DNA:
+    user = f"""Company Information:
 {full_ctx[:12000]}
 
 Return JSON:

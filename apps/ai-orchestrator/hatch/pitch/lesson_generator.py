@@ -1,5 +1,5 @@
 """
-Generate Module 4 — Your Pitch from Company DNA + pitch pedagogy wireframes.
+Generate Module 4 — Your Pitch from Company Information + pitch pedagogy wireframes.
 """
 
 from __future__ import annotations
@@ -95,7 +95,7 @@ def _heuristic_structure(name: str) -> Dict[str, Any]:
                 "body": "",
             },
         ],
-        "body": f"Use {name}'s Company DNA to keep opens specific and buyer-relevant.",
+        "body": f"Use {name}'s Company Information to keep opens specific and buyer-relevant.",
         "adminCustomizationArea": True,
     }
 
@@ -453,7 +453,7 @@ async def generate_pitch_bundle(organization_id: UUID) -> Dict[str, Any]:
 
     system = lesson_writer_system("pitch")
 
-    user = f"""COMPANY DNA:
+    user = f"""Company Information:
 {full_ctx[:12000]}
 
 Return JSON:

@@ -612,7 +612,7 @@ export function CoachPracticeChrome({
           className={cn(
             'min-h-0 min-w-0 flex-1 overflow-y-auto',
             'pb-[calc(4.75rem+7.5rem+env(safe-area-inset-bottom,0px))]',
-            'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+            'transition-[padding] duration-200 ease-&lsqb;cubic-bezier(0.25,0.1,0.25,1)&rsqb;',
           )}
           style={{
             paddingLeft:

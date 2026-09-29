@@ -292,7 +292,7 @@ export default function LearningAnalyticsClient() {
           */}
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
                 Analytics
               </p>
               <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
@@ -302,15 +302,6 @@ export default function LearningAnalyticsClient() {
                     ? 'Team performance'
                     : 'Manager standup'}
               </h1>
-              <p className="mt-2 max-w-[58ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
-                {showEmptySetup
-                  ? 'Track readiness and risk once your team starts training.'
-                  : tab === 'standup'
-                    ? 'Who to talk to, who can go live, and what to do next.'
-                    : tab === 'performance'
-                      ? 'Team trends and the people behind the numbers.'
-                      : 'Readiness, scores, scenarios, and courses still open.'}
-              </p>
             </div>
 
             {!showEmptySetup ? (
@@ -327,7 +318,7 @@ export default function LearningAnalyticsClient() {
                   title="Download this view as a spreadsheet"
                   className={cn(
                     'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2',
-                    'text-[13px] font-semibold leading-none tracking-[-0.02em] text-[color:var(--t1)] transition-colors',
+                    'text-sn-sm font-semibold leading-none tracking-[-0.02em] text-[color:var(--t1)] transition-colors',
                     'hover:bg-[color:var(--s2)] disabled:cursor-not-allowed disabled:opacity-50',
                     A_FOCUS,
                   )}
@@ -340,7 +331,7 @@ export default function LearningAnalyticsClient() {
           </div>
 
           {exportMessage ? (
-            <p className="text-[11px] text-[color:var(--t3)] lg:text-right" role="status">
+            <p className="text-sn-xs text-[color:var(--t3)] lg:text-right" role="status">
               {exportMessage}
             </p>
           ) : null}
@@ -358,7 +349,7 @@ export default function LearningAnalyticsClient() {
                       aria-selected={selected}
                       onClick={() => setTab(id)}
                       className={cn(
-                        'relative whitespace-nowrap pb-3 text-[13px] font-semibold transition-colors',
+                        'relative whitespace-nowrap pb-3 text-sn-sm font-semibold transition-colors',
                         A_FOCUS,
                         selected ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
                       )}
@@ -404,17 +395,17 @@ export default function LearningAnalyticsClient() {
 
         {overviewQuery.isError ? (
           <section className={cn(ENTERPRISE_SURFACE_PANEL, 'p-10 text-center')}>
-            <p className="text-[15px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+            <p className="text-sn-base font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
               Could not load analytics
             </p>
-            <p className="mx-auto mt-1.5 max-w-[46ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
+            <p className="mx-auto mt-1.5 max-w-[46ch] text-sn-sm leading-[1.55] text-[color:var(--t2)]">
               {(overviewQuery.error as Error)?.message ?? 'Please try again.'}
             </p>
             <button
               type="button"
               onClick={() => void overviewQuery.refetch()}
               className={cn(
-                'mt-5 inline-flex h-10 items-center rounded-[10px] bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white',
+                'mt-5 inline-flex h-10 items-center rounded-[10px] bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-white',
                 'transition-opacity hover:opacity-90',
                 A_FOCUS,
               )}
@@ -496,10 +487,10 @@ export default function LearningAnalyticsClient() {
                       >
                         <UserSearch className="size-5 text-[color:var(--t2)]" />
                       </span>
-                      <p className="text-[15px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+                      <p className="text-sn-base font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
                         Search a rep above to see readiness end to end
                       </p>
-                      <p className="mx-auto mt-1.5 max-w-[48ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
+                      <p className="mx-auto mt-1.5 max-w-[48ch] text-sn-sm leading-[1.55] text-[color:var(--t2)]">
                         Course time, quizzes, voice drills, and every scenario report card.
                       </p>
                     </motion.section>
@@ -517,7 +508,7 @@ export default function LearningAnalyticsClient() {
             transition={{ delay: 0.25, duration: 0.35 }}
             className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-[color:var(--line2)] px-1 pt-5"
           >
-            <span className="text-[12px] text-[color:var(--t3)]">
+            <span className="text-sn-xs text-[color:var(--t3)]">
               {selectedDisplayName
                 ? `Viewing ${selectedDisplayName} · ${analyticsRangeLabel(dateRange)}`
                 : `Team overview · ${analyticsRangeLabel(dateRange)}`}
@@ -534,7 +525,7 @@ export default function LearningAnalyticsClient() {
                   key={href}
                   href={href}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-semibold text-[color:var(--t2)]',
+                    'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-sn-xs font-semibold text-[color:var(--t2)]',
                     'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
                     A_FOCUS,
                   )}

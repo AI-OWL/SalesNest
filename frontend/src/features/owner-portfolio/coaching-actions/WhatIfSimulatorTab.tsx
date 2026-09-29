@@ -121,7 +121,7 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
       <PeopleEmptyState
         icon={FlaskConical}
         title={`No store data yet at ${active.name}`}
-        detail="This rooftop needs a baseline before a coaching what-if can run."
+        detail="This rooftop needs a baseline before a coaching what if can run."
       />
     );
   }
@@ -129,20 +129,20 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
   return (
     <div className="space-y-8">
       <div className="min-w-0 max-w-2xl">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
           Simulator
         </p>
-        <h2 className="mt-1 text-[20px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
+        <h2 className="mt-1 text-sn-lg font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
           What if you add coaching hours?
         </h2>
-        <p className="mt-1.5 text-[14px] leading-relaxed text-[color:var(--t2)]">
+        <p className="mt-1.5 text-sn-base leading-relaxed text-[color:var(--t2)]">
           Pick a store and hours. See projected readiness and timeframe, then save scenarios
           to compare.
         </p>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[13px] text-[color:var(--t2)]">
+        <p className="text-sn-sm text-[color:var(--t2)]">
           Running:{' '}
           <span className="font-semibold text-[color:var(--t1)]">{hypothetical}</span>
         </p>
@@ -161,18 +161,18 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
         className="grid gap-6 border-b border-[color:var(--line2)] pb-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] sm:items-end"
       >
         <div className="min-w-0">
-          <p className="mb-1.5 text-[12px] font-semibold text-[color:var(--t2)]">Store</p>
-          <p className="text-[15px] font-semibold text-[color:var(--t1)]">{storeName}</p>
+          <p className="mb-1.5 text-sn-xs font-semibold text-[color:var(--t2)]">Store</p>
+          <p className="text-sn-base font-semibold text-[color:var(--t1)]">{storeName}</p>
         </div>
 
         <div className="min-w-0">
           <div className="mb-2 flex items-baseline justify-between gap-2">
-            <label className="text-[12px] font-semibold text-[color:var(--t2)]">
+            <label className="text-sn-xs font-semibold text-[color:var(--t2)]">
               Coaching hours / week
             </label>
-            <span className="text-[22px] font-bold tabular-nums tracking-[-0.03em] text-[color:var(--blue)]">
+            <span className="text-sn-xl font-bold tabular-nums tracking-[-0.03em] text-[color:var(--blue)]">
               {hoursLabel(hours)}
-              <span className="ml-0.5 text-[13px] font-semibold text-[color:var(--t2)]">h</span>
+              <span className="ml-0.5 text-sn-sm font-semibold text-[color:var(--t2)]">h</span>
             </span>
           </div>
           <input
@@ -192,7 +192,7 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                 type="button"
                 onClick={() => setHours(h)}
                 className={cn(
-                  'rounded-md border px-2.5 py-1 text-[12px] font-semibold tabular-nums transition-colors',
+                  'rounded-md border px-2.5 py-1 text-sn-xs font-semibold tabular-nums transition-colors',
                   hours === h
                     ? 'border-[color:var(--blue)] bg-[color:var(--blue)] text-white'
                     : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -205,7 +205,7 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
         </div>
       </section>
 
-      <p className="max-w-3xl text-[14px] leading-relaxed text-[color:var(--t1)]/85">
+      <p className="max-w-3xl text-sn-base leading-relaxed text-[color:var(--t1)]/85">
         {projection.narrative}
       </p>
 
@@ -232,16 +232,16 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
               >
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="h-12 min-w-[220px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 min-w-[220px] px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                       Hypothetical
                     </TableHead>
-                    <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                       Readiness
                     </TableHead>
-                    <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                       Timeframe
                     </TableHead>
-                    <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                       Saved
                     </TableHead>
                     <TableHead className="h-12 w-12 px-2">
@@ -267,24 +267,24 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                       aria-label={`Load ${sc.label}`}
                     >
                       <TableCell className="px-4 py-3.5">
-                        <p className="max-w-[320px] truncate text-[15px] font-semibold text-[color:var(--t1)]">
+                        <p className="max-w-[320px] truncate text-sn-base font-semibold text-[color:var(--t1)]">
                           {sc.label}
                         </p>
-                        <p className="mt-0.5 truncate text-[13px] text-[color:var(--t1)]/75">
+                        <p className="mt-0.5 truncate text-sn-sm text-[color:var(--t1)]/75">
                           {sc.store} · {hoursLabel(sc.coachingHoursPerWeek)}h / week
                         </p>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-[15px] font-semibold tabular-nums text-[color:var(--blue)]">
+                      <TableCell className="px-4 py-3.5 text-sn-base font-semibold tabular-nums text-[color:var(--blue)]">
                         {sc.projection.readinessLiftPct != null
                           ? `+${sc.projection.readinessLiftPct}%`
                           : '0'}
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
+                      <TableCell className="px-4 py-3.5 text-sn-base tabular-nums text-[color:var(--t1)]">
                         {sc.projection.timeframeWeeks != null
                           ? `~${sc.projection.timeframeWeeks}w`
                           : '0'}
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]/75">
+                      <TableCell className="px-4 py-3.5 text-sn-base tabular-nums text-[color:var(--t1)]/75">
                         {sc.savedAt}
                       </TableCell>
                       <TableCell className="px-2 py-3.5">
@@ -305,7 +305,7 @@ export function WhatIfSimulatorTab({ model }: { model: CoachingActionsModel }) {
                 </TableBody>
               </Table>
             </div>
-            <p className="border-t border-[color:var(--line2)] px-4 py-3.5 text-[14px] text-muted-foreground sm:px-5">
+            <p className="border-t border-[color:var(--line2)] px-4 py-3.5 text-sn-base text-muted-foreground sm:px-5">
               Showing{' '}
               <span className="font-medium tabular-nums text-foreground">{saved.length}</span> of{' '}
               <span className="font-medium tabular-nums text-foreground">{saved.length}</span>

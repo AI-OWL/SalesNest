@@ -338,7 +338,7 @@ def build_onboarding_journey_and_team_setup(
     raw_steps.append(
         OnboardingJourneyStep(
             id="dna_uploaded",
-            label="Company DNA uploaded",
+            label="Company Information uploaded",
             status=dna_status,
             completed_at=dna_at if dna_complete else None,
             detail=dna_detail,

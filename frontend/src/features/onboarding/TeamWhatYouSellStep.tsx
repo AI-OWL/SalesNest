@@ -30,8 +30,8 @@ const PRODUCT_QUESTION_KEYS = [
 
 export const PRICING_MODEL_OPTIONS = [
   { value: 'subscription', label: 'Subscription' },
-  { value: 'one_time', label: 'One-time purchase' },
-  { value: 'usage_based', label: 'Usage-based' },
+  { value: 'one_time', label: 'One time purchase' },
+  { value: 'usage_based', label: 'Usage based' },
   { value: 'enterprise_custom', label: 'Custom / enterprise' },
   { value: 'other', label: 'Other — describe' },
 ] as const;
@@ -42,7 +42,7 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Core offer',
     title: 'Describe your core product or service',
-    hint: 'Lead with a one-line pitch, then a few sentences on what you deliver and who benefits — we may suggest a draft from your website.',
+    hint: 'Lead with a one line pitch, then a few sentences on what you deliver and who benefits — we may suggest a draft from your website.',
     optional: false,
   },
   {
@@ -54,7 +54,7 @@ const WIZARD_STEPS = [
   {
     microLabel: 'Competition',
     title: 'Who are your top competitors?',
-    hint: 'Include named rivals and alternatives like in-house build or status quo.',
+    hint: 'Include named rivals and alternatives like in house build or status quo.',
     optional: false,
   },
   {
@@ -290,7 +290,7 @@ export function TeamWhatYouSellStep({
             onChange={onCoreProductChange}
             modalTitle={WIZARD_STEPS[0].title}
             modalDescription={WIZARD_STEPS[0].hint}
-            placeholder="One-line pitch, then what you deliver and who benefits day-to-day."
+            placeholder="One line pitch, then what you deliver and who benefits day to day."
             onAttach={openDocPicker}
           />
         );
@@ -314,7 +314,7 @@ export function TeamWhatYouSellStep({
             onChange={onCompetitorsChange}
             modalTitle={WIZARD_STEPS[2].title}
             modalDescription={WIZARD_STEPS[2].hint}
-            placeholder="One per line, or comma-separated (e.g. Acme Co, Beta Inc, In-house build, Do nothing)."
+            placeholder="One per line, or comma separated (e.g. Acme Co, Beta Inc, In house build, Do nothing)."
             onAttach={openDocPicker}
           />
         );
@@ -353,17 +353,17 @@ export function TeamWhatYouSellStep({
       <div className="w-full shrink-0 pb-6 sm:pb-7">
         <button
           type="button"
-          className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+          className="mb-1 inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
           onClick={goPrevQuestion}
           disabled={busy}
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {reviewEditBackLabel(returnToFinalReview)}
         </button>
-        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-[14px]">
+        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-sn-sm font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-sn-base">
           Products &amp; services
         </h1>
-        <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
+        <p className="mt-4 w-full max-w-4xl text-sn-sm leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-sn-base sm:leading-relaxed">
           Strong product context powers objection handling and product training — pick a suggestion or write your own.
         </p>
       </div>
@@ -398,13 +398,13 @@ export function TeamWhatYouSellStep({
                   questionTotal={QUESTION_COUNT}
                   sectionHint="this section"
                 />
-                <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
+                <span className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
                   {meta.microLabel}
                 </span>
               </div>
 
               <h2 className={onbWizardQuestionTitle}>{meta.title}</h2>
-              <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-1.5 max-w-prose text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 {meta.hint}
               </p>
 
@@ -427,13 +427,13 @@ export function TeamWhatYouSellStep({
             </>
           ) : (
             <div className="pb-1 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
                 Ready to continue
               </p>
               <h2 className="mt-2 text-[1.35rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.45rem]">
                 Review products &amp; services
               </h2>
-              <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
+              <p className="mt-2 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)] sm:text-sn-base">
                 Each card shows the question and your answer. Tap edit on a card to change it, or continue when
                 everything looks right.
               </p>
@@ -461,7 +461,7 @@ export function TeamWhatYouSellStep({
 
         <div className="shrink-0 bg-[color:var(--s2)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
           {attempted && blockedReason ? (
-            <p className="mb-2 text-[11px] font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
+            <p className="mb-2 text-sn-xs font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
               {blockedReason}
             </p>
           ) : null}

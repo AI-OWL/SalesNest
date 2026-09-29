@@ -65,7 +65,7 @@ export function HatchPageHeader({
             {badge ? (
               <span
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-primary',
+                  'inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-primary',
                   badgeClassName,
                 )}
               >
@@ -74,9 +74,6 @@ export function HatchPageHeader({
               </span>
             ) : null}
           </div>
-          {description ? (
-            <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">{description}</p>
-          ) : null}
         </div>
       </div>
       {actions ? (

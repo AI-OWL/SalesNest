@@ -97,7 +97,7 @@ export function CoachDock({
               {display}
             </p>
             {speechError ? (
-              <span className="mt-1.5 block text-[12px] font-normal text-red-500">
+              <span className="mt-1.5 block text-sn-xs font-normal text-red-500">
                 {speechError}
               </span>
             ) : null}

@@ -20,7 +20,7 @@ const AVATARS = [
 ]
 
 const DEFAULT_SUBTITLE =
-  'Turn Company DNA into Hatch practice modules, voice role plays, and manager ready proof so every new hire rehearses before pipeline is on the line.'
+  'Turn Company Information into Hatch practice modules, voice role plays, and manager ready proof so every new hire rehearses before pipeline is on the line.'
 
 export function ProductPreviewSection({
   imageSrc = null,
@@ -36,7 +36,7 @@ export function ProductPreviewSection({
         className,
       )}
     >
-      <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)] lg:gap-12 xl:gap-14">
+      <div className="mx-auto grid h-full min-h-0 w-full max-w-7xl grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.25fr)] lg:gap-12 xl:gap-14">
         {/* Left — copy */}
         <div className="flex max-w-xl flex-col items-start text-left lg:max-w-none">
           <div className="inline-flex items-center gap-2.5 rounded-full border border-[color:var(--border)] bg-[color:var(--bg2)] py-1.5 pl-1.5 pr-3.5">
@@ -59,7 +59,7 @@ export function ProductPreviewSection({
             </span>
           </div>
 
-          <h1 className="mt-6 font-display text-[clamp(2rem,4.2vw,3.35rem)] font-bold leading-[1.08] tracking-[-0.035em] text-[color:var(--text)]">
+          <h1 className="mt-4 font-display text-[clamp(1.7rem,3.6vw,3.35rem)] font-bold leading-[1.08] tracking-[-0.035em] text-[color:var(--text)] sm:mt-6">
             Make Great Sales Performance Repeatable
           </h1>
 
@@ -81,7 +81,7 @@ export function ProductPreviewSection({
         <div className="group relative w-full min-w-0 lg:-mr-2 xl:-mr-4">
           <div
             className={cn(
-              'relative aspect-[3016/1654] w-full overflow-hidden rounded-2xl border border-[color:var(--border)]',
+              'relative aspect-[3016/1654] w-full max-h-[min(34dvh,280px)] overflow-hidden rounded-2xl border border-[color:var(--border)] sm:max-h-[min(40dvh,360px)] lg:max-h-[min(52dvh,520px)]',
               'bg-[color:var(--bg2)] shadow-[0_24px_70px_color-mix(in_oklab,var(--text)_12%,transparent)]',
             )}
           >
@@ -101,7 +101,7 @@ export function ProductPreviewSection({
                     Product screenshot
                   </p>
                   <p className="mt-1.5 max-w-[16rem] text-xs leading-relaxed text-[color:var(--text-40)]">
-                    Drop your image here — pass <code className="text-[color:var(--brand)]">imageSrc</code> to this section.
+                    Drop your image here. Pass <code className="text-[color:var(--brand)]">imageSrc</code> to this section.
                   </p>
                 </div>
               </div>

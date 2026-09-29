@@ -110,7 +110,7 @@ export type ScreenType =
 // Intro screen (first screen of every module)
 // ---------------------------------------------------------------------------
 
-/** Three-column Company DNA overview (learn / outcomes / certification). */
+/** Three-column Company Information overview (learn / outcomes / certification). */
 export interface CompanyOverviewBrief {
   learnHeading?: string;
   learnItems: string[];
@@ -137,7 +137,7 @@ export interface IntroScreenPayload {
   accentColor?: "red" | "cyan";
   buildingSvg?: ReactNode;
   onEnter?: () => void;
-  /** When set, intro renders the Company DNA — Overview three-column layout */
+  /** When set, intro renders the Company Information — Overview three-column layout */
   companyOverview?: CompanyOverviewBrief;
   /** Optional estimated minutes for the module overview sidebar */
   estimatedMinutes?: number;
@@ -195,7 +195,7 @@ export interface ReadScreen {
   payload: ReadScreenPayload;
 }
 
-/** Lesson 1 — Who We Are (three-column Company DNA layout). */
+/** Lesson 1 — Who We Are (three-column Company Information layout). */
 export interface CompanyWhoWeAreColumn {
   heading: string;
   introduceLabel?: string;
@@ -271,7 +271,7 @@ export interface CompanyMissionValuesScreen {
   payload: CompanyMissionValuesPayload;
 }
 
-/** Module 2 — reuses Company DNA lesson layouts with role-specific payloads. */
+/** Module 2 — reuses Company Information lesson layouts with role-specific payloads. */
 export type RoleLessonScreen =
   | { type: "read_role_understanding"; id: string; payload: CompanyWhoWeArePayload }
   | { type: "read_role_business_impact"; id: string; payload: CompanyWhoWeArePayload }
@@ -279,7 +279,7 @@ export type RoleLessonScreen =
   | { type: "read_role_kpi_examples"; id: string; payload: CompanyExamplesPayload }
   | { type: "read_role_performance"; id: string; payload: CompanyMissionValuesPayload };
 
-/** Module 3 — reuses Company DNA lesson layouts with ICP-specific payloads. */
+/** Module 3 — reuses Company Information lesson layouts with ICP-specific payloads. */
 export type IcpLessonScreen =
   | { type: "read_icp_prospect"; id: string; payload: CompanyWhoWeArePayload }
   | { type: "read_icp_examples"; id: string; payload: CompanyExamplesPayload }
@@ -311,8 +311,8 @@ export type IcpPersonalityScreen = {
   payload: IcpPersonalityProfilePayload;
 };
 
-/** Module 4 — reuses Company DNA lesson layouts with pitch-specific payloads. */
-/** Modules 5–13 — sectioned read lessons (same payload shape as Company DNA). */
+/** Module 4 — reuses Company Information lesson layouts with pitch-specific payloads. */
+/** Modules 5–13 — sectioned read lessons (same payload shape as Company Information). */
 export type SalesRampReadScreen = {
   type: SalesRampReadScreenType;
   id: string;
@@ -383,7 +383,7 @@ export interface QuizQuestionPayload {
 export interface QuizScreenPayload extends QuizQuestionPayload {
   /** 5 questions when the module quiz is a set. Legacy screens omit this. */
   questions?: QuizQuestionPayload[];
-  /** When true, MCQ fetches a fresh LLM question set per learner (Company DNA). */
+  /** When true, MCQ fetches a fresh LLM question set per learner (Company Information). */
   dynamicPerLearner?: boolean;
   dynamic?: boolean;
 }

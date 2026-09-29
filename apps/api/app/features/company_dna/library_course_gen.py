@@ -1,4 +1,4 @@
-"""LLM outline for SalesNest library: multi-module course from user content + Company DNA context.
+"""LLM outline for SalesNest library: multi-module course from user content + Company Information context.
 
 Uses a two-call pattern: (1) compact skeleton of modules, (2) lesson lists only — smaller JSON per step.
 """
@@ -341,10 +341,10 @@ def _default_skeleton(wire: CompanyDnaWire, meta: Dict[str, Any], head: str) -> 
         "course_description": outcome or hint or f"Practice track tailored for {cn}.",
         "modules": [
             {
-                "title": "Company DNA: Overview",
+                "title": "Company Information: Overview",
                 "description": (
                     f"Who {cn} is, what you sell, how you communicate, and how to represent "
-                    "the brand on calls — grounded in your Company DNA and web sources."
+                    "the brand on calls — grounded in your Company Information and web sources."
                 ),
             },
             {
@@ -429,12 +429,12 @@ Return JSON:
 Rules:
 - Honor ADMIN SCOPE counts exactly when specified.
 - Match module count from the admin brief when specified (e.g. 5, 7, or 10 modules).
-- FIRST module title MUST be "Company DNA" or "Company DNA: Overview" for onboarding audiences.
+- FIRST module title MUST be "Company Information" or "Company Information: Overview" for onboarding audiences.
 - Each module: lesson topics (type "reading"); topics are learning objectives, not activities.
 - Guided practice, good/bad examples, and voice certification are added automatically — do NOT title lessons "quiz" or "certification".
 - 5–15 minutes per lesson (use admin duration when given).
 - Honor difficulty and time constraints from the admin brief.
-- Titles and descriptions MUST use specifics from Company DNA and web sources — never generic placeholders."""
+- Titles and descriptions MUST use specifics from Company Information and web sources — never generic placeholders."""
     parsed = await openai_chat_json(system, user_prompt, temperature=0.28, timeout=52.0)
     if not isinstance(parsed, dict):
         raise ValueError("Model returned non-object JSON")
@@ -480,7 +480,7 @@ Return JSON:
 
 Rules:
 - {module_rule}.
-- FIRST module MUST be titled "Company DNA: Overview" when audience is new hires or onboarding.
+- FIRST module MUST be titled "Company Information: Overview" when audience is new hires or onboarding.
 - Titles must be specific to the company/material (not generic placeholders).
 - Descriptions: one sentence each on what reps practice; pull facts from DNA and web context."""
 
@@ -543,7 +543,7 @@ Return JSON with the SAME modules array length and same each "title", each objec
 
 Rules:
 - {lesson_rule}.
-- Lesson titles = specific skills reps practice on calls (from Company DNA), not "Lesson 1" placeholders.
+- Lesson titles = specific skills reps practice on calls (from Company Information), not "Lesson 1" placeholders.
 - type "reading" for learning topics; durations 5–15 minutes (use admin duration when given); orders 0..n-1.
 - Honor module count and lessons-per-module from the admin brief when specified."""
 
@@ -600,7 +600,7 @@ def _audience_guidance_block(audience_type: str, team: str) -> str:
 
 
 _SENIOR_REP_OUTLINE_RULES = """
-Write the course outline as a senior sales rep with 10+ years in the learner's industry (from Company DNA).
+Write the course outline as a senior sales rep with 10+ years in the learner's industry (from Company Information).
 Each module must support: learning reads → good/bad examples → guided practice → voice certification.
 Lessons should teach skills reps use on live calls this week — not generic methodology filler.
 """
@@ -688,7 +688,7 @@ async def generate_library_course_outline(
     dna_rich = len(dna_block.strip()) >= 350
     if context_size < 100 and not dna_rich:
         raise ValueError(
-            "Add a bit more context — paste notes, pick goals, complete Company DNA, "
+            "Add a bit more context — paste notes, pick goals, complete Company Information, "
             "or include a short summary (about 100+ characters combined)."
         )
 

@@ -108,12 +108,27 @@ class InsightSection(BaseModel):
     body: str = ""
 
 
+class LeaderboardInsightStats(BaseModel):
+    """Authoritative Hatch / training stats for leaderboard profile panels."""
+
+    rank: Optional[int] = None
+    modules_completed: int = 0
+    total_modules: int = 0
+    module_completion_pct: int = 0
+    quiz_avg_score: float = 0.0
+    hatch_xp: int = 0
+    blocks_completed: int = 0
+    streak: int = 0
+    scored_sessions: int = 0
+
+
 class LeaderboardRankInsightResponse(BaseModel):
     headline: str = ""
     subtitle: str = ""
     graph_annotations: List[str] = Field(default_factory=list)
     deep_dive: List[InsightSection] = Field(default_factory=list)
     next_actions: List[str] = Field(default_factory=list)
+    stats: Optional[LeaderboardInsightStats] = None
 
 
 class LeaderboardPeerInsightRequest(BaseModel):
@@ -128,6 +143,8 @@ class LeaderboardPeerInsightResponse(BaseModel):
     session_story: str = ""
     your_playbook: List[str] = Field(default_factory=list)
     bridge_the_gap: List[str] = Field(default_factory=list)
+    target_stats: Optional[LeaderboardInsightStats] = None
+    viewer_stats: Optional[LeaderboardInsightStats] = None
 
 
 class RepCoachInsightRequest(BaseModel):

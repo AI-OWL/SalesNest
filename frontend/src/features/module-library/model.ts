@@ -154,7 +154,7 @@ export function buildTrackRows(modules: LabModule[]): LibraryTrackRow[] {
   const defs: { id: ModuleTrack; name: string }[] = [
     { id: 'new_hire', name: 'New hire onboarding' },
     { id: 'experienced', name: 'Experienced reps' },
-    { id: 'custom', name: 'Custom / one-off' },
+    { id: 'custom', name: 'Custom / one off' },
   ];
   return defs.map((d) => {
     const rows = modules.filter((m) => m.track === d.id && m.status !== 'archived');

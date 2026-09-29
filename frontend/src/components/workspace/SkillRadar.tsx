@@ -46,12 +46,12 @@ export function SkillRadar({
 
   return (
     <section
-      className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]"
+      className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased"
       aria-label="Team skill radar"
     >
       <div className="border-b border-[color:var(--line)] px-[18px] pb-2.5 pt-3">
-        <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Skill coverage</p>
-        <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Team skill radar</h2>
+        <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Skill coverage</p>
+        <h2 className="mt-0.5 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Team skill radar</h2>
       </div>
       <div className="flex flex-col items-center px-[18px] pb-4 pt-3">
         <svg width="190" height="172" viewBox="0 0 220 200" className="shrink-0" aria-hidden>
@@ -93,14 +93,14 @@ export function SkillRadar({
                 dominantBaseline="middle"
                 fill="var(--t3)"
                 fontSize={11}
-                fontFamily="var(--font-inter), system-ui, sans-serif"
+                fontFamily="var(--font-sans)"
               >
                 {label}
               </text>
             );
           })}
         </svg>
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-6 text-[11px] text-[color:var(--t3)]">
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-6 text-sn-xs text-[color:var(--t3)]">
           <span className="flex items-center gap-2">
             <span className="h-0.5 w-3 bg-[color:var(--blue)]" aria-hidden />
             Team avg

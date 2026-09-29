@@ -14,6 +14,11 @@ from app.features.scoring.normalization import sanitize_score_dict
 from app.lib.human_copy import humanize_scoring_payload
 from app.prompts.coach_voice import COACH_VOICE_RULES
 
+# Calls longer than this are read in slices, then scored from those notes so the
+# model still covers the opening through the close.
+_LONG_TRANSCRIPT_CHARS = 72_000
+_SLICE_CHARS = 28_000
+
 
 class TranscriptAnalyzer:
     """
@@ -61,7 +66,8 @@ Also provide:
 - **Key Strengths**: 2-3 things they did well
 - **Areas for Improvement**: 2-3 specific things to work on
 - **Next Steps**: 1–2 recommendations to start another practice call with the Hatch voice bot, naming the exact skills from their gaps to focus on (e.g. objection handling, discovery questions). Do NOT suggest pen-and-paper exercises, offline script writing, or reviewing without practicing live with the bot.
-- **User line coaching** (`user_turn_coaching`): For **each** substantive **user** (sales rep) turn in the transcript (up to **8** entries), provide coaching. Prioritize turns that are unclear, pushy, weak on discovery, or miss rapport. `user_said` must be an **exact or near-verbatim quote** from the transcript (do not invent lines). For each: `what_was_wrong` (one short sentence — what hurt the call at that moment) and `better_approach` (one or two sentences the rep can say next time; conversational, not corporate). If the rep only had one short turn, still coach it unless it is already excellent. If there were zero user turns, return [].
+- **What happened** (`what_happened`): 4–6 sentences that retell this call in order, from the opening through the last turn. Name what the customer raised and how the rep responded. Quote only short phrases that appear in the transcript. Do not invent events.
+- **User line coaching** (`user_turn_coaching`): For substantive **user** (sales rep) turns (up to **12** entries), provide coaching. Prioritize turns that are unclear, pushy, weak on discovery, or miss rapport. `user_said` must be an **exact or near-verbatim quote** from the transcript (do not invent lines). For each: `what_was_wrong` (one short sentence — what happened at that moment) and `better_approach` (the line the rep should have spoken instead; conversational, ready to say out loud). If the rep only had one short turn, still coach it unless it is already excellent. If there were zero user turns, return [].
 - **Objection Analysis**: For EACH objection raised by the buyer, provide:
   - The objection itself (what they said)
   - Whether it was overcome (true/false)
@@ -98,6 +104,7 @@ Respond in JSON format only:
   "strengths": ["Great rapport building", "Strong opening"],
   "improvements": ["Listen more", "Address price objection directly"],
   "next_steps": ["Practice handling budget concerns", "Try the '3 questions' technique"],
+  "what_happened": "The rep opened with a reason for the call. The buyer pushed back on budget. The rep acknowledged it and asked what would need to be true to keep talking.",
   "user_turn_coaching": [
     {
       "user_said": "Hey, how are you interested?",
@@ -141,6 +148,15 @@ Respond in JSON format only:
         # Calculate basic metrics
         basic_metrics = self._calculate_basic_metrics(transcript)
 
+        if len(formatted_transcript) > _LONG_TRANSCRIPT_CHARS:
+            return await self._analyze_long_transcript(
+                formatted_transcript=formatted_transcript,
+                basic_metrics=basic_metrics,
+                persona_name=persona_name,
+                persona_disc_type=persona_disc_type,
+                extra_context=extra_context,
+            )
+
         extra = (extra_context or "").strip()
         extra_block = f"\n\nModule / situation grading brief:\n{extra}\n" if extra else ""
 
@@ -175,33 +191,7 @@ Analyze this sales conversation and provide scores. If a module brief was provid
 
             # Add basic metrics + per-turn coaching from model JSON
             result["metrics"] = dict(basic_metrics)
-            coaching_turns = result.get("user_turn_coaching")
-            if isinstance(coaching_turns, list):
-                cleaned = []
-                for item in coaching_turns[:8]:
-                    if not isinstance(item, dict):
-                        continue
-                    us = str(item.get("user_said", "")).strip()
-                    ww = str(item.get("what_was_wrong", item.get("issue", ""))).strip()
-                    ba = str(item.get("better_approach", item.get("coaching", ""))).strip()
-                    if us and (ww or ba):
-                        cleaned.append(
-                            {
-                                "user_said": us[:500],
-                                "what_was_wrong": (
-                                    ww[:600]
-                                    if ww
-                                    else "This line could be clearer or more purposeful."
-                                ),
-                                "better_approach": (
-                                    ba[:600]
-                                    if ba
-                                    else "Try a more direct, professional phrasing tied to the reason for the call."
-                                ),
-                            }
-                        )
-                if cleaned:
-                    result["metrics"]["user_turn_coaching"] = cleaned
+            _attach_call_story(result)
             result["_from_api"] = True  # Mark as real score (not fallback)
 
             return humanize_scoring_payload(result)
@@ -209,6 +199,84 @@ Analyze this sales conversation and provide scores. If a module brief was provid
         except Exception as e:
             print(f"[TranscriptAnalyzer] OpenAI analysis failed, using fallback scores: {e!r}")
             # Return fallback scores so the session still gets a result
+            fallback = self._generate_fallback_scores(basic_metrics)
+            fallback["_from_api"] = False
+            return humanize_scoring_payload(fallback)
+
+    async def _analyze_long_transcript(
+        self,
+        *,
+        formatted_transcript: str,
+        basic_metrics: Dict[str, int],
+        persona_name: str,
+        persona_disc_type: str,
+        extra_context: str,
+    ) -> Dict[str, Any]:
+        """Read a long call in order, then score it with the same report shape."""
+        slices = _split_transcript_text(formatted_transcript, _SLICE_CHARS)
+        notes: list[str] = []
+        for index, chunk in enumerate(slices, start=1):
+            try:
+                response = await self.client.chat.completions.create(
+                    model="gpt-5-mini-2025-08-07",
+                    response_format={"type": "json_object"},
+                    messages=[
+                        {
+                            "role": "system",
+                            "content": (
+                                "You are reading one slice of a sales call, in order. "
+                                "Do not score the whole call. Capture what actually happened. "
+                                "Quote the sales rep verbatim. Return JSON with keys "
+                                "rep_quotes (array of strings), buyer_points (array of strings), "
+                                "objections (array of {objection, rep_response, overcome}), "
+                                "what_worked (array), what_hurt (array)."
+                            ),
+                        },
+                        {
+                            "role": "user",
+                            "content": f"Slice {index} of {len(slices)}.\n\n{chunk}",
+                        },
+                    ],
+                )
+                notes.append(response.choices[0].message.content or "{}")
+            except Exception as exc:
+                print(f"[TranscriptAnalyzer] slice {index} failed: {exc!r}")
+                notes.append(chunk[:4000])
+
+        extra = (extra_context or "").strip()
+        extra_block = f"\n\nModule / situation grading brief:\n{extra}\n" if extra else ""
+        joined_notes = "\n\n".join(
+            f"--- Slice {i} ---\n{note}" for i, note in enumerate(notes, start=1)
+        )
+        analysis_prompt = f"""Persona: {persona_name} ({persona_disc_type})
+
+Talk Time: User {basic_metrics['user_word_count']} words, AI {basic_metrics['ai_word_count']} words
+Turn Count: {basic_metrics['turn_count']} exchanges
+{extra_block}
+The full call was read in {len(slices)} ordered slices. Use every slice. Do not invent lines.
+
+Slice notes:
+{joined_notes}
+
+Analyze this sales conversation and provide scores. If a module brief was provided, grade the rep against THAT situation, the skills they studied, and how they actually performed on the call — not a generic sales script."""
+        try:
+            response = await self.client.chat.completions.create(
+                model="gpt-5-mini-2025-08-07",
+                messages=[
+                    {"role": "system", "content": self.SCORING_PROMPT},
+                    {"role": "user", "content": analysis_prompt},
+                ],
+                response_format={"type": "json_object"},
+            )
+            result = json.loads(response.choices[0].message.content)
+            if isinstance(result.get("scores"), dict):
+                result["scores"] = sanitize_score_dict(result["scores"])
+            result["metrics"] = dict(basic_metrics)
+            _attach_call_story(result)
+            result["_from_api"] = True
+            return humanize_scoring_payload(result)
+        except Exception as exc:
+            print(f"[TranscriptAnalyzer] long-call scoring failed, using fallback: {exc!r}")
             fallback = self._generate_fallback_scores(basic_metrics)
             fallback["_from_api"] = False
             return humanize_scoring_payload(fallback)
@@ -325,3 +393,55 @@ Analyze this sales conversation and provide scores. If a module brief was provid
                 "user_turn_coaching": [],
             },  # list of {user_said, what_was_wrong, better_approach}
         }
+
+
+def _attach_call_story(result: Dict[str, Any]) -> None:
+    """Keep the call narrative and the lines the rep should have spoken."""
+    metrics = result.setdefault("metrics", {})
+    story = str(result.get("what_happened") or "").strip()
+    if story:
+        metrics["what_happened"] = story[:2000]
+    coaching_turns = result.get("user_turn_coaching")
+    if not isinstance(coaching_turns, list):
+        return
+    cleaned = []
+    for item in coaching_turns[:12]:
+        if not isinstance(item, dict):
+            continue
+        said = str(item.get("user_said") or item.get("they_said") or "").strip()
+        wrong = str(item.get("what_was_wrong") or item.get("issue") or "").strip()
+        better = str(
+            item.get("better_approach")
+            or item.get("should_have_said")
+            or item.get("coaching")
+            or ""
+        ).strip()
+        if said and (wrong or better):
+            cleaned.append(
+                {
+                    "user_said": said[:500],
+                    "what_was_wrong": wrong[:600] or "This moment did not move the call forward.",
+                    "better_approach": better[:600]
+                    or "Say the point in one clear sentence tied to why you called.",
+                }
+            )
+    if cleaned:
+        metrics["user_turn_coaching"] = cleaned
+
+
+def _split_transcript_text(text: str, size: int) -> list[str]:
+    if len(text) <= size:
+        return [text]
+    parts: list[str] = []
+    start = 0
+    while start < len(text):
+        end = min(len(text), start + size)
+        if end < len(text):
+            break_at = text.rfind("\n\n", start, end)
+            if break_at > start + size // 3:
+                end = break_at
+        piece = text[start:end].strip()
+        if piece:
+            parts.append(piece)
+        start = max(end, start + 1)
+    return parts or [text]

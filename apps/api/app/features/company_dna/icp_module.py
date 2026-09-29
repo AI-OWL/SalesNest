@@ -1,5 +1,5 @@
 """
-Module 3 — Understanding Your ICP: intro overview grounded in Company DNA + ICP profile.
+Module 3 — Understanding Your ICP: intro overview grounded in Company Information + ICP profile.
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ def _heuristic_intro(name: str) -> Dict[str, Any]:
     return {
         "title": "Understanding",
         "titleAccent": "Your ICP",
-        "subtitle": "Who you sell to — grounded in your Company DNA and buyer profile.",
+        "subtitle": "Who you sell to — grounded in your Company Information and buyer profile.",
         "body": (
             f"In this module, you'll connect {name}'s ideal customer profile to real "
             "conversations — pain, emotions, and buying motivations."
@@ -118,8 +118,8 @@ async def build_icp_intro_payload(
         return _heuristic_intro(name)
 
     system = """You write Module 3 (Understanding Your ICP) overview copy for sales onboarding.
-Return ONLY valid JSON. Use Company DNA and ICP fields for specifics."""
-    user = f"""COMPANY DNA CONTEXT:
+Return ONLY valid JSON. Use Company Information and ICP fields for specifics."""
+    user = f"""Company Information CONTEXT:
 {ctx[:10000]}
 
 Return JSON:

@@ -152,7 +152,7 @@ function DocxHtmlPreview({ file }: { file: File }) {
 
   if (error || !html) {
     return (
-      <div className="flex min-h-[280px] flex-1 items-center justify-center px-6 text-center text-[13px] text-[color:var(--t2)]">
+      <div className="flex min-h-[280px] flex-1 items-center justify-center px-6 text-center text-sn-sm text-[color:var(--t2)]">
         {error ?? 'Preview unavailable for this file.'}
       </div>
     );
@@ -160,7 +160,7 @@ function DocxHtmlPreview({ file }: { file: File }) {
 
   return (
     <div
-      className="min-h-[min(70vh,720px)] flex-1 overflow-auto bg-white p-6 text-[14px] leading-relaxed text-neutral-900 [&_h1]:mb-3 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_li]:ml-5 [&_ol]:my-2 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc"
+      className="min-h-[min(70vh,720px)] flex-1 overflow-auto bg-white p-6 text-sn-base leading-relaxed text-neutral-900 [&_h1]:mb-3 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_li]:ml-5 [&_ol]:my-2 [&_ol]:list-decimal [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc"
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
@@ -190,14 +190,14 @@ function UnsupportedPreviewFallback({
         <FileTypeIcon file={file} className="h-7 w-7" />
       </span>
       <div className="max-w-sm space-y-1">
-        <p className="text-[14px] font-medium text-[color:var(--t1)]">In-browser preview unavailable</p>
-        <p className="text-[13px] leading-relaxed text-[color:var(--t3)]">{detail}</p>
+        <p className="text-sn-base font-medium text-[color:var(--t1)]">In browser preview unavailable</p>
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t3)]">{detail}</p>
       </div>
       {url ? (
         <button
           type="button"
           onClick={onOpen}
-          className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+          className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2 text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
         >
           Download / open file
         </button>
@@ -227,7 +227,7 @@ function DocumentPreviewDialog({
       <DialogContent className="flex max-h-[min(88vh,900px)] w-[min(96vw,920px)] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b border-[color:var(--line)] px-5 py-4 pr-12">
           <DialogTitle className="truncate text-base font-semibold">{entry ? entryLabel(entry) : ''}</DialogTitle>
-          <DialogDescription className="text-[13px]">
+          <DialogDescription className="text-sn-sm">
             {entry
               ? `${fileExtensionLabel(entryLabel(entry))} · ${formatUploadFileSize(entrySize(entry))}`
               : ''}
@@ -299,10 +299,10 @@ export function UploadedDocumentsPanel({
             </span>
 
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-medium leading-tight text-[color:var(--t1)]">
+              <p className="truncate text-sn-xs font-medium leading-tight text-[color:var(--t1)]">
                 {label}
               </p>
-              <p className="truncate text-[10px] leading-tight text-[color:var(--t3)]">
+              <p className="truncate text-sn-xs leading-tight text-[color:var(--t3)]">
                 {formatUploadFileSize(entrySize(entry))}
                 <span className="mx-1 text-[color:var(--line2)]">·</span>
                 {ext}

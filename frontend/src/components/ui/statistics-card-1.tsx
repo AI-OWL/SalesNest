@@ -76,7 +76,7 @@ function DeltaPill({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold leading-none tabular-nums text-[color:var(--t2)] sm:text-[11.5px]',
+        'inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold leading-none tabular-nums text-[color:var(--t2)] sm:text-sn-xs',
         '[font-variant-numeric:tabular-nums] [hyphens:none]',
       )}
       aria-label={
@@ -180,7 +180,7 @@ export function WorkspaceKpiStatisticCard({
     >
       <div className="flex min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]">
+          <h3 className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]">
             {title}
           </h3>
           <div
@@ -206,7 +206,7 @@ export function WorkspaceKpiStatisticCard({
           {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
         </div>
 
-        <p className={cn('text-[12px] leading-snug tracking-normal text-[color:var(--t2)] [hyphens:none]', priorClassName)}>
+        <p className={cn('text-sn-xs leading-snug tracking-normal text-[color:var(--t2)] [hyphens:none]', priorClassName)}>
           {comparisonLead ? (
             <>
               <span className="font-medium">Vs {comparisonLead}:</span>{' '}

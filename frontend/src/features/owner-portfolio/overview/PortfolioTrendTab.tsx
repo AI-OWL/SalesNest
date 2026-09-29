@@ -200,7 +200,7 @@ export function PortfolioTrendTab({
               type="button"
               onClick={() => onRangeChange(key)}
               className={cn(
-                'border-b-2 px-3 py-1.5 text-[12px] font-semibold transition-colors',
+                'border-b-2 px-3 py-1.5 text-sn-xs font-semibold transition-colors',
                 range === key
                   ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
                   : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -211,7 +211,7 @@ export function PortfolioTrendTab({
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-4">
-          <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-[color:var(--t2)]">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sn-sm text-[color:var(--t2)]">
             <input
               type="checkbox"
               checked={compareYoy}
@@ -220,7 +220,7 @@ export function PortfolioTrendTab({
             />
             vs. same period last year
           </label>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] text-[color:var(--t2)]">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sn-sm text-[color:var(--t2)]">
             <input
               type="checkbox"
               checked={showExtremes}
@@ -268,16 +268,16 @@ export function PortfolioTrendTab({
                   };
                   return (
                     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
-                      <p className="mb-1 text-[11px] font-medium text-[color:var(--t2)]">
+                      <p className="mb-1 text-sn-xs font-medium text-[color:var(--t2)]">
                         {formatAxisDate(String(label ?? ''), range)}
                       </p>
-                      <p className="text-[12px] text-[color:var(--t2)]">
+                      <p className="text-sn-xs text-[color:var(--t2)]">
                         Avg{' '}
                         <span className="font-semibold text-[color:var(--t1)]">
                           {Number(row?.readiness ?? 0).toFixed(1)}
                         </span>
                       </p>
-                      <p className="text-[12px] text-[color:var(--t2)]">
+                      <p className="text-sn-xs text-[color:var(--t2)]">
                         Range{' '}
                         <span className="font-semibold text-[color:var(--t1)]">
                           {Number(row?.readiness_bot ?? 0).toFixed(0)}–
@@ -356,7 +356,7 @@ export function PortfolioTrendTab({
         </ChartBlock>
 
         <ChartBlock
-          title="Turnover rate (rolling 30-day)"
+          title="Turnover rate (rolling 30 day)"
           subtitle={
             peerBenchmark == null
               ? 'Estimated from stalled hires vs active ramp'
@@ -382,17 +382,17 @@ export function PortfolioTrendTab({
                   if (!active || !payload?.length) return null;
                   return (
                     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">
-                      <p className="mb-1 text-[11px] font-medium text-[color:var(--t2)]">
+                      <p className="mb-1 text-sn-xs font-medium text-[color:var(--t2)]">
                         {formatAxisDate(String(label ?? ''), range)}
                       </p>
-                      <p className="text-[12px] text-[color:var(--t2)]">
+                      <p className="text-sn-xs text-[color:var(--t2)]">
                         Turnover{' '}
                         <span className="font-semibold text-[color:var(--t1)]">
                           {Number(payload[0]?.value ?? 0).toFixed(1)}%
                         </span>
                       </p>
                       {peerBenchmark != null ? (
-                        <p className="text-[12px] text-[color:var(--t3)]">
+                        <p className="text-sn-xs text-[color:var(--t3)]">
                           Peer median {peerBenchmark}%
                         </p>
                       ) : null}
@@ -434,13 +434,13 @@ export function PortfolioTrendTab({
 
       {insights.length > 0 ? (
         <div className="pt-1">
-          <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+          <p className="mb-2 inline-flex items-center gap-1.5 text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
             <Lightbulb className="size-3.5 text-[color:var(--a)]" aria-hidden />
             What this means
           </p>
           <ul className="space-y-2">
             {insights.map((insight) => (
-              <li key={insight.text} className="text-[13px] leading-snug text-[color:var(--t2)]">
+              <li key={insight.text} className="text-sn-sm leading-snug text-[color:var(--t2)]">
                 {insight.text}
               </li>
             ))}

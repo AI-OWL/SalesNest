@@ -52,7 +52,7 @@ function CostAnalysisLink({ className }: { className?: string }) {
     <Link
       href="/owner/cost-analysis"
       className={cn(
-        'text-[12px] font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--t1)] hover:underline',
+        'text-sn-xs font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--t1)] hover:underline',
         className,
       )}
     >
@@ -183,22 +183,22 @@ export function UsersRolesTab({
   return (
     <div className="space-y-4">
       <div className={cn(PANEL, 'flex flex-wrap items-center gap-x-4 gap-y-2')}>
-        <p className="text-[13px] text-[color:var(--t1)]">
+        <p className="text-sn-sm text-[color:var(--t1)]">
           <span className="font-semibold tabular-nums">{s.total}</span> users
           <span className="text-[color:var(--t3)]"> · </span>
           {s.headline}
         </p>
         {s.pending_invitations > 0 ? (
-          <p className="text-[12px] text-[color:var(--blue)]">
+          <p className="text-sn-xs text-[color:var(--blue)]">
             {s.pending_invitations} pending invitation{s.pending_invitations === 1 ? '' : 's'}
           </p>
         ) : null}
         {s.inactive_30d > 0 ? (
-          <p className="text-[12px] text-[color:var(--t3)]">
+          <p className="text-sn-xs text-[color:var(--t3)]">
             {s.inactive_30d} inactive 30+ days
           </p>
         ) : null}
-        <p className="text-[12px] text-[color:var(--t3)]">
+        <p className="text-sn-xs text-[color:var(--t3)]">
           Seat occupancy vs your plan is on Cost Analysis and Billing.{' '}
           <CostAnalysisLink />
         </p>
@@ -269,7 +269,7 @@ export function UsersRolesTab({
 
       {selected.size > 0 ? (
         <div className="flex flex-wrap items-center gap-2 rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-2">
-          <span className="text-[12px] font-semibold text-[color:var(--t1)]">
+          <span className="text-sn-xs font-semibold text-[color:var(--t1)]">
             {selected.size} selected
           </span>
           <OwnerSelect
@@ -292,7 +292,7 @@ export function UsersRolesTab({
           </button>
           <button
             type="button"
-            className="rounded-xl border border-[color:var(--r)]/40 px-3 py-2 text-[12px] font-semibold text-[color:var(--r)]"
+            className="rounded-xl border border-[color:var(--r)]/40 px-3 py-2 text-sn-xs font-semibold text-[color:var(--r)]"
             onClick={() => setBulkDeactivateOpen(true)}
           >
             Deactivate
@@ -301,7 +301,7 @@ export function UsersRolesTab({
       ) : null}
 
       <div className={TABLE_WRAP}>
-        <table className="w-full min-w-[720px] border-collapse">
+        <table className="sn-table-05 w-full min-w-[720px] border-collapse">
           <thead className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]">
             <tr>
               <th className="w-10 px-3 py-2.5">
@@ -345,7 +345,7 @@ export function UsersRolesTab({
             })}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-3 py-8 text-center text-[13px] text-[color:var(--t3)]">
+                <td colSpan={7} className="px-3 py-8 text-center text-sn-sm text-[color:var(--t3)]">
                   No users match these filters.
                 </td>
               </tr>
@@ -489,10 +489,10 @@ function UserRow({
           <td colSpan={7} className="px-4 py-4">
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="space-y-3">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
                   Profile
                 </p>
-                <dl className="grid grid-cols-[7rem_1fr] gap-y-1.5 text-[13px]">
+                <dl className="grid grid-cols-[7rem_1fr] gap-y-1.5 text-sn-sm">
                   <dt className="text-[color:var(--t3)]">Name</dt>
                   <dd>{user.name}</dd>
                   <dt className="text-[color:var(--t3)]">Email</dt>
@@ -502,7 +502,7 @@ function UserRow({
                 </dl>
 
                 {user.missing_store_assignment ? (
-                  <p className="flex items-start gap-2 rounded-[6px] border border-[color:var(--a)]/40 bg-[color:var(--a)]/10 px-3 py-2 text-[12px] text-[color:var(--a)]">
+                  <p className="flex items-start gap-2 rounded-[6px] border border-[color:var(--a)]/40 bg-[color:var(--a)]/10 px-3 py-2 text-sn-xs text-[color:var(--a)]">
                     <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                     No store assignment — this is likely a configuration error for admins and
                     salesreps.
@@ -522,7 +522,7 @@ function UserRow({
                     </button>
                     <button
                       type="button"
-                      className="rounded-xl border border-[color:var(--r)]/40 px-3 py-2 text-[12px] font-semibold text-[color:var(--r)]"
+                      className="rounded-xl border border-[color:var(--r)]/40 px-3 py-2 text-sn-xs font-semibold text-[color:var(--r)]"
                       onClick={() => setConfirmDeactivate(true)}
                     >
                       Revoke invite
@@ -533,7 +533,7 @@ function UserRow({
                 {user.status !== 'invited' && user.status !== 'suspended' ? (
                   <>
                     <div>
-                      <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+                      <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
                         Role
                       </label>
                       <div className="flex flex-wrap gap-2">
@@ -561,11 +561,11 @@ function UserRow({
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+                      <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
                         Store assignment
                       </label>
                       {user.role === 'owner' || roleDraft === 'owner' ? (
-                        <p className="text-[13px] text-[color:var(--t2)]">
+                        <p className="text-sn-sm text-[color:var(--t2)]">
                           Owners have portfolio-wide access by definition — no store assignment
                           needed.
                         </p>
@@ -596,23 +596,23 @@ function UserRow({
               </div>
 
               <div className="space-y-3">
-                <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
                   Permissions
                 </p>
                 <div className={PANEL}>
-                  <p className="text-[13px] text-[color:var(--t1)]">
+                  <p className="text-sn-sm text-[color:var(--t1)]">
                     As {ROLE_LABEL[user.role] === 'Admin' ? 'an Admin' : `a ${ROLE_LABEL[user.role] || user.role}`}, this person can:{' '}
                     {user.permission_summary.can.join('; ')}.
                   </p>
-                  <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+                  <p className="mt-2 text-sn-sm text-[color:var(--t2)]">
                     They cannot: {user.permission_summary.cannot.join('; ')}.
                   </p>
                 </div>
 
-                <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
                   Activity
                 </p>
-                <ul className="space-y-1.5 text-[13px]">
+                <ul className="space-y-1.5 text-sn-sm">
                   <li className="text-[color:var(--t2)]">
                     Last login: {formatRelativeLogin(user.last_login_at)}
                     {user.last_login_at ? ` (${formatExactDate(user.last_login_at)})` : ''}
@@ -631,16 +631,16 @@ function UserRow({
 
                 {user.status !== 'suspended' && user.status !== 'invited' ? (
                   <div className={DANGER_ZONE}>
-                    <p className="text-[13px] font-semibold text-[color:var(--r)]">
+                    <p className="text-sn-sm font-semibold text-[color:var(--r)]">
                       Deactivate / Remove access
                     </p>
-                    <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+                    <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
                       Immediately removes this person&apos;s access to SalesNest. Historical
                       coaching and training data is retained.
                     </p>
                     <button
                       type="button"
-                      className="mt-3 rounded-xl bg-[color:var(--r)] px-3 py-2 text-[12px] font-semibold text-white"
+                      className="mt-3 rounded-xl bg-[color:var(--r)] px-3 py-2 text-sn-xs font-semibold text-white"
                       onClick={() => setConfirmDeactivate(true)}
                     >
                       Remove access
@@ -727,7 +727,7 @@ function InviteUserDialog({
           }}
         >
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+            <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
               Email
             </label>
             <input
@@ -741,7 +741,7 @@ function InviteUserDialog({
           </div>
           {invite.error ? (
             <div className="space-y-1">
-              <p className="text-[12px] text-[color:var(--r)]">
+              <p className="text-sn-xs text-[color:var(--r)]">
                 {invite.error instanceof Error ? invite.error.message : 'Invite failed'}
               </p>
               {invite.error instanceof Error && isSeatLimitMessage(invite.error.message) ? (
@@ -750,7 +750,7 @@ function InviteUserDialog({
             </div>
           ) : null}
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+            <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
               Role
             </label>
             <OwnerSelect
@@ -764,14 +764,14 @@ function InviteUserDialog({
               searchPlaceholder={false}
             />
             {role === 'admin' ? (
-              <p className="mt-1.5 text-[11px] text-[color:var(--t3)]">
+              <p className="mt-1.5 text-sn-xs text-[color:var(--t3)]">
                 Manager and Admin are the same role in SalesNest — invites labeled Manager
                 normalize to Admin.
               </p>
             ) : null}
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+            <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
               Store assignment
             </label>
             <OwnerSelect
@@ -782,12 +782,12 @@ function InviteUserDialog({
             />
           </div>
           {invite.isError && !invite.error ? (
-            <p className="text-[12px] text-[color:var(--r)]">Invite failed</p>
+            <p className="text-sn-xs text-[color:var(--r)]">Invite failed</p>
           ) : null}
           <DialogFooter>
             <button
               type="button"
-              className="rounded-xl border border-[color:var(--line2)] px-4 py-2 text-[13px]"
+              className="rounded-xl border border-[color:var(--line2)] px-4 py-2 text-sn-sm"
               onClick={() => onOpenChange(false)}
             >
               Cancel

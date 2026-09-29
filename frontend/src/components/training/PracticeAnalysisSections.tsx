@@ -46,17 +46,16 @@ export function AnalysisPageHeader({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
+          className="inline-flex w-fit items-center gap-1.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
         >
           <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
           {backLabel}
         </button>
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">{eyebrow}</p>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">{eyebrow}</p>
           <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
             {title}
           </h1>
-          <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
         </div>
         {chips ? <div className="flex flex-wrap items-center gap-2">{chips}</div> : null}
       </div>
@@ -66,7 +65,7 @@ export function AnalysisPageHeader({
             type="button"
             variant="outline"
             onClick={onDownloadTranscript}
-            className="h-9 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)] dark:border-transparent dark:bg-[color:var(--s2)] dark:hover:bg-[color:var(--s3)]"
+            className="h-9 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-sn-sm font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)] dark:border-transparent dark:bg-[color:var(--s2)] dark:hover:bg-[color:var(--s3)]"
           >
             <Download className="size-4 text-[color:var(--t2)]" aria-hidden />
             Download
@@ -78,7 +77,7 @@ export function AnalysisPageHeader({
             variant="outline"
             disabled={isGenerating}
             onClick={onRerunAnalysis}
-            className="h-9 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)] disabled:opacity-45 dark:border-transparent dark:bg-[color:var(--s2)] dark:hover:bg-[color:var(--s3)]"
+            className="h-9 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-sn-sm font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)] disabled:opacity-45 dark:border-transparent dark:bg-[color:var(--s2)] dark:hover:bg-[color:var(--s3)]"
           >
             Re-run analysis
           </Button>
@@ -101,13 +100,13 @@ export function AnalysisStatusBanner({
     return (
       <div className="flex items-center gap-3 rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-4 py-3">
         <div className="size-5 shrink-0 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-        <span className="text-[13px] font-medium text-[color:var(--t2)]">{message}</span>
+        <span className="text-sn-sm font-medium text-[color:var(--t2)]">{message}</span>
       </div>
     );
   }
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-red-500/25 bg-red-500/8 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <span className="text-[13px] font-medium text-red-200">{message}</span>
+      <span className="text-sn-sm font-medium text-red-200">{message}</span>
       {onRetry ? (
         <Button
           type="button"
@@ -150,7 +149,7 @@ export function AnalysisScoreSummary({
 
   return (
     <section aria-labelledby="scores-heading" className="space-y-4">
-      <h2 id="scores-heading" className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+      <h2 id="scores-heading" className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
         Your scores
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -169,8 +168,8 @@ export function AnalysisScoreSummary({
             className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[color:var(--s2)]/50"
           >
             <span className="min-w-0">
-              <span className="block text-[13px] font-semibold text-[color:var(--t1)]">Detailed performance chart</span>
-              <span className="mt-0.5 block text-[11px] font-normal text-[color:var(--t2)]">
+              <span className="block text-sn-sm font-semibold text-[color:var(--t1)]">Detailed performance chart</span>
+              <span className="mt-0.5 block text-sn-xs font-normal text-[color:var(--t2)]">
                 Radar view · conversation, voice, and outcomes
               </span>
             </span>
@@ -198,7 +197,7 @@ export function AnalysisDebriefSummary({
 }) {
   return (
     <section aria-labelledby="debrief-heading" className="space-y-3">
-      <h2 id="debrief-heading" className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+      <h2 id="debrief-heading" className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
         Summary
       </h2>
       <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-4 sm:px-5 sm:py-5')}>
@@ -206,7 +205,7 @@ export function AnalysisDebriefSummary({
           {paragraphs.map((p, i) => {
             const parts = p.split(/\*\*(.+?)\*\*/g);
             return (
-              <li key={i} className="flex gap-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <li key={i} className="flex gap-3 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 <span className="mt-2 size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
                 <span>
                   {parts.map((part, j) =>
@@ -239,7 +238,7 @@ export function AnalysisInsightsGrid({
 }) {
   return (
     <section aria-labelledby="insights-heading" className="space-y-4">
-      <h2 id="insights-heading" className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+      <h2 id="insights-heading" className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
         Coaching notes
       </h2>
       <div className="grid gap-4 md:grid-cols-2">
@@ -271,9 +270,9 @@ export function CollapsibleSection({
         className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[color:var(--s2)]/40"
       >
         <span className="flex items-center gap-2">
-          <span className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</span>
+          <span className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</span>
           {badge ? (
-            <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--t2)]">
+            <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--t2)]">
               {badge}
             </span>
           ) : null}
@@ -296,8 +295,8 @@ function TranscriptCoachHint({ row }: { row: TranscriptCoachRow }) {
   const tip = row.coaching || row.what_was_wrong || row.better_approach;
   if (!tip?.trim()) return null;
   return (
-    <div className="mt-2 max-w-[min(78%,42rem)] rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-3 py-2.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
-      <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+    <div className="mt-2 max-w-[min(78%,42rem)] rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-3 py-2.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
+      <p className="mb-1 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
         Coach note
       </p>
       <p className="text-[color:var(--t1)]">{tip}</p>
@@ -328,7 +327,7 @@ export function AnalysisTranscriptSection({
 
   return (
     <section aria-labelledby="transcript-heading" className="space-y-3">
-      <h2 id="transcript-heading" className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+      <h2 id="transcript-heading" className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
         Conversation
       </h2>
       <div
@@ -339,13 +338,13 @@ export function AnalysisTranscriptSection({
       >
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
           {mapped.length === 0 ? (
-            <p className="px-6 py-16 text-center text-[13px] text-[color:var(--t2)]">
+            <p className="px-6 py-16 text-center text-sn-sm text-[color:var(--t2)]">
               {emptyHint ?? 'No transcript saved for this session.'}
             </p>
           ) : (
             <div className="space-y-4 px-5 py-6 sm:px-6">
               {showCoachPendingHint ? (
-                <p className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-3 py-2.5 text-[12px] text-[color:var(--t2)]">
+                <p className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--blue)]/8 px-3 py-2.5 text-sn-xs text-[color:var(--t2)]">
                   Line-by-line coach notes appear under your messages once analysis finishes.
                 </p>
               ) : null}
@@ -374,10 +373,10 @@ export function AnalysisTranscriptSection({
                             : 'rounded-tr-xl rounded-bl-xl rounded-br-xl rounded-tl-sm border-[color:var(--line2)] bg-[color:var(--s2)]',
                         )}
                       >
-                        <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                        <div className="mb-1.5 flex flex-wrap justify-between gap-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                           <span>{isUser ? 'You' : personaLabel}</span>
                         </div>
-                        <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">{msg.text}</p>
+                        <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">{msg.text}</p>
                       </div>
                     </div>
                     {coachRow ? (

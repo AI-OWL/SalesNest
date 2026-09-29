@@ -188,7 +188,7 @@ export function OnboardingSuggestionField({
               type="button"
               disabled={disabled}
               onClick={() => setAlternatesOpen((o) => !o)}
-              className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[color:var(--onb-blue)] hover:underline"
+              className="inline-flex items-center gap-0.5 text-sn-xs font-medium text-[color:var(--onb-blue)] hover:underline"
             >
               Other options
               <ChevronDown
@@ -224,7 +224,7 @@ export function OnboardingSuggestionField({
                 type="button"
                 disabled={disabled}
                 onClick={() => pickSuggestion(s)}
-                className="w-full rounded-lg px-2.5 py-2 text-left text-[12px] leading-snug text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+                className="w-full rounded-lg px-2.5 py-2 text-left text-sn-xs leading-snug text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
               >
                 <span className="line-clamp-3">{s}</span>
               </button>

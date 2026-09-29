@@ -22,7 +22,7 @@ export function LibraryBulkActionBar({
 
   return (
     <div className="fixed bottom-6 left-1/2 z-40 flex w-[min(100%,42rem)] -translate-x-1/2 items-center justify-between gap-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-5 py-3 shadow-lg">
-      <div className="min-w-0 text-[13px] text-[color:var(--t1)]">
+      <div className="min-w-0 text-sn-sm text-[color:var(--t1)]">
         <span className="font-semibold">{selectedCount}</span> selected
         {deletableCount > 0 ? (
           <span className="text-[color:var(--t2)]"> · {deletableCount} can be deleted</span>

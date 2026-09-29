@@ -51,7 +51,7 @@ export function ActionBar({
           onClick={onBack}
           className={cn(
             "h-10 px-4 rounded-lg gap-1.5 shrink-0",
-            "font-jakarta font-semibold text-[0.875rem] tracking-[0.04em] normal-case",
+            "font-sans font-semibold text-[0.875rem] tracking-[0.04em] normal-case",
             "text-muted-foreground hover:text-foreground hover:bg-muted/60",
             "transition-colors duration-150"
           )}
@@ -62,7 +62,7 @@ export function ActionBar({
       ) : null}
 
       {barMsg && (
-        <p className="flex-1 basis-full sm:basis-auto font-jakarta font-bold text-[0.9rem] tracking-[0.04em] text-foreground/90 sm:order-none">
+        <p className="flex-1 basis-full sm:basis-auto font-sans font-bold text-[0.9rem] tracking-[0.04em] text-foreground/90 sm:order-none">
           {barMsg}
         </p>
       )}
@@ -75,7 +75,7 @@ export function ActionBar({
             disabled={continueDisabled}
             className={cn(
               "h-10 px-5 rounded-lg gap-2 min-w-[120px] shrink-0",
-              "font-jakarta font-bold text-[0.875rem] tracking-[0.04em] normal-case",
+              "font-sans font-bold text-[0.875rem] tracking-[0.04em] normal-case",
               "inline-flex items-center justify-center",
               "transition-all duration-150",
               continueDisabled

@@ -85,7 +85,7 @@ export const editorSelectClass = cn(
   'focus:ring-[color:var(--blue)]',
 )
 
-export const editorHintClass = 'text-[12px] leading-relaxed text-[color:var(--t3)]'
+export const editorHintClass = 'text-sn-xs leading-relaxed text-[color:var(--t3)]'
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value)

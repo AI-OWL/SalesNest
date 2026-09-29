@@ -15,7 +15,7 @@ export async function GET(
 
   const upstream = await fetch(`${base}/api/landing/testimonial-voice/${id}`, {
     method: 'GET',
-    next: { revalidate: 86400 },
+    cache: 'no-store',
     signal: AbortSignal.timeout(45_000),
   })
 

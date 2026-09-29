@@ -71,7 +71,7 @@ export function ReadMomentsEditor({ moments, onChange }: ReadMomentsEditorProps)
       <button
         type="button"
         onClick={addSection}
-        className={cn(editorDashedAddBtnClass, 'py-10 text-center text-[15px]')}
+        className={cn(editorDashedAddBtnClass, 'py-10 text-center text-sn-base')}
       >
         Click to start writing
       </button>
@@ -87,7 +87,7 @@ export function ReadMomentsEditor({ moments, onChange }: ReadMomentsEditorProps)
             className="space-y-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4 sm:p-5"
           >
             <div className="flex items-center gap-2">
-              <span className="text-[12px] font-medium tabular-nums text-[color:var(--t3)]">
+              <span className="text-sn-xs font-medium tabular-nums text-[color:var(--t3)]">
                 {index + 1}
               </span>
               <div className="inline-flex gap-0.5">
@@ -97,7 +97,7 @@ export function ReadMomentsEditor({ moments, onChange }: ReadMomentsEditorProps)
                     type="button"
                     onClick={() => update(index, { kind: k.value })}
                     className={cn(
-                      'rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors',
+                      'rounded-md px-2 py-0.5 text-sn-xs font-medium transition-colors',
                       moment.kind === k.value
                         ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'text-[color:var(--t3)] hover:text-[color:var(--t2)]',
@@ -119,7 +119,7 @@ export function ReadMomentsEditor({ moments, onChange }: ReadMomentsEditorProps)
 
             {moment.kind !== 'point' ? (
               <input
-                className={cn(hairlineInputClass, 'text-[13px] text-[color:var(--t2)]')}
+                className={cn(hairlineInputClass, 'text-sn-sm text-[color:var(--t2)]')}
                 value={moment.label ?? ''}
                 onChange={(e) => update(index, { label: e.target.value || undefined })}
                 placeholder={moment.kind === 'quote' ? 'When to use this…' : 'What to avoid…'}

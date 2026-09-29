@@ -33,22 +33,22 @@ export function CompanyDnaHowItWorks({ className }: { className?: string }) {
       id="company-dna-how-it-works"
       aria-labelledby="company-dna-how-heading"
       className={cn(
-        'flex w-full flex-1 flex-col items-center justify-center text-center [font-family:var(--font-inter),system-ui,sans-serif]',
+        'flex w-full flex-1 flex-col items-center justify-center text-center',
         'lg:mb-0',
         className,
       )}
     >
       <header className="w-full shrink-0">
-        <p className="text-[11px] font-semibold uppercase leading-normal tracking-[0.14em] text-[color:var(--blue)]">
+        <p className="text-sn-xs font-semibold uppercase leading-normal tracking-[0.14em] text-[color:var(--blue)]">
           Overview
         </p>
         <h2
           id="company-dna-how-heading"
-          className="mt-2.5 text-xl font-semibold leading-[1.35] tracking-[-0.02em] text-[color:var(--t1)] sm:text-[22px] sm:leading-[1.32]"
+          className="mt-2.5 text-xl font-semibold leading-[1.35] tracking-[-0.02em] text-[color:var(--t1)] sm:text-sn-xl sm:leading-[1.32]"
         >
           How it works
         </h2>
-        <p className="mx-auto mt-3 max-w-[36ch] text-[13px] leading-[1.65] text-[color:var(--t2)] sm:mt-3.5 sm:text-[14px] sm:leading-[1.58]">
+        <p className="mx-auto mt-3 max-w-[36ch] text-sn-sm leading-[1.65] text-[color:var(--t2)] sm:mt-3.5 sm:text-sn-base sm:leading-[1.58]">
           Four steps—nothing technical to set up.
         </p>
       </header>
@@ -61,10 +61,10 @@ export function CompanyDnaHowItWorks({ className }: { className?: string }) {
               strokeWidth={2}
               aria-hidden
             />
-            <p className="text-[15px] font-semibold leading-[1.5] tracking-[-0.01em] text-[color:var(--t1)] sm:text-base sm:leading-[1.52]">
+            <p className="text-sn-base font-semibold leading-[1.5] tracking-[-0.01em] text-[color:var(--t1)] sm:text-base sm:leading-[1.52]">
               {title}
             </p>
-            <p className="max-w-[30ch] text-[13px] leading-[1.7] text-[color:var(--t2)] sm:max-w-[34ch] sm:text-[14px] sm:leading-[1.68]">
+            <p className="max-w-[30ch] text-sn-sm leading-[1.7] text-[color:var(--t2)] sm:max-w-[34ch] sm:text-sn-base sm:leading-[1.68]">
               {line}
             </p>
           </li>

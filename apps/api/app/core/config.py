@@ -27,9 +27,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/salesnest"
 
     # SQLAlchemy pool — keep (DB_POOL_SIZE + DB_MAX_OVERFLOW) * uvicorn workers small.
-    # Supabase session pooler (pooler:5432) is capped (~15 per project), so a single
-    # process with 5+10=15 can exhaust the pool. Defaults stay conservative; use
-    # transaction mode (port 6543) in DIRECT_URL to raise the limit for busy APIs.
+    # Supabase session pooler (pooler:5432) is capped (~15 per project). A single
+    # API process at 5+5 leaves room for the platform-ops pool and a SQL client.
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 5
 
@@ -146,6 +145,9 @@ class Settings(BaseSettings):
     TWILIO_ACCOUNT_SID: str = ""
     TWILIO_AUTH_TOKEN: str = ""
     TWILIO_VOICE_NUMBER: str = ""
+    # Public practice-call SMS. Blank uses Textbelt's shared free key (one text per day).
+    # A key from https://textbelt.com removes that cap.
+    TEXTBELT_API_KEY: str = ""
     CALL_CAPTURE_OAUTH_STATE_TTL_SECONDS: int = 600
     CALL_CAPTURE_CALENDAR_POLL_INTERVAL_SECONDS: int = 600
     CALL_CAPTURE_CALENDAR_LOOKAHEAD_HOURS: int = 24
@@ -188,6 +190,8 @@ class Settings(BaseSettings):
     # Transactional email (Resend). If RESEND_API_KEY is unset, invite emails are only logged.
     RESEND_API_KEY: str = ""
     EMAIL_FROM: str = "SalesNest <info@salesnest.org>"
+    # Same web API key as the Firebase client. Used to confirm the phone OTP token.
+    FIREBASE_WEB_API_KEY: str = ""
     # Internal org-admin provisioning (POST /api/internal/provision-org). Unset = route returns 503.
     PROVISION_SERVICE_KEY: str = ""
     # CRM "Request integration" form — replace with your real SalesNest inbox before production

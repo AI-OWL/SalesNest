@@ -46,9 +46,9 @@
   --border: rgba(255, 255, 255, 0.07);
   --border-hover: rgba(255, 255, 255, 0.14);
 
-  /* Marketing display: geometric, readable (not display-blackletter) */
-  --font-display: var(--font-plus-jakarta, 'Plus Jakarta Sans', system-ui, sans-serif);
-  --font-body: var(--font-dm-sans, 'DM Sans', sans-serif);
+  /* Same two faces as the product: Inter for UI, Newsreader for headlines. */
+  --font-display: var(--font-newsreader), 'Newsreader', serif;
+  --font-body: var(--font-sans);
 
   /* Easing */
   --ease-expo: cubic-bezier(0.19, 1, 0.22, 1);
@@ -69,20 +69,61 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Landing: regular document scroll; optional full-page snap via html.cosmos-landing-snap */
+/* Landing: one viewport per section. A scroll settles on the next full screen. */
 .obsidian-cosmos.cosmos-landing-root {
   min-height: 100dvh;
 }
 
 html.cosmos-landing-snap {
-  scroll-snap-type: y proximity;
-  scroll-behavior: smooth;
-  scroll-padding-top: 4.25rem;
+  overscroll-behavior-y: none;
 }
 
-.obsidian-cosmos .cosmos-landing-snap-section[data-landing-snap] {
+.obsidian-cosmos.cosmos-landing-root {
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+}
+
+.obsidian-cosmos .cosmos-landing-screen {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100dvh;
+  max-height: 100dvh;
   scroll-snap-align: start;
-  scroll-snap-stop: normal;
+  scroll-snap-stop: always;
+  overflow: hidden;
+}
+
+.obsidian-cosmos .cosmos-landing-screen > * {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+}
+
+.obsidian-cosmos .cosmos-landing-screen + .cosmos-landing-screen {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+html:not(.dark) .obsidian-cosmos .cosmos-landing-screen + .cosmos-landing-screen {
+  box-shadow: inset 0 1px 0 rgba(15, 23, 40, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-cosmos.cosmos-landing-root {
+    scroll-snap-type: none;
+  }
+
+  .obsidian-cosmos .cosmos-landing-screen {
+    height: auto;
+    max-height: none;
+    min-height: 100%;
+    overflow: visible;
+  }
 }
 
 .obsidian-cosmos .cosmos-viewport-scroller {
@@ -176,10 +217,10 @@ html.cosmos-landing-snap {
 .obsidian-cosmos .lp-h1 {
   margin-top: 1rem;
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4.5vw, 3.25rem);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.05;
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
   color: var(--text);
 }
 
@@ -187,8 +228,8 @@ html.cosmos-landing-snap {
   margin-inline: auto;
   margin-top: 1.25rem;
   max-width: 42rem;
-  font-size: clamp(0.9375rem, 1.5vw, 1.0625rem);
-  line-height: 1.65;
+  font-size: var(--text-base);
+  line-height: 1.5;
   color: var(--text-40);
 }
 
@@ -514,6 +555,44 @@ html:not(.dark) .obsidian-cosmos .landing-mega-card {
   border: 1px solid rgba(15, 23, 40, 0.08);
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+/* Product mega menu — platform CTA card (inset, brand blue tint, border on all sides) */
+.obsidian-cosmos .landing-mega-platform-panel {
+  border: 1px solid color-mix(in oklab, var(--brand) 22%, transparent);
+  border-radius: 1rem;
+  background:
+    radial-gradient(120% 85% at 100% 0%, color-mix(in oklab, var(--brand) 20%, transparent), transparent 58%),
+    color-mix(in oklab, var(--brand) 12%, var(--bg2));
+  box-shadow: 0 12px 40px -24px color-mix(in oklab, var(--brand) 28%, transparent);
+}
+
+html:not(.dark) .obsidian-cosmos .landing-mega-platform-panel {
+  border: 1px solid color-mix(in oklab, var(--brand) 18%, transparent);
+  background:
+    radial-gradient(120% 85% at 100% 0%, rgba(79, 140, 255, 0.16), transparent 58%),
+    color-mix(in oklab, var(--brand) 9%, #ffffff);
+  box-shadow: 0 12px 36px -20px rgba(79, 140, 255, 0.22);
+}
+
+/* Company mega menu — purpose CTA card with wave accent */
+.obsidian-cosmos .landing-mega-company-panel {
+  border: 1px solid color-mix(in oklab, var(--brand) 22%, transparent);
+  border-radius: 1rem;
+  background:
+    radial-gradient(110% 90% at 0% 0%, color-mix(in oklab, var(--brand) 18%, transparent), transparent 62%),
+    radial-gradient(90% 70% at 100% 100%, color-mix(in oklab, var(--brand) 14%, transparent), transparent 58%),
+    color-mix(in oklab, var(--brand) 10%, var(--bg2));
+  box-shadow: 0 12px 40px -24px color-mix(in oklab, var(--brand) 28%, transparent);
+}
+
+html:not(.dark) .obsidian-cosmos .landing-mega-company-panel {
+  border: 1px solid color-mix(in oklab, var(--brand) 16%, transparent);
+  background:
+    radial-gradient(110% 90% at 0% 0%, rgba(79, 140, 255, 0.14), transparent 62%),
+    radial-gradient(90% 70% at 100% 100%, rgba(79, 140, 255, 0.1), transparent 58%),
+    color-mix(in oklab, var(--brand) 7%, #ffffff);
+  box-shadow: 0 12px 36px -20px rgba(79, 140, 255, 0.2);
 }
 
 /* Auth testimonial cards (3D rail) */

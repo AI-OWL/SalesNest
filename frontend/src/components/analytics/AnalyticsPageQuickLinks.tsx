@@ -13,7 +13,7 @@ export function AnalyticsPageQuickLinks({ variant = 'overview', className }: Ana
   return (
     <div
       className={cn(
-        'flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 text-[13px] text-[color:var(--t2)]',
+        'flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 text-sn-sm text-[color:var(--t2)]',
         className,
       )}
     >

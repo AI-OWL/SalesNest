@@ -77,8 +77,8 @@ export function CustomPracticeComposer({
               if (e.key === 'Enter') void handleSubmit();
             }}
             disabled={disabled || loading}
-            placeholder="e.g. skeptical CFO at a logistics company, stalling on signature…"
-            className="h-11 w-full rounded-xl bg-[color:var(--s3)] py-3 pl-4 pr-11 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t3)] outline-none transition-colors focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]"
+            placeholder="A skeptical prospect who is not ready to sign"
+            className="h-11 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] py-3 pl-4 pr-11 text-sn-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)] outline-none transition-colors focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_22%,transparent)]"
           />
           <button
             type="button"
@@ -106,13 +106,13 @@ export function CustomPracticeComposer({
           type="button"
           onClick={() => void handleSubmit()}
           disabled={!canSubmit || loading || disabled}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 active:scale-[0.98] sm:min-w-[140px]"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40 active:scale-[0.98]"
         >
           {loading ? (
             <Loader2 className="size-4 animate-spin" aria-hidden />
           ) : (
             <>
-              <span>{hasFile || createScenarioMode ? 'Create scenario' : 'Start'}</span>
+              <span>{hasFile || createScenarioMode ? 'Create scenario' : 'Start practice'}</span>
               <ArrowRight className="size-4" aria-hidden />
             </>
           )}
@@ -122,7 +122,7 @@ export function CustomPracticeComposer({
       {file ? (
         <div className="flex items-center gap-2 rounded-lg bg-[color:var(--s3)]/80 px-3 py-2">
           <FileText className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-[12px] text-[color:var(--t1)]">{file.name}</span>
+          <span className="min-w-0 flex-1 truncate text-sn-xs text-[color:var(--t1)]">{file.name}</span>
           <button
             type="button"
             onClick={() => setFile(null)}
@@ -133,15 +133,15 @@ export function CustomPracticeComposer({
           </button>
         </div>
       ) : (
-        <p className="text-[12px] text-[color:var(--t3)]">
+        <p className="text-sn-xs text-[color:var(--t3)]">
           {createScenarioMode
-            ? 'Optional: attach PDF or Word — we extract every scenario in the document for you to review and assign.'
-            : 'Optional: attach PDF or Word — we extract every scenario in the document for you to review before calling.'}
+            ? 'Attach a PDF or Word file to pull out each scenario before you assign it.'
+            : 'Attach a PDF or Word file to pull out each scenario before practice.'}
         </p>
       )}
 
       {error ? (
-        <p className="text-[12px] text-[color:var(--r)]" role="alert">
+        <p className="text-sn-xs text-[color:var(--r)]" role="alert">
           {error}
         </p>
       ) : null}

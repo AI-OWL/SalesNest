@@ -321,7 +321,7 @@ export default function IntegrationsPage() {
       showFubInput && pageData.integrations.some((i) => i.id === 'followupboss' && i.status === 'disconnected')
     const fubExtra = showFubPanel ? (
       <div className="space-y-2">
-        <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
+        <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
           Find your key in <strong className="text-[color:var(--t1)]">FUB Admin → Settings → API</strong>
         </p>
         <div className="relative">
@@ -457,7 +457,7 @@ export default function IntegrationsPage() {
         : '/workspace'
   const backLabel =
     fromPath === '/companydna'
-      ? 'Back to Company DNA'
+      ? 'Back to Company Information'
       : fromPath
         ? 'Back'
         : isSalesRep
@@ -522,7 +522,7 @@ export default function IntegrationsPage() {
               description={
                 isSalesRep
                   ? 'Link Gmail, Slack, Google Calendar, and other apps you use — your coach uses this context to personalize practice.'
-                  : 'Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company DNA for coaching.'
+                  : 'Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company Information for coaching.'
               }
               backHref={backHref}
               backLabel={backLabel}
@@ -530,7 +530,7 @@ export default function IntegrationsPage() {
                 !isInitializing ? (
                   <div
                     className={cn(
-                      'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold',
+                      'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sn-xs font-semibold',
                       (isSalesRep ? connectedWorkspaceCount : crmHealthyCount) > 0
                         ? 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -587,7 +587,7 @@ export default function IntegrationsPage() {
                   {!isSalesRep ? (
                     <IntegrationsSection
                       heading="CRM integrations"
-                      subheading="Pull pipeline, deals, and objections into Company DNA."
+                      subheading="Pull pipeline, deals, and objections into Company Information."
                       items={sectionItems}
                       onRequestIntegration={() => setShowRequestModal(true)}
                     />

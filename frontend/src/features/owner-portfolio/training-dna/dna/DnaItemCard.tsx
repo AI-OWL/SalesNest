@@ -31,7 +31,7 @@ function DiffView({
 }) {
   if (tokens?.length) {
     return (
-      <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+      <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">
         {tokens.map((t, i) => (
           <span
             key={i}
@@ -50,18 +50,18 @@ function DiffView({
   return (
     <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
       <div>
-        <p className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t2)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t2)]">
           Previous
         </p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)] line-through decoration-[color:var(--t2)]/35">
+        <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)] line-through decoration-[color:var(--t2)]/35">
           {before}
         </p>
       </div>
       <div>
-        <p className="text-[10.5px] font-semibold uppercase tracking-[0.07em] text-[color:var(--blue)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--blue)]">
           Current
         </p>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t1)]">{after}</p>
+        <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t1)]">{after}</p>
       </div>
     </div>
   );
@@ -90,15 +90,15 @@ function DrawerShell({
       >
         <div className="flex items-start justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               {eyebrow}
             </p>
-            <h2 className="mt-0.5 text-[16px] font-semibold text-[color:var(--t1)]">{title}</h2>
+            <h2 className="mt-0.5 text-sn-md font-semibold text-[color:var(--t1)]">{title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-2 py-1 text-[13px] text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+            className="rounded-lg px-2 py-1 text-sn-sm text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
           >
             Close
           </button>
@@ -137,10 +137,10 @@ export function VersionHistoryPanel({
             <li key={v.version_id} className="py-3.5 first:pt-0">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
                     {v.change_summary}
                   </p>
-                  <p className="mt-0.5 text-[12.5px] text-[color:var(--t2)]">
+                  <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
                     {v.edited_by} · {formatRelativeDate(v.edited_at)}
                   </p>
                 </div>
@@ -169,13 +169,13 @@ export function VersionHistoryPanel({
                   <button
                     type="button"
                     onClick={() => setConfirmId(v.version_id)}
-                    className="text-[12.5px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
+                    className="text-sn-sm font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
                   >
                     Restore
                   </button>
                 )}
               </div>
-              <p className="mt-2 line-clamp-3 text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-2 line-clamp-3 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 {v.content_snapshot}
               </p>
             </li>
@@ -184,7 +184,7 @@ export function VersionHistoryPanel({
 
         {versions.length >= 2 ? (
           <div className="border-t border-[color:var(--line2)] pt-4">
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">Compare versions</p>
+            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Compare versions</p>
             <div className="mt-2.5 flex flex-wrap gap-2">
               <OwnerSelect
                 value={left}
@@ -213,7 +213,7 @@ export function VersionHistoryPanel({
                 onClick={() => onDiff(left, right)}
                 className="rounded-full border-[color:var(--line2)]"
               >
-                Show diff
+                Show changes
               </Button>
             </div>
             {diff ? (
@@ -224,10 +224,10 @@ export function VersionHistoryPanel({
           </div>
         ) : null}
 
-        <p className="text-[12px] text-[color:var(--t2)]">
+        <p className="text-sn-xs text-[color:var(--t2)]">
           Restores finish in{' '}
           <Link href="/owner/briefing?tab=actions" className="font-medium text-[color:var(--blue)] hover:underline">
-            Agent Briefing → Action Items
+            Briefing, then Action Items
           </Link>
           .
         </p>
@@ -261,7 +261,7 @@ export function StoreCustomizationsPanel({
                 <TeamTableCell>
                   <span className="font-medium text-[color:var(--t1)]">{row.store_name}</span>
                   {row.behind_master ? (
-                    <p className="mt-0.5 text-[12px] text-[color:var(--a)]">{row.drift_reason}</p>
+                    <p className="mt-0.5 text-sn-xs text-[color:var(--a)]">{row.drift_reason}</p>
                   ) : null}
                 </TeamTableCell>
                 <TeamTableCell className="text-[color:var(--t2)]">
@@ -299,16 +299,16 @@ export function DnaItemCard({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h3 className="text-[14.5px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+            <h3 className="text-sn-base font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
               {item.title}
             </h3>
-            <span className={cn('inline-flex items-center gap-1.5 text-[12.5px] font-medium', meta.text)}>
+            <span className={cn('inline-flex items-center gap-1.5 text-sn-sm font-medium', meta.text)}>
               <span className={cn('size-1.5 rounded-full', meta.dot)} aria-hidden />
               {meta.label}
             </span>
           </div>
 
-          <p className="mt-1 text-[12.5px] text-[color:var(--t2)]">
+          <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
             {CATEGORY_LABELS[item.category] ?? item.category}
             <span className="mx-1.5 text-[color:var(--t3)]">·</span>
             {item.is_gap ? (
@@ -330,7 +330,7 @@ export function DnaItemCard({
           </p>
 
           {item.freshness_reason ? (
-            <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t1)]/75">
+            <p className="mt-2 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t1)]/75">
               {item.freshness_reason.detail}
             </p>
           ) : null}
@@ -340,21 +340,21 @@ export function DnaItemCard({
           <button
             type="button"
             onClick={onVersions}
-            className="text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
+            className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
           >
             History
           </button>
           <button
             type="button"
             onClick={onCustomizations}
-            className="text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
+            className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
           >
             Stores
           </button>
           {item.pending_approval ? (
             <Link
               href={item.pending_approval.href}
-              className="rounded-full bg-[color:var(--blue)] px-3 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[color:var(--blue-h)]"
+              className="rounded-full bg-[color:var(--blue)] px-3 py-1.5 text-sn-sm font-semibold text-white hover:bg-[color:var(--blue-h)]"
               title={item.pending_approval.reason}
             >
               {item.pending_approval.label}

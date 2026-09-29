@@ -368,7 +368,7 @@ def owner_briefing_bulk_approve(
     return service.agent_briefing_bulk_approve(db, auth, payload)
 
 
-# ─── Training & Company DNA ─────────────────────────────────────────────────
+# ─── Training & Company Information ─────────────────────────────────────────────────
 
 
 @router.get("/training-dna", response_model=TrainingDnaOut)
@@ -377,7 +377,7 @@ def owner_training_dna(
     auth: AuthContext = Depends(require_owner()),
 ):
     """
-    Training & Company DNA audit: DNA Manager, Hatch Module Library,
+    Training & Company Information audit: DNA Manager, Hatch Module Library,
     Objection Bank / Fingerprint Pinpoint.
     """
     return service.training_dna(db, auth)

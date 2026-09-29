@@ -95,7 +95,7 @@ export function PhrasePickerCard({ block, isCompleted, onMarkComplete, darkMode 
                 onClick={() => handleToggle(i)}
                 disabled={submitted}
                 className={cn(
-                  'w-full text-left rounded-xl px-4 py-3 text-[15px] font-medium border-2 transition-all',
+                  'w-full text-left rounded-xl px-4 py-3 text-sn-base font-medium border-2 transition-all',
                   !submitted && 'hover:border-hatchFlow-accent/40 hover:bg-hatchFlow-accent/5',
                   !state && selected.has(i) && 'border-hatchFlow-accent bg-hatchFlow-accent/10 text-foreground',
                   !state && !selected.has(i) && 'border-border bg-background/50 text-foreground',

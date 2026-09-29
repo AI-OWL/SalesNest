@@ -10,18 +10,18 @@ import { ownerPathShowsPortfolioAll } from '@/features/owner-portfolio/branch/ow
 
 /** Branches-page eyebrow: blue · uppercase · 11px. */
 export const OWNER_PAGE_EYEBROW_CLASS =
-  'text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]';
+  'text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]';
 
 /** Branches-page h1. */
 export const OWNER_PAGE_TITLE_CLASS =
-  'mt-1 text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]';
+  'mt-1 text-sn-xl font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]';
 
 /** Branches-page supporting sentence. */
 export const OWNER_PAGE_SUBTITLE_CLASS =
-  'mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]';
+  'mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]';
 
 /** Optional meta line under the subtitle (counts, as-of). */
-export const OWNER_PAGE_META_CLASS = 'mt-2 text-[13px] text-[color:var(--t2)]';
+export const OWNER_PAGE_META_CLASS = 'mt-2 text-sn-sm text-[color:var(--t2)]';
 
 export type OwnerPageHeaderProps = {
   /** Text after “Owner · ” — e.g. Stores, Executive Suite, Operations. */
@@ -68,12 +68,6 @@ export function OwnerPageHeader({
           Owner · {eyebrow}
         </p>
         <h1 className={cn(OWNER_PAGE_TITLE_CLASS, titleClassName)}>{title}</h1>
-        {subtitle != null && subtitle !== '' ? (
-          <p className={OWNER_PAGE_SUBTITLE_CLASS}>{subtitle}</p>
-        ) : null}
-        {meta != null && meta !== '' ? (
-          <p className={OWNER_PAGE_META_CLASS}>{meta}</p>
-        ) : null}
       </div>
       {showBranchSwitcher || action ? (
         <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">

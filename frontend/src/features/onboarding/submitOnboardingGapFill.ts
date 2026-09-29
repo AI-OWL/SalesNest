@@ -175,7 +175,7 @@ export async function submitOnboardingGapFill(input: {
   setPhase('validating');
 
   const { data: dna, error: dnaErr } = await fetchCompanyDna({ timeoutMs: 120_000 });
-  if (dnaErr || !dna) throw new Error(dnaErr ?? 'Could not load Company DNA');
+  if (dnaErr || !dna) throw new Error(dnaErr ?? 'Could not load Company Information');
 
   const reviewFieldId = resolveReviewFieldId(field);
   const baseline = initialDnaReviewValues(dna, null);

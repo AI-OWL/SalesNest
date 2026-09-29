@@ -36,7 +36,7 @@ interface DailyChallengeToday {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold uppercase tracking-widest mb-3"
+    <p className="text-sn-xs font-semibold uppercase tracking-widest mb-3"
       style={{ color: 'var(--sn-text-3)' }}>
       {children}
     </p>
@@ -71,7 +71,7 @@ function HubCard({ icon: Icon, title, description, accent, tag, onClick }: HubCa
           <Icon className="w-5 h-5" style={{ color: accent }} />
         </div>
         {tag && (
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+          <span className="text-sn-xs font-bold px-2 py-0.5 rounded-full border"
             style={{ color: accent, borderColor: `${accent}40`, background: `${accent}10` }}>
             {tag}
           </span>
@@ -146,7 +146,7 @@ export default function PracticeHubPage() {
               />
               <HubCard
                 icon={Rocket}
-                title="30-Day Fast Track"
+                title="30 Day Fast Track"
                 description="Structured program from uncertain to unstoppable in 30 days."
                 href="/fast-track"
                 accent="var(--sn-red)"
@@ -175,7 +175,7 @@ export default function PracticeHubPage() {
               <button
                 type="button"
                 onClick={() => router.push('/team')}
-                className="link text-[11px]"
+                className="link text-sn-xs"
               >
                 View all →
               </button>

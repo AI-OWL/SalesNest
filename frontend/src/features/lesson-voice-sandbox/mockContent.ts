@@ -29,7 +29,7 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
   {
     id: 'sandbox-sec-understanding',
     blockType: 'sandbox_read_understanding',
-    label: '1 · Understanding (multi-section)',
+    label: '1 · Understanding (multi section)',
     rawContent: {
       title: 'Lesson 1 — Understanding pushback',
       lessonLabel: 'Sandbox Lesson 1',
@@ -125,7 +125,7 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
   {
     id: 'sandbox-cp-fill-blank',
     blockType: 'sandbox_cp_fill_blank',
-    label: '4 · Checkpoint: Fill-in-the-blank',
+    label: '4 · Checkpoint: Fill in the blank',
     rawContent: {
       title: 'Fill in the blank',
       lessonLabel: 'Sandbox checkpoint',
@@ -194,7 +194,7 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
   {
     id: 'sandbox-cp-predict',
     blockType: 'sandbox_cp_predict',
-    label: '6 · Checkpoint: Predict-then-reveal',
+    label: '6 · Checkpoint: Predict then reveal',
     rawContent: {
       title: 'Predict, then reveal',
       lessonLabel: 'Sandbox checkpoint',
@@ -220,7 +220,7 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
   {
     id: 'sandbox-cp-tune-line',
     blockType: 'sandbox_cp_tune_line',
-    label: '7 · Checkpoint: Tune-the-line',
+    label: '7 · Checkpoint: Tune the line',
     rawContent: {
       title: 'Tune the line',
       lessonLabel: 'Sandbox checkpoint',
@@ -247,7 +247,7 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
   {
     id: 'sandbox-cp-build-response',
     blockType: 'sandbox_cp_build_response',
-    label: '8 · Checkpoint: Build-the-response',
+    label: '8 · Checkpoint: Build the response',
     rawContent: {
       title: 'Build the response',
       lessonLabel: 'Sandbox checkpoint',
@@ -271,7 +271,7 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
   {
     id: 'sandbox-cp-circle-category',
     blockType: 'sandbox_cp_circle_category',
-    label: '9 · Checkpoint: Circle-the-category',
+    label: '9 · Checkpoint: Circle the category',
     rawContent: {
       title: 'Circle the category',
       lessonLabel: 'Sandbox checkpoint',
@@ -292,7 +292,7 @@ export const SANDBOX_LESSONS: SandboxLesson[] = [
   {
     id: 'sandbox-cp-rank-priority',
     blockType: 'sandbox_cp_rank_priority',
-    label: '10 · Checkpoint: Rank-by-priority',
+    label: '10 · Checkpoint: Rank by priority',
     rawContent: {
       title: 'Rank by priority',
       lessonLabel: 'Sandbox checkpoint',

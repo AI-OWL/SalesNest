@@ -57,7 +57,7 @@ interface HatchAdminState {
 
   // Loading states
   loading: boolean;
-  /** Dedicated to dashboard fetches — never flipped by Company DNA / config. */
+  /** Dedicated to dashboard fetches — never flipped by Company Information / config. */
   dashboardLoading: boolean;
   saving: boolean;
   generatingInsights: boolean;
@@ -168,10 +168,6 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
     enhancedDashboardStartedAt = Date.now();
     enhancedDashboardInflight = (async () => {
       set({ loading: true, dashboardLoading: true, error: null });
-      // Paint sooner: kick basic dashboard in parallel (enhanced may take several seconds).
-      if (!get().dashboard) {
-        void get().fetchDashboard();
-      }
       try {
         const result = await getEnhancedDashboard();
         if (result.error) {
@@ -262,7 +258,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
       }
       set({ companyDna: result.data, ...(!silent && !prefetch ? { loading: false } : {}) });
     } catch {
-      set({ error: 'Failed to load Company DNA', ...(!silent && !prefetch ? { loading: false } : {}) });
+      set({ error: 'Failed to load Company Information', ...(!silent && !prefetch ? { loading: false } : {}) });
     }
   },
 
@@ -294,7 +290,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
       get().fetchChecklist();
       return true;
     } catch {
-      set({ error: 'Failed to save Company DNA', saving: false });
+      set({ error: 'Failed to save Company Information', saving: false });
       return false;
     }
   },

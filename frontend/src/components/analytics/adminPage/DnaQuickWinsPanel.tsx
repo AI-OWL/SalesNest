@@ -35,12 +35,12 @@ export function DnaQuickWinsPanel({ summary, gaps }: Props) {
   return (
     <AdminBlock
       title="Fix next"
-      subtitle="Highest-impact DNA gaps to close first."
+      subtitle="Highest impact DNA gaps to close first."
       className="h-full"
     >
       {!summary.hasGaps ? (
         <p className={cn('max-w-[48ch]', A_META)}>
-          Complete Company DNA onboarding to see prioritized gap fixes.
+          Complete Company Information onboarding to see prioritized gap fixes.
         </p>
       ) : quickWins.length === 0 ? (
         <p className={cn('max-w-[48ch]', A_META)}>
@@ -55,10 +55,10 @@ export function DnaQuickWinsPanel({ summary, gaps }: Props) {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-semibold text-[color:var(--blue)]">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-sn-xs font-semibold text-[color:var(--blue)]">
                     {index + 1}
                   </span>
-                  <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
+                  <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
                     {gap.label}
                   </p>
                 </div>
@@ -67,7 +67,7 @@ export function DnaQuickWinsPanel({ summary, gaps }: Props) {
               <div className="mt-2">
                 <ProgressBar value={gap.score} tone={scoreTone(gap.score)} size="sm" />
               </div>
-              <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                 <Target className="mr-1 inline size-3.5 text-[color:var(--blue)]" aria-hidden />
                 {formatMissing(gap.missing)}
                 {gap.missing.length > 4 ? ` +${gap.missing.length - 4} more` : ''}

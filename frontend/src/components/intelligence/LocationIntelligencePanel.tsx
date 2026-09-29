@@ -661,9 +661,9 @@ function MarketTab({ intel }: { intel: Intel }) {
       <div className="grid gap-3 sm:grid-cols-2">
         {trx != null && (
           <div className="rounded-xl border border-border bg-card p-4 shadow-sm dark:border-white/10">
-            <p className="text-xs text-muted-foreground">Est. avg new-vehicle transaction</p>
+            <p className="text-xs text-muted-foreground">Est. avg new vehicle transaction</p>
             <p className="mt-1 text-xl font-bold text-foreground">${trx}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Metro-style estimate; use with your CRM for precision.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Metro style estimate; use with your CRM for precision.</p>
           </div>
         )}
         {regs != null && (
@@ -839,7 +839,7 @@ function MarketingTab({ intel }: { intel: Intel }) {
       <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 shadow-sm">
         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-primary">Recommended monthly budget</p>
         <p className="text-2xl font-bold text-foreground">{String(intel.marketing_budget_range ?? '—')}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Indicative range for a single-point dealer (estimates).</p>
+        <p className="mt-1 text-xs text-muted-foreground">Indicative range for a single point dealer (estimates).</p>
       </div>
 
       <div className="rounded-xl border border-border bg-card p-4">

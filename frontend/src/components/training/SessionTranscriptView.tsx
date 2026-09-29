@@ -44,32 +44,32 @@ export function SessionTranscriptView({
         <div className="min-w-0 flex-1 space-y-4">
           <Link
             href={backHref}
-            className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
+            className="inline-flex w-fit items-center gap-1.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
           >
             <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
             {backLabel}
           </Link>
 
           <div className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
               {sessionLabel ?? 'Training Hub'}
             </p>
             <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
               Session transcript
             </h1>
-            <p className="max-w-lg text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="max-w-lg text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Replay what you and the practice persona said on this call.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {typeof durationSeconds === 'number' && durationSeconds > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-semibold text-[color:var(--t2)]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-semibold text-[color:var(--t2)]">
                 <Clock3 className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                 {formatDuration(durationSeconds)} on call
               </span>
             )}
-            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-semibold text-[color:var(--t2)]">
+            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-semibold text-[color:var(--t2)]">
               {messages.length} message{messages.length !== 1 ? 's' : ''}
             </span>
           </div>
@@ -81,7 +81,7 @@ export function SessionTranscriptView({
             onClick={onDownload}
             disabled={messages.length === 0}
             variant="outline"
-            className="h-9 shrink-0 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] shadow-none hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)] disabled:opacity-45"
+            className="h-9 shrink-0 gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-sn-sm font-semibold text-[color:var(--t1)] shadow-none hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)] disabled:opacity-45"
           >
             <Download className="size-4 text-[color:var(--blue)]" aria-hidden />
             Download

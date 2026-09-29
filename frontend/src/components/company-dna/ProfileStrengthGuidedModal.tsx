@@ -224,14 +224,14 @@ export function ProfileStrengthGuidedModal({
       >
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
           <div className="min-w-0">
-            <h2 id="profile-strength-guided-title" className="text-[15px] font-semibold text-[color:var(--t1)]">
+            <h2 id="profile-strength-guided-title" className="text-sn-base font-semibold text-[color:var(--t1)]">
               Quick questions
             </h2>
-            <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>
+            <p className={cn('mt-1 text-sn-xs', DNA_CARD_MUTED)}>
               Short answers — we save them to your profile automatically.
             </p>
             <div className="mt-3">
-              <div className="mb-1.5 flex items-center justify-between text-[11px] tabular-nums">
+              <div className="mb-1.5 flex items-center justify-between text-sn-xs tabular-nums">
                 <span className={DNA_CARD_MUTED}>Profile strength</span>
                 <span className="font-semibold text-[color:var(--t1)]">
                   {progressPct}%
@@ -263,14 +263,14 @@ export function ProfileStrengthGuidedModal({
           {lastSaved ? (
             <div className="mb-3 flex items-start gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2.5">
               <Check className="mt-0.5 size-3.5 shrink-0 text-emerald-400" aria-hidden />
-              <p className="text-[12px] leading-snug text-emerald-100/90">{lastSaved}</p>
+              <p className="text-sn-xs leading-snug text-emerald-100/90">{lastSaved}</p>
             </div>
           ) : null}
 
           {remaining <= 0 && !loading ? (
             <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-6 text-center">
-              <p className="text-[14px] font-semibold text-[color:var(--t1)]">Profile strength is at 100%</p>
-              <p className={cn('mt-1 text-[12px]', DNA_CARD_MUTED)}>Nothing left to fill in this session.</p>
+              <p className="text-sn-base font-semibold text-[color:var(--t1)]">Profile strength is at 100%</p>
+              <p className={cn('mt-1 text-sn-xs', DNA_CARD_MUTED)}>Nothing left to fill in this session.</p>
             </div>
           ) : null}
 
@@ -280,7 +280,7 @@ export function ProfileStrengthGuidedModal({
                 <li
                   key={line.id}
                   className={cn(
-                    'max-w-[92%] rounded-xl px-3 py-2 text-[12px] leading-snug',
+                    'max-w-[92%] rounded-xl px-3 py-2 text-sn-xs leading-snug',
                     line.role === 'user'
                       ? 'ml-auto bg-[color:var(--blue)] text-white'
                       : 'bg-[color:var(--s3)] text-[color:var(--t1)]',
@@ -295,13 +295,13 @@ export function ProfileStrengthGuidedModal({
           {current && !current.complete ? (
             <div className="rounded-xl border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line))] bg-[color:color-mix(in_oklab,var(--blue)_5%,var(--s2))] px-4 py-4">
               {current.headline ? (
-                <p className="text-[14px] font-semibold text-[color:var(--t1)]">{current.headline}</p>
+                <p className="text-sn-base font-semibold text-[color:var(--t1)]">{current.headline}</p>
               ) : null}
               {current.subline ? (
-                <p className={cn('mt-1 text-[12px] leading-snug', DNA_CARD_MUTED)}>{current.subline}</p>
+                <p className={cn('mt-1 text-sn-xs leading-snug', DNA_CARD_MUTED)}>{current.subline}</p>
               ) : null}
               {current.question ? (
-                <p className={cn('mt-2 text-[12px] font-medium text-[color:var(--t1)]')}>{current.question}</p>
+                <p className={cn('mt-2 text-sn-xs font-medium text-[color:var(--t1)]')}>{current.question}</p>
               ) : null}
               {current.suggested_replies.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -310,7 +310,7 @@ export function ProfileStrengthGuidedModal({
                       key={chip}
                       type="button"
                       onClick={() => pickChip(chip)}
-                      className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-1 text-[11px] font-medium text-[color:var(--t1)] hover:border-[color:var(--blue)] hover:text-[color:var(--blue)]"
+                      className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-1 text-sn-xs font-medium text-[color:var(--t1)] hover:border-[color:var(--blue)] hover:text-[color:var(--blue)]"
                     >
                       {chip}
                     </button>
@@ -321,14 +321,14 @@ export function ProfileStrengthGuidedModal({
           ) : null}
 
           {loading ? (
-            <div className="mt-4 flex items-center gap-2 text-[12px] text-[color:var(--t2)]">
+            <div className="mt-4 flex items-center gap-2 text-sn-xs text-[color:var(--t2)]">
               <Loader2 className="size-3.5 animate-spin" aria-hidden />
               Thinking…
             </div>
           ) : null}
 
           {error ? (
-            <p className="mt-3 text-[12px] text-red-400" role="alert">
+            <p className="mt-3 text-sn-xs text-red-400" role="alert">
               {error}
             </p>
           ) : null}
@@ -350,7 +350,7 @@ export function ProfileStrengthGuidedModal({
                 rows={2}
                 placeholder={current?.placeholder || 'Type your answer…'}
                 disabled={loading}
-                className="min-h-[44px] flex-1 resize-none rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:outline-none disabled:opacity-60"
+                className="min-h-[44px] flex-1 resize-none rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 text-sn-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:outline-none disabled:opacity-60"
               />
               <button
                 type="button"

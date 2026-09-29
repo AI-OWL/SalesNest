@@ -53,7 +53,7 @@ const SALESREP_STEPS: AppTourStep[] = [
     id: 'chrome',
     target: 'global-chrome',
     title: 'Quick access',
-    body: 'Notifications, theme, settings, and sign-out sit right under your streak — always one click away.',
+    body: 'Notifications, theme, settings, and sign out sit right under your streak — always one click away.',
     placement: 'right',
   },
   {
@@ -68,7 +68,7 @@ const ADMIN_STEPS: AppTourStep[] = [
   {
     id: 'welcome',
     title: 'Welcome to SalesNest',
-    body: 'A quick tour of the workspace for admins and managers. Build training, monitor the team, and keep Company DNA current.',
+    body: 'A quick tour of the workspace for admins and managers. Build training, monitor the team, and keep Company Information current.',
     placement: 'center',
   },
   {
@@ -82,14 +82,14 @@ const ADMIN_STEPS: AppTourStep[] = [
     id: 'new-course',
     target: 'nav-new-course',
     title: 'Create lessons',
-    body: 'Spin up a new Hatch program or library lesson. Content is grounded in your Company DNA and rep-ready out of the box.',
+    body: 'Spin up a new Hatch program or library lesson. Content is grounded in your Company Information and rep ready out of the box.',
     placement: 'right',
   },
   {
     id: 'analytics',
     target: 'nav-analytics',
     title: 'Analytics',
-    body: 'Team-wide performance, module completion, and coaching signals. Drill into reps or teams from here.',
+    body: 'Team wide performance, module completion, and coaching signals. Drill into reps or teams from here.',
     placement: 'right',
   },
   {
@@ -102,8 +102,8 @@ const ADMIN_STEPS: AppTourStep[] = [
   {
     id: 'company-dna',
     target: 'nav-company-dna',
-    title: 'Company DNA',
-    body: 'Your product story, ICP, objections, and talk tracks. Hatch uses this to generate lessons and voice practice scenarios.',
+    title: 'Company Information',
+    body: 'Your products and services, ideal prospects, objections, and talk tracks. Hatch uses this for lessons and practice scenarios.',
     placement: 'right',
   },
   {
@@ -117,14 +117,14 @@ const ADMIN_STEPS: AppTourStep[] = [
     id: 'integrations',
     target: 'nav-integrations',
     title: 'Integrations',
-    body: 'Connect CRM, Drive, and other tools so enrichment and workspace signals stay in sync.',
+    body: 'Connect your CRM, Drive, and other tools so deal notes and files stay up to date.',
     placement: 'right',
   },
   {
     id: 'notifications',
     target: 'nav-notifications',
     title: 'Notifications',
-    body: 'Alerts for enrollments, completions, and workspace events worth acting on.',
+    body: 'Alerts for new reps, completed training, and updates worth acting on.',
     placement: 'right',
   },
   {
@@ -138,13 +138,13 @@ const ADMIN_STEPS: AppTourStep[] = [
     id: 'chrome',
     target: 'global-chrome',
     title: 'Quick access',
-    body: 'Notifications, theme, settings, and sign-out live at the bottom of the sidebar — always one click away.',
+    body: 'Notifications, theme, settings, and sign out live at the bottom of the sidebar — always one click away.',
     placement: 'right',
   },
   {
     id: 'finish',
     title: "You're set",
-    body: 'Start with Company DNA or Library when building programs. Replay this tour from Settings → Help anytime.',
+    body: 'Start with Company Information or Library when building programs. Replay this tour from Settings → Help anytime.',
     placement: 'center',
   },
 ];
@@ -166,6 +166,6 @@ export function tourIdForNavItem(href: string, label: string): string | undefine
   if (href === '/settings/integrations') return 'nav-integrations';
   if (href === '/notifications') return 'nav-notifications';
   if (href === '/settings') return 'nav-settings';
-  if (label === 'New lesson') return 'nav-new-course';
+  if (label === 'New lesson') return 'nav new course';
   return undefined;
 }

@@ -220,7 +220,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
   )
 
   const fieldClass = cn(
-    'mt-1.5 w-full rounded-[10px] bg-[color:var(--s1)]/85 px-3.5 py-2.5 text-[15px] leading-[1.45] text-[color:var(--t1)] outline-none transition-shadow',
+    'mt-1.5 w-full rounded-[10px] bg-[color:var(--s1)]/85 px-3.5 py-2.5 text-sn-base leading-[1.45] text-[color:var(--t1)] outline-none transition-shadow',
     'shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] ring-1 ring-inset ring-white/[0.09] placeholder:text-[color:var(--t3)]',
     'focus:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)] focus:ring-2 focus:ring-[color:var(--bb)]',
   )
@@ -229,7 +229,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
     return (
       <div
         className={cn(
-          'rounded-xl bg-[color:var(--s2)]/35 px-4 py-3 text-[13px] text-[color:var(--t3)]',
+          'rounded-xl bg-[color:var(--s2)]/35 px-4 py-3 text-sn-sm text-[color:var(--t3)]',
           className,
         )}
       >
@@ -242,7 +242,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
     return (
       <div
         className={cn(
-          'rounded-xl bg-[color:var(--s2)]/35 px-4 py-3 text-[13px] text-[color:var(--t3)]',
+          'rounded-xl bg-[color:var(--s2)]/35 px-4 py-3 text-sn-sm text-[color:var(--t3)]',
           className,
         )}
       >
@@ -262,21 +262,21 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
       <div className="border-b border-white/[0.07] bg-gradient-to-b from-[color:var(--s3)]/30 to-transparent px-4 py-4 sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Program review</p>
-            <p className="mt-1 text-[16px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Course structure</p>
-            <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Program review</p>
+            <p className="mt-1 text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Course structure</p>
+            <p className="mt-1.5 max-w-[62ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Course → modules → lessons (theory, practice, voice). Edit here for the clearest view — the builder still
               reads the same contract text.
             </p>
           </div>
           {editable ? (
-            <span className="shrink-0 rounded-full bg-[color:var(--bt)]/45 px-3 py-1 text-[11px] font-medium text-[color:var(--blue)]">
+            <span className="shrink-0 rounded-full bg-[color:var(--bt)]/45 px-3 py-1 text-sn-xs font-medium text-[color:var(--blue)]">
               Live edit
             </span>
           ) : null}
         </div>
         {editable ? (
-          <p className="mt-3 text-[12px] leading-snug text-[color:var(--t3)]">
+          <p className="mt-3 text-sn-xs leading-snug text-[color:var(--t3)]">
             Fields below sync to the optional raw outline panel — use whichever feels faster.
           </p>
         ) : null}
@@ -290,7 +290,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
             </div>
             <div className="min-w-0 flex-1 space-y-3">
             <div>
-              <label className="text-[12px] font-medium text-[color:var(--t3)]" htmlFor={`${uid}-program-title`}>
+              <label className="text-sn-xs font-medium text-[color:var(--t3)]" htmlFor={`${uid}-program-title`}>
                 Course / program title
               </label>
               {editable ? (
@@ -308,13 +308,13 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                   autoComplete="off"
                 />
               ) : (
-                <p className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">
+                <p className="mt-1 text-sn-base font-semibold text-[color:var(--t1)]">
                   {model.programTitle || '— title in outline —'}
                 </p>
               )}
             </div>
             <div>
-              <label className="text-[12px] font-medium text-[color:var(--t3)]" htmlFor={`${uid}-audience`}>
+              <label className="text-sn-xs font-medium text-[color:var(--t3)]" htmlFor={`${uid}-audience`}>
                 Audience
               </label>
               {editable ? (
@@ -332,26 +332,26 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                   autoComplete="off"
                 />
               ) : model.audience ? (
-                <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+                <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
                   <span className="text-[color:var(--t3)]">Audience</span> · {model.audience}
                 </p>
               ) : null}
             </div>
             <div>
-              <p className="text-[12px] font-medium text-[color:var(--t3)]">Module count</p>
+              <p className="text-sn-xs font-medium text-[color:var(--t3)]">Module count</p>
               {editable ? (
                 <>
-                  <p className="mt-1 text-[14px] text-[color:var(--t1)]">
+                  <p className="mt-1 text-sn-base text-[color:var(--t1)]">
                     {model.modules.length} module{model.modules.length === 1 ? '' : 's'}
                   </p>
-                  <p id={`${uid}-module-count-hint`} className="mt-1 text-[11px] text-[color:var(--t3)]">
+                  <p id={`${uid}-module-count-hint`} className="mt-1 text-sn-xs text-[color:var(--t3)]">
                     Use <span className="text-[color:var(--t2)]">Add module</span> below or{' '}
                     <span className="text-[color:var(--t2)]">Remove module</span> on a card to change length — avoids
                     mismatched titles and times.
                   </p>
                 </>
               ) : model.moduleCount ? (
-                <p className="mt-1 text-[13px] text-[color:var(--t3)]">Module count: {model.moduleCount}</p>
+                <p className="mt-1 text-sn-sm text-[color:var(--t3)]">Module count: {model.moduleCount}</p>
               ) : null}
             </div>
           </div>
@@ -359,7 +359,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
         </section>
 
         <section className="mt-5" aria-label="Modules and lessons">
-          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Modules & lessons</p>
+          <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Modules & lessons</p>
           <div className="space-y-4">
         {model.modules.map((m, mi) => (
           <div
@@ -373,7 +373,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
               <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-0 flex-1">
-                    <label className="text-[12px] font-medium text-[color:var(--t3)]" htmlFor={`${uid}-mod-title-${mi}`}>
+                    <label className="text-sn-xs font-medium text-[color:var(--t3)]" htmlFor={`${uid}-mod-title-${mi}`}>
                       Module {mi + 1} title
                     </label>
                     {editable ? (
@@ -392,11 +392,11 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                         autoComplete="off"
                       />
                     ) : (
-                      <p className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">{m.title}</p>
+                      <p className="mt-1 text-sn-base font-semibold text-[color:var(--t1)]">{m.title}</p>
                     )}
                   </div>
                   <div className="w-[100px] shrink-0 sm:w-[120px]">
-                    <label className="text-[12px] font-medium text-[color:var(--t3)]" htmlFor={`${uid}-mod-min-${mi}`}>
+                    <label className="text-sn-xs font-medium text-[color:var(--t3)]" htmlFor={`${uid}-mod-min-${mi}`}>
                       Time
                     </label>
                     {editable ? (
@@ -415,11 +415,11 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                         autoComplete="off"
                       />
                     ) : m.minutes ? (
-                      <p className="mt-1 text-[13px] text-[color:var(--t3)]">{m.minutes}</p>
+                      <p className="mt-1 text-sn-sm text-[color:var(--t3)]">{m.minutes}</p>
                     ) : null}
                   </div>
                 </div>
-                <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
+                <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
                   Screens for theory & practice; voice wraps the apply step (settings can add end-of-module voice too).
                 </p>
 
@@ -466,19 +466,19 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                         ) : parsed?.num ? (
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-[color:var(--t1)] ring-1 ring-[color:var(--line)]/60">
+                              <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-semibold tracking-wide text-[color:var(--t1)] ring-1 ring-[color:var(--line)]/60">
                                 {parsed.num}
                               </span>
                               {parsed.phase ? (
-                                <span className="text-[12px] font-medium text-[color:var(--t3)]">{parsed.phase}</span>
+                                <span className="text-sn-xs font-medium text-[color:var(--t3)]">{parsed.phase}</span>
                               ) : null}
                             </div>
                             {parsed.detail ? (
-                              <p className="mt-1.5 text-[14px] leading-relaxed text-[color:var(--t2)]">{parsed.detail}</p>
+                              <p className="mt-1.5 text-sn-base leading-relaxed text-[color:var(--t2)]">{parsed.detail}</p>
                             ) : null}
                           </div>
                         ) : (
-                          <p className="min-w-0 flex-1 pt-0.5 text-[14px] leading-relaxed text-[color:var(--t2)]">
+                          <p className="min-w-0 flex-1 pt-0.5 text-sn-base leading-relaxed text-[color:var(--t2)]">
                             {parsed?.detail ?? lesson}
                           </p>
                         )}
@@ -488,7 +488,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                     })}
                   </ul>
                 ) : (
-                  <p className="mt-2 text-[12px] italic text-[color:var(--t3)]">
+                  <p className="mt-2 text-sn-xs italic text-[color:var(--t3)]">
                     No indented lesson rows yet — the coach will add default lessons under each module when you continue, or
                     paste your own under each “Module k” line.
                   </p>
@@ -505,7 +505,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                           mm.lessons = [...(mm.lessons.length ? mm.lessons : [...DEFAULT_LESSON_STUBS]), 'New lesson — …']
                         })
                       }
-                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s3)]"
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s3)]"
                     >
                       <Plus className="size-3" aria-hidden />
                       Add lesson
@@ -520,7 +520,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                           d.moduleCount = String(d.modules.length)
                         })
                       }
-                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-[color:var(--t3)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t2)] disabled:pointer-events-none disabled:opacity-35"
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sn-xs font-medium text-[color:var(--t3)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t2)] disabled:pointer-events-none disabled:opacity-35"
                     >
                       <Trash2 className="size-3" aria-hidden />
                       Remove module
@@ -549,7 +549,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                   d.moduleCount = '1'
                 })
               }
-              className="inline-flex items-center gap-2 rounded-full bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-full bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white hover:opacity-90"
             >
               <Plus className="size-4" aria-hidden />
               Add first module
@@ -564,9 +564,9 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
               <FileText className="size-4" aria-hidden />
             </div>
             <div className="min-w-0 flex-1 space-y-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Outcome & guardrails</p>
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Outcome & guardrails</p>
               <div>
-                <label className="text-[12px] font-medium text-[color:var(--t3)]" htmlFor={`${uid}-outcome`}>
+                <label className="text-sn-xs font-medium text-[color:var(--t3)]" htmlFor={`${uid}-outcome`}>
                   Outcome
                 </label>
                 {editable ? (
@@ -583,13 +583,13 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                     placeholder="What learners should be able to do"
                   />
                 ) : model.outcome ? (
-                  <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+                  <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
                     <span className="font-medium text-[color:var(--t3)]">Outcome</span> · {model.outcome}
                   </p>
                 ) : null}
               </div>
               <div>
-                <label className="text-[12px] font-medium text-[color:var(--t3)]" htmlFor={`${uid}-tone`}>
+                <label className="text-sn-xs font-medium text-[color:var(--t3)]" htmlFor={`${uid}-tone`}>
                   Tone / must-include
                 </label>
                 {editable ? (
@@ -606,13 +606,13 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                     placeholder="e.g. Engaging and interactive"
                   />
                 ) : model.tone ? (
-                  <p className="mt-1 text-[13px] text-[color:var(--t2)]">
-                    <span className="font-medium text-[color:var(--t3)]">Tone / must-include</span> · {model.tone}
+                  <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
+                    <span className="font-medium text-[color:var(--t3)]">Tone / must include</span> · {model.tone}
                   </p>
                 ) : null}
               </div>
               <div>
-                <label className="text-[12px] font-medium text-[color:var(--t3)]" htmlFor={`${uid}-notes`}>
+                <label className="text-sn-xs font-medium text-[color:var(--t3)]" htmlFor={`${uid}-notes`}>
                   Notes (optional)
                 </label>
                 {editable ? (
@@ -629,7 +629,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                     placeholder="Anything else for the builder"
                   />
                 ) : model.notes ? (
-                  <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+                  <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
                     <span className="font-medium text-[color:var(--t3)]">Notes</span> · {model.notes}
                   </p>
                 ) : null}
@@ -655,7 +655,7 @@ export function ParsedProgramOutline({ brief, onBriefChange, className }: Props)
                   d.moduleCount = String(d.modules.length)
                 })
               }
-              className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-semibold text-[color:var(--blue)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s3)]"
+              className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sn-sm font-semibold text-[color:var(--blue)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s3)]"
             >
               <Plus className="size-4" aria-hidden />
               Add module

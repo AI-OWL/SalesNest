@@ -95,7 +95,7 @@ export function ArenaIntro({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.2 }}
-          className="text-[10px] font-semibold uppercase tracking-[0.25em] text-muted-foreground mb-3"
+          className="text-sn-xs font-semibold uppercase tracking-[0.25em] text-muted-foreground mb-3"
         >
           Arena
         </motion.span>
@@ -122,7 +122,7 @@ export function ArenaIntro({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, delay: 0.5 }}
-          className="mt-2 text-[11px] uppercase tracking-widest text-muted-foreground/80"
+          className="mt-2 text-sn-xs uppercase tracking-widest text-muted-foreground/80"
         >
           Brief → Call → Feedback · 4 stages
         </motion.p>

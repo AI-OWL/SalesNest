@@ -138,18 +138,18 @@ export default function ProductContextPage() {
         <div className="grid gap-8 lg:grid-cols-2 lg:gap-10">
           <div className="space-y-6">
             <div className="border-l-[3px] border-[var(--sn-red)]/70 pl-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Narrative</p>
-              <p className="mt-2 text-[13px] font-normal leading-relaxed text-foreground">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Narrative</p>
+              <p className="mt-2 text-sn-sm font-normal leading-relaxed text-foreground">
                 {productDescription.trim()
                   ? productDescription
                   : 'Describe your product or service in a few sentences—what it does, who it’s for, and the outcome buyers get.'}
               </p>
             </div>
             <div className="border-l-[3px] border-border pl-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Value story</p>
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Value story</p>
               <p
                 className={cn(
-                  'mt-2 text-[13px] font-normal leading-relaxed',
+                  'mt-2 text-sn-sm font-normal leading-relaxed',
                   coreValueProposition.trim() ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
@@ -163,7 +163,7 @@ export default function ProductContextPage() {
           <div className="space-y-8">
             <section>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <label className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                <label className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                   Common objections
                 </label>
                 <HatchSetupAiActionButton label="Generate" loading={false} onClick={pullObjectionsFromDna} />
@@ -177,7 +177,7 @@ export default function ProductContextPage() {
                       if (commonObjections.includes(ex) || commonObjections.length >= 15) return;
                       setCommonObjections([...commonObjections, ex]);
                     }}
-                    className="inline-flex rounded-[20px] border border-dashed border-border bg-muted/40 px-[14px] py-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground dark:bg-muted/20"
+                    className="inline-flex rounded-[20px] border border-dashed border-border bg-muted/40 px-[14px] py-2 text-sn-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground dark:bg-muted/20"
                   >
                     {ex}
                   </button>
@@ -194,7 +194,7 @@ export default function ProductContextPage() {
                   onChange={(e) => setObjDraft(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addObjection())}
                   placeholder="Add objection…"
-                  className="min-w-0 flex-1 border-0 border-b-2 border-border bg-transparent py-2 text-[13px] outline-none focus-visible:border-foreground"
+                  className="min-w-0 flex-1 border-0 border-b-2 border-border bg-transparent py-2 text-sn-sm outline-none focus-visible:border-foreground"
                 />
                 <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-full" onClick={addObjection}>
                   <Plus className="h-4 w-4" />
@@ -204,7 +204,7 @@ export default function ProductContextPage() {
 
             <section>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                <label className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                <label className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                   Buying scenarios
                 </label>
               </div>
@@ -217,7 +217,7 @@ export default function ProductContextPage() {
                       if (commonBuyingScenarios.includes(ex) || commonBuyingScenarios.length >= 15) return;
                       setCommonBuyingScenarios([...commonBuyingScenarios, ex]);
                     }}
-                    className="inline-flex rounded-[20px] border border-dashed border-border bg-muted/40 px-[14px] py-2 text-[13px] text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground dark:bg-muted/20"
+                    className="inline-flex rounded-[20px] border border-dashed border-border bg-muted/40 px-[14px] py-2 text-sn-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground dark:bg-muted/20"
                   >
                     {ex}
                   </button>
@@ -237,7 +237,7 @@ export default function ProductContextPage() {
                   onChange={(e) => setScenarioDraft(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addScenario())}
                   placeholder="Add scenario…"
-                  className="min-w-0 flex-1 border-0 border-b-2 border-border bg-transparent py-2 text-[13px] outline-none focus-visible:border-foreground"
+                  className="min-w-0 flex-1 border-0 border-b-2 border-border bg-transparent py-2 text-sn-sm outline-none focus-visible:border-foreground"
                 />
                 <Button type="button" variant="outline" size="icon" className="shrink-0 rounded-full" onClick={addScenario}>
                   <Plus className="h-4 w-4" />
@@ -248,7 +248,7 @@ export default function ProductContextPage() {
         </div>
 
         <div className="mt-8 space-y-4 border-t border-border pt-6">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">Edit narrative</p>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground">Edit narrative</p>
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="space-y-2">
               <div className="flex justify-between gap-2">

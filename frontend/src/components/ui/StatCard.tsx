@@ -49,7 +49,7 @@ export function StatCard({ label, value, icon, change, color, suffix, animate = 
       </p>
       <p className="stat-label">{label}</p>
       {change && (
-        <p className="text-[11px] font-medium"
+        <p className="text-sn-xs font-medium"
           style={{
             color: change.startsWith('+')
               ? 'var(--sn-green)'

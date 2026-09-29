@@ -51,7 +51,7 @@ export function CoursesModuleDetailDialog({ lesson, rangeDays, onClose }: Props)
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="max-h-[min(88vh,820px)] max-w-lg overflow-y-auto">
+      <DialogContent placement="right">
         <DialogHeader>
           <DialogTitle>{lesson?.title ?? 'Lesson'}</DialogTitle>
           <DialogDescription>
@@ -60,12 +60,12 @@ export function CoursesModuleDetailDialog({ lesson, rangeDays, onClose }: Props)
         </DialogHeader>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-[13px] text-[color:var(--t2)]">
+          <div className="flex items-center justify-center gap-2 py-12 text-sn-sm text-[color:var(--t2)]">
             <Loader2 className="size-4 animate-spin" aria-hidden />
             Loading lesson data…
           </div>
         ) : error ? (
-          <p className="py-8 text-center text-[13px] text-[color:var(--r)]">{error}</p>
+          <p className="py-8 text-center text-sn-sm text-[color:var(--r)]">{error}</p>
         ) : detail ? (
           <div className="space-y-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -82,30 +82,30 @@ export function CoursesModuleDetailDialog({ lesson, rangeDays, onClose }: Props)
                   key={s.label}
                   className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-3 py-2.5"
                 >
-                  <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+                  <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
                     {s.label}
                   </p>
-                  <p className="mt-1 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">{s.value}</p>
+                  <p className="mt-1 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">{s.value}</p>
                 </div>
               ))}
             </div>
 
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-[13px] font-medium text-[color:var(--t1)]">Completion</span>
-                <span className="text-[13px] tabular-nums text-[color:var(--t2)]">{detail.completion_pct}%</span>
+                <span className="text-sn-sm font-medium text-[color:var(--t1)]">Completion</span>
+                <span className="text-sn-sm tabular-nums text-[color:var(--t2)]">{detail.completion_pct}%</span>
               </div>
               <ProgressBar value={detail.completion_pct} tone="info" size="sm" />
             </div>
 
             {detail.coaching_focus.length > 0 ? (
               <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                   Coaching focus
                 </p>
                 <ul className="mt-2 space-y-1.5">
                   {detail.coaching_focus.map((item) => (
-                    <li key={item.text} className="text-[13px] text-[color:var(--t1)]">
+                    <li key={item.text} className="text-sn-sm text-[color:var(--t1)]">
                       {item.text}
                     </li>
                   ))}
@@ -115,7 +115,7 @@ export function CoursesModuleDetailDialog({ lesson, rangeDays, onClose }: Props)
 
             {detail.activity.length > 0 ? (
               <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                <p className="mb-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                   Recent activity
                 </p>
                 <ul className="max-h-48 space-y-2 overflow-y-auto">
@@ -124,8 +124,8 @@ export function CoursesModuleDetailDialog({ lesson, rangeDays, onClose }: Props)
                       key={row.id}
                       className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2"
                     >
-                      <p className="text-[12px] text-[color:var(--t1)]">{row.body}</p>
-                      <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{row.category}</p>
+                      <p className="text-sn-xs text-[color:var(--t1)]">{row.body}</p>
+                      <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">{row.category}</p>
                     </li>
                   ))}
                 </ul>

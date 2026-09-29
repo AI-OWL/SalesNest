@@ -168,6 +168,30 @@ def pick_leaderboard_enrollment(
     return sorted(pool, key=sort_key)[0]
 
 
+def _module_completion_pct(modules_completed: int, total_modules: int) -> int:
+    total = int(total_modules or 0)
+    done = int(modules_completed or 0)
+    if total <= 0:
+        return 0
+    return int(round(min(100, max(0, 100 * done / total))))
+
+
+def _leaderboard_stats_from_row(row: HatchLeaderboardRowResponse) -> Dict[str, Any]:
+    total = int(row.total_modules or 0)
+    done = int(row.modules_completed or 0)
+    return {
+        "rank": int(row.rank),
+        "modules_completed": done,
+        "total_modules": total,
+        "module_completion_pct": _module_completion_pct(done, total),
+        "quiz_avg_score": float(row.quiz_avg_score or 0.0),
+        "hatch_xp": int(row.hatch_xp or 0),
+        "blocks_completed": int(row.blocks_completed or 0),
+        "streak": int(row.streak or 0),
+        "scored_sessions": int(row.scored_sessions or 0),
+    }
+
+
 def _cohort_context(
     enrollment: HatchEnrollment,
     progress_rows: List[HatchModuleProgress],
@@ -175,6 +199,8 @@ def _cohort_context(
     xp_total: int = 0,
     streak_days: int = 0,
     training_avg: float = 0.0,
+    total_modules: int = 0,
+    scored_sessions: int = 0,
 ) -> Dict[str, Any]:
     modules_done = sum(1 for p in progress_rows if p.status == "completed")
     blocks = sum(_blocks_done(p.content_blocks_completed) for p in progress_rows)
@@ -186,13 +212,17 @@ def _cohort_context(
     )
     days = _days_since_enrollment(enrollment.enrolled_at)
     speed = blocks / days
+    total = int(total_modules or 0)
     return {
         "modules_completed": modules_done,
+        "total_modules": total,
+        "module_completion_pct": _module_completion_pct(modules_done, total),
         "blocks_completed": blocks,
         "quiz_avg_score": round(readiness, 1) if readiness else 0.0,
         "hatch_xp": max(int(xp_total or 0), course_xp),
         "streak_days": streak,
         "blocks_per_day": round(speed, 2),
+        "scored_sessions": int(scored_sessions or 0),
         "enrollment_status": enrollment.status,
     }
 
@@ -343,12 +373,13 @@ def _rows_from_practice_users(
             {
                 "user_id": str(key),
                 "name": _profile_name(db, key),
-                "modules_completed": count,
+                "modules_completed": 0,
                 "quiz_avg_score": round(float(avg), 1) if avg else 0.0,
                 "hatch_xp": int(xp_total or 0),
-                "blocks_completed": count,
+                "blocks_completed": 0,
                 "streak": int(streak or 0),
-                "total_modules": max(int(total_modules or 0), count, 1),
+                "total_modules": int(total_modules or 0),
+                "scored_sessions": count,
                 "days_since_enrollment": 1,
             }
         )
@@ -367,6 +398,7 @@ def _rows_from_practice_users(
                 streak=r["streak"],
                 change=0,
                 total_modules=int(r["total_modules"]),
+                scored_sessions=int(r.get("scored_sessions") or 0),
                 days_since_enrollment=int(r["days_since_enrollment"]),
             )
         )
@@ -506,12 +538,13 @@ def _build_hatch_leaderboard_inner(
                 {
                     "user_id": str(enr.user_id),
                     "name": _profile_name(db, enr.user_id),
-                    "modules_completed": max(modules_completed, scored_count),
+                    "modules_completed": modules_completed,
                     "quiz_avg_score": round(float(readiness), 1) if readiness else 0.0,
                     "hatch_xp": hatch_xp,
-                    "blocks_completed": max(blocks_completed, scored_count),
+                    "blocks_completed": blocks_completed,
                     "streak": streak,
-                    "total_modules": max(int(total_modules), scored_count, 1),
+                    "total_modules": int(total_modules),
+                    "scored_sessions": scored_count,
                     "days_since_enrollment": days_enr,
                 }
             )
@@ -531,6 +564,7 @@ def _build_hatch_leaderboard_inner(
                     streak=r["streak"],
                     change=0,
                     total_modules=int(total_modules),
+                    scored_sessions=int(r.get("scored_sessions") or 0),
                     days_since_enrollment=int(r["days_since_enrollment"]),
                 )
             )
@@ -602,6 +636,7 @@ def build_org_hatch_leaderboard(
             by_enrollment[p.enrollment_id].append(p)
 
         training_avg = _training_avg_by_user(db, user_ids)
+        scored_stats = _scored_training_stats_by_user(db, user_ids)
         gamification = _gamification_by_user(db, user_ids)
 
         raw_rows: List[Dict[str, Any]] = []
@@ -610,8 +645,10 @@ def build_org_hatch_leaderboard(
             modules_completed = sum(1 for p in rows if p.status == "completed")
             blocks_completed = sum(_blocks_done(p.content_blocks_completed) for p in rows)
             quiz_avg, quiz_pts = _quiz_avg_and_points(rows)
+            uid_key = coerce_user_uuid(enr.user_id)
+            scored_count, _ = scored_stats.get(uid_key, (0, 0.0))
             readiness = training_avg.get(enr.user_id) or quiz_avg
-            xp_total, streak_current = gamification.get(coerce_user_uuid(enr.user_id), (0, 0))
+            xp_total, streak_current = gamification.get(uid_key, (0, 0))
             course_xp = 100 * modules_completed + quiz_pts
             hatch_xp = max(xp_total, course_xp)
             streak = streak_current or _longest_streak(_enrollment_activity_dates(db, enr.id))
@@ -626,6 +663,7 @@ def build_org_hatch_leaderboard(
                     "blocks_completed": blocks_completed,
                     "streak": streak,
                     "total_modules": int(total_modules),
+                    "scored_sessions": scored_count,
                     "days_since_enrollment": days_enr,
                 }
             )
@@ -645,6 +683,7 @@ def build_org_hatch_leaderboard(
                     streak=r["streak"],
                     change=0,
                     total_modules=int(r["total_modules"]),
+                    scored_sessions=int(r.get("scored_sessions") or 0),
                     days_since_enrollment=int(r["days_since_enrollment"]),
                 )
             )
@@ -730,9 +769,18 @@ def build_peer_hatch_context(viewer_id: str, target_user_id: str) -> Optional[Di
 
         stats_ids = [v_enr.user_id, target_enr.user_id]
         training_avg = _training_avg_by_user(db, stats_ids)
+        scored_stats = _scored_training_stats_by_user(db, stats_ids)
         gamification = _gamification_by_user(db, stats_ids)
         v_xp, v_streak = gamification.get(coerce_user_uuid(v_enr.user_id), (0, 0))
         t_xp, t_streak = gamification.get(coerce_user_uuid(target_enr.user_id), (0, 0))
+        course_total_modules = (
+            db.query(func.count(HatchModule.id))
+            .filter(HatchModule.course_id == v_enr.course_id)
+            .scalar()
+            or 0
+        )
+        v_scored, _ = scored_stats.get(coerce_user_uuid(v_enr.user_id), (0, 0.0))
+        t_scored, _ = scored_stats.get(coerce_user_uuid(target_enr.user_id), (0, 0.0))
 
         return {
             "viewer_name": _profile_name(db, UUID(viewer_id)),
@@ -743,6 +791,8 @@ def build_peer_hatch_context(viewer_id: str, target_user_id: str) -> Optional[Di
                 xp_total=v_xp,
                 streak_days=v_streak,
                 training_avg=training_avg.get(v_enr.user_id, 0.0),
+                total_modules=int(course_total_modules),
+                scored_sessions=v_scored,
             ),
             "target": _cohort_context(
                 target_enr,
@@ -750,6 +800,8 @@ def build_peer_hatch_context(viewer_id: str, target_user_id: str) -> Optional[Di
                 xp_total=t_xp,
                 streak_days=t_streak,
                 training_avg=training_avg.get(target_enr.user_id, 0.0),
+                total_modules=int(course_total_modules),
+                scored_sessions=t_scored,
             ),
             "target_rank": target_rank,
         }

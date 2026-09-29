@@ -3,7 +3,7 @@ import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTok
 
 /** Typography + canvas text default — matches `LearningAnalyticsClient` / workspace operator pages. */
 export const ENTERPRISE_PAGE_TYPOGRAPHY =
-  'antialiased [font-family:var(--font-inter),system-ui,sans-serif] text-[color:var(--t1)]';
+  'antialiased text-[color:var(--t1)]';
 
 /**
  * Centered column for enterprise pages.

@@ -525,7 +525,7 @@ function QuizFeedback({
           <div className="min-w-0 flex-1">
             <p
               className={cn(
-                "text-[11px] font-semibold uppercase tracking-[0.14em]",
+                "text-sn-xs font-semibold uppercase tracking-[0.14em]",
                 isCorrect ? "text-[color:var(--g)]" : "text-[color:var(--r)]",
               )}
             >
@@ -538,7 +538,7 @@ function QuizFeedback({
                   ? "Let's see why this is the right move."
                   : "Let's see why that misses."}
             </p>
-            <p className="mt-2 text-[11px] text-[color:var(--t3)]">Hatch Coach</p>
+            <p className="mt-2 text-sn-xs text-[color:var(--t3)]">Hatch Coach</p>
           </div>
         </div>
       </div>

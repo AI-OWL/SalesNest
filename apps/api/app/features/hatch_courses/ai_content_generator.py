@@ -511,7 +511,7 @@ _ADMIN_SUBJECT_PLANNER_ADDENDUM = (
     "the module — not a generic sales-ramp lesson inferred from the title. "
     "Every brief topic and key_points must deliver what the admin asked for. "
     "Company context only supplies real product names, buyers, objections, and proof. "
-    "Never substitute a stock Discovery, Pitch, ICP, or Company DNA lesson when the "
+    "Never substitute a stock Discovery, Pitch, ICP, or Company Information lesson when the "
     "admin described a different skill or scenario."
     "\nIf COURSE CONTEXT (prior modules) is present, treat it as what reps already "
     "learned in THIS course. Do not reteach it. Reference those exact module names "
@@ -535,7 +535,7 @@ MODULE_PURPOSES: Dict[str, str] = {
         "Reads and quizzes should use real product, category, and mission detail from company context. "
         "When activities appear, they should reinforce outcome-led framing and credible differentiation, not internal jargon or feature lists without 'so what'."
     ),
-    "Company DNA — Overview": (
+    "Company Information — Overview": (
         "Goal: New reps understand who the company is, what it sells, how the team communicates, and can explain the company in buyer language before certification.\n"
         "Every read and quiz must cite specifics from COMPANY CONTEXT — website summary, one-pager, value props, ICP, sales methodology. "
         "No generic 'we help businesses grow' copy."
@@ -575,7 +575,7 @@ MODULE_PURPOSES: Dict[str, str] = {
     "Conversation Arena": (
         "Goal: End-to-end conversation practice — pitch, discovery, objections, closing, capstone call with brief → call → mentor debrief per stage."
     ),
-    "Company DNA": (
+    "Company Information": (
         "Goal: New reps understand who the company is, what it sells, how the team communicates, and can explain the company in buyer language before certification.\n"
         "Every read and quiz must cite specifics from COMPANY CONTEXT — website summary, one-pager, value props, ICP, sales methodology. "
         "Include strong vs weak examples of how reps explain the company on a call."
@@ -637,7 +637,9 @@ def _resolve_canned_module_purpose(module_title: str, *, admin_subject: str = ""
     from app.features.company_dna.company_overview_module import is_company_overview_module
 
     if is_company_overview_module(module_title):
-        return MODULE_PURPOSES.get("Company DNA — Overview") or MODULE_PURPOSES.get("Company Info")
+        return MODULE_PURPOSES.get("Company Information — Overview") or MODULE_PURPOSES.get(
+            "Company Info"
+        )
     return None
 
 
@@ -677,7 +679,7 @@ COMPANY CONTEXT (sales tone and framing only — document above is the subject m
 {admin_subject}
 
 Every example, quiz question, and activity MUST teach what the admin asked for above.
-Use Company DNA for real product names, buyers, objections, and proof — not to change the topic.
+Use Company Information for real product names, buyers, objections, and proof — not to change the topic.
 {prior_block}
 
 COMPANY CONTEXT (product/ICP facts only — admin description is the subject):
@@ -685,9 +687,9 @@ COMPANY CONTEXT (product/ICP facts only — admin description is the subject):
     if prior_block:
         return f"""{prior_block.strip()}
 
-COMPANY CONTEXT (Company DNA — products, ICP, objections, value prop; all copy must align):
+COMPANY CONTEXT (Company Information — products, ICP, objections, value prop; all copy must align):
 {company_context}"""
-    return f"""COMPANY CONTEXT (Company DNA — products, ICP, objections, value prop; all copy must align):
+    return f"""COMPANY CONTEXT (Company Information — products, ICP, objections, value prop; all copy must align):
 {company_context}"""
 
 
@@ -773,7 +775,7 @@ async def plan_module_content(
             [
                 "ADMIN MODULE DESCRIPTION — THIS IS WHAT THE MODULE MUST TEACH.",
                 "Every brief topic and key_points must deliver this description.",
-                "Use Company DNA only for real product names, buyers, objections, and proof.",
+                "Use Company Information only for real product names, buyers, objections, and proof.",
                 "Do not replace the admin's topic with a generic Discovery, Pitch, or ICP lesson.",
                 admin_subject,
                 "",
@@ -1002,7 +1004,7 @@ async def generate_single_screen(
     """
     Pass 2: Generate content for a single screen.
     Returns the payload dict. Newly generated read blocks also get spokenBeats.
-    After generation, claims are judged against company DNA / source documents
+    After generation, claims are judged against Company Information / source documents
     on faithfulness, context recall, and answer relevance. Score below 0.95
     retries once with tighter DNA and temperature 0, then falls back to a safe placeholder.
 
@@ -1188,7 +1190,7 @@ async def _generate_single_screen_raw(
     note = (admin_lesson_note or "").strip()
     if note:
         admin_note_section = (
-            "\nHATCH EDITOR NOTES FOR THIS LESSON (must shape generated copy; combine with Company DNA above):\n"
+            "\nHATCH EDITOR NOTES FOR THIS LESSON (must shape generated copy; combine with Company Information above):\n"
             f"{note}\n"
         )
 
@@ -1212,7 +1214,7 @@ async def _generate_single_screen_raw(
             "- scenarioBrief, scenarioTitle, and prospectRole must name THIS company's buyers, product, "
             "and situation. Never copy another company's name from examples (Helix, Placeholder Corp, "
             "Northwind, CloudBase) or reuse another module's role-play.\n"
-            "- Do not invent a different vendor, ICP, or pitch than Company DNA for this org.\n"
+            "- Do not invent a different vendor, ICP, or pitch than Company Information for this org.\n"
         )
 
     user_prompt = f"""{context_section}
@@ -1802,12 +1804,12 @@ class ContentGenerator:
             return build_company_context(self.organization_id)
         except Exception as exc:
             logger.warning(
-                "Company DNA/context unavailable for org %s: %s",
+                "Company Information/context unavailable for org %s: %s",
                 self.organization_id,
                 exc,
             )
             return (
-                "Company DNA could not be loaded. Teach from the admin module description. "
+                "Company Information could not be loaded. Teach from the admin module description. "
                 "Use realistic B2B sales language without inventing a specific product catalog."
             )
 
@@ -1870,7 +1872,7 @@ class ContentGenerator:
                 exc,
             )
             company_context = (
-                "Company DNA could not be loaded. Teach from the admin module description. "
+                "Company Information could not be loaded. Teach from the admin module description. "
                 "Use realistic B2B sales language without inventing a specific product catalog."
             )
 

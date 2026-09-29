@@ -38,7 +38,7 @@ const titles: Record<DnaSectionKey, { title: string; sub: string }> = {
   },
   all: {
     title: 'Edit company profile',
-    sub: 'Update high-level fields.',
+    sub: 'Update high level fields.',
   },
 }
 
@@ -121,29 +121,29 @@ export function EditSectionModal({ open, section, dna, onClose, onSaved }: Props
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="border-b border-[rgba(255,255,255,0.06)] px-5 py-4">
-          <h2 id={`${rid}-t`} className="text-[15px] font-semibold text-[color:var(--t1)]">
+          <h2 id={`${rid}-t`} className="text-sn-base font-semibold text-[color:var(--t1)]">
             {meta.title}
           </h2>
-          <p className="mt-1 text-[12px] text-[color:var(--t2)]">{meta.sub}</p>
+          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">{meta.sub}</p>
         </div>
         <div className="max-h-[60vh] space-y-3 overflow-y-auto px-5 py-4">
           {section === 'competitors' ? (
             <>
               <input
-                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-sn-xs text-[color:var(--t1)]"
                 placeholder="Competitor name"
                 value={cName}
                 onChange={(e) => setCName(e.target.value)}
               />
               <textarea
-                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-sn-xs text-[color:var(--t1)]"
                 rows={2}
                 placeholder="Their main pitch"
                 value={cPitch}
                 onChange={(e) => setCPitch(e.target.value)}
               />
               <textarea
-                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-sn-xs text-[color:var(--t1)]"
                 rows={2}
                 placeholder="Why customers choose you instead"
                 value={cDiff}
@@ -154,14 +154,14 @@ export function EditSectionModal({ open, section, dna, onClose, onSaved }: Props
           {section === 'pricing' ? (
             <>
               <textarea
-                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-sn-xs text-[color:var(--t1)]"
                 rows={3}
                 placeholder="What does your product cost?"
                 value={pricing}
                 onChange={(e) => setPricing(e.target.value)}
               />
               <textarea
-                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-sn-xs text-[color:var(--t1)]"
                 rows={2}
                 placeholder="ROI story"
                 value={roi}
@@ -172,13 +172,13 @@ export function EditSectionModal({ open, section, dna, onClose, onSaved }: Props
           {section === 'icp' ? (
             <>
               <input
-                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-sn-xs text-[color:var(--t1)]"
                 placeholder="Buyer role"
                 value={buyerRole}
                 onChange={(e) => setBuyerRole(e.target.value)}
               />
               <textarea
-                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-sn-xs text-[color:var(--t1)]"
                 rows={4}
                 placeholder="Pain points (one per line)"
                 value={pain}
@@ -189,13 +189,13 @@ export function EditSectionModal({ open, section, dna, onClose, onSaved }: Props
           {section === 'objections' ? (
             <>
               <input
-                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-sn-xs text-[color:var(--t1)]"
                 placeholder="Objection text"
                 value={objText}
                 onChange={(e) => setObjText(e.target.value)}
               />
               <select
-                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
+                className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-sn-xs text-[color:var(--t1)]"
                 value={objFreq}
                 onChange={(e) => setObjFreq(e.target.value as typeof objFreq)}
               >
@@ -207,7 +207,7 @@ export function EditSectionModal({ open, section, dna, onClose, onSaved }: Props
           ) : null}
           {section === 'value_props' ? (
             <textarea
-              className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-[12px] text-[color:var(--t1)]"
+              className="w-full rounded-lg border border-[rgba(255,255,255,0.11)] bg-[#2A2A2F] px-3 py-2 text-sn-xs text-[color:var(--t1)]"
               rows={5}
               placeholder="One value prop per line"
               value={vps}
@@ -216,13 +216,13 @@ export function EditSectionModal({ open, section, dna, onClose, onSaved }: Props
           ) : null}
         </div>
         <div className="flex justify-end gap-2 border-t border-[rgba(255,255,255,0.06)] px-5 py-3">
-          <button type="button" className="rounded-md border border-[rgba(255,255,255,0.1)] px-3 py-2 text-[12px]" onClick={onClose}>
+          <button type="button" className="rounded-md border border-[rgba(255,255,255,0.1)] px-3 py-2 text-sn-xs" onClick={onClose}>
             Cancel
           </button>
           <button
             type="button"
             disabled={busy}
-            className="rounded-md bg-[#4F8EF7] px-3 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
+            className="rounded-md bg-[#4F8EF7] px-3 py-2 text-sn-xs font-semibold text-white disabled:opacity-40"
             onClick={() => void save()}
           >
             Save and update DNA →

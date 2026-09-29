@@ -33,23 +33,20 @@ export function RepPageHeader({
     `${greeting ?? 'Welcome'}${displayFirstName ? `, ${displayFirstName}` : ''}`;
 
   return (
-    <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+    <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
       <div className="min-w-0 flex-1">
-        <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+        <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
           {roleLabel}
         </p>
-        <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+        <h1 className="sn-page-title mb-2 text-[color:var(--t1)]">
           {heading}
         </h1>
         {subtitle ? (
-          <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+          <p className="sn-measure text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--text-dim)]">
             {subtitle}
           </p>
         ) : null}
         {belowSubtitle ? <div className="flex flex-wrap gap-2 pt-1">{belowSubtitle}</div> : null}
-        {contextLine?.trim() ? (
-          <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t3)]">{contextLine.trim()}</p>
-        ) : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </header>

@@ -32,7 +32,7 @@ export function AdminCoachingBrief({
   return (
     <section className={cn(HATCH_COURSE_HUB_SHELF_CLASS, 'border-0 p-0 shadow-elevated ring-0')}>
       <div className="px-5 py-5 sm:px-6">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Overview</p>
+        <p className="text-sn-xs font-bold uppercase tracking-[0.2em] text-zinc-500">Overview</p>
         <h2 className="mt-1 text-lg font-semibold tracking-tight text-zinc-50 sm:text-xl">Program overview</h2>
         <p className="mt-2 text-base font-semibold leading-snug text-zinc-100">{coaching_brief.title}</p>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-zinc-400 line-clamp-2">{coaching_brief.body}</p>
@@ -41,28 +41,28 @@ export function AdminCoachingBrief({
       <div className="space-y-5 px-5 pb-6 pt-0 sm:px-6 sm:pt-0">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className={cn(kpiTile, 'border-l-2 border-l-emerald-400/50')}>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">Course progress</p>
+            <p className="text-sn-xs font-bold uppercase tracking-[0.18em] text-zinc-500">Course progress</p>
             <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-emerald-300">
               {cohort_course_progress_pct > 0 ? `${cohort_course_progress_pct}%` : '0'}
             </p>
-            <p className="mt-2 text-[11px] leading-snug text-zinc-500">
+            <p className="mt-2 text-sn-xs leading-snug text-zinc-500">
               Average completion across assigned modules for enrolled learners
             </p>
           </div>
           <div className={cn(kpiTile, 'border-l-2 border-l-sky-400/50')}>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">This week</p>
+            <p className="text-sn-xs font-bold uppercase tracking-[0.18em] text-zinc-500">This week</p>
             <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-sky-200">{sessions_this_week}</p>
-            <p className="mt-2 text-[11px] leading-snug text-zinc-500">Module touches, sims, and scored check-ins</p>
+            <p className="mt-2 text-sn-xs leading-snug text-zinc-500">Module touches, sims, and scored check ins</p>
           </div>
           <div className={cn(kpiTile, 'border-l-2 border-l-rose-400/50')}>
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-zinc-500">Training modules</p>
+            <p className="text-sn-xs font-bold uppercase tracking-[0.18em] text-zinc-500">Training modules</p>
             <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-rose-200">{published_modules}</p>
-            <p className="mt-2 text-[11px] leading-snug text-zinc-500">Modules in your active program</p>
+            <p className="mt-2 text-sn-xs leading-snug text-zinc-500">Modules in your active program</p>
           </div>
         </div>
 
         <div>
-          <p className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
+          <p className="mb-3 flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-wide text-zinc-500">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-nestAccent" aria-hidden />
             Signals
           </p>
@@ -70,7 +70,7 @@ export function AdminCoachingBrief({
             {signals.map((s, i) => (
               <li
                 key={`${s.label}-${i}`}
-                className={cn(HATCH_NESTED_INSET_TILE_CLASS, 'flex gap-3 px-3 py-2.5 text-[13px] leading-snug')}
+                className={cn(HATCH_NESTED_INSET_TILE_CLASS, 'flex gap-3 px-3 py-2.5 text-sn-sm leading-snug')}
               >
                 <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full shadow-sm" style={{ background: s.color }} aria-hidden />
                 <span className="min-w-0 flex-1 text-zinc-400">

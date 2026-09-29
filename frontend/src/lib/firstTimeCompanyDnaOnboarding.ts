@@ -1,5 +1,5 @@
 /**
- * First-time Company DNA onboarding (QA / pilot).
+ * First-time Company Information onboarding (QA / pilot).
  * When a listed email signs in with incomplete onboarding, they are routed to
  * `/onboarding/team` instead of the generic path picker.
  */

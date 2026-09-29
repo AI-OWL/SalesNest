@@ -36,11 +36,11 @@ type Props = {
 function MetricTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-3.5 py-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
-      <p className="mt-1 text-[20px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
+      <p className="mt-1 text-sn-lg font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
         {value}
       </p>
-      {hint ? <p className="mt-1 text-[11px] text-[color:var(--t2)]">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-sn-xs text-[color:var(--t2)]">{hint}</p> : null}
     </div>
   );
 }
@@ -64,10 +64,7 @@ export function DnaGapDetailDialog({ gap, overallPct, onClose }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent
-        className="flex max-h-[min(90vh,820px)] w-[calc(100%-2rem)] max-w-lg flex-col gap-0 overflow-hidden border-[color:var(--line2)] bg-[color:var(--s1)] p-0 sm:max-w-lg"
-        overlayClassName="bg-black/60 backdrop-blur-md"
-      >
+      <DialogContent placement="right" className="bg-[color:var(--s1)]">
         <div className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-5 sm:px-6">
           <DialogHeader className="space-y-3 text-left">
             <div className="flex items-start gap-3 pr-8">
@@ -75,10 +72,10 @@ export function DnaGapDetailDialog({ gap, overallPct, onClose }: Props) {
                 <Dna className="size-5 text-[color:var(--blue)]" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
-                <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                   {gap.label}
                 </DialogTitle>
-                <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <DialogDescription className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   {DIMENSION_COPY[gap.dimension]}
                 </DialogDescription>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -128,14 +125,14 @@ export function DnaGapDetailDialog({ gap, overallPct, onClose }: Props) {
             <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Area completeness</h3>
-                  <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                  <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Area completeness</h3>
+                  <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                     {onTrack
                       ? 'This dimension meets the training readiness threshold.'
                       : `Fill gaps to reach ${DNA_GAP_THRESHOLD}% and improve coaching context.`}
                   </p>
                 </div>
-                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                <span className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
                   {gap.score}%
                 </span>
               </div>
@@ -146,23 +143,23 @@ export function DnaGapDetailDialog({ gap, overallPct, onClose }: Props) {
               <div className="mb-3 flex items-start gap-2">
                 <ListChecks className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
                 <div>
-                  <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">What is missing</h3>
-                  <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                  <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">What is missing</h3>
+                  <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                     {gap.missing.length === 0
                       ? 'No specific fields flagged for this area.'
-                      : `${gap.missing.length} item${gap.missing.length === 1 ? '' : 's'} to address in Company DNA.`}
+                      : `${gap.missing.length} item${gap.missing.length === 1 ? '' : 's'} to address in Company Information.`}
                   </p>
                 </div>
               </div>
 
               {gap.missing.length === 0 ? (
-                <p className="text-[13px] text-[color:var(--t2)]">None listed.</p>
+                <p className="text-sn-sm text-[color:var(--t2)]">None listed.</p>
               ) : (
                 <ul className="space-y-2">
                   {gap.missing.map((item) => (
                     <li
                       key={item}
-                      className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3.5 py-2.5 text-[13px] leading-relaxed text-[color:var(--t1)]"
+                      className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3.5 py-2.5 text-sn-sm leading-relaxed text-[color:var(--t1)]"
                     >
                       {item}
                     </li>

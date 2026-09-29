@@ -110,7 +110,7 @@ function TeamSelector({
         disabled={loading}
         className={cn(
           'flex min-w-[180px] items-center justify-between gap-2 rounded-lg border px-3 py-2',
-          'bg-[color:var(--s2)] text-[12px] font-semibold text-[color:var(--t1)] transition-colors',
+          'bg-[color:var(--s2)] text-sn-xs font-semibold text-[color:var(--t1)] transition-colors',
           open ? 'border-[color:var(--blue)]/40' : 'border-[color:var(--line2)] hover:border-[color:var(--line2)]',
         )}
       >
@@ -130,7 +130,7 @@ function TeamSelector({
             transition={{ duration: 0.12 }}
             className="absolute left-0 top-[calc(100%+6px)] z-50 w-56 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-2xl"
           >
-            <div className="border-b border-[color:var(--line)] px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]">
+            <div className="border-b border-[color:var(--line)] px-3 py-2 text-sn-xs font-bold uppercase tracking-widest text-[color:var(--t3)]">
               Your teams
             </div>
             {teams.map((t) => (
@@ -139,7 +139,7 @@ function TeamSelector({
                 type="button"
                 onClick={() => { onSelect(t); setOpen(false); }}
                 className={cn(
-                  'flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[12px] font-medium transition-colors',
+                  'flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sn-xs font-medium transition-colors',
                   selected.id === t.id
                     ? 'bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)] text-[color:var(--t1)]'
                     : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
@@ -147,7 +147,7 @@ function TeamSelector({
               >
                 <span className="size-2 rounded-full flex-shrink-0" style={{ background: t.color }} />
                 <span className="flex-1">{t.name}</span>
-                <span className="text-[11px] text-[color:var(--t3)]">{t.repCount} reps</span>
+                <span className="text-sn-xs text-[color:var(--t3)]">{t.repCount} reps</span>
               </button>
             ))}
           </motion.div>
@@ -330,7 +330,7 @@ export default function TeamSkillsAnalyticsView({
 
           {!embedded ? (
           <header className="flex flex-col gap-5 border-b border-[color:var(--line2)] pb-6">
-            <div className="mb-1 flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
+            <div className="mb-1 flex items-center gap-1.5 text-sn-xs text-[color:var(--t2)]">
               <Link href="/analytics" className="inline-flex items-center gap-1 transition-colors hover:text-[color:var(--t1)]">
                 <ArrowLeft className="size-3" aria-hidden /> Analytics
               </Link>
@@ -343,11 +343,6 @@ export default function TeamSkillsAnalyticsView({
                 <h1 className="text-[clamp(1.35rem,2.8vw,1.75rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
                   Team skill analytics
                 </h1>
-                <p className="mt-1.5 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  {noTeamData
-                    ? 'Skill profiles and radar charts appear here once reps complete practice sessions.'
-                    : 'Eight voice dimensions across enrolled reps — compare team shape, spot gaps, and coach from scored practice sessions.'}
-                </p>
               </div>
 
               <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
@@ -373,7 +368,7 @@ export default function TeamSkillsAnalyticsView({
                     type="button"
                     onClick={refresh}
                     disabled={isLoading}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <RefreshCw className={cn('size-3.5', isLoading && 'animate-spin')} aria-hidden />
                     Refresh
@@ -396,13 +391,13 @@ export default function TeamSkillsAnalyticsView({
 
           {/* ── MOCK BANNER ───────────────────────────────── */}
           {usingMockData && (
-            <div className="mb-5 flex items-center gap-3 rounded-lg border border-[color:var(--blue)]/20 bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-4 py-3 text-[12px] text-[color:var(--t2)]">
+            <div className="mb-5 flex items-center gap-3 rounded-lg border border-[color:var(--blue)]/20 bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-4 py-3 text-sn-xs text-[color:var(--t2)]">
               <Zap className="size-3.5 shrink-0 text-[color:var(--blue)]" />
               <span>
                 <span className="font-semibold text-[color:var(--blue)]">Preview mode</span>
                 {' — '}sample skill profiles. Set{' '}
-                <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-[11px] text-[color:var(--t1)]">USE_MOCK_TEAM_SKILL_ANALYTICS = false</code>
-                {' '}in <code className="text-[11px] text-[color:var(--t1)]">teamSkillsAnalyticsMock.ts</code> when live.
+                <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-sn-xs text-[color:var(--t1)]">USE_MOCK_TEAM_SKILL_ANALYTICS = false</code>
+                {' '}in <code className="text-sn-xs text-[color:var(--t1)]">teamSkillsAnalyticsMock.ts</code> when live.
               </span>
             </div>
           )}
@@ -411,7 +406,7 @@ export default function TeamSkillsAnalyticsView({
           {error && !usingMockData && (
             <div className="mb-5 flex items-start gap-3 rounded-lg border border-red-500/20 bg-red-500/5 px-4 py-3">
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-400" />
-              <p className="text-[13px] text-[color:var(--t1)]">
+              <p className="text-sn-sm text-[color:var(--t1)]">
                 Could not load team metrics.{' '}
                 <button type="button" onClick={refresh} className="font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline">Retry</button>
               </p>
@@ -469,8 +464,8 @@ export default function TeamSkillsAnalyticsView({
                     <BarChart2 className="size-3.5 text-[color:var(--blue)]" />
                   </span>
                   <div>
-                    <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Skill radar</h2>
-                    <p className="text-[11px] text-[color:var(--t2)]">Team shape across eight voice dimensions</p>
+                    <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Skill radar</h2>
+                    <p className="text-sn-xs text-[color:var(--t2)]">Team shape across eight voice dimensions</p>
                   </div>
                 </div>
                 <TeamSkillRadar

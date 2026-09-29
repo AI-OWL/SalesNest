@@ -100,9 +100,9 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
       id: "test-intro",
       payload: {
         title: "Lesson block UI test",
-        body: "Walk through every Hatch lesson block type with mock data. Use Skip in the footer to move on without finishing activities — same shell as the sales-rep course experience.",
+        body: "Walk through every Hatch lesson block type with mock data. Use Skip in the footer to move on without finishing activities — same shell as the sales rep course experience.",
         whatYoullDo: [
-          "Read blocks (standard + Company DNA layouts)",
+          "Read blocks (standard + Company Information layouts)",
           "Quizzes, notes, and interactive activities",
           "Arena stages and module assessment screens",
         ],
@@ -155,7 +155,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
     {
       type: "read_company_who_we_are",
       id: "test-read-company-who-we-are",
-      payload: { title: "[UI Test] Who we are (3-column)", columns: mockThreeColumns },
+      payload: { title: "[UI Test] Who we are (3 column)", columns: mockThreeColumns },
     },
     {
       type: "read_company_examples",

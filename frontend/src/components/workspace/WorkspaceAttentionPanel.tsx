@@ -1,13 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
-import Link from 'next/link';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Bell, CheckCircle2, ChevronRight, Coffee } from 'lucide-react';
+import { Bell, CheckCircle2 } from 'lucide-react';
 
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
-import { workspaceCopy } from '@/lib/branding/workspaceCopy';
+import { InsightSidePanel, type InsightFact } from '@/components/analytics/InsightSidePanel';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import {
   buildWorkspaceSetupAttentionItems,
   shouldShowCourseCompletionAttention,
@@ -17,8 +17,7 @@ import { cn } from '@/lib/utils';
 
 /** Matches {@link CompanyDNACard} shell — workspace tokens from `tokens.css`. */
 const shell =
-  'rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t1)] antialiased shadow-sm transition-[border-color] duration-150 ease-out [font-family:var(--font-inter),system-ui,sans-serif] hover:border-[color:var(--line2)]';
-const muted = 'text-[color:var(--t2)]';
+  'rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t1)] antialiased shadow-sm transition-[border-color] duration-150 ease-out hover:border-[color:var(--line2)]';
 
 export type WorkspaceAttentionPanelProps = {
   cc: CommandCenterResponse;
@@ -162,7 +161,7 @@ function buildAttentionItems(
           : undefined,
       detail:
         trackedUsers > 0
-          ? '. Confirm enrollments and help them open the first module.'
+          ? ' — confirm enrollments and help them open the first module.'
           : 'Assign a course so reps can start practice.',
       href: '/library',
       ctaLabel: 'Open library',
@@ -176,7 +175,7 @@ function buildAttentionItems(
       tone: 'red',
       title: 'Completion trend is dropping',
       highlight: `${Math.abs(trendDelta)}% week over week`,
-      detail: '. Review blockers and rebalance workloads.',
+      detail: ' — review blockers and rebalance workloads.',
       href: '/analytics',
       ctaLabel: 'Review',
     });
@@ -195,7 +194,7 @@ function buildAttentionItems(
       tone: 'amber',
       title: 'Course completion is low',
       highlight: `Team average ${cohortPct}%`,
-      detail: '. Follow up with reps under 40% for two weeks.',
+      detail: ' — follow up with reps under 40% for two weeks.',
       href: '/analytics',
       ctaLabel: 'Review',
     });
@@ -216,7 +215,7 @@ function buildAttentionItems(
         id: `stalled:${userId}`,
         tone: 'red',
         title: `${rep.name} has not started`,
-        detail: 'Assigned but no module activity yet. Confirm the first step with them.',
+        detail: 'Assigned but no module activity yet — confirm the first step with them.',
         href: '/team?tab=rankings',
         ctaLabel: 'View rep',
       });
@@ -240,7 +239,7 @@ function buildAttentionItems(
       tone: 'amber',
       title: `Low start rate · ${bottleneck.title}`,
       highlight: `${Math.round(bottleneck.startRate * 100)}% started`,
-      detail: '. Simplify module entry and kickoff expectations.',
+      detail: ' — simplify module entry and kickoff expectations.',
       href: '/library',
       ctaLabel: 'Open library',
     });
@@ -253,9 +252,9 @@ function buildAttentionItems(
     push({
       id: 'low-score-cluster',
       tone: 'amber',
-      title: 'Low-score cluster detected',
+      title: 'Low score cluster detected',
       highlight: `${lowScoreCount} reps below 40`,
-      detail: '. Run objection and discovery calibration this week.',
+      detail: ' — run objection and discovery calibration this week.',
       href: '/analytics',
       ctaLabel: 'Review',
     });
@@ -284,12 +283,84 @@ function dedupeAttentionItems(items: AttentionItem[]): AttentionItem[] {
   return out;
 }
 
-const rowMotion = {
-  initial: { opacity: 0, y: 4 },
-  animate: { opacity: 1, y: 0 },
-};
+const ATTENTION_PAGE_SIZE = 4;
 
-/** Dense manager queue — workspace tokens + Note `variant="workspace"`. */
+function attentionMetric(item: AttentionItem): string | null {
+  const src = `${item.highlight ?? ''} ${item.detail}`;
+  const pct = src.match(/(\d+(?:\.\d+)?%)/);
+  return pct?.[1] ?? null;
+}
+
+function attentionReview(
+  item: AttentionItem,
+  dashboard: EnhancedDashboardData,
+): { value?: string; summary: string; facts: InsightFact[]; learn: string[] } {
+  const stats = dashboard.team_stats;
+  const facts: InsightFact[] = [
+    { label: 'Enrolled', detail: String(stats?.total_enrolled ?? 0) },
+    { label: 'In progress', detail: String(stats?.in_progress ?? 0) },
+    { label: 'Completed', detail: String(stats?.completed ?? 0) },
+    { label: 'Graduated', detail: String(stats?.graduated ?? 0) },
+  ];
+  const metric = attentionMetric(item);
+  const sentence = [item.highlight, item.detail]
+    .filter(Boolean)
+    .join('')
+    .replace(/^\s*—\s*/, '')
+    .trim();
+
+  if (item.id === 'course-completion') {
+    return {
+      value: metric ?? undefined,
+      summary: 'Average course progress is low enough that reps are unlikely to finish on their own.',
+      facts,
+      learn: [
+        'Open reps under 40% and assign the next module.',
+        'Use one short practice this week.',
+      ],
+    };
+  }
+  if (item.id === 'completion-drop') {
+    return {
+      value: metric ?? undefined,
+      summary: 'Completion fell compared with the previous week.',
+      facts,
+      learn: ['See which modules stalled.', 'Rebalance the reps carrying the most unfinished work.'],
+    };
+  }
+  if (item.id.startsWith('stalled:')) {
+    return {
+      summary: sentence || 'This rep is assigned and has not opened a module yet.',
+      facts: facts.slice(0, 3),
+      learn: ['Confirm they can open the first module.', 'Send a short kickoff, not a long catch-up.'],
+    };
+  }
+  if (item.id === 'module-bottleneck' || item.id === 'module-throughput') {
+    return {
+      value: metric ?? undefined,
+      summary: sentence || 'Reps are assigned and have not started.',
+      facts: facts.slice(0, 3),
+      learn: ['Open the first module with them.', 'Check the enrollment is on the right course.'],
+    };
+  }
+  if (item.id === 'low-score-cluster') {
+    return {
+      value: metric ?? undefined,
+      summary: 'A cluster of recent scores is under 40.',
+      facts,
+      learn: ['Run one objection practice this week.', 'Review discovery on the calls that scored lowest.'],
+    };
+  }
+
+  return {
+    value: metric ?? undefined,
+    summary: sentence || item.title,
+    facts: facts.slice(0, 3),
+    learn: ['Take the next step on this item, then come back to the rest of the list.'],
+  };
+}
+
+/** Short attention list. The review opens in the side panel. */
 export function WorkspaceAttentionPanel({
   cc,
   dashboard,
@@ -302,172 +373,122 @@ export function WorkspaceAttentionPanel({
     () => buildAttentionItems(cc, dashboard, teamAnalytics, onboardingPhase, enrolledProgressReps),
     [cc, dashboard, teamAnalytics, onboardingPhase, enrolledProgressReps],
   );
+  const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const count = items.length;
   const busy = count > 0;
-  const primaryItem = items[0];
+  const totalPages = Math.max(1, Math.ceil(count / ATTENTION_PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = items.slice((currentPage - 1) * ATTENTION_PAGE_SIZE, currentPage * ATTENTION_PAGE_SIZE);
+  const selected = items.find((item) => item.id === selectedId) ?? null;
+  const review = selected ? attentionReview(selected, dashboard) : null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-      className={cn('mx-auto flex min-h-0 w-full max-w-[600px] min-w-0 flex-1 flex-col overflow-hidden', shell, className)}
-    >
-      <header className="shrink-0 border-b border-[color:var(--line)] px-5 py-4">
-        <div className="flex items-center gap-3">
-          <span
-            className={cn(
-              'flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)]',
-              busy ? 'text-[color:var(--a)]' : 'text-[color:var(--g)]',
-            )}
-          >
-            <Bell className="size-3.5 stroke-[2]" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-                {busy ? 'Needs attention' : 'Workspace status'}
-              </h3>
-              {busy ? (
-                <span className={cn('text-[12px] tabular-nums', muted)}>
-                  {count} action{count === 1 ? '' : 's'}
-                </span>
-              ) : (
-                <span className="text-[12px] font-medium text-[color:var(--g)]">All clear</span>
+    <>
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        className={cn('mx-auto flex min-h-0 w-full max-w-[600px] min-w-0 flex-1 flex-col overflow-hidden', shell, className)}
+      >
+        <header className="shrink-0 border-b border-[color:var(--line)] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span
+              className={cn(
+                'flex size-8 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--a)_14%,var(--s3))]',
+                busy ? 'text-[color:var(--a)]' : 'text-[color:var(--g)]',
               )}
-            </div>
-            {busy ? (
-              <p className={cn('mt-0.5 text-[12px] leading-snug', muted)}>
-                Work through these in order. Each opens the right place to fix it.
-              </p>
-            ) : null}
-          </div>
-        </div>
-      </header>
-
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-5 pb-3 pt-3">
-        {!busy ? (
-          <EmptyCaughtUp />
-        ) : (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div
-              className="scrollbar-thin max-h-[min(460px,54vh)] min-h-[200px] flex-1 overflow-x-hidden overflow-y-auto pr-0.5 [scrollbar-color:var(--line2)_var(--s1)]"
-              role="region"
-              aria-label="Attention items scrollable list"
             >
-              <ul className="flex flex-col gap-1.5 pb-1">
-                {items.map((item, i) => (
-                  <motion.li
-                    key={item.id}
-                    className="list-none p-0"
-                    {...rowMotion}
-                    transition={{ duration: 0.16, delay: Math.min(i * 0.02, 0.28) }}
-                  >
-                    <AttentionActionRow item={item} index={i} />
-                  </motion.li>
-                ))}
-              </ul>
-            </div>
-            {count > 5 ? (
-              <p className={cn('mt-2 shrink-0 text-center text-[10px] uppercase tracking-[0.08em]', muted)}>Scroll for more</p>
-            ) : null}
-          </div>
-        )}
-      </div>
-
-      <div className="flex shrink-0 flex-col gap-3 border-t border-[color:var(--line)] px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <p className={cn('m-0 text-[11px] leading-snug', muted)}>{workspaceCopy.attentionFooter}</p>
-        {busy && primaryItem?.href ? (
-          <Link
-            href={primaryItem.href}
-            className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)]"
-          >
-            {primaryItem.ctaLabel}
-            <ArrowRight className="size-3.5" aria-hidden />
-          </Link>
-        ) : (
-          <div className="flex shrink-0 items-center gap-2 text-[12px]">
-            <Link href="/team" className="font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]">
-              Team
-            </Link>
-            <span className="text-[color:var(--line2)]" aria-hidden>
-              ·
+              <Bell className="size-3.5 stroke-[2]" aria-hidden />
             </span>
-            <Link
-              href="/analytics"
-              className="font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
-            >
-              Analytics
-            </Link>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline gap-2">
+                <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                  {busy ? 'Needs attention' : 'Workspace status'}
+                </h3>
+                <span className={cn('text-sn-xs tabular-nums', busy ? 'text-[color:var(--a)]' : 'text-[color:var(--g)]')}>
+                  {busy ? count : 'Clear'}
+                </span>
+              </div>
+            </div>
           </div>
-        )}
-      </div>
-    </motion.div>
+        </header>
+
+        <div className="flex min-h-0 flex-1 flex-col px-5 py-1">
+          {!busy ? (
+            <EmptyCaughtUp />
+          ) : (
+            <ul>
+              {pageItems.map((item) => {
+                const metric = attentionMetric(item);
+                const active = item.id === selectedId;
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(item.id)}
+                      className={cn(
+                        'flex w-full items-center gap-3 border-b border-[color:var(--line2)] py-3 text-left last:border-b-0',
+                        active && 'bg-[color:color-mix(in_oklab,var(--a)_8%,transparent)]',
+                      )}
+                    >
+                      <span
+                        className="size-1.5 shrink-0 rounded-full bg-[color:var(--a)]"
+                        aria-hidden
+                      />
+                      <span className="min-w-0 flex-1 truncate text-sn-sm font-medium text-[color:var(--t1)]">
+                        {item.title}
+                      </span>
+                      {metric ? (
+                        <span className="shrink-0 text-sn-sm font-medium tabular-nums text-[color:var(--a)]">
+                          {metric}
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        {busy ? (
+          <div className="shrink-0 border-t border-[color:var(--line)] px-4 py-3">
+            <DataTablePagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              totalItems={count}
+              itemsPerPage={ATTENTION_PAGE_SIZE}
+              onPageChange={setPage}
+            />
+          </div>
+        ) : null}
+      </motion.div>
+
+      <InsightSidePanel
+        open={Boolean(selected && review)}
+        onClose={() => setSelectedId(null)}
+        title={selected?.title ?? 'Attention'}
+        value={review?.value}
+        summary={review?.summary ?? ''}
+        facts={review?.facts}
+        learnTitle="What to do"
+        learn={review?.learn}
+        action={
+          selected?.href
+            ? { label: selected.ctaLabel, href: selected.href }
+            : undefined
+        }
+      />
+    </>
   );
 }
 
 function EmptyCaughtUp() {
   return (
-    <div className="flex min-h-[min(260px,calc(100%-1rem))] flex-1 flex-col items-center justify-center gap-4 px-1 py-6 text-center">
-      <div className="mx-auto w-full max-w-[min(100%,360px)] rounded-[12px] border border-[color:var(--gb)] bg-[color:var(--gt)] px-4 py-6 text-center shadow-sm">
-        <CheckCircle2 className="mx-auto size-12 text-[color:var(--g)]" aria-hidden strokeWidth={1.5} />
-        <p className="mt-3 text-[15px] font-semibold text-[color:var(--t1)]">You&apos;re all caught up</p>
-        <p className={cn('mt-1.5 text-[13px] leading-relaxed', muted)}>
-          No urgent coaching actions required for your team right now.
-        </p>
-        <Coffee className="mx-auto mt-4 size-9 text-[color:var(--t3)]" aria-hidden strokeWidth={1.25} />
-      </div>
+    <div className="flex flex-1 flex-col items-center justify-center px-2 py-10 text-center">
+      <CheckCircle2 className="size-8 text-[color:var(--g)]" aria-hidden strokeWidth={1.5} />
+      <p className="mt-3 text-sn-sm font-medium text-[color:var(--t1)]">All clear</p>
     </div>
-  );
-}
-
-function AttentionActionRow({ item, index }: { item: AttentionItem; index: number }) {
-  const row = (
-    <div
-      className={cn(
-        'group flex min-w-0 items-center gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]/60 px-3.5 py-3 transition-[border-color,background-color] duration-150',
-        item.href && 'cursor-pointer hover:border-[color:var(--line)] hover:bg-[color:var(--s4)]/45',
-      )}
-    >
-      <span
-        className={cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold tabular-nums',
-          item.tone === 'red'
-            ? 'bg-[color:var(--rt)] text-[color:var(--r)]'
-            : 'bg-[color:var(--at)] text-[color:var(--a)]',
-        )}
-        aria-hidden
-      >
-        {index + 1}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-medium leading-snug text-[color:var(--t1)]">{item.title}</p>
-        <p className="mt-0.5 text-[12px] leading-snug text-[color:var(--t2)]">
-          {item.highlight ? (
-            <>
-              <span className="font-medium tabular-nums text-[color:var(--t1)]">{item.highlight}</span>
-              {item.detail}
-            </>
-          ) : (
-            item.detail
-          )}
-        </p>
-      </div>
-      <span className="flex shrink-0 items-center gap-0.5 text-[12px] font-medium text-[color:var(--blue)] transition-colors group-hover:text-[color:var(--blue-h)]">
-        <span className="hidden sm:inline">{item.ctaLabel}</span>
-        <ChevronRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
-      </span>
-    </div>
-  );
-
-  if (!item.href) return row;
-
-  return (
-    <Link
-      href={item.href}
-      className="block min-w-0 rounded-[10px] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--s2)]"
-    >
-      {row}
-    </Link>
   );
 }

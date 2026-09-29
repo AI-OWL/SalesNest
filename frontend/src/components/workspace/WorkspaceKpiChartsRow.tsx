@@ -97,12 +97,12 @@ export function WorkspaceKpiChartsRow({ dashboard, cc, dateRange }: WorkspaceKpi
     <section aria-label="Skill trends and team mix" className="min-w-0 pt-5 sm:pt-8">
       <div className="mb-3 flex flex-col gap-2">
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Practice pulse</p>
-          <h2 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Practice pulse</p>
+          <h2 className="mt-0.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
             Skills and team mix
           </h2>
         </div>
-        <p className="max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
+        <p className="max-w-[min(100%,64ch)] text-sn-xs leading-relaxed text-[color:var(--t2)]">
           Skill trends on the left; team skill mix on the right — both use the same date range.
         </p>
       </div>

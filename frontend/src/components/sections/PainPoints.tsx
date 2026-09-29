@@ -29,25 +29,25 @@ const features: FeatureStepItem[] = [
     step: 'Revenue',
     title: 'Live Revenue Risk',
     content:
-      'Discovery, objections, qualification get practiced in the one place you cannot afford to practice: with the buyer.',
+      'Discovery, objections, qualification get practiced in the one place you cannot afford to practice: with the prospect.',
     illustration: <PainPointIllustration id="revenue" />,
   },
 ]
 
 export function PainPoints() {
   return (
-    <section id="pain-points">
-      <p className="mb-[-1.5rem] pt-6 text-center font-[family-name:var(--font-mono)] text-[10px] font-medium uppercase tracking-[0.32em] text-[#4f8ef7]">
+    <section id="pain-points" className="flex h-full min-h-0 flex-col overflow-hidden">
+      <p className="shrink-0 pt-[4.75rem] text-center font-[family-name:var(--font-mono)] text-sn-xs font-medium uppercase tracking-[0.32em] text-[#4f8ef7]">
         Sound familiar?
       </p>
       <FeatureSteps
         features={features}
         autoPlayInterval={4000}
-        imageHeight="lg:h-[440px]"
+        className="min-h-0 flex-1 !px-[clamp(16px,4vw,48px)] !pb-[clamp(0.75rem,2vh,1.5rem)] !pt-3"
         title={
           <>
             Great selling exists on your team.{' '}
-            <em className="not-italic text-[#4f8ef7] [font-style:italic]">It just does not repeat.</em>
+            <em className="not-italic text-[#4f8ef7] [font-style:italic]">It just doesn’t happen consistently.</em>
           </>
         }
       />

@@ -73,7 +73,7 @@ function ChatMessageBubble({
     >
       <div
         className={cn(
-          'max-w-[92%] text-[14px] leading-snug',
+          'max-w-[92%] text-sn-base leading-snug',
           isUser
             ? cn(
                 'rounded-xl rounded-br-md px-3 py-1.5',
@@ -229,7 +229,7 @@ export function SandboxTutorChatPanel({
           className="h-full space-y-2.5 overflow-y-auto px-3.5 pb-2 pt-1"
         >
           {thread.length === 0 && !showTyping ? (
-            <p className="px-1 pt-6 text-center text-[13px] text-[color:var(--t3)]">
+            <p className="px-1 pt-6 text-center text-sn-sm text-[color:var(--t3)]">
               Coach lines appear here as the lesson speaks.
             </p>
           ) : null}
@@ -310,7 +310,7 @@ export function SandboxTutorChatPanel({
           />
         </div>
         {speech.error ? (
-          <p className="px-1 text-[11px] text-[color:hsl(var(--destructive))]">{speech.error}</p>
+          <p className="px-1 text-sn-xs text-[color:hsl(var(--destructive))]">{speech.error}</p>
         ) : null}
       </form>
     </aside>

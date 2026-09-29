@@ -58,8 +58,8 @@ const QUADRANT_COPY: Record<
   blind: {
     meaning:
       'DNA is weak and training barely uses it. Reps have little grounded content to practice.',
-    action: 'Fill Company DNA for these areas first, then publish scenarios or course modules from that DNA.',
-    why: 'Blind spots are the highest-risk gaps — coaching and drills will feel generic until DNA exists.',
+    action: 'Fill Company Information for these areas first, then publish scenarios or course modules from that DNA.',
+    why: 'Blind spots are the highest risk gaps — coaching and drills will feel generic until DNA exists.',
     emptyHint: 'No areas here — good. Keep filling DNA before you scale training volume.',
   },
   thin_drills: {
@@ -137,7 +137,7 @@ const METRIC_LABELS: Record<string, string> = {
   buyer_role: 'Buyer role set',
   pain_points: 'Pain points',
   goals: 'Goals',
-  has_description: 'ICP description',
+  has_description: 'Ideal prospect',
   with_differentiators: 'With differentiators',
   differentiator_pct: 'Differentiator coverage',
   pricing_chars: 'Pricing text (chars)',
@@ -200,7 +200,7 @@ function coverageInsight(cov: DnaCoverageAreaRow | null, activation: number): st
   }
   const trained = cov.courses + cov.scenarios + cov.voice_prompts;
   if (cov.dna_items === 0) {
-    return 'No DNA items tagged for this area yet — fill Company DNA first.';
+    return 'No DNA items tagged for this area yet — fill Company Information first.';
   }
   if (trained === 0) {
     return `${cov.dna_items} DNA item${cov.dna_items === 1 ? '' : 's'} exist, but none are used in courses, scenarios, or voice yet.`;
@@ -224,13 +224,13 @@ function freshnessLabel(row: DnaFreshnessAreaRow | null): string | null {
 function MetricTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-3.5 py-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
         {label}
       </p>
-      <p className="mt-1 text-[20px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
+      <p className="mt-1 text-sn-lg font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
         {value}
       </p>
-      {hint ? <p className="mt-1 text-[11px] leading-snug text-[color:var(--t2)]">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-sn-xs leading-snug text-[color:var(--t2)]">{hint}</p> : null}
     </div>
   );
 }
@@ -248,7 +248,7 @@ function SectionCard({
     <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
       <div className="mb-3 flex items-center gap-2">
         <Icon className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-        <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</h3>
+        <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</h3>
       </div>
       {children}
     </section>
@@ -310,14 +310,14 @@ function AreaDetailBody({
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[color:var(--a)]" aria-hidden />
           )}
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
               Diagnosis · {QUADRANT_COPY[quadrantId].meaning.split('.')[0]}
             </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t1)]">
+            <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t1)]">
               {diagnosisForArea(quadrantId, qLabel, activation)}
             </p>
             {qualityArea?.detail ? (
-              <p className="mt-1.5 text-[12.5px] text-[color:var(--t2)]">{qualityArea.detail}</p>
+              <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">{qualityArea.detail}</p>
             ) : null}
           </div>
         </div>
@@ -334,7 +334,7 @@ function AreaDetailBody({
           value={
             qualityArea?.completeness_pct != null ? `${qualityArea.completeness_pct}%` : '0'
           }
-          hint="Fields filled in Company DNA"
+          hint="Fields filled in Company Information"
         />
         <MetricTile
           label="Training activation"
@@ -359,7 +359,7 @@ function AreaDetailBody({
       </div>
 
       <SectionCard icon={Target} title="What to do next">
-        <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">
           {QUADRANT_COPY[quadrantId].action}
         </p>
         {relatedFixes.length > 0 ? (
@@ -370,15 +370,15 @@ function AreaDetailBody({
                 className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3.5 py-2.5"
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-semibold text-[color:var(--blue)]">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-sn-xs font-semibold text-[color:var(--blue)]">
                     {i + 1}
                   </span>
-                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">{item.title}</p>
-                  <span className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">
+                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{item.title}</p>
+                  <span className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">
                     {item.kind === 'quality' ? 'Quality' : 'Completeness'}
                   </span>
                 </div>
-                <p className="mt-1.5 pl-7 text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+                <p className="mt-1.5 pl-7 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   {item.detail}
                 </p>
               </li>
@@ -389,7 +389,7 @@ function AreaDetailBody({
             {copy.checklist.map((step) => (
               <li
                 key={step}
-                className="flex gap-2 text-[12.5px] leading-relaxed text-[color:var(--t1)]"
+                className="flex gap-2 text-sn-sm leading-relaxed text-[color:var(--t1)]"
               >
                 <CheckCircle2
                   className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]"
@@ -406,8 +406,8 @@ function AreaDetailBody({
         <div className="space-y-3">
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="text-[12px] text-[color:var(--t2)]">Quality</span>
-              <span className="text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">
+              <span className="text-sn-xs text-[color:var(--t2)]">Quality</span>
+              <span className="text-sn-xs font-semibold tabular-nums text-[color:var(--t1)]">
                 {quality}%
               </span>
             </div>
@@ -415,8 +415,8 @@ function AreaDetailBody({
           </div>
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="text-[12px] text-[color:var(--t2)]">Completeness</span>
-              <span className="text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">
+              <span className="text-sn-xs text-[color:var(--t2)]">Completeness</span>
+              <span className="text-sn-xs font-semibold tabular-nums text-[color:var(--t1)]">
                 {qualityArea?.completeness_pct ?? 0}%
               </span>
             </div>
@@ -434,8 +434,8 @@ function AreaDetailBody({
           </div>
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <span className="text-[12px] text-[color:var(--t2)]">Activation</span>
-              <span className="text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">
+              <span className="text-sn-xs text-[color:var(--t2)]">Activation</span>
+              <span className="text-sn-xs font-semibold tabular-nums text-[color:var(--t1)]">
                 {activation}%
               </span>
             </div>
@@ -454,10 +454,10 @@ function AreaDetailBody({
                 key={k}
                 className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3 py-2.5"
               >
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
+                <dt className="text-sn-xs font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
                   {METRIC_LABELS[k] ?? k.replace(/_/g, ' ')}
                 </dt>
-                <dd className="mt-1 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+                <dd className="mt-1 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
                   {formatMetricValue(k, v)}
                 </dd>
               </div>
@@ -467,14 +467,14 @@ function AreaDetailBody({
       </SectionCard>
 
       <SectionCard icon={Layers} title="Training coverage">
-        <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">
           {coverageInsight(coverageArea, activation)}
         </p>
         {coverageArea ? (
           <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { label: 'DNA items', value: coverageArea.dna_items },
-              { label: 'Courses', value: coverageArea.courses },
+              { label: 'Training', value: coverageArea.courses },
               { label: 'Scenarios', value: coverageArea.scenarios },
               { label: 'Voice', value: coverageArea.voice_prompts },
             ].map((row) => (
@@ -482,10 +482,10 @@ function AreaDetailBody({
                 key={row.label}
                 className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 px-3 py-2.5"
               >
-                <dt className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
+                <dt className="text-sn-xs font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
                   {row.label}
                 </dt>
-                <dd className="mt-1 text-[16px] font-semibold tabular-nums text-[color:var(--t1)]">
+                <dd className="mt-1 text-sn-md font-semibold tabular-nums text-[color:var(--t1)]">
                   {row.value}
                 </dd>
               </div>
@@ -500,7 +500,7 @@ function AreaDetailBody({
             <AdminPill tone={perfTone(performanceArea.status)}>
               {performanceArea.status_label}
             </AdminPill>
-            <span className="text-[12.5px] tabular-nums text-[color:var(--t2)]">
+            <span className="text-sn-sm tabular-nums text-[color:var(--t2)]">
               {performanceArea.session_count} session
               {performanceArea.session_count === 1 ? '' : 's'}
             </span>
@@ -521,7 +521,7 @@ function AreaDetailBody({
       ) : null}
 
       {(fresh || freshnessArea?.stale_status) && (
-        <p className="text-[12px] text-[color:var(--t2)]">
+        <p className="text-sn-xs text-[color:var(--t2)]">
           {freshnessArea?.stale_status ? (
             <ToneChip tone={staleTone(freshnessArea.stale_status)}>
               {freshnessArea.stale_status === 'fresh'
@@ -582,10 +582,7 @@ export function DnaMatrixAreaDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent
-        className="flex max-h-[min(90vh,860px)] w-[calc(100%-2rem)] max-w-lg flex-col gap-0 overflow-hidden border-[color:var(--line2)] bg-[color:var(--s1)] p-0 sm:max-w-lg"
-        overlayClassName="bg-black/60 backdrop-blur-md"
-      >
+      <DialogContent placement="right" className="bg-[color:var(--s1)]">
         {selection ? (
           <>
             <div className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-5 sm:px-6">
@@ -593,7 +590,7 @@ export function DnaMatrixAreaDetailDialog({
                 <button
                   type="button"
                   onClick={onBack ?? undefined}
-                  className="mb-3 inline-flex items-center gap-1.5 rounded-md text-[12.5px] font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:color-mix(in_oklab,var(--blue)_80%,var(--t1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30"
+                  className="mb-3 inline-flex items-center gap-1.5 rounded-md text-sn-sm font-semibold text-[color:var(--blue)] transition-colors hover:text-[color:color-mix(in_oklab,var(--blue)_80%,var(--t1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30"
                 >
                   <ArrowLeft className="size-3.5" aria-hidden />
                   Back to {selection.kind === 'area' ? selection.quadrantTitle : 'list'}
@@ -605,10 +602,10 @@ export function DnaMatrixAreaDetailDialog({
                     <Dna className="size-5 text-[color:var(--blue)]" aria-hidden />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                    <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                       {title}
                     </DialogTitle>
-                    <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                    <DialogDescription className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                       {description}
                     </DialogDescription>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -682,30 +679,30 @@ export function DnaMatrixAreaDetailDialog({
                           : 'border-[color:color-mix(in_oklab,var(--a)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--at)_35%,var(--s3))]',
                       )}
                     >
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
+                      <p className="text-sn-xs font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
                         What this means
                       </p>
-                      <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t1)]">
+                      <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t1)]">
                         {QUADRANT_COPY[selection.quadrantId].meaning}
                       </p>
-                      <p className="mt-2 text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+                      <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         {QUADRANT_COPY[selection.quadrantId].why}
                       </p>
                     </section>
 
                     <SectionCard icon={ListChecks} title="Recommended action">
-                      <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+                      <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">
                         {QUADRANT_COPY[selection.quadrantId].action}
                       </p>
                     </SectionCard>
 
                     {selection.areas.length === 0 ? (
-                      <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         {QUADRANT_COPY[selection.quadrantId].emptyHint}
                       </p>
                     ) : (
                       <div>
-                        <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
+                        <p className="mb-2 text-sn-xs font-semibold uppercase tracking-[0.05em] text-[color:var(--t2)]">
                           Areas in this quadrant
                         </p>
                         <ul className="space-y-3">
@@ -730,7 +727,7 @@ export function DnaMatrixAreaDetailDialog({
                                   )}
                                 >
                                   <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <p className="text-[14px] font-semibold text-[color:var(--t1)]">
+                                    <p className="text-sn-base font-semibold text-[color:var(--t1)]">
                                       {area.label}
                                     </p>
                                     {qa ? (
@@ -739,44 +736,44 @@ export function DnaMatrixAreaDetailDialog({
                                       </ToneChip>
                                     ) : null}
                                   </div>
-                                  <p className="mt-1 text-[12.5px] leading-snug text-[color:var(--t2)]">
+                                  <p className="mt-1 text-sn-sm leading-snug text-[color:var(--t2)]">
                                     {qa?.detail ||
                                       AREA_COPY[area.key]?.about ||
                                       'Open for full breakdown'}
                                   </p>
                                   <div className="mt-3 grid grid-cols-3 gap-2">
                                     <div>
-                                      <p className="text-[11px] text-[color:var(--t2)]">Quality</p>
-                                      <p className="text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+                                      <p className="text-sn-xs text-[color:var(--t2)]">Quality</p>
+                                      <p className="text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
                                         {area.quality}%
                                       </p>
                                     </div>
                                     <div>
-                                      <p className="text-[11px] text-[color:var(--t2)]">Complete</p>
-                                      <p className="text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+                                      <p className="text-sn-xs text-[color:var(--t2)]">Complete</p>
+                                      <p className="text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
                                         {qa?.completeness_pct ?? '0'}
                                         {qa ? '%' : ''}
                                       </p>
                                     </div>
                                     <div>
-                                      <p className="text-[11px] text-[color:var(--t2)]">Activation</p>
-                                      <p className="text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+                                      <p className="text-sn-xs text-[color:var(--t2)]">Activation</p>
+                                      <p className="text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
                                         {area.activation}%
                                       </p>
                                     </div>
                                   </div>
                                   {cov ? (
-                                    <p className="mt-2 text-[12px] text-[color:var(--t2)]">
+                                    <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
                                       {cov.dna_items} DNA · {cov.courses} courses · {cov.scenarios}{' '}
                                       scenarios
                                     </p>
                                   ) : null}
                                   {areaFixes[0] ? (
-                                    <p className="mt-2 text-[12.5px] font-medium text-[color:var(--t1)]">
+                                    <p className="mt-2 text-sn-sm font-medium text-[color:var(--t1)]">
                                       Next: {areaFixes[0].title}
                                     </p>
                                   ) : null}
-                                  <p className="mt-3 text-[12px] font-semibold text-[color:var(--blue)]">
+                                  <p className="mt-3 text-sn-xs font-semibold text-[color:var(--blue)]">
                                     View full detail →
                                   </p>
                                 </button>

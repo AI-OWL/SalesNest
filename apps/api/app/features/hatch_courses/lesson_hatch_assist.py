@@ -69,7 +69,7 @@ async def lesson_hatch_assist(
 
         system = (
             "You are Hatch Coach helping an admin improve a lesson. "
-            "Answer about the highlighted excerpt. Use Company DNA for facts. "
+            "Answer about the highlighted excerpt. Use Company Information for facts. "
             "Keep the learner voice as a warm teacher: explain, guide, appreciate. "
             f"Be concise and practical.\n\n{COACH_FULL_CONTRACT.strip()}"
         )
@@ -102,7 +102,7 @@ Return JSON: {{"answer": "your reply in markdown-safe plain text"}}"""
         "You are Hatch Coach editing one lesson block for a sales training course. "
         "Return ONLY valid JSON. Preserve the exact JSON schema and keys of the lesson content; "
         "only change copy related to the highlighted excerpt or add new sibling fields the schema allows. "
-        "Use Company DNA — specific product, ICP, objections. "
+        "Use Company Information — specific product, ICP, objections. "
         "Learner voice: teach the why, guide when wrong, appreciate when correct. "
         "Speakable on live calls. Never add moment captions on teaching points, and never emit "
         "meta notes like 'Focus on…' as learner-visible text.\n\n"

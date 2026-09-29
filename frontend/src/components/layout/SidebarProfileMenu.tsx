@@ -78,14 +78,14 @@ export function SidebarProfileMenu({
         className="w-52 border-[color:var(--line)] bg-[color:var(--s1)] text-[color:var(--t1)]"
       >
         <DropdownMenuLabel className="font-normal">
-          <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{displayName}</p>
-          <p className="truncate text-[11px] font-medium text-[color:var(--t3)]">{roleLabel}</p>
+          <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{displayName}</p>
+          <p className="truncate text-sn-xs font-medium text-[color:var(--t3)]">{roleLabel}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator className="bg-[color:var(--line)]" />
         <DropdownMenuItem asChild className="cursor-pointer p-0 focus:bg-[color:var(--s2)]">
           <Link
             href="/profile"
-            className="flex w-full items-center gap-2 px-2 py-1.5 text-[13px] text-[color:var(--t1)]"
+            className="flex w-full items-center gap-2 px-2 py-1.5 text-sn-sm text-[color:var(--t1)]"
           >
             <User className="size-4 shrink-0 opacity-80" aria-hidden />
             Profile
@@ -95,7 +95,7 @@ export function SidebarProfileMenu({
           <DropdownMenuItem asChild className="cursor-pointer p-0 focus:bg-[color:var(--s2)]">
             <Link
               href="/settings/integrations"
-              className="flex w-full items-center gap-2 px-2 py-1.5 text-[13px] text-[color:var(--t1)]"
+              className="flex w-full items-center gap-2 px-2 py-1.5 text-sn-sm text-[color:var(--t1)]"
             >
               <Plug className="size-4 shrink-0 opacity-80" aria-hidden />
               Integrations

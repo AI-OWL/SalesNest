@@ -8,7 +8,7 @@ export type OnboardingStage = 'not_started' | 'behind' | 'in_progress' | 'ready'
 
 /** One insight highlight tied to a live metric (shown in Branch insight). */
 export type BranchHighlight = {
-  /** Short metric label, e.g. "Company DNA 6%" */
+  /** Short metric label, e.g. "Company Information 6%" */
   label: string;
   /** Plain-language why it matters (no em dashes). */
   detail: string;
@@ -113,7 +113,7 @@ export function buildBranchHighlights(
       },
       {
         label: 'Next step',
-        detail: 'Finish Company DNA or invite a branch admin so ramp can begin.',
+        detail: 'Finish Company Information or invite a branch admin so ramp can begin.',
         tone: 'info',
       },
     ];
@@ -130,19 +130,19 @@ export function buildBranchHighlights(
   // DNA is the brand foundation — surface it whenever it is off track.
   if (dna != null && dna < 40) {
     issues.push({
-      label: `Company DNA ${Math.round(dna)}%`,
+      label: `Company Information ${Math.round(dna)}%`,
       detail: `Far below the ${HEALTHY_DNA}% healthy bar. New hires are missing brand fundamentals.`,
       tone: 'bad',
     });
   } else if (dna != null && dna < HEALTHY_DNA) {
     issues.push({
-      label: `Company DNA ${Math.round(dna)}%`,
+      label: `Company Information ${Math.round(dna)}%`,
       detail: `Trailing the ${HEALTHY_DNA}% healthy bar. Brand readiness needs a push.`,
       tone: 'warn',
     });
   } else if (dna != null && dna >= HEALTHY_DNA) {
     wins.push({
-      label: `Company DNA ${Math.round(dna)}%`,
+      label: `Company Information ${Math.round(dna)}%`,
       detail: 'Brand fundamentals are on track for this branch.',
       tone: 'good',
     });
@@ -179,7 +179,7 @@ export function buildBranchHighlights(
     });
   } else if (metrics.risk === 'High') {
     issues.push({
-      label: 'High drop-off risk',
+      label: 'High drop off risk',
       detail: 'Retention signals are weak versus healthier branches in your group.',
       tone: 'bad',
     });
@@ -229,7 +229,7 @@ export function buildBranchHighlights(
     return [
       {
         label: 'No active onboarding',
-        detail: 'Set up Company DNA or invite a branch admin to begin ramp.',
+        detail: 'Set up Company Information or invite a branch admin to begin ramp.',
         tone: 'info',
       },
     ];

@@ -112,7 +112,7 @@ function buildValidation(dna: CompanyDnaWire, hs: CompanyDnaWire['health_scores'
 
   rows.push({
     id: 'val-icp',
-    label: 'ICP & buyers',
+    label: 'Prospects',
     status: hs.icp >= THRESH ? 'verified' : hs.icp > 15 ? 'needs_check' : 'missing',
   })
 

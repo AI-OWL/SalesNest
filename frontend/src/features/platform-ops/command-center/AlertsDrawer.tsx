@@ -69,7 +69,7 @@ export function AlertsDrawer() {
             type="button"
             onClick={() => setSeverity(key)}
             className={cn(
-              'rounded-full px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide',
+              'rounded-full px-2.5 py-1 text-sn-xs font-medium uppercase tracking-wide',
               severity === key
                 ? 'bg-[color:var(--blue)] text-white'
                 : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -107,14 +107,14 @@ function AlertRow({ item, onOpen }: { item: CommandAlert; onOpen: () => void }) 
         item.resolved && 'opacity-60',
       )}
     >
-      <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide">
+      <div className="flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-wide">
         <span className={tone.cls}>{tone.label}</span>
         <span className="text-[color:var(--t2)]">[{item.module}]</span>
         <span className="ml-auto font-normal normal-case text-[color:var(--t2)]">
           {new Date(item.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </span>
       </div>
-      <p className="mt-1 text-[13px] text-[color:var(--t1)]">{item.message}</p>
+      <p className="mt-1 text-sn-sm text-[color:var(--t1)]">{item.message}</p>
     </div>
   );
   if (!item.href) return inner;

@@ -115,7 +115,7 @@ export function ArenaMentorForm({
 
   return (
     <div className="space-y-4">
-      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
         AI mentor debrief template after a practice call. Runtime grading often fills score fields; edit the opener and
         suggested questions here.
       </p>
@@ -148,7 +148,7 @@ export function ArenaMentorForm({
         />
       </EditorField>
 
-      <label className="flex items-center gap-2 text-[13px] text-[color:var(--t2)]">
+      <label className="flex items-center gap-2 text-sn-sm text-[color:var(--t2)]">
         <input
           type="checkbox"
           className="h-4 w-4 accent-[color:var(--blue)]"

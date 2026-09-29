@@ -45,7 +45,7 @@ function toggleValue<T extends string>(list: T[], value: T): T[] {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+      <p className="mb-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
         {title}
       </p>
       {children}
@@ -70,7 +70,7 @@ function FilterPill({
       onClick={onToggle}
       aria-pressed={checked}
       className={cn(
-        'inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-[12.5px] font-medium tracking-[-0.01em] transition-colors',
+        'inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-left text-sn-sm font-medium tracking-[-0.01em] transition-colors',
         checked
           ? 'border-[color:var(--blue)] bg-[color:var(--blue)] text-white'
           : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] hover:border-[color:color-mix(in_oklab,var(--blue)_40%,var(--line2))] hover:bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))]',
@@ -80,7 +80,7 @@ function FilterPill({
       {typeof count === 'number' ? (
         <span
           className={cn(
-            'shrink-0 tabular-nums text-[11px]',
+            'shrink-0 tabular-nums text-sn-xs',
             checked ? 'text-white/80' : 'text-[color:var(--t3)]',
           )}
         >
@@ -119,10 +119,10 @@ export function BranchFiltersPanel({
     <div className={cn('flex flex-col gap-5', className)} aria-label="Store filters">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+          <p className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             Filters
           </p>
-          <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+          <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
             {activeCount > 0
               ? `${activeCount} active`
               : 'Status, onboarding, and location'}
@@ -131,7 +131,7 @@ export function BranchFiltersPanel({
         {activeCount > 0 ? (
           <button
             type="button"
-            className="shrink-0 text-[12.5px] font-semibold text-[color:var(--blue)] hover:underline"
+            className="shrink-0 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
             onClick={() => onChange(EMPTY_FILTERS)}
           >
             Clear all
@@ -215,11 +215,11 @@ export function BranchFiltersPanel({
 
       <Section title="City">
         {filters.regions.length === 0 ? (
-          <p className="text-[12.5px] leading-snug text-[color:var(--t2)]">
+          <p className="text-sn-sm leading-snug text-[color:var(--t2)]">
             {citiesDisabledReason ?? 'Select a state to filter by city.'}
           </p>
         ) : cityOptions.length === 0 ? (
-          <p className="text-[12.5px] leading-snug text-[color:var(--t2)]">
+          <p className="text-sn-sm leading-snug text-[color:var(--t2)]">
             No cities for the selected state.
           </p>
         ) : (
@@ -306,7 +306,7 @@ export function BranchFilterChips({
           key={chip.key}
           type="button"
           onClick={chip.onRemove}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-2.5 py-1 text-[12.5px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s2))]"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-2.5 py-1 text-sn-sm font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s2))]"
           title={`Remove ${chip.label}`}
         >
           {chip.label}
@@ -315,7 +315,7 @@ export function BranchFilterChips({
       ))}
       <button
         type="button"
-        className="text-[12.5px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+        className="text-sn-sm font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)]"
         onClick={() => onChange(EMPTY_FILTERS)}
       >
         Clear

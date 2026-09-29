@@ -1,5 +1,5 @@
 """
-Map Training Hub catalog (predefined) scenarios to Company DNA focus chips.
+Map Training Hub catalog (predefined) scenarios to Company Information focus chips.
 
 DNA focus ids (objections, pricing, product, icp-role, comp-0, …) come from
 focus_areas_from_wire() and vary slightly per org. This module resolves semantic

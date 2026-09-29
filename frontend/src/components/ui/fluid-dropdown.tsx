@@ -182,10 +182,10 @@ export function FluidDropdown({
             "text-left font-medium text-[color:var(--t1)]",
             "transition-colors duration-150",
             variant === "plain"
-              ? "h-9 rounded-lg bg-transparent px-2 py-2 text-[13px] hover:bg-[color:var(--s3)]"
+              ? "h-9 rounded-lg bg-transparent px-2 py-2 text-sn-sm hover:bg-[color:var(--s3)]"
               : cn(
                   "rounded-[10px] border border-[color:var(--line2)]",
-                  "bg-[color:var(--s3)] px-2.5 py-2 text-[12px]",
+                  "bg-[color:var(--s3)] px-2.5 py-2 text-sn-xs",
                   "hover:border-[color:rgba(255,255,255,0.12)] hover:bg-[color:var(--s4)]",
                   isOpen && "border-[color:var(--blue)]/50 ring-1 ring-[color:var(--blue)]/20",
                 ),
@@ -206,7 +206,7 @@ export function FluidDropdown({
                 {selected?.label ?? placeholder}
               </span>
               {showTriggerSublabel && selected?.sublabel && variant !== "plain" && (
-                <span className="block truncate text-[10px] text-[color:var(--t3)]">
+                <span className="block truncate text-sn-xs text-[color:var(--t3)]">
                   {selected.sublabel}
                 </span>
               )}
@@ -263,7 +263,7 @@ export function FluidDropdown({
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
                       placeholder={searchPlaceholder}
-                      className="w-full bg-transparent text-[12px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+                      className="w-full bg-transparent text-sn-xs text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
                     />
                     {q && (
                       <button
@@ -304,7 +304,7 @@ export function FluidDropdown({
                   {filtered.length === 0 ? (
                     <motion.p
                       variants={itemVariants}
-                      className="px-3 py-4 text-center text-[12px] text-[color:var(--t3)]"
+                      className="px-3 py-4 text-center text-sn-xs text-[color:var(--t3)]"
                     >
                       No results found.
                     </motion.p>
@@ -322,7 +322,7 @@ export function FluidDropdown({
                         whileTap={{ scale: 0.98 }}
                         className={cn(
                           "relative flex h-10 w-full items-center rounded-[8px] px-2.5",
-                          "text-[12px] transition-colors duration-100",
+                          "text-sn-xs transition-colors duration-100",
                           "focus:outline-none",
                           item.id === value || hoveredId === item.id
                             ? "text-[color:var(--t1)]"
@@ -339,7 +339,7 @@ export function FluidDropdown({
                         <span className="min-w-0 flex-1 text-left">
                           <span className="block truncate font-medium">{item.label}</span>
                           {item.sublabel && (
-                            <span className="block truncate text-[10px] text-[color:var(--t3)]">
+                            <span className="block truncate text-sn-xs text-[color:var(--t3)]">
                               {item.sublabel}
                             </span>
                           )}

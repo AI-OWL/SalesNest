@@ -25,7 +25,7 @@ export function ProgramOutlineOverviewCard({ brief, className }: Props) {
     return (
       <div
         className={cn(
-          'rounded-2xl bg-[color:var(--s2)]/35 px-5 py-8 text-center text-[13px] text-[color:var(--t3)]',
+          'rounded-2xl bg-[color:var(--s2)]/35 px-5 py-8 text-center text-sn-sm text-[color:var(--t3)]',
           className,
         )}
       >
@@ -37,12 +37,12 @@ export function ProgramOutlineOverviewCard({ brief, className }: Props) {
   return (
     <div className={cn('overflow-hidden rounded-2xl bg-[color:var(--s2)]/35 px-5 py-5 sm:px-6 sm:py-6', className)}>
       <div className="pb-5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Overview</p>
-        <p className="mt-1 text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Overview</p>
+        <p className="mt-1 text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
           {model.programTitle?.trim() || 'Program title'}
         </p>
         {model.audience ? (
-          <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+          <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
             <span className="text-[color:var(--t3)]">Audience</span> · {model.audience}
           </p>
         ) : null}
@@ -56,16 +56,16 @@ export function ProgramOutlineOverviewCard({ brief, className }: Props) {
                 <Layers3 className="size-4" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
+                <p className="text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t3)]">
                   Module {mi + 1}
                   {m.minutes ? <span className="font-normal normal-case text-[color:var(--t3)]"> · {m.minutes}</span> : null}
                 </p>
-                <p className="mt-0.5 text-[15px] font-semibold text-[color:var(--t1)]">{m.title || 'Untitled module'}</p>
+                <p className="mt-0.5 text-sn-base font-semibold text-[color:var(--t1)]">{m.title || 'Untitled module'}</p>
                 <ul className="mt-3 space-y-2">
                   {(m.lessons.length ? m.lessons : []).map((lesson, i) => {
                     const parsed = parseLessonDisplay(lesson)
                     return (
-                      <li key={i} className="flex gap-2 text-[13px] text-[color:var(--t2)]">
+                      <li key={i} className="flex gap-2 text-sn-sm text-[color:var(--t2)]">
                         <ChevronRight className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)] opacity-70" aria-hidden />
                         <span>
                           {parsed.num ? (
@@ -93,7 +93,7 @@ export function ProgramOutlineOverviewCard({ brief, className }: Props) {
       {(model.outcome || model.tone) && (
         <div className="mt-5 flex gap-3 border-t border-white/[0.07] pt-5">
           <GraduationCap className="mt-0.5 size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
-          <div className="min-w-0 text-[12px] leading-relaxed text-[color:var(--t2)]">
+          <div className="min-w-0 text-sn-xs leading-relaxed text-[color:var(--t2)]">
             {model.outcome ? (
               <p>
                 <span className="font-semibold text-[color:var(--t3)]">Outcome</span> · {model.outcome}

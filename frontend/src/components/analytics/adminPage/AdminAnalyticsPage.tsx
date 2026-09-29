@@ -15,7 +15,7 @@ import {
   PANEL_MOTION,
   SELECT_TRIGGER_COMPACT,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
-import { AdminInsightsPanel } from '@/components/analytics/adminPage/AdminInsightsPanel';
+import { AnalyticsReportReading, mapReportConversations, readingForSection } from '@/components/analytics/adminPage/AnalyticsReportReading';
 import { TeamAnalyticsSection } from '@/components/analytics/adminPage/TeamAnalyticsSection';
 import { CoursesAnalyticsSection } from '@/components/analytics/adminPage/CoursesAnalyticsSection';
 import { VoiceLiveAnalyticsSection } from '@/components/analytics/adminPage/VoiceLiveAnalyticsSection';
@@ -44,11 +44,7 @@ import {
   fetchTeamAnalytics,
   fetchVoiceLiveAnalytics,
 } from '@/features/hatch-admin/api';
-import {
-  analyticsRangeQueryKey,
-  DEFAULT_ANALYTICS_DATE_RANGE,
-  type AnalyticsDateRange,
-} from '@/lib/analytics/analyticsDateRange';
+import { analyticsRangeMetricsCaption, analyticsRangeQueryKey, DEFAULT_ANALYTICS_DATE_RANGE, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import {
   mapManagerBriefFromApi,
   mapSectionInsightFromApi,
@@ -63,7 +59,7 @@ import {
 
 const SECTION_TABS = [
   { id: 'team' as const, label: 'Team' },
-  { id: 'courses' as const, label: 'Courses' },
+  { id: 'courses' as const, label: 'Training' },
   { id: 'voice' as const, label: 'Training Hub' },
   { id: 'crm' as const, label: 'CRM' },
   { id: 'onboarding' as const, label: 'Onboarding' },
@@ -85,6 +81,7 @@ export default function AdminAnalyticsPage() {
   const setSection = useAdminAnalyticsStore((s) => s.setSection);
   const setSelectedTeamId = useAdminAnalyticsStore((s) => s.setSelectedTeamId);
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
+  const [conversationId, setConversationId] = useState<string | null>(null);
 
   useEffect(() => {
     const param = searchParams.get('section');
@@ -182,7 +179,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 60_000,
-    enabled: section === 'voice',
+    enabled: true,
   });
 
   const crmQuery = useQuery({
@@ -319,6 +316,28 @@ export default function AdminAnalyticsPage() {
     (section === 'onboarding' && gapsQuery.error) ||
     null;
 
+  const conversations = useMemo(
+    () => mapReportConversations(voiceQuery.data?.recent_conversations),
+    [voiceQuery.data?.recent_conversations],
+  );
+  const selectedConversation = conversations.find((row) => row.id === conversationId) ?? null;
+
+  useEffect(() => {
+    if (conversationId && !conversations.some((row) => row.id === conversationId)) {
+      setConversationId(null);
+    }
+  }, [conversationId, conversations]);
+
+  const combinedReading = useMemo(
+    () =>
+      readingForSection({
+        section,
+        dateRange,
+        insight: sectionInsight,
+        voice: voiceQuery.data ?? null,
+      }),
+    [section, dateRange, sectionInsight, voiceQuery.data],
+  );
   const showDateRange = section !== 'onboarding';
   const showTeamFilter = section === 'team';
 
@@ -333,15 +352,12 @@ export default function AdminAnalyticsPage() {
         >
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
                 Analytics
               </p>
               <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
                 {sectionMeta?.label ?? 'Analytics'}
               </h1>
-              <p className="mt-2 max-w-[58ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
-                {sectionMeta?.blurb ?? 'Track readiness, coaching, and platform health.'}
-              </p>
             </div>
 
             <div className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:items-center">
@@ -397,10 +413,10 @@ export default function AdminAnalyticsPage() {
           >
             {sectionError ? (
               <section className={cn(ENTERPRISE_SURFACE_PANEL, 'p-8 text-center sm:p-10')}>
-                <p className="text-[15px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+                <p className="text-sn-base font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
                   Could not load this view
                 </p>
-                <p className="mx-auto mt-1.5 max-w-[46ch] text-[13px] leading-[1.55] text-[color:var(--t2)]">
+                <p className="mx-auto mt-1.5 max-w-[46ch] text-sn-sm leading-[1.55] text-[color:var(--t2)]">
                   {(sectionError as Error).message ?? 'Please try again.'}
                 </p>
               </section>
@@ -408,9 +424,13 @@ export default function AdminAnalyticsPage() {
               <AdminAnalyticsSkeleton />
             ) : (
               <>
-                {sectionInsight ? (
-                  <AdminInsightsPanel insight={sectionInsight} />
-                ) : null}
+                <AnalyticsReportReading
+                  combined={combinedReading}
+                  conversations={conversations}
+                  selectedId={selectedConversation?.id ?? null}
+                  onSelect={setConversationId}
+                  periodLabel={analyticsRangeMetricsCaption(dateRange)}
+                />
                 {section === 'team' ? (
                   <TeamAnalyticsSection
                     reps={reps}
@@ -438,7 +458,11 @@ export default function AdminAnalyticsPage() {
                     heatmap={scopedHeatmap}
                   />
                 ) : section === 'voice' && voiceQuery.data ? (
-                  <VoiceLiveAnalyticsSection data={voiceQuery.data} dateRange={dateRange} />
+                  <VoiceLiveAnalyticsSection
+                    data={voiceQuery.data}
+                    dateRange={dateRange}
+                    focusConversation={selectedConversation}
+                  />
                 ) : section === 'crm' && crmQuery.data ? (
                   <CrmIntegrationsAnalyticsSection data={crmQuery.data} dateRange={dateRange} />
                 ) : section === 'onboarding' && gapsQuery.data ? (

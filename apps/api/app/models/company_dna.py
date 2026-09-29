@@ -1,5 +1,5 @@
 """
-Company DNA Model - Stores organization identity, ICP, and AI-generated insights for Hatch
+Company Information Model - Stores organization identity, ICP, and AI-generated insights for Hatch
 """
 
 import uuid

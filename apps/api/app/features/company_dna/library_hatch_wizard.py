@@ -1,4 +1,4 @@
-"""Dynamic Hatch (library) wizard: structured questionnaire + LLM follow-ups using partial Company DNA."""
+"""Dynamic Hatch (library) wizard: structured questionnaire + LLM follow-ups using partial Company Information."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ _MAX_DOC = 24000
 _MAX_USER_TURNS = 14
 # Do not let the model finish until at least this many user answers (unless hard cap forces done).
 _MIN_USER_TURNS_BEFORE_SUFFICIENT = 8
-# When Company DNA / pasted context looks thin, collect more signal first.
+# When Company Information / pasted context looks thin, collect more signal first.
 _MIN_USER_TURNS_WHEN_CONTEXT_THIN = 11
 
 _UI_KINDS = frozenset(
@@ -367,7 +367,7 @@ def _fallback_response(
         return LibraryHatchWizardStepResponse(
             sufficient=False,
             headline="Purpose of this course",
-            subline="Company DNA is on file — add your intent.",
+            subline="Company Information is on file — add your intent.",
             question="Why create it, and what should change?",
             ui_kind="free_text",
             placeholder="e.g. Cut ramp time on discovery — align to new ICP…",

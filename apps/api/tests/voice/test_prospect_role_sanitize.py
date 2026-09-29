@@ -377,7 +377,7 @@ def test_digest_wrapper_uses_module_skill_scope():
     result = render_hatch_curriculum_context(
         "Some digest content",
         mode="hatch_module_assessment",
-        module_title="Company DNA",
+        module_title="Company Information",
     )
     assert "accurately explain the company" in result
     assert "discovery, positioning, handling concerns" not in result
@@ -672,7 +672,7 @@ def test_is_trainee_facing_brief_rejects_bot_self_address():
     )
     fixed = ensure_trainee_facing_brief(
         "You are a buyer evaluating whether this rep can explain the product.",
-        "Company DNA",
+        "Company Information",
     )
     assert "you are a buyer" not in fixed.lower()
     assert "sales rep" in fixed.lower() or "you're about to call" in fixed.lower()

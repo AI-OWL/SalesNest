@@ -93,12 +93,12 @@ export function ReadBlockCard({
           {" "}
           <div className="flex items-center gap-3">
             {" "}
-            <span className="text-[10px] font-bold tracking-[0.18em] uppercase text-accent/80">
+            <span className="text-sn-xs font-bold tracking-[0.18em] uppercase text-accent/80">
               {" "}
               Reading Progress{" "}
             </span>{" "}
             {(hasParas || hasList) && (
-              <span className="text-[10px] font-medium text-foreground">
+              <span className="text-sn-xs font-medium text-foreground">
                 {" "}
                 {hasParas
                   ? `${paras.length} paragraph${paras.length !== 1 ? "s" : ""}`
@@ -106,7 +106,7 @@ export function ReadBlockCard({
               </span>
             )}{" "}
           </div>{" "}
-          <span className="text-[11px] font-bold tabular-nums text-accent">
+          <span className="text-sn-xs font-bold tabular-nums text-accent">
             {" "}
             {readingProgress}%{" "}
           </span>{" "}
@@ -139,7 +139,7 @@ export function ReadBlockCard({
         className="relative z-10 px-8 sm:px-10 pt-7 pb-1"
       >
         {" "}
-        <p className="text-[10px] font-bold tracking-[0.16em] uppercase text-foreground mb-2">
+        <p className="text-sn-xs font-bold tracking-[0.16em] uppercase text-foreground mb-2">
           {" "}
           Concept{" "}
         </p>{" "}
@@ -163,7 +163,7 @@ export function ReadBlockCard({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.35, delay: 0.05 }}
-            className="text-[14px] leading-[1.85] text-foreground mb-7"
+            className="text-sn-base leading-[1.85] text-foreground mb-7"
           >
             {" "}
             {withBold(body, darkMode)}{" "}
@@ -181,7 +181,7 @@ export function ReadBlockCard({
                 transition={{ duration: 0.35, delay: 0.06 + i * 0.05 }}
                 className={cn(
                   "relative pl-5 border-l-2 border-border/[0.08]",
-                  "text-[14px] leading-[1.85] text-foreground",
+                  "text-sn-base leading-[1.85] text-foreground",
                 )}
               >
                 {" "}
@@ -233,7 +233,7 @@ export function ReadBlockCard({
                   </div>{" "}
                   <p
                     className={cn(
-                      "flex-1 text-[14px] leading-[1.7] transition-colors duration-200 pt-0.5",
+                      "flex-1 text-sn-base leading-[1.7] transition-colors duration-200 pt-0.5",
                       darkMode
                         ? "text-foreground group-hover:text-foreground"
                         : "text-foreground group-hover:text-foreground",
@@ -242,7 +242,7 @@ export function ReadBlockCard({
                     {" "}
                     {item}{" "}
                   </p>{" "}
-                  <span className="flex-shrink-0 min-w-[28px] text-center text-[10px] font-bold tabular-nums py-1 px-1.5 rounded-md bg-muted/[0.06] text-foreground group-hover:text-accent/70 group-hover:bg-accent/10 transition-all duration-200">
+                  <span className="flex-shrink-0 min-w-[28px] text-center text-sn-xs font-bold tabular-nums py-1 px-1.5 rounded-md bg-muted/[0.06] text-foreground group-hover:text-accent/70 group-hover:bg-accent/10 transition-all duration-200">
                     {" "}
                     {String(i + 1).padStart(2, "0")}{" "}
                   </span>{" "}
@@ -259,7 +259,7 @@ export function ReadBlockCard({
             className="sticky bottom-0 left-0 right-0 pt-4 pb-1 flex justify-center pointer-events-none"
           >
             {" "}
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-foreground">
+            <span className="inline-flex items-center gap-1.5 text-sn-xs font-medium text-foreground">
               {" "}
               <ChevronDown
                 className="w-3.5 h-3.5 animate-bounce"
@@ -270,7 +270,7 @@ export function ReadBlockCard({
           </motion.div>
         )}{" "}
         {!body && !hasParas && !hasList && (
-          <p className="text-[13px] text-foreground italic py-4">
+          <p className="text-sn-sm text-foreground italic py-4">
             No content in this concept.
           </p>
         )}{" "}
@@ -285,7 +285,7 @@ export function ReadBlockCard({
           className={cn(
             "group relative inline-flex items-center gap-2.5",
             "px-6 py-2.5 rounded-full",
-            "text-[13px] font-bold",
+            "text-sn-sm font-bold",
             "transition-all duration-200",
             "focus:outline-none focus-visible:ring-2 focus-visible:ring-hatchFlow-accent/50",
             isCompleted
@@ -318,7 +318,7 @@ export function ReadBlockCard({
         <div className="flex items-center gap-1.5 text-foreground">
           {" "}
           <Clock className="w-3.5 h-3.5" strokeWidth={1.5} />{" "}
-          <span className="text-[11px] font-medium">
+          <span className="text-sn-xs font-medium">
             Estimated time: 5 mins
           </span>{" "}
         </div>{" "}

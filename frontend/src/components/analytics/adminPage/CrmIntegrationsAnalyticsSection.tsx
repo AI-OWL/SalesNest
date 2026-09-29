@@ -124,7 +124,7 @@ function CrmConnectionsSection({ connections }: { connections: Conn[] }) {
               <article key={`${c.provider}-${i}`} className={CARD}>
                 <div className="flex items-center gap-2.5">
                   <ProviderLogo src={meta.logo} label={meta.label} />
-                  <p className="min-w-0 truncate text-[14px] font-semibold text-[color:var(--t1)]">
+                  <p className="min-w-0 truncate text-sn-base font-semibold text-[color:var(--t1)]">
                     {meta.label}
                   </p>
                   <span
@@ -136,12 +136,12 @@ function CrmConnectionsSection({ connections }: { connections: Conn[] }) {
                 </div>
 
                 {!ok && error ? (
-                  <p className="mt-2 truncate text-[12px] leading-snug text-[color:var(--r)]">
+                  <p className="mt-2 truncate text-sn-xs leading-snug text-[color:var(--r)]">
                     {error}
                   </p>
                 ) : null}
 
-                <dl className="mt-2.5 space-y-1 text-[12.5px]">
+                <dl className="mt-2.5 space-y-1 text-sn-sm">
                   <div className="flex justify-between gap-3">
                     <dt className="text-[color:var(--t2)]">Last sync</dt>
                     <dd className="tabular-nums text-[color:var(--t1)]">
@@ -158,7 +158,7 @@ function CrmConnectionsSection({ connections }: { connections: Conn[] }) {
 
                 <Link
                   href={`/settings/integrations?provider=${encodeURIComponent(providerKey(c.provider))}`}
-                  className="mt-2.5 inline-block text-[12.5px] font-semibold text-[color:var(--blue)] hover:underline"
+                  className="mt-2.5 inline-block text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
                 >
                   Sync now
                 </Link>
@@ -209,7 +209,7 @@ function EnrichmentStatusSection({ data }: { data: CrmIntegrationsAnalyticsPaylo
     data.field_intelligence?.objections?.filter((o) => o.scenario_exists).length ?? 0;
 
   return (
-    <AdminBlock title="Enrichment status" subtitle="Freshness of CRM deal data in Company DNA.">
+    <AdminBlock title="CRM details" subtitle="How recent the deal notes in Company Information are.">
       <div
         className={cn(
           'rounded-[12px] border px-4 py-4',
@@ -218,16 +218,16 @@ function EnrichmentStatusSection({ data }: { data: CrmIntegrationsAnalyticsPaylo
       >
         {lastAt == null ? (
           <>
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">No enrichment yet</p>
+            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">No CRM details yet</p>
             <p className={cn('mt-1.5', A_META)}>
-              Run a deal sync from Settings → Integrations after connecting a CRM.
+              Update deals from Settings, then Integrations, after you connect a CRM.
             </p>
           </>
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[13px] text-[color:var(--t1)]">
-                Last enrichment:{' '}
+              <p className="text-sn-sm text-[color:var(--t1)]">
+                Last update:{' '}
                 <span className="font-semibold tabular-nums">{formatEnrichmentDate(lastAt)}</span>
               </p>
               <AdminPill tone={stale ? 'amber' : 'green'}>
@@ -235,7 +235,7 @@ function EnrichmentStatusSection({ data }: { data: CrmIntegrationsAnalyticsPaylo
               </AdminPill>
             </div>
 
-            <p className="mt-2.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-2.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
               <span className="tabular-nums text-[color:var(--t1)]">{deals.toLocaleString()}</span>{' '}
               deals analyzed
               <span className="mx-1.5 text-[color:var(--t3)]" aria-hidden>
@@ -253,11 +253,11 @@ function EnrichmentStatusSection({ data }: { data: CrmIntegrationsAnalyticsPaylo
             </p>
 
             {stale ? (
-              <p className="mt-3 text-[12.5px] leading-snug text-[color:var(--a)]">
+              <p className="mt-3 text-sn-sm leading-snug text-[color:var(--a)]">
                 Enrichment is {days} days old — run a sync to refresh
               </p>
             ) : (
-              <p className="mt-3 text-[12.5px] leading-snug text-[color:var(--g)]">Up to date</p>
+              <p className="mt-3 text-sn-sm leading-snug text-[color:var(--g)]">Up to date</p>
             )}
           </>
         )}
@@ -327,10 +327,10 @@ function WorkspaceToolsSection({ data }: { data: CrmIntegrationsAnalyticsPayload
             return {
               key: `${c.provider}-${i}`,
               cells: [
-                <span key="n" className="text-[12.5px] font-medium text-[color:var(--t1)]">
+                <span key="n" className="text-sn-sm font-medium text-[color:var(--t1)]">
                   {wsName(c.provider)}
                 </span>,
-                <span key="s" className="inline-flex items-center gap-1.5 text-[12.5px]">
+                <span key="s" className="inline-flex items-center gap-1.5 text-sn-sm">
                   <span
                     className="size-1.5 rounded-full"
                     style={{ background: ok ? 'var(--g)' : 'var(--r)' }}
@@ -340,10 +340,10 @@ function WorkspaceToolsSection({ data }: { data: CrmIntegrationsAnalyticsPayload
                     {ok ? 'Connected' : 'Error'}
                   </span>
                 </span>,
-                <span key="w" className="tabular-nums text-[12.5px] text-[color:var(--t1)]">
+                <span key="w" className="tabular-nums text-sn-sm text-[color:var(--t1)]">
                   {neverSynced ? ADMIN_EMPTY : formatSyncWhen(c.last_sync_at)}
                 </span>,
-                <span key="e" className="tabular-nums text-[12.5px] text-[color:var(--t1)]">
+                <span key="e" className="tabular-nums text-sn-sm text-[color:var(--t1)]">
                   {eventsLabel}
                 </span>,
               ],

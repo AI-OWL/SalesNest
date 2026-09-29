@@ -83,7 +83,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-# --- Company DNA ---
+# --- Company Information ---
 
 
 @router.post("/company-dna", response_model=CompanyDnaResponse)
@@ -92,7 +92,7 @@ async def upsert_company_dna(
     background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Create or update Company DNA for the organization."""
+    """Create or update Company Information for the organization."""
     service = HatchAdminService()
     dna = service.upsert_company_dna(auth.org_id, payload.model_dump(exclude_none=True))
     service.compute_checklist_progress(auth.org_id)
@@ -110,7 +110,7 @@ async def ensure_new_hire_program_route(
     payload: Optional[Dict[str, Any]] = Body(None),
 ):
     """
-    Create or refresh the org Sales Ramp (new-hire) course from Company DNA.
+    Create or refresh the org Sales Ramp (new-hire) course from Company Information.
     Scaffolding is synchronous; lesson content for all 13 modules runs in the background.
 
     Optional JSON body:
@@ -199,11 +199,11 @@ async def get_new_hire_program_route(
 async def get_company_dna(
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Get Company DNA for the organization."""
+    """Get Company Information for the organization."""
     service = HatchAdminService()
     dna = await run_in_threadpool(service.get_company_dna, auth.org_id)
     if not dna:
-        raise HTTPException(status_code=404, detail="Company DNA not found")
+        raise HTTPException(status_code=404, detail="Company Information not found")
     return dna
 
 
@@ -281,7 +281,7 @@ async def upload_company_document(
     file: UploadFile = File(...),
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Upload a company document (PDF or DOCX); extract text for Company DNA context."""
+    """Upload a company document (PDF or DOCX); extract text for Company Information context."""
     if not file.filename:
         raise HTTPException(status_code=400, detail="No filename")
     ext = "." + file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
@@ -312,12 +312,12 @@ async def upload_company_document(
 async def generate_insights(
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Generate AI objections and insights from Company DNA."""
+    """Generate AI objections and insights from Company Information."""
     service = HatchAdminService()
 
     dna_data = service.get_dna_data_for_ai(auth.org_id)
     if not dna_data:
-        raise HTTPException(status_code=400, detail="Create Company DNA first")
+        raise HTTPException(status_code=400, detail="Create Company Information first")
 
     try:
         generator = HatchInsightsGenerator()
@@ -363,7 +363,7 @@ async def extract_document(
     file: UploadFile,
     auth: AuthContext = Depends(require_admin()),
 ):
-    """Extract text from an uploaded PDF or DOCX (same engine as Company DNA upload). Max 10MB."""
+    """Extract text from an uploaded PDF or DOCX (same engine as Company Information upload). Max 10MB."""
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file provided")
 
@@ -507,7 +507,7 @@ async def generate_course_modules_from_dna(
     auth: AuthContext = Depends(require_admin()),
 ):
     """
-    Build draft course modules from Company DNA + static block flows.
+    Build draft course modules from Company Information + static block flows.
 
     If `DNA_MODULE_GENERATION_SQS_QUEUE_URL` is set, returns **202** with `job_id` and the
     client should poll GET `/course/generate-modules/jobs/{job_id}` until `succeeded`.
@@ -516,7 +516,7 @@ async def generate_course_modules_from_dna(
     admin = HatchAdminService()
     dna_model = admin.get_company_dna(auth.org_id)
     if not dna_model or dna_model.is_prefilled:
-        raise HTTPException(status_code=400, detail="Complete Company DNA first")
+        raise HTTPException(status_code=400, detail="Complete Company Information first")
 
     if sqs_dna_generation_enabled():
         job_id: UUID | None = None
@@ -716,7 +716,7 @@ async def list_training_scenarios(auth: AuthContext = Depends(require_admin())):
 
 @router.get("/training-scenarios/starters", response_model=TrainingScenarioStartersResponse)
 async def training_scenario_starters(auth: AuthContext = Depends(require_admin())):
-    """Situation chips for create-scenario, grounded in Company DNA and existing scenarios."""
+    """Situation chips for create-scenario, grounded in Company Information and existing scenarios."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="Organization required")
     return AssignedScenarioService().starters_for_org(auth.org_id)

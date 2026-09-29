@@ -8,7 +8,7 @@ export type CourseBuildChecklistStep = {
 export const LIBRARY_COURSE_BUILD_STEPS: CourseBuildChecklistStep[] = [
   {
     id: 'dna',
-    label: 'Load Company DNA',
+    label: 'Load Company Information',
     detail: 'Product, ICP, objections, and sales playbook',
   },
   {
@@ -32,7 +32,7 @@ export const NEW_HIRE_BUILD_STEPS: CourseBuildChecklistStep[] = [
   {
     id: 'scaffold',
     label: 'Set up Sales Ramp program',
-    detail: 'Standard module path from Company DNA',
+    detail: 'Standard module path from Company Information',
   },
   {
     id: 'lessons',
@@ -45,7 +45,7 @@ export const REGENERATE_BUILD_STEPS: CourseBuildChecklistStep[] = [
   {
     id: 'start',
     label: 'Start regeneration',
-    detail: 'Queue a full lesson rebuild from Company DNA',
+    detail: 'Queue a full lesson rebuild from Company Information',
   },
   {
     id: 'lessons',

@@ -111,7 +111,7 @@ function integrationIcon(item: IntegrationsSectionItem): LucideIcon {
 function StatusBadge({ status }: { status: IntegrationsSectionItemStatus }) {
   if (status === 'connected') {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:color-mix(in_oklab,#30d158_12%,var(--s3))] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#30d158]">
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:color-mix(in_oklab,#30d158_12%,var(--s3))] px-2 py-1 text-sn-xs font-semibold uppercase tracking-wider text-[#30d158]">
         <CheckCircle2 className="size-3" aria-hidden />
         Connected
       </span>
@@ -119,7 +119,7 @@ function StatusBadge({ status }: { status: IntegrationsSectionItemStatus }) {
   }
   if (status === 'connected_warning') {
     return (
-      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-400">
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-500/10 px-2 py-1 text-sn-xs font-semibold uppercase tracking-wider text-amber-400">
         <MinusCircle className="size-3" aria-hidden />
         Needs attention
       </span>
@@ -129,7 +129,7 @@ function StatusBadge({ status }: { status: IntegrationsSectionItemStatus }) {
     return (
       <span
         className={cn(
-          'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:var(--s3)] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider',
+          'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:var(--s3)] px-2 py-1 text-sn-xs font-semibold uppercase tracking-wider',
           DNA_CARD_MUTED,
         )}
       >
@@ -141,7 +141,7 @@ function StatusBadge({ status }: { status: IntegrationsSectionItemStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:var(--s3)] px-2 py-1 text-[10px] font-semibold uppercase tracking-wider',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[color:var(--s3)] px-2 py-1 text-sn-xs font-semibold uppercase tracking-wider',
         DNA_CARD_MUTED,
       )}
     >
@@ -196,7 +196,7 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
           <div className={cn('flex shrink-0 items-center justify-center rounded-lg', accent, compact ? 'size-9' : 'size-10')}>
             {item.initials && item.status !== 'coming_soon' ? (
               <span
-                className="text-[11px] font-bold tracking-tight"
+                className="text-sn-xs font-bold tracking-tight"
                 style={{ color: item.logo.color }}
                 aria-hidden
               >
@@ -210,11 +210,11 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
         </div>
 
         <div className={compact ? 'mb-3' : 'mb-4'}>
-          <h3 className={cn('font-semibold tracking-tight text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]', compact ? 'text-[14px]' : 'text-[15px]')}>
+          <h3 className={cn('font-semibold tracking-tight text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]', compact ? 'text-sn-base' : 'text-sn-base')}>
             {item.title}
           </h3>
-          <p className={cn('mt-1 leading-snug', DNA_CARD_MUTED, compact ? 'line-clamp-2 text-[12px]' : 'line-clamp-2 text-[13px]')}>{item.description}</p>
-          {item.meta && !compact ? <p className={cn('mt-2 text-[12px] leading-snug', DNA_CARD_MUTED)}>{item.meta}</p> : null}
+          <p className={cn('mt-1 leading-snug', DNA_CARD_MUTED, compact ? 'line-clamp-2 text-sn-xs' : 'line-clamp-2 text-sn-sm')}>{item.description}</p>
+          {item.meta && !compact ? <p className={cn('mt-2 text-sn-xs leading-snug', DNA_CARD_MUTED)}>{item.meta}</p> : null}
         </div>
 
         {!compact ? (
@@ -224,7 +224,7 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
               {statLines.length > 0 && (
                 <ul className="flex flex-col gap-1.5">
                   {statLines.map((stat) => (
-                    <li key={stat} className={cn('flex items-start gap-2 text-[12px] leading-snug', DNA_CARD_MUTED)}>
+                    <li key={stat} className={cn('flex items-start gap-2 text-sn-xs leading-snug', DNA_CARD_MUTED)}>
                       <CheckCircle2 className={cn('mt-[2px] size-3.5 shrink-0', DNA_CARD_MUTED)} aria-hidden />
                       <span className="line-clamp-1">{stat}</span>
                     </li>
@@ -237,7 +237,7 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
                     <span
                       key={badge}
                       className={cn(
-                        'inline-flex items-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-2 py-0.5 text-[11px] font-medium leading-tight shadow-sm',
+                        'inline-flex items-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-2 py-0.5 text-sn-xs font-medium leading-tight shadow-sm',
                         DNA_CARD_MUTED,
                       )}
                     >
@@ -248,8 +248,8 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
               )}
             </div>
           ) : (
-            <p className={cn('text-[12px] leading-snug italic', DNA_CARD_MUTED)}>
-              {isSoon ? 'On the roadmap.' : isDisconnected ? 'Connect to pull deals into Company DNA.' : 'Details saved.'}
+            <p className={cn('text-sn-xs leading-snug italic', DNA_CARD_MUTED)}>
+              {isSoon ? 'On the roadmap.' : isDisconnected ? 'Connect to pull deals into Company Information.' : 'Details saved.'}
             </p>
           )}
         </div>
@@ -261,8 +261,8 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
           {features.length > 0 && !isSoon && !compact ? (
             <div className="mb-4">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <p className={cn('text-[11px] font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Capabilities</p>
-                <p className={cn('text-[12px] font-semibold tabular-nums', DNA_CARD_MUTED)}>{progressPct}%</p>
+                <p className={cn('text-sn-xs font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Capabilities</p>
+                <p className={cn('text-sn-xs font-semibold tabular-nums', DNA_CARD_MUTED)}>{progressPct}%</p>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:var(--s3)]">
                 <div
@@ -336,7 +336,7 @@ function IntegrationTile({ item, compact = false }: { item: IntegrationsSectionI
               <button
                 type="button"
                 onClick={item.onLearnMore}
-                className="ml-auto inline-flex items-center gap-0.5 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+                className="ml-auto inline-flex items-center gap-0.5 text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
               >
                 Learn more
                 <ChevronRight className="size-3.5 opacity-60" aria-hidden />
@@ -366,7 +366,7 @@ function IntegrationGrid({
   return (
     <div className="flex flex-col gap-4">
       {label ? (
-        <h2 id={id} className="px-7 text-[14px] font-semibold text-[color:var(--t1)]">
+        <h2 id={id} className="px-7 text-sn-base font-semibold text-[color:var(--t1)]">
           {label}
         </h2>
       ) : null}
@@ -386,7 +386,7 @@ function IntegrationGrid({
 }
 
 /**
- * Integrations grid — Company DNA step card layout (icon shell, stats, progress, footer actions).
+ * Integrations grid — Company Information step card layout (icon shell, stats, progress, footer actions).
  */
 export function IntegrationsSection({
   heading,
@@ -410,9 +410,6 @@ export function IntegrationsSection({
           <h2 className="text-balance text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl">
             {heading}
           </h2>
-          {subheading ? (
-            <p className="mt-2 max-w-2xl text-pretty text-sm leading-relaxed text-[color:var(--t2)]">{subheading}</p>
-          ) : null}
         </div>
       ) : null}
 

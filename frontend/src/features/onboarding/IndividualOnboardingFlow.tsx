@@ -352,7 +352,7 @@ export function IndividualOnboardingFlow() {
         )}
       >
         <div className="mb-8 space-y-3 text-center md:text-left">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-black dark:text-foreground">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.28em] text-black dark:text-foreground">
             Nest setup
           </p>
           <h1 className="text-balance text-3xl font-semibold tracking-tight text-black dark:text-foreground md:text-4xl">
@@ -391,7 +391,7 @@ export function IndividualOnboardingFlow() {
               id="role"
               eyebrow="Step 1"
               title="How do you operate?"
-              description="Choose the lane that matches your day-to-day. You can switch to team onboarding if you lead a large org."
+              description="Choose the lane that matches your day to day. You can switch to team onboarding if you lead a large org."
             >
               <div className="grid gap-3 md:grid-cols-2">
                 <button

@@ -91,7 +91,7 @@ export function ReadBlockEditor({ content, onChange }: ReadBlockEditorProps) {
         <input
           value={keyTakeaway}
           onChange={(e) => update({ keyTakeaway: e.target.value })}
-          placeholder="One-sentence takeaway"
+          placeholder="One sentence takeaway"
           className={inputClass}
         />
       </div>

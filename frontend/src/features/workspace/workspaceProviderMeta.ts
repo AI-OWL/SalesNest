@@ -20,7 +20,7 @@ export const WORKSPACE_PROVIDER_META: Record<WorkspaceProviderId, WorkspaceProvi
     iconWrap: 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))]',
     iconColor: 'text-[color:var(--blue)]',
     accentLine: 'from-transparent via-[color:var(--blue)] to-transparent',
-    defaultDescription: 'Sync decks, playbooks, and enablement files into Company DNA.',
+    defaultDescription: 'Sync decks, playbooks, and enablement files into Company Information.',
   },
   google_gmail: {
     label: 'Gmail',

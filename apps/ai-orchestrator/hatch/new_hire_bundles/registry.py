@@ -333,7 +333,7 @@ async def build_module_intro(organization_id: UUID, module_title: str) -> Dict[s
     return {
         "title": title.split()[0] if title else "Module",
         "titleAccent": " ".join(title.split()[1:]) if len(title.split()) > 1 else "",
-        "subtitle": f"Grounded in your Company DNA — {title}.",
+        "subtitle": f"Grounded in your Company Information — {title}.",
         "body": f"This module builds practical skills for {title.lower()} with live practice and certification.",
         "floorLabel": title,
         "missionTitle": "In this module, you'll learn:",

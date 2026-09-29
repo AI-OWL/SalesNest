@@ -96,7 +96,7 @@ Examples: `google_gmail`, `slack`, `outlook`, `microsoft_teams`
 After each sync, `WorkspaceIngestOrchestrator` runs `graph_ingest.py`:
 
 1. **load_queue** — load structured payloads from `workspace_ingest_events`
-2. **enrich_context** — 7-day channel history, Company DNA objections, CRM snippets, org memory
+2. **enrich_context** — 7-day channel history, Company Information objections, CRM snippets, org memory
 3. **detect_coaching** — rules + LLM classify sales struggle patterns
 4. **analyze_content** — compliance / PII scan (parallel)
 5. **cluster_patterns** — group signals by theme, score attention, update org memory

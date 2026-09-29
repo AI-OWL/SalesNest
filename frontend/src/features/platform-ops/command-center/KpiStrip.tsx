@@ -29,14 +29,14 @@ export function KpiStrip({ items }: { items: KpiCard[] }) {
               density === 'compact' ? 'p-3' : 'p-4',
             )}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
               {kpi.label}
             </p>
             <div className="mt-1 flex items-end justify-between gap-2">
               <p
                 className={cn(
                   'font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]',
-                  density === 'compact' ? 'text-[22px]' : 'text-[32px] leading-none',
+                  density === 'compact' ? 'text-sn-xl' : 'text-sn-2xl leading-none',
                   kpi.alert && 'text-[color:var(--r)]',
                 )}
               >
@@ -46,7 +46,7 @@ export function KpiStrip({ items }: { items: KpiCard[] }) {
                 <span className="mb-1 inline-flex size-2.5 animate-pulse rounded-full bg-[color:var(--r)]" />
               ) : null}
             </div>
-            <p className="mt-2 text-[12px] text-[color:var(--t2)]">{kpi.insight_text}</p>
+            <p className="mt-2 text-sn-xs text-[color:var(--t2)]">{kpi.insight_text}</p>
             {kpi.sparkline.length > 0 ? (
               <div className="mt-2 pointer-events-none">
                 <SparkArea values={kpi.sparkline} />

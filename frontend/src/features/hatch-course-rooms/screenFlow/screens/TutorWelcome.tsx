@@ -127,7 +127,7 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
             className={cn(
               'relative mb-4 w-max max-w-full rounded-lg',
               'border border-[color:var(--line2)] bg-[color:var(--s2)]',
-              'px-4 py-3 text-left text-[15px] font-medium leading-[1.45] text-[color:var(--t1)]',
+              'px-4 py-3 text-left text-sn-base font-medium leading-[1.45] text-[color:var(--t1)]',
               'shadow-[0_10px_28px_hsl(var(--foreground)/0.08)]',
             )}
             role="status"
@@ -163,7 +163,7 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.15 }}
-              className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--t3)]"
+              className="mb-2 text-sn-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--t3)]"
             >
               Your coach
             </motion.p>
@@ -179,7 +179,7 @@ export function TutorWelcome({ screen, onComplete }: TutorWelcomeProps) {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.3 }}
-              className="mt-3 max-w-sm text-[15px] leading-relaxed text-[color:var(--t2)]"
+              className="mt-3 max-w-sm text-sn-base leading-relaxed text-[color:var(--t2)]"
             >
               {needsTapToHear
                 ? 'Tap me if you want to hear the intro, or hit start whenever you are ready.'

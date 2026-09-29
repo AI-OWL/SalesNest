@@ -145,11 +145,11 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden px-4 sm:px-6">
       <div className="w-full shrink-0 pb-6">
-        <button type="button" className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)]" onClick={handleBack} disabled={busy}>
+        <button type="button" className="mb-1 inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t2)]" onClick={handleBack} disabled={busy}>
           <ArrowLeft className="h-3.5 w-3.5" /> {reviewEditBackLabel(returnToFinalReview)}
         </button>
-        <h1 className="mt-1.5 text-[13px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Sales process</h1>
-        <p className="mt-3 text-[13px] text-[color:var(--t2)]">
+        <h1 className="mt-1.5 text-sn-sm font-semibold uppercase tracking-[0.1em] text-[color:var(--t1)]">Sales process</h1>
+        <p className="mt-3 text-sn-sm text-[color:var(--t2)]">
           How your team sells and closes — deal size and cycle are captured in Products &amp; services.
         </p>
       </div>
@@ -163,7 +163,7 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
                 sectionHint="this section"
               />
               <h2 className={cn(onbWizardQuestionTitle, 'mt-3')}>{WIZARD_STEPS[wizardIndex].title}</h2>
-              <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-1.5 max-w-prose text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 {WIZARD_STEPS[wizardIndex].hint}
               </p>
               <div className="mt-4">
@@ -208,7 +208,7 @@ export function TeamSalesProcessStep(props: TeamSalesProcessStepProps) {
         </div>
         <div className="shrink-0 border-t border-[color:var(--line)] px-4 py-3 sm:px-5">
           {attempted && blockedReason ? (
-            <p className="mb-2 text-[11px] font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
+            <p className="mb-2 text-sn-xs font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
               {blockedReason}
             </p>
           ) : null}

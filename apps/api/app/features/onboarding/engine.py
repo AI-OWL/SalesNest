@@ -658,7 +658,9 @@ class OnboardingEngine:
 
             dna = db.query(CompanyDna).filter(CompanyDna.organization_id == org_id).first()
             if not dna:
-                raise ValueError("Company DNA not found — complete onboarding uploads first")
+                raise ValueError(
+                    "Company Information not found — complete onboarding uploads first"
+                )
 
             from app.features.onboarding_rag.gap_check import DNA_COMPLETENESS_THRESHOLD
 
@@ -671,7 +673,7 @@ class OnboardingEngine:
 
             if dna_pct < DNA_COMPLETENESS_THRESHOLD:
                 raise ValueError(
-                    f"Company DNA completeness is {dna_pct}% — {DNA_COMPLETENESS_THRESHOLD}% required to complete onboarding."
+                    f"Company Information completeness is {dna_pct}% — {DNA_COMPLETENESS_THRESHOLD}% required to complete onboarding."
                 )
 
             from app.features.owner_portfolio.store_dna import (

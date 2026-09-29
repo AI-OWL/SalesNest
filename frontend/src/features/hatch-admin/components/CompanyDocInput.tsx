@@ -10,11 +10,11 @@ import { SetupSurfaceTextarea } from '@/features/hatch-setup/components';
 interface CompanyDocInputProps {
   onExtractedText: (text: string) => void;
   disabled?: boolean;
-  /** Tighter layout; hides the long “Accepted documents” list (e.g. Company DNA add-ons). */
+  /** Tighter layout; hides the long “Accepted documents” list (e.g. Company Information add-ons). */
   variant?: 'default' | 'compact';
   /**
    * When used inside a stretched grid cell next to a sibling, fills height and tapers padding
-   * so the pair matches (Company DNA optional add-ons).
+   * so the pair matches (Company Information optional add-ons).
    */
   layout?: 'default' | 'cell';
 }
@@ -48,7 +48,7 @@ export function CompanyDocInput({ onExtractedText, disabled, variant = 'default'
           onClick={() => setMode('upload')}
           className={cn(
             'flex-1 border-b-2 -mb-px font-semibold transition-colors',
-            cell ? 'py-1.5 text-[12px]' : compact ? 'py-2 text-[12px]' : 'py-2.5 text-[13px]',
+            cell ? 'py-1.5 text-sn-xs' : compact ? 'py-2 text-sn-xs' : 'py-2.5 text-sn-sm',
             mode === 'upload'
               ? 'border-foreground/60 bg-background text-foreground'
               : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -62,7 +62,7 @@ export function CompanyDocInput({ onExtractedText, disabled, variant = 'default'
           onClick={() => setMode('paste')}
           className={cn(
             'flex-1 border-b-2 -mb-px font-semibold transition-colors',
-            cell ? 'py-1.5 text-[12px]' : compact ? 'py-2 text-[12px]' : 'py-2.5 text-[13px]',
+            cell ? 'py-1.5 text-sn-xs' : compact ? 'py-2 text-sn-xs' : 'py-2.5 text-sn-sm',
             mode === 'paste'
               ? 'border-foreground/60 bg-background text-foreground'
               : 'border-transparent text-muted-foreground hover:text-foreground',
@@ -118,17 +118,17 @@ export function CompanyDocInput({ onExtractedText, disabled, variant = 'default'
               ) : (
                 <Upload className={cn('text-muted-foreground', compact ? 'h-5 w-5' : 'h-7 w-7')} />
               )}
-              <span className={cn('font-normal leading-snug text-foreground', compact ? 'text-[12px]' : 'text-[13px]')}>
+              <span className={cn('font-normal leading-snug text-foreground', compact ? 'text-sn-xs' : 'text-sn-sm')}>
                 Drop a PDF or DOCX here, or <span className="underline underline-offset-2">browse</span>
               </span>
-              <span className={cn('text-muted-foreground', compact ? 'text-[10px]' : 'text-[11px]')}>
+              <span className={cn('text-muted-foreground', compact ? 'text-sn-xs' : 'text-sn-xs')}>
                 We&apos;ll extract text automatically
               </span>
             </label>
             {compact ? (
               <p
                 className={cn(
-                  'text-center text-[10px] text-muted-foreground/90',
+                  'text-center text-sn-xs text-muted-foreground/90',
                   cell && 'shrink-0',
                 )}
               >
@@ -140,7 +140,7 @@ export function CompanyDocInput({ onExtractedText, disabled, variant = 'default'
                 <ul className="mt-2 space-y-1.5">
                   {[
                     { icon: '📋', text: 'Sales playbooks and scripts' },
-                    { icon: '🏢', text: 'Company overview / one-pagers' },
+                    { icon: '🏢', text: 'Company overview / one pagers' },
                     { icon: '💰', text: 'Pricing sheets and product catalogs' },
                     { icon: '❓', text: 'FAQ documents and objection guides' },
                     { icon: '📣', text: 'Marketing materials and brochures' },
@@ -168,7 +168,7 @@ export function CompanyDocInput({ onExtractedText, disabled, variant = 'default'
               onChange={(e) => setPastedText(e.target.value)}
               disabled={disabled}
               rows={textareaRows}
-              placeholder="Paste your company's one-pager, pitch deck text, or product description…"
+              placeholder="Paste your company's one pager, pitch deck text, or product description…"
             />
             <Button
               className={cell ? 'shrink-0' : undefined}

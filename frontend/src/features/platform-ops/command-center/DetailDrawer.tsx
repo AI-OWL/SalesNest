@@ -64,20 +64,20 @@ export function DetailDrawer() {
       {detail ? (
         <div className="space-y-6">
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t2)]">
+            <p className="text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t2)]">
               Current value
             </p>
-            <p className="mt-1 text-[34px] font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
+            <p className="mt-1 text-sn-2xl font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
               {detail.primary_value}
             </p>
             {detail.trend_pct != null ? (
-              <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+              <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
                 Trend {detail.trend_direction} · {detail.trend_pct.toFixed(0)}% vs prior period
               </p>
             ) : null}
           </div>
 
-          <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{detail.why}</p>
+          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{detail.why}</p>
 
           {detail.stats.length > 0 ? (
             <div className="grid grid-cols-3 gap-2">
@@ -86,8 +86,8 @@ export function DetailDrawer() {
                   key={stat.label}
                   className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)]/60 px-3 py-2.5"
                 >
-                  <p className="text-[11px] text-[color:var(--t2)]">{stat.label}</p>
-                  <p className="mt-0.5 truncate text-[14px] font-semibold tabular-nums text-[color:var(--t1)]">
+                  <p className="text-sn-xs text-[color:var(--t2)]">{stat.label}</p>
+                  <p className="mt-0.5 truncate text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
                     {stat.value}
                   </p>
                 </div>
@@ -97,21 +97,21 @@ export function DetailDrawer() {
 
           {detail.forecast_value ? (
             <div className="rounded-xl border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line))] bg-[color:color-mix(in_oklab,var(--blue)_6%,transparent)] px-4 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
                 {detail.forecast_label ?? 'Forecast'}
               </p>
-              <p className="mt-1 text-[22px] font-semibold tabular-nums text-[color:var(--t1)]">
+              <p className="mt-1 text-sn-xl font-semibold tabular-nums text-[color:var(--t1)]">
                 {detail.forecast_value}
               </p>
               {detail.forecast_hint ? (
-                <p className="mt-1 text-[12px] text-[color:var(--t2)]">{detail.forecast_hint}</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t2)]">{detail.forecast_hint}</p>
               ) : null}
             </div>
           ) : null}
 
           {detail.series.length > 1 ? (
             <div>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+              <p className="mb-2 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t2)]">
                 Trend
               </p>
               <div className="h-28 w-full">
@@ -133,7 +133,7 @@ export function DetailDrawer() {
 
           {detail.rows.length > 0 ? (
             <div>
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+              <p className="mb-2 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t2)]">
                 Breakdown
               </p>
               <ul className="divide-y divide-[color:var(--line)] rounded-xl border border-[color:var(--line)]">
@@ -141,14 +141,14 @@ export function DetailDrawer() {
                   const inner = (
                     <div className="flex items-start justify-between gap-3 px-3 py-2.5">
                       <div className="min-w-0">
-                        <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
+                        <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                           {row.label}
                         </p>
                         {row.share_pct != null ? (
-                          <p className="text-[11px] text-[color:var(--t2)]">{row.share_pct}% of total</p>
+                          <p className="text-sn-xs text-[color:var(--t2)]">{row.share_pct}% of total</p>
                         ) : null}
                       </div>
-                      <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                      <span className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
                         {row.value}
                       </span>
                     </div>
@@ -180,12 +180,12 @@ export function DetailDrawer() {
           {detail.llm_insight ? (
             <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/50 px-4 py-3">
               <div className="mb-1.5 flex items-center gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t2)]">
                   AI brief
                 </p>
                 <span
                   className={cn(
-                    'rounded-md px-1.5 py-0.5 text-[10px] font-medium uppercase',
+                    'rounded-md px-1.5 py-0.5 text-sn-xs font-medium uppercase',
                     detail.used_llm
                       ? 'bg-[color:var(--blue)]/10 text-[color:var(--blue)]'
                       : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -194,7 +194,7 @@ export function DetailDrawer() {
                   {detail.used_llm ? 'LLM' : 'Rules'}
                 </span>
               </div>
-              <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-[color:var(--t1)]">
+              <p className="whitespace-pre-wrap text-sn-sm leading-relaxed text-[color:var(--t1)]">
                 {detail.llm_insight}
               </p>
             </div>
@@ -204,7 +204,7 @@ export function DetailDrawer() {
             <Link
               href={detail.source_href}
               onClick={closeDetail}
-              className="inline-flex text-[13px] font-medium text-[color:var(--blue)] hover:underline"
+              className="inline-flex text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
             >
               Open full report →
             </Link>

@@ -209,16 +209,16 @@ function AdminIntroPreview({
       transition={{ duration: 0.35 }}
       className="mx-auto flex w-full max-w-[560px] flex-col px-6 pb-10 pt-8"
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
         {floorLabel || "Module overview"}
       </p>
-      <h1 className="mt-3 text-[32px] font-bold leading-[1.12] tracking-[-0.03em] text-[color:var(--t1)]">
+      <h1 className="mt-3 text-sn-2xl font-bold leading-[1.12] tracking-[-0.03em] text-[color:var(--t1)]">
         {title || "Module"}
       </h1>
 
       {objectives.length > 0 ? (
         <section className="mt-8">
-          <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+          <h2 className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
             Your path
           </h2>
           <ol className="mt-3 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)]">
@@ -231,10 +231,10 @@ function AdminIntroPreview({
                     : "flex items-start gap-3 px-4 py-3.5"
                 }
               >
-                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[12px] font-bold tabular-nums text-[color:var(--t1)]">
+                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-sn-xs font-bold tabular-nums text-[color:var(--t1)]">
                   {i + 1}
                 </span>
-                <span className="min-w-0 pt-0.5 text-[15px] font-medium leading-snug text-[color:var(--t1)]">
+                <span className="min-w-0 pt-0.5 text-sn-base font-medium leading-snug text-[color:var(--t1)]">
                   {obj.text}
                 </span>
               </li>
@@ -244,7 +244,7 @@ function AdminIntroPreview({
       ) : null}
 
       {reward.text ? (
-        <p className="mt-6 text-[13px] text-[color:var(--t3)]">{reward.text}</p>
+        <p className="mt-6 text-sn-sm text-[color:var(--t3)]">{reward.text}</p>
       ) : null}
     </motion.div>
   );

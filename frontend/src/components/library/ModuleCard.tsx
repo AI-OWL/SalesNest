@@ -119,14 +119,14 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
       </div>
 
       <div className="px-5 pb-4 pt-5">
-        <p className="mb-2 inline-flex rounded-md border border-[color:var(--line)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+        <p className="mb-2 inline-flex rounded-md border border-[color:var(--line)] bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
           {module.type_label}
         </p>
-        <h3 className="mb-2 line-clamp-1 text-[16px] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
+        <h3 className="mb-2 line-clamp-1 text-sn-md font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
           {module.title}
         </h3>
-        <p className="mb-4 line-clamp-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{module.description}</p>
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] text-[color:var(--t2)]">
+        <p className="mb-4 line-clamp-2 text-sn-base leading-relaxed text-[color:var(--t2)]">{module.description}</p>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-sn-xs text-[color:var(--t2)]">
           <span
             className="rounded font-semibold"
             style={{
@@ -162,16 +162,16 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
                 ))}
               </div>
               {module.assigned_reps.length > 3 ? (
-                <span className="ml-1 shrink-0 text-[11px] font-semibold text-[color:var(--t2)]">
+                <span className="ml-1 shrink-0 text-sn-xs font-semibold text-[color:var(--t2)]">
                   +{module.assigned_reps.length - 3}
                 </span>
               ) : null}
-              <span className="ml-2 shrink-0 text-[11px] text-[color:var(--t2)]">
+              <span className="ml-2 shrink-0 text-sn-xs text-[color:var(--t2)]">
                 {module.assigned_reps.length} rep{module.assigned_reps.length === 1 ? '' : 's'}
               </span>
             </>
           ) : (
-            <span className="text-[11px] text-[color:var(--t2)]">Not assigned</span>
+            <span className="text-sn-xs text-[color:var(--t2)]">Not assigned</span>
           )}
         </div>
 
@@ -195,7 +195,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
               >
                 <button
                   type="button"
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-sn-sm text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
                   onClick={(e) => {
                     e.stopPropagation()
                     onEdit(module.id)
@@ -208,7 +208,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
                 {module.status === 'live' ? (
                   <button
                     type="button"
-                    className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+                    className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-sn-sm text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
                     onClick={(e) => {
                       e.stopPropagation()
                       onAssign(module)
@@ -221,7 +221,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
                 ) : null}
                 <button
                   type="button"
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-sn-sm text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
                   onClick={(e) => {
                     e.stopPropagation()
                     void duplicate()
@@ -233,7 +233,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
                 <div className="relative" onMouseEnter={() => setSubOpen(true)} onMouseLeave={() => setSubOpen(false)}>
                   <button
                     type="button"
-                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+                    className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sn-sm text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
                     onClick={(e) => e.stopPropagation()}
                   >
                     Change status
@@ -252,7 +252,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
                         <button
                           key={st}
                           type="button"
-                          className="block w-full cursor-pointer rounded-md px-2.5 py-2 text-left text-[13px] text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+                          className="block w-full cursor-pointer rounded-md px-2.5 py-2 text-left text-sn-sm text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
                           onClick={(e) => {
                             e.stopPropagation()
                             void patchStatus(st)
@@ -267,7 +267,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
                 <div className="my-1 h-px bg-[color:var(--line)]" />
                 <button
                   type="button"
-                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] text-[color:var(--r)] hover:bg-[color:var(--s3)]"
+                  className="flex w-full cursor-pointer items-center gap-2 rounded-md px-2.5 py-2 text-left text-sn-sm text-[color:var(--r)] hover:bg-[color:var(--s3)]"
                   onClick={(e) => {
                     e.stopPropagation()
                     onDelete(module.id)
@@ -284,7 +284,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
           {module.status === 'live' ? (
             <button
               type="button"
-              className="btn-primary rounded-md px-3 py-1.5 text-[11px] font-semibold"
+              className="btn-primary rounded-md px-3 py-1.5 text-sn-xs font-semibold"
               onClick={(e) => {
                 e.stopPropagation()
                 onAssign(module)
@@ -295,7 +295,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
           ) : module.status === 'archived' ? (
             <button
               type="button"
-              className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)]"
+              className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)]"
               onClick={(e) => {
                 e.stopPropagation()
                 void patchStatus('draft')
@@ -306,7 +306,7 @@ export function ModuleCard({ module, onAssign, onEdit, onDelete, onModuleUpdate,
           ) : (
             <button
               type="button"
-              className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)]"
+              className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)]"
               onClick={(e) => {
                 e.stopPropagation()
                 onEdit(module.id)

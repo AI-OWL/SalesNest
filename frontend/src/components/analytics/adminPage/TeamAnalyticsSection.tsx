@@ -27,11 +27,10 @@ import {
   ChartTooltip,
   CountPill,
   EmptyPanel,
-  ListPanel,
   ProgressBar,
+  SparseChartSummary,
   ToneChip,
   ViewMotion,
-  SparseChartSummary,
   TrendSparkline,
   ChartAreaGradientDef,
   CHART_AREA_DOT,
@@ -40,6 +39,7 @@ import {
   CHART_SPARSE_MIN_POINTS,
   type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
+import { AnalyticsKpiDrawer, readinessKpiDetail } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import {
   ADMIN_BAR_TRACK,
   ADMIN_DENSE_GAP,
@@ -244,11 +244,11 @@ function SkillMixMetricTile({
 }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-3.5 py-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
-      <p className="mt-1 text-[20px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
+      <p className="mt-1 text-sn-lg font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
         {value}
       </p>
-      {hint ? <p className="mt-1 text-[11px] text-[color:var(--t2)]">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-sn-xs text-[color:var(--t2)]">{hint}</p> : null}
     </div>
   );
 }
@@ -275,16 +275,13 @@ function SkillMixDetailDialog({
     hubCount > 0
       ? 'Combined Training Hub call analysis and Hatch module averages for your team.'
       : isObjections
-        ? 'Average of live simulation and end-of-module voice scores.'
+        ? 'Average of live practice and end of module voice scores.'
         : 'Hatch module averages for this skill.';
   const lowest = rows[0];
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent
-        className="flex max-h-[min(90vh,820px)] w-[calc(100%-2rem)] max-w-lg flex-col gap-0 overflow-hidden border-[color:var(--line2)] bg-[color:var(--s1)] p-0 sm:max-w-lg"
-        overlayClassName="bg-black/60 backdrop-blur-md"
-      >
+      <DialogContent placement="right" className="bg-[color:var(--s1)]">
         <div className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-5 sm:px-6">
           <DialogHeader className="space-y-3 text-left">
             <div className="flex items-start gap-3 pr-8">
@@ -292,10 +289,10 @@ function SkillMixDetailDialog({
                 <Target className="size-5 text-[color:var(--blue)]" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
-                <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                   {bar.name}
                 </DialogTitle>
-                <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <DialogDescription className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   {caption}
                 </DialogDescription>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -337,8 +334,8 @@ function SkillMixDetailDialog({
             <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
               <div className="mb-3 flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Skill average</h3>
-                  <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                  <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Skill average</h3>
+                  <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                     {bar.tone === 'Weakest'
                       ? 'This is the weakest skill on the mix chart.'
                       : bar.tone === 'Strongest'
@@ -346,7 +343,7 @@ function SkillMixDetailDialog({
                         : 'Typical skill on the mix chart.'}
                   </p>
                 </div>
-                <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                <span className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
                   {bar.score}
                 </span>
               </div>
@@ -355,10 +352,10 @@ function SkillMixDetailDialog({
 
             <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
               <div className="mb-3">
-                <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">
+                <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">
                   What is behind this score
                 </h3>
-                <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                   {rows.length === 0
                     ? 'No scored rows in this range yet.'
                     : `${rows.length} item${rows.length === 1 ? '' : 's'} · Training Hub calls and Hatch modules.`}
@@ -366,7 +363,7 @@ function SkillMixDetailDialog({
               </div>
 
               {rows.length === 0 ? (
-                <p className="text-[13px] text-[color:var(--t2)]">None listed.</p>
+                <p className="text-sn-sm text-[color:var(--t2)]">None listed.</p>
               ) : (
                 <ul className="space-y-2">
                   {rows.map((d) => {
@@ -380,10 +377,10 @@ function SkillMixDetailDialog({
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">
+                            <p className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">
                               {d.moduleTitle}
                             </p>
-                            <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                            <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                               {kindLabel} · {d.sampleCount} score{d.sampleCount === 1 ? '' : 's'}
                             </p>
                           </div>
@@ -397,7 +394,7 @@ function SkillMixDetailDialog({
                             {d.weakestReps.map((p) => (
                               <li
                                 key={`${p.name}-${p.score}`}
-                                className="flex items-center justify-between gap-2 text-[12.5px]"
+                                className="flex items-center justify-between gap-2 text-sn-sm"
                               >
                                 <span className="min-w-0 truncate text-[color:var(--t2)]">{p.name}</span>
                                 <span className="shrink-0 font-medium tabular-nums text-[color:var(--t1)]">
@@ -669,7 +666,7 @@ export function TeamAnalyticsSection({
         <button
           type="button"
           onClick={() => setSelectedMemberId(null)}
-          className="inline-flex h-9 items-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s2)]"
+          className="inline-flex h-9 items-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-sn-sm font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s2)]"
         >
           Back to team
         </button>
@@ -688,6 +685,12 @@ export function TeamAnalyticsSection({
   const kpiTiles = brief.tiles.filter((t): t is TrafficTile & { id: (typeof KPI_TILE_IDS)[number] } =>
     (KPI_TILE_IDS as readonly string[]).includes(t.id),
   );
+  const activeDetail = activeTile
+    ? readinessKpiDetail(activeTile, (userId) => {
+        setOpenTile(null);
+        setSelectedMemberId(userId);
+      })
+    : null;
 
   return (
     <ViewMotion className={ADMIN_DENSE_STACK}>
@@ -708,7 +711,7 @@ export function TeamAnalyticsSection({
 
         {brief.morningQueue.length === 0 ? (
           <AnalyticsCard>
-            <AllClearNote>Nobody needs you this morning. Use the roster to spot-check.</AllClearNote>
+            <AllClearNote>Nobody needs you this morning. Use the roster to spot check.</AllClearNote>
           </AnalyticsCard>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -727,23 +730,23 @@ export function TeamAnalyticsSection({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-[11.5px] font-semibold text-[color:var(--t2)]">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs font-semibold text-[color:var(--t2)]">
                         {initials(row.name)}
                       </span>
-                      <span className="text-[14px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                      <span className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
                         {row.name}
                       </span>
                     </div>
                     <span
-                      className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.04em]"
+                      className="shrink-0 text-sn-xs font-semibold uppercase tracking-[0.04em]"
                       style={{ color: chip.color }}
                     >
                       {chip.label}
                     </span>
                   </div>
                   <p className={A_BODY}>{row.why}</p>
-                  <p className="text-[13px] font-medium text-[color:var(--t1)]">{row.action}</p>
-                  <span className="mt-auto flex items-center justify-end gap-1.5 pt-1 text-[13px] font-semibold text-[color:var(--t2)] transition-colors group-hover:text-[color:var(--blue)]">
+                  <p className="text-sn-sm font-medium text-[color:var(--t1)]">{row.action}</p>
+                  <span className="mt-auto flex items-center justify-end gap-1.5 pt-1 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors group-hover:text-[color:var(--blue)]">
                     Open
                     <ArrowRight className="size-3.5" aria-hidden />
                   </span>
@@ -758,7 +761,7 @@ export function TeamAnalyticsSection({
       <motion.section aria-label="Readiness metrics" variants={A_ITEM}>
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h2 className={ADMIN_SECTION_TITLE}>Readiness</h2>
-          <p className={A_META}>Select a metric to see the names behind it</p>
+          <p className={A_META}>Open a card for the breakdown</p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -785,64 +788,15 @@ export function TeamAnalyticsSection({
             );
           })}
         </div>
-
-        <div
-          className={cn(
-            'grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
-            activeTile ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-          )}
-        >
-          <div className="overflow-hidden">
-            {activeTile ? (
-              <ListPanel
-                icon={Users}
-                iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
-                title={activeTile.label}
-                description={activeTile.actionHint}
-                count={activeTile.people.length}
-                className="mt-4"
-              >
-                {activeTile.people.length === 0 ? (
-                  <p className={cn('px-5 py-6 sm:px-6', A_META)}>
-                    {activeTile.tone === 'green'
-                      ? 'Nothing to do here.'
-                      : 'No names for this number yet.'}
-                  </p>
-                ) : (
-                  <ul>
-                    {activeTile.people.slice(0, 8).map((p) => (
-                      <li
-                        key={p.userId}
-                        className="border-b border-[color:var(--line2)] last:border-b-0"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedMemberId(p.userId)}
-                          className={cn(
-                            'group flex w-full items-center gap-3 px-5 py-3.5 text-left transition-colors sm:px-6',
-                            'hover:bg-[color:var(--s2)]/55',
-                            A_FOCUS,
-                          )}
-                        >
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-semibold text-[color:var(--t1)]">
-                              {p.name}
-                            </span>
-                            <span className={cn('mt-0.5 block truncate', A_META)}>{p.why}</span>
-                          </span>
-                          <ArrowRight
-                            className="size-4 shrink-0 text-[color:var(--t3)] transition-colors group-hover:text-[color:var(--blue)]"
-                            aria-hidden
-                          />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </ListPanel>
-            ) : null}
-          </div>
-        </div>
+        <AnalyticsKpiDrawer
+          open={activeDetail != null}
+          onClose={() => setOpenTile(null)}
+          title={activeTile?.label ?? ''}
+          value={activeTile?.value ?? ''}
+          why={activeDetail?.why ?? ''}
+          parts={activeDetail?.parts ?? []}
+          ramp={activeDetail?.ramp ?? ''}
+        />
       </motion.section>
 
       {/* Certification blockers — owner-critical lagging modules */}
@@ -869,10 +823,10 @@ export function TeamAnalyticsSection({
                 <span key="t" className="font-semibold text-[color:var(--t1)]">
                   {row.moduleTitle}
                 </span>,
-                <span key="c" className="tabular-nums text-[13px] font-semibold text-[color:var(--a)]">
+                <span key="c" className="tabular-nums text-sn-sm font-semibold text-[color:var(--a)]">
                   {row.behindCount}
                 </span>,
-                <span key="p" className="line-clamp-1 text-[12.5px] text-[color:var(--t2)]">
+                <span key="p" className="line-clamp-1 text-sn-sm text-[color:var(--t2)]">
                   {row.people
                     .slice(0, 4)
                     .map((p) => p.name)
@@ -1007,7 +961,7 @@ export function TeamAnalyticsSection({
                     iconType="circle"
                     iconSize={7}
                     formatter={(value) => (
-                      <span className="text-[12px] text-[color:var(--t2)]">{value}</span>
+                      <span className="text-sn-xs text-[color:var(--t2)]">{value}</span>
                     )}
                   />
                   <Bar
@@ -1113,7 +1067,7 @@ export function TeamAnalyticsSection({
                     type="button"
                     onClick={() => setRosterFilter(f.id)}
                     className={cn(
-                      'rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+                      'rounded-[8px] px-2.5 py-1.5 text-sn-xs font-medium transition-colors',
                       rosterFilter === f.id
                         ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
@@ -1135,7 +1089,7 @@ export function TeamAnalyticsSection({
                   value={rosterQuery}
                   onChange={(e) => setRosterQuery(e.target.value)}
                   placeholder="Search reps"
-                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
+                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
                   aria-label="Search roster"
                 />
               </div>
@@ -1191,28 +1145,28 @@ export function TeamAnalyticsSection({
                   <AdminIndexCell value={index + 1} />
                 </div>,
                 <div key="rep" className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-[10px] font-semibold tracking-wide text-[color:var(--t2)]">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                     {initials(displayName)}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
+                    <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
                       {displayName}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] text-[color:var(--t2)]">{stage}</p>
+                    <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">{stage}</p>
                   </div>
                 </div>,
                 <div key="prog" className="text-right">
-                  <p className="tabular-nums text-[13px] font-medium text-[color:var(--t1)]">
+                  <p className="tabular-nums text-sn-sm font-medium text-[color:var(--t1)]">
                     {Math.round(r.progress_percent ?? 0)}%
                   </p>
-                  <p className="mt-0.5 text-[11px] tabular-nums text-[color:var(--t2)]">
+                  <p className="mt-0.5 text-sn-xs tabular-nums text-[color:var(--t2)]">
                     {r.completed_modules ?? 0}/{r.total_modules ?? 0}
                   </p>
                 </div>,
                 typeof r.avg_score === 'number' && r.avg_score > 0 ? (
                   <span
                     key="sc"
-                    className="text-[13px] font-semibold tabular-nums tracking-[-0.02em]"
+                    className="text-sn-sm font-semibold tabular-nums tracking-[-0.02em]"
                     style={{
                       color:
                         r.avg_score < 60
@@ -1234,7 +1188,7 @@ export function TeamAnalyticsSection({
                 <span
                   key="pend"
                   className={cn(
-                    'tabular-nums text-[13px] font-medium',
+                    'tabular-nums text-sn-sm font-medium',
                     (r.voice_practice_pending ?? 0) > 0
                       ? 'text-[color:var(--a)]'
                       : 'text-[color:var(--t3)]',
@@ -1242,10 +1196,10 @@ export function TeamAnalyticsSection({
                 >
                   {r.voice_practice_pending ?? 0}
                 </span>,
-                <span key="stuck" className="line-clamp-1 max-w-[14ch] text-[12.5px] text-[color:var(--t2)]">
+                <span key="stuck" className="line-clamp-1 max-w-[14ch] text-sn-sm text-[color:var(--t2)]">
                   {stuckByUser.get(r.user_id) ?? ADMIN_EMPTY}
                 </span>,
-                <span key="la" className="text-[12px] tabular-nums text-[color:var(--t2)]">
+                <span key="la" className="text-sn-xs tabular-nums text-[color:var(--t2)]">
                   {formatWhen(r.last_active_at)}
                 </span>,
               ],

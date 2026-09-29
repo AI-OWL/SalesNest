@@ -1,4 +1,4 @@
--- SalesNest extended Company DNA (one row per organization / workspace).
+-- SalesNest extended Company Information (one row per organization / workspace).
 -- Run against Postgres (Supabase). Safe to re-run.
 
 ALTER TABLE company_dna

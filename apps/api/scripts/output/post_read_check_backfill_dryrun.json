@@ -19,7 +19,7 @@
     {
       "module_id": "0cb25a2e-44a0-4a9e-bf11-3a373435e93e",
       "course_title": "kia_cincinnati_new_hire",
-      "module_title": "Company DNA",
+      "module_title": "Company Information",
       "read_count": 3,
       "empty_extract_count": 0
     },
@@ -229,7 +229,7 @@
     {
       "module_id": "cfab3e60-458d-4d67-b5e5-c90bf509b913",
       "course_title": "kia_of_atlanta_new_hire",
-      "module_title": "Company DNA",
+      "module_title": "Company Information",
       "read_count": 3,
       "empty_extract_count": 0
     },
@@ -250,7 +250,7 @@
     {
       "module_id": "0a23eaa2-6979-430a-ab8a-4560fd2bf5ab",
       "course_title": "kia_of_austin_new_hire",
-      "module_title": "Company DNA",
+      "module_title": "Company Information",
       "read_count": 3,
       "empty_extract_count": 0
     },
@@ -348,7 +348,7 @@
     {
       "module_id": "72c2444a-4f7d-4861-b03c-07a3ee9efbfd",
       "course_title": "RoadWise Analytics: contract",
-      "module_title": "Company DNA: Overview",
+      "module_title": "Company Information: Overview",
       "read_count": 7,
       "empty_extract_count": 0
     },
@@ -383,7 +383,7 @@
     {
       "module_id": "2d0a6f81-babf-4a1e-b369-ee6596d96a2f",
       "course_title": "torquefleet_systems_new_hire",
-      "module_title": "Company DNA",
+      "module_title": "Company Information",
       "read_count": 3,
       "empty_extract_count": 0
     },
@@ -467,14 +467,14 @@
     {
       "module_id": "2ff314ae-36cc-4904-9ed8-b76b18818505",
       "course_title": "test new hire after removal",
-      "module_title": "Company DNA",
+      "module_title": "Company Information",
       "read_count": 3,
       "empty_extract_count": 0
     },
     {
       "module_id": "8d27ec1a-02cf-4ccb-8c7c-f4e59d149e30",
       "course_title": "salesnest_new_hire",
-      "module_title": "Company DNA",
+      "module_title": "Company Information",
       "read_count": 3,
       "empty_extract_count": 0
     },
@@ -565,7 +565,7 @@
     {
       "module_id": "869fc507-3645-4338-8b48-db2ab402f17f",
       "course_title": "loki_corp_new_hire",
-      "module_title": "Company DNA",
+      "module_title": "Company Information",
       "read_count": 3,
       "empty_extract_count": 0
     },
@@ -768,7 +768,7 @@
     {
       "module_id": "8c4377b2-0fbe-4a9b-b37f-efabafcb6f9c",
       "course_title": "coughlin_kia_pataskala_new_hire",
-      "module_title": "Company DNA",
+      "module_title": "Company Information",
       "read_count": 3,
       "empty_extract_count": 0
     },
@@ -873,7 +873,7 @@
     {
       "module_id": "a11cb245-6c64-4f08-a68e-6a6aaa363344",
       "course_title": "loki corp Upskill Course",
-      "module_title": "Company DNA \u2014 Overview",
+      "module_title": "Company Information \u2014 Overview",
       "read_count": 3,
       "empty_extract_count": 0
     },
@@ -887,7 +887,7 @@
     {
       "module_id": "8f192666-352a-42c7-8e0a-7d9761adf9f6",
       "course_title": "AI OWL enablement sprint",
-      "module_title": "Company DNA \u2014 Overview",
+      "module_title": "Company Information \u2014 Overview",
       "read_count": 4,
       "empty_extract_count": 0
     },
@@ -922,7 +922,7 @@
     {
       "module_id": "07ea617a-31fa-4b5b-b559-eb9c69b3d482",
       "course_title": "Aiowl Sales Enablement Training",
-      "module_title": "Company DNA \u2014 Overview",
+      "module_title": "Company Information \u2014 Overview",
       "read_count": 4,
       "empty_extract_count": 0
     },

@@ -93,18 +93,18 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         Store recommendations from live flagged learners and curriculum bottlenecks. Effort and
         impact scores stay blank until measured.
       </p>
 
       {error ? (
-        <p className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-4 py-3 text-[13px] text-[color:var(--r)]">
+        <p className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-4 py-3 text-sn-sm text-[color:var(--r)]">
           {error}
         </p>
       ) : null}
       {toast ? (
-        <p className="flex items-start gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_8%,var(--s2))] px-4 py-3 text-[13px] text-[color:var(--t1)]">
+        <p className="flex items-start gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_8%,var(--s2))] px-4 py-3 text-sn-sm text-[color:var(--t1)]">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />
           {toast}
         </p>
@@ -112,7 +112,7 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
 
       {rows.length === 0 ? (
         <PeoplePanel>
-          <p className="py-10 text-center text-[13px] text-[color:var(--t2)]">
+          <p className="py-10 text-center text-sn-sm text-[color:var(--t2)]">
             No store interventions to suggest right now.
           </p>
         </PeoplePanel>
@@ -148,24 +148,24 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
                     )
                   }
                 />
-                <p className="mt-3 text-[13.5px] leading-relaxed text-[color:var(--t1)]">
+                <p className="mt-3 text-sn-sm leading-relaxed text-[color:var(--t1)]">
                   {row.recommendation}
                 </p>
                 <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-2.5 py-1 text-[12px] text-[color:var(--t2)]">
+                  <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-2.5 py-1 text-sn-xs text-[color:var(--t2)]">
                     Effort{' '}
                     <span className="font-semibold tabular-nums text-[color:var(--t1)]">
                       {row.effortHours != null ? `${row.effortHours}h` : '0'}
                     </span>
                   </span>
-                  <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-2.5 py-1 text-[12px] text-[color:var(--t2)]">
+                  <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-2.5 py-1 text-sn-xs text-[color:var(--t2)]">
                     Impact score{' '}
                     <span className="font-semibold tabular-nums text-[color:var(--t1)]">
                       {row.impactScore ?? '0'}
                     </span>
                   </span>
                   {row.scheduled ? (
-                    <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[color:var(--g)]">
+                    <span className="inline-flex items-center gap-1.5 text-sn-sm font-medium text-[color:var(--g)]">
                       <CheckCircle2 className="size-3.5" aria-hidden />
                       Scheduled
                     </span>
@@ -175,7 +175,7 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
                       disabled={scheduleMutation.isPending}
                       onClick={() => scheduleMutation.mutate(row)}
                       className={cn(
-                        'inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-[13px] font-semibold text-white transition-colors',
+                        'inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sn-sm font-semibold text-white transition-colors',
                         'bg-[color:var(--blue)] hover:brightness-110 disabled:opacity-60',
                       )}
                     >
@@ -195,7 +195,7 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
       )}
       {otherRows.length > 0 ? (
         <CompareWithOtherBranches>
-          <p className="text-[13px] text-[color:var(--t2)]">
+          <p className="text-sn-sm text-[color:var(--t2)]">
             {otherRows.length} suggestion{otherRows.length === 1 ? '' : 's'} at other rooftops
             {' · '}
             {[...new Set(otherRows.map((r) => r.store))].join(', ')}

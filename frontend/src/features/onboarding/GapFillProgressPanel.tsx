@@ -12,7 +12,7 @@ type Step = {
 const ALL_STEPS: Step[] = [
   { id: 'validating', label: 'Checking your answer' },
   { id: 'analyzing', label: 'Reading your document' },
-  { id: 'saving', label: 'Updating Company DNA' },
+  { id: 'saving', label: 'Updating Company Information' },
   { id: 'scoring', label: 'Scoring for course readiness' },
 ];
 
@@ -56,10 +56,10 @@ export function GapFillProgressPanel({ phase, fieldLabel, hasFiles = false, clas
       aria-label={`Saving ${fieldLabel}`}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <p className="min-w-0 truncate text-[13px] font-medium text-[color:var(--t1)]">
+        <p className="min-w-0 truncate text-sn-sm font-medium text-[color:var(--t1)]">
           Saving “{fieldLabel}”
         </p>
-        <p className="shrink-0 text-[11px] tabular-nums text-[color:var(--t3)]">
+        <p className="shrink-0 text-sn-xs tabular-nums text-[color:var(--t3)]">
           {hasFiles ? 'Usually under 2 min' : '15–45 sec'}
         </p>
       </div>
@@ -103,7 +103,7 @@ export function GapFillProgressPanel({ phase, fieldLabel, hasFiles = false, clas
 
               <span
                 className={cn(
-                  'pt-px text-[13px] leading-[18px]',
+                  'pt-px text-sn-sm leading-[18px]',
                   active
                     ? 'font-medium text-[color:var(--t1)]'
                     : done
@@ -118,7 +118,7 @@ export function GapFillProgressPanel({ phase, fieldLabel, hasFiles = false, clas
         })}
       </ol>
 
-      <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t3)]">
         Sit tight — we validate your content and update the score automatically.
       </p>
     </div>

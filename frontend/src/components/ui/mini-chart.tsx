@@ -80,7 +80,7 @@ export function MiniChart({
             <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{eyebrow}</span>
           </div>
           {subtitle ? (
-            <p className="text-[13px] font-semibold leading-tight tracking-[-0.02em] text-foreground">{subtitle}</p>
+            <p className="text-sn-sm font-semibold leading-tight tracking-[-0.02em] text-foreground">{subtitle}</p>
           ) : null}
         </div>
         <div className="relative flex h-7 items-center">
@@ -140,7 +140,7 @@ export function MiniChart({
 
               <span
                 className={cn(
-                  'mt-2 text-[10px] font-medium transition-all duration-300',
+                  'mt-2 text-sn-xs font-medium transition-all duration-300',
                   isHovered ? 'text-foreground' : 'text-muted-foreground/60',
                 )}
               >

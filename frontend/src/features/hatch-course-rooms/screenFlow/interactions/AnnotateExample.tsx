@@ -126,7 +126,7 @@ export function AnnotateExample({
         <p className="text-sm font-semibold text-[color:var(--blue)]">
           {quote.label || 'Say this'}
         </p>
-        <p className="text-[15px] leading-relaxed text-[color:var(--t1)]">{quote.text}</p>
+        <p className="text-sn-base leading-relaxed text-[color:var(--t1)]">{quote.text}</p>
         <button
           type="button"
           className="rounded-md bg-[color:var(--blue)] px-3 py-2 text-sm font-medium text-white"
@@ -156,7 +156,7 @@ export function AnnotateExample({
         <p className="mb-3 text-sm font-semibold text-[color:var(--blue)]">
           {quote.label || 'Say this'}
         </p>
-        <p className="text-[15px] leading-relaxed">
+        <p className="text-sn-base leading-relaxed">
           {pieces.map((piece, i) => {
             if (piece.kind === 'plain') {
               return (
@@ -190,7 +190,7 @@ export function AnnotateExample({
           })}
         </p>
         {quote.caption ? (
-          <p className="mt-3 text-[13px] text-[color:var(--t2)]">{quote.caption}</p>
+          <p className="mt-3 text-sn-sm text-[color:var(--t2)]">{quote.caption}</p>
         ) : null}
       </div>
       {status === 'wrong' ? (

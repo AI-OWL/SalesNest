@@ -113,7 +113,7 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
                   iconType="circle"
                   iconSize={8}
                   formatter={(value) => (
-                    <span className="text-[12px] text-[color:var(--t2)]">{value}</span>
+                    <span className="text-sn-xs text-[color:var(--t2)]">{value}</span>
                   )}
                 />
                 <Area
@@ -139,7 +139,7 @@ export function CoursesLessonFunnelChart({ steps, courseTitle, onSelectLesson }:
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-2 text-[11px] text-[color:var(--t2)]">
+          <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
             Lesson order on the x-axis · click a point to open lesson details
           </p>
         </>

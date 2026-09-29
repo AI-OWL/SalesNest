@@ -118,10 +118,10 @@ function AddLocationDialog({ open, onOpenChange, onSuccess }: AddLocationDialogP
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-md border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]">
         <DialogHeader>
-          <DialogTitle className="text-[16px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">
+          <DialogTitle className="text-sn-md font-bold tracking-[-0.02em] text-[color:var(--t1)]">
             Add a location
           </DialogTitle>
-          <DialogDescription className="text-[13px] text-[color:var(--t3)]">
+          <DialogDescription className="text-sn-sm text-[color:var(--t3)]">
             Create a new dealership under your portfolio. You can set it as your active store after saving.
           </DialogDescription>
         </DialogHeader>
@@ -134,7 +134,7 @@ function AddLocationDialog({ open, onOpenChange, onSuccess }: AddLocationDialogP
           className="flex flex-col gap-3 pt-1"
         >
           <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+            <label className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Store name *
             </label>
             <input
@@ -149,7 +149,7 @@ function AddLocationDialog({ open, onOpenChange, onSuccess }: AddLocationDialogP
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+              <label className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
                 Brand
               </label>
               <input
@@ -160,7 +160,7 @@ function AddLocationDialog({ open, onOpenChange, onSuccess }: AddLocationDialogP
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+              <label className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
                 City
               </label>
               <input
@@ -173,7 +173,7 @@ function AddLocationDialog({ open, onOpenChange, onSuccess }: AddLocationDialogP
           </div>
 
           {add.isError && (
-            <p className="rounded-[8px] bg-red-500/10 px-3 py-2 text-[12px] text-red-400">
+            <p className="rounded-[8px] bg-red-500/10 px-3 py-2 text-sn-xs text-red-400">
               {add.error instanceof Error ? add.error.message : 'Something went wrong'}
             </p>
           )}
@@ -183,7 +183,7 @@ function AddLocationDialog({ open, onOpenChange, onSuccess }: AddLocationDialogP
               type="button"
               onClick={handleClose}
               disabled={add.isPending}
-              className="rounded-xl border border-[color:var(--line2)] px-4 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
+              className="rounded-xl border border-[color:var(--line2)] px-4 py-2 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
             >
               Cancel
             </button>
@@ -265,13 +265,13 @@ export function OwnerLocationPicker() {
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY, 'max-w-2xl')}>
         {/* Page header */}
         <header className="flex flex-col gap-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
             Owner
           </p>
-          <h1 className="text-[28px] font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
+          <h1 className="text-sn-xl font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]">
             Which location?
           </h1>
-          <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+          <p className="text-sn-sm leading-snug text-[color:var(--t2)]">
             Select a store to manage it as its admin. Your selection is reflected across every page.
           </p>
         </header>
@@ -289,7 +289,7 @@ export function OwnerLocationPicker() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search by store, brand, or city…"
-            className="w-full bg-transparent text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+            className="w-full bg-transparent text-sn-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
             autoFocus
           />
           <AnimatePresence>
@@ -314,7 +314,7 @@ export function OwnerLocationPicker() {
           {query.isLoading ? null : filtered.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-5 py-10">
               <MapPin className="size-7 text-[color:var(--t3)]" aria-hidden />
-              <p className="text-[13px] text-[color:var(--t3)]">
+              <p className="text-sn-sm text-[color:var(--t3)]">
                 {q ? 'No locations match that search.' : 'No locations added yet.'}
               </p>
             </div>
@@ -365,7 +365,7 @@ export function OwnerLocationPicker() {
                       <span className="min-w-0 flex-1">
                         <span
                           className={cn(
-                            'block truncate text-[15px] font-semibold tracking-[-0.02em]',
+                            'block truncate text-sn-base font-semibold tracking-[-0.02em]',
                             isActive
                               ? 'text-[color:var(--t1)]'
                               : 'text-[color:var(--t1)]',
@@ -373,7 +373,7 @@ export function OwnerLocationPicker() {
                         >
                           {d.name}
                         </span>
-                        <span className="mt-0.5 block truncate text-[12px] text-[color:var(--t3)]">
+                        <span className="mt-0.5 block truncate text-sn-xs text-[color:var(--t3)]">
                           {placeLine(d) || 'No details set'}
                         </span>
                       </span>
@@ -394,7 +394,7 @@ export function OwnerLocationPicker() {
                               router.push(`/owner/locations/setup?unit=${encodeURIComponent(d.id)}`);
                             }
                           }}
-                          className="rounded-md border border-[color:var(--line2)] px-2 py-1 text-[11px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+                          className="rounded-md border border-[color:var(--line2)] px-2 py-1 text-sn-xs font-medium text-[color:var(--t2)] hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
                         >
                           Set up
                         </span>
@@ -433,7 +433,7 @@ export function OwnerLocationPicker() {
             <Plus className="size-4" aria-hidden />
             Add a location
           </button>
-          <p className="text-[12px] text-[color:var(--t3)]">
+          <p className="text-sn-xs text-[color:var(--t3)]">
             Select a store above to open it as its admin.
           </p>
         </div>

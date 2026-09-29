@@ -237,8 +237,8 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
       >
         {messages.length === 0 && (
           <div className="py-3">
-            <p className="mb-1 text-[13px] font-medium text-[color:var(--t1)]">Ask for a change</p>
-            <p className="mb-4 text-[12px] leading-relaxed text-[color:var(--t3)]">
+            <p className="mb-1 text-sn-sm font-medium text-[color:var(--t1)]">Ask for a change</p>
+            <p className="mb-4 text-sn-xs leading-relaxed text-[color:var(--t3)]">
               Type below, or try a suggestion.
             </p>
             <div className="space-y-1">
@@ -247,7 +247,7 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
                   key={prompt}
                   type="button"
                   onClick={() => handleExampleClick(prompt)}
-                  className="w-full rounded-md px-2.5 py-2 text-left text-[12px] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+                  className="w-full rounded-md px-2.5 py-2 text-left text-sn-xs text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
                 >
                   {prompt}
                 </button>
@@ -347,7 +347,7 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
 
       {/* Composer — always visible at bottom of panel */}
       <div className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--s2)]/50 p-3 sm:p-4">
-        <label htmlFor="module-ai-chat-input" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+        <label htmlFor="module-ai-chat-input" className="mb-1.5 block text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">
           Your message
         </label>
         <div className="flex items-end gap-2">
@@ -376,7 +376,7 @@ export function ModuleAiChat({ courseId, moduleTitle, embeddedInSidePanel = fals
             )}
           </button>
         </div>
-        <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+        <p className="mt-2 text-sn-xs text-[color:var(--t3)]">
           <span className="font-medium text-[color:var(--t1)]">Enter</span> to send ·{' '}
           <span className="font-medium text-[color:var(--t1)]">Shift+Enter</span> for a new line
         </p>

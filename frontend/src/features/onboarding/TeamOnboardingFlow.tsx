@@ -382,7 +382,7 @@ function StepProgress({ step }: { step: number }) {
         />
       </div>
       <div className="fixed left-0 right-0 top-1 z-[2] flex flex-col items-center gap-1 px-4 pl-[5.5rem] pr-[5.5rem] sm:top-1.5 sm:pl-28 sm:pr-28">
-        <p className="max-w-[min(100%,520px)] text-center text-[11px] font-medium leading-snug tracking-tight text-[color:var(--t2)]">
+        <p className="max-w-[min(100%,520px)] text-center text-sn-xs font-medium leading-snug tracking-tight text-[color:var(--t2)]">
           {stepLabel}
         </p>
         <div className="flex max-w-[min(100%,280px)] flex-wrap justify-center gap-1 sm:gap-1.5">
@@ -420,7 +420,7 @@ export function TeamOnboardingFlow() {
   const [step, setStep] = useState(0);
   /** When true, block wizards save and return to final review instead of advancing the linear flow. */
   const [returnToFinalReview, setReturnToFinalReview] = useState(false);
-  /** Embedded company DNA wizard + block 2/3 wizards — persisted in team_onboarding_draft.flow_progress */
+  /** Embedded Company Information wizard + block 2/3 wizards — persisted in team_onboarding_draft.flow_progress */
   const [companyWizardIndex, setCompanyWizardIndex] = useState(0);
   const [sellWizardIndex, setSellWizardIndex] = useState(0);
   const [icpWizardIndex, setIcpWizardIndex] = useState(0);
@@ -1202,7 +1202,7 @@ export function TeamOnboardingFlow() {
     const checks: Array<{ ok: boolean; hint: string }> = [
       {
         ok: answerHasRealContent(icpSummary, 20),
-        hint: 'Describe your ICP — industry, size, geography (replace placeholder text).',
+        hint: 'Describe your ideal prospect: industry, size, and location.',
       },
       {
         ok: primaryBuyerStepValid(icpPrimaryBuyerRole, icpPrimaryBuyerCares),
@@ -1273,7 +1273,7 @@ export function TeamOnboardingFlow() {
             .split(/\n/)
             .map((l) => l.trim().replace(/^[-•*]\s*/, ''))
             .filter((l) => l.length >= 3).length >= 2 && !wo(cultureOffLimits),
-        hint: 'Add at least two off-limits rules — one per line (max 400 words).',
+        hint: 'Add at least two off limits rules — one per line (max 400 words).',
       },
     ];
     const failed = checks.find((c) => !c.ok);
@@ -1667,11 +1667,11 @@ export function TeamOnboardingFlow() {
       },
       {
         id: 'icp',
-        title: 'Ideal customer profile',
+        title: 'Ideal prospect profile',
         rows: [
           {
             id: 'icp-buyer',
-            label: 'ICP & primary buyer',
+            label: 'Ideal prospect and primary prospect',
             value: formatIcpAndBuyer(icpSummary, icpPrimaryBuyerRole, icpPrimaryBuyerCares),
             onEdit: () => startFinalReviewEdit(2, { icpWizardIndex: 0 }),
           },
@@ -1779,13 +1779,13 @@ export function TeamOnboardingFlow() {
           },
           {
             id: 'val',
-            label: 'Values & day-one pride',
+            label: 'Values & day one pride',
             value: formatCultureFoundation(cultureCoreValues, cultureDayOnePride),
             onEdit: () => startFinalReviewEdit(6, { cultureWizardIndex: 1 }),
           },
           {
             id: 'off',
-            label: 'Off-limits / guardrails',
+            label: 'Off limits / guardrails',
             value: cultureOffLimits.trim() || '—',
             onEdit: () => startFinalReviewEdit(6, { cultureWizardIndex: 2 }),
           },
@@ -1809,7 +1809,7 @@ export function TeamOnboardingFlow() {
           },
           {
             id: 'web',
-            label: 'Website enrichment',
+            label: 'Company website',
             value: isValidCompanyWebsiteUrl(teamCompanyWebsite)
               ? teamCompanyWebsite.trim()
               : 'Not set',

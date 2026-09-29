@@ -386,3 +386,50 @@ export type DbTelemetry = {
   assumptions: string[];
   generated_at: string;
 };
+
+export type VoiceLeadStatus = 'pending' | 'verified' | 'in_call' | 'completed';
+
+export type VoiceLead = {
+  id: string;
+  email: string;
+  phone_e164: string;
+  domain_id: string;
+  domain_label: string;
+  scenario_id: string;
+  scenario_label: string;
+  buyer_name: string;
+  status: VoiceLeadStatus | string;
+  code_expired: boolean;
+  email_delivered: boolean;
+  sms_delivered: boolean;
+  captured_at: string | null;
+  email_verified_at: string | null;
+  phone_verified_at: string | null;
+  verified_at: string | null;
+  call_started_at: string | null;
+  call_ended_at: string | null;
+  call_duration_seconds: number | null;
+  last_code_sent_at: string | null;
+};
+
+export type VoiceLeadListResponse = {
+  items: VoiceLead[];
+  total: number;
+  page: number;
+  limit: number;
+  summary: {
+    captured: number;
+    verified: number;
+    calls_started: number;
+    calls_completed: number;
+  };
+  domains: { id: string; label: string }[];
+};
+
+export type VoiceLeadFilters = {
+  page?: number;
+  limit?: number;
+  domain?: string;
+  status?: string;
+  q?: string;
+};

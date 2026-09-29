@@ -5,10 +5,10 @@ import { cn } from '@/lib/utils'
 
 /** Matches {@link CompanyDnaResumeStrip} “Continue” — shared library primary actions. */
 export const libraryPrimaryCtaClass =
-  'inline-flex shrink-0 items-center justify-center gap-0.5 rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40 disabled:pointer-events-none disabled:opacity-50'
+  'inline-flex shrink-0 items-center justify-center gap-0.5 rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40 disabled:pointer-events-none disabled:opacity-50'
 
 export const libraryPrimaryCtaClassLg =
-  'inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40 disabled:pointer-events-none disabled:opacity-50'
+  'inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40 disabled:pointer-events-none disabled:opacity-50'
 
 type LibraryPrimaryCtaButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   showChevron?: boolean

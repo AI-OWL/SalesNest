@@ -227,7 +227,7 @@ export function TrafficLightCheckpoint({
               'border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--s1)_70%,transparent)]',
             )}
           >
-            <p className="mb-2.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+            <p className="mb-2.5 flex items-center gap-2 text-sn-xs font-bold uppercase tracking-[0.08em] text-[color:var(--t2)]">
               <span
                 className={cn('h-2 w-2 rounded-full', ZONE_META[zone.key].dot)}
                 aria-hidden
@@ -275,7 +275,7 @@ export function TrafficLightCheckpoint({
         onDragOver={(e) => e.preventDefault()}
         onDrop={onDropZone('pool')}
       >
-        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+        <p className="text-sn-xs font-bold uppercase tracking-[0.1em] text-[color:var(--t2)]">
           Pool
         </p>
         {byZone.pool.length === 0 ? (

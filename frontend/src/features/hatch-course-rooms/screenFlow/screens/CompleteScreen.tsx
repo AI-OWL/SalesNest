@@ -170,7 +170,7 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.22 }}
-          className="mb-3 inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
+          className="mb-3 inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
         >
           Module cleared
         </motion.div>
@@ -189,7 +189,7 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3, duration: 0.4 }}
-        className="mt-3 max-w-[26rem] text-[15px] leading-[1.7] text-[color:var(--t2)]"
+        className="mt-3 max-w-[26rem] text-sn-base leading-[1.7] text-[color:var(--t2)]"
       >
         {subtitle}
       </motion.p>
@@ -208,7 +208,7 @@ export function CompleteScreen({ screen }: CompleteScreenProps) {
             transition={{ delay: 0.44 + i * 0.06, duration: 0.35 }}
             className="min-w-[5.5rem] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-3"
           >
-            <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+            <div className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
               {stat.label}
             </div>
             <div className="mt-1 text-[1.2rem] font-bold tabular-nums text-[color:var(--t1)]">

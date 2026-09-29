@@ -27,7 +27,7 @@ export function FeatureSteps({
   className,
   title = 'How to get Started',
   autoPlayInterval = 3000,
-  imageHeight = 'h-[400px]',
+  imageHeight,
 }: FeatureStepsProps) {
   const [currentFeature, setCurrentFeature] = useState(0)
   const [progress, setProgress] = useState(0)
@@ -51,17 +51,20 @@ export function FeatureSteps({
 
   return (
     <div
-      className={cn('px-[clamp(20px,4vw,48px)] py-[clamp(2.5rem,6vh,4.5rem)]', className)}
+      className={cn(
+        'flex h-full min-h-0 flex-col overflow-y-auto px-[clamp(16px,4vw,48px)] py-[clamp(1.25rem,3vh,2.5rem)]',
+        className,
+      )}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      <div className="mx-auto w-full max-w-6xl">
-        <h2 className="mb-10 text-center font-[family-name:var(--font-display)] text-3xl font-bold tracking-tight text-[color:var(--text)] md:text-4xl lg:text-5xl">
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col">
+        <h2 className="mb-[clamp(0.75rem,2vh,1.5rem)] shrink-0 text-center font-[family-name:var(--font-display)] text-[clamp(1.55rem,3vw,2.6rem)] font-bold leading-[1.12] tracking-tight text-[color:var(--text)]">
           {title}
         </h2>
 
-        <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:gap-10">
-          <div className="order-2 space-y-6 md:order-1 md:space-y-8">
+        <div className="grid min-h-0 flex-1 grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-8">
+          <div className="order-2 flex min-h-0 flex-col justify-center gap-3 overflow-y-auto md:order-1 md:gap-4">
             {features.map((feature, index) => {
               const active = index === currentFeature
               return (
@@ -72,7 +75,7 @@ export function FeatureSteps({
                     setCurrentFeature(index)
                     setProgress(0)
                   }}
-                  className="flex w-full items-start gap-5 text-left md:gap-8"
+                  className="flex w-full items-start gap-3 text-left md:gap-5"
                   initial={{ opacity: 0.3 }}
                   animate={{ opacity: active ? 1 : 0.38 }}
                   transition={{ duration: 0.45 }}
@@ -93,10 +96,10 @@ export function FeatureSteps({
                   </motion.div>
 
                   <div className="min-w-0 flex-1">
-                    <h3 className="font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[color:var(--text)] md:text-2xl">
+                    <h3 className="font-[family-name:var(--font-display)] text-[clamp(0.95rem,1.5vw,1.35rem)] font-semibold leading-snug tracking-tight text-[color:var(--text)]">
                       {feature.title || feature.step}
                     </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground md:text-base">
+                    <p className="mt-0.5 text-[clamp(0.8rem,1.2vw,0.95rem)] leading-snug text-muted-foreground">
                       {feature.content}
                     </p>
                     {active ? (
@@ -118,8 +121,7 @@ export function FeatureSteps({
 
           <div
             className={cn(
-              'relative order-1 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] md:order-2',
-              'h-[220px] md:h-[320px] lg:h-[420px]',
+              'relative order-1 min-h-[9rem] overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] max-md:max-h-[28dvh] md:order-2 md:h-full md:min-h-0',
               imageHeight,
             )}
           >

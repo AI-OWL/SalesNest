@@ -93,7 +93,7 @@ function ExampleCard({
     >
       <p
         className={cn(
-          'text-[11px] font-semibold uppercase tracking-[0.12em]',
+          'text-sn-xs font-semibold uppercase tracking-[0.12em]',
           isGood ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
         )}
       >
@@ -114,7 +114,7 @@ function ExampleCard({
         })}
       </div>
       {why ? (
-        <p className="mt-4 border-t border-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] pt-3 text-[13.5px] leading-relaxed text-[color:var(--t2)]">
+        <p className="mt-4 border-t border-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] pt-3 text-sn-sm leading-relaxed text-[color:var(--t2)]">
           {renderInlineMarkup(why)}
         </p>
       ) : null}

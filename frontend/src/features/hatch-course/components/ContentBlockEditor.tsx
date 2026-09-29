@@ -825,7 +825,7 @@ export function ContentBlockEditor({
                       label="Section label"
                       value={readEyebrow}
                       onChange={setReadEyebrow}
-                      placeholder="Optional section label (e.g. Company DNA)"
+                      placeholder="Optional section label (e.g. Company Information)"
                     />
                   ) : null}
                 </div>
@@ -847,7 +847,7 @@ export function ContentBlockEditor({
                     />
                     <button
                       type="button"
-                      className="text-[13px] font-medium text-[color:var(--blue)] hover:underline"
+                      className="text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
                       onClick={() =>
                         setReadMoments([
                           { kind: 'point', text: readBody.trim() || '' },
@@ -881,7 +881,7 @@ export function ContentBlockEditor({
                     rows={3}
                     value={quizQuestion}
                     onChange={(e) => setQuizQuestion(e.target.value)}
-                    placeholder="Scenario-based question"
+                    placeholder="Scenario based question"
                   />
                 </div>
                 <div className="space-y-2">
@@ -907,7 +907,7 @@ export function ContentBlockEditor({
                       />
                     </div>
                   ))}
-                  <p className="text-[11px] text-[color:var(--t3)]">
+                  <p className="text-sn-xs text-[color:var(--t3)]">
                     Select the correct option using the radio button.
                   </p>
                 </div>
@@ -1247,7 +1247,7 @@ export function ContentBlockEditor({
                         </div>
                         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                           <div className="space-y-1">
-                            <span className="text-[11px] text-[color:var(--t3)]">Speaker</span>
+                            <span className="text-sn-xs text-[color:var(--t3)]">Speaker</span>
                             <select
                               className={cn(
                                 inputClass,
@@ -1266,7 +1266,7 @@ export function ContentBlockEditor({
                             </select>
                           </div>
                           <div className="space-y-1">
-                            <span className="text-[11px] text-[color:var(--t3)]">Timestamp (optional)</span>
+                            <span className="text-sn-xs text-[color:var(--t3)]">Timestamp (optional)</span>
                             <input
                               className={inputClass}
                               value={line.timestamp}
@@ -1279,7 +1279,7 @@ export function ContentBlockEditor({
                               placeholder="0:35"
                             />
                           </div>
-                          <label className="flex items-end gap-2 pb-2 text-[13px] text-[color:var(--t2)]">
+                          <label className="flex items-end gap-2 pb-2 text-sn-sm text-[color:var(--t2)]">
                             <input
                               type="radio"
                               name="autopsy-killer"

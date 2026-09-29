@@ -44,13 +44,13 @@ const dna = {
   inner: 'w-full',
   loadSpinner: 'text-primary',
   // Header
-  eyebrow: 'text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground',
-  title: 'mt-2 text-center text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-3xl',
-  subtitle: 'mt-2 text-center text-sm leading-relaxed text-muted-foreground',
+  eyebrow: 'text-center text-sn-xs font-bold uppercase tracking-[0.2em] text-muted-foreground',
+  title: 'mt-2 text center text-2xl font semibold leading tight tracking tight text foreground sm:text-3xl',
+  subtitle: 'mt-2 text center text sm leading relaxed text muted foreground',
   stepLabel: 'mt-8 text-center text-xs text-muted-foreground',
   // Source pills row
   sourcesRow: 'mt-4 flex flex-wrap items-center justify-center gap-2',
-  sourcePill: 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium',
+  sourcePill: 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sn-xs font-medium',
   sourcePillOk: 'border-border/60 bg-card text-foreground',
   sourcePillFail: 'border-border/40 bg-muted/30 text-muted-foreground',
   // Progress
@@ -65,9 +65,9 @@ const dna = {
   enrichError: 'mb-3 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-2.5 py-2 text-xs text-destructive',
   // Card
   card: cn(HATCH_COMMAND_DEEP_TILE_CLASS, 'group mt-6 min-h-[22rem] p-6 sm:p-8'),
-  cardEyebrow: 'text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground/50',
+  cardEyebrow: 'text-sn-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground/50',
   cardHeader: 'mt-1.5 flex items-start justify-between gap-4',
-  cardTitle: 'text-[20px] font-semibold leading-snug tracking-tight text-foreground',
+  cardTitle: 'text-sn-lg font-semibold leading-snug tracking-tight text-foreground',
   cardSub: 'mt-1 text-sm leading-relaxed text-muted-foreground',
   cardEdit: 'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border-0 bg-transparent px-0 text-sm font-medium text-muted-foreground opacity-0 transition-opacity duration-150 [pointer-events:none] group-hover:opacity-100 group-hover:[pointer-events:auto] hover:text-primary hover:underline',
   cardHeaderRule: 'my-5 border-0 border-t border-border',
@@ -76,17 +76,17 @@ const dna = {
   fieldFull: 'min-w-0 space-y-1.5 border-t border-border py-4 first:border-t-0 first:pt-0',
   field: 'min-w-0 space-y-1.5 border-t border-border py-4 first:border-t-0 first:pt-0 last:pb-0',
   fieldLabelRow: 'flex flex-wrap items-baseline gap-x-2 gap-y-0.5',
-  label: 'text-[11px] font-semibold uppercase leading-none tracking-[0.06em] text-muted-foreground',
-  subSectionLabel: 'mt-6 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/80 first:mt-0',
+  label: 'text-sn-xs font-semibold uppercase leading-none tracking-[0.06em] text-muted-foreground',
+  subSectionLabel: 'mt-6 text-sn-xs font semibold uppercase tracking-[0.12em] text muted foreground/80 first:mt-0',
   input: 'mt-1 flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
   textarea: 'mt-1 min-h-[88px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
   select: 'mt-1 flex h-9 w-full cursor-pointer rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
   dnaListWrap: 'mt-1 [&_input]:bg-background [&_input]:text-foreground [&_input]:border-border [&_button]:border-border',
   chipRow: 'mt-1.5 flex flex-wrap gap-1.5',
   chip: 'inline-flex items-center rounded-md border-0 bg-muted/40 px-2 py-1 text-xs leading-snug text-foreground',
-  tinyChip: 'inline-flex items-center rounded-md bg-muted/35 px-1.5 py-0.5 text-[12px] leading-snug text-foreground/90',
-  valueText: 'mt-1 text-[15px] font-normal leading-[1.6] text-foreground',
-  valueMuted: 'mt-1 text-[15px] text-muted-foreground',
+  tinyChip: 'inline-flex items-center rounded-md bg-muted/35 px-1.5 py-0.5 text-sn-xs leading-snug text-foreground/90',
+  valueText: 'mt-1 text-sn-base font-normal leading-[1.6] text-foreground',
+  valueMuted: 'mt-1 text-sn-base text-muted-foreground',
   emptyRow: 'mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5',
   addLink: 'text-xs font-medium text-primary hover:underline decoration-primary/50 underline-offset-2',
   cardBodyAnimate: 'animate-in fade-in slide-in-from-right-2 duration-200',
@@ -97,7 +97,7 @@ const dna = {
   stepDot: 'h-[3px] w-8 rounded-full bg-border transition-all',
   stepDotActive: 'h-[3px] w-12 rounded-full bg-primary transition-all',
   stepDotDone: 'h-[3px] w-8 rounded-full bg-foreground/30 transition-all',
-  navStepCaption: 'ml-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground',
+  navStepCaption: 'ml-2 text-sn-xs font-medium uppercase tracking-wide text-muted-foreground',
   navButtons: 'flex flex-wrap gap-2',
   // Confirm button row
   confirmRow: 'mt-6 flex justify-center',
@@ -114,8 +114,8 @@ const ENRICHMENT_AGENT_PILLS: { key: string; label: string }[] = [
 const CARDS: { id: string; eyebrow: string; title: string; sub: string }[] = [
   { id: 'snap', eyebrow: 'Company setup', title: 'Company snapshot', sub: 'Basics the rest of Hatch will reference everywhere.' },
   { id: 'product', eyebrow: 'Offer & story', title: 'What you sell', sub: 'What you offer and why it wins over alternatives.' },
-  { id: 'icp', eyebrow: 'Buyer context', title: 'Who you sell to', sub: 'Roles, ICP, and the size of company you target.' },
-  { id: 'method', eyebrow: 'Sales motion', title: 'How you sell', sub: 'Methodology and the buying scenarios you train against.' },
+  { id: 'icp', eyebrow: 'Prospects', title: 'Who you sell to', sub: 'The roles, companies, and prospects you sell to.' },
+  { id: 'method', eyebrow: 'Sales Process', title: 'How you sell', sub: 'Your sales process and the conversations you train.' },
   { id: 'objections', eyebrow: 'Objections & market', title: 'Objections & challenges', sub: 'Objections to drill and market context to watch.' },
 ];
 
@@ -207,18 +207,18 @@ function methodologyFulfilled(form: CompanyDnaInput, customNotes: string, custom
 
 function ConfidenceBadge({ level, fieldKey, ai }: { level: Confidence | null; fieldKey: string; ai: Record<string, unknown> | null | undefined }) {
   const resolved = level ?? readFieldConfidence(ai, fieldKey);
-  if (!resolved) return <span className="text-[10px] leading-none text-muted-foreground/50" title="Unrated">0</span>;
+  if (!resolved) return <span className="text-sn-xs leading-none text-muted-foreground/50" title="Unrated">0</span>;
   if (resolved === 'high') return <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--success))]" aria-hidden />High</span>;
   if (resolved === 'medium') return <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--warning))]" aria-hidden />Medium</span>;
-  return <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--destructive))]" aria-hidden /><span>Low</span><span className="text-[10px] font-normal text-muted-foreground">Review</span></span>;
+  return <span className="inline-flex items-center gap-1.5 text-xs font-medium capitalize text-foreground"><span className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--destructive))]" aria-hidden /><span>Low</span><span className="text-sn-xs font-normal text-muted-foreground">Review</span></span>;
 }
 
 function FieldSourceNote({ fieldKey, level, ai }: { fieldKey: string; level: Confidence | null; ai: Record<string, unknown> | null | undefined }) {
   const resolved = level ?? readFieldConfidence(ai, fieldKey);
   const src = readAgentSources(ai);
-  if (fieldKey === 'common_objections' && resolved === 'high' && src?.review_agent) return <span className="ml-0.5 text-[10px] text-muted-foreground/75">(from G2 reviews)</span>;
-  if (['company_name','industry','company_size','company_website','company_description','core_value_proposition','product_description','company_one_pager'].includes(fieldKey) && src?.web_agent) return <span className="ml-0.5 text-[10px] text-muted-foreground/70">(via website)</span>;
-  if (['icp_description','prospect_roles','prospect_company_size_range','competitive_landscape_notes'].includes(fieldKey) && src?.search_agent) return <span className="ml-0.5 text-[10px] text-muted-foreground/70">(via search)</span>;
+  if (fieldKey === 'common_objections' && resolved === 'high' && src?.review_agent) return <span className="ml-0.5 text-sn-xs text-muted-foreground/75">(from G2 reviews)</span>;
+  if (['company_name','industry','company_size','company_website','company_description','core_value_proposition','product_description','company_one_pager'].includes(fieldKey) && src?.web_agent) return <span className="ml-0.5 text-sn-xs text-muted-foreground/70">(via website)</span>;
+  if (['icp_description','prospect_roles','prospect_company_size_range','competitive_landscape_notes'].includes(fieldKey) && src?.search_agent) return <span className="ml-0.5 text-sn-xs text-muted-foreground/70">(via search)</span>;
   return null;
 }
 
@@ -244,7 +244,7 @@ function DisplayValue({ children, onAdd }: { children: string; onAdd?: () => voi
   if (!children.trim()) {
     return (
       <div className={dna.emptyRow}>
-        <span className="text-[15px] text-muted-foreground">Not set</span>
+        <span className="text-sn-base text-muted-foreground">Not set</span>
         {onAdd ? <button type="button" onClick={onAdd} className={dna.addLink}>+ Add</button> : null}
       </div>
     );
@@ -372,7 +372,7 @@ function DnaOptionalBoostCards({
   return (
     <div id="dna-optional-addons" className="mt-6 w-full scroll-mt-24">
       <div className="h-px w-full bg-border/50" aria-hidden />
-      <p className="mt-5 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+      <p className="mt-5 text-center text-sn-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
         Optional add-ons
       </p>
       <p className="mt-1.5 max-w-sm mx-auto text-center text-xs leading-relaxed text-muted-foreground/90">
@@ -393,14 +393,14 @@ function DnaOptionalBoostCards({
             <div className="min-w-0">
               <h3 className="text-sm font-semibold leading-snug text-foreground">{crmTitle}</h3>
               {crmBody ? (
-                <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground [text-wrap:pretty]">{crmBody}</p>
+                <p className="mt-1 text-sn-xs leading-relaxed text-muted-foreground [text-wrap:pretty]">{crmBody}</p>
               ) : null}
             </div>
           </div>
 
           {crmCard.kind === 'connected_no_analysis' ? (
             <div className="mt-3" role="status">
-              <span className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/60 px-2.5 py-1 text-[11px] font-medium text-foreground">
+              <span className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-card/60 px-2.5 py-1 text-sn-xs font-medium text-foreground">
                 <span
                   className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--success))] ring-1 ring-emerald-500/40"
                   aria-hidden
@@ -415,7 +415,7 @@ function DnaOptionalBoostCards({
               {DNA_OPTIONAL_CRM_BULLETS.map((line) => (
                 <li
                   key={line}
-                  className="flex gap-2 text-[11px] leading-snug text-muted-foreground [text-wrap:pretty]"
+                  className="flex gap-2 text-sn-xs leading-snug text-muted-foreground [text-wrap:pretty]"
                 >
                   <Check
                     className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/90"
@@ -457,7 +457,7 @@ function DnaOptionalBoostCards({
               role="status"
               aria-label="Status"
             >
-              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/60 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-200">
+              <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-border/60 bg-emerald-500/10 px-2.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-200">
                 <span
                   className="h-1.5 w-1.5 shrink-0 rounded-full [background-color:hsl(var(--success))]"
                   aria-hidden
@@ -515,7 +515,7 @@ function DnaOptionalBoostCards({
                 </p>
               </div>
             </div>
-            <p className="mt-2.5 px-0.5 text-[11px] leading-relaxed text-muted-foreground [text-wrap:pretty]">
+            <p className="mt-2.5 px-0.5 text-sn-xs leading-relaxed text-muted-foreground [text-wrap:pretty]">
               We extracted content from your document to enrich your DNA.
             </p>
             <input
@@ -548,12 +548,12 @@ function DnaOptionalBoostCards({
               </span>
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold text-foreground">Add a document</h3>
-                <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/90">
+                <p className="mt-0.5 text-sn-xs font-medium uppercase tracking-wider text-muted-foreground/90">
                   Optional
                 </p>
               </div>
             </div>
-            <p className="mt-2 px-0.5 text-[11px] leading-relaxed text-muted-foreground [text-wrap:pretty]">
+            <p className="mt-2 px-0.5 text-sn-xs leading-relaxed text-muted-foreground [text-wrap:pretty]">
               Playbook, one-pager, or doc — we extract text to enrich your DNA.
             </p>
             <div className="mt-2.5 min-h-0 w-full min-w-0 flex-1 sm:mt-3">
@@ -732,7 +732,7 @@ export default function CompanyDnaPageClient() {
     const sk = (
       <div className={dna.pageRoot}>
         <p className={dna.eyebrow}>{isSetup ? 'Setup wizard' : 'Hatch admin'}</p>
-        <h1 className={dna.title}>Company DNA</h1>
+        <h1 className={dna.title}>Company Information</h1>
         <p className={dna.subtitle}>We&apos;re enriching your company profile. This can take a minute.</p>
         <div className="mt-8 flex flex-col items-center gap-4">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -765,7 +765,7 @@ export default function CompanyDnaPageClient() {
               <div>
                 <p className="font-medium text-foreground">Saved</p>
                 <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
-                  Your company DNA is saved. You can keep editing below or continue from here when you&rsquo;re done.
+                  Your Company Information is saved. You can keep editing below or continue from here when you&rsquo;re done.
                 </p>
               </div>
             </div>
@@ -780,13 +780,13 @@ export default function CompanyDnaPageClient() {
         ) : null}
 
         <CompanyDnaDashboardOverview
-          contextEyebrow={isSetup ? 'Setup wizard · Company DNA' : 'Hatch admin'}
+          contextEyebrow={isSetup ? 'Setup wizard · Company Information' : 'Hatch admin'}
           contextSubtitle={
             isSetup
               ? 'Ground truth from your sources — refine each card below'
-              : 'Refine enrichment and approve before you publish training'
+              : 'Review company details and approve before you publish training'
           }
-          companyName={(form.company_name || '').trim() || 'Your workspace'}
+          companyName={(form.company_name || '').trim() || 'Your company'}
           companyDescription={(form.company_description || '').slice(0, 280)}
           workspaceHref={paths.dashboard}
           crmHref={paths.crmEnrichment}
@@ -870,7 +870,7 @@ export default function CompanyDnaPageClient() {
                   </div>
                 </div>
                 <div className={dna.fieldFull}>
-                  <div className={dna.fieldLabelRow}><span className={dna.label}>One-line description</span><ConfidenceBadge level={readFieldConfidence(ai,'company_description')} fieldKey="company_description" ai={ai} /><FieldSourceNote fieldKey="company_description" level={readFieldConfidence(ai,'company_description')} ai={ai} /></div>
+                  <div className={dna.fieldLabelRow}><span className={dna.label}>One line description</span><ConfidenceBadge level={readFieldConfidence(ai,'company_description')} fieldKey="company_description" ai={ai} /><FieldSourceNote fieldKey="company_description" level={readFieldConfidence(ai,'company_description')} ai={ai} /></div>
                   {editing ? <input className={dna.input} value={form.company_description||''} onChange={(e)=>setForm((f)=>({...f,company_description:e.target.value}))} placeholder="What you do in one line"/> : <DisplayValue onAdd={startEdit}>{form.company_description||''}</DisplayValue>}
                 </div>
                 {readRecentNewsFromAi(ai).length > 0 ? (
@@ -878,7 +878,7 @@ export default function CompanyDnaPageClient() {
                     <p className={dna.subSectionLabel}>Recent news</p>
                     <ul className="mt-2 list-none space-y-2 pl-0">
                       {readRecentNewsFromAi(ai).map((n, i) => (
-                        <li key={`${n.title}-${i}`} className="flex gap-2 text-[14px] leading-snug text-foreground">
+                        <li key={`${n.title}-${i}`} className="flex gap-2 text-sn-base leading-snug text-foreground">
                           <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-muted-foreground/50" aria-hidden />
                           <span className="min-w-0">{n.url ? <a href={n.url} target="_blank" rel="noopener noreferrer" className="font-medium text-primary hover:underline">{n.title}</a> : <span className="font-medium">{n.title}</span>}{n.summary ? <span className="mt-0.5 block text-xs text-muted-foreground">{n.summary}</span> : null}</span>
                         </li>
@@ -901,7 +901,7 @@ export default function CompanyDnaPageClient() {
               <section>
                 <div className={dna.field}>
                   <div className={dna.fieldLabelRow}><span className={dna.label}>Target roles</span><ConfidenceBadge level={readFieldConfidence(ai,'prospect_roles')} fieldKey="prospect_roles" ai={ai} /><FieldSourceNote fieldKey="prospect_roles" level={readFieldConfidence(ai,'prospect_roles')} ai={ai} /></div>
-                  {editing ? (<div className={dna.dnaListWrap}><DynamicListInput items={form.prospect_roles||[]} onChange={(r)=>setForm((f)=>({...f,prospect_roles:r}))} placeholder="Add a role (e.g. VP Sales)…" maxItems={10}/></div>) : (<div className={dna.chipRow}>{(form.prospect_roles||[]).length?(form.prospect_roles||[]).map((r)=><span key={r} className={dna.chip}>{r}</span>):(<div className={dna.emptyRow}><span className="text-[15px] text-muted-foreground">Not set</span><button type="button" onClick={startEdit} className={dna.addLink}>+ Add</button></div>)}</div>)}
+                  {editing ? (<div className={dna.dnaListWrap}><DynamicListInput items={form.prospect_roles||[]} onChange={(r)=>setForm((f)=>({...f,prospect_roles:r}))} placeholder="Add a role (e.g. VP Sales)…" maxItems={10}/></div>) : (<div className={dna.chipRow}>{(form.prospect_roles||[]).length?(form.prospect_roles||[]).map((r)=><span key={r} className={dna.chip}>{r}</span>):(<div className={dna.emptyRow}><span className="text-sn-base text-muted-foreground">Not set</span><button type="button" onClick={startEdit} className={dna.addLink}>+ Add</button></div>)}</div>)}
                 </div>
                 <div className={dna.fieldGrid2}>
                   <div className={dna.fieldCol}><div className={dna.fieldLabelRow}><span className={dna.label}>ICP description</span><ConfidenceBadge level={readFieldConfidence(ai,'icp_description')} fieldKey="icp_description" ai={ai} /><FieldSourceNote fieldKey="icp_description" level={readFieldConfidence(ai,'icp_description')} ai={ai} /></div>{editing?<textarea className={dna.textarea} value={form.icp_description||''} onChange={(e)=>setForm((f)=>({...f,icp_description:e.target.value}))} rows={4}/>:<DisplayValue onAdd={startEdit}>{form.icp_description||''}</DisplayValue>}</div>
@@ -937,9 +937,9 @@ export default function CompanyDnaPageClient() {
                 </div>
                 <div className={dna.field}>
                   <div className={dna.fieldLabelRow}><span className={dna.label}>Common buying scenarios</span><ConfidenceBadge level={readFieldConfidence(ai,'common_buying_scenarios')} fieldKey="common_buying_scenarios" ai={ai} /><FieldSourceNote fieldKey="common_buying_scenarios" level={readFieldConfidence(ai,'common_buying_scenarios')} ai={ai} /></div>
-                  {editing?(<div className={dna.dnaListWrap}><DynamicListInput items={hatch.common_buying_scenarios} onChange={(c)=>setHatch((h)=>({...h,common_buying_scenarios:c}))} placeholder="Add a scenario…" maxItems={12}/></div>):(<div className={dna.chipRow}>{hatch.common_buying_scenarios.length?hatch.common_buying_scenarios.map((c)=><span key={c} className={dna.chip}>{c}</span>):(<div className={dna.emptyRow}><span className="text-[15px] text-muted-foreground">Not set</span><button type="button" onClick={startEdit} className={dna.addLink}>+ Add</button></div>)}</div>)}
+                  {editing?(<div className={dna.dnaListWrap}><DynamicListInput items={hatch.common_buying_scenarios} onChange={(c)=>setHatch((h)=>({...h,common_buying_scenarios:c}))} placeholder="Add a scenario…" maxItems={12}/></div>):(<div className={dna.chipRow}>{hatch.common_buying_scenarios.length?hatch.common_buying_scenarios.map((c)=><span key={c} className={dna.chip}>{c}</span>):(<div className={dna.emptyRow}><span className="text-sn-base text-muted-foreground">Not set</span><button type="button" onClick={startEdit} className={dna.addLink}>+ Add</button></div>)}</div>)}
                 </div>
-                {readCommunitySentiment(ai)?(<div className="mt-2 border-t border-border pt-4"><p className={dna.subSectionLabel}>Community sentiment</p><p className="mt-1.5 text-[15px] leading-[1.6] text-foreground"><span className="text-muted-foreground">Community sentiment: </span>{readCommunitySentiment(ai)}</p></div>):null}
+                {readCommunitySentiment(ai)?(<div className="mt-2 border-t border-border pt-4"><p className={dna.subSectionLabel}>Community sentiment</p><p className="mt-1.5 text-sn-base leading-[1.6] text-foreground"><span className="text-muted-foreground">Community sentiment: </span>{readCommunitySentiment(ai)}</p></div>):null}
               </section>
             )}
 
@@ -947,18 +947,18 @@ export default function CompanyDnaPageClient() {
               <section>
                 <div className={dna.field}>
                   <div className={dna.fieldLabelRow}><span className={dna.label}>Common objections</span><ConfidenceBadge level={readFieldConfidence(ai,'common_objections')} fieldKey="common_objections" ai={ai} /><FieldSourceNote fieldKey="common_objections" level={readFieldConfidence(ai,'common_objections')} ai={ai} /></div>
-                  {editing?(<div className={dna.dnaListWrap}><DynamicListInput items={hatch.common_objections} onChange={(c)=>setHatch((h)=>({...h,common_objections:c}))} placeholder="Add an objection…" maxItems={12}/></div>):(<div className={dna.chipRow}>{hatch.common_objections.length?hatch.common_objections.map((c)=><span key={c} className={dna.chip}>{c}</span>):(<div className={dna.emptyRow}><span className="text-[15px] text-muted-foreground">Not set</span><button type="button" onClick={startEdit} className={dna.addLink}>+ Add</button></div>)}</div>)}
+                  {editing?(<div className={dna.dnaListWrap}><DynamicListInput items={hatch.common_objections} onChange={(c)=>setHatch((h)=>({...h,common_objections:c}))} placeholder="Add an objection…" maxItems={12}/></div>):(<div className={dna.chipRow}>{hatch.common_objections.length?hatch.common_objections.map((c)=><span key={c} className={dna.chip}>{c}</span>):(<div className={dna.emptyRow}><span className="text-sn-base text-muted-foreground">Not set</span><button type="button" onClick={startEdit} className={dna.addLink}>+ Add</button></div>)}</div>)}
                 </div>
                 {readStringList(ai,'buyer_language').length>0||readStringList(ai,'competitor_mentions').length>0||readStringList(ai,'battle_card_points').length>0?(
                   <div className="mt-2 space-y-0 border-t border-border pt-4">
-                    {readStringList(ai,'buyer_language').length>0?(<div className="pb-4"><p className={dna.subSectionLabel}>Buyer language</p><p className="mt-2 flex flex-wrap items-baseline gap-x-0.5 text-[12px] italic leading-relaxed text-foreground/90">{readStringList(ai,'buyer_language').map((s,i)=><span key={`${s}-${i}`} className="inline">{i>0?<span className="mx-1 text-muted-foreground/70 not-italic" aria-hidden>·</span>:null}<span className="text-foreground">&ldquo;{s}&rdquo;</span></span>)}</p></div>):null}
+                    {readStringList(ai,'buyer_language').length>0?(<div className="pb-4"><p className={dna.subSectionLabel}>Buyer language</p><p className="mt-2 flex flex-wrap items-baseline gap-x-0.5 text-sn-xs italic leading-relaxed text-foreground/90">{readStringList(ai,'buyer_language').map((s,i)=><span key={`${s}-${i}`} className="inline">{i>0?<span className="mx-1 text-muted-foreground/70 not-italic" aria-hidden>·</span>:null}<span className="text-foreground">&ldquo;{s}&rdquo;</span></span>)}</p></div>):null}
                     {readStringList(ai,'competitor_mentions').length>0?(<div className={cn(readStringList(ai,'buyer_language').length>0&&'border-t border-border pt-4')}><p className={dna.subSectionLabel}>Competitor mentions</p><div className="mt-2 flex flex-wrap gap-1.5">{readStringList(ai,'competitor_mentions').map((c)=><span key={c} className={dna.tinyChip}>{c}</span>)}</div></div>):null}
-                    {readStringList(ai,'battle_card_points').length>0?(<div className={cn((readStringList(ai,'buyer_language').length>0||readStringList(ai,'competitor_mentions').length>0)&&'border-t border-border pt-4')}><p className={dna.subSectionLabel}>Battle card points</p><ul className="mt-2 list-outside list-disc space-y-1.5 pl-4 text-[15px] leading-[1.6] text-foreground marker:text-muted-foreground">{readStringList(ai,'battle_card_points').map((b,i)=><li key={i} className="pl-0.5">{b}</li>)}</ul></div>):null}
+                    {readStringList(ai,'battle_card_points').length>0?(<div className={cn((readStringList(ai,'buyer_language').length>0||readStringList(ai,'competitor_mentions').length>0)&&'border-t border-border pt-4')}><p className={dna.subSectionLabel}>Battle card points</p><ul className="mt-2 list-outside list-disc space-y-1.5 pl-4 text-sn-base leading-[1.6] text-foreground marker:text-muted-foreground">{readStringList(ai,'battle_card_points').map((b,i)=><li key={i} className="pl-0.5">{b}</li>)}</ul></div>):null}
                   </div>
                 ):null}
                 <div className={dna.field}>
                   <div className={dna.fieldLabelRow}><span className={dna.label}>Competitive & market notes</span><ConfidenceBadge level={readFieldConfidence(ai,'competitive_landscape_notes')} fieldKey="competitive_landscape_notes" ai={ai} /><FieldSourceNote fieldKey="competitive_landscape_notes" level={readFieldConfidence(ai,'competitive_landscape_notes')} ai={ai} /></div>
-                  {(()=>{const comp=competitiveFromInsights(companyDna);return comp?<p className={dna.valueText}>{comp}</p>:(<div className="space-y-1.5"><p className="text-sm text-muted-foreground">When you run Hatch insight generation, notes can appear here.</p><div className={dna.emptyRow}><span className="text-[15px] text-muted-foreground">Not set</span><button type="button" onClick={startEdit} className={dna.addLink}>+ Add</button></div></div>)})()}
+                  {(()=>{const comp=competitiveFromInsights(companyDna);return comp?<p className={dna.valueText}>{comp}</p>:(<div className="space-y-1.5"><p className="text-sm text-muted-foreground">When you run Hatch insight generation, notes can appear here.</p><div className={dna.emptyRow}><span className="text-sn-base text-muted-foreground">Not set</span><button type="button" onClick={startEdit} className={dna.addLink}>+ Add</button></div></div>)})()}
                 </div>
               </section>
             )}

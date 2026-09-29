@@ -64,14 +64,14 @@ function ModuleCard({
 
   return (
     <article className="flex h-full flex-col rounded-[11px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 transition-colors hover:bg-[color:var(--s2)]/25">
-      <h3 className="text-[15px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+      <h3 className="text-sn-base font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
         {module.title}
       </h3>
       <div className="mt-1.5 flex flex-wrap gap-1.5">
         {tags.map((t) => (
           <span
             key={String(t)}
-            className="rounded-full bg-[color:var(--s2)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)]"
+            className="rounded-full bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]"
           >
             {t}
           </span>
@@ -80,58 +80,58 @@ function ModuleCard({
 
       <div className="mt-4 grid grid-cols-3 gap-2">
         <div>
-          <p className="text-[11px] text-[color:var(--t2)]">Completion</p>
-          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+          <p className="text-sn-xs text-[color:var(--t2)]">Completion</p>
+          <p className="mt-0.5 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
             {formatPct(module.completion_rate)}
-            <span className={cn('ml-1 text-[11px]', trend.className)}>{trend.symbol}</span>
+            <span className={cn('ml-1 text-sn-xs', trend.className)}>{trend.symbol}</span>
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-[color:var(--t2)]">Quiz</p>
-          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+          <p className="text-sn-xs text-[color:var(--t2)]">Quiz</p>
+          <p className="mt-0.5 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
             {formatPct(module.avg_quiz_score)}
           </p>
         </div>
         <div>
-          <p className="text-[11px] text-[color:var(--t2)]">Roleplay</p>
-          <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+          <p className="text-sn-xs text-[color:var(--t2)]">Roleplay</p>
+          <p className="mt-0.5 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
             {formatPct(module.avg_roleplay_pass_rate)}
           </p>
         </div>
       </div>
 
-      <p className="mt-3 text-[12.5px] text-[color:var(--t2)]">
+      <p className="mt-3 text-sn-sm text-[color:var(--t2)]">
         Used by {module.adoption_count} of {module.store_count} stores
         {module.recently_updated ? ' · Recently updated' : ''}
       </p>
 
       {callout ? (
-        <p className={cn('mt-2.5 text-[12.5px] leading-relaxed', callout.className)}>
+        <p className={cn('mt-2.5 text-sn-sm leading-relaxed', callout.className)}>
           {callout.text}
         </p>
       ) : null}
       {gatheringLine ? (
-        <p className="mt-2 text-[12.5px] text-[color:var(--t3)]">{gatheringLine}</p>
+        <p className="mt-2 text-sn-sm text-[color:var(--t3)]">{gatheringLine}</p>
       ) : null}
 
       <div className="mt-auto flex flex-wrap gap-x-4 gap-y-2 pt-4">
         <button
           type="button"
           onClick={onDetail}
-          className="text-[12.5px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
+          className="text-sn-sm font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
         >
           View detail
         </button>
         <Link
           href="/library"
-          className="text-[12.5px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
+          className="text-sn-sm font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
         >
           Edit content
         </Link>
         <button
           type="button"
           onClick={onCompare}
-          className="text-[12.5px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
+          className="text-sn-sm font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
         >
           Compare stores
         </button>
@@ -154,24 +154,24 @@ function ModuleDetailPanel({
       <div className="flex h-full w-full max-w-xl flex-col border-l border-[color:var(--line2)] bg-[color:var(--s1)] shadow-xl">
         <div className="flex items-start justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Module detail
             </p>
-            <h2 className="mt-0.5 text-[16px] font-semibold text-[color:var(--t1)]">{module.title}</h2>
+            <h2 className="mt-0.5 text-sn-md font-semibold text-[color:var(--t1)]">{module.title}</h2>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-[13px]">
+          <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-sn-sm">
             Close
           </button>
         </div>
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
           <div className="rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-3">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Content preview (read-only)
             </p>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
               {module.content_preview}
             </p>
-            <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+            <p className="mt-2 text-sn-xs text-[color:var(--t3)]">
               Published {formatRelativeDate(module.published_at)} · Updated{' '}
               {formatRelativeDate(module.last_updated_at)}
             </p>
@@ -179,7 +179,7 @@ function ModuleDetailPanel({
 
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-[12px] font-semibold text-[color:var(--t1)]">Pass-rate trend</p>
+              <p className="text-sn-xs font-semibold text-[color:var(--t1)]">Pass rate trend</p>
               <MiniSpark
                 values={module.pass_rate_history}
                 className="text-[color:var(--blue)]"
@@ -188,9 +188,9 @@ function ModuleDetailPanel({
           </div>
 
           <div className="overflow-x-auto rounded-[6px] border border-[color:var(--line2)]">
-            <table className="w-full min-w-[400px] text-left text-[12px]">
+            <table className="sn-table-05 w-full min-w-[400px] text-left text-sn-xs">
               <thead>
-                <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)] text-[10px] uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                <tr className="border-b border-[color:var(--line2)] bg-[color:var(--s2)] text-sn-xs uppercase tracking-[0.06em] text-[color:var(--t3)]">
                   <th className="px-3 py-2">Store</th>
                   <th className="px-3 py-2">Completion</th>
                   <th className="px-3 py-2">Quiz</th>
@@ -203,7 +203,7 @@ function ModuleDetailPanel({
                     <td className="px-3 py-2 font-medium text-[color:var(--t1)]">
                       {s.store_name}
                       {!s.is_active ? (
-                        <span className="ml-1 text-[10px] text-[color:var(--t3)]">inactive</span>
+                        <span className="ml-1 text-sn-xs text-[color:var(--t3)]">inactive</span>
                       ) : null}
                     </td>
                     <td className="px-3 py-2 tabular-nums">{formatPct(s.completion_rate)}</td>
@@ -219,7 +219,7 @@ function ModuleDetailPanel({
             <button
               type="button"
               onClick={() => onJumpObjection?.(module.related_objection_category_id!)}
-              className="text-[12px] font-semibold text-[color:var(--blue)] underline"
+              className="text-sn-xs font-semibold text-[color:var(--blue)] underline"
             >
               Related objection: {module.related_objection_name}
             </button>
@@ -272,9 +272,9 @@ export function ModuleLibraryTab({
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t1)]/80">
+        <p className="max-w-xl text-sn-sm leading-relaxed text-[color:var(--t1)]/80">
           {summary.total_modules} modules · {summary.flagged_count} flagged · avg completion{' '}
-          {formatPct(summary.avg_completion_rate)} · avg roleplay pass{' '}
+          {formatPct(summary.avg_completion_rate)} · avg practice pass{' '}
           {formatPct(summary.avg_roleplay_pass_rate)}
         </p>
         <div
@@ -287,7 +287,7 @@ export function ModuleLibraryTab({
             aria-pressed={view === 'list'}
             onClick={() => setView('list')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold',
+              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sn-sm font-semibold',
               view === 'list'
                 ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
                 : 'text-[color:var(--t2)]',
@@ -300,7 +300,7 @@ export function ModuleLibraryTab({
             aria-pressed={view === 'grid'}
             onClick={() => setView('grid')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold',
+              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sn-sm font-semibold',
               view === 'grid'
                 ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
                 : 'text-[color:var(--t2)]',
@@ -322,7 +322,7 @@ export function ModuleLibraryTab({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search modules"
-              className="h-9 rounded-xl border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[13px] shadow-none"
+              className="h-9 rounded-xl border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-sm shadow-none"
               aria-label="Search modules"
             />
           </div>
@@ -378,7 +378,7 @@ export function ModuleLibraryTab({
           {filtersActive ? (
             <button
               type="button"
-              className="ml-auto text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+              className="ml-auto text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
               onClick={() => {
                 setStatus('all');
                 setObjectionType('');
@@ -390,7 +390,7 @@ export function ModuleLibraryTab({
               Clear filters
             </button>
           ) : (
-            <p className="ml-auto text-[12.5px] text-[color:var(--t2)]">
+            <p className="ml-auto text-sn-sm text-[color:var(--t2)]">
               <span className="font-semibold tabular-nums text-[color:var(--t1)]">
                 {filtered.length}
               </span>{' '}
@@ -463,7 +463,7 @@ export function ModuleLibraryTab({
                   <TeamTableCell className="tabular-nums">
                     {m.adoption_count}/{m.store_count}
                   </TeamTableCell>
-                  <TeamTableCell className="text-[12.5px] text-[color:var(--t2)]">
+                  <TeamTableCell className="text-sn-sm text-[color:var(--t2)]">
                     {m.flagged_for_review
                       ? 'Content issue'
                       : m.unadopted

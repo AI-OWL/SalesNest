@@ -1,4 +1,4 @@
-"""Company DNA / sector injection must frame the org as the trainee's employer."""
+"""Company Information / sector injection must frame the org as the trainee's employer."""
 
 from app.features.sector.sector_registry import get_sector_context_injection
 

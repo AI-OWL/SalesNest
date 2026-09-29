@@ -219,14 +219,14 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
             <div className="pointer-events-auto rounded-2xl border border-[color:var(--border)] bg-[color:color-mix(in_oklab,var(--bg2)_88%,transparent)] p-4 shadow-[0_14px_40px_color-mix(in_oklab,var(--text)_12%,transparent)] backdrop-blur-xl">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[10px] uppercase tracking-[0.24em] text-[color:var(--text-40)]">{activeItem.status}</p>
+                  <p className="text-sn-xs uppercase tracking-[0.24em] text-[color:var(--text-40)]">{activeItem.status}</p>
                   <p className="mt-1 text-sm font-semibold text-[color:var(--text)]">{activeItem.title}</p>
                 </div>
-                <span className="font-mono text-[11px] text-[color:var(--text-40)]">{activeItem.date}</span>
+                <span className="font-mono text-sn-xs text-[color:var(--text-40)]">{activeItem.date}</span>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-[color:var(--text-subhead)]">{activeItem.content}</p>
 
-              <div className="mt-3 flex items-center justify-between text-[11px] text-[color:var(--text-60)]">
+              <div className="mt-3 flex items-center justify-between text-sn-xs text-[color:var(--text-60)]">
                 <span className="inline-flex items-center gap-1">
                   <Zap size={10} />
                   Energy
@@ -242,7 +242,7 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
 
               {activeItem.relatedIds.length > 0 ? (
                 <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.18em] text-[color:var(--text-40)]">
+                  <span className="inline-flex items-center gap-1 text-sn-xs uppercase tracking-[0.18em] text-[color:var(--text-40)]">
                     <Link2 size={10} />
                     Connected
                   </span>
@@ -253,7 +253,7 @@ export default function RadialOrbitalTimeline({ timelineData, className }: Radia
                         key={relatedId}
                         variant="ghost"
                         size="sm"
-                        className="h-6 rounded-full bg-[color:var(--bg3)] px-2.5 py-0 text-[11px] text-[color:var(--text-subhead)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)]"
+                        className="h-6 rounded-full bg-[color:var(--bg3)] px-2.5 py-0 text-sn-xs text-[color:var(--text-subhead)] hover:bg-[color:var(--bg4)] hover:text-[color:var(--text)]"
                         onClick={(e) => {
                           e.stopPropagation()
                           toggleItem(relatedId)

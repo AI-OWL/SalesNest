@@ -36,7 +36,7 @@ export function CompanyIntelModal({ open, onOpenChange, profile }: CompanyIntelM
         className="max-h-[min(90vh,720px)] w-full max-w-lg gap-0 overflow-y-auto rounded-xl border border-[color:var(--line2)] bg-[#121316] p-0 text-[color:var(--t1)] shadow-2xl sm:max-w-xl"
       >
         <DialogHeader className="sticky top-0 z-[1] flex flex-row items-start justify-between gap-3 border-b border-[color:var(--line)] bg-[#121316]/95 px-5 py-4 backdrop-blur-sm sm:px-6">
-          <DialogTitle className="text-left text-[17px] font-semibold leading-snug tracking-tight">
+          <DialogTitle className="text-left text-sn-md font-semibold leading-snug tracking-tight">
             Pulled company intel: {profile.companyName}
           </DialogTitle>
           <DialogClose asChild>
@@ -52,24 +52,24 @@ export function CompanyIntelModal({ open, onOpenChange, profile }: CompanyIntelM
 
         <div className="space-y-6 px-5 py-5 sm:px-6 sm:py-6">
           <section aria-labelledby="intel-overview">
-            <h3 id="intel-overview" className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+            <h3 id="intel-overview" className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
               Profile overview
             </h3>
-            <p className="mt-2 text-[14px] leading-relaxed text-slate-300">{profile.profileOverview}</p>
+            <p className="mt-2 text-sn-base leading-relaxed text-slate-300">{profile.profileOverview}</p>
           </section>
 
           <section aria-labelledby="intel-keywords">
-            <h3 id="intel-keywords" className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+            <h3 id="intel-keywords" className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
               Extracted keywords
             </h3>
             <div className="mt-2 flex flex-wrap gap-2">
               {profile.keywords.length === 0 ? (
-                <span className="text-[13px] text-slate-500">No keywords yet — add sources.</span>
+                <span className="text-sn-sm text-slate-500">No keywords yet — add sources.</span>
               ) : (
                 profile.keywords.map((k) => (
                   <span
                     key={k}
-                    className="inline-flex rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[12px] font-medium text-slate-200"
+                    className="inline-flex rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-medium text-slate-200"
                   >
                     {k}
                   </span>
@@ -79,7 +79,7 @@ export function CompanyIntelModal({ open, onOpenChange, profile }: CompanyIntelM
           </section>
 
           <section aria-labelledby="intel-validation">
-            <h3 id="intel-validation" className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+            <h3 id="intel-validation" className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
               Data validation
             </h3>
             <ul className="mt-3 space-y-3">
@@ -95,9 +95,9 @@ export function CompanyIntelModal({ open, onOpenChange, profile }: CompanyIntelM
                 >
                   <ValidationIcon status={row.status} />
                   <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-[color:var(--t1)]">{row.label}</p>
+                    <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{row.label}</p>
                     {row.detail ? (
-                      <p className="mt-0.5 text-[12px] leading-snug text-slate-400">{row.detail}</p>
+                      <p className="mt-0.5 text-sn-xs leading-snug text-slate-400">{row.detail}</p>
                     ) : null}
                     <p className="sr-only">
                       Status:{' '}

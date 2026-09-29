@@ -164,20 +164,20 @@ export function RepHomeLearningResumeStrip({
 
   if (variant === 'sidebar') {
     return (
-      <div role="status" aria-live="polite" className={cn('sn-sidebar__notification', className)}>
-        <p className="text-[11px] font-semibold leading-snug text-[color:var(--t1)]" title={stripHoverTitle}>
+      <div role="status" aria-live="polite" className={cn('sn sidebar__notification', className)}>
+        <p className="text-sn-xs font-semibold leading-snug text-[color:var(--t1)]" title={stripHoverTitle}>
           Next step in your course
         </p>
-        <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-[color:var(--t2)]">{resumeMod.title}</p>
+        <p className="mt-0.5 line-clamp-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">{resumeMod.title}</p>
         <div className="mt-2.5 flex min-w-0 items-center gap-2">
           <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
             <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${barPct}%` }} />
           </div>
-          <span className="shrink-0 text-[10px] font-semibold tabular-nums text-[color:var(--t2)]">{barPct}%</span>
+          <span className="shrink-0 text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">{barPct}%</span>
           <Link
             href={continueHref}
             prefetch
-            className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[color:var(--blue)] px-2 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[color:var(--blue)] px-2 py-1 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
             title={stripHoverTitle}
           >
             Continue
@@ -200,7 +200,7 @@ export function RepHomeLearningResumeStrip({
     >
       <div className="mx-auto flex h-full w-full min-w-0 max-w-[1400px] flex-nowrap items-center gap-3 overflow-hidden sm:gap-4">
         <div className="min-w-0 flex-1 overflow-hidden" title={stripHoverTitle}>
-          <p className="truncate text-[12px] font-semibold leading-tight text-[color:var(--t1)]">
+          <p className="truncate text-sn-xs font-semibold leading-tight text-[color:var(--t1)]">
             <span className="font-semibold">Next step in your course</span>
             <span className="mx-1 text-[color:var(--t2)]">·</span>
             <span className="font-medium text-[color:var(--t1)]">{resumeMod.title}</span>
@@ -214,7 +214,7 @@ export function RepHomeLearningResumeStrip({
           <Link
             href={continueHref}
             prefetch
-            className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
             title={stripHoverTitle}
           >
             Continue

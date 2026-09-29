@@ -136,7 +136,7 @@ export function FlipCardStack({
             ) : null}
             {renderStyledBlock(card.text, { style: { fontFamily: fontApp } })}
             {card.caption ? (
-              <p className="text-[13px] text-[color:var(--t2)]">
+              <p className="text-sn-sm text-[color:var(--t2)]">
                 {renderInlineMarkup(card.caption)}
               </p>
             ) : null}

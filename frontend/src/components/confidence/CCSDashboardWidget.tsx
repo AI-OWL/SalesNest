@@ -35,7 +35,7 @@ function SubScoreBar({ label, score, isLowest, tooltip }: SubScoreBarProps) {
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <span className="text-[11px] text-muted-foreground w-[110px] shrink-0 truncate">
+      <span className="text-sn-xs text-muted-foreground w-[110px] shrink-0 truncate">
         {label}
         {isLowest && (
           <span className="ml-1 inline-block w-1.5 h-1.5 rounded-full bg-amber-400 align-middle" />
@@ -47,11 +47,11 @@ function SubScoreBar({ label, score, isLowest, tooltip }: SubScoreBarProps) {
           style={{ width: `${score}%`, backgroundColor: color }}
         />
       </div>
-      <span className="text-[11px] font-semibold w-7 text-right" style={{ color }}>
+      <span className="text-sn-xs font-semibold w-7 text-right" style={{ color }}>
         {score}
       </span>
       {hovered && (
-        <div className="pointer-events-none absolute left-0 -top-8 z-50 whitespace-nowrap rounded border border-border bg-muted px-2 py-1 text-[10px] text-foreground">
+        <div className="pointer-events-none absolute left-0 -top-8 z-50 whitespace-nowrap rounded border border-border bg-muted px-2 py-1 text-sn-xs text-foreground">
           {tooltip}
         </div>
       )}
@@ -145,7 +145,7 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
           <button
             type="button"
             onClick={() => router.push('/training')}
-            className="w-full max-w-full py-2.5 px-5 rounded-[10px] text-[13px] font-semibold text-white transition-colors"
+            className="w-full max-w-full py-2.5 px-5 rounded-[10px] text-sn-sm font-semibold text-white transition-colors"
             style={{
               background: 'var(--sn-red)',
               transition: 'background 150ms cubic-bezier(0.4, 0, 0.2, 1)',
@@ -198,7 +198,7 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
       </div>
 
       <div className="flex flex-1 flex-col p-5 pt-4">
-      <p className="mb-4 text-[10px] text-muted-foreground">
+      <p className="mb-4 text-sn-xs text-muted-foreground">
         Rolling {data.session_count}-call average
       </p>
 
@@ -233,7 +233,7 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
           {/* Center number */}
           <div className="absolute inset-0 flex flex-col items-center justify-center rotate-0">
             <span
-              className="text-[28px] font-black leading-none ccs-number"
+              className="text-sn-xl font-black leading-none ccs-number"
               style={{ color }}
             >
               <AnimatedNumber target={score} />
@@ -260,7 +260,7 @@ export function CCSDashboardWidget({ className }: { className?: string }) {
       {trend !== null && (
         <div className="mt-3 flex items-center gap-1.5">
           <TrendIcon className="w-3.5 h-3.5" style={{ color: trendColor }} />
-          <span className="text-[11px]" style={{ color: trendColor }}>
+          <span className="text-sn-xs" style={{ color: trendColor }}>
             {trend > 0 ? `+${trend}` : trend} vs last period
           </span>
         </div>

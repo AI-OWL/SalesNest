@@ -23,7 +23,7 @@ export function DnaSectionNav({
 }) {
   return (
     <nav className={cn('w-full max-w-[200px] space-y-0', className)} aria-label="Sections">
-      <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)] sm:text-[11px]">
+      <p className="mb-3 text-sn-xs font-bold uppercase tracking-[0.12em] text-[var(--sn-red)] sm:text-sn-xs">
         Sections
       </p>
       <ul className="space-y-0.5">
@@ -47,7 +47,7 @@ export function DnaSectionNav({
                 <span className="mt-0.5 flex w-5 shrink-0 justify-center" aria-hidden>
                   {s.active ? (
                     <span
-                      className="flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-[var(--sn-red)] bg-[var(--sn-red-soft)] text-[10px] font-bold tabular-nums text-[var(--sn-red)] dark:bg-[var(--sn-red)]/12"
+                      className="flex h-[18px] w-[18px] items-center justify-center rounded-full border-2 border-[var(--sn-red)] bg-[var(--sn-red-soft)] text-sn-xs font-bold tabular-nums text-[var(--sn-red)] dark:bg-[var(--sn-red)]/12"
                       title={`Current step ${i + 1}`}
                     >
                       {i + 1}
@@ -57,7 +57,7 @@ export function DnaSectionNav({
                       <Check className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2.75} />
                     </span>
                   ) : (
-                    <span className="text-[11px] font-semibold tabular-nums text-muted-foreground">
+                    <span className="text-sn-xs font-semibold tabular-nums text-muted-foreground">
                       {i + 1}
                     </span>
                   )}
@@ -71,7 +71,7 @@ export function DnaSectionNav({
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium text-foreground">{s.label}</span>
-                  <span className="mt-0.5 block text-[13px] font-normal leading-snug text-muted-foreground">
+                  <span className="mt-0.5 block text-sn-sm font-normal leading-snug text-muted-foreground">
                     {s.short}
                   </span>
                 </span>

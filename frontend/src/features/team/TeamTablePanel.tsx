@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type HTMLAttributes, 
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { DataTablePagination } from '@/components/ui/data-table-pagination'
+import { DataTableToolbar } from '@/components/ui/data-table-toolbar'
 import {
   AnimatedTableRow,
   Table,
@@ -13,13 +14,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/animated-table'
-import { HATCH_LEARN_LIST_PANEL_CLASS, TABLE_BODY_TEXT_CLASS } from '@/components/hatch/hatchUiTokens'
+import { TABLE_BODY_TEXT_CLASS } from '@/components/hatch/hatchUiTokens'
 
 export const TEAM_TABLE_ROW_HEIGHT_PX = 56
 export const TEAM_TABLE_ROW_HEIGHT_COMPACT_PX = 48
 
-export const TEAM_TABLE_PAGINATION_CLASS =
-  '!rounded-none border-t border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-3 sm:flex-row [&_p]:text-[12px] [&_p]:text-[color:var(--t2)]'
+export const TEAM_TABLE_PAGINATION_CLASS = ''
 
 export function teamTableBodyHeightPx(pageSize: number, compact = false) {
   return pageSize * (compact ? TEAM_TABLE_ROW_HEIGHT_COMPACT_PX : TEAM_TABLE_ROW_HEIGHT_PX)
@@ -35,6 +35,10 @@ type TeamTablePanelProps = {
   totalPages: number
   totalItems: number
   onPageChange: (page: number) => void
+  onPageSizeChange?: (size: number) => void
+  searchValue?: string
+  onSearchChange?: (value: string) => void
+  searchPlaceholder?: string
   minWidth?: string
   thead: ReactNode
   children: ReactNode
@@ -63,6 +67,10 @@ export function TeamTablePanel({
   totalPages,
   totalItems,
   onPageChange,
+  onPageSizeChange,
+  searchValue,
+  onSearchChange,
+  searchPlaceholder = 'Search...',
   minWidth = '640px',
   thead,
   children,
@@ -78,43 +86,43 @@ export function TeamTablePanel({
   const tableMinHeightPx = bodyHeightPx + 40
 
   return (
-    <div
-      className={cn(
-        hideTitleBar ? 'flex min-h-0 flex-col overflow-hidden' : HATCH_LEARN_LIST_PANEL_CLASS,
-        !hideTitleBar && 'flex min-h-0 flex-col overflow-hidden',
-        className,
-      )}
-    >
+    <div className={cn('w-full space-y-4', className)}>
       {hideTitleBar ? null : (
-        <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-4 sm:px-6">
-          <div className="flex items-start gap-3">
-            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--blue)]">
-              <Icon className="size-4" aria-hidden />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-                {title}
-              </h3>
-              <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
-                {description ?? `${count} member${count !== 1 ? 's' : ''} on this roster`}
-              </p>
-              {headerExtra ? <div className="mt-3">{headerExtra}</div> : null}
-            </div>
-            {trailing ?? (
-              <span className="shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[color:var(--t2)]">
-                {count}
-              </span>
-            )}
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--blue)]">
+            <Icon className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+              {title}
+            </h3>
+            <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
+              {description ?? `${count} member${count !== 1 ? 's' : ''} on this roster`}
+            </p>
+            {headerExtra ? <div className="mt-3">{headerExtra}</div> : null}
           </div>
+          {trailing ?? (
+            <span className="shrink-0 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-1 text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">
+              {count}
+            </span>
+          )}
         </div>
       )}
 
+      <DataTableToolbar
+        onPageSizeChange={onPageSizeChange}
+        onSearchChange={onSearchChange}
+        pageSize={pageSize}
+        search={searchValue}
+        searchPlaceholder={searchPlaceholder}
+      />
+
       <div
-        className="flex min-h-0 flex-col bg-[color:var(--s1)]/20"
+        className="sn-table-05 flex min-h-0 flex-col overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)]/20"
         style={fitContent ? undefined : { minHeight: tableMinHeightPx }}
       >
         <Table
-          className="table-fixed text-left text-[13px] text-[color:var(--t1)]"
+          className="table-fixed text-left text-sm text-[color:var(--t1)]"
           style={{ minWidth }}
           containerClassName="min-h-0 flex-1"
         >
@@ -158,7 +166,7 @@ export function TeamTableHeadCell({
       style={style}
       title={title}
       className={cn(
-        'h-12 px-4 py-0 text-[13px] font-semibold',
+        'h-12 px-4 py-0 text-sn-sm font-semibold',
         TABLE_BODY_TEXT_CLASS,
         className,
       )}
@@ -212,7 +220,7 @@ export function TeamTableCell({
       colSpan={colSpan}
       className={cn(
         // Branches body cells: px-4 py-3.5, ~15px type
-        'px-4 text-[15px] tracking-[-0.01em]',
+        'px-4 text-sn-base tracking-[-0.01em]',
         compact ? 'py-3' : 'py-3.5',
         className,
         TABLE_BODY_TEXT_CLASS,
@@ -225,11 +233,12 @@ export function TeamTableCell({
 
 export function useTeamTablePagination<T>(
   items: T[],
-  pageSize: number,
+  initialPageSize: number,
   /** Bump when search/filter/sort changes so page resets even if length is unchanged. */
   resetKey?: string | number,
 ) {
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(initialPageSize)
   const totalPages = Math.max(1, Math.ceil(items.length / pageSize) || 1)
 
   const slice = useMemo(() => {
@@ -245,5 +254,5 @@ export function useTeamTablePagination<T>(
     if (page > totalPages) setPage(totalPages)
   }, [page, totalPages])
 
-  return { page, setPage, totalPages, slice }
+  return { page, setPage, pageSize, setPageSize, totalPages, slice, totalItems: items.length }
 }

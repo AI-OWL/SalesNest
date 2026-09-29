@@ -81,7 +81,7 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
         `Setup: ${playbook.trainingSetup}`,
         `Target stores: ${playbook.targetStores.join(', ') || 'Underperforming rooftops'}`,
         '',
-        'Queued for Agent Briefing approval: review before applying DNA configuration to target stores.',
+        'Waiting for Briefing approval. Review before this Company Information setup is applied to other locations.',
       ].join('\n');
       const res = await postOwnerAnnouncement(title, body);
       if (res.error) throw new Error(res.error);
@@ -108,27 +108,26 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
-        Auto-surfaced winning setups from your strongest stores: push DNA/training configs into the
-        Action Items queue for approval, then track adoption and measured lift.
+      <p className="text-sn-sm text-[color:var(--t2)]">
+        Winning setups from your strongest locations. Send them for approval, then track who adopts them and what improves.
       </p>
 
       {pushError ? (
-        <p className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-4 py-3 text-[13px] text-[color:var(--r)]">
+        <p className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-4 py-3 text-sn-sm text-[color:var(--r)]">
           {pushError}
         </p>
       ) : null}
       {lastQueuedId ? (
-        <p className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_8%,var(--s2))] px-4 py-3 text-[13px] text-[color:var(--t1)]">
-          Playbook queued for Agent Briefing approval. Managers will see it as an action item before
-          DNA is applied to target stores.
+        <p className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--g)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_8%,var(--s2))] px-4 py-3 text-sn-sm text-[color:var(--t1)]">
+          Sent for Briefing approval. Managers will see it as an action item before
+          Company Information is applied to other locations.
         </p>
       ) : null}
 
-      <section className="space-y-4" aria-label="Auto-surfaced recommendations">
+      <section className="space-y-4" aria-label="Auto surfaced recommendations">
         <div className="flex items-center gap-2">
           <Lightbulb className="size-4 text-[color:var(--a)]" aria-hidden />
-          <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">
+          <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">
             Recommendations
           </h2>
         </div>
@@ -160,7 +159,7 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
                   disabled={pushMutation.isPending}
                   onClick={() => pushMutation.mutate(playbook)}
                   className={cn(
-                    'inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-[13px] font-semibold text-white transition-colors',
+                    'inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sn-sm font-semibold text-white transition-colors',
                     'bg-[color:var(--blue)] hover:brightness-110 disabled:opacity-60',
                   )}
                 >
@@ -171,7 +170,7 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
                   )}
                   Push to underperforming stores
                 </button>
-                <p className="text-[12px] text-[color:var(--t2)]">
+                <p className="text-sn-xs text-[color:var(--t2)]">
                   Queues an Action Item for approval: does not apply DNA until approved.
                 </p>
               </div>
@@ -200,7 +199,7 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
           <PeopleEmptyState
             icon={ClipboardList}
             title="No playbooks in the library yet"
-            detail="Push a recommendation above to start the closed-loop record. Results stay blank until measured."
+            detail="Push a recommendation above to start the closed loop record. Results stay blank until measured."
           />
         }
         page={paged.page}
@@ -208,6 +207,7 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[780px]"
       >
         {paged.slice.map((row, i) => {
@@ -217,7 +217,7 @@ export function BestPracticePlaybooksTab({ model }: { model: BenchmarkingModel }
             <TeamTableDataRow key={row.id} index={i}>
               <TeamTableCell compact className="max-w-[280px] font-medium">
                 {row.strengthMetric}
-                <span className="mt-0.5 block text-[11.5px] font-normal text-[color:var(--t2)]">
+                <span className="mt-0.5 block text-sn-xs font-normal text-[color:var(--t2)]">
                   from {row.sourceStore}
                 </span>
               </TeamTableCell>

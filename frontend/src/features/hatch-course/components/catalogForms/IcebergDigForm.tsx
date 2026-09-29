@@ -157,7 +157,7 @@ export function IcebergDigForm({
 
   return (
     <div className="space-y-4">
-      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
         Surface quote plus three probe layers (A/B/C). Exactly one probe per layer is correct.
       </p>
 
@@ -208,8 +208,8 @@ export function IcebergDigForm({
                   className="space-y-2 rounded-lg bg-[color:var(--s1)] p-2.5 ring-1 ring-inset ring-[color:var(--line2)]"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[13px] font-semibold text-[color:var(--t1)]">Probe {probe.letter}</span>
-                    <label className="flex items-center gap-2 text-[13px] text-[color:var(--t2)]">
+                    <span className="text-sn-sm font-semibold text-[color:var(--t1)]">Probe {probe.letter}</span>
+                    <label className="flex items-center gap-2 text-sn-sm text-[color:var(--t2)]">
                       <input
                         type="radio"
                         name={`iceberg-correct-${ri}`}

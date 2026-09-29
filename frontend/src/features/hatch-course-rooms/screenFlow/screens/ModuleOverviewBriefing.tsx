@@ -140,7 +140,7 @@ export function ModuleOverviewBriefing({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-2 text-[14px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
+              className="inline-flex items-center gap-2 text-sn-base font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
             >
               <ArrowLeft className="size-4 shrink-0" aria-hidden />
               <span>{backLabel}</span>
@@ -165,7 +165,7 @@ export function ModuleOverviewBriefing({
                   transition={{ duration: 0.5, ease }}
                 />
               </div>
-              <span className="text-[13px] font-medium tabular-nums text-[color:var(--t2)]">
+              <span className="text-sn-sm font-medium tabular-nums text-[color:var(--t2)]">
                 {pct}%
               </span>
             </div>
@@ -184,12 +184,12 @@ export function ModuleOverviewBriefing({
             aria-labelledby="module-about-heading"
             className="max-w-3xl"
           >
-            <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
               Before you start
             </p>
             <h1
               id="module-about-heading"
-              className="mt-3 text-[34px] font-bold leading-[1.1] tracking-[-0.04em] text-[color:var(--t1)] hyphens-none sm:text-[44px] lg:text-[52px]"
+              className="mt-3 text-sn-2xl font-bold leading-[1.1] tracking-[-0.04em] text-[color:var(--t1)] hyphens-none sm:text-[44px] lg:text-[52px]"
             >
               {displayTitle.replace(/[—–]/g, ' ').replace(/\s+/g, ' ').trim()}
             </h1>
@@ -197,18 +197,18 @@ export function ModuleOverviewBriefing({
             {metaBits.length > 0 ? (
               <div className="mt-5 flex flex-wrap items-center gap-2.5">
                 {moduleLabel ? (
-                  <span className="inline-flex items-center rounded-full bg-[color:var(--bt)] px-3 py-1.5 text-[13px] font-semibold text-[color:var(--blue)]">
+                  <span className="inline-flex items-center rounded-full bg-[color:var(--bt)] px-3 py-1.5 text-sn-sm font-semibold text-[color:var(--blue)]">
                     {moduleLabel}
                   </span>
                 ) : null}
                 {totalMin != null ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1.5 text-[13px] font-medium text-[color:var(--t2)]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1.5 text-sn-sm font-medium text-[color:var(--t2)]">
                     <Clock className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                     About {totalMin} min
                   </span>
                 ) : null}
                 {videoMin != null ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1.5 text-[13px] font-medium text-[color:var(--t2)]">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1.5 text-sn-sm font-medium text-[color:var(--t2)]">
                     <Video className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                     {videoMin} min video
                   </span>
@@ -228,11 +228,11 @@ export function ModuleOverviewBriefing({
               <div>
                 <h2
                   id="module-plan-heading"
-                  className="text-[20px] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[22px]"
+                  className="text-sn-lg font-semibold tracking-tight text-[color:var(--t1)] sm:text-sn-xl"
                 >
                   Your plan for this module
                 </h2>
-                <p className="mt-1.5 text-[15px] text-[color:var(--t3)]">
+                <p className="mt-1.5 text-sn-base text-[color:var(--t3)]">
                   What you&apos;ll take away, and how you&apos;ll get there.
                 </p>
               </div>
@@ -249,7 +249,7 @@ export function ModuleOverviewBriefing({
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[color:var(--bt)] text-[color:var(--blue)]">
                     <BookOpen className="size-4" aria-hidden />
                   </span>
-                  <h3 className="text-[16px] font-semibold text-[color:var(--t1)] sm:text-[17px]">
+                  <h3 className="text-sn-md font-semibold text-[color:var(--t1)] sm:text-sn-md">
                     What you&apos;ll learn
                   </h3>
                 </div>
@@ -258,7 +258,7 @@ export function ModuleOverviewBriefing({
                     {objectives.map((text, i) => (
                       <li
                         key={`${i}-${text.slice(0, 24)}`}
-                        className="flex gap-3 text-[15px] leading-[1.5] text-[color:var(--t1)] sm:text-[16px]"
+                        className="flex gap-3 text-sn-base leading-[1.5] text-[color:var(--t1)] sm:text-sn-md"
                       >
                         <span
                           aria-hidden
@@ -269,7 +269,7 @@ export function ModuleOverviewBriefing({
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-5 text-[15px] leading-relaxed text-[color:var(--t2)] sm:text-[16px]">
+                  <p className="mt-5 text-sn-base leading-relaxed text-[color:var(--t2)] sm:text-sn-md">
                     The key ideas for this topic, ready to use on your next call.
                   </p>
                 )}
@@ -285,7 +285,7 @@ export function ModuleOverviewBriefing({
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[color:var(--bt)] text-[color:var(--blue)]">
                     <PencilLine className="size-4" aria-hidden />
                   </span>
-                  <h3 className="text-[16px] font-semibold text-[color:var(--t1)] sm:text-[17px]">
+                  <h3 className="text-sn-md font-semibold text-[color:var(--t1)] sm:text-sn-md">
                     How you&apos;ll learn it
                   </h3>
                 </div>
@@ -296,14 +296,14 @@ export function ModuleOverviewBriefing({
                       const Icon = meta.Icon
                       return (
                         <li key={`${step.num}-${i}`} className="flex gap-3">
-                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[13px] font-bold tabular-nums text-[color:var(--t1)]">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-sn-sm font-bold tabular-nums text-[color:var(--t1)]">
                             {i + 1}
                           </span>
                           <div className="min-w-0 flex-1 pt-0.5">
-                            <p className="text-[15px] font-medium leading-[1.45] text-[color:var(--t1)] sm:text-[16px]">
+                            <p className="text-sn-base font-medium leading-[1.45] text-[color:var(--t1)] sm:text-sn-md">
                               {step.text}
                             </p>
-                            <p className="mt-1 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[color:var(--blue)]">
+                            <p className="mt-1 inline-flex items-center gap-1.5 text-sn-sm font-semibold text-[color:var(--blue)]">
                               <Icon className="size-3.5" aria-hidden />
                               {meta.label}
                             </p>
@@ -313,7 +313,7 @@ export function ModuleOverviewBriefing({
                     })}
                   </ol>
                 ) : (
-                  <ol className="mt-5 space-y-3 text-[15px] text-[color:var(--t2)] sm:text-[16px]">
+                  <ol className="mt-5 space-y-3 text-sn-base text-[color:var(--t2)] sm:text-sn-md">
                     <li>1. Read the lesson</li>
                     <li>2. Practice the skill</li>
                     <li>3. Complete the voice check</li>
@@ -339,7 +339,7 @@ export function ModuleOverviewBriefing({
                   whileTap={{ scale: 0.985 }}
                   className={cn(
                     'inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-2xl px-7',
-                    'text-[16px] font-semibold text-white',
+                    'text-sn-md font-semibold text-white',
                     'bg-[color:var(--blue)] hover:bg-[color:var(--blue-h)]',
                     'shadow-[0_10px_28px_color-mix(in_oklab,var(--blue)_28%,transparent)]',
                     'transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/50',
@@ -356,7 +356,7 @@ export function ModuleOverviewBriefing({
                       checked={coachEnabled}
                       onChange={setCoachEnabled}
                     />
-                    <p className="mt-1.5 text-[12px] leading-snug text-[color:var(--t3)]">
+                    <p className="mt-1.5 text-sn-xs leading-snug text-[color:var(--t3)]">
                       {coachEnabled
                         ? 'Voice guidance stays on for this course.'
                         : 'Read on your own. Coach stays off.'}
@@ -364,7 +364,7 @@ export function ModuleOverviewBriefing({
                   </div>
                 </div>
               </div>
-              <p className="text-center text-[13px] text-[color:var(--t3)]">
+              <p className="text-center text-sn-sm text-[color:var(--t3)]">
                 {rewardTitle.replace(/[—–]/g, ' ').replace(/\s+/g, ' ').trim()}
               </p>
             </div>

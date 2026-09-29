@@ -51,12 +51,12 @@ function GapCarouselCard({
         className="group flex h-full min-h-[132px] w-[min(100%,280px)] shrink-0 snap-start flex-col justify-between rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 text-left transition hover:border-[color:var(--blue)] hover:bg-[color:var(--s3)]"
       >
         <div>
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">Add a file or link</p>
-          <p className={cn('mt-1.5 text-[12px] leading-snug', DNA_CARD_MUTED)}>
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Add a file or link</p>
+          <p className={cn('mt-1.5 text-sn-xs leading-snug', DNA_CARD_MUTED)}>
             Upload a deck or paste your website URL.
           </p>
         </div>
-        <p className="mt-3 text-[11px] font-medium text-[color:var(--blue)]">Tap to add →</p>
+        <p className="mt-3 text-sn-xs font-medium text-[color:var(--blue)]">Tap to add →</p>
       </button>
     )
   }
@@ -72,12 +72,12 @@ function GapCarouselCard({
     >
       <div>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">{copy.title}</p>
-          <span className="shrink-0 rounded-full bg-[color:var(--s3)] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[color:var(--t2)]">
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{copy.title}</p>
+          <span className="shrink-0 rounded-full bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">
             {score}%
           </span>
         </div>
-        <p className={cn('mt-1.5 text-[12px] leading-snug', DNA_CARD_MUTED)}>{copy.hint}</p>
+        <p className={cn('mt-1.5 text-sn-xs leading-snug', DNA_CARD_MUTED)}>{copy.hint}</p>
         <div className="mt-3 h-1 overflow-hidden rounded-full bg-[color:var(--s3)]">
           <div
             className="h-full rounded-full bg-[color:var(--blue)] transition-all"
@@ -85,7 +85,7 @@ function GapCarouselCard({
           />
         </div>
       </div>
-      <p className="mt-3 text-[11px] font-medium text-[color:var(--blue)]">Tap to answer →</p>
+      <p className="mt-3 text-sn-xs font-medium text-[color:var(--blue)]">Tap to answer →</p>
     </button>
   )
 }
@@ -152,8 +152,8 @@ export function ProfileStrengthGapPanel({
           className,
         )}
       >
-        <p className="text-[13px] font-semibold text-[color:var(--t1)]">Profile is complete</p>
-        <p className={cn('mt-0.5 text-[12px]', DNA_CARD_MUTED)}>You are at 100% — ready to build training.</p>
+        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Profile is complete</p>
+        <p className={cn('mt-0.5 text-sn-xs', DNA_CARD_MUTED)}>You are at 100% — ready to build training.</p>
       </div>
     )
   }
@@ -166,14 +166,14 @@ export function ProfileStrengthGapPanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
             {gaps.remaining}% left to finish your profile
           </p>
-          <p className={cn('mt-0.5 text-[12px] leading-snug', DNA_CARD_MUTED)}>
+          <p className={cn('mt-0.5 text-sn-xs leading-snug', DNA_CARD_MUTED)}>
             Tap a card below — we will ask a few quick questions and save your answers.
           </p>
           {gaps.coach_tips.length > 0 ? (
-            <p className={cn('mt-1.5 text-[12px] leading-snug', DNA_CARD_MUTED)}>
+            <p className={cn('mt-1.5 text-sn-xs leading-snug', DNA_CARD_MUTED)}>
               Tip: {gaps.coach_tips[0]}
             </p>
           ) : null}
@@ -181,7 +181,7 @@ export function ProfileStrengthGapPanel({
         <button
           type="button"
           onClick={onStartGuided}
-          className="shrink-0 rounded-lg bg-[color:var(--blue)] px-3.5 py-2 text-[12px] font-semibold text-white hover:opacity-90"
+          className="shrink-0 rounded-lg bg-[color:var(--blue)] px-3.5 py-2 text-sn-xs font-semibold text-white hover:opacity-90"
         >
           Answer questions
         </button>

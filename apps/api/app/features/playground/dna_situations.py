@@ -402,7 +402,7 @@ def extract_situations_for_area(
                 id="obj-generic",
                 kind="objection",
                 title="Core objection",
-                summary="Prospect pushback from Company DNA",
+                summary="Prospect pushback from Company Information",
                 objection_seed="status quo / budget / timing",
             )
         ]
@@ -515,6 +515,27 @@ def extract_situations_for_area(
             )
         ]
 
+    if aid in ("policies", "company"):
+        blob = "\n".join(
+            p
+            for p in (
+                (wire.company_playbook or "").strip(),
+                (wire.winning_patterns or "").strip(),
+                (wire.product_description or "").strip(),
+            )
+            if p
+        )
+        title = "Policy pushback" if aid == "policies" else (wire.company_name or "Company")[:80]
+        return [
+            DnaSituation(
+                id=f"{aid}-core",
+                kind="other",
+                title=title,
+                summary=(blob or area.label)[:600],
+                objection_seed=(blob or area.label)[:400],
+            )
+        ]
+
     return [
         DnaSituation(
             id=_slug(area.id or "focus", "sit"),
@@ -576,6 +597,7 @@ def plan_slots_for_situations(
     *,
     area_id: str,
     hub_id: str,
+    difficulties: Optional[Sequence[str]] = None,
 ) -> List[AssignedSlot]:
     """One slot per extracted situation × each appropriate difficulty.
 
@@ -585,12 +607,15 @@ def plan_slots_for_situations(
         DnaSituation(id="sit-fallback", kind="other", title="Buyer", summary="Buyer conversation")
     ]
     assigned: List[AssignedSlot] = []
+    levels = [d for d in (difficulties or difficulties_available_for_hub(hub_id)) if d]
+    if not levels:
+        levels = ["hard"]
     diffs_for_sit = [difficulties_for_situation(s, hub_id) for s in sits]
     # Difficulty-major so LLM batches of ~9 are distinct situations at one
     # intensity, then the same set at the next intensity.
-    for difficulty in difficulties_available_for_hub(hub_id):
+    for difficulty in levels:
         for i, sit in enumerate(sits):
-            if difficulty not in diffs_for_sit[i]:
+            if difficulties is None and difficulty not in diffs_for_sit[i]:
                 continue
             group = _motion_group_for_difficulty(hub_id, difficulty, rotate=i)
             primary = group[0] if group else "general"
@@ -679,6 +704,6 @@ DIFFICULTY_BEHAVIOR = """
 Difficulty is a BEHAVIOR axis, separate from the assigned situation:
 - easy: open/curious opening; ONE mild objection; willing to take a next step; low skepticism.
 - medium: cautious; 2–3 stacked objections; wants proof/ROI; will not commit on this call.
-- hard: defensive opening; 3–5 stacked objections in one conversation (budget + status-quo + timing/risk); high bar; may threaten to stay with the current process.
+- hard: the toughest realistic version of this company's own pricing, policies, objections, and process. Defensive opening. Stack budget, status quo, and risk in one conversation. High bar. The prospect may refuse to move. Use the company facts in the DNA slice. Do not invent a generic buyer.
 Do NOT invent a different buyer or pain to make it harder. Hard = more intensity on the SAME assigned situation.
 """

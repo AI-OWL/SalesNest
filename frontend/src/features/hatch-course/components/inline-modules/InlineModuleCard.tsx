@@ -47,7 +47,7 @@ const CONTENT_TYPE_CONFIG: Record<
   activity_wire_tap: { label: 'Wire Tap', icon: AudioLines, variant: 'default' },
   activity_conversation_mix: { label: 'Conversation Mix', icon: SlidersHorizontal, variant: 'accent' },
   read_personality_types: { label: 'Read · Personalities', icon: BookOpen, variant: 'secondary' },
-  note_icp_verify: { label: 'ICP checkpoint', icon: ClipboardCheck, variant: 'outline' },
+  note_icp_verify: { label: 'Prospect check', icon: ClipboardCheck, variant: 'outline' },
   note_personality_adapt: { label: 'Personality pause', icon: ClipboardCheck, variant: 'outline' },
   arena_intro: { label: 'Arena Intro', icon: BookOpen, variant: 'secondary' },
   situation_brief: { label: 'Situation Brief', icon: BookOpen, variant: 'secondary' },

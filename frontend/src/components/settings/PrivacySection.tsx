@@ -210,7 +210,6 @@ export function SettingsPrivacySection({
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-foreground tracking-tight">Privacy & Data</h1>
-        <p className="text-muted-foreground mt-1">Control your data and privacy preferences.</p>
       </div>
       <div className="h-px bg-border" />
 

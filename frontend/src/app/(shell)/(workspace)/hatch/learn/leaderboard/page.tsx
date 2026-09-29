@@ -4,9 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
 import {
   Search,
-  Sparkles,
   Zap,
-  Loader2,
   Trophy,
   Gauge,
   BookOpen,
@@ -22,12 +20,12 @@ import { gamificationApi } from '@/features/gamification/api';
 import { HatchLearnLeaderboardSkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { api } from '@/lib/api/authFetch';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
+import { InsightSidePanel } from '@/components/analytics/InsightSidePanel';
 import { cn } from '@/lib/utils';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import {
-  HATCH_COMMAND_SOLID_TILE_CLASS,
   HATCH_LEARN_LIST_PANEL_CLASS,
   HATCH_LEARN_TABLE_CELL_PAD_CLASS,
   HATCH_LEARN_TABLE_HEAD_TEXT_CLASS,
@@ -36,6 +34,14 @@ import {
   hatchLearnTableBodyRowClass,
 } from '@/components/hatch/hatchUiTokens';
 import { PODIUM_CARD_BASE, PODIUM_THEME } from '@/features/leaderboard/podiumTheme';
+import {
+  buildHatchInsightAxes,
+  buildHatchRankInsightPayload,
+  hatchRowToInsightStats,
+  HatchLeaderboardDrawerContent,
+  LeaderboardInsightStats,
+  RankInsight,
+} from '@/features/leaderboard/rankInsight';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 
 interface HatchLeaderboardEntry {
@@ -50,6 +56,7 @@ interface HatchLeaderboardEntry {
   streak: number;
   change: number;
   total_modules: number;
+  scored_sessions?: number;
   days_since_enrollment: number;
 }
 
@@ -61,6 +68,8 @@ interface PeerInsightResponse {
   session_story: string;
   your_playbook: string[];
   bridge_the_gap: string[];
+  target_stats?: LeaderboardInsightStats | null;
+  viewer_stats?: LeaderboardInsightStats | null;
 }
 
 /** Same KPI shell as Performance Report / Learning Analytics program view. */
@@ -105,6 +114,87 @@ function ChangeIndicator({ change }: { change: number }) {
   return <span className="text-xs font-semibold tabular-nums text-[color:var(--t2)]">0</span>;
 }
 
+function leaderboardKpiInsight(
+  name: string | null,
+  entry: HatchLeaderboardEntry | undefined,
+  boardSize: number,
+): { value: string; summary: string; facts: { label: string; detail: string }[]; learnTitle: string; learn: string[] } {
+  const rank = entry ? `#${entry.rank}` : 'Not ranked';
+  const xp = Math.max(entry?.hatch_xp ?? 0, 0).toLocaleString();
+  const readiness = entry ? `${Math.round(entry.quiz_avg_score)}%` : '0%';
+  const scenarios = String(Math.max(entry?.scored_sessions ?? 0, entry?.modules_completed ?? 0));
+
+  if (name === 'Training XP') {
+    return {
+      value: xp,
+      summary: 'Training XP is earned from scored practice. Rank on this board follows XP, so finished scenarios are what move you up.',
+      facts: [
+        { label: 'Lifetime XP', detail: xp },
+        { label: 'Scenarios scored', detail: scenarios },
+        { label: 'Your rank', detail: rank },
+      ],
+      learnTitle: 'What to do',
+      learn: [
+        'Complete the next scenario in your current module. A scored finish adds XP.',
+        'Practice on consecutive days. A streak keeps new XP landing on the board.',
+      ],
+    };
+  }
+  if (name === 'Readiness') {
+    return {
+      value: readiness,
+      summary: 'Readiness is the average score across scenarios you have already finished. It is separate from how many scenarios you have done.',
+      facts: [
+        { label: 'Average score', detail: readiness },
+        { label: 'Scenarios in the average', detail: scenarios },
+        { label: 'Your rank', detail: rank },
+      ],
+      learnTitle: 'What to do',
+      learn: [
+        'Replay a scenario you know and beat your last score. That raises the average.',
+        'Finish the next lesson so a new result is included in readiness.',
+      ],
+    };
+  }
+  if (name === 'Scenarios done') {
+    return {
+      value: scenarios,
+      summary: 'This is how many scored practice runs count toward the board. Each one can add XP and update readiness.',
+      facts: [
+        { label: 'Scenarios scored', detail: scenarios },
+        entry && entry.total_modules > 0
+          ? { label: 'Modules finished', detail: `${entry.modules_completed} of ${entry.total_modules}` }
+          : { label: 'People on the board', detail: String(boardSize) },
+      ],
+      learnTitle: 'What to do',
+      learn: [
+        'Open the next scenario and finish it. Rank, XP, and readiness all update from that result.',
+      ],
+    };
+  }
+  return {
+    value: rank,
+    summary: entry
+      ? `You are #${entry.rank} of ${boardSize} because training XP from scored practice sets the order. Higher XP sits higher on the board.`
+      : 'You are not on the board yet. One scored scenario is enough to take a rank.',
+    facts: [
+      { label: 'Rank', detail: rank },
+      { label: 'People on the board', detail: String(boardSize) },
+      { label: 'Training XP', detail: xp },
+      ...(entry && entry.change > 0 ? [{ label: 'Movement', detail: `Up ${entry.change}` }] : []),
+    ],
+    learnTitle: 'What to do',
+    learn: entry
+      ? [
+          'Score the next scenario. New XP is what changes this rank.',
+          entry.streak > 0
+            ? `Keep the ${entry.streak}-day streak so practice stays on the board.`
+            : 'Practice again tomorrow. A streak is the simplest way to keep adding XP.',
+        ]
+      : ['Start a scenario and finish it. Your rank appears as soon as the score is in.'],
+  };
+}
+
 type SnapshotKpiItem = {
   name: string;
   value: string;
@@ -127,13 +217,12 @@ function PodiumCard({
   onOpen: () => void;
 }) {
   const theme = PODIUM_THEME[place];
-  const placeWord = place === 1 ? '1st' : place === 2 ? '2nd' : '3rd';
 
   return (
     <button
       type="button"
       onClick={onOpen}
-      className={cn(PODIUM_CARD_BASE, theme.shell, isMe && theme.youRing)}
+      className={cn(PODIUM_CARD_BASE, theme.card, theme.shell, isMe && theme.youRing)}
     >
       <div className="mb-3 flex items-center gap-2">
         <span
@@ -144,9 +233,8 @@ function PodiumCard({
         >
           #{entry.rank}
         </span>
-        <span className={theme.placeLabel}>{placeWord}</span>
         {isMe && (
-          <span className={cn('ml-auto rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide', theme.youBadge)}>
+          <span className={cn('ml-auto rounded-full px-2.5 py-0.5 text-sn-xs font-bold uppercase tracking-wide', theme.youBadge)}>
             You
           </span>
         )}
@@ -163,7 +251,7 @@ function PodiumCard({
           </div>
           <div className="min-w-0">
             <p className="truncate text-base font-bold tracking-tight text-foreground">{entry.name}</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+            <p className="mt-0.5 text-sn-xs text-muted-foreground">
               {entry.modules_completed}/{entry.total_modules} scenarios
             </p>
           </div>
@@ -177,7 +265,7 @@ function PodiumCard({
           </span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
-          <span className="font-medium text-muted-foreground">Hatch XP</span>
+          <span className="font-medium text-muted-foreground">Training XP</span>
           <span className={cn('font-bold tabular-nums', theme.xpClass)}>{entry.hatch_xp.toLocaleString()}</span>
         </div>
         <div className="flex items-center justify-between gap-2 text-xs">
@@ -195,11 +283,10 @@ function PodiumCard({
 
 function EmptyPodiumCard({ place }: { place: 2 | 3 }) {
   const theme = PODIUM_THEME[place];
-  const placeWord = place === 2 ? '2nd' : '3rd';
 
   return (
     <div
-      className={cn(PODIUM_CARD_BASE, 'justify-center', theme.shell)}
+      className={cn(PODIUM_CARD_BASE, theme.card, 'justify-center', theme.shell)}
     >
       <div className="mb-3 flex items-center gap-2">
         <span
@@ -210,7 +297,6 @@ function EmptyPodiumCard({ place }: { place: 2 | 3 }) {
         >
           #{place}
         </span>
-        <span className={theme.placeLabel}>{placeWord}</span>
       </div>
       <div className={cn('rounded-xl border border-dashed p-4 text-center', theme.innerWell)}>
         <p className="text-sm font-semibold text-foreground">Position #{place} is open</p>
@@ -238,16 +324,22 @@ function mapGamificationToHatch(
       rank: row.rank || index + 1,
       name: row.name || 'Unknown',
       avatar: '',
-      modules_completed: sessions,
+      modules_completed: 0,
       quiz_avg_score: row.average_score || 0,
       hatch_xp: row.xp_total || 0,
-      blocks_completed: sessions,
+      blocks_completed: 0,
       streak: row.streak_current || 0,
       change: 0,
-      total_modules: Math.max(1, sessions),
+      total_modules: 0,
+      scored_sessions: sessions,
       days_since_enrollment: 1,
     };
   });
+}
+
+function scenarioCount(row: HatchLeaderboardEntry) {
+  if (row.scored_sessions && row.scored_sessions > 0) return row.scored_sessions;
+  return row.modules_completed;
 }
 
 export default function HatchLeaderboardPage() {
@@ -260,8 +352,12 @@ export default function HatchLeaderboardPage() {
   const [leaderboardPage, setLeaderboardPage] = useState(1);
   const [peerOpen, setPeerOpen] = useState(false);
   const [peerInsight, setPeerInsight] = useState<PeerInsightResponse | null>(null);
+  const [rankInsight, setRankInsight] = useState<RankInsight | null>(null);
+  const [insightLoadError, setInsightLoadError] = useState<string | null>(null);
+  const [isSelfInsight, setIsSelfInsight] = useState(false);
   const [peerLoading, setPeerLoading] = useState(false);
   const [selectedRow, setSelectedRow] = useState<HatchLeaderboardEntry | null>(null);
+  const [selectedKpi, setSelectedKpi] = useState<string | null>(null);
   const LEADERBOARD_PER_PAGE = 12;
 
   useEffect(() => {
@@ -279,7 +375,9 @@ export default function HatchLeaderboardPage() {
               ...row,
               rank: row.rank || index + 1,
               name: row.name || 'Unknown',
-              total_modules: Math.max(1, row.total_modules ?? 1),
+              modules_completed: row.modules_completed ?? 0,
+              total_modules: row.total_modules ?? 0,
+              scored_sessions: row.scored_sessions ?? 0,
               days_since_enrollment: Math.max(1, row.days_since_enrollment ?? 1),
             })),
           );
@@ -373,14 +471,14 @@ export default function HatchLeaderboardPage() {
     }
 
     const scenariosDone = Math.max(
+      e?.scored_sessions ?? 0,
       e?.modules_completed ?? 0,
-      e?.blocks_completed ?? 0,
       summary?.total_sessions ?? 0,
     );
     const scenVal = scenariosDone > 0 ? String(scenariosDone) : '0';
     const scenHint =
-      e && e.total_modules > 0 && e.modules_completed > 0 && e.modules_completed <= e.total_modules
-        ? `${Math.round((e.modules_completed / e.total_modules) * 100)}% of catalog done`
+      e && e.total_modules > 0
+        ? `${e.modules_completed}/${e.total_modules} modules complete`
         : scenariosDone > 0
           ? 'Scored practice sessions'
           : 'Start your first scenario';
@@ -403,7 +501,7 @@ export default function HatchLeaderboardPage() {
         iconShell: REP_KPI_ICON_SHELL.orange,
       },
       {
-        name: 'Hatch XP',
+        name: 'Training XP',
         value: xpVal,
         hint: xpHint,
         hintClass: xpClass,
@@ -441,15 +539,37 @@ export default function HatchLeaderboardPage() {
   }, [leaderboardPage, totalPages]);
 
   const openPeerProfile = useCallback((row: HatchLeaderboardEntry) => {
+    const viewingSelf = row.user_id === user?.id;
     setSelectedRow(row);
     setPeerInsight(null);
+    setRankInsight(null);
+    setInsightLoadError(null);
+    setIsSelfInsight(viewingSelf);
     setPeerOpen(true);
     (async () => {
       setPeerLoading(true);
-      const res = await api.post<PeerInsightResponse>('/api/hatch/leaderboard/insights/peer', { target_user_id: row.user_id });
-      if (res.data) setPeerInsight(res.data);
+      if (viewingSelf) {
+        const cohort = leaderboardData.filter((entry) => entry.user_id !== row.user_id).slice(0, 12);
+        const axes = cohort.length ? buildHatchInsightAxes(row, cohort) : [];
+        const res = await api.post<RankInsight>('/api/hatch/leaderboard/insights/rank', buildHatchRankInsightPayload(row, axes));
+        if (res.data) setRankInsight(res.data);
+        else setInsightLoadError(res.error ?? 'Could not load your profile');
+      } else {
+        const res = await api.post<PeerInsightResponse>('/api/hatch/leaderboard/insights/peer', { target_user_id: row.user_id });
+        if (res.data) setPeerInsight(res.data);
+        else setInsightLoadError(res.error ?? 'Could not load learner profile');
+      }
       setPeerLoading(false);
     })();
+  }, [leaderboardData, user?.id]);
+
+  const closePeerProfile = useCallback(() => {
+    setPeerOpen(false);
+    setSelectedRow(null);
+    setPeerInsight(null);
+    setRankInsight(null);
+    setInsightLoadError(null);
+    setIsSelfInsight(false);
   }, []);
 
   if (loading) {
@@ -464,15 +584,14 @@ export default function HatchLeaderboardPage() {
     <HatchLearnDashboardShell>
       <div className="sn-dashboard-readable w-full space-y-8">
         <RepPageHeader
-          roleLabel="Analytics"
+          roleLabel="Leaderboard"
           pageTitle="Leaderboard"
-          subtitle="See how you stack up on XP, readiness, and scenarios — then tap anyone to compare playbooks."
           belowSubtitle={
             <>
               <Link
                 href={REP_HOME_PROGRAMS_PATH}
                 className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
+                  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sn-xs font-semibold text-[color:var(--t1)]',
                   'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
                 )}
               >
@@ -483,7 +602,7 @@ export default function HatchLeaderboardPage() {
               <Link
                 href="/hatch/learn/analytics"
                 className={cn(
-                  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
+                  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sn-xs font-semibold text-[color:var(--t1)]',
                   'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
                 )}
               >
@@ -493,14 +612,14 @@ export default function HatchLeaderboardPage() {
               </Link>
               <Link
                 href="/hatch/learn/history"
-                className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
+                className="inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
               >
                 History
               </Link>
             </>
           }
           actions={
-            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
+            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--t2)]">
               {leaderboardData.length === 0
                 ? 'Waiting for first results'
                 : `${leaderboardData.length} learner${leaderboardData.length !== 1 ? 's' : ''} ranked`}
@@ -510,22 +629,29 @@ export default function HatchLeaderboardPage() {
 
         {loadError ? (
           <div
-            className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-[13px] text-amber-900 dark:text-amber-100"
+            className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-sn-sm text-amber-900 dark:text-amber-100"
             role="alert"
           >
             Could not load leaderboard rankings ({loadError}). Try refreshing the page.
           </div>
         ) : null}
 
-        <section aria-label="Summary metrics">
-          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+        <section aria-label="Sales Podium" className="space-y-4">
+          <h2 className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">Sales Podium</h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             {snapshotKpi.map((item) => {
               const Icon = item.Icon;
               return (
-                <article key={item.name} className={KPI_TILE}>
+                <button
+                  key={item.name}
+                  type="button"
+                  onClick={() => setSelectedKpi(item.name)}
+                  className={cn(KPI_TILE, 'text-left', selectedKpi === item.name && 'border-[color:var(--blue)]')}
+                  aria-pressed={selectedKpi === item.name}
+                >
                   <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                     <div className="flex items-start justify-between gap-3">
-                      <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+                      <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
                         {item.name}
                       </dt>
                       <div
@@ -550,11 +676,11 @@ export default function HatchLeaderboardPage() {
                         {item.value}
                       </dd>
                       {item.isEmpty ? (
-                        <p className="text-[12px] leading-snug text-[color:var(--t2)]">{item.hint}</p>
+                        <p className="text-sn-xs leading-snug text-[color:var(--t2)]">{item.hint}</p>
                       ) : (
                         <span
                           className={cn(
-                            'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
+                            'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
                             item.hintClass,
                           )}
                         >
@@ -563,21 +689,12 @@ export default function HatchLeaderboardPage() {
                       )}
                     </div>
                   </div>
-                </article>
+                </button>
               );
             })}
-          </dl>
-        </section>
+          </div>
 
-        {top3.length > 0 && (
-          <div className="space-y-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Podium</p>
-              <h2 className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">Top three right now</h2>
-              <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
-                Tap a podium card to open a side-by-side coaching profile.
-              </p>
-            </div>
+          {top3.length > 0 && (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-end md:gap-5">
               {podiumSteps.map(({ entry, place }) =>
                 entry ? (
@@ -589,17 +706,14 @@ export default function HatchLeaderboardPage() {
                 ),
               )}
             </div>
-          </div>
-        )}
+          )}
+        </section>
 
         <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, 'space-y-0 overflow-hidden p-0')}>
           <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-4 sm:px-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
-                <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Full leaderboard</h2>
-                <p className="mt-1 max-w-xl text-[12px] leading-snug text-[color:var(--t2)]">
-                  Search by name or open a row for a side-by-side coaching compare.
-                </p>
+                <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Full leaderboard</h2>
               </div>
               <div className="relative w-full sm:max-w-[280px]">
                 <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[color:var(--t2)]" aria-hidden />
@@ -608,7 +722,7 @@ export default function HatchLeaderboardPage() {
                   placeholder="Search learners…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t2)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25"
+                  className="h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3 text-sn-sm text-[color:var(--t1)] placeholder:text-[color:var(--t2)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25"
                 />
               </div>
             </div>
@@ -625,10 +739,10 @@ export default function HatchLeaderboardPage() {
                   <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-white/[0.04] ring-1 ring-inset ring-[color:var(--line2)]">
                     <Trophy className="size-5 text-[color:var(--t2)]" aria-hidden />
                   </div>
-                  <p className="text-[14px] font-semibold text-[color:var(--t1)]">
+                  <p className="text-sn-base font-semibold text-[color:var(--t1)]">
                     {searchQuery ? `No results for "${searchQuery}"` : 'No rankings yet'}
                   </p>
-                  <p className="mt-1.5 max-w-sm text-[13px] leading-snug text-[color:var(--t2)]">
+                  <p className="mt-1.5 max-w-sm text-sn-sm leading-snug text-[color:var(--t2)]">
                     {searchQuery
                       ? 'Try a different name or clear the search.'
                       : 'Complete Hatch learning and scored practice to appear on the board.'}
@@ -636,7 +750,7 @@ export default function HatchLeaderboardPage() {
                   {!searchQuery && (
                     <Link
                       href={REP_HOME_PROGRAMS_PATH}
-                      className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]"
+                      className="mt-5 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]"
                     >
                       <GraduationCap className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                       Start learning
@@ -644,7 +758,7 @@ export default function HatchLeaderboardPage() {
                   )}
                 </div>
               ) : (
-              <table className="w-full min-w-[760px] border-collapse text-left text-[13px] text-[color:var(--t1)]">
+              <table className="sn-table-05 w-full min-w-[760px] border-collapse text-left text-sn-sm text-[color:var(--t1)]">
                 <thead className={HATCH_LEARN_TABLE_THEAD_STICKY_CLASS}>
                 <tr>
                   <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-left align-middle')}>Rank</th>
@@ -689,11 +803,11 @@ export default function HatchLeaderboardPage() {
                             </div>
                             <span className={cn('truncate font-medium', isMe ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]')}>
                               {row.name}
-                              {isMe && <span className="ml-1.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]/80">You</span>}
+                              {isMe && <span className="ml-1.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]/80">You</span>}
                             </span>
                           </div>
                         </td>
-                        <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums text-[color:var(--t2)]')}>{row.modules_completed}</td>
+                        <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums text-[color:var(--t2)]')}>{scenarioCount(row)}</td>
                         <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'text-right tabular-nums')}>
                           <span className={cn('font-medium', scoreHueClass(row.quiz_avg_score))}>{Math.round(row.quiz_avg_score)}%</span>
                         </td>
@@ -722,61 +836,48 @@ export default function HatchLeaderboardPage() {
               totalItems={filteredRows.length}
               itemsPerPage={LEADERBOARD_PER_PAGE}
               onPageChange={setLeaderboardPage}
-              className="!rounded-none border-t border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-3 sm:flex-row [&_p]:text-[12px] [&_p]:text-[color:var(--t2)]"
+              className="px-1"
             />
             )}
           </div>
         </div>
       </div>
 
-      <Dialog open={peerOpen} onOpenChange={setPeerOpen}>
-        <DialogContent className="max-h-[min(92vh,920px)] max-w-3xl overflow-y-auto border border-[color:var(--line2)] bg-[color:var(--s1)] p-0 text-foreground shadow-[0_24px_64px_rgba(0,0,0,0.85)]">
-          <DialogHeader className="border-b border-[color:var(--line2)] px-6 py-4 text-left">
-            <DialogTitle className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
-              <Sparkles className="h-5 w-5 text-[color:var(--blue)]" />
-              {selectedRow?.name ?? peerInsight?.target_name ?? 'Learner profile'}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 px-6 py-5">
-            {peerLoading ? (
-              <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted-foreground">
-                <Loader2 className="h-10 w-10 animate-spin text-[color:var(--blue)]" />
-                <p className="text-sm">Building profile…</p>
-              </div>
-            ) : peerInsight ? (
-              <>
-                {peerInsight.headline ? <p className="text-base font-semibold leading-snug text-foreground">{peerInsight.headline}</p> : null}
-                <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                  <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Their edge</h4>
-                  <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
-                    {peerInsight.their_edge.map((x, i) => (
-                      <li key={i}>{x}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                  <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Your playbook</h4>
-                  <ul className="mt-2 list-inside list-disc space-y-1 text-[13px] text-foreground/90">
-                    {peerInsight.your_playbook.map((x, i) => (
-                      <li key={i}>{x}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className={cn(HATCH_COMMAND_SOLID_TILE_CLASS, 'p-4')}>
-                  <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Bridge</h4>
-                  <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-foreground/90">
-                    {peerInsight.bridge_the_gap.map((x, i) => (
-                      <li key={i}>{x}</li>
-                    ))}
-                  </ol>
-                </div>
-              </>
-            ) : (
-              <p className="py-8 text-center text-sm text-muted-foreground">Couldn&apos;t load Hatch notes.</p>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <InsightSidePanel
+        open={selectedKpi != null}
+        onClose={() => setSelectedKpi(null)}
+        title={selectedKpi ?? ''}
+        {...leaderboardKpiInsight(selectedKpi, myEntry, leaderboardData.length)}
+      />
+
+      <OwnerSideDrawer
+        open={peerOpen}
+        onClose={closePeerProfile}
+        title={selectedRow?.name ?? peerInsight?.target_name ?? 'Learner profile'}
+        subtitle={
+          peerLoading
+            ? 'Loading…'
+            : isSelfInsight
+              ? rankInsight?.subtitle || (selectedRow ? `#${selectedRow.rank} on the board · Your snapshot` : 'Your Hatch snapshot')
+              : peerInsight?.target_rank != null
+                ? `#${peerInsight.target_rank} on the board · Peer snapshot`
+                : 'Training signals & Hatch notes'
+        }
+        widthClassName="max-w-xl"
+      >
+        <HatchLeaderboardDrawerContent
+          loading={peerLoading}
+          stats={
+            selectedRow
+              ? (isSelfInsight ? rankInsight?.stats : peerInsight?.target_stats) ?? hatchRowToInsightStats(selectedRow)
+              : null
+          }
+          isSelf={isSelfInsight}
+          rankInsight={rankInsight}
+          peerInsight={peerInsight}
+          error={insightLoadError}
+        />
+      </OwnerSideDrawer>
     </HatchLearnDashboardShell>
   );
 }

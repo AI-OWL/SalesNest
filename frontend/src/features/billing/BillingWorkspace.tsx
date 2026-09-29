@@ -136,8 +136,13 @@ function BillingLoaded({
     <div className="space-y-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Billing</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+            Billing
+          </p>
+          <h1 className="text-sn-xl font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+            Billing
+          </h1>
+          <p className="mt-2 text-sn-sm leading-snug text-[color:var(--t2)]">
             {isOwner
               ? 'Pay once for the branches you select, or leave a rooftop to its own admin.'
               : `Subscription for ${data.organization_name}. Your owner can also cover this location from the group bill.`}
@@ -180,7 +185,7 @@ function BillingLoaded({
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
           <Meter label="Voice minutes" meter={data.voice} />
-          <Meter label="Call-capture" meter={data.call_capture} />
+          <Meter label="Call capture" meter={data.call_capture} />
           <Meter label="Hatch courses" meter={data.courses} />
         </CardContent>
       </Card>
@@ -219,7 +224,7 @@ function BillingLoaded({
               )}
             >
               Annual
-              <Badge variant="secondary" className="ml-2 text-[10px]">
+              <Badge variant="secondary" className="ml-2 text-sn-xs">
                 −10%
               </Badge>
             </button>
@@ -346,7 +351,7 @@ function BillingLoaded({
           </p>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="sn-table-05 w-full min-w-[640px] text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
                   <th className="px-3 py-2 font-medium">Invoice</th>

@@ -727,13 +727,13 @@ export function LibraryCourseCurriculum({
     <section className="space-y-4" aria-labelledby="curriculum-heading">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-            Curriculum
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            Training
           </p>
-          <h2 id="curriculum-heading" className="mt-1 text-[18px] font-semibold text-[color:var(--t1)]">
-            Course structure
+          <h2 id="curriculum-heading" className="mt-1 text-sn-lg font-semibold text-[color:var(--t1)]">
+            Modules and lessons
           </h2>
-          <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+          <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
             {displayModules.length} modules · {lessonTotal} lessons
           </p>
         </div>
@@ -742,7 +742,7 @@ export function LibraryCourseCurriculum({
             type="button"
             disabled={busy !== null}
             onClick={() => void generateEmptyModules()}
-            className="h-10 gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 text-[13px] font-semibold text-[color:var(--blue)] shadow-sm transition-colors hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)]"
+            className="h-10 gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 text-sn-sm font-semibold text-[color:var(--blue)] shadow-sm transition-colors hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)]"
           >
             {busy === 'generate' ? (
               <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -751,7 +751,7 @@ export function LibraryCourseCurriculum({
             )}
             {busy === 'generate' ? 'Generating lessons…' : 'Generate missing lessons'}
             {busy !== 'generate' ? (
-              <span className="ml-0.5 rounded-md bg-[color:var(--s1)]/80 px-1.5 py-0.5 text-[11px] leading-none text-[color:var(--t2)]">
+              <span className="ml-0.5 rounded-md bg-[color:var(--s1)]/80 px-1.5 py-0.5 text-sn-xs leading-none text-[color:var(--t2)]">
                 {displayModules.filter((module) => module.content_blocks.length === 0).length}
               </span>
             ) : null}
@@ -760,7 +760,7 @@ export function LibraryCourseCurriculum({
       </div>
 
       {message ? (
-        <div className="flex items-center justify-between gap-3 rounded-lg bg-[color:var(--at)] px-3 py-2 text-[12px] text-[color:var(--a)]" role="status">
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-[color:var(--at)] px-3 py-2 text-sn-xs text-[color:var(--a)]" role="status">
           <span>{message}</span>
           <button type="button" onClick={() => setMessage(null)} className="font-semibold hover:underline">
             Dismiss
@@ -806,7 +806,7 @@ export function LibraryCourseCurriculum({
               )
             })}
             {displayModules.length === 0 ? (
-              <li className="rounded-xl bg-[color:var(--s2)] px-5 py-12 text-center text-[13px] text-[color:var(--t2)]">
+              <li className="rounded-xl bg-[color:var(--s2)] px-5 py-12 text-center text-sn-sm text-[color:var(--t2)]">
                 {canEdit
                   ? 'No modules yet. Add the first module below.'
                   : 'No modules yet for this program.'}
@@ -820,7 +820,7 @@ export function LibraryCourseCurriculum({
         <button
           type="button"
           onClick={() => setDialog({ type: 'add' })}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 text-[13px] font-semibold text-[color:var(--blue)] outline-none transition-colors hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 text-sn-sm font-semibold text-[color:var(--blue)] outline-none transition-colors hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]"
         >
           <Plus className="size-4" aria-hidden />
           Add module
@@ -838,10 +838,10 @@ export function LibraryCourseCurriculum({
           {dialog?.type === 'add' ? (
             <div className="relative shrink-0 border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-5 pt-6">
               <DialogHeader className="gap-1.5 space-y-0 pr-8 text-left">
-                <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+                <DialogTitle className="text-sn-lg font-semibold tracking-[-0.025em]">
                   {addModuleStep === 2 ? 'Review lesson structure' : 'Add a module'}
                 </DialogTitle>
-                <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   {addModuleStep === 2
                     ? 'Confirm these screens before we create the module and generate lessons.'
                     : 'Name it, describe what reps should learn, then preview the lesson structure for this course.'}
@@ -850,10 +850,10 @@ export function LibraryCourseCurriculum({
             </div>
           ) : (
             <DialogHeader className="shrink-0 gap-2 px-6 pb-0 pt-6 pr-12">
-              <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+              <DialogTitle className="text-sn-lg font-semibold tracking-[-0.025em]">
                 Rename module
               </DialogTitle>
-              <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 Update the title shown in the course structure.
               </DialogDescription>
             </DialogHeader>
@@ -880,56 +880,56 @@ export function LibraryCourseCurriculum({
                 <div className="space-y-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-3.5 py-3">
                   <EditorField label="Description" hint="What should this module teach reps?">
                     <textarea
-                      className={cn(hairlineTextarea, 'min-h-[108px] text-[15px]')}
+                      className={cn(hairlineTextarea, 'min-h-[108px] text-sn-base')}
                       rows={4}
                       value={description}
                       onChange={(event) => {
                         setDescription(event.target.value)
                         if (structureError) setStructureError(null)
                       }}
-                      placeholder="e.g. Teach reps how to handle mid-funnel pricing pushback without discounting too early."
+                      placeholder="e.g. Teach reps how to handle mid funnel pricing pushback without discounting too early."
                     />
                   </EditorField>
-                  <p className="pt-1 text-[11px] tabular-nums text-[color:var(--t3)]">
+                  <p className="pt-1 text-sn-xs tabular-nums text-[color:var(--t3)]">
                     {description.trim().length > 0
                       ? `${description.trim().length} characters`
                       : 'A clear description produces better lessons'}
                   </p>
                 </div>
                 {structureError ? (
-                  <p className="rounded-lg bg-[color:var(--at)] px-3 py-2 text-[12px] text-[color:var(--a)]" role="alert">
+                  <p className="rounded-lg bg-[color:var(--at)] px-3 py-2 text-sn-xs text-[color:var(--a)]" role="alert">
                     {structureError}
                   </p>
                 ) : null}
               </>
             ) : (
               <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-3.5 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
                   Lesson structure
                 </p>
                 {structurePreview ? (
                   <>
-                    <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                    <p className="mt-1.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                       {structurePreview.rationale}
                     </p>
-                    <ol className="mt-2 list-decimal space-y-1 pl-4 text-[13px] text-[color:var(--t1)]">
+                    <ol className="mt-2 list-decimal space-y-1 pl-4 text-sn-sm text-[color:var(--t1)]">
                       {structurePreview.previewLines.map((line, index) => (
                         <li key={`${line}-${index}`}>{line}</li>
                       ))}
                     </ol>
                     {structurePreview.siblingCount > 0 ? (
-                      <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+                      <p className="mt-2 text-sn-xs text-[color:var(--t3)]">
                         Grounded in {structurePreview.siblingCount} existing module
                         {structurePreview.siblingCount === 1 ? '' : 's'} on this course.
                       </p>
                     ) : (
-                      <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+                      <p className="mt-2 text-sn-xs text-[color:var(--t3)]">
                         This is the first module. Later modules will be able to test against it.
                       </p>
                     )}
                   </>
                 ) : (
-                  <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+                  <p className="mt-2 text-sn-sm text-[color:var(--t2)]">
                     No structure preview yet. Go back and preview again.
                   </p>
                 )}
@@ -964,7 +964,7 @@ export function LibraryCourseCurriculum({
                   type="button"
                   disabled={!title.trim() || !description.trim() || structureLoading || busy !== null}
                   onClick={() => void previewAddModuleStructure()}
-                  className="h-11 w-full rounded-xl bg-[color:var(--blue)] px-5 text-[14px] font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
+                  className="h-11 w-full rounded-xl bg-[color:var(--blue)] px-5 text-sn-base font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
                 >
                   {structureLoading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
                   {structureLoading ? 'Planning structure…' : 'Preview structure'}
@@ -973,14 +973,14 @@ export function LibraryCourseCurriculum({
                   type="button"
                   disabled={!title.trim() || !description.trim() || structureLoading || busy !== null}
                   onClick={() => void submitAddManual()}
-                  className="h-10 w-full rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] text-[13px] font-semibold text-[color:var(--blue)] hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)]"
+                  className="h-10 w-full rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] text-sn-sm font-semibold text-[color:var(--blue)] hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)]"
                 >
                   {busy === 'add-manual' ? <Loader2 className="size-4 animate-spin" /> : null}
                   Skip. I&apos;ll build this myself
                 </Button>
                 <button
                   type="button"
-                  className="mx-auto pt-0.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)] disabled:opacity-50"
+                  className="mx-auto pt-0.5 text-sn-xs font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)] disabled:opacity-50"
                   onClick={() => setDialog(null)}
                   disabled={busy !== null || structureLoading}
                 >
@@ -993,7 +993,7 @@ export function LibraryCourseCurriculum({
                   type="button"
                   disabled={!structurePreview?.blockFlow?.length || busy !== null}
                   onClick={() => void submitAddWithGenerate()}
-                  className="h-11 w-full rounded-xl bg-[color:var(--blue)] px-5 text-[14px] font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
+                  className="h-11 w-full rounded-xl bg-[color:var(--blue)] px-5 text-sn-base font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
                 >
                   {busy === 'add' ? <Loader2 className="size-4 animate-spin" /> : null}
                   Looks good — generate lessons
@@ -1005,13 +1005,13 @@ export function LibraryCourseCurriculum({
                     setAddModuleStep(1)
                     setStructureError(null)
                   }}
-                  className="h-10 w-full rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] text-[13px] font-semibold text-[color:var(--blue)] hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)]"
+                  className="h-10 w-full rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] text-sn-sm font-semibold text-[color:var(--blue)] hover:bg-[color:var(--blue)] hover:text-[color:var(--color-primary-text)]"
                 >
                   Edit description
                 </Button>
                 <button
                   type="button"
-                  className="mx-auto pt-0.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)] disabled:opacity-50"
+                  className="mx-auto pt-0.5 text-sn-xs font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)] disabled:opacity-50"
                   onClick={() => setDialog(null)}
                   disabled={busy !== null}
                 >
@@ -1064,10 +1064,10 @@ export function LibraryCourseCurriculum({
                 <Trash2 className="size-5" aria-hidden />
               </span>
               <DialogHeader className="gap-1.5 space-y-0 text-left">
-                <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+                <DialogTitle className="text-sn-lg font-semibold tracking-[-0.025em]">
                   Delete this module?
                 </DialogTitle>
-                <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   This can&apos;t be undone. Lessons and practice screens inside the module will be removed too.
                 </DialogDescription>
               </DialogHeader>
@@ -1076,14 +1076,14 @@ export function LibraryCourseCurriculum({
 
           <div className="px-6 py-5">
             <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-4 py-3.5">
-              <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">
+              <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">
                 Module
               </p>
-              <p className="mt-1.5 text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">
+              <p className="mt-1.5 text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">
                 {dialog?.type === 'delete' ? dialog.module.title : ''}
               </p>
               {dialog?.type === 'delete' && dialog.module.content_blocks.length > 0 ? (
-                <p className="mt-1 text-[12px] text-[color:var(--t3)]">
+                <p className="mt-1 text-sn-xs text-[color:var(--t3)]">
                   {dialog.module.content_blocks.length} lesson
                   {dialog.module.content_blocks.length === 1 ? '' : 's'} will be deleted
                 </p>
@@ -1134,10 +1134,10 @@ function AddModuleProgressPanel({
     <div className="relative" role="status" aria-live="polite" aria-busy={!hasError && percent < 100}>
       <div className="relative space-y-5 px-6 pb-5 pt-6">
         <div className="pr-6">
-          <DialogTitle className="text-[18px] font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
+          <DialogTitle className="text-sn-lg font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
             {hasError ? 'Generation paused' : `Building “${state.moduleTitle}”`}
           </DialogTitle>
-          <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <DialogDescription className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
             {hasError
               ? 'Your draft module is saved. You can retry without re-entering the title or description.'
               : 'Generating your module. This usually takes 30 to 90 seconds.'}
@@ -1146,10 +1146,10 @@ function AddModuleProgressPanel({
 
         <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]/60 p-4">
           <div className="mb-3 flex items-end justify-between gap-3">
-            <p className="text-[12px] font-medium text-[color:var(--t2)]">{state.statusMessage}</p>
-            <p className="text-[22px] font-semibold tabular-nums tracking-tight text-[color:var(--t1)]">
+            <p className="text-sn-xs font-medium text-[color:var(--t2)]">{state.statusMessage}</p>
+            <p className="text-sn-xl font-semibold tabular-nums tracking-tight text-[color:var(--t1)]">
               {percent}
-              <span className="ml-0.5 text-[13px] font-medium text-[color:var(--t3)]">%</span>
+              <span className="ml-0.5 text-sn-sm font-medium text-[color:var(--t3)]">%</span>
             </p>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-[color:var(--s4)]">
@@ -1163,7 +1163,7 @@ function AddModuleProgressPanel({
               transition={{ type: 'spring', stiffness: 90, damping: 24, mass: 0.9 }}
             />
           </div>
-          <p className="mt-2.5 text-[11px] leading-snug text-[color:var(--t3)]">
+          <p className="mt-2.5 text-sn-xs leading-snug text-[color:var(--t3)]">
             Keep this tab open. You will stay on this course when generation finishes.
           </p>
         </div>
@@ -1193,7 +1193,7 @@ function AddModuleProgressPanel({
                 </span>
                 <span
                   className={cn(
-                    'text-[13px] font-medium leading-snug',
+                    'text-sn-sm font-medium leading-snug',
                     isDone && 'text-[color:var(--t1)]',
                     isActive && 'text-[color:var(--t1)]',
                     step.status === 'pending' && 'text-[color:var(--t3)]',
@@ -1209,7 +1209,7 @@ function AddModuleProgressPanel({
 
       {hasError ? (
         <div className="space-y-3 border-t border-[color:var(--line)] bg-[color:var(--s2)]/35 px-6 py-4">
-          <p className="text-[13px] leading-relaxed text-[color:var(--a)]">{state.error}</p>
+          <p className="text-sn-sm leading-relaxed text-[color:var(--a)]">{state.error}</p>
           <div className="flex justify-end gap-2">
             <Button
               type="button"
@@ -1361,7 +1361,7 @@ function SortableModuleRow({
         >
           <span
             className={cn(
-              'flex size-7 shrink-0 items-center justify-center rounded-md text-[12px] font-bold tabular-nums',
+              'flex size-7 shrink-0 items-center justify-center rounded-md text-sn-xs font-bold tabular-nums',
               moduleLocked
                 ? 'bg-[color:var(--s4)] text-[color:var(--t3)]'
                 : expanded
@@ -1372,13 +1372,13 @@ function SortableModuleRow({
             {moduleLocked ? <Lock className="size-3.5" aria-hidden /> : index + 1}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
+            <span className="block truncate text-sn-base font-semibold leading-snug text-[color:var(--t1)]">
               {module.title}
             </span>
-            <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[color:var(--t2)]">
+            <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sn-xs text-[color:var(--t2)]">
               <span>{empty ? 'No lessons' : `${lessons.length} lessons`}</span>
               {!learnerMode && incomplete ? (
-                <span className="inline-flex items-center rounded-md bg-[color:var(--at)] px-2 py-0.5 text-[11px] font-semibold text-[color:var(--a)]">
+                <span className="inline-flex items-center rounded-md bg-[color:var(--at)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--a)]">
                   Needs lessons
                 </span>
               ) : (
@@ -1398,7 +1398,7 @@ function SortableModuleRow({
 
         {learnerMode ? (
           moduleLocked ? (
-            <span className="inline-flex shrink-0 items-center gap-1.5 px-2 text-[12px] font-medium text-[color:var(--t3)]">
+            <span className="inline-flex shrink-0 items-center gap-1.5 px-2 text-sn-xs font-medium text-[color:var(--t3)]">
               <Lock className="size-3.5" aria-hidden />
               Locked
             </span>
@@ -1406,7 +1406,7 @@ function SortableModuleRow({
             <button
               type="button"
               onClick={() => onOpen(module.id)}
-              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3 text-sn-xs font-semibold text-white transition-opacity hover:opacity-90"
             >
               <Play className="size-3.5" aria-hidden />
               {startLabel}
@@ -1462,12 +1462,12 @@ function SortableModuleRow({
           className="border-t border-[color:var(--line2)] bg-[color:var(--s3)] px-3 pb-3 pt-2 sm:px-4"
         >
           {moduleLocked ? (
-            <p className="rounded-lg bg-[color:var(--s2)] px-4 py-4 text-[13px] text-[color:var(--t2)]">
+            <p className="rounded-lg bg-[color:var(--s2)] px-4 py-4 text-sn-sm text-[color:var(--t2)]">
               Complete the previous module to unlock these lessons.
             </p>
           ) : lessons.length > 0 ? (
             <>
-              <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
+              <p className="mb-2 px-1 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t2)]">
                 Lessons
               </p>
               <ul className="space-y-0.5">
@@ -1502,7 +1502,7 @@ function SortableModuleRow({
                     <>
                       <span
                         className={cn(
-                          'flex w-6 shrink-0 items-center justify-center text-[12px] font-medium tabular-nums',
+                          'flex w-6 shrink-0 items-center justify-center text-sn-xs font-medium tabular-nums',
                           lessonLocked
                             ? 'text-[color:var(--t3)]'
                             : lessonAccess === 'completed'
@@ -1522,36 +1522,36 @@ function SortableModuleRow({
                         <div className="min-w-0">
                           <p
                             className={cn(
-                              'text-[13px] font-medium leading-snug',
+                              'text-sn-sm font-medium leading-snug',
                               lessonLocked ? 'text-[color:var(--t3)]' : 'text-[color:var(--t1)]',
                             )}
                           >
                             {lessonOutlineTitle(lesson, lessonIndex)}
                           </p>
                           {hint && !lessonLocked ? (
-                            <p className="mt-0.5 line-clamp-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                            <p className="mt-0.5 line-clamp-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                               {hint}
                             </p>
                           ) : lessonLocked ? (
-                            <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
+                            <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
                               Complete the previous lesson to unlock
                             </p>
                           ) : null}
                         </div>
                         <div className="flex shrink-0 items-center gap-2 sm:justify-end">
                           {learnerMode && lessonAccess === 'current' ? (
-                            <span className="rounded-md bg-[color:var(--bt)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+                            <span className="rounded-md bg-[color:var(--bt)] px-1.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
                               Current
                             </span>
                           ) : null}
                           {lessonNeedsContent ? (
-                            <span className="rounded-md bg-[color:var(--at)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--a)]">
+                            <span className="rounded-md bg-[color:var(--at)] px-1.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--a)]">
                               Needs content
                             </span>
                           ) : null}
                           <span
                             className={cn(
-                              'rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                              'rounded-md px-1.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide',
                               lessonLocked
                                 ? 'bg-[color:var(--s4)] text-[color:var(--t3)]'
                                 : typeMeta.className,
@@ -1559,7 +1559,7 @@ function SortableModuleRow({
                           >
                             {typeMeta.label}
                           </span>
-                          <span className="w-9 text-right text-[11px] tabular-nums text-[color:var(--t2)]">
+                          <span className="w-9 text-right text-sn-xs tabular-nums text-[color:var(--t2)]">
                             {blockMinutes(lesson.block_type)}m
                           </span>
                         </div>
@@ -1600,7 +1600,7 @@ function SortableModuleRow({
               </ul>
             </>
           ) : (
-            <p className="rounded-lg bg-[color:var(--s2)] px-4 py-4 text-[13px] text-[color:var(--t1)]">
+            <p className="rounded-lg bg-[color:var(--s2)] px-4 py-4 text-sn-sm text-[color:var(--t1)]">
               No lessons in this module yet.
             </p>
           )}

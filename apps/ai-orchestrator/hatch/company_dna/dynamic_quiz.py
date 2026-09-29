@@ -1,5 +1,5 @@
 """
-Per-learner dynamic quizzes for Company DNA (new question set when DNA changes).
+Per-learner dynamic quizzes for Company Information (new question set when DNA changes).
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ Write 4 or 5 questions. Each must have exactly 4 options.
             schema_model=ModuleQuizShape,
             schema_name="module_quiz",
         )
-        payload = deliver_module_quiz(parsed, topic="company dna")
+        payload = deliver_module_quiz(parsed, topic="Company Information")
         payload["dynamic"] = True
         payload["dynamicPerLearner"] = True
         payload["dna_fingerprint"] = fp
@@ -128,7 +128,7 @@ async def resolve_quiz_payload_for_learner(
         from app.llm_guardrails import deliver_module_quiz
 
         try:
-            return deliver_module_quiz(entry, topic="company dna")
+            return deliver_module_quiz(entry, topic="Company Information")
         except Exception:
             pass
 

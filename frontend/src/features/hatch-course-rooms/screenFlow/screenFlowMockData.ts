@@ -23,7 +23,7 @@ import type {
 export const mockPersonalityJukeboxTracks: JukeboxTrack[] = [
   { id: "driver", name: "Direct Drive", vibe: "Fast tempo, no fluff — cut to the outcome.", personalityType: "driver" },
   { id: "expressive", name: "Spotlight FM", vibe: "Big energy, stories, paint the picture.", personalityType: "expressive" },
-  { id: "analytical", name: "Precision Mode", vibe: "Quiet, evidence-first, respect the details.", personalityType: "analytical" },
+  { id: "analytical", name: "Precision Mode", vibe: "Quiet, evidence first, respect the details.", personalityType: "analytical" },
   { id: "amiable", name: "Steady Groove", vibe: "Warm, patient, make it safe to say maybe.", personalityType: "amiable" },
 ];
 
@@ -151,7 +151,7 @@ export const mockWireTapPayload: WireTapScreen["payload"] = {
     { speaker: "prospect", text: "Sure, I've got maybe fifteen minutes.", t: 2 },
     { speaker: "rep", text: "Great. What prompted you to take the call?", t: 4 },
     { speaker: "prospect", text: "Honestly we're drowning in spreadsheets before every forecast call.", t: 6, showSignalPulse: true },
-    { speaker: "rep", text: "Got it. How are you handling roll-ups today?", t: 9 },
+    { speaker: "rep", text: "Got it. How are you handling roll ups today?", t: 9 },
     { speaker: "prospect", text: "Mostly manual — RevOps pulls from four systems. It's fragile.", t: 11, showSignalPulse: true },
     { speaker: "rep", text: "Have you looked at vendors before?", t: 14 },
     { speaker: "prospect", text: "We piloted something last year; adoption died after month two.", t: 16 },
@@ -169,7 +169,7 @@ export const mockWireTapPayload: WireTapScreen["payload"] = {
   signals: [
     { id: "s1", t: 6, label: "Pain / workload signal" },
     { id: "s2", t: 11, label: "Process fragility + tech stack hint" },
-    { id: "s3", t: 19, label: "Buying signal: wants proof + stakeholder pull-in" },
+    { id: "s3", t: 19, label: "Buying signal: wants proof + stakeholder pull in" },
     { id: "s4", t: 24, label: "Red flag: asks for ballpark without value frame" },
   ],
 };
@@ -191,7 +191,7 @@ export const mockNoteIcpVerifyPayload: NoteIcpVerifyScreen["payload"] = {
     },
     {
       label: "Who you serve",
-      placeholder: "e.g. Teams stuck in spreadsheet roll-ups before board prep",
+      placeholder: "e.g. Teams stuck in spreadsheet roll ups before board prep",
     },
   ],
 };
@@ -517,7 +517,7 @@ export const icpFlow: ModuleFlowConfig = {
       payload: {
         title: "Understanding ICP",
         subtitle: "Mission",
-        body: "The best reps know the person behind the title. This module helps you read buying signals, match them to what they mean, and ask the right questions instead of pitchy, one-size-fits-all talk.",
+        body: "The best reps know the person behind the title. This module helps you read buying signals, match them to what they mean, and ask the right questions instead of pitchy, one size fits all talk.",
         whatYoullDo: [
           "Read who you're selling to and what to notice",
           "Learn how to qualify the right fit",
@@ -696,7 +696,7 @@ export const icpFlow: ModuleFlowConfig = {
           {
             type: "rule",
             ruleLabel: "Rule",
-            content: "One strong signal beats five vague ones. Look for concrete pain, timeline, or decision-making.",
+            content: "One strong signal beats five vague ones. Look for concrete pain, timeline, or decision making.",
           },
         ],
       },
@@ -1008,7 +1008,7 @@ export const objectionsFlow: ModuleFlowConfig = {
 
 export const arenaStages = [
   { id: "opening", title: "Your pitch", debrief: "Sharp hook tied to their world. Next time, name one outcome hypothesis before your first question." },
-  { id: "discovery", title: "Discovery", debrief: 'Good use of "What happens if you don\'t solve this?" — that drives emotional buy-in. Keep summarizing back before you propose.' },
+  { id: "discovery", title: "Discovery", debrief: 'Good use of "What happens if you don\'t solve this?" — that drives emotional buy in. Keep summarizing back before you propose.' },
   { id: "objections", title: "Objection handling", debrief: 'Acknowledge → clarify → reframe → path forward. You stayed curious instead of defending.' },
   { id: "closing", title: "Closing", debrief: "Clear next step with owner and date. Well done. Keep the pain summary in their words." },
   { id: "full", title: "Final conversation", debrief: "Full run: you connected discovery to the close and handled pushback without collapsing." },
@@ -1101,7 +1101,7 @@ export const arenaMentorPayloads: ArenaMentorScreen["payload"][] = [
       {
         id: 1,
         speaker: "you" as const,
-        text: "You said pipeline by Q2 is non-negotiable — walk me through what breaks today.",
+        text: "You said pipeline by Q2 is non negotiable — walk me through what breaks today.",
         annotation: { type: "win" as const, text: "Connected discovery to their stated urgency." },
       },
       {
@@ -1130,7 +1130,7 @@ export const arenaProspectProfile: SituationBriefProfile = {
   url: "linkedin.com/in/marcus-webb-vpsales",
   companyBanner: "TechFlow Inc.",
   name: "Marcus Webb",
-  headline: "VP Sales at TechFlow · Mid-market SaaS",
+  headline: "VP Sales at TechFlow · Mid market SaaS",
   location: "San Francisco Bay Area",
   connections: "500+",
   about:
@@ -1161,7 +1161,7 @@ export const arenaFlow: ModuleFlowConfig = {
       id: "arena-intro",
       payload: {
         title: "Conversation Arena",
-        body: "Five skill stages — your pitch, discovery, objection handling, closing — then one final full conversation. After each call, your mentor leads with structured feedback; ask follow-ups if you want, then continue.",
+        body: "Five skill stages — your pitch, discovery, objection handling, closing — then one final full conversation. After each call, your mentor leads with structured feedback; ask follow ups if you want, then continue.",
         stages: [
           { title: "Your pitch", desc: "Hook, outcome, permission — no feature dump." },
           { title: "Discovery", desc: "Pain, consequence, how they buy." },
@@ -1218,8 +1218,8 @@ export const prototypeBlocksFlow: ModuleFlowConfig = {
       type: "intro",
       id: "proto-intro",
       payload: {
-        title: "Game-like activities (prototype)",
-        body: "Preview five interactive Hatch activities with mock data. Use Continue in the footer and in-screen buttons to move through each block.",
+        title: "Game like activities (prototype)",
+        body: "Preview five interactive Hatch activities with mock data. Use Continue in the footer and in screen buttons to move through each block.",
         whatYoullDo: [
           "Personality Jukebox — match vibe to a track",
           "Iceberg Dig — probe below the surface",

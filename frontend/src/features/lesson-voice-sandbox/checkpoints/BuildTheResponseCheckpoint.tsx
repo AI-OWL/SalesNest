@@ -77,7 +77,7 @@ export function BuildTheResponseCheckpoint({
       <motion.div
         className={cn(
           'mt-4 min-h-[3.5rem] rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-3',
-          'text-[15px] leading-relaxed text-[color:var(--t1)]',
+          'text-sn-base leading-relaxed text-[color:var(--t1)]',
           status === 'correct' &&
             'border-solid border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s1))]',
         )}

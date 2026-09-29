@@ -75,15 +75,15 @@ function ColHeaders({ variant }: { variant: 'members' | 'pending' }) {
     >
       {variant === 'members' ? (
         <>
-          <span className="text-[11px] font-medium text-[color:var(--t3)]">Name</span>
-          <span className="text-[11px] font-medium text-[color:var(--t3)]">Email</span>
-          <span className="text-[11px] font-medium text-[color:var(--t3)]">Role</span>
+          <span className="text-sn-xs font-medium text-[color:var(--t3)]">Name</span>
+          <span className="text-sn-xs font-medium text-[color:var(--t3)]">Email</span>
+          <span className="text-sn-xs font-medium text-[color:var(--t3)]">Role</span>
         </>
       ) : (
         <>
-          <span className="text-[11px] font-medium text-[color:var(--t3)]">Email</span>
-          <span className="text-[11px] font-medium text-[color:var(--t3)]">Role</span>
-          <span className="text-[11px] font-medium text-[color:var(--t3)]">Actions</span>
+          <span className="text-sn-xs font-medium text-[color:var(--t3)]">Email</span>
+          <span className="text-sn-xs font-medium text-[color:var(--t3)]">Role</span>
+          <span className="text-sn-xs font-medium text-[color:var(--t3)]">Actions</span>
         </>
       )}
     </div>
@@ -101,13 +101,13 @@ function MemberRow({ member }: { member: TeamMember }) {
       )}
     >
       <div className="flex min-w-0 items-center gap-2.5">
-        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[10px] font-semibold text-[color:var(--blue)]">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-sn-xs font-semibold text-[color:var(--blue)]">
           {memberInitials(name)}
         </div>
-        <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">{name}</p>
+        <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{name}</p>
       </div>
-      <p className="truncate text-[13px] text-[color:var(--t2)]">{member.email}</p>
-      <p className="text-[12px] text-[color:var(--t2)]">{roleLabel(member.role)}</p>
+      <p className="truncate text-sn-sm text-[color:var(--t2)]">{member.email}</p>
+      <p className="text-sn-xs text-[color:var(--t2)]">{roleLabel(member.role)}</p>
     </li>
   );
 }
@@ -137,15 +137,15 @@ function PendingRow({
         <div className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)]">
           <Mail className="size-3.5 text-[color:var(--t3)]" aria-hidden />
         </div>
-        <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">{invite.email}</p>
+        <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{invite.email}</p>
       </div>
-      <p className="text-[12px] text-[color:var(--t2)]">{roleLabel(invite.role || 'salesrep')}</p>
+      <p className="text-sn-xs text-[color:var(--t2)]">{roleLabel(invite.role || 'salesrep')}</p>
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={onResend}
           disabled={resending || revoking}
-          className="rounded-[7px] border border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s2))] disabled:opacity-50"
+          className="rounded-[7px] border border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s2))] disabled:opacity-50"
         >
           {resending ? 'Sending…' : 'Resend'}
         </button>
@@ -153,7 +153,7 @@ function PendingRow({
           type="button"
           onClick={onRevoke}
           disabled={revoking || resending}
-          className="rounded-[7px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--t2)] transition-colors hover:border-[color:var(--r)] hover:text-[color:var(--r)] disabled:opacity-50"
+          className="rounded-[7px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:border-[color:var(--r)] hover:text-[color:var(--r)] disabled:opacity-50"
         >
           {revoking ? 'Revoking…' : 'Revoke'}
         </button>
@@ -256,10 +256,7 @@ export function SettingsTeamInvitesSection() {
       {/* Invite form */}
       <div className={cn(SETTINGS_PANEL, 'overflow-hidden')}>
         <div className="border-b border-[color:var(--line2)] px-5 py-4">
-          <p className="text-[14px] font-semibold text-[color:var(--t1)]">Invite teammate</p>
-          <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
-            They'll receive an email with a link to join your workspace.
-          </p>
+          <p className="text-sn-base font-semibold text-[color:var(--t1)]">Invite teammate</p>
         </div>
         <form onSubmit={(e) => void handleSendInvite(e)} className="px-5 py-5">
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_148px_auto] lg:items-end">
@@ -317,16 +314,16 @@ export function SettingsTeamInvitesSection() {
           </div>
 
           {formError ? (
-            <p className="mt-2 text-[11px] text-[color:var(--r)]">{formError}</p>
+            <p className="mt-2 text-sn-xs text-[color:var(--r)]">{formError}</p>
           ) : null}
           {successMessage ? (
-            <p className="mt-2 text-[11px] text-[color:var(--g)]">{successMessage}</p>
+            <p className="mt-2 text-sn-xs text-[color:var(--g)]">{successMessage}</p>
           ) : null}
           {error ? (
-            <p className="mt-2 text-[11px] text-[color:var(--r)]">{error}</p>
+            <p className="mt-2 text-sn-xs text-[color:var(--r)]">{error}</p>
           ) : null}
           {inviteDisabled ? (
-            <p className="mt-2 text-[11px] text-[color:var(--t2)]">
+            <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
               Upgrade your plan to invite more team members.
             </p>
           ) : null}
@@ -343,7 +340,7 @@ export function SettingsTeamInvitesSection() {
               type="button"
               onClick={() => setActiveTab('members')}
               className={cn(
-                'border-b-2 pb-3 pt-3.5 text-[13px] font-medium transition-colors',
+                'border-b-2 pb-3 pt-3.5 text-sn-sm font-medium transition-colors',
                 'mr-4 pr-0 pl-0',
                 activeTab === 'members'
                   ? 'border-[color:var(--blue)] font-semibold text-[color:var(--t1)]'
@@ -352,7 +349,7 @@ export function SettingsTeamInvitesSection() {
             >
               Members
               {!loading ? (
-                <span className="ml-1.5 text-[11px] font-normal text-[color:var(--t3)]">
+                <span className="ml-1.5 text-sn-xs font-normal text-[color:var(--t3)]">
                   {rosterMembers.length}
                 </span>
               ) : null}
@@ -361,7 +358,7 @@ export function SettingsTeamInvitesSection() {
               type="button"
               onClick={() => setActiveTab('pending')}
               className={cn(
-                'border-b-2 pb-3 pt-3.5 text-[13px] font-medium transition-colors',
+                'border-b-2 pb-3 pt-3.5 text-sn-sm font-medium transition-colors',
                 'flex items-center gap-1.5',
                 activeTab === 'pending'
                   ? 'border-[color:var(--blue)] font-semibold text-[color:var(--t1)]'
@@ -370,7 +367,7 @@ export function SettingsTeamInvitesSection() {
             >
               Pending
               {!loading && pendingInvites.length > 0 ? (
-                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-sn-xs font-semibold text-amber-300">
                   {pendingInvites.length}
                 </span>
               ) : null}
@@ -378,7 +375,7 @@ export function SettingsTeamInvitesSection() {
           </div>
           <Link
             href="/team"
-            className="inline-flex items-center gap-0.5 pb-3 pt-3.5 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+            className="inline-flex items-center gap-0.5 pb-3 pt-3.5 text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
           >
             View team
             <ArrowRight className="size-3.5" />
@@ -401,8 +398,8 @@ export function SettingsTeamInvitesSection() {
                 <div className="flex size-10 items-center justify-center rounded-full bg-[color:var(--s2)]">
                   <Users className="size-5 text-[color:var(--t3)]" />
                 </div>
-                <p className="mt-3 text-[13px] font-medium text-[color:var(--t1)]">No teammates yet</p>
-                <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+                <p className="mt-3 text-sn-sm font-medium text-[color:var(--t1)]">No teammates yet</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
                   Send an invite to add your first member.
                 </p>
               </div>
@@ -435,8 +432,8 @@ export function SettingsTeamInvitesSection() {
                 <div className="flex size-10 items-center justify-center rounded-full bg-[color:var(--s2)]">
                   <UserPlus className="size-5 text-[color:var(--t3)]" />
                 </div>
-                <p className="mt-3 text-[13px] font-medium text-[color:var(--t1)]">No pending invites</p>
-                <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+                <p className="mt-3 text-sn-sm font-medium text-[color:var(--t1)]">No pending invites</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
                   All invites have been accepted.
                 </p>
               </div>
@@ -456,14 +453,14 @@ export function SettingsTeamInvitesSection() {
                   ))}
                 </ul>
                 <div className="flex items-center justify-between border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-3">
-                  <p className="text-[12px] text-[color:var(--t2)]">
+                  <p className="text-sn-xs text-[color:var(--t2)]">
                     {pendingInvites.length} invite{pendingInvites.length === 1 ? '' : 's'} awaiting acceptance
                   </p>
                   <button
                     type="button"
                     onClick={() => void handleResendAll()}
                     disabled={sending}
-                    className="text-[12px] font-semibold text-[color:var(--blue)] hover:underline disabled:opacity-50"
+                    className="text-sn-xs font-semibold text-[color:var(--blue)] hover:underline disabled:opacity-50"
                   >
                     Resend all
                   </button>

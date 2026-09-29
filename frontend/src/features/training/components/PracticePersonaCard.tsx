@@ -61,15 +61,15 @@ export function PracticePersonaCard(props: PracticePersonaCardProps) {
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[16px] font-semibold text-[color:var(--t1)]">{name}</p>
+          <p className="truncate text-sn-md font-semibold text-[color:var(--t1)]">{name}</p>
           {subtitle ? (
-            <p className="mt-0.5 truncate text-[13px] text-[color:var(--t2)]">{subtitle}</p>
+            <p className="mt-0.5 truncate text-sn-sm text-[color:var(--t2)]">{subtitle}</p>
           ) : null}
           {meta ? (
-            <p className="mt-1 truncate text-[12px] text-[color:var(--t3)]">{meta}</p>
+            <p className="mt-1 truncate text-sn-xs text-[color:var(--t3)]">{meta}</p>
           ) : null}
           {scenarioTitle ? (
-            <p className="mt-1 truncate text-[12px] text-[color:var(--t3)]">{scenarioTitle}</p>
+            <p className="mt-1 truncate text-sn-xs text-[color:var(--t3)]">{scenarioTitle}</p>
           ) : null}
         </div>
       </div>
@@ -129,13 +129,13 @@ export function PracticePersonaCard(props: PracticePersonaCardProps) {
                 {name || 'Prospect'}
               </h2>
 
-              <p className="mt-1.5 text-[13px] text-[color:var(--t3)]">
+              <p className="mt-1.5 text-sn-sm text-[color:var(--t3)]">
                 {subtitle ?? 'AI buyer · Practice call'}
               </p>
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold"
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sn-xs font-semibold"
                   style={{ background: `${moodColor}1f`, color: moodColor }}
                 >
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: moodColor }} aria-hidden />
@@ -185,7 +185,7 @@ export function PracticePersonaCard(props: PracticePersonaCardProps) {
         {name || 'Prospect'}
       </h2>
 
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[13px]">
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sn-sm">
         <span className="font-medium" style={{ color: moodColor }}>
           {moodLabel}
         </span>
@@ -239,7 +239,7 @@ export function PracticeCenteredLoader({ label }: { label: string }) {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
       <div className="h-9 w-9 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-      <p className="mt-5 text-[15px] font-medium text-[color:var(--t1)]">{label}</p>
+      <p className="mt-5 text-sn-base font-medium text-[color:var(--t1)]">{label}</p>
     </div>
   );
 }

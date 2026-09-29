@@ -17,25 +17,24 @@ export function HeroSection3D({ subtitle }: HeroSection3DProps) {
   const isLightShell = mounted && resolvedTheme === 'light'
 
   return (
-    <div className="bg-[color:var(--cosmos-base)]">
+    <div className="flex h-full min-h-0 flex-col bg-[color:var(--cosmos-base)]">
       <div
         className={[
-          'cosmos-landing-snap-section sn-cosmos-hero-inner relative flex min-h-dvh flex-col snap-start overflow-hidden',
+          'sn-cosmos-hero-inner relative flex h-full min-h-0 flex-col overflow-hidden',
           flowStyles.wrap,
           flowStyles.gridAccent,
           isLightShell ? flowStyles.gridAccentLight : '',
         ]
           .filter(Boolean)
           .join(' ')}
-        data-landing-snap
       >
         <ProductPreviewSection
-          className="relative z-[1] flex flex-1 min-h-0 items-center justify-center pt-20 pb-8 md:pt-24 md:pb-10"
+          className="relative z-[1] flex min-h-0 flex-1 items-center justify-center px-[clamp(16px,4vw,48px)] pb-4 pt-[4.75rem] md:pb-6"
           imageSrc="/landing/preview-2.png"
           subtitle={subtitle}
         />
 
-        <div className="relative z-[1] w-full border-t border-[color:var(--border)] bg-[color:var(--bg2)]">
+        <div className="relative z-[1] w-full shrink-0 border-t border-[color:var(--border)] bg-[color:var(--bg2)]">
           <StatsTicker />
         </div>
       </div>

@@ -78,7 +78,7 @@ export function connectionDetail(c: CrmConnectionRow): string {
     const deals = c.last_sync_deals_count ?? 0;
     const objections = c.last_sync_objections_count ?? 0;
     if (deals > 0 || objections > 0) {
-      return `${deals} deals · ${objections} objections in Company DNA`;
+      return `${deals} deals · ${objections} objections in Company Information`;
     }
   }
   if (c.last_sync_status?.trim()) return c.last_sync_status.trim();
@@ -218,5 +218,5 @@ export function connectionDnaDetail(c: CrmConnectionRow): string {
   const objections = c.last_sync_objections_count ?? 0;
   if (c.last_sync_error?.trim()) return c.last_sync_error.trim();
   if (deals > 0 || objections > 0) return `${deals} deals · ${objections} objections`;
-  return c.last_sync_status?.trim() || 'Run sync to populate Company DNA';
+  return c.last_sync_status?.trim() || 'Run sync to populate Company Information';
 }

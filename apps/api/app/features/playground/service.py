@@ -1229,7 +1229,7 @@ class PlaygroundService:
         return self._INDUSTRY_CONTEXT_TO_HUB.get(ind_id, "automobile")
 
     def _hub_id_from_company_dna(self, org_id: Optional[UUID]) -> Optional[str]:
-        """Map Company DNA / org industry free-text → Training Hub slug when present."""
+        """Map Company Information / org industry free-text → Training Hub slug when present."""
         if org_id is None:
             return None
         from app.features.user.industry_resolution import resolve_industry_to_context
@@ -1251,7 +1251,7 @@ class PlaygroundService:
 
     def _hub_id_for_org(self, profile: Optional[Profile], org_id: Optional[UUID]) -> str:
         """
-        Company DNA / org.industry is the business vertical when present so
+        Company Information / org.industry is the business vertical when present so
         Training Hub Focus Areas and generated scenarios match the client.
         Fall back to onboarding industry_context, then automobile.
         """
@@ -1597,6 +1597,7 @@ class PlaygroundService:
                 situations,
                 area_id=area.id,
                 hub_id=hub_id,
+                difficulties=["hard"],
             )
             logger.info(
                 "[GENERATE] situation_plan area=%s extracted=%s slots=%s titles=%s",
@@ -2379,7 +2380,7 @@ class PlaygroundService:
         )
 
     def _has_company_dna(self, org_id: Optional[UUID]) -> bool:
-        """Check if organization has Company DNA configured."""
+        """Check if organization has Company Information configured."""
         if org_id is None:
             return False
         from app.models.company_dna import CompanyDna
@@ -2434,7 +2435,7 @@ class PlaygroundService:
         )
 
     def _get_company_context(self, org_id: Optional[UUID], hub_id: str = "automobile") -> str:
-        """Company DNA if set, else a hub-appropriate default (signup industry)."""
+        """Company Information if set, else a hub-appropriate default (signup industry)."""
         if org_id is None:
             return self._default_context_for_hub(hub_id)
         try:
@@ -2494,7 +2495,7 @@ class PlaygroundService:
             else "(use ICP, objections, competitors, and product from DNA)"
         )
         dna_rules = f"""
-COMPANY DNA GROUNDING (required):
+Company Information GROUNDING (required):
 - Every persona is a buyer of THIS company only. Use the product, ICP, objections, and competitors in the context. Do not invent a different company or industry.
 - Cover these DNA topics across the set (id:name): {topic_line}.
 - Each persona must primarily be about ONE topic. Put that topic's id in tags (example tags: objections, pricing, product, icp-role).
@@ -2529,7 +2530,8 @@ Generate {n} automotive retail CLIENT personas with the tag rules and difficulty
 
             return (
                 dna_rules + "\n" + system_prompt,
-                user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company.",
+                user_prompt
+                + "\n\nFollow Company Information GROUNDING. Personas must match this company.",
             )
 
         if hid == "real-estate":
@@ -2563,7 +2565,8 @@ Generate {n} mixed residential real estate CLIENT personas with finance-tag mix 
 
             return (
                 dna_rules + "\n" + system_prompt,
-                user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company.",
+                user_prompt
+                + "\n\nFollow Company Information GROUNDING. Personas must match this company.",
             )
 
         # Generic B2B / verticals (saas, finance, insurance, healthcare, retail, recruiting)
@@ -2601,7 +2604,8 @@ Generate {n} {label} CLIENT personas for the user's signup vertical with correct
 
         return (
             dna_rules + "\n" + system_prompt,
-            user_prompt + "\n\nFollow COMPANY DNA GROUNDING. Personas must match this company.",
+            user_prompt
+            + "\n\nFollow Company Information GROUNDING. Personas must match this company.",
         )
 
     def _focus_area_prompt(

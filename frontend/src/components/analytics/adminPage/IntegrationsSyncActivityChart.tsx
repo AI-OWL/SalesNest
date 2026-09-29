@@ -53,26 +53,26 @@ export function IntegrationsSyncActivityChart({
   return (
     <AnalyticsCard className="flex h-full min-w-0 flex-col">
       <CardHeading
-        title="Workspace sync activity"
-        subtitle={`${periodCaption} · ${totalRuns.toLocaleString()} runs · ${eventsIngested.toLocaleString()} events · failure rate overlay`}
+        title="Connected tools"
+        subtitle={`${periodCaption} · ${totalRuns.toLocaleString()} updates · ${eventsIngested.toLocaleString()} items brought in`}
       />
       {!hasRuns ? (
         <EmptyPanel
-          title="No workspace syncs in this window"
-          hint="Connect Slack, Google Drive, or Gmail — sync runs and failure rate will chart here."
+          title="No updates in this period"
+          hint="Connect Slack, Google Drive, or Gmail. Updates will show here."
           minHeight={0}
         />
       ) : activeDays.length < CHART_SPARSE_MIN_POINTS ? (
         <div className="mt-4">
           <SparseChartSummary
-            title="Not enough sync days for a trend chart yet"
-            hint={`Only ${activeDays.length} day${activeDays.length === 1 ? '' : 's'} with runs — the full chart unlocks at ${CHART_SPARSE_MIN_POINTS}+.`}
+            title="Not enough days for a trend yet"
+            hint={`Only ${activeDays.length} day${activeDays.length === 1 ? '' : 's'} with updates. The chart appears after ${CHART_SPARSE_MIN_POINTS} days.`}
             rows={[
-              { label: 'Sync runs', value: totalRuns.toLocaleString() },
-              { label: 'Failures', value: totalFailures.toLocaleString() },
-              { label: 'Events ingested', value: eventsIngested.toLocaleString() },
+              { label: 'Updates', value: totalRuns.toLocaleString() },
+              { label: 'Failed updates', value: totalFailures.toLocaleString() },
+              { label: 'Items brought in', value: eventsIngested.toLocaleString() },
               ...(peakFailureRate > 0
-                ? [{ label: 'Peak failure rate', value: `${peakFailureRate}%` }]
+                ? [{ label: 'Most failures in a day', value: `${peakFailureRate}%` }]
                 : []),
             ]}
           />
@@ -106,14 +106,14 @@ export function IntegrationsSyncActivityChart({
                   iconType="circle"
                   iconSize={8}
                   formatter={(value) => (
-                    <span className="text-[12px] text-[color:var(--t2)]">{value}</span>
+                    <span className="text-sn-xs text-[color:var(--t2)]">{value}</span>
                   )}
                 />
                 <Area
                   yAxisId="runs"
                   type="monotone"
                   dataKey="runs"
-                  name="Sync runs"
+                  name="Updates"
                   stroke="var(--blue)"
                   strokeWidth={CHART_AREA_STROKE_WIDTH}
                   fill="url(#integrationRunsFill)"
@@ -124,7 +124,7 @@ export function IntegrationsSyncActivityChart({
                   yAxisId="runs"
                   type="monotone"
                   dataKey="eventsIngested"
-                  name="Events ingested"
+                  name="Items brought in"
                   stroke="var(--g)"
                   strokeWidth={CHART_AREA_STROKE_WIDTH}
                   fill="url(#integrationEventsFill)"
@@ -136,7 +136,7 @@ export function IntegrationsSyncActivityChart({
                   yAxisId="runs"
                   type="monotone"
                   dataKey="failures"
-                  name="Failures"
+                  name="Failed updates"
                   stroke="var(--r)"
                   strokeWidth={CHART_AREA_STROKE_WIDTH}
                   fill="url(#integrationFailuresFill)"
@@ -148,7 +148,7 @@ export function IntegrationsSyncActivityChart({
                   yAxisId="rate"
                   type="monotone"
                   dataKey="failureRatePct"
-                  name="Failure rate %"
+                  name="Share of failed updates"
                   stroke="var(--a)"
                   strokeWidth={CHART_AREA_STROKE_WIDTH}
                   fill="url(#integrationRateFill)"
@@ -160,8 +160,8 @@ export function IntegrationsSyncActivityChart({
               </AreaChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-2 text-[11px] text-[color:var(--t2)]">
-            Workspace tools (Slack, Drive, Gmail), not CRM deal sync
+          <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
+            Slack, Drive, and Gmail. CRM deal updates are separate.
           </p>
         </>
       )}

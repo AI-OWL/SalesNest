@@ -61,19 +61,19 @@ export const onbPathCardShell = cn(
 
 /** Field label — sentence case, clearly above inputs (not placeholder-sized). */
 export const onbFieldLabel =
-  'text-[15px] font-semibold tracking-[-0.01em] text-black dark:text-[color:var(--t1)]';
+  'text-sn-base font-semibold tracking-[-0.01em] text-black dark:text-[color:var(--t1)]';
 
 /** One-line hint under a label — readable on dark backgrounds. */
-export const onbFieldHelp = 'text-[13px] leading-snug text-[color:var(--t2)]';
+export const onbFieldHelp = 'text-sn-sm leading-snug text-[color:var(--t2)]';
 
 /** Small caps section label (e.g. TEAM SIZE). */
 export const onbCapsLabel =
-  'text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]';
+  'text-sn-xs font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]';
 
 /** Text inputs / textareas — elevated “well” vs card surface (`--s2`). */
 export function onbInputCls(hasError: boolean) {
   return cn(
-    'w-full min-h-[48px] rounded-[10px] border bg-[color:var(--s4)] px-3.5 py-3 text-[15px] font-normal leading-snug text-[color:var(--t1)]',
+    'w-full min-h-[48px] rounded-[10px] border bg-[color:var(--s4)] px-3.5 py-3 text-sn-base font-normal leading-snug text-[color:var(--t1)]',
     'shadow-[var(--onb-control-shadow)]',
     'placeholder:text-[color:color-mix(in_oklab,var(--t3)_88%,var(--t2)_12%)]',
     'outline-none transition-[border-color,box-shadow] duration-150',
@@ -87,7 +87,7 @@ export function onbInputCls(hasError: boolean) {
 /** Select / dropdown — matches input well styling. */
 export function onbSelectCls() {
   return cn(
-    'w-full min-h-[48px] rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s4)] px-3.5 py-3 text-[15px] text-[color:var(--t1)]',
+    'w-full min-h-[48px] rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s4)] px-3.5 py-3 text-sn-base text-[color:var(--t1)]',
     'shadow-[var(--onb-control-shadow)]',
     'outline-none transition-[border-color,box-shadow] duration-150',
     'hover:border-[color:color-mix(in_oklab,var(--t3)_18%,var(--line2)_82%)]',
@@ -101,7 +101,7 @@ export function onbSelectCls() {
  */
 export function onbQuizInputCls(hasError = false) {
   return cn(
-    'w-full min-h-[48px] rounded-2xl bg-[color:var(--s3)] px-4 py-3 text-[15px] font-normal leading-snug text-[color:var(--t1)]',
+    'w-full min-h-[48px] rounded-2xl bg-[color:var(--s3)] px-4 py-3 text-sn-base font-normal leading-snug text-[color:var(--t1)]',
     'shadow-[var(--onb-quiz-shadow)] ring-1 ring-[color:var(--line2)]',
     'placeholder:text-[color:color-mix(in_oklab,var(--t3)_88%,var(--t2)_12%)] placeholder:font-normal',
     'outline-none transition-[background-color,ring-color] duration-200',
@@ -123,30 +123,30 @@ export function onbQuizSelectCls() {
 
 /** Primary CTA — theme blue (all onboarding forward actions). */
 export const onbPrimaryCta =
-  'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-blue)] text-sm font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 sm:text-[15px]';
+  'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-blue)] text-sm font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 sm:text-sn-base';
 
 /** Accent CTA (blue — forward steps, matches progress bar). */
 export const onbAccentPrimaryCta =
-  'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 sm:h-[52px] sm:text-base';
+  'h-12 w-full rounded-xl border-0 bg-[color:var(--onb-blue)] text-sn-base font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 sm:h-[52px] sm:text-base';
 
 /** Compact primary button for team onboarding steps (upload, legal, processing). */
 export const onbStepPrimaryBtn =
-  'h-11 w-full border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 disabled:shadow-none sm:w-auto sm:min-w-[10rem]';
+  'h-11 w-full border-0 bg-[color:var(--onb-blue)] text-sn-base font-semibold text-white shadow-none transition-all hover:brightness-110 disabled:opacity-40 disabled:shadow-none sm:w-auto sm:min-w-[10rem]';
 
 /** Compact secondary — no outline border; matches dark/light onboarding surfaces. */
 export const onbStepSecondaryBtn =
-  'h-11 w-full border-0 border-none bg-[color:var(--s3)] px-5 text-[14px] font-semibold text-[color:var(--t2)] shadow-none ring-0 transition-colors hover:border-0 hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] focus-visible:border-0 focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_22%,transparent)] disabled:opacity-40 sm:w-auto sm:min-w-[10rem]';
+  'h-11 w-full border-0 border-none bg-[color:var(--s3)] px-5 text-sn-base font-semibold text-[color:var(--t2)] shadow-none ring-0 transition-colors hover:border-0 hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] focus-visible:border-0 focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_22%,transparent)] disabled:opacity-40 sm:w-auto sm:min-w-[10rem]';
 
 /** Wizard footer — primary forward (crisp blue when enabled, clearly muted when disabled). */
 export const onbWizardNextBtn =
-  'inline-flex h-11 min-w-[100px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--onb-blue)] px-5 text-[14px] font-semibold text-white shadow-[0_0_12px_rgba(59,130,246,0.22)] transition-[filter,opacity,box-shadow] hover:brightness-110 disabled:pointer-events-none disabled:bg-[color:color-mix(in_oklab,var(--onb-blue)_35%,var(--s3)_65%)] disabled:text-white/70 disabled:opacity-100 disabled:shadow-none disabled:saturate-[0.65]';
+  'inline-flex h-11 min-w-[100px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--onb-blue)] px-5 text-sn-base font-semibold text-white shadow-[0_0_12px_rgba(59,130,246,0.22)] transition-[filter,opacity,box-shadow] hover:brightness-110 disabled:pointer-events-none disabled:bg-[color:color-mix(in_oklab,var(--onb-blue)_35%,var(--s3)_65%)] disabled:text-white/70 disabled:opacity-100 disabled:shadow-none disabled:saturate-[0.65]';
 
 export const onbWizardPrevBtn =
-  'inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35';
+  'inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-sn-base font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35';
 
 /** Secondary / enterprise-style CTA. */
 export const onbSecondaryCta =
-  'h-12 w-full rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] text-sm font-semibold text-[color:var(--t1)] shadow-none transition-colors hover:border-[color:var(--line2)] hover:bg-[color:var(--s4)] sm:text-[15px]';
+  'h-12 w-full rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] text-sm font-semibold text-[color:var(--t1)] shadow-none transition-colors hover:border-[color:var(--line2)] hover:bg-[color:var(--s4)] sm:text-sn-base';
 
 /** Icon tile in path cards. */
 export const onbIconTile =
@@ -158,11 +158,11 @@ export const onbWizardQuestionTitle =
 
 /** Subtle badge when a field was pre-filled from sources */
 export const onbPrefillBadge =
-  'inline-flex items-center gap-1 rounded-full border border-[color:color-mix(in_oklab,var(--onb-blue)_22%,var(--line)_78%)] bg-[color:color-mix(in_oklab,var(--onb-blue)_8%,var(--s3)_92%)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]';
+  'inline-flex items-center gap-1 rounded-full border border-[color:color-mix(in_oklab,var(--onb-blue)_22%,var(--line)_78%)] bg-[color:color-mix(in_oklab,var(--onb-blue)_8%,var(--s3)_92%)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]';
 
 /** Industry / option chips in company setup */
 export const onbChoiceChip =
-  'rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]';
+  'rounded-full border px-3 py-1.5 text-sn-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]';
 
 export const onbChoiceChipActive =
   'border-[color:color-mix(in_oklab,var(--onb-blue)_45%,var(--line2)_55%)] bg-[color:var(--s4)] text-[color:var(--t1)]';
@@ -172,4 +172,4 @@ export const onbChoiceChipInactive =
 
 /** Optional field section label */
 export const onbOptionalSectionLabel =
-  'text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]';
+  'text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]';

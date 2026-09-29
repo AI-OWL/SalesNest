@@ -20,12 +20,12 @@ export function HatchAdminFooter({ className }: HatchAdminFooterProps) {
         className,
       )}
       role="contentinfo"
-      aria-label="AI-generated content disclaimer"
+      aria-label="SalesNest notice"
       data-hatch-admin-footer=""
     >
-      <p className="m-0 text-[10px] leading-relaxed text-[color:color-mix(in_oklab,var(--t3)_75%,transparent)] sm:truncate">
-        <span className="font-medium text-[color:var(--t3)]">{AI_CONTENT_DISCLAIMER.label} —</span>{' '}
-        {AI_CONTENT_DISCLAIMER.body}
+      <p className="m-0 text-sn-xs leading-relaxed text-[color:color-mix(in_oklab,var(--t3)_75%,transparent)]">
+        {AI_CONTENT_DISCLAIMER.body}{' '}
+        <span className="whitespace-nowrap">{AI_CONTENT_DISCLAIMER.copyright}</span>
       </p>
     </footer>
   );

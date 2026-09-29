@@ -52,7 +52,7 @@ function ScoreText({ value }: { value: number | null }) {
   const rounded = Math.round(value);
   return (
     <span
-      className="text-[13px] font-semibold tabular-nums tracking-[-0.02em]"
+      className="text-sn-sm font-semibold tabular-nums tracking-[-0.02em]"
       style={{ color: scoreFill(rounded) }}
     >
       {rounded}
@@ -69,7 +69,7 @@ function TrajectoryCell({
 }) {
   if (trajectory === 'improving') {
     return (
-      <span className="inline-flex items-center justify-end gap-1 text-[12px] font-medium tabular-nums text-[color:var(--g)]">
+      <span className="inline-flex items-center justify-end gap-1 text-sn-xs font-medium tabular-nums text-[color:var(--g)]">
         <TrendingUp className="size-3.5 shrink-0" aria-hidden />
         {delta != null ? `+${delta}` : 'Up'}
       </span>
@@ -77,7 +77,7 @@ function TrajectoryCell({
   }
   if (trajectory === 'declining') {
     return (
-      <span className="inline-flex items-center justify-end gap-1 text-[12px] font-medium tabular-nums text-[color:var(--r)]">
+      <span className="inline-flex items-center justify-end gap-1 text-sn-xs font-medium tabular-nums text-[color:var(--r)]">
         <TrendingDown className="size-3.5 shrink-0" aria-hidden />
         {delta != null ? String(delta) : 'Down'}
       </span>
@@ -85,13 +85,13 @@ function TrajectoryCell({
   }
   if (trajectory === 'flat') {
     return (
-      <span className="inline-flex items-center justify-end gap-1 text-[12px] text-[color:var(--t2)]">
+      <span className="inline-flex items-center justify-end gap-1 text-sn-xs text-[color:var(--t2)]">
         <Minus className="size-3.5 shrink-0" aria-hidden />
         Flat
       </span>
     );
   }
-  return <span className="text-[12px] text-[color:var(--t3)]">{ADMIN_EMPTY}</span>;
+  return <span className="text-sn-xs text-[color:var(--t3)]">{ADMIN_EMPTY}</span>;
 }
 
 function MetricStack({
@@ -107,14 +107,14 @@ function MetricStack({
     <div className="text-right">
       <p
         className={cn(
-          'tabular-nums text-[13px] font-medium',
+          'tabular-nums text-sn-sm font-medium',
           warn ? 'text-[color:var(--a)]' : 'text-[color:var(--t1)]',
         )}
       >
         {primary}
       </p>
       {secondary ? (
-        <p className="mt-0.5 text-[11px] tabular-nums text-[color:var(--t2)]">{secondary}</p>
+        <p className="mt-0.5 text-sn-xs tabular-nums text-[color:var(--t2)]">{secondary}</p>
       ) : null}
     </div>
   );
@@ -224,8 +224,8 @@ export function VoicePerformanceBoard({
                 >
                   <AdminIndexCell value={i + 1} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{r.name}</p>
-                    <p className="mt-0.5 truncate text-[11px] text-[color:var(--t2)]">
+                    <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{r.name}</p>
+                    <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
                       {r.weakestSkill ? r.weakestSkill : `${r.sessionCount} sessions`}
                     </p>
                   </div>
@@ -251,8 +251,8 @@ export function VoicePerformanceBoard({
                 >
                   <AdminIndexCell value={i + 1} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{r.name}</p>
-                    <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">
+                    <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{r.name}</p>
+                    <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                       <TrajectoryCell trajectory={r.trajectory} delta={r.scoreDelta} />
                     </p>
                   </div>
@@ -277,7 +277,7 @@ export function VoicePerformanceBoard({
             <button
               type="button"
               onClick={onClearFocus}
-              className="text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+              className="text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
             >
               Clear focus
             </button>
@@ -297,7 +297,7 @@ export function VoicePerformanceBoard({
                     type="button"
                     onClick={() => setFilter(f.id)}
                     className={cn(
-                      'rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+                      'rounded-[8px] px-2.5 py-1.5 text-sn-xs font-medium transition-colors',
                       filter === f.id
                         ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
@@ -319,7 +319,7 @@ export function VoicePerformanceBoard({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search reps or skills"
-                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
+                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
                   aria-label="Search rep roster"
                 />
               </div>
@@ -352,14 +352,14 @@ export function VoicePerformanceBoard({
                 <AdminIndexCell value={index + 1} />
               </div>,
               <div key="rep" className="flex min-w-0 items-center gap-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-[10px] font-semibold tracking-wide text-[color:var(--t2)]">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                   {initials(r.name)}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
+                  <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
                     {r.name}
                   </p>
-                  <p className="mt-0.5 truncate text-[11px] text-[color:var(--t2)]">
+                  <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
                     {r.statusLabel}
                     {r.sessionCount > 0 ? ` · ${r.sessionCount} sessions` : ''}
                   </p>
@@ -397,11 +397,11 @@ export function VoicePerformanceBoard({
                 warn={(r.voiceSharePct ?? 100) < 40}
               />,
               <div key="f" className="min-w-0 max-w-[11rem]">
-                <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
+                <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                   {r.weakestSkill ?? ADMIN_EMPTY}
                 </p>
                 {r.weakestScore != null ? (
-                  <p className="mt-0.5 text-[11px] tabular-nums text-[color:var(--t2)]">
+                  <p className="mt-0.5 text-sn-xs tabular-nums text-[color:var(--t2)]">
                     Skill score {Math.round(r.weakestScore)}
                   </p>
                 ) : null}
@@ -409,7 +409,7 @@ export function VoicePerformanceBoard({
             ],
           }))}
         />
-        <p className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-[color:var(--t3)]">
+        <p className="mt-2 flex flex-wrap items-center gap-3 text-sn-xs text-[color:var(--t3)]">
           <span className="inline-flex items-center gap-1">
             <ArrowUp className="size-3" aria-hidden /> improving ≥+4
           </span>

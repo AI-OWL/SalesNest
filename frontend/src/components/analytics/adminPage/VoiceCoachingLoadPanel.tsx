@@ -68,7 +68,7 @@ export function VoiceCoachingLoadPanel({ command, onRepClick }: Props) {
     <div className={cn('space-y-4', ADMIN_DENSE_GAP)}>
       <div>
         <div className="mb-3 min-w-0">
-          <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+          <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             Coaching filters
           </h3>
           <p className={cn('mt-1', A_META)}>
@@ -109,22 +109,22 @@ export function VoiceCoachingLoadPanel({ command, onRepClick }: Props) {
                   </AdminPill>
                 </div>
                 <div className="mt-3 min-w-0 flex-1">
-                  <p className="text-[12px] font-medium text-[color:var(--t2)]">{tile.label}</p>
-                  <p className="mt-1 text-[28px] font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--t1)]">
+                  <p className="text-sn-xs font-medium text-[color:var(--t2)]">{tile.label}</p>
+                  <p className="mt-1 text-sn-xl font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--t1)]">
                     {tile.count}
                   </p>
-                  <p className={cn('mt-2 line-clamp-2 text-[11.5px] leading-snug', A_META)}>
+                  <p className={cn('mt-2 line-clamp-2 text-sn-xs leading-snug', A_META)}>
                     {tile.hint}
                   </p>
                 </div>
                 <div className="mt-3 border-t border-[color:var(--line2)]/80 pt-3">
                   {tile.people.length > 0 ? (
-                    <p className="truncate text-[11px] text-[color:var(--t2)]">
+                    <p className="truncate text-sn-xs text-[color:var(--t2)]">
                       {tile.people.join(' · ')}
                       {tile.count > tile.people.length ? ` +${tile.count - tile.people.length}` : ''}
                     </p>
                   ) : (
-                    <p className="text-[11px] text-[color:var(--t3)]">No one in this bucket</p>
+                    <p className="text-sn-xs text-[color:var(--t3)]">No one in this bucket</p>
                   )}
                 </div>
               </button>
@@ -162,7 +162,7 @@ export function VoiceCoachingLoadPanel({ command, onRepClick }: Props) {
             cells: [
               <div key="n" className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-[13px] font-semibold text-[color:var(--t1)]">
+                  <span className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
                     {row.name}
                   </span>
                   <AdminPill tone={urgencyTone(row.urgency)}>
@@ -170,7 +170,7 @@ export function VoiceCoachingLoadPanel({ command, onRepClick }: Props) {
                   </AdminPill>
                 </div>
                 {row.moments.length > 0 ? (
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-[color:var(--t2)]">
+                  <p className="mt-1 line-clamp-2 text-sn-xs leading-snug text-[color:var(--t2)]">
                     {row.moments
                       .slice(0, 2)
                       .map((m) => {
@@ -181,13 +181,13 @@ export function VoiceCoachingLoadPanel({ command, onRepClick }: Props) {
                   </p>
                 ) : null}
               </div>,
-              <p key="w" className="max-w-[28ch] text-[12.5px] leading-snug text-[color:var(--t1)]">
+              <p key="w" className="max-w-[28ch] text-sn-sm leading-snug text-[color:var(--t1)]">
                 {row.why}
               </p>,
-              <span key="a" className="text-[12.5px] font-medium text-[color:var(--blue)]">
+              <span key="a" className="text-sn-sm font-medium text-[color:var(--blue)]">
                 {row.suggestedAction}
               </span>,
-              <span key="s" className="text-[13px] font-semibold tabular-nums">
+              <span key="s" className="text-sn-sm font-semibold tabular-nums">
                 {row.avgScore == null ? (
                   <span className="text-[color:var(--t3)]">{ADMIN_EMPTY}</span>
                 ) : (
@@ -196,7 +196,7 @@ export function VoiceCoachingLoadPanel({ command, onRepClick }: Props) {
                   </ToneChip>
                 )}
               </span>,
-              <span key="d" className="text-[12px] tabular-nums text-[color:var(--t2)]">
+              <span key="d" className="text-sn-xs tabular-nums text-[color:var(--t2)]">
                 {row.lastScoredLabel}
               </span>,
             ],
@@ -227,7 +227,7 @@ export function VoiceCoachingEffectivenessPanel({ rows, onRepClick }: Effectiven
     >
       {rows.length === 0 ? (
         <div className={cn(tableShell, 'justify-center px-4 py-5')}>
-          <p className="text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
             Not enough scored history yet. Need two+ scored sessions per rep in this period to
             measure before/after movement.
           </p>
@@ -254,17 +254,17 @@ export function VoiceCoachingEffectivenessPanel({ rows, onRepClick }: Effectiven
               cells: [
                 <span
                   key="n"
-                  className="truncate text-[12.5px] font-semibold text-[color:var(--t1)]"
+                  className="truncate text-sn-sm font-semibold text-[color:var(--t1)]"
                 >
                   {row.name}
                 </span>,
-                <span key="sk" className="truncate text-[12px] text-[color:var(--t2)]">
+                <span key="sk" className="truncate text-sn-xs text-[color:var(--t2)]">
                   {row.skillLabel ?? 'Overall'}
                 </span>,
-                <span key="b" className="tabular-nums text-[12.5px] text-[color:var(--t1)]">
+                <span key="b" className="tabular-nums text-sn-sm text-[color:var(--t1)]">
                   {row.beforeScore == null ? ADMIN_EMPTY : Math.round(row.beforeScore)}
                 </span>,
-                <span key="a" className="tabular-nums text-[12.5px] text-[color:var(--t1)]">
+                <span key="a" className="tabular-nums text-sn-sm text-[color:var(--t1)]">
                   {row.afterScore == null ? (
                     ADMIN_EMPTY
                   ) : (
@@ -274,7 +274,7 @@ export function VoiceCoachingEffectivenessPanel({ rows, onRepClick }: Effectiven
                   )}
                 </span>,
                 <AdminDenseDelta key="d" value={row.delta} />,
-                <span key="days" className="tabular-nums text-[12px] text-[color:var(--t2)]">
+                <span key="days" className="tabular-nums text-sn-xs text-[color:var(--t2)]">
                   {row.daysSinceCoached == null
                     ? ADMIN_EMPTY
                     : row.daysSinceCoached === 0

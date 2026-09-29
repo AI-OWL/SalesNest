@@ -44,18 +44,18 @@ export function OwnerBranchGate({
           <Building2 className="size-5" aria-hidden />
         </span>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
             Branch required
           </p>
-          <h2 className="mt-1 text-[22px] font-bold tracking-[-0.03em] text-[color:var(--t1)]">
+          <h2 className="mt-1 text-sn-xl font-bold tracking-[-0.03em] text-[color:var(--t1)]">
             {hasBranches
               ? `Select a branch to see ${tabName} for that rooftop`
               : 'Add a branch to continue'}
           </h2>
-          <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">
             {hasBranches
               ? 'This page stays locked to one rooftop. Portfolio Health and Branches remain available without a checkout.'
-              : 'Create your first branch, then either run the admin onboarding yourself (document upload and Company DNA) or invite a branch admin to finish setup.'}
+              : 'Create your first branch, then either run the admin onboarding yourself (document upload and Company Information) or invite a branch admin to finish setup.'}
           </p>
         </div>
         {hasBranches ? (

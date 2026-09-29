@@ -179,8 +179,8 @@ export function CourseRoomsOverview({
                 </p>
                 <p className="mt-1 text-sm font-semibold text-foreground dark:text-zinc-100">
                   {capstone.eligible
-                    ? 'Voice exam unlocked — prove the playbook on a live customer call.'
-                    : 'Voice certification (customer roleplay with curriculum-aware Hatch).'}
+                    ? 'Voice exam unlocked. Prove the playbook in a live prospect conversation.'
+                    : 'Voice certification. Practice a prospect conversation in Hatch.'}
                 </p>
                 {!capstone.eligible && capstone.reason && (
                   <p className="mt-1 text-xs text-muted-foreground">{capstone.reason}</p>

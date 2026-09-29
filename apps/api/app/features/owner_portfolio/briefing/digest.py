@@ -307,7 +307,7 @@ def build_digest_entries(
                     }
                 )
 
-    # 4) Company DNA — only when a live profile is weak or stale (never “missing DNA” filler)
+    # 4) Company Information — only when a live profile is weak or stale (never “missing DNA” filler)
     for unit in units:
         dna = dna_map.get(unit.id)
         if not dna:
@@ -334,7 +334,7 @@ def build_digest_entries(
                 "topic_category": topic,
                 "severity": 3 if weak else 2,
                 "headline": (
-                    f"{unit.name} — Company DNA "
+                    f"{unit.name} — Company Information "
                     + (
                         f"health at {overall:.0f}%"
                         if overall is not None

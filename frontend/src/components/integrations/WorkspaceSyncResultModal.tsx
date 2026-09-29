@@ -41,7 +41,7 @@ export function WorkspaceSyncResultModal({
       : `${label} sync complete`
 
   const description = failed
-    ? result?.error || 'Something went wrong during sync.'
+    ? result?.error || 'The update did not finish. Check your connection and try again.'
     : timedOut
       ? 'Sync is still running. Check back in a moment or refresh connections.'
       : ingested === 0
@@ -82,10 +82,10 @@ export function WorkspaceSyncResultModal({
               )}
             />
           </span>
-          <DialogTitle className="text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
+          <DialogTitle className="text-sn-base font-semibold leading-snug text-[color:var(--t1)]">
             {title}
           </DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
             {description}
           </DialogDescription>
         </DialogHeader>
@@ -99,15 +99,15 @@ export function WorkspaceSyncResultModal({
                     <MessageSquare className="mt-0.5 size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
                     <div className="min-w-0 flex-1">
                       {event.channel_name ? (
-                        <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
+                        <p className="text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t3)]">
                           {event.channel_name}
                         </p>
                       ) : null}
-                      <p className="mt-0.5 text-[13px] leading-snug text-[color:var(--t1)]">
+                      <p className="mt-0.5 text-sn-sm leading-snug text-[color:var(--t1)]">
                         {event.snippet || '(no preview)'}
                       </p>
                       {event.actor_email ? (
-                        <p className="mt-1 text-[11px] text-[color:var(--t3)]">{event.actor_email}</p>
+                        <p className="mt-1 text-sn-xs text-[color:var(--t3)]">{event.actor_email}</p>
                       ) : null}
                     </div>
                   </div>

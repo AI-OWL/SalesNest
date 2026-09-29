@@ -1,4 +1,4 @@
-/** Team flow step index for the final review screen (before Company DNA). */
+/** Team flow step index for the final review screen (before Company Information). */
 export const TEAM_FINAL_REVIEW_STEP = 8;
 
 export function reviewEditBackLabel(returnToFinalReview?: boolean): string {

@@ -52,10 +52,10 @@ export function RepLoadingBanner({
         </div>
       </div>
       <div className="min-w-0">
-        <p className="text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
+        <p className="text-sn-base font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
           {headline}
         </p>
-        <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t3)]">{hint}</p>
+        <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t3)]">{hint}</p>
       </div>
     </div>
   );

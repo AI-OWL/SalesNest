@@ -224,8 +224,8 @@ function InviteManagerDialog({
   }
 
   const fieldLabel =
-    'text-[13px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]';
-  const fieldInput = cn(SETTINGS_INPUT_CLASS, '!h-12 !text-[16px]');
+    'text-sn-sm font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]';
+  const fieldInput = cn(SETTINGS_INPUT_CLASS, '!h-12 !text-sn-md');
 
   return (
     <Dialog
@@ -255,10 +255,10 @@ function InviteManagerDialog({
               )}
             </span>
             <div className="min-w-0">
-              <DialogTitle className="text-[20px] font-semibold tracking-[-0.03em] text-[color:var(--t1)] sm:text-[22px]">
+              <DialogTitle className="text-sn-lg font-semibold tracking-[-0.03em] text-[color:var(--t1)] sm:text-sn-xl">
                 {hiringManager ? 'Invite a manager' : 'Hire a sales rep'}
               </DialogTitle>
-              <DialogDescription className="mt-1.5 text-[14px] leading-relaxed text-[color:var(--t2)]">
+              <DialogDescription className="mt-1.5 text-sn-base leading-relaxed text-[color:var(--t2)]">
                 {hiringManager
                   ? 'They get a setup email and Admin access for one rooftop. You keep owner visibility across the group.'
                   : 'They get a setup email and join that rooftop as a sales rep. They show on the leaderboard after they practice.'}
@@ -282,11 +282,11 @@ function InviteManagerDialog({
           >
             <Shield className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
                 {hiringManager ? 'Store Admin' : 'Sales rep'}
                 {selectedStore ? ` · ${selectedStore.name}` : ''}
               </p>
-              <p className="mt-0.5 text-[13px] leading-snug text-[color:var(--t2)]">
+              <p className="mt-0.5 text-sn-sm leading-snug text-[color:var(--t2)]">
                 {hiringManager
                   ? 'They can run Hatch for this store only: DNA, modules, and coaching reviews.'
                   : 'They train on this store DNA and modules. They cannot invite other admins.'}
@@ -344,7 +344,7 @@ function InviteManagerDialog({
                   placeholder="e.g. Downtown Kia"
                   className={fieldInput}
                 />
-                <p className="text-[13px] text-[color:var(--t3)]">
+                <p className="text-sn-sm text-[color:var(--t3)]">
                   No rooftops on this group yet. Enter a store name and we will create it, then send
                   the invite there.
                 </p>
@@ -361,13 +361,13 @@ function InviteManagerDialog({
                   value: d.id,
                   label: d.brand ? `${d.name} · ${d.brand}` : d.name,
                 }))}
-                className="w-full [&_button]:h-12 [&_button]:text-[15px]"
+                className="w-full [&_button]:h-12 [&_button]:text-sn-base"
               />
             )}
           </div>
 
           {invite.isError ? (
-            <p className="rounded-[10px] bg-[color:var(--r)]/10 px-4 py-3 text-[14px] text-[color:var(--r)]">
+            <p className="rounded-[10px] bg-[color:var(--r)]/10 px-4 py-3 text-sn-base text-[color:var(--r)]">
               {invite.error instanceof Error ? invite.error.message : 'Something went wrong'}
             </p>
           ) : null}
@@ -377,7 +377,7 @@ function InviteManagerDialog({
               type="button"
               onClick={handleClose}
               disabled={invite.isPending}
-              className="h-12 rounded-xl border border-[color:var(--line2)] px-5 text-[15px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
+              className="h-12 rounded-xl border border-[color:var(--line2)] px-5 text-sn-base font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
             >
               Cancel
             </button>
@@ -388,7 +388,7 @@ function InviteManagerDialog({
                 !email.trim() ||
                 (noRooftops ? !newRooftopName.trim() : !dealershipId)
               }
-              className={cn(SETTINGS_PRIMARY_BUTTON, 'flex h-12 items-center justify-center gap-2 px-5 text-[15px]')}
+              className={cn(SETTINGS_PRIMARY_BUTTON, 'flex h-12 items-center justify-center gap-2 px-5 text-sn-base')}
             >
               {invite.isPending ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -667,7 +667,7 @@ export function OwnerManagersPage() {
       <OwnerPageHeader
         eyebrow="Operations"
         title="Team & Managers"
-        subtitle="See what store admins are running this week, hire into the rooftop, and watch the sales-rep leaderboard."
+        subtitle="See what store admins are running this week, hire into the rooftop, and watch the sales rep leaderboard."
         meta={
           !loading && managersQuery.isSuccess ? (
             <>
@@ -803,7 +803,7 @@ export function OwnerManagersPage() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search by email, store, or status…"
-                className="h-11 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] pl-10 pr-10 text-[13px] text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]/50"
+                className="h-11 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] pl-10 pr-10 text-sn-sm text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]/50"
               />
               {q ? (
                 <button
@@ -873,7 +873,7 @@ export function OwnerManagersPage() {
                         <AnimatedTableRow key={inv.id}>
                           <TableCell>
                             <p className="font-medium text-[color:var(--t1)]">{inv.email}</p>
-                            <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
+                            <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
                               {inv.inviter_name ? `Invited by ${inv.inviter_name}` : 'Owner invite'}
                             </p>
                           </TableCell>
@@ -884,7 +884,7 @@ export function OwnerManagersPage() {
                           <TableCell>
                             <span
                               className={cn(
-                                'inline-flex rounded-full border px-2 py-0.5 text-[12px] font-medium',
+                                'inline-flex rounded-full border px-2 py-0.5 text-sn-xs font-medium',
                                 status.className,
                               )}
                             >
@@ -894,11 +894,11 @@ export function OwnerManagersPage() {
                           <TableCell className="whitespace-nowrap text-[color:var(--t2)]">
                             {formatInviteDate(inv.created_at)}
                             {inv.status === 'pending' ? (
-                              <span className="mt-0.5 block text-[12px] text-[color:var(--t3)]">
+                              <span className="mt-0.5 block text-sn-xs text-[color:var(--t3)]">
                                 Expires {formatInviteDate(inv.expires_at)}
                               </span>
                             ) : inv.status === 'accepted' ? (
-                              <span className="mt-0.5 block text-[12px] text-[color:var(--t3)]">
+                              <span className="mt-0.5 block text-sn-xs text-[color:var(--t3)]">
                                 Joined {formatInviteDate(inv.accepted_at)}
                               </span>
                             ) : null}
@@ -910,7 +910,7 @@ export function OwnerManagersPage() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => resendInvite.mutate(inv)}
-                                  className="rounded-lg border border-[color:var(--line2)] px-2.5 py-1.5 text-[12px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)] disabled:opacity-50"
+                                  className="rounded-lg border border-[color:var(--line2)] px-2.5 py-1.5 text-sn-xs font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)] disabled:opacity-50"
                                 >
                                   Resend
                                 </button>
@@ -918,13 +918,13 @@ export function OwnerManagersPage() {
                                   type="button"
                                   disabled={busy}
                                   onClick={() => revokeInvite.mutate(inv.id)}
-                                  className="rounded-lg border border-[color:var(--r)]/30 px-2.5 py-1.5 text-[12px] font-medium text-[color:var(--r)] hover:bg-[color:var(--r)]/10 disabled:opacity-50"
+                                  className="rounded-lg border border-[color:var(--r)]/30 px-2.5 py-1.5 text-sn-xs font-medium text-[color:var(--r)] hover:bg-[color:var(--r)]/10 disabled:opacity-50"
                                 >
                                   Revoke
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-[12px] text-[color:var(--t3)]" />
+                              <span className="text-sn-xs text-[color:var(--t3)]" />
                             )}
                           </TableCell>
                         </AnimatedTableRow>
@@ -933,7 +933,7 @@ export function OwnerManagersPage() {
                   </TableBody>
                 </Table>
               </div>
-              <p className="border-t border-[color:var(--line2)] px-4 py-3.5 text-[14px] text-muted-foreground sm:px-5">
+              <p className="border-t border-[color:var(--line2)] px-4 py-3.5 text-sn-base text-muted-foreground sm:px-5">
                 Showing{' '}
                 <span className="font-medium tabular-nums text-foreground">
                   {filteredInvites.length}
@@ -966,7 +966,7 @@ export function OwnerManagersPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search by name, email, or store…"
-              className="h-11 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] pl-10 pr-10 text-[13px] text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]/50"
+              className="h-11 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] pl-10 pr-10 text-sn-sm text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]/50"
             />
             {q ? (
               <button
@@ -996,7 +996,7 @@ export function OwnerManagersPage() {
 
         {managersQuery.isError ? (
           <div className={cn(OWNER_TABLE_SHELL_CLASS, 'px-5 py-8')}>
-            <p className="text-[13px] text-[color:var(--t3)]">
+            <p className="text-sn-sm text-[color:var(--t3)]">
               Could not load managers.{' '}
               <button
                 type="button"
@@ -1035,19 +1035,19 @@ export function OwnerManagersPage() {
               <Table className="min-w-[960px] text-left" containerClassName="overflow-visible">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="h-12 min-w-[200px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 min-w-[200px] px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                       Manager
                     </TableHead>
-                    <TableHead className="h-12 min-w-[200px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 min-w-[200px] px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                       Doing now
                     </TableHead>
-                    <TableHead className="h-12 min-w-[140px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 min-w-[140px] px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                       This week
                     </TableHead>
-                    <TableHead className="h-12 min-w-[140px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 min-w-[140px] px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                       Courses
                     </TableHead>
-                    <TableHead className="h-12 min-w-[140px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <TableHead className="h-12 min-w-[140px] px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                       Store
                     </TableHead>
                   </TableRow>
@@ -1057,44 +1057,44 @@ export function OwnerManagersPage() {
                     <AnimatedTableRow key={m.id} index={i}>
                       <TableCell className="px-4 py-3.5">
                         <div className="flex items-center gap-3">
-                          <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">
+                          <span className="flex size-9 shrink-0 items-center justify-center rounded-[9px] bg-[color:var(--bt)] text-sn-xs font-bold text-[color:var(--blue)]">
                             {initialsFor(m)}
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate text-[15px] font-semibold">
+                            <p className="truncate text-sn-base font-semibold">
                               {m.full_name?.trim() || '0'}
                             </p>
-                            <p className="truncate text-[12px] text-[color:var(--t2)]">{m.email}</p>
+                            <p className="truncate text-sn-xs text-[color:var(--t2)]">{m.email}</p>
                           </div>
                         </div>
                       </TableCell>
                       <TableCell className="px-4 py-3.5">
-                        <p className="text-[14px]">{m.focus || '0'}</p>
-                        <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                        <p className="text-sn-base">{m.focus || '0'}</p>
+                        <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                           {formatAgo(m.last_course_at)}
                         </p>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-[14px] tabular-nums">
+                      <TableCell className="px-4 py-3.5 text-sn-base tabular-nums">
                         {m.courses_this_week ?? 0} courses
-                        <span className="block text-[12px] font-normal text-[color:var(--t2)]">
+                        <span className="block text-sn-xs font-normal text-[color:var(--t2)]">
                           {m.enrollments_this_week ?? 0} new enrollments
                         </span>
                       </TableCell>
-                      <TableCell className="px-4 py-3.5 text-[14px] tabular-nums">
+                      <TableCell className="px-4 py-3.5 text-sn-base tabular-nums">
                         {m.courses_created ?? 0} created
-                        <span className="block text-[12px] font-normal text-[color:var(--t2)]">
+                        <span className="block text-sn-xs font-normal text-[color:var(--t2)]">
                           {m.courses_published ?? 0} published
                         </span>
                       </TableCell>
                       <TableCell className="px-4 py-3.5">
-                        <span className="inline-flex max-w-[220px] items-center gap-1.5 truncate text-[14px]">
+                        <span className="inline-flex max-w-[220px] items-center gap-1.5 truncate text-sn-base">
                           <Building2
                             className="size-3.5 shrink-0 text-[color:var(--t3)]"
                             aria-hidden
                           />
                           <span className="truncate">{m.dealership_name ?? '0'}</span>
                         </span>
-                        <span className="mt-1 block text-[12px] text-[color:var(--t2)]">
+                        <span className="mt-1 block text-sn-xs text-[color:var(--t2)]">
                           {roleLabel(m.role)}
                           {(m.pending_reviews ?? 0) > 0
                             ? ` · ${m.pending_reviews} in queue`
@@ -1106,7 +1106,7 @@ export function OwnerManagersPage() {
                 </TableBody>
               </Table>
             </div>
-            <p className="border-t border-[color:var(--line2)] px-4 py-3.5 text-[14px] text-muted-foreground sm:px-5">
+            <p className="border-t border-[color:var(--line2)] px-4 py-3.5 text-sn-base text-muted-foreground sm:px-5">
               Showing{' '}
               <span className="font-medium tabular-nums text-foreground">{filtered.length}</span> of{' '}
               <span className="font-medium tabular-nums text-foreground">{managers.length}</span>

@@ -71,7 +71,7 @@ const FILTER_TYPE_META: Record<
 
 /** Shared chip segment chrome — matches Branches search / sort height & tokens. */
 const CHIP_SEG = cn(
-  'inline-flex h-9 items-center gap-1.5 px-2.5 text-[13px] font-medium tracking-[-0.01em]',
+  'inline-flex h-9 items-center gap-1.5 px-2.5 text-sn-sm font-medium tracking-[-0.01em]',
   'bg-[color:var(--s3)] text-[color:var(--t1)]',
   'transition-colors hover:bg-[color:var(--s4)]',
 )
@@ -203,7 +203,7 @@ function FilterOperatorDropdown({
           <DropdownMenuItem
             key={op}
             onClick={() => onChange(op)}
-            className="text-[13px] font-medium"
+            className="text-sn-sm font-medium"
           >
             {op}
           </DropdownMenuItem>
@@ -269,13 +269,13 @@ function FilterValueCombobox({
           <Command className="bg-transparent">
             <CommandInput
               placeholder={FILTER_TYPE_META[type].label}
-              className="h-10 text-[13px]"
+              className="h-10 text-sn-sm"
               value={commandInput}
               onValueChange={setCommandInput}
               ref={commandInputRef}
             />
             <CommandList>
-              <CommandEmpty className="py-5 text-[13px] text-[color:var(--t2)]">
+              <CommandEmpty className="py-5 text-sn-sm text-[color:var(--t2)]">
                 {emptyHint ?? 'No results found.'}
               </CommandEmpty>
               {selected.length > 0 ? (
@@ -284,7 +284,7 @@ function FilterValueCombobox({
                     <CommandItem
                       key={opt.value}
                       value={opt.label}
-                      className="group flex items-center gap-2.5 text-[13px]"
+                      className="group flex items-center gap-2.5 text-sn-sm"
                       onSelect={() => {
                         onChange(values.filter((v) => v !== opt.value))
                         setTimeout(() => setCommandInput(''), 160)
@@ -306,7 +306,7 @@ function FilterValueCombobox({
                       <CommandItem
                         key={opt.value}
                         value={opt.label}
-                        className="group flex items-center gap-2.5 text-[13px]"
+                        className="group flex items-center gap-2.5 text-sn-sm"
                         onSelect={() => {
                           onChange([...values, opt.value])
                           setTimeout(() => setCommandInput(''), 160)
@@ -493,7 +493,7 @@ export function BranchFiltersBar({
         <button
           type="button"
           onClick={() => onChange(EMPTY_FILTERS)}
-          className="h-9 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[13px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+          className="h-9 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
         >
           Clear
         </button>
@@ -518,7 +518,7 @@ export function BranchFiltersBar({
             aria-expanded={open}
             aria-controls={filtersListId}
             className={cn(
-              'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] px-4 text-[13px] font-semibold transition-colors',
+              'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] px-4 text-sn-sm font-semibold transition-colors',
               activeCount > 0
                 ? 'border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:bg-[color:var(--s3)]'
                 : 'border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:bg-[color:var(--s3)]',
@@ -528,7 +528,7 @@ export function BranchFiltersBar({
             <ListFilter className="size-4 opacity-90" aria-hidden />
             {activeCount === 0 ? 'Filters' : null}
             {activeCount > 0 ? (
-              <span className="rounded-[6px] bg-[color:var(--bt)] px-2 py-0.5 text-[12px] font-semibold tabular-nums text-[color:var(--blue)]">
+              <span className="rounded-[6px] bg-[color:var(--bt)] px-2 py-0.5 text-sn-xs font-semibold tabular-nums text-[color:var(--blue)]">
                 {activeCount}
               </span>
             ) : null}
@@ -545,13 +545,13 @@ export function BranchFiltersBar({
                 placeholder={
                   selectedView ? FILTER_TYPE_META[selectedView].label : 'Filter…'
                 }
-                className="h-10 text-[13px]"
+                className="h-10 text-sn-sm"
                 value={commandInput}
                 onValueChange={setCommandInput}
                 ref={commandInputRef}
               />
               <CommandList>
-                <CommandEmpty className="py-5 text-[13px] text-[color:var(--t2)]">
+                <CommandEmpty className="py-5 text-sn-sm text-[color:var(--t2)]">
                   {selectedView === 'city' && filters.regions.length === 0
                     ? 'Select a state first.'
                     : 'No results found.'}
@@ -566,7 +566,7 @@ export function BranchFiltersBar({
                         <CommandItem
                           key={opt.value}
                           value={opt.label}
-                          className="group flex items-center gap-2.5 text-[13px]"
+                          className="group flex items-center gap-2.5 text-sn-sm"
                           onSelect={() => {
                             if (!already) addValue(selectedView, opt.value)
                             setTimeout(() => {
@@ -604,7 +604,7 @@ export function BranchFiltersBar({
                               key={type}
                               value={meta.label}
                               disabled={disabled}
-                              className="group flex items-center gap-2.5 text-[13px]"
+                              className="group flex items-center gap-2.5 text-sn-sm"
                               onSelect={() => {
                                 setSelectedView(type)
                                 setCommandInput('')

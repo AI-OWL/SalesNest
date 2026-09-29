@@ -106,12 +106,12 @@ function PeerMetricCard({ metric }: { metric: PeerBenchmarkMetric }) {
         subtitle={metric.directionHint}
         action={
           <div className="text-right">
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
               You
             </p>
             <p
               className={cn(
-                'mt-0.5 text-[28px] font-bold tabular-nums leading-none tracking-[-0.04em]',
+                'mt-0.5 text-sn-xl font-bold tabular-nums leading-none tracking-[-0.04em]',
                 metric.you == null
                   ? 'text-[color:var(--t2)]'
                   : ahead === false
@@ -127,7 +127,7 @@ function PeerMetricCard({ metric }: { metric: PeerBenchmarkMetric }) {
 
       {!showGauge ? (
         <div className="mt-5 flex min-h-[56px] items-center rounded-[10px] border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 px-4 py-3.5">
-          <p className="text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
             {metric.you == null
               ? 'Source feed not connected yet: this metric stays blank until data lands.'
               : 'Need more rooftops with this metric before median and top-quartile ticks can draw.'}
@@ -175,7 +175,7 @@ function PeerMetricCard({ metric }: { metric: PeerBenchmarkMetric }) {
             ) : null}
           </div>
 
-          <div className="relative mt-2.5 h-[18px] px-1 text-[11.5px] font-medium text-[color:var(--t2)]">
+          <div className="relative mt-2.5 h-[18px] px-1 text-sn-xs font-medium text-[color:var(--t2)]">
             {medianLabelPct != null && metric.peerMedian != null ? (
               <span
                 className="absolute max-w-[48%] truncate -translate-x-1/2"
@@ -198,12 +198,12 @@ function PeerMetricCard({ metric }: { metric: PeerBenchmarkMetric }) {
           </div>
 
           {metric.gapSentence ? (
-            <p className="mt-4 border-t border-[color:var(--line2)] pt-3.5 text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-4 border-t border-[color:var(--line2)] pt-3.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
               {metric.gapSentence}
             </p>
           ) : null}
 
-          <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-[color:var(--t2)]">
+          <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sn-xs text-[color:var(--t2)]">
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="size-2.5 rounded-full bg-[color:var(--t1)]"
@@ -271,14 +271,14 @@ export function PeerBenchmarkTab({ model }: { model: BenchmarkingModel }) {
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <p className="max-w-2xl text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+        <p className="max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)]">
           Where {active.name} sits vs group median and top quartile: aggregated only, never named competitors.
           {anyPeer
-            ? ' Platform peer cohorts aren’t wired yet; ticks use your own rooftops for now.'
+            ? ' Peer comparisons are not available yet. These marks use your own locations for now.'
             : null}
         </p>
         {anyPeer || anyYou ? (
-          <p className="text-[12px] text-[color:var(--t2)]">
+          <p className="text-sn-xs text-[color:var(--t2)]">
             {liveCount} live
             {behindCount > 0 ? ` · ${behindCount} behind median` : liveCount > 0 ? ' · on pace' : null}
             <span className="mx-1.5 opacity-40">·</span>

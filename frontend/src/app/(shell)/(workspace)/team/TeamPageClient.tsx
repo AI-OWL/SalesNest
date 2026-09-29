@@ -151,7 +151,7 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                 // Roster tables render inline on the Members tab — no separate "View reps/roster" CTA.
                 <Link
                   href="/team/invite"
-                  className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98]"
+                  className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white transition-all hover:brightness-110 active:scale-[0.98]"
                 >
                   <UserPlus className="size-4" aria-hidden />
                   Invite member
@@ -160,14 +160,14 @@ function TeamPageInner({ data }: { data: SessionsPageData }) {
                 <>
                   <button
                     type="button"
-                    className="btn-ghost hidden text-[11px] font-medium sm:inline-flex"
+                    className="btn-ghost hidden text-sn-xs font-medium sm:inline-flex"
                     onClick={() => exportRef.current()}
                   >
                     Export CSV
                   </button>
                   <button
                     type="button"
-                    className="btn-primary text-[11px] font-semibold"
+                    className="btn-primary text-sn-xs font-semibold"
                     onClick={() => router.push('/training')}
                   >
                     Start session

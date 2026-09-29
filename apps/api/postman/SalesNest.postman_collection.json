@@ -591,11 +591,11 @@
       ]
     },
     {
-      "name": "Company DNA",
+      "name": "Company Information",
       "description": "",
       "item": [
         {
-          "name": "Get Company DNA",
+          "name": "Get Company Information",
           "request": {
             "method": "GET",
             "header": [],
@@ -673,7 +673,7 @@
       "description": "",
       "item": [
         {
-          "name": "Get Company DNA (Admin)",
+          "name": "Get Company Information (Admin)",
           "request": {
             "method": "GET",
             "header": [],

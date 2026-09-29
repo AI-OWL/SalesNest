@@ -61,7 +61,7 @@ export function CommandCenterDashboard() {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="border-b border-[color:var(--line)] px-5 py-5 sm:px-8">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
             Platform ops
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
@@ -90,7 +90,7 @@ export function CommandCenterDashboard() {
         onOpenAlerts={() => setAlertsOpen(true)}
       />
       <div className="border-b border-[color:var(--line)] px-5 py-4 sm:px-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
           Platform ops
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)]">

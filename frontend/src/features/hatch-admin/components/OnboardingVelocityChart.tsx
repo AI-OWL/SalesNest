@@ -91,7 +91,7 @@ export function OnboardingVelocityChart({ points }: OnboardingVelocityChartProps
               const d = row.deltaPrev;
               return (
                 <div className="max-w-[260px] rounded-xl border border-border bg-popover px-3 py-2.5 text-left text-popover-foreground shadow-xl">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  <p className="text-sn-xs font-bold uppercase tracking-widest text-muted-foreground">
                     {row.week || row.label}
                   </p>
                   <p className="mt-1 text-sm font-semibold text-foreground">
@@ -107,7 +107,7 @@ export function OnboardingVelocityChart({ points }: OnboardingVelocityChartProps
                           : `${Math.round(d)}d slower than prior (more time before first sim).`}
                   </p>
                   {typeof row.module_completion_pct === 'number' ? (
-                    <p className="mt-2 border-t border-border pt-2 text-[11px] text-muted-foreground">
+                    <p className="mt-2 border-t border-border pt-2 text-sn-xs text-muted-foreground">
                       Team module completion in that window:{' '}
                       <span className="font-semibold text-foreground">{row.module_completion_pct}%</span>
                     </p>

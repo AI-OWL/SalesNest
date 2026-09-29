@@ -1,4 +1,4 @@
-"""Orchestrate Training & Company DNA payload + owner mutations."""
+"""Orchestrate Training & Company Information payload + owner mutations."""
 
 from __future__ import annotations
 

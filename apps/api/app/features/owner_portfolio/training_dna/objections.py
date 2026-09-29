@@ -1,4 +1,4 @@
-"""Objection Bank from live Company DNA objections + Hatch roleplay/quiz."""
+"""Objection Bank from live Company Information objections + Hatch roleplay/quiz."""
 
 from __future__ import annotations
 

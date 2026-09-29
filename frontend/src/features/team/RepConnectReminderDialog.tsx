@@ -51,26 +51,26 @@ export function RepConnectReminderDialog({
         </DialogHeader>
 
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-[color:var(--t2)]">
+          <div className="flex items-center justify-center gap-2 py-10 text-sn-sm text-[color:var(--t2)]">
             <Loader2 className="size-4 animate-spin" aria-hidden />
             Loading draft…
           </div>
         ) : draft ? (
           <div className="space-y-4">
             <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
                 Recipient
               </p>
-              <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">{draft.rep_name}</p>
+              <p className="mt-1 text-sn-base font-semibold text-[color:var(--t1)]">{draft.rep_name}</p>
               {draft.rep_email ? (
-                <p className="text-[12px] text-[color:var(--t3)]">{draft.rep_email}</p>
+                <p className="text-sn-xs text-[color:var(--t3)]">{draft.rep_email}</p>
               ) : null}
               {draft.missing_provider_labels.length > 0 ? (
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
                   {draft.missing_provider_labels.map((label) => (
                     <span
                       key={label}
-                      className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--t2)]"
+                      className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--t2)]"
                     >
                       {label}
                     </span>
@@ -81,18 +81,18 @@ export function RepConnectReminderDialog({
 
             <div className="space-y-3">
               <label className="block space-y-1.5">
-                <span className="text-[12px] font-semibold text-[color:var(--t2)]">Inbox title</span>
+                <span className="text-sn-xs font-semibold text-[color:var(--t2)]">Inbox title</span>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => onTitleChange(e.target.value)}
                   maxLength={200}
-                  className="h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
+                  className="h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-sn-sm text-[color:var(--t1)] outline-none focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
                 />
               </label>
 
               <label className="block space-y-1.5">
-                <span className="text-[12px] font-semibold text-[color:var(--t2)]">Message</span>
+                <span className="text-sn-xs font-semibold text-[color:var(--t2)]">Message</span>
                 <textarea
                   value={body}
                   onChange={(e) => onBodyChange(e.target.value)}
@@ -100,23 +100,23 @@ export function RepConnectReminderDialog({
                   rows={5}
                   className={cn(
                     'w-full resize-y rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5',
-                    'text-[13px] leading-relaxed text-[color:var(--t1)] outline-none',
+                    'text-sn-sm leading-relaxed text-[color:var(--t1)] outline-none',
                     'focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20',
                   )}
                 />
-                <span className="text-[11px] text-[color:var(--t3)]">{body.length}/1200</span>
+                <span className="text-sn-xs text-[color:var(--t3)]">{body.length}/1200</span>
               </label>
             </div>
 
             <div className="rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s1)]/60 px-4 py-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
                 Preview
               </p>
-              <p className="mt-2 text-[13px] font-semibold text-[color:var(--t1)]">{title || ''}</p>
-              <p className="mt-1 whitespace-pre-wrap text-[12px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-2 text-sn-sm font-semibold text-[color:var(--t1)]">{title || ''}</p>
+              <p className="mt-1 whitespace-pre-wrap text-sn-xs leading-relaxed text-[color:var(--t2)]">
                 {body || ''}
               </p>
-              <p className="mt-2 text-[11px] font-medium text-[color:var(--blue)]">
+              <p className="mt-2 text-sn-xs font-medium text-[color:var(--blue)]">
                 {draft.action_label} →
               </p>
             </div>

@@ -1425,3 +1425,52 @@ def maybe_send_streak_at_risk_email(user_id: str) -> None:
         source_id="streak_at_risk",
         metadata={"sent_at": now.isoformat()},
     )
+
+
+def send_practice_verification_email(*, to_email: str, code: str) -> Optional[str]:
+    """Email a one-time code for the public practice call.
+
+    Returns None when Resend accepts the message, otherwise a short reason.
+    """
+    to_addr = _normalize_email_address(to_email)
+    if not to_addr or "@" not in to_addr:
+        return "invalid_email"
+    app = _public_app_label()
+    safe_code = _html_escape(code)
+    if not _resend_configured():
+        logger.info("Practice verification email NOT sent (RESEND_API_KEY unset): to=%s", to_addr)
+        return "email_not_configured"
+    body = f"""
+      <h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#111827;">
+        Your practice call code
+      </h1>
+      <p style="margin:0 0 20px;font-size:15px;color:#6b7280;">
+        Enter this code to open the SalesNest practice line. It expires in 10 minutes.
+      </p>
+      <p style="margin:0 0 20px;font-size:32px;font-weight:700;letter-spacing:0.28em;color:#111827;">
+        {safe_code}
+      </p>
+      <p style="margin:0;font-size:13px;color:#6b7280;">
+        If you didn't request this, you can ignore the email.
+      </p>
+    """
+    try:
+        import resend
+
+        resend.api_key = settings.RESEND_API_KEY
+        resend.Emails.send(
+            {
+                "from": settings.EMAIL_FROM,
+                "to": [to_addr],
+                "subject": f"{code} is your {app} practice code",
+                "html": _email_wrapper(body, app),
+            }
+        )
+        logger.info("Practice verification email sent to %s", to_addr)
+        return None
+    except Exception as exc:
+        logger.exception("Practice verification email failed to %s", to_addr)
+        message = str(exc).lower()
+        if "domain is not verified" in message or "only send testing emails" in message:
+            return "email_sender_unverified"
+        return "email_failed"

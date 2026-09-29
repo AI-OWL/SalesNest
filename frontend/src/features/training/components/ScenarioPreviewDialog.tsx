@@ -4,9 +4,7 @@ import type { ReactNode } from 'react';
 import {
   Clock,
   Loader2,
-  MessageSquareQuote,
   Mic,
-  Target,
   UserPlus,
   UserRound,
 } from 'lucide-react';
@@ -147,7 +145,7 @@ function Panel({
           >
             <Icon className="size-4" aria-hidden />
           </span>
-          <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[color:var(--t1)]">
+          <h3 className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t1)]">
             {title}
           </h3>
         </div>
@@ -185,13 +183,10 @@ export function ScenarioPreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        overlayClassName="bg-black/60 backdrop-blur-sm"
-        className="gap-0 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-2xl sm:max-w-[min(calc(100vw-1.5rem),540px)]"
-      >
+      <DialogContent placement="right">
         <div className="border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-6 py-5">
           <DialogHeader className="space-y-2 text-left">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
               Practice preview
             </p>
             <DialogTitle className="text-[1.25rem] font-semibold leading-snug tracking-tight">
@@ -200,37 +195,37 @@ export function ScenarioPreviewDialog({
             <DialogDescription className="sr-only">
               Preview scenario details before starting a voice practice call.
             </DialogDescription>
-            <p className="max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Check who you are calling and what is happening. Start when you are ready to roleplay by voice.
+            <p className="max-w-md text-sn-sm leading-relaxed text-[color:var(--t2)]">
+              Read who you are calling and the situation. Start the call when you are ready.
             </p>
           </DialogHeader>
         </div>
 
-        <div className="sn-scrollbar-none max-h-[min(54vh,460px)] space-y-4 overflow-y-auto px-6 py-5">
+        <div className="space-y-5 px-6 py-5">
           {/* Hero buyer */}
           <div className="rounded-xl bg-[color:var(--s3)] p-4 ring-1 ring-[color:var(--line2)]">
-            <p className="text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t3)]">
               You will speak with
             </p>
             <div className="mt-3 flex items-start gap-4">
               <div
                 className={cn(
-                  'flex size-14 shrink-0 items-center justify-center rounded-2xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[15px] font-bold text-[color:var(--blue)] ring-2',
+                  'flex size-14 shrink-0 items-center justify-center rounded-2xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-sn-base font-bold text-[color:var(--blue)] ring-2',
                   disc?.ring ?? 'ring-[color:var(--blue)]/20',
                 )}
               >
                 {buyerInitials(scenario.persona_name)}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[18px] font-semibold leading-tight text-[color:var(--t1)]">
+                <p className="text-sn-lg font-semibold leading-tight text-[color:var(--t1)]">
                   {personaName}
                 </p>
-                <p className="mt-1 text-[13px] text-[color:var(--t2)]">AI buyer in this practice call</p>
+                <p className="mt-1 text-sn-sm text-[color:var(--t2)]">AI buyer in this practice call</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {disc ? (
                     <span
                       className={cn(
-                        'rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                        'rounded-full px-2.5 py-1 text-sn-xs font-semibold',
                         disc.chip,
                       )}
                     >
@@ -240,7 +235,7 @@ export function ScenarioPreviewDialog({
                   {scenario.difficulty ? (
                     <span
                       className={cn(
-                        'rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                        'rounded-full px-2.5 py-1 text-sn-xs font-semibold',
                         DIFFICULTY_STYLE[difficultyKey] ?? DIFFICULTY_STYLE.medium,
                       )}
                     >
@@ -248,7 +243,7 @@ export function ScenarioPreviewDialog({
                     </span>
                   ) : null}
                   {durationMin !== null ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--t2)]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--t2)]">
                       <Clock className="size-3" aria-hidden />
                       About {durationMin} min
                     </span>
@@ -261,7 +256,7 @@ export function ScenarioPreviewDialog({
           {assignees !== null ? (
             <Panel icon={UserPlus} title="Assigned to" accent="blue">
               {assignees.length === 0 ? (
-                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   Not assigned to anyone yet. Use Assign to reps below to pick teammates.
                 </p>
               ) : (
@@ -271,16 +266,16 @@ export function ScenarioPreviewDialog({
                       key={assignee.user_id}
                       className="flex items-center justify-between gap-3 rounded-lg bg-[color:var(--s2)]/80 px-3 py-2.5"
                     >
-                      <span className="min-w-0 truncate text-[13px] font-medium text-[color:var(--t1)]">
+                      <span className="min-w-0 truncate text-sn-sm font-medium text-[color:var(--t1)]">
                         {assigneeLabel(assignee)}
                       </span>
                       {assignee.completed ? (
-                        <span className="shrink-0 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                        <span className="shrink-0 text-sn-xs font-semibold text-emerald-700 dark:text-emerald-400">
                           Completed
                           {assignee.best_score != null ? ` · ${assignee.best_score}` : ''}
                         </span>
                       ) : (
-                        <span className="shrink-0 text-[11px] text-[color:var(--t3)]">Not started</span>
+                        <span className="shrink-0 text-sn-xs text-[color:var(--t3)]">Not started</span>
                       )}
                     </li>
                   ))}
@@ -290,55 +285,43 @@ export function ScenarioPreviewDialog({
           ) : null}
 
           {situationText ? (
-            <Panel icon={Target} title="The situation" accent="amber">
-              <p className="text-[15px] font-medium leading-relaxed text-[color:var(--t1)]">
+            <section>
+              <h3 className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+                The situation
+              </h3>
+              <p className="mt-2 text-sn-base font-medium leading-relaxed text-[color:var(--t1)]">
                 {situationText}
               </p>
-            </Panel>
+            </section>
           ) : null}
 
           {openingLine ? (
-            <Panel icon={MessageSquareQuote} title="How they may start" accent="violet">
-              <p className="text-[15px] font-medium leading-relaxed text-[color:var(--t1)]">
+            <section>
+              <h3 className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+                How they may start
+              </h3>
+              <p className="mt-2 text-sn-base font-medium leading-relaxed text-[color:var(--t1)]">
                 &ldquo;{openingLine}&rdquo;
               </p>
-              <p className="mt-2 text-[12px] text-[color:var(--t3)]">
-                Be ready to respond naturally after they open.
-              </p>
-            </Panel>
+            </section>
           ) : null}
 
-          <Panel icon={Mic} title="What happens when you start" accent="blue">
-            <div className="space-y-2.5">
-              <div className="rounded-lg bg-[color:var(--s2)]/80 px-3 py-2.5">
-                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  <span className="font-semibold text-[color:var(--t1)]">Your role:</span> sales rep on the call
-                </p>
-              </div>
-              <div className="rounded-lg bg-[color:var(--s2)]/80 px-3 py-2.5">
-                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  <span className="font-semibold text-[color:var(--t1)]">Their role:</span>{' '}
-                  {personaName} as the buyer
-                </p>
-              </div>
-              <div className="rounded-lg bg-[color:var(--s2)]/80 px-3 py-2.5">
-                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  <span className="font-semibold text-[color:var(--t1)]">After the call:</span> feedback and scoring
-                </p>
-              </div>
-            </div>
-          </Panel>
+          <section className="rounded-xl bg-[color:var(--s3)] px-4 py-3">
+            <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
+              You are the sales rep. {personaName} is the buyer. After the call you get feedback and a score.
+            </p>
+          </section>
 
           {tags.length > 0 ? (
             <div>
-              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+              <p className="mb-2 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t3)]">
                 Topics in this scenario
               </p>
               <div className="flex flex-wrap gap-2">
                 {tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))] px-3 py-1 text-[11px] font-medium text-[color:var(--blue)]"
+                    className="rounded-full bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))] px-3 py-1 text-sn-xs font-medium text-[color:var(--blue)]"
                   >
                     {tag}
                   </span>
@@ -348,19 +331,19 @@ export function ScenarioPreviewDialog({
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-[color:var(--line2)] bg-[color:var(--s3)]/50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="sticky bottom-0 flex flex-col gap-3 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
           {onAssign ? (
             <button
               type="button"
               onClick={onAssign}
               disabled={starting}
-              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-[13px] font-semibold text-[color:var(--t1)] shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] hover:text-[color:var(--blue)] disabled:opacity-50 sm:w-auto"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 text-sn-sm font-semibold text-[color:var(--t1)] shadow-[0_1px_0_rgba(255,255,255,0.04)_inset] transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] hover:bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] hover:text-[color:var(--blue)] disabled:opacity-50 sm:w-auto"
             >
               <UserPlus className="size-4" aria-hidden />
               Assign to reps
             </button>
           ) : (
-            <p className="hidden text-[12px] text-[color:var(--t3)] sm:block">
+            <p className="hidden text-sn-xs text-[color:var(--t3)] sm:block">
               You can pause or end the call anytime
             </p>
           )}
@@ -369,7 +352,7 @@ export function ScenarioPreviewDialog({
               type="button"
               onClick={() => onOpenChange(false)}
               disabled={starting}
-              className="inline-flex h-10 items-center justify-center rounded-xl px-4 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-xl px-4 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
             >
               Back
             </button>
@@ -377,7 +360,7 @@ export function ScenarioPreviewDialog({
               type="button"
               onClick={() => void onStart()}
               disabled={starting}
-              className="inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)] transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)] transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {starting ? (
                 <>

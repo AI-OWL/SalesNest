@@ -35,10 +35,10 @@ import {
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import { AnalyticsKpiDrawer, readinessKpiDetail } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import type { HatchRepProgressRow, HatchTeamHeatmapCell } from '@/features/hatch-admin/api';
 import {
   buildManagerBrief,
-  type BriefPerson,
   type QueuePriority,
   type SnapshotStat,
   type TrafficTile,
@@ -115,63 +115,6 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-/** Names behind the selected metric, kept directly under the row that opened it. */
-function DrilldownPanel({
-  title,
-  description,
-  people,
-  empty,
-  onOpenRep,
-}: {
-  title: string;
-  description: string;
-  people: BriefPerson[];
-  empty: string;
-  onOpenRep: (userId: string) => void;
-}) {
-  return (
-    <ListPanel
-      icon={Activity}
-      iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
-      title={title}
-      description={description}
-      count={people.length}
-      className="mt-3"
-    >
-      {people.length === 0 ? (
-        <p className={cn('px-5 py-6 sm:px-6', A_META)}>{empty}</p>
-      ) : (
-        <ul>
-          {people.map((p, i) => (
-            <li key={`${p.userId}-${p.why}-${i}`} className="border-b border-[color:var(--line2)] last:border-b-0">
-              <button
-                type="button"
-                onClick={() => onOpenRep(p.userId)}
-                className={cn(
-                  'group flex w-full items-center gap-3 px-5 py-3 text-left transition-colors sm:px-6',
-                  'hover:bg-[color:var(--s2)]/55',
-                  A_FOCUS,
-                )}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-semibold text-[color:var(--t1)]">
-                    {p.name}
-                  </span>
-                  <span className={cn('mt-0.5 block truncate', A_META)}>{p.why}</span>
-                </span>
-                <ArrowRight
-                  className="size-4 shrink-0 text-[color:var(--t3)] transition-colors group-hover:text-[color:var(--blue)]"
-                  aria-hidden
-                />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </ListPanel>
-  );
-}
-
 export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill }: Props) {
   const brief = useMemo(() => buildManagerBrief(reps, heatmap), [reps, heatmap]);
   const [openTile, setOpenTile] = useState<TrafficTile['id'] | null>(null);
@@ -179,6 +122,38 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
 
   const activeTile = brief.tiles.find((t) => t.id === openTile) ?? null;
   const activeSnap: SnapshotStat | null = brief.snapshot.find((s) => s.id === openSnap) ?? null;
+  const tileDetail = activeTile
+    ? readinessKpiDetail(activeTile, (userId) => {
+        setOpenTile(null);
+        onOpenRep(userId);
+      })
+    : null;
+  const snapDetail = activeSnap
+    ? {
+        why: activeSnap.hint,
+        parts: (() => {
+          const shown = activeSnap.people.slice(0, 6).map((person) => ({
+            label: person.name,
+            value: person.why,
+            onSelect: () => {
+              setOpenSnap(null);
+              onOpenRep(person.userId);
+            },
+          }));
+          const extra = activeSnap.people.length - shown.length;
+          if (extra > 0) shown.push({ label: `${extra} more`, value: '', onSelect: () => setOpenSnap(null) });
+          return shown;
+        })(),
+        ramp:
+          activeSnap.id === 'practiced'
+            ? 'Get one quiet rep into a practice conversation this week.'
+            : activeSnap.id === 'idle_certified'
+              ? 'Put a certified rep who has gone quiet back into practice.'
+              : activeSnap.id === 'drills'
+                ? 'Close the open practice before assigning more.'
+                : 'Change the practice. The same miss is repeating.',
+      }
+    : null;
   const maxBehindCount = Math.max(1, ...brief.lackingCourses.map((c) => c.behindCount));
 
   return (
@@ -193,7 +168,7 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
         <div className="mb-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <AlertTriangle className="size-4 text-[color:var(--t2)]" aria-hidden />
-            <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            <h2 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
               Talk to these people today
             </h2>
             {brief.morningQueue.length > 0 ? <CountPill>{brief.morningQueue.length}</CountPill> : null}
@@ -222,23 +197,23 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-[11.5px] font-semibold text-[color:var(--t2)]">
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs font-semibold text-[color:var(--t2)]">
                         {initials(row.name)}
                       </span>
-                      <span className="text-[14px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                      <span className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
                         {row.name}
                       </span>
                     </div>
                     <span
-                      className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.04em]"
+                      className="shrink-0 text-sn-xs font-semibold uppercase tracking-[0.04em]"
                       style={{ color: chip.bar }}
                     >
                       {chip.label}
                     </span>
                   </div>
                   <p className={A_BODY}>{row.why}</p>
-                  <p className="text-[13px] font-medium text-[color:var(--t1)]">{row.action}</p>
-                  <span className="mt-auto flex items-center justify-end gap-1.5 pt-1 text-[13px] font-semibold text-[color:var(--t2)] transition-colors group-hover:text-[color:var(--blue)]">
+                  <p className="text-sn-sm font-medium text-[color:var(--t1)]">{row.action}</p>
+                  <span className="mt-auto flex items-center justify-end gap-1.5 pt-1 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors group-hover:text-[color:var(--blue)]">
                     Open
                     <ArrowRight className="size-3.5" aria-hidden />
                   </span>
@@ -251,10 +226,10 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
 
       <motion.section aria-label="Readiness metrics" variants={A_ITEM}>
         <div className="mb-3 flex items-baseline justify-between gap-4">
-          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+          <h2 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             Readiness
           </h2>
-          <p className={A_META}>Select a metric to see the names behind it</p>
+          <p className={A_META}>Open a card for the breakdown</p>
         </div>
 
         <ReadinessKpiCards
@@ -265,27 +240,15 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
             setOpenTile(openTile === id ? null : id);
           }}
         />
-
-        <div
-          className={cn(
-            'grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
-            activeTile ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-          )}
-        >
-          <div className="overflow-hidden">
-            {activeTile ? (
-              <DrilldownPanel
-                title={activeTile.label}
-                description={activeTile.actionHint}
-                people={activeTile.people}
-                empty={
-                  activeTile.tone === 'green' ? 'Nothing to do here.' : 'No names for this number yet.'
-                }
-                onOpenRep={onOpenRep}
-              />
-            ) : null}
-          </div>
-        </div>
+        <AnalyticsKpiDrawer
+          open={tileDetail != null}
+          onClose={() => setOpenTile(null)}
+          title={activeTile?.label ?? ''}
+          value={activeTile?.value ?? ''}
+          why={tileDetail?.why ?? ''}
+          parts={tileDetail?.parts ?? []}
+          ramp={tileDetail?.ramp ?? ''}
+        />
       </motion.section>
 
       <motion.div className="grid grid-cols-1 gap-4 xl:grid-cols-2" variants={A_STAGGER}>
@@ -304,12 +267,12 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
             <div className="mt-5 space-y-4">
               <div>
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-3">
-                  <span className="flex items-center gap-2 text-[13px] text-[color:var(--t1)]">
+                  <span className="flex items-center gap-2 text-sn-sm text-[color:var(--t1)]">
                     {brief.skillLeak.weakest.name}
                     <ToneChip tone="amber">Fix first</ToneChip>
                   </span>
                   <div className="flex items-center gap-3">
-                    <span className="text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                    <span className="text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
                       {brief.skillLeak.weakest.score}
                     </span>
                     <button
@@ -317,7 +280,7 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
                       onClick={() => onAssignWeakSkill?.(brief.skillLeak!.weakest.name)}
                       className={cn(
                         'inline-flex h-8 items-center rounded-[8px] bg-[color:var(--blue)] px-3',
-                        'text-[12.5px] font-semibold text-white transition-opacity hover:opacity-90',
+                        'text-sn-sm font-semibold text-white transition-opacity hover:opacity-90',
                         A_FOCUS,
                       )}
                     >
@@ -345,8 +308,8 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
               ).map((bar) => (
                 <div key={`${bar.label}-${bar.name}`}>
                   <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                    <span className="text-[13px] text-[color:var(--t2)]">{bar.name}</span>
-                    <span className="text-[13px] tabular-nums text-[color:var(--t2)]">{bar.score}</span>
+                    <span className="text-sn-sm text-[color:var(--t2)]">{bar.name}</span>
+                    <span className="text-sn-sm tabular-nums text-[color:var(--t2)]">{bar.score}</span>
                   </div>
                   <ProgressBar value={bar.score} tone="neutral" size="sm" />
                 </div>
@@ -365,7 +328,7 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
           {brief.ramp.length === 0 ? (
             <p className={cn('px-5 py-6 sm:px-6', A_META)}>No new hires in the last 45 days.</p>
           ) : (
-            <table className="w-full border-collapse text-[13px]">
+            <table className="sn-table-05 w-full border-collapse text-sn-sm">
               <thead>
                 <tr className="border-b border-[color:var(--line2)]">
                   <th className="px-5 py-2 text-left font-medium text-[color:var(--t3)] sm:px-6">Name</th>
@@ -414,7 +377,7 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
 
       <motion.section aria-label="Courses falling behind" variants={A_ITEM}>
         <div className="mb-3 flex items-baseline justify-between gap-4">
-          <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+          <h2 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             Courses falling behind
           </h2>
           <p className={A_META}>Select a name to open their readiness page</p>
@@ -443,7 +406,7 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-3">
                         <IconWell icon={BookOpen} shell={WORKSPACE_KPI_ICON_SHELL.neutral} />
-                        <p className="min-w-0 truncate text-[14px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+                        <p className="min-w-0 truncate text-sn-base font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
                           {c.moduleTitle}
                         </p>
                       </div>
@@ -457,7 +420,7 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
                         />
                         <span
                           className={cn(
-                            'shrink-0 text-[13px] font-medium tabular-nums',
+                            'shrink-0 text-sn-sm font-medium tabular-nums',
                             tone === 'red' ? 'text-[color:var(--r)]' : 'text-[color:var(--a)]',
                           )}
                         >
@@ -472,7 +435,7 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
                             type="button"
                             onClick={() => onOpenRep(p.userId)}
                             className={cn(
-                              'text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]',
+                              'text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]',
                               A_FOCUS,
                             )}
                           >
@@ -491,7 +454,7 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
 
       <motion.section aria-label="Secondary signals" variants={A_ITEM}>
         <div className="mb-3 flex items-baseline justify-between gap-4">
-          <h2 className="text-[13px] font-medium tracking-[-0.01em] text-[color:var(--t2)]">
+          <h2 className="text-sn-sm font-medium tracking-[-0.01em] text-[color:var(--t2)]">
             Also watch
           </h2>
           <p className={A_META}>Same rule — select a number for the names</p>
@@ -522,24 +485,15 @@ export function ManagerStandupView({ reps, heatmap, onOpenRep, onAssignWeakSkill
           })}
         </div>
 
-        <div
-          className={cn(
-            'grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
-            activeSnap ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
-          )}
-        >
-          <div className="overflow-hidden">
-            {activeSnap ? (
-              <DrilldownPanel
-                title={activeSnap.label}
-                description={activeSnap.hint}
-                people={activeSnap.people}
-                empty="Nobody in this list."
-                onOpenRep={onOpenRep}
-              />
-            ) : null}
-          </div>
-        </div>
+        <AnalyticsKpiDrawer
+          open={snapDetail != null}
+          onClose={() => setOpenSnap(null)}
+          title={activeSnap?.label ?? ''}
+          value={activeSnap?.value ?? ''}
+          why={snapDetail?.why ?? ''}
+          parts={snapDetail?.parts ?? []}
+          ramp={snapDetail?.ramp ?? ''}
+        />
       </motion.section>
     </ViewMotion>
   );

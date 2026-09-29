@@ -119,7 +119,7 @@ export function BuildTheResponseCheckpoint({
 
       <motion.div
         className={cn(
-          'mt-5 min-h-[4rem] px-4 py-4 text-[15px] leading-relaxed text-[color:var(--t1)]',
+          'mt-5 min-h-[4rem] px-4 py-4 text-sn-base leading-relaxed text-[color:var(--t1)]',
           cpSurface,
           status === 'correct' && cpSurfaceSuccess,
         )}

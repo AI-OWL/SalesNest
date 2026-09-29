@@ -13,10 +13,10 @@ export function LibraryCreateCourseEmptyState() {
       <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)]">
         <BookOpen className="size-6 text-[color:var(--blue)]" aria-hidden />
       </div>
-      <h3 className="text-[16px] font-semibold tracking-tight text-[color:var(--t1)]">
+      <h3 className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
         Your library is empty
       </h3>
-      <p className="mx-auto mt-2 max-w-[44ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+      <p className="mx-auto mt-2 max-w-[44ch] text-sn-base leading-relaxed text-[color:var(--t2)]">
         Create your first course to organize lessons, onboard new reps, and track how your team progresses.
       </p>
       <LibraryPrimaryCtaLink

@@ -16,10 +16,10 @@ export function BranchEmptyState({
       <span className="mb-5 flex size-14 items-center justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--blue)]">
         <Building2 className="size-7" aria-hidden />
       </span>
-      <h1 className="text-[28px] font-bold tracking-[-0.04em] text-[color:var(--t1)] sm:text-[32px]">
+      <h1 className="text-sn-xl font-bold tracking-[-0.04em] text-[color:var(--t1)] sm:text-sn-2xl">
         Welcome. Set up your first branch
       </h1>
-      <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-[color:var(--t2)]">
+      <p className="mt-3 max-w-lg text-sn-base leading-relaxed text-[color:var(--t2)]">
         You don’t have any branches yet. Add one and run onboarding yourself, or invite a branch
         admin (dealership manager) who will log into the admin panel and complete the same
         onboarding flow for that location.
@@ -39,11 +39,11 @@ export function BranchEmptyState({
             <Plus className="size-5" aria-hidden />
           </span>
           <span>
-            <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+            <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
               I’ll onboard this branch
             </span>
-            <span className="mt-1.5 block text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Add the branch name and location, then go through Company DNA and setup. Same path
+            <span className="mt-1.5 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
+              Add the branch name and location, then go through Company Information and setup. Same path
               store admins use.
             </span>
           </span>
@@ -65,10 +65,10 @@ export function BranchEmptyState({
             <UserPlus className="size-5" aria-hidden />
           </span>
           <span>
-            <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+            <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
               Invite a branch admin
             </span>
-            <span className="mt-1.5 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <span className="mt-1.5 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Create the branch, then invite a manager. They sign in as Admin and complete
               onboarding for that rooftop.
             </span>

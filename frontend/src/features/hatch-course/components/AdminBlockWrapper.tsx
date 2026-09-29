@@ -49,15 +49,15 @@ export function AdminBlockWrapper({
       <button type="button" onClick={onSelect} className="flex min-w-0 flex-1 items-start gap-3 text-left">
         <span
           className={cn(
-            'mt-0.5 flex size-6 shrink-0 items-center justify-center text-[12px] font-medium tabular-nums',
+            'mt-0.5 flex size-6 shrink-0 items-center justify-center text-sn-xs font-medium tabular-nums',
             isActive ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
           )}
         >
           {stepIndex}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[14px] font-medium text-[color:var(--t1)]">{label}</span>
-          <span className="mt-0.5 block truncate text-[12px] text-[color:var(--t3)]">
+          <span className="block truncate text-sn-base font-medium text-[color:var(--t1)]">{label}</span>
+          <span className="mt-0.5 block truncate text-sn-xs text-[color:var(--t3)]">
             {summary && summary !== label ? summary : kind}
           </span>
         </span>

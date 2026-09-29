@@ -293,7 +293,9 @@ app.include_router(
     prefix="/api/onboarding/rag",
     tags=["Onboarding RAG Autofill"],
 )
-app.include_router(company_dna_routes.router, prefix="/api/company-dna", tags=["Company DNA"])
+app.include_router(
+    company_dna_routes.router, prefix="/api/company-dna", tags=["Company Information"]
+)
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
 app.include_router(
     company_intelligence_router,

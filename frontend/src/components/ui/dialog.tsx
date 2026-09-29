@@ -52,20 +52,30 @@ function DialogContent({
   children,
   showCloseButton = true,
   overlayClassName,
+  placement = "center",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
   /** Merged onto `DialogOverlay` — use for stronger blur/dim (e.g. `bg-black/50 backdrop-blur-md`). */
   overlayClassName?: string
+  /** `right` slides a full-height section in from the right. Detail and report views use this. */
+  placement?: "center" | "right"
 }) {
+  const sidePanel = placement === "right"
   return (
     <DialogPortal>
-      <DialogOverlay className={overlayClassName} />
+      <DialogOverlay
+        className={cn(sidePanel && "bg-black/40 backdrop-blur-[2px]", overlayClassName)}
+      />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed left-1/2 top-1/2 z-[101] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-sm",
-          className
+          sidePanel
+            ? "bg-[color:var(--s2)] text-[color:var(--t1)]"
+            : "fixed left-1/2 top-1/2 z-[101] grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-sm",
+          className,
+          sidePanel &&
+            "fixed inset-y-0 right-0 left-auto top-0 z-[101] flex h-dvh w-[min(100vw,36rem)] max-h-none max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none border-y-0 border-r-0 border-l border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-2xl ring-0 outline-none duration-200 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-right data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-right"
         )}
         {...props}
       >
@@ -74,7 +84,7 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button
               variant="ghost"
-              className="absolute top-2 right-2"
+              className={cn("absolute top-2 right-2", sidePanel && "top-3 right-3")}
               size="icon-sm"
             >
               <XIcon

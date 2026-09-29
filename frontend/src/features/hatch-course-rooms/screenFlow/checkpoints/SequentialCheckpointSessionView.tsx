@@ -175,11 +175,11 @@ export function SequentialCheckpointSessionView({
           modal && 'mb-6',
         )}
       >
-        <p className="text-[13px] font-semibold tabular-nums text-[color:var(--t2)]">
+        <p className="text-sn-sm font-semibold tabular-nums text-[color:var(--t2)]">
           {slot.itemIndex + 1} of {items.length}
         </p>
         {fromPlaceholder ? (
-          <p className="text-[12px] font-medium text-[color:var(--a)]">Practice questions</p>
+          <p className="text-sn-xs font-medium text-[color:var(--a)]">Practice questions</p>
         ) : null}
       </div>
 
@@ -200,7 +200,7 @@ export function SequentialCheckpointSessionView({
                 'bg-[color:var(--rt)]',
               )}
             >
-              <p className="text-[13px] font-semibold text-[color:var(--r)]">Not quite</p>
+              <p className="text-sn-sm font-semibold text-[color:var(--r)]">Not quite</p>
               <p className="mt-2 text-sm leading-relaxed text-[color:var(--t1)]">
                 {slot.lastExplanation}
               </p>

@@ -17,7 +17,7 @@ type SoWhatBlockFormProps = {
 }
 
 const LADDER = [
-  { label: 'Surface prompt', hint: 'Operational — what they gain or avoid in the day-to-day.' },
+  { label: 'Surface prompt', hint: 'Operational — what they gain or avoid in the day to day.' },
   { label: 'Deeper prompt', hint: 'Strategic — what they can do now that they could not before.' },
   { label: 'Core prompt', hint: 'The outcome they would actually pay for.' },
 ] as const
@@ -104,7 +104,7 @@ export function SoWhatBlockForm({
         multiline
         rows={3}
       />
-      <p className="-mt-3 text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="-mt-3 text-sn-xs leading-relaxed text-[color:var(--t3)]">
         Shown at the top of the drill. Ask the rep to name one real product feature.
       </p>
 
@@ -127,7 +127,7 @@ export function SoWhatBlockForm({
           rows={2}
         />
       ))}
-      <p className="-mt-3 text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="-mt-3 text-sn-xs leading-relaxed text-[color:var(--t3)]">
         {LADDER.map((s) => s.hint).join(' ')}
       </p>
 

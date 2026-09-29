@@ -126,7 +126,7 @@ export function ArenaCallEnded({
               </motion.div>
             </div>
 
-            <p className="mb-1 text-[10px] font-black uppercase tracking-[0.22em] text-muted-foreground">Call ended</p>
+            <p className="mb-1 text-sn-xs font-black uppercase tracking-[0.22em] text-muted-foreground">Call ended</p>
             <h2 className="mb-1 text-2xl font-black tracking-tight text-foreground">{prospectName}</h2>
             {prospectSubtitle && (
               <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{prospectSubtitle}</p>
@@ -135,11 +135,11 @@ export function ArenaCallEnded({
 
           <div className="mb-6 grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-border/60 bg-muted/40 px-4 py-3 text-center">
-              <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Duration</p>
+              <p className="mb-1 text-sn-xs font-black uppercase tracking-widest text-muted-foreground">Duration</p>
               <p className="font-mono text-lg font-black tabular-nums text-foreground">{formatDuration(durationSeconds)}</p>
             </div>
             <div className="rounded-xl border border-border/60 bg-muted/40 px-4 py-3 text-center">
-              <p className="mb-1 text-[10px] font-black uppercase tracking-widest text-muted-foreground">Stage</p>
+              <p className="mb-1 text-sn-xs font-black uppercase tracking-widest text-muted-foreground">Stage</p>
               <p className="truncate text-sm font-bold text-foreground">{stageLabel ?? "Practice"}</p>
             </div>
           </div>

@@ -195,14 +195,14 @@ export function PracticeVoiceCallOverlay({
           {showConnecting ? (
             <div className="relative w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-8 text-center shadow-2xl">
               <div className="mx-auto h-10 w-10 animate-spin rounded-full border-[3px] border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-              <p className="mt-4 text-[15px] font-medium text-[color:var(--t1)]">
+              <p className="mt-4 text-sn-base font-medium text-[color:var(--t1)]">
                 {!isConnected && isConnecting ? 'Connecting…' : 'Almost ready…'}
               </p>
-              <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">Setting up your practice call</p>
+              <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">Setting up your practice call</p>
               <button
                 type="button"
                 onClick={handleDismiss}
-                className="mt-5 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)]"
+                className="mt-5 text-sn-sm font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)]"
               >
                 Cancel
               </button>
@@ -218,7 +218,7 @@ export function PracticeVoiceCallOverlay({
                   </span>
                 </div>
                 <h2 className="text-lg font-semibold text-[color:var(--t1)]">Connection failed</h2>
-                <p className="mt-2 text-[13px] text-[color:var(--t2)]">{connectionError}</p>
+                <p className="mt-2 text-sn-sm text-[color:var(--t2)]">{connectionError}</p>
                 <Button
                   onClick={handleDismiss}
                   className="mt-5 bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
@@ -232,7 +232,7 @@ export function PracticeVoiceCallOverlay({
           {!token && showMicDialog ? (
             <div className="relative w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-8 text-center shadow-2xl">
               <div className="mx-auto h-10 w-10 animate-spin rounded-full border-[3px] border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-              <p className="mt-4 text-[15px] font-medium text-[color:var(--t1)]">Signing in…</p>
+              <p className="mt-4 text-sn-base font-medium text-[color:var(--t1)]">Signing in…</p>
             </div>
           ) : null}
         </div>

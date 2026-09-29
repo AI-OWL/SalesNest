@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowLeft, ArrowRight, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { AI_CONTENT_DISCLAIMER } from '@/lib/branding/productCopy';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { onbCardShell, onbStepPrimaryBtn, onbWizardPrevBtn } from '@/app/onboarding/onboardingBlockTheme';
@@ -29,7 +30,7 @@ const LEGAL_POINTS = [
   {
     icon: Lock,
     title: 'Not used for model training',
-    body: 'We never use your company materials to train general-purpose AI models.',
+    body: 'We never use your company materials to train general purpose AI models.',
   },
   {
     icon: ShieldCheck,
@@ -52,11 +53,11 @@ export function TeamOnboardingLegalStep({
   return (
     <div className={cn('mx-auto flex h-full min-h-0 w-full flex-col gap-5', ONBOARDING_CONTENT_MAX_W)}>
       <OnboardingPageHeader
-        title={isReconfirm ? 'Re-confirm to continue' : 'Review & confirm'}
+        title={isReconfirm ? 'Re confirm to continue' : 'Review & confirm'}
         description={
           isReconfirm
             ? "You've already reviewed our data policy. Re-confirm below and our system will automatically analyze your updated documents."
-            : 'Our system automatically builds your Company DNA and workspace from what you shared.'
+            : 'Our system automatically builds your Company Information and workspace from what you shared.'
         }
       />
 
@@ -74,11 +75,11 @@ export function TeamOnboardingLegalStep({
                   <Mail className="h-[18px] w-[18px]" aria-hidden />
                 </span>
                 <div className="min-w-0 space-y-1.5 pt-0.5">
-                  <p className="text-[15px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
+                  <p className="text-sn-base font-medium tracking-[-0.01em] text-[color:var(--t1)]">
                     What happens next
                   </p>
-                  <p className="text-[13.5px] leading-relaxed text-[color:var(--t2)]">
-                    Our system automatically analyzes your uploads to build your Company DNA and workspace.
+                  <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                    Our system automatically analyzes your uploads to build your Company Information and workspace.
                     You&apos;ll receive an email
                     {displayEmail !== 'your work email' ? (
                       <>
@@ -95,7 +96,7 @@ export function TeamOnboardingLegalStep({
               <div className="my-7 h-px bg-[color:var(--line)]" />
 
               <div className="space-y-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
                   How we handle your data
                 </p>
                 <ul className="space-y-5">
@@ -107,10 +108,10 @@ export function TeamOnboardingLegalStep({
                           <Icon className="h-4 w-4" aria-hidden />
                         </span>
                         <div className="min-w-0 pt-1">
-                          <p className="text-[13.5px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
+                          <p className="text-sn-sm font-medium tracking-[-0.01em] text-[color:var(--t1)]">
                             {point.title}
                           </p>
-                          <p className="mt-0.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                          <p className="mt-0.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                             {point.body}
                           </p>
                         </div>
@@ -126,9 +127,8 @@ export function TeamOnboardingLegalStep({
 
           <div className={cn('space-y-4', isReconfirm && 'mt-auto')}>
             {!isReconfirm ? (
-              <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
-                <span className="font-medium text-[color:var(--t2)]">Training notice.</span> SalesNest uses AI
-                for simulated practice. Feedback may be incomplete. Not professional advice.
+              <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
+                {AI_CONTENT_DISCLAIMER.body} {AI_CONTENT_DISCLAIMER.copyright}
               </p>
             ) : null}
 
@@ -136,7 +136,7 @@ export function TeamOnboardingLegalStep({
               id="onb-legal-accept"
               checked={accepted}
               onCheckedChange={onAcceptedChange}
-              title={isReconfirm ? 'Re-confirm automated analysis' : 'I understand and agree'}
+              title={isReconfirm ? 'Re confirm automated analysis' : 'I understand and agree'}
               description={
                 isReconfirm
                   ? 'I consent to SalesNest automatically re-analyzing my updated documents.'

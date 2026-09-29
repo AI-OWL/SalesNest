@@ -13,12 +13,12 @@ const LINKS = [
   {
     href: '/hatch/admin/progress',
     label: 'Rep progress',
-    hint: 'Module-by-module',
+    hint: 'Module by module',
     icon: ClipboardList,
   },
   {
     href: '/hatch/admin/company-dna',
-    label: 'Company DNA',
+    label: 'Company Information',
     hint: 'Buyer & pitch context',
     icon: Sparkles,
   },
@@ -34,7 +34,7 @@ export function HatchAdminQuickLinks() {
   return (
     <div className="rounded-2xl border border-nestBorder bg-nestCard p-6">
       <h2 className="text-sm font-semibold tracking-tight text-zinc-100">Shortcuts</h2>
-      <p className="mt-1 text-xs text-zinc-500">Jump to the most-used admin areas</p>
+      <p className="mt-1 text-xs text-zinc-500">Jump to the most used admin areas</p>
       <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
         {LINKS.map(({ href, label, hint, icon: Icon }) => (
           <li key={href}>
@@ -48,7 +48,7 @@ export function HatchAdminQuickLinks() {
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-semibold text-zinc-100">{label}</span>
-                  <span className="block truncate text-[10px] text-zinc-500">{hint}</span>
+                  <span className="block truncate text-sn-xs text-zinc-500">{hint}</span>
                 </span>
               </span>
               <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-600 transition-colors group-hover:text-nestAccent" />

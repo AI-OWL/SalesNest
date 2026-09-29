@@ -1,0 +1,15 @@
+# ------------------------------------------------------------------------------
+# Dev network (us-east5): VPC via shared module
+# ------------------------------------------------------------------------------
+
+module "network" {
+  source = "../../../modules/gcp/network"
+
+  project_id               = var.project_id
+  name                     = "${var.project_name}-${var.environment}-network"
+  region                   = var.region
+  subnet_cidr              = var.subnet_cidr
+  app_ports                = var.app_ports
+  app_instance_target_tags = var.app_instance_target_tags
+  enable_nat               = var.enable_nat
+}

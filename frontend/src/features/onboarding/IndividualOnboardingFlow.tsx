@@ -352,7 +352,7 @@ export function IndividualOnboardingFlow() {
         )}
       >
         <div className="mb-8 space-y-3 text-center md:text-left">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-black dark:text-foreground">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.28em] text-black dark:text-foreground">
             Nest setup
           </p>
           <h1 className="text-balance text-3xl font-semibold tracking-tight text-black dark:text-foreground md:text-4xl">

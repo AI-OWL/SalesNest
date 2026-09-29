@@ -232,10 +232,10 @@ function formatIcon(fmt: ModuleFormat) {
 }
 
 const FORMAT_LABELS: Record<ModuleFormat, string> = {
-  live_sim: 'Live simulation',
-  async: 'Async / self-paced',
-  quiz: 'Quiz & validation',
-  milestone: 'Milestone gate',
+  live_sim: 'Practice',
+  async: 'Self paced',
+  quiz: 'Knowledge check',
+  milestone: 'Milestone',
 };
 
 function scoreBandLabel(pct: number | null): string {
@@ -274,7 +274,7 @@ type ModuleDetailBodyProps = {
 
 const PANEL = 'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]';
 const SECTION_LABEL =
-  'text-[10px] font-bold uppercase tracking-widest text-[color:var(--t2)]';
+  'text-sn-xs font-bold uppercase tracking-widest text-[color:var(--t2)]';
 
 const ACTIVITY_CHIP: Record<string, string> = {
   simulation:
@@ -286,7 +286,7 @@ const ACTIVITY_CHIP: Record<string, string> = {
 };
 
 function activityLabel(category: string): string {
-  if (category === 'simulation') return 'Simulation';
+  if (category === 'simulation') return 'Practice';
   if (category === 'coaching') return 'Coaching';
   if (category === 'operations') return 'Operations';
   return 'System';
@@ -454,7 +454,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                 <span className={SECTION_LABEL}>Module {view.number}</span>
                 {statusBadge(view.status)}
                 {detail?.health_status_source === 'manual' || healthOverride ? (
-                  <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                  <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
                     Manager set
                   </span>
                 ) : null}
@@ -462,7 +462,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
               <DialogTitle className="mt-1.5 text-left text-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-xl">
                 {view.moduleTitle}
               </DialogTitle>
-              <DialogDescription className="mt-1.5 text-left text-[12px] leading-relaxed text-[color:var(--t2)]">
+              <DialogDescription className="mt-1.5 text-left text-sn-xs leading-relaxed text-[color:var(--t2)]">
                 <span className="font-medium text-[color:var(--t1)]">{view.track}</span>
                 <span className="mx-1.5 text-[color:var(--t3)]">·</span>
                 {view.participationPrimary}
@@ -479,7 +479,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                 size="sm"
                 variant="outline"
                 disabled={healthSaving || loading}
-                className="h-8 border-emerald-500/35 bg-emerald-500/10 px-2.5 text-[12px] text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
+                className="h-8 border-emerald-500/35 bg-emerald-500/10 px-2.5 text-sn-xs text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300"
                 onClick={() => void persistHealth('on_track')}
               >
                 <Play className="size-3.5" />
@@ -492,7 +492,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                 size="sm"
                 variant="outline"
                 disabled={healthSaving || loading}
-                className="h-8 border-amber-500/35 bg-amber-500/10 px-2.5 text-[12px] text-amber-800 hover:bg-amber-500/15 dark:text-amber-200"
+                className="h-8 border-amber-500/35 bg-amber-500/10 px-2.5 text-sn-xs text-amber-800 hover:bg-amber-500/15 dark:text-amber-200"
                 onClick={() => void persistHealth('at_risk')}
               >
                 <Pause className="size-3.5" />
@@ -505,7 +505,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                 size="sm"
                 variant="outline"
                 disabled={healthSaving || loading}
-                className="h-8 border-rose-500/35 bg-rose-500/10 px-2.5 text-[12px] text-rose-800 hover:bg-rose-500/15 dark:text-rose-200"
+                className="h-8 border-rose-500/35 bg-rose-500/10 px-2.5 text-sn-xs text-rose-800 hover:bg-rose-500/15 dark:text-rose-200"
                 onClick={() => void persistHealth('behind')}
               >
                 <Power className="size-3.5" />
@@ -517,7 +517,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
               size="sm"
               variant="outline"
               disabled={loading}
-              className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+              className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 text-sn-xs text-[color:var(--t2)] hover:text-[color:var(--t1)]"
               onClick={() => void loadDetail()}
             >
               <RotateCcw className={cn('size-3.5', loading && 'animate-spin')} />
@@ -531,11 +531,11 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
         {loading && !detail ? (
           <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 text-[color:var(--t2)]">
             <Loader2 className="size-6 animate-spin text-[color:var(--blue)]" aria-hidden />
-            <p className="text-[13px]">Loading module analytics…</p>
+            <p className="text-sn-sm">Loading module analytics…</p>
           </div>
         ) : loadError && !detail ? (
           <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 px-4 py-8 text-center">
-            <p className="text-[13px] font-medium text-rose-700 dark:text-rose-300">{loadError}</p>
+            <p className="text-sn-sm font-medium text-rose-700 dark:text-rose-300">{loadError}</p>
             <Button type="button" size="sm" variant="outline" className="mt-4" onClick={() => void loadDetail()}>
               Try again
             </Button>
@@ -557,8 +557,8 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                 <p className={SECTION_LABEL}>{item.label}</p>
                 <p
                   className={cn(
-                    'mt-1.5 flex items-start gap-1.5 text-[13px] font-semibold leading-snug text-[color:var(--t1)]',
-                    item.mono && 'font-mono text-[12px]',
+                    'mt-1.5 flex items-start gap-1.5 text-sn-sm font-semibold leading-snug text-[color:var(--t1)]',
+                    item.mono && 'font-mono text-sn-xs',
                     item.accent && 'text-[color:var(--blue)] tabular-nums',
                   )}
                 >
@@ -571,11 +571,11 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
 
           <div className={cn(PANEL, 'p-4 sm:p-5')}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
+              <h3 className="flex items-center gap-2 text-sn-sm font-semibold text-[color:var(--t1)]">
                 <Users className="size-4 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
                 Team pulse
               </h3>
-              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--t2)]">
+              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-0.5 text-sn-xs font-semibold text-[color:var(--t2)]">
                 {band}
               </span>
             </div>
@@ -594,7 +594,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                       <span className="text-2xl font-bold tabular-nums leading-none text-[color:var(--t1)]">
                         {reps || ''}
                       </span>
-                      <span className="mt-1 text-[10px] font-medium uppercase tracking-wider text-[color:var(--t2)]">
+                      <span className="mt-1 text-sn-xs font-medium uppercase tracking-wider text-[color:var(--t2)]">
                         reps
                       </span>
                     </div>
@@ -626,13 +626,13 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
 
           <div className="grid gap-4 lg:grid-cols-2">
             <div className={cn(PANEL, 'p-4 sm:p-5')}>
-              <h3 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
+              <h3 className="mb-3 flex items-center gap-2 text-sn-sm font-semibold text-[color:var(--t1)]">
                 <TrendingUp className="size-4 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
                 Score trend
               </h3>
               <div className="flex min-h-[80px] items-end justify-between gap-1.5 px-1 pb-1">
                 {trendPts.length === 0 ? (
-                  <p className="w-full py-6 text-center text-[12px] text-[color:var(--t2)]">
+                  <p className="w-full py-6 text-center text-sn-xs text-[color:var(--t2)]">
                     No scored completions in the last {rangeDays} days yet.
                   </p>
                 ) : (
@@ -651,11 +651,11 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
             </div>
 
             <div className={cn(PANEL, 'p-4 sm:p-5')}>
-              <h3 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
+              <h3 className="mb-3 flex items-center gap-2 text-sn-sm font-semibold text-[color:var(--t1)]">
                 <Target className="size-4 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
                 Coaching focus
               </h3>
-              <ul className="space-y-2 text-[12px] leading-relaxed text-[color:var(--t2)]">
+              <ul className="space-y-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                 {coachingBullets.length === 0 ? (
                   <li className="text-[color:var(--t2)]">Coaching insights will appear as reps complete this module.</li>
                 ) : (
@@ -672,7 +672,7 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
 
           <div className={cn(PANEL, 'overflow-hidden')}>
             <div className="flex flex-col gap-2 border-b border-[color:var(--line)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-              <h3 className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
+              <h3 className="flex items-center gap-2 text-sn-sm font-semibold text-[color:var(--t1)]">
                 <Activity className="size-4 text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
                 Recent activity
               </h3>
@@ -685,14 +685,14 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                   value={activityQuery}
                   onChange={(e) => setActivityQuery(e.target.value)}
                   placeholder="Filter activity…"
-                  className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[12px] text-[color:var(--t1)] placeholder:text-[color:var(--t2)]"
+                  className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-xs text-[color:var(--t1)] placeholder:text-[color:var(--t2)]"
                   aria-label="Filter activity feed"
                 />
               </div>
             </div>
             <div className="max-h-[200px] overflow-y-auto overscroll-contain p-2 sm:p-3">
               {activityFiltered.length === 0 ? (
-                <p className="py-8 text-center text-[12px] text-[color:var(--t2)]">
+                <p className="py-8 text-center text-sn-xs text-[color:var(--t2)]">
                   {activityFeed.length === 0 ? 'No recent activity for this module yet.' : 'No matching activity.'}
                 </p>
               ) : (
@@ -709,9 +709,9 @@ function ModuleDetailBody({ module: m, rangeDays, onStatusChange }: ModuleDetail
                           {row.t}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[12px] leading-snug text-[color:var(--t1)]">{row.b}</p>
+                          <p className="text-sn-xs leading-snug text-[color:var(--t1)]">{row.b}</p>
                           {row.when ? (
-                            <p className="mt-0.5 text-[10px] text-[color:var(--t3)]">{row.when}</p>
+                            <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{row.when}</p>
                           ) : null}
                         </div>
                       </div>
@@ -756,26 +756,26 @@ function statusBadge(status: ModulePerformanceStatus) {
     case 'on_track':
     case 'completed':
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-sn-xs font-medium text-emerald-600 dark:text-emerald-400">
           {label}
         </span>
       );
     case 'needs_coaching':
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-sn-xs font-medium text-rose-700 dark:text-rose-300">
           {label}
         </span>
       );
     case 'in_progress':
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-sn-xs font-medium text-amber-700 dark:text-amber-300">
           {label}
         </span>
       );
     case 'not_started':
     default:
       return (
-        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)]">
+        <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
           {label}
         </span>
       );
@@ -888,7 +888,7 @@ export function ModulePerformanceTable({
         <Select value={courseFilter} onValueChange={setCourseFilter}>
           <SelectTrigger
             size="sm"
-            className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-[11px] text-[color:var(--t1)]"
+            className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-sn-xs text-[color:var(--t1)]"
             aria-label="Filter by course"
           >
             <SelectValue placeholder="All courses" />
@@ -906,7 +906,7 @@ export function ModulePerformanceTable({
       <Select value={sort} onValueChange={(v) => setSort(v as ModulePerformanceSort)}>
         <SelectTrigger
           size="sm"
-          className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-[11px] text-[color:var(--t1)]"
+          className="h-7 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s2)] text-sn-xs text-[color:var(--t1)]"
           aria-label="Sort modules"
         >
           <SelectValue placeholder="Sort" />
@@ -931,18 +931,18 @@ export function ModulePerformanceTable({
     >
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 pb-0.5">
-          <p className="text-[11px] text-[color:var(--t3)]">
+          <p className="text-sn-xs text-[color:var(--t3)]">
             {sortedModules.length} module{sortedModules.length === 1 ? '' : 's'}
           </p>
           {sortControl}
         </div>
 
-        <div className="hidden grid-cols-12 gap-x-2 gap-y-0.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)] sm:grid">
+        <div className="hidden grid-cols-12 gap-x-3 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-2 text-sn-xs font-medium text-[color:var(--t2)] sm:grid">
           <div className="col-span-1">#</div>
           <div className="col-span-3">Module</div>
-          <div className="col-span-2">Participation</div>
+          <div className="col-span-3">Participation</div>
           <div className="col-span-1">Pass rate</div>
-          <div className="col-span-2">Average score</div>
+          <div className="col-span-1">Score</div>
           <div className="col-span-1">Requirement</div>
           <div className="col-span-2 text-right">Status</div>
         </div>
@@ -956,7 +956,7 @@ export function ModulePerformanceTable({
           {(groupedForTrainingOrder ?? [{ id: 'flat', title: '', rows: sortedModules }]).map((group) => (
             <div key={group.id} className="space-y-1">
               {group.title ? (
-                <p className="px-1 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)] first:pt-0">
+                <p className="px-1 pt-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)] first:pt-0">
                   {group.title}
                 </p>
               ) : null}
@@ -982,32 +982,29 @@ export function ModulePerformanceTable({
               }}
             >
               <div className="relative rounded-[inherit] px-2.5 py-1.5 sm:px-2.5 sm:py-1.5">
-                <div className="relative grid grid-cols-1 gap-1.5 sm:grid-cols-12 sm:items-center sm:gap-x-2 sm:gap-y-0">
+                <div className="relative grid grid-cols-1 gap-1.5 sm:grid-cols-12 sm:items-center sm:gap-x-3 sm:gap-y-0">
                   <div className="flex items-center justify-between gap-2 sm:col-span-1 sm:block">
                     <span className="text-lg font-bold tabular-nums leading-none text-[color:var(--t3)] sm:text-xl">
                       {m.number}
                     </span>
-                    <span className="text-[10px] uppercase tracking-wider text-[color:var(--t3)] sm:hidden">Module</span>
+                    <span className="text-sn-xs uppercase tracking-wider text-[color:var(--t3)] sm:hidden">Module</span>
                   </div>
                   <div className="flex min-w-0 items-center gap-2 sm:col-span-3">
                     {formatIcon(m.format)}
-                    <span className="truncate text-[13px] font-semibold leading-tight text-[color:var(--t1)]">
+                    <span className="truncate text-sn-sm font-semibold leading-tight text-[color:var(--t1)]">
                       {m.moduleTitle}
                     </span>
                   </div>
-                  <div className="min-w-0 sm:col-span-2">
-                    <p className="truncate text-[12px] font-medium leading-tight text-[color:var(--t1)]">
+                  <div className="min-w-0 space-y-0.5 sm:col-span-3">
+                    <p className="truncate text-sn-xs font-medium leading-5 text-[color:var(--t1)]">
                       {m.participationPrimary}
                     </p>
-                    <p className="truncate text-[11px] leading-tight text-[color:var(--t2)]">
+                    <p className="truncate text-sn-xs leading-5 text-[color:var(--t2)]">
                       {m.participationSecondary}
                     </p>
-                    {m.track && !group.title ? (
-                      <p className="truncate text-[10px] leading-tight text-[color:var(--t3)]">{m.track}</p>
-                    ) : null}
                   </div>
                   <div className="sm:col-span-1">{passRateDisplay(m.passRate)}</div>
-                  <div className="min-w-0 sm:col-span-2">{avgScoreDisplay(m.avgScore)}</div>
+                  <div className="min-w-0 sm:col-span-1">{avgScoreDisplay(m.avgScore)}</div>
                   <div className="truncate text-xs text-[color:var(--t2)] sm:col-span-1">{m.requirementLabel}</div>
                   <div className="flex min-w-0 items-center justify-end gap-1 sm:col-span-2">
                     {statusBadge(m.status)}
@@ -1036,9 +1033,9 @@ export function ModulePerformanceTable({
             <span className="size-1.5 shrink-0 rounded-full bg-emerald-500/90" aria-hidden />
             <h2 className="text-base font-semibold tracking-tight text-[color:var(--t1)] sm:text-lg">{title}</h2>
           </div>
-          <p className="mt-1 max-w-[52ch] text-[12px] leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
+          <p className="mt-1 max-w-[52ch] text-sn-xs leading-relaxed text-[color:var(--t2)]">{subtitle}</p>
         </div>
-        <p className="text-right text-[12px] tabular-nums text-[color:var(--t2)]">
+        <p className="text-right text-sn-xs tabular-nums text-[color:var(--t2)]">
           <span className="text-[color:var(--t1)]">{counts.on_track + counts.completed}</span> on track ·{' '}
           <span className="text-[color:var(--t1)]">{counts.needs_coaching}</span> need coaching ·{' '}
           <span className="text-[color:var(--t1)]">{counts.not_started}</span> not started

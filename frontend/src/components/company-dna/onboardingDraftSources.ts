@@ -1,6 +1,6 @@
 /**
  * Derive "what we captured during team onboarding" from `team_onboarding_draft`
- * and optionally intersect with Company DNA `source_files` from the workspace API.
+ * and optionally intersect with Company Information `source_files` from the workspace API.
  */
 
 import { isRecord } from '@/lib/teamOnboardingPersistence'

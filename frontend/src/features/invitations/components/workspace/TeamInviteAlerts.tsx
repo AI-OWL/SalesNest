@@ -19,7 +19,7 @@ export function TeamInviteAlerts({ successMessage, error, onDismissSuccess }: Te
           role="status"
         >
           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" />
-          <p className="flex-1 text-[13px] leading-relaxed text-[color:var(--t1)]">{successMessage}</p>
+          <p className="flex-1 text-sn-sm leading-relaxed text-[color:var(--t1)]">{successMessage}</p>
           <button
             type="button"
             onClick={onDismissSuccess}
@@ -33,7 +33,7 @@ export function TeamInviteAlerts({ successMessage, error, onDismissSuccess }: Te
 
       {error ? (
         <div
-          className="rounded-xl border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-4 py-3 text-[13px] text-[color:var(--r)]"
+          className="rounded-xl border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-4 py-3 text-sn-sm text-[color:var(--r)]"
           role="alert"
         >
           {error}

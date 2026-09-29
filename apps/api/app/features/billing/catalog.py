@@ -61,7 +61,7 @@ PLANS: dict[str, Plan] = {
         call_capture_per_rep=4,
         hatch_courses_per_org=3,
         features=(
-            "Full product: Company DNA, onboarding, AI course generation",
+            "Full product: Company Information, onboarding, AI course generation",
             "50 voice minutes per rep / month",
             "4 call-capture reviews per rep / month",
             "3 Hatch courses per organization / month",

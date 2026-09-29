@@ -219,7 +219,7 @@ export function TuneTheLine({
           </div>
         </div>
 
-        <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+        <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
           Strong: {spectrum.strongItems.join(' · ')}. Avoid: {spectrum.avoidItems.join(' · ')}.
         </p>
 

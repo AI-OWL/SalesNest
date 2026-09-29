@@ -43,7 +43,7 @@ export function VoiceTrainingHubInsightsPanel({ gaps, onGapClick, onOpenCoaching
         title="Training hub health"
         subtitle="No critical gaps in this period — keep volume and scoring up."
       >
-        <p className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-4 py-5 text-[13px] text-[color:var(--t2)]">
+        <p className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-4 py-5 text-sn-sm text-[color:var(--t2)]">
           Reps are practicing, finishing, and scoring at healthy levels. Use the roster below to spot
           individual skill gaps early.
         </p>
@@ -66,7 +66,7 @@ export function VoiceTrainingHubInsightsPanel({ gaps, onGapClick, onOpenCoaching
           <button
             type="button"
             onClick={onOpenCoaching}
-            className="text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+            className="text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
           >
             Open coaching
           </button>
@@ -102,10 +102,10 @@ export function VoiceTrainingHubInsightsPanel({ gaps, onGapClick, onOpenCoaching
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[13px] font-semibold text-[color:var(--t1)]">{gap.title}</p>
+                    <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{gap.title}</p>
                     <AdminPill tone={tone}>{gap.count}</AdminPill>
                   </div>
-                  <p className="mt-1 text-[12px] leading-snug text-[color:var(--t2)]">{gap.detail}</p>
+                  <p className="mt-1 text-sn-xs leading-snug text-[color:var(--t2)]">{gap.detail}</p>
                 </div>
               </button>
             </li>

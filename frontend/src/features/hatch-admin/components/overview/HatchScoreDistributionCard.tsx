@@ -26,7 +26,7 @@ export function HatchScoreDistributionCard({ buckets }: Props) {
       <ul className="space-y-2.5">
         {buckets.map((b) => (
           <li key={b.label}>
-            <div className="mb-0.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+            <div className="mb-0.5 flex items-center justify-between text-sn-xs font-bold uppercase tracking-widest text-zinc-500">
               <span>{b.label}</span>
               <span className="font-mono text-zinc-300">{b.count}</span>
             </div>

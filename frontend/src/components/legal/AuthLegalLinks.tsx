@@ -23,7 +23,7 @@ export function AuthLegalLinks({ className, linkClassName }: AuthLegalLinksProps
 
   return (
     <>
-      <p className={cn('text-center text-[10px] leading-snug text-[color:var(--text-40)]', className)}>
+      <p className={cn('text-center text-sn-xs leading-snug text-[color:var(--text-40)]', className)}>
         By continuing you agree to our{' '}
         <button type="button" className={cn(linkStyles, linkClassName)} onClick={() => setOpenDoc('terms')}>
           Terms

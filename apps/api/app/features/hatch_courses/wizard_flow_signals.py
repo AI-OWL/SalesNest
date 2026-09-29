@@ -50,7 +50,7 @@ _KEYWORD_EMPHASIS: Tuple[Tuple[Tuple[str, ...], Tuple[str, ...]], ...] = (
             "messaging",
             "so what",
         ),
-        ("Your Pitch", "Company DNA", "Company Info"),
+        ("Your Pitch", "Company Information", "Company Info"),
     ),
     (
         (
@@ -156,7 +156,7 @@ _PAIN_TO_MODULES: Dict[str, Tuple[str, ...]] = {
     "follow up": ("Follow-up", "Follow Up"),
     "qualifying": ("Understanding Your ICP", "Company ICP"),
     "ramp time": (
-        "Company DNA",
+        "Company Information",
         "Company Info",
         "Your Role and Impact",
         "Your Role & Impact",

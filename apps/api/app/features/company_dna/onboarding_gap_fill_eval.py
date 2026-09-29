@@ -30,7 +30,7 @@ _FIELD_TO_DIMENSION = {
     "additional_notes": "product",
 }
 
-_SYSTEM = """You assess Company DNA readiness for generating new-hire SALES TRAINING courses in SalesNest.
+_SYSTEM = """You assess Company Information readiness for generating new-hire SALES TRAINING courses in SalesNest.
 
 Courses need usable, specific content — not filler. Reps practice voice drills, objection handling, and product talk-tracks grounded in real company context.
 

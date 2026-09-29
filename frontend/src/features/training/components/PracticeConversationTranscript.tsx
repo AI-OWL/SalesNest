@@ -34,14 +34,14 @@ function CoachingNote({ row }: { row: UserTurnCoaching }) {
     <div className="mt-3 space-y-2 rounded-xl bg-[color:var(--s2)]/80 px-4 py-3 text-left">
       {wrong ? (
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-300/90">What to improve</p>
-          <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">{wrong}</p>
+          <p className="text-sn-xs font-semibold uppercase tracking-wide text-amber-300/90">What to improve</p>
+          <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">{wrong}</p>
         </div>
       ) : null}
       {better ? (
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-300/90">Say this instead</p>
-          <p className="mt-1 text-[13px] font-medium leading-relaxed text-[color:var(--t1)]">&ldquo;{better}&rdquo;</p>
+          <p className="text-sn-xs font-semibold uppercase tracking-wide text-emerald-300/90">Say this instead</p>
+          <p className="mt-1 text-sn-sm font-medium leading-relaxed text-[color:var(--t1)]">&ldquo;{better}&rdquo;</p>
         </div>
       ) : null}
     </div>
@@ -62,7 +62,7 @@ export function PracticeConversationTranscript({
   if (messages.length === 0) {
     return (
       <div className="py-12 text-center">
-        <p className="text-[14px] text-[color:var(--t2)]">
+        <p className="text-sn-base text-[color:var(--t2)]">
           {emptyHint ?? 'Conversation will appear here once your call is processed.'}
         </p>
       </div>
@@ -87,13 +87,13 @@ export function PracticeConversationTranscript({
             </div>
 
             <div className={cn('min-w-0 max-w-[min(100%,540px)]', isUser ? 'items-end text-right' : 'items-start')}>
-              <div className="mb-1 flex items-center gap-2 text-[11px] text-[color:var(--t3)]">
+              <div className="mb-1 flex items-center gap-2 text-sn-xs text-[color:var(--t3)]">
                 <span className="font-medium">{isUser ? 'You' : buyerName}</span>
                 <span>{fmt(msg.timestamp)}</span>
               </div>
               <p
                 className={cn(
-                  'text-[15px] leading-relaxed',
+                  'text-sn-base leading-relaxed',
                   isUser ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)]',
                 )}
               >

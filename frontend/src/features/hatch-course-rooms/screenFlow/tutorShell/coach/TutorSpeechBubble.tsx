@@ -28,7 +28,7 @@ export function TutorSpeechBubble({
         className={cn(
           'w-max max-w-full max-h-[min(40vh,16rem)] overflow-y-auto overflow-x-hidden rounded-lg',
           'border border-[color:var(--line2)] bg-[color:var(--s2)]',
-          'px-3.5 py-2.5 text-left text-[14px] font-medium leading-[1.45] text-[color:var(--t1)]',
+          'px-3.5 py-2.5 text-left text-sn-base font-medium leading-[1.45] text-[color:var(--t1)]',
           'break-words [overflow-wrap:anywhere]',
           'shadow-[0_8px_24px_hsl(var(--foreground)/0.08)]',
         )}

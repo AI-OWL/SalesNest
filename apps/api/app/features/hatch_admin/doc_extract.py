@@ -1,5 +1,5 @@
 """
-Extract text from company documents (PDF, DOCX) for Company DNA context.
+Extract text from company documents (PDF, DOCX) for Company Information context.
 """
 
 import io

@@ -2,7 +2,7 @@
 Hatch Learning Call Integration - Bridge to voice training sessions
 
 Creates TrainingSession entries for Hatch calls and enriches personas
-with Company DNA data for realistic practice scenarios.
+with Company Information data for realistic practice scenarios.
 """
 
 import logging
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class EnrichedPersona:
-    """Persona data enriched with Company DNA context."""
+    """Persona data enriched with Company Information context."""
 
     name: str
     role: str
@@ -60,7 +60,7 @@ class HatchCallIntegration:
 
         Args:
             user_id: The user performing the call
-            organization_id: The organization for Company DNA lookup
+            organization_id: The organization for Company Information lookup
             call_config: Call configuration from module/block (objectives, persona_config, scenario)
             call_type: "inline", "milestone", or "module_practice"
             module_id: The module this call belongs to
@@ -70,7 +70,7 @@ class HatchCallIntegration:
             Dict with session_id and persona_name (voice via LiveKit token API)
         """
         with get_db_session() as db:
-            # Build enriched persona from call config + Company DNA
+            # Build enriched persona from call config + Company Information
             enriched = self._build_enriched_persona(db, organization_id, call_config)
 
             # Create an ephemeral Persona record for this hatch call
@@ -139,14 +139,14 @@ class HatchCallIntegration:
         call_config: dict,
     ) -> EnrichedPersona:
         """
-        Build persona from call config enriched with Company DNA.
+        Build persona from call config enriched with Company Information.
 
         Combines the inline persona_config from the course content with
         organization-specific context like common objections and ICP data.
         """
         persona_config = call_config.get("persona_config", {})
 
-        # Fetch Company DNA for enrichment
+        # Fetch Company Information for enrichment
         dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
 
         config = (

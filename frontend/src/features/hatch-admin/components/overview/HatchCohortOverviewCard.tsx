@@ -21,7 +21,7 @@ export function HatchCohortOverviewCard({ stats }: Props) {
       <p className="mt-1 text-xs text-zinc-500">Enrollment mix across your Hatch program</p>
       <div className="mt-5 flex items-baseline justify-between gap-2">
         <p className="text-3xl font-bold tabular-nums text-zinc-100">{total}</p>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">enrolled</span>
+        <span className="text-sn-xs font-bold uppercase tracking-widest text-zinc-500">enrolled</span>
       </div>
       {total === 0 ? (
         <p className="mt-4 text-xs text-zinc-500">Invite reps to see progress split here.</p>

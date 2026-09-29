@@ -133,7 +133,7 @@ export function buildWorkspaceSetupAttentionItems(
     items.push({
       id: 'setup-first-lesson',
       title: 'Generate your first lesson',
-      detail: 'Turn Company DNA into a practice lesson for your team.',
+      detail: 'Turn Company Information into a practice lesson for your team.',
       href: '/library/create',
     });
   }
@@ -220,7 +220,7 @@ export function workspaceEmptyStateCopy(
       return {
         title: 'Create your first course',
         description:
-          'Your team is on the roster. Build a training course from Company DNA, then assign it to reps.',
+          'Your team is on the roster. Build a training course from Company Information, then assign it to reps.',
       };
     case 'assign_course':
       return {

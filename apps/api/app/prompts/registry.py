@@ -51,7 +51,7 @@ class PromptKey(str, Enum):
     WORKSPACE_COURSE_DESIGNER = "workspace.course_designer"
     WORKSPACE_PATTERN_ANALYSIS = "workspace.pattern_analysis"
 
-    # Company DNA stubs (migrate inline strings over time)
+    # Company Information stubs (migrate inline strings over time)
     COMPANY_DNA_ADMIN_BRIEF = "company_dna.admin_brief"
     HATCH_COURSE_PLANNER = "hatch.course_planner"
 

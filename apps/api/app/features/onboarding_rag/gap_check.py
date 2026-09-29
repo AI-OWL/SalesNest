@@ -1,7 +1,7 @@
 """
-Company DNA completeness gap check for onboarding (80% overall health threshold).
+Company Information completeness gap check for onboarding (80% overall health threshold).
 
-When an org's Company DNA row exists, overall completeness uses ``recalculate_health_scores``.
+When an org's Company Information row exists, overall completeness uses ``recalculate_health_scores``.
 Per-section ``missing_fields`` lists unfilled DNA fields (labels match the review UI).
 
 Falls back to upload-tab presence when org/DNA is not available yet (pre complete-team).
@@ -344,7 +344,7 @@ def evaluate_gap_report(
     """
     Gap report for an onboarding RAG session.
 
-    Uses Company DNA health (>= 80% overall) when org DNA exists; otherwise upload presence.
+    Uses Company Information health (>= 80% overall) when org DNA exists; otherwise upload presence.
     ``fields`` is retained for call-site compatibility (DNA scoring reads persisted CompanyDna).
 
     Pass ``db`` when evaluating inside an open transaction (e.g. complete_team) so the

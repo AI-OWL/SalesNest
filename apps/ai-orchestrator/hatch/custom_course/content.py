@@ -94,7 +94,7 @@ READ_SCRIPTING_RULES = (
     'of what to say. Never use phrasing like "explain that..." or "a strong rep might say..."; '
     "write the actual words the rep would say, as if speaking them right now.\n"
     '6. Every "quote" and "avoid" moment must reference something SPECIFIC and concrete from '
-    "Company DNA (actual product name, real objection, ICP, pricing model, process) — never "
+    "Company Information (actual product name, real objection, ICP, pricing model, process) — never "
     "generic sales phrasing that could apply to any company.\n"
     '7. "label" on a "quote" moment should frame WHEN or WHY to say this '
     '(e.g. "Say this when they ask what you do:"), not just repeat the heading.\n'
@@ -131,12 +131,12 @@ async def _llm_pedagogy_json(
 
     system = (
         f"You are Hatch Coach writing learner content for module «{module_title}». "
-        "Return ONLY valid JSON. Use Company DNA and web context — no generic methodology. "
+        "Return ONLY valid JSON. Use Company Information and web context — no generic methodology. "
         "Teach for every screen: explain the why, guide when wrong, appreciate when correct. "
         f"{COACH_FULL_CONTRACT}\n{COACH_QUIZ_FEEDBACK}\n"
         f"{custom_course_llm_extra()}\n{extra}"
     )
-    user = f"COMPANY DNA (chunked):\n{chunk}\n\n{schema}"
+    user = f"Company Information (chunked):\n{chunk}\n\n{schema}"
     try:
         parsed = await openai_chat_json(system, user, temperature=0.28, timeout=90.0)
         return parsed if isinstance(parsed, dict) else None
@@ -183,7 +183,7 @@ async def payload_for_pedagogy_block(
         subtitle = (
             str(intro_parsed.get("subtitle")).strip()
             if isinstance(intro_parsed, dict) and intro_parsed.get("subtitle")
-            else f"What you'll practice in {module_title} — grounded in your Company DNA."
+            else f"What you'll practice in {module_title} — grounded in your Company Information."
         )
         body = (
             str(intro_parsed.get("body")).strip()
@@ -267,7 +267,7 @@ async def payload_for_pedagogy_block(
                 '9. Use "quote" (what a strong rep says) paired with "avoid" (what a weak rep says) '
                 "so the contrast is obvious. One pair only.\n"
                 f"{READ_SCRIPTING_RULES}\n"
-                "10. Ground the pair in a realistic moment from this module using Company DNA.\n"
+                "10. Ground the pair in a realistic moment from this module using Company Information.\n"
                 '11. Optional short "caption" on "avoid" may say why the weak line fails.'
             )
             llm_focus = f"examples: {(planner_hint or topic or module_title)[:60]}"

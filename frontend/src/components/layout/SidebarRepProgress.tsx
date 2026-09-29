@@ -40,7 +40,7 @@ export function SidebarRepProgress({ collapsed }: SidebarRepProgressProps) {
       >
         <div className="flex flex-col items-center gap-0.5">
           <Flame className="size-3.5 text-orange-400/90" strokeWidth={2} aria-hidden />
-          <span className="text-[11px] font-bold tabular-nums leading-none text-[color:var(--t1)]">
+          <span className="text-sn-xs font-bold tabular-nums leading-none text-[color:var(--t1)]">
             {streak}
           </span>
         </div>
@@ -56,16 +56,16 @@ export function SidebarRepProgress({ collapsed }: SidebarRepProgressProps) {
       <div className="flex items-center gap-2">
         <Flame className="size-4 shrink-0 text-orange-400/90" strokeWidth={2} aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-semibold tabular-nums leading-tight text-[color:var(--t1)]">
+          <p className="text-sn-xs font-semibold tabular-nums leading-tight text-[color:var(--t1)]">
             {streak} {streak === 1 ? 'day' : 'days'}
           </p>
-          <p className="text-[10px] font-medium text-[color:var(--t2)]">streak</p>
+          <p className="text-sn-xs font-medium text-[color:var(--t2)]">streak</p>
         </div>
         <div className="text-right">
-          <p className="text-[12px] font-semibold tabular-nums leading-tight text-[color:var(--t1)]">
+          <p className="text-sn-xs font-semibold tabular-nums leading-tight text-[color:var(--t1)]">
             {xp.toLocaleString()}
           </p>
-          <p className="text-[10px] font-medium text-[color:var(--t2)]">XP</p>
+          <p className="text-sn-xs font-medium text-[color:var(--t2)]">XP</p>
         </div>
       </div>
     </div>

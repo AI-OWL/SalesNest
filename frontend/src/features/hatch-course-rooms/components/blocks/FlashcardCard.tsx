@@ -127,7 +127,7 @@ export function FlashcardCard({
                   </p>{" "}
                   <div
                     className={cn(
-                      "text-[15px] sm:text-base leading-loose whitespace-pre-line",
+                      "text-sn-base sm:text-base leading-loose whitespace-pre-line",
                       "text-foreground",
                     )}
                   >

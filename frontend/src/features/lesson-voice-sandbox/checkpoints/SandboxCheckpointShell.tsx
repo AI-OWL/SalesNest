@@ -24,7 +24,7 @@ export function SandboxCheckpointShell({
       data-checkpoint="sandbox"
     >
       <header className="mb-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
           {eyebrow}
         </p>
         <h2 className="mt-2 text-[1.25rem] font-semibold tracking-tight text-[color:var(--t1)]">

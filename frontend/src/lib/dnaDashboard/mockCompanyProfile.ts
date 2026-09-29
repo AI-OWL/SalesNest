@@ -17,7 +17,7 @@ export const MOCK_COMPANY_PROFILE_VIEW: CompanyProfileView = {
   },
   validation: [
     { id: 'v1', label: 'Website crawl', status: 'verified', detail: 'Homepage + pricing indexed' },
-    { id: 'v2', label: 'ICP & buyer notes', status: 'needs_check', detail: 'Only partial role coverage' },
+    { id: 'v2', label: 'Prospect notes', status: 'needs_check', detail: 'Only partial role coverage' },
     { id: 'v3', label: 'Objection library', status: 'missing', detail: 'No uploads yet' },
     { id: 'v4', label: 'Competitive intel', status: 'needs_check', detail: 'Mentions competitors without depth' },
   ],

@@ -139,14 +139,14 @@ export function Features() {
     >
       <div className="relative z-[1] mx-auto w-full max-w-6xl">
         <div className="mb-8 max-w-xl">
-          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.32em] text-[#4f8ef7]">
+          <p className="font-mono text-sn-xs font-medium uppercase tracking-[0.32em] text-[#4f8ef7]">
             Capabilities
           </p>
           <h2 className="mt-3 font-display text-[clamp(28px,4vw,44px)] font-bold tracking-[-0.035em] text-[color:var(--text)]">
             How it{' '}
             <em className="not-italic text-[#4f8ef7] [font-style:italic]">helps your team</em>
           </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-[color:var(--text-40)]">
+          <p className="mt-3 text-sn-base leading-relaxed text-[color:var(--text-40)]">
             Six clear chapters. Hear Alex explain how we help. Book the walkthrough.
           </p>
         </div>
@@ -182,7 +182,7 @@ export function Features() {
                         selected ? 'text-[#4f8ef7]' : 'text-[color:var(--text-40)]',
                       )}
                     />
-                    <span className="text-[16px] font-medium leading-snug tracking-[-0.01em]">{item.label}</span>
+                    <span className="text-sn-md font-medium leading-snug tracking-[-0.01em]">{item.label}</span>
                   </button>
                 )
               })}
@@ -191,10 +191,10 @@ export function Features() {
 
           <div className="grid min-h-[380px] grid-rows-[auto_minmax(0,1fr)_auto] px-6 pb-6 pt-5 sm:px-8 md:min-h-0 md:h-[440px]">
             <div className="min-w-0">
-              <p className="truncate text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--text)]">
+              <p className="truncate text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--text)]">
                 {active.label}
               </p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-[color:var(--text-40)]">
+              <p className="mt-0.5 flex items-center gap-1.5 text-sn-xs text-[color:var(--text-40)]">
                 <Volume2 className="h-3.5 w-3.5 shrink-0 text-[#4f8ef7]" />
                 {status}
               </p>
@@ -228,7 +228,7 @@ export function Features() {
             </div>
 
             <div className="flex flex-col items-center gap-4 pt-2">
-              <p className="max-w-md text-center text-[13px] leading-relaxed text-[color:var(--text-60)]">
+              <p className="max-w-md text-center text-sn-sm leading-relaxed text-[color:var(--text-60)]">
                 {active.story}
               </p>
               <BookDemoButton className="inline-flex shrink-0 items-center rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3d7de0]">

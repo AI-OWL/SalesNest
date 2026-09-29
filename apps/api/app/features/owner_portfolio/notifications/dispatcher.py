@@ -159,11 +159,11 @@ def _dna_events(digest_entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 "category": TriggerCategory.DNA_STALENESS.value,
                 "store_id": sid,
                 "store_name": name,
-                "title": f"{name} Company DNA is stale",
+                "title": f"{name} Company Information is stale",
                 "body": str(
                     entry.get("detail_line")
                     or entry.get("headline")
-                    or "Company DNA needs a refresh."
+                    or "Company Information needs a refresh."
                 ),
                 "severity": severity_for_category(TriggerCategory.DNA_STALENESS.value),
                 "timestamp": str(entry.get("timestamp") or _utcnow().isoformat()),

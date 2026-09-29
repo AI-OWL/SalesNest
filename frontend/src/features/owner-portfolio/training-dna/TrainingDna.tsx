@@ -34,13 +34,13 @@ import { ObjectionBankTab } from './objections/ObjectionBankTab';
 type TabId = 'dna' | 'modules' | 'objections';
 
 const SECTION_TABS = [
-  { id: 'dna' as const, label: 'Company DNA Manager', icon: Dna },
+  { id: 'dna' as const, label: 'Company Information Manager', icon: Dna },
   { id: 'modules' as const, label: 'Hatch Module Library', icon: BookOpen },
   { id: 'objections' as const, label: 'Objection Bank', icon: ClipboardCheck },
 ];
 
 /**
- * Owner Training & Company DNA — same chrome as Benchmarking / Agent Briefing.
+ * Owner Training & Company Information — same chrome as Benchmarking / Agent Briefing.
  */
 export function TrainingDna() {
   const [tab, setTab] = useState<TabId>('dna');
@@ -82,10 +82,10 @@ export function TrainingDna() {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
-          <p className="text-[15px] font-semibold text-[color:var(--t1)]">
-            Could not load Training & Company DNA
+          <p className="text-sn-base font-semibold text-[color:var(--t1)]">
+            Could not load Training & Company Information
           </p>
-          <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+          <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
             {(training.error as Error)?.message ?? 'Please try again.'}
           </p>
         </div>
@@ -121,7 +121,7 @@ export function TrainingDna() {
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
         eyebrow="Executive Suite"
-        title="Training & Company DNA"
+        title="Training & Company Information"
         subtitle={`DNA, modules, and objections for ${data.group_name}.`}
       />
 
@@ -166,7 +166,7 @@ export function TrainingDna() {
                     ? `${formatPct(data.objections.summary.weakest_avg)} pass rate`
                     : 'Not enough attempt data'
                   : data.objections.summary.category_count === 0
-                    ? 'Add objections in Company DNA'
+                    ? 'Add objections in Company Information'
                     : `${data.objections.summary.category_count} categories`,
                 icon: ClipboardCheck,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
@@ -181,7 +181,7 @@ export function TrainingDna() {
             tabs={SECTION_TABS}
             active={tab}
             onChange={setTab}
-            ariaLabel="Training & Company DNA sections"
+            ariaLabel="Training & Company Information sections"
             className="overflow-x-auto"
           />
         }
@@ -300,7 +300,7 @@ export function TrainingDna() {
         }
         footer={
           kpi.kind === 'dna'
-            ? 'Next: restore or rewrite stale sections on Company DNA Manager so modules stop teaching outdated copy.'
+            ? 'Next: restore or rewrite stale sections on Company Information Manager so modules stop teaching outdated copy.'
             : kpi.kind === 'modules'
               ? 'Next: open the flagged module in Hatch Module Library and either refresh content or push a cleaner version.'
               : 'Next: jump to the weakest category in Objection Bank and update the talk track for those weak stores.'

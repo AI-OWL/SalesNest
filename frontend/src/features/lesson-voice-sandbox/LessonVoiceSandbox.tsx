@@ -94,7 +94,7 @@ export function LessonVoiceSandbox() {
         {doneBanner ? (
           <p className="px-6 pb-4 text-center text-sm text-[color:var(--t2)]">
             End of mock lessons — edit{' '}
-            <code className="rounded bg-[color:var(--s2)] px-1.5 py-0.5 text-[12px]">
+            <code className="rounded bg-[color:var(--s2)] px-1.5 py-0.5 text-sn-xs">
               lesson-voice-sandbox/mockContent.ts
             </code>{' '}
             to iterate on copy.

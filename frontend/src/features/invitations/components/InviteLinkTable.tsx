@@ -44,7 +44,7 @@ export function InviteLinkTable({ links, onDeactivate }: InviteLinkTableProps) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="sn-table-05 w-full text-sm">
         <thead>
           <tr className="border-b border-border">
             <th className="text-left py-2 px-3 font-medium text-muted-foreground">Link</th>

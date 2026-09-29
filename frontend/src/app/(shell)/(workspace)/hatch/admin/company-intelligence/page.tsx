@@ -369,7 +369,7 @@ export default function CompanyIntelligencePage() {
             <div className="flex min-w-0 flex-1 items-start gap-3">
               <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <p className="text-sn-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Pinned market (Location tab)
                 </p>
                 <p className="text-sm font-semibold text-foreground">
@@ -593,7 +593,7 @@ export default function CompanyIntelligencePage() {
                     </ResponsiveContainer>
                   </div>
                   <div className="mt-4 overflow-x-auto rounded-lg border border-border dark:border-white/10">
-                    <table className="w-full min-w-[640px] text-left text-sm">
+                    <table className="sn-table-05 w-full min-w-[640px] text-left text-sm">
                       <thead>
                         <tr className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground dark:border-white/10">
                           <th className="px-3 py-2">OEM</th>
@@ -620,7 +620,7 @@ export default function CompanyIntelligencePage() {
               {modelMatrix.length > 0 && (
                 <IntelCard eyebrow="Model vs model" title="Direct competitive map (U.S. shoppers)">
                   <div className="overflow-x-auto rounded-lg border border-border dark:border-white/10">
-                    <table className="w-full min-w-[880px] text-left text-sm">
+                    <table className="sn-table-05 w-full min-w-[880px] text-left text-sm">
                       <thead>
                         <tr className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground dark:border-white/10">
                           <th className="px-3 py-2">Segment</th>
@@ -1006,7 +1006,7 @@ export default function CompanyIntelligencePage() {
                 <section className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-white/10">
                   <h2 className="mb-3 text-lg font-semibold">Full model table + Hatch showroom signals</h2>
                   <div className="overflow-x-auto rounded-lg border border-border dark:border-white/10">
-                    <table className="w-full min-w-[920px] text-left text-sm">
+                    <table className="sn-table-05 w-full min-w-[920px] text-left text-sm">
                       <thead>
                         <tr className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground dark:border-white/10">
                           <th className="sticky left-0 z-[1] bg-muted px-3 py-2">Model</th>

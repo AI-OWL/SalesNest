@@ -69,7 +69,7 @@ export function SandboxSpokenBeats({
         })}
       </button>
       {!complete && shown.length > 0 && onAdvance ? (
-        <p className="mt-3 text-[11px] text-[color:var(--t3)]">Tap for next</p>
+        <p className="mt-3 text-sn-xs text-[color:var(--t3)]">Tap for next</p>
       ) : null}
     </div>
   );

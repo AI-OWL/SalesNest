@@ -657,7 +657,7 @@ def _paragraph_blocks_body(blocks: Any) -> str:
 
 
 def _columns_body(columns: Any) -> tuple[str, str, List[str]]:
-    """Company DNA who-we-are columns → heading, body, items."""
+    """Company Information who-we-are columns → heading, body, items."""
     if not isinstance(columns, list) or not columns:
         return "", "", []
     headings: List[str] = []

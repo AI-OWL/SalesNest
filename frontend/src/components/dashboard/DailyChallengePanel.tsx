@@ -159,7 +159,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
         <span className="section-label min-w-0 flex-1 truncate leading-none text-muted-foreground">
           Daily challenge
         </span>
-        <span className="shrink-0 text-[10px] text-slate-400 tabular-nums">
+        <span className="shrink-0 text-sn-xs text-slate-400 tabular-nums">
           Next · {formatReset(data.resets_at)}
         </span>
       </div>
@@ -169,7 +169,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
         <div className="flex items-center justify-between gap-2 mb-1.5">
           <span className="text-sm font-semibold text-foreground line-clamp-2 min-w-0">{ch.title}</span>
           <span
-            className="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-bold tabular-nums"
+            className="shrink-0 rounded-full border px-2 py-0.5 text-sn-xs font-bold tabular-nums"
             style={{
               background: 'var(--sn-dash-gold-bg, rgba(245, 166, 35, 0.12))',
               borderColor: 'var(--sn-dash-gold-border, rgba(245, 166, 35, 0.25))',
@@ -182,7 +182,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
         <p className="text-xs leading-snug mb-2.5 line-clamp-2" style={{ color: 'var(--sn-text-2)' }}>
           {ch.scenario_brief}
         </p>
-        <div className="flex items-center justify-between text-[11px] mb-1" style={{ color: 'var(--sn-text-3)' }}>
+        <div className="flex items-center justify-between text-sn-xs mb-1" style={{ color: 'var(--sn-text-3)' }}>
           <span>{done ? `Your score · ${data.my_score}%` : 'Complete once to rank'}</span>
           <span className="flex items-center gap-1 tabular-nums">
             <Users className="w-3 h-3 shrink-0 opacity-80" aria-hidden />
@@ -226,7 +226,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
       <div className="mt-3 pt-3">
         <div className="flex items-center gap-1.5 mb-1.5">
           <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--sn-dash-gold, var(--sn-gold))' }} aria-hidden />
-          <span className="text-[13px] font-semibold text-foreground">Learn from the board</span>
+          <span className="text-sn-sm font-semibold text-foreground">Learn from the board</span>
         </div>
         <p className="text-xs leading-relaxed" style={{ color: 'var(--sn-text-2)' }}>
           {data.learn_tip}
@@ -238,13 +238,13 @@ export function DailyChallengePanel({ className }: { className?: string }) {
           </div>
           <div className="space-y-1.5">
             {data.leaderboard.length === 0 ? (
-              <p className="text-[11px] text-muted-foreground py-2">No scores yet — be first.</p>
+              <p className="text-sn-xs text-muted-foreground py-2">No scores yet — be first.</p>
             ) : (
               data.leaderboard.slice(0, 3).map((e) => (
                 <div
                   key={`${e.rank}-${e.user_id}`}
                   className={cn(
-                    'flex items-center gap-2 rounded-md px-2 py-1.5 text-[11px]',
+                    'flex items-center gap-2 rounded-md px-2 py-1.5 text-sn-xs',
                     e.is_you && 'ring-1 ring-[var(--sn-red)]/40',
                   )}
                   style={{
@@ -258,7 +258,7 @@ export function DailyChallengePanel({ className }: { className?: string }) {
                   <span className={cn('flex-1 truncate text-foreground', e.is_you ? 'font-semibold' : 'font-medium')}>
                     {e.display_name}
                     {e.is_you && (
-                      <span className="ml-1.5 text-[10px] font-bold uppercase tracking-wide" style={{ color: 'var(--sn-red)' }}>
+                      <span className="ml-1.5 text-sn-xs font-bold uppercase tracking-wide" style={{ color: 'var(--sn-red)' }}>
                         You
                       </span>
                     )}
@@ -272,14 +272,14 @@ export function DailyChallengePanel({ className }: { className?: string }) {
 
         {!done && data.peers_above.length > 0 && (
           <div className="mt-3 pt-3">
-            <p className="text-[10px] font-semibold mb-2" style={{ color: 'var(--sn-text-3)' }}>
+            <p className="text-sn-xs font-semibold mb-2" style={{ color: 'var(--sn-text-3)' }}>
               Leaders to watch
             </p>
             <div className="flex flex-wrap gap-1.5">
               {data.peers_above.slice(0, 3).map((p) => (
                 <span
                   key={p.rank + p.display_name}
-                  className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground"
+                  className="rounded-full bg-muted px-2 py-0.5 text-sn-xs text-muted-foreground"
                 >
                   {p.display_name} · {p.score} pts
                 </span>

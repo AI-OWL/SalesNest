@@ -93,18 +93,18 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
           column && 'justify-center py-8',
         )}
       >
-        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
+        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</p>
         {detail ? (
           <>
-            <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
               {detail}
             </p>
             <button
               type="button"
               onClick={goToDna}
-              className="mt-3 inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white transition-colors hover:opacity-90"
+              className="mt-3 inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-sn-xs font-semibold text-white transition-colors hover:opacity-90"
             >
-              Generate Company DNA
+              Generate Company Information
             </button>
           </>
         ) : null}
@@ -113,14 +113,14 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
 
   if (isLoading) {
     return renderGenerateState(
-      'Company DNA',
-      'Generate Company DNA first so SalesNest can create accurate modules, simulations, and coaching insights.',
+      'Company Information',
+      'Generate Company Information first so SalesNest can create accurate modules, practice, and coaching.',
     );
   }
   if (isError || !data) {
     return renderGenerateState(
-      'Company DNA not generated yet',
-      'Generate Company DNA first so SalesNest can create accurate modules, simulations, and coaching insights.',
+      'Company Information not generated yet',
+      'Generate Company Information first so SalesNest can create accurate modules, practice, and coaching.',
     );
   }
   const overallFromHealth = Math.min(
@@ -130,8 +130,8 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
   const dnaGenerated = Boolean(data.dna_built_at) || overallFromHealth > 0;
   if (!dnaGenerated) {
     return renderGenerateState(
-      'Company DNA not generated yet',
-      'Generate Company DNA first so SalesNest can create accurate modules, simulations, and coaching insights.',
+      'Company Information not generated yet',
+      'Generate Company Information first so SalesNest can create accurate modules, practice, and coaching.',
     );
   }
 
@@ -169,11 +169,11 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
     >
       <div className="flex flex-col md:flex-row md:items-center">
         <div className="flex w-full shrink-0 flex-col border-b border-[color:var(--line)] px-5 py-[14px] md:w-[148px] md:border-b-0 md:border-r md:pr-5">
-          <p className="mb-1 text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--blue)]">Company DNA</p>
-          <p className="mb-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+          <p className="mb-1 text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--blue)]">Company Information</p>
+          <p className="mb-0.5 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             {displayCompanyName}
           </p>
-          <p className="line-clamp-2 text-[11px] leading-snug text-[color:var(--t3)]">
+          <p className="line-clamp-2 text-sn-xs leading-snug text-[color:var(--t3)]">
             {(data.admin_tagline || '').trim() || 'The company knowledge your training is built from'}
           </p>
         </div>
@@ -193,7 +193,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
                 onClick={(e) => e.stopPropagation()}
                 onKeyDown={(e) => e.stopPropagation()}
               >
-                <p className="mb-1.5 text-[10px] text-[color:var(--t3)]">{label}</p>
+                <p className="mb-1.5 text-sn-xs text-[color:var(--t3)]">{label}</p>
                 <div className="mb-1.5 h-0.5 w-full overflow-hidden rounded-[1px] bg-[color:var(--s4)]">
                   {has ? (
                     <div
@@ -203,7 +203,7 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
                   ) : null}
                 </div>
                 <p
-                  className={cn('text-[11px] tabular-nums', has ? 'font-medium' : 'font-normal text-[color:var(--t3)]')}
+                  className={cn('text-sn-xs tabular-nums', has ? 'font-medium' : 'font-normal text-[color:var(--t3)]')}
                   style={has ? { color: pillarValueColor(v) } : undefined}
                 >
                   {has ? `${v}%` : 'Not set'}
@@ -215,15 +215,15 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
 
         <div className="flex w-full shrink-0 flex-col px-5 py-[14px] text-left md:w-[90px] md:text-right">
           <p
-            className="text-[17px] font-medium tabular-nums tracking-[-0.03em]"
+            className="text-sn-md font-medium tabular-nums tracking-[-0.03em]"
             style={{ color: readiness.isProfileReady ? 'var(--g)' : 'var(--a)' }}
           >
             {overall}%
           </p>
-          <p className="mt-0.5 text-[10px] text-[color:var(--t3)]">Overall</p>
+          <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">Overall</p>
           <span
             className={cn(
-              'mt-1 inline-block rounded px-[7px] py-0.5 text-[10px] font-medium',
+              'mt-1 inline-block rounded px-[7px] py-0.5 text-sn-xs font-medium',
               readiness.isProfileReady
                 ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
                 : 'bg-[color:var(--at)] text-[color:var(--a)]',
@@ -242,13 +242,13 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
         >
           <div className="flex min-w-0 items-center gap-[7px]">
             <span className="size-[5px] shrink-0 rounded-full bg-[color:var(--a)]" aria-hidden />
-            <p className="text-[11px] leading-snug text-[rgba(255,159,10,0.65)]">
+            <p className="text-sn-xs leading-snug text-[rgba(255,159,10,0.65)]">
               {zeroCount} {zeroCount === 1 ? 'section' : 'sections'} missing — add them so generated training matches how you sell
             </p>
           </div>
           <button
             type="button"
-            className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left text-[11px] font-medium text-[color:var(--a)] sm:text-right"
+            className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left text-sn-xs font-medium text-[color:var(--a)] sm:text-right"
             onClick={(e) => {
               e.stopPropagation();
               router.push('/companydna');

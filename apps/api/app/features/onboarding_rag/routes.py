@@ -304,7 +304,7 @@ def refresh_gap_report(
     session_id: str = Query(..., min_length=1, max_length=128),
     user=Depends(get_current_user),
 ) -> GapReportResponse:
-    """Re-evaluate gap report against persisted Company DNA (post review / gap fill)."""
+    """Re-evaluate gap report against persisted Company Information (post review / gap fill)."""
     _assert_rag_session_access(user, session_id)
     user_id = str(user.id)
     org_id: Optional[str] = None

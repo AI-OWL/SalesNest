@@ -53,7 +53,7 @@ export default function ProductFeaturePage({ params }: { params: { feature: stri
 
             {'roi' in feature && feature.roi.length > 0 ? (
               <div className="lp-feature-panel p-5">
-                <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[color:var(--text-40)]">
+                <p className="text-sn-xs font-bold uppercase tracking-[0.18em] text-[color:var(--text-40)]">
                   ROI signals
                 </p>
                 <div className="mt-5 grid gap-3">

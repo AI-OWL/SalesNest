@@ -110,7 +110,7 @@ export function AdminInsightsPanel({
                 <dt className={ADMIN_MICRO_LABEL}>{h.label}</dt>
                 <dd
                   className={cn(
-                    'mt-1.5 text-[20px] leading-none sm:text-[22px]',
+                    'mt-1.5 text-sn-lg leading-none sm:text-sn-xl',
                     A_NUM,
                     h.tone ? TONE[h.tone].fg : undefined,
                   )}
@@ -142,7 +142,7 @@ export function AdminInsightsPanel({
               <span
                 className={cn(
                   'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full',
-                  'text-[11px] font-semibold',
+                  'text-sn-xs font-semibold',
                   i === 0
                     ? 'bg-[color:var(--rt)] text-[color:var(--r)]'
                     : 'bg-[color:var(--bt)] text-[color:var(--blue)]',
@@ -153,7 +153,7 @@ export function AdminInsightsPanel({
               </span>
               <p
                 className={cn(
-                  'min-w-0 text-[13px] leading-snug',
+                  'min-w-0 text-sn-sm leading-snug',
                   i === 0
                     ? 'font-semibold text-[color:var(--t1)]'
                     : 'font-medium text-[color:var(--t2)]',

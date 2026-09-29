@@ -1,7 +1,7 @@
 """
 CRM field intelligence for admin analytics.
 
-Pulls real Company DNA objection/lost-stage snapshots and workspace ingest
+Pulls real Company Information objection/lost-stage snapshots and workspace ingest
 event_type tallies. Does not invent deal-stage funnels or objection
 occurrence counts when the sync only stored names / heuristic frequency.
 """
@@ -313,7 +313,7 @@ def build_crm_field_intelligence(
             count=len(raw_objs) or objections_in_dna,
             populated=len(raw_objs) > 0 or objections_in_dna > 0,
             detail=(
-                f"{len(raw_objs)} in Company DNA"
+                f"{len(raw_objs)} in Company Information"
                 if raw_objs
                 else (
                     f"{objections_in_dna} counter only — texts not in DNA yet"

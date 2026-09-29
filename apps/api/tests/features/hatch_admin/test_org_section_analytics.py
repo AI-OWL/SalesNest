@@ -36,6 +36,7 @@ def test_voice_live_schema_defaults():
     assert body.needs_coaching_reps == 0
     assert body.weakest_skill is None
     assert body.skill_gaps == []
+    assert body.recent_conversations == []
     assert body.focus_themes == []
     assert body.score_bands == []
     assert body.volume_over_time == []

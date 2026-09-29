@@ -133,10 +133,10 @@ export function TuneTheLineCheckpoint({
         )}
       >
         <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-5 py-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
             Live line
           </p>
-          <p className="text-[11px] font-medium tabular-nums tracking-[0.06em] text-[color:var(--t2)]">
+          <p className="text-sn-xs font-medium tabular-nums tracking-[0.06em] text-[color:var(--t2)]">
             Take {index + 1} <span className="opacity-50">/ {variants.length}</span>
           </p>
         </div>
@@ -197,7 +197,7 @@ export function TuneTheLineCheckpoint({
               }
             />
           </div>
-          <div className="mt-2.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+          <div className="mt-2.5 flex items-center justify-between text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
             <span>{config.leftLabel}</span>
             <span>{config.rightLabel}</span>
           </div>

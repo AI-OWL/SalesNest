@@ -270,7 +270,7 @@ export function EmotionHeatmap({ callId, mode, websocket, oceanScore, onTimestam
           <button
             key={key}
             onClick={() => toggleLine(key)}
-            className="flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] border transition-all"
+            className="flex items-center gap-1.5 px-2 py-1 rounded-full text-sn-xs border transition-all"
             style={{
               borderColor: visibleKeys.has(key) ? color : 'var(--sn-border)',
               background: visibleKeys.has(key) ? `${color}18` : 'transparent',

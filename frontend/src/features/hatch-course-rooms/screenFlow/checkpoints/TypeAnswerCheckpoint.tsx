@@ -121,7 +121,7 @@ export function TypeAnswerCheckpoint({
           aria-label="Your answer"
         />
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[11px] text-[color:var(--t3)]">
+          <p className="text-sn-xs text-[color:var(--t3)]">
             {value.length}/{maxLen}
           </p>
           <button

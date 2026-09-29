@@ -12,7 +12,7 @@ export type FetchLabPageDataResult = {
 };
 
 /**
- * Loads Company DNA + all hatch courses (summary), then full course payloads in parallel.
+ * Loads Company Information + all hatch courses (summary), then full course payloads in parallel.
  * Call only from the browser (uses auth session from `api` / Zustand).
  */
 export async function fetchLabPageData(): Promise<FetchLabPageDataResult> {

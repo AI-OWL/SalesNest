@@ -66,8 +66,8 @@ export function ProductPlatformMockup({
         </aside>
 
         <div className="min-w-0 flex-1 bg-white p-3 sm:p-4">
-          <p className="text-[10px] font-medium text-[#64748b]">Good morning, Alex</p>
-          <p className="mt-0.5 text-[11px] font-semibold text-[#0f172a]">Team overview</p>
+          <p className="text-sn-xs font-medium text-[#64748b]">Good morning, Alex</p>
+          <p className="mt-0.5 text-sn-xs font-semibold text-[#0f172a]">Team overview</p>
 
           <div className="mt-3 grid grid-cols-3 gap-2">
             {[

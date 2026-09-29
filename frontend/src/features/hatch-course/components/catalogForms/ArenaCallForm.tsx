@@ -99,7 +99,7 @@ export function ArenaCallForm({
 
   return (
     <div className="space-y-4">
-      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
         Setup screen before a practice voice call. Often runtime-generated in Arena, but editable when stored as a
         block.
       </p>

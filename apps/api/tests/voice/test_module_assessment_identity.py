@@ -35,7 +35,7 @@ def test_coerce_reads_orm_session_metadata_not_sqlalchemy_metadata():
             "mode": "hatch_module_assessment",
             "prospect_name": "Jordan Lee",
             "prospect_role": "Curious buyer",
-            "scenario_title": "Company DNA — live voice certification",
+            "scenario_title": "Company Information — live voice certification",
         },
     )
     meta = coerce_training_session_metadata(ts)

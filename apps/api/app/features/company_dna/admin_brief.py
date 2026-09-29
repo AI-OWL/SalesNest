@@ -1,4 +1,4 @@
-"""LLM-backed admin-facing Company DNA brief — cached by content fingerprint (one API call per real change)."""
+"""LLM-backed admin-facing Company Information brief — cached by content fingerprint (one API call per real change)."""
 
 from __future__ import annotations
 

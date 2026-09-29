@@ -59,19 +59,19 @@ function ReviewHeader({
   return (
     <section className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden p-0')}>
       <div className="border-b border-[color:var(--line2)] p-6 sm:p-8">
-        <p className={cn('text-[11px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Post call review</p>
+        <p className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Post call review</p>
         <h1 className="mt-2 text-[clamp(1.35rem,3vw,1.75rem)] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
           {postCallReviewTitle(session)}
         </h1>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[color:var(--t2)]">
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sn-sm text-[color:var(--t2)]">
           <span className="inline-flex items-center gap-1.5">
             <Clock className="size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
             {when}
           </span>
           {duration ? (
             <span className="inline-flex items-center gap-1.5 tabular-nums">
-              <span className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Duration</span>
+              <span className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Duration</span>
               {duration}
             </span>
           ) : null}
@@ -81,7 +81,7 @@ function ReviewHeader({
       <div className="flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-8">
         {score != null ? (
           <div>
-            <p className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>
+            <p className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>
               Overall performance
             </p>
             <div className="mt-2 flex items-baseline gap-2">
@@ -91,17 +91,17 @@ function ReviewHeader({
               >
                 {score}
               </span>
-              <span className={cn('pb-2 text-[14px] font-medium', REPORT_MUTED)}>/ 100</span>
+              <span className={cn('pb-2 text-sn-base font-medium', REPORT_MUTED)}>/ 100</span>
             </div>
           </div>
         ) : (
-          <p className={cn('text-[13px]', REPORT_MUTED)}>Score pending analysis.</p>
+          <p className={cn('text-sn-sm', REPORT_MUTED)}>Score pending analysis.</p>
         )}
 
         {verdict ? (
           <blockquote className="max-w-xl border-l-[3px] border-[color:var(--blue)] pl-4">
-            <p className="text-[15px] font-medium leading-snug text-[color:var(--t1)]">&ldquo;{verdict}&rdquo;</p>
-            <p className={cn('mt-1 text-[11px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Call verdict</p>
+            <p className="text-sn-base font-medium leading-snug text-[color:var(--t1)]">&ldquo;{verdict}&rdquo;</p>
+            <p className={cn('mt-1 text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Call verdict</p>
           </blockquote>
         ) : null}
       </div>

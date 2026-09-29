@@ -114,14 +114,14 @@ function MetricCard({
           </span>
         ) : null}
       </div>
-      <p className="mb-2 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+      <p className="mb-2 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
         {label}
       </p>
       <p className="text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-[-0.045em] tabular-nums text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
         {value}
       </p>
       <div className="mt-auto pt-2">
-        <p className="m-0 text-[12px] leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+        <p className="m-0 text-sn-xs leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
           {description}
         </p>
         {footer}

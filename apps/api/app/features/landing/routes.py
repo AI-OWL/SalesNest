@@ -10,6 +10,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, EmailStr, Field
 
+from app.core.config import settings
 from app.features.landing.ae_intro import AE_INTRO_SCRIPT, AE_INTRO_VOICE
 from app.features.landing.features import get_feature
 from app.features.landing.practice_catalog import public_catalog
@@ -25,6 +26,7 @@ from app.features.landing.practice_leads import (
 from app.features.landing.testimonials import TESTIMONIALS
 from app.features.landing.tts import landing_mp3
 from app.features.landing.voice_practice import customer_reply
+from app.services.email_service import send_integration_request_email
 
 router = APIRouter()
 
@@ -113,6 +115,8 @@ async def landing_testimonial_voice(testimonial_id: str):
         gender=item["gender"],
         cache_ns=f"testimonial-{item['id']}",
         skip_kokoro=True,
+        openai_voice=item["voice"],
+        instructions=item["delivery"],
     )
 
 
@@ -215,3 +219,30 @@ async def landing_voice_opening(persona_id: str, request: Request):
         cache_ns=f"voice-open-{persona['id']}",
         skip_kokoro=True,
     )
+
+
+class IntegrationRequestBody(BaseModel):
+    name: str = Field(..., min_length=2, max_length=120)
+    email: EmailStr
+
+
+@router.post("/integration-request")
+async def landing_integration_request(body: IntegrationRequestBody):
+    """One public request for a CRM or app that is not listed yet."""
+    to_addr = (settings.INTEGRATION_REQUEST_TO_EMAIL or "").strip()
+    if not to_addr:
+        raise HTTPException(status_code=500, detail="Integration request inbox is not configured")
+
+    err = send_integration_request_email(
+        to_email=to_addr,
+        requester_email=str(body.email),
+        requester_name="",
+        crm_name=body.name.strip(),
+        website=None,
+        use_case="Requested from the landing page so it can be added to SalesNest.",
+    )
+    if err:
+        raise HTTPException(
+            status_code=502, detail="Could not deliver your request. Please try again."
+        )
+    return {"message": "Request received"}

@@ -1,4 +1,4 @@
-"""Predefined catalog scenarios map to Company DNA focus chips."""
+"""Predefined catalog scenarios map to Company Information focus chips."""
 
 from app.features.playground.dna_focus import PlaygroundFocusArea
 from app.features.playground.predefined_dna_focus import (

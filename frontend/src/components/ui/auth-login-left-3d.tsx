@@ -74,13 +74,13 @@ function TestimonialCard({
           </Avatar>
           <div className="min-w-0 flex-1 flex-col">
             <p className="truncate text-sm font-medium text-[color:var(--text)]">{name}</p>
-            <p className="truncate text-[11px] font-medium text-[color:var(--text-40)]">{username}</p>
+            <p className="truncate text-sn-xs font-medium text-[color:var(--text-40)]">{username}</p>
           </div>
         </div>
-        <span className="sn-auth-tag mt-2 inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide">
+        <span className="sn-auth-tag mt-2 inline-block rounded-full border px-2 py-0.5 text-sn-xs font-medium uppercase tracking-wide">
           {tag}
         </span>
-        <blockquote className="mt-2.5 text-[13px] leading-snug text-[color:var(--text)]">&ldquo;{body}&rdquo;</blockquote>
+        <blockquote className="mt-2.5 text-sn-sm leading-snug text-[color:var(--text)]">&ldquo;{body}&rdquo;</blockquote>
       </div>
     </div>
   )

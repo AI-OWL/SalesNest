@@ -142,6 +142,21 @@ def test_plan_slots_covers_every_situation_at_all_difficulties():
     assert assigned[len(sits) * 2].motion_primary == "renewal"
 
 
+def test_plan_slots_can_request_hard_only():
+    wire = _salesnest_wire()
+    area = PlaygroundFocusArea(id="pricing", label="Pricing", needles=["pricing"])
+    sits = extract_situations_for_area(wire, area)
+    assigned = plan_slots_for_situations(
+        sits,
+        area_id="pricing",
+        hub_id="saas",
+        difficulties=["hard"],
+    )
+    assert assigned
+    assert all(slot.difficulty == "hard" for slot in assigned)
+    assert len(assigned) == len(sits)
+
+
 def test_plan_slots_objections_are_n_times_three():
     wire = _salesnest_wire()
     area = PlaygroundFocusArea(id="objections", label="Objections", needles=["budget"])

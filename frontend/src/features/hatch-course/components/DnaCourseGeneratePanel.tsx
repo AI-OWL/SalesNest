@@ -14,7 +14,7 @@ import { verifyLibraryCourseExists } from '@/lib/library/fetchLibraryCourseById'
 import { useHatchSetupPaths } from '@/lib/hooks/useHatchSetupPaths';
 
 /**
- * Optional fast path on Create Course: scaffold modules from Company DNA, then generate AI content.
+ * Optional fast path on Create Course: scaffold modules from Company Information, then generate AI content.
  */
 export function DnaCourseGeneratePanel() {
   const router = useRouter();
@@ -34,7 +34,7 @@ export function DnaCourseGeneratePanel() {
     try {
       const res = await generateCourseModulesFromDna();
       if (res.error) {
-        setError(res.error || 'Could not generate modules. Complete Company DNA and try again.');
+        setError(res.error || 'Could not generate modules. Complete Company Information and try again.');
         return;
       }
       let courseIdResolved: string | null = null;
@@ -67,7 +67,7 @@ export function DnaCourseGeneratePanel() {
         courseIdResolved = res.data.course_id;
       }
       if (!courseIdResolved) {
-        setError('Could not generate modules. Complete Company DNA and try again.');
+        setError('Could not generate modules. Complete Company Information and try again.');
         return;
       }
       const verified = await verifyLibraryCourseExists(courseIdResolved);
@@ -115,9 +115,9 @@ export function DnaCourseGeneratePanel() {
     <div className="space-y-4 overflow-visible rounded-xl border border-dashed border-border/80 bg-card p-6 dark:border-white/[0.08]">
       <div className="flex items-start gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">Generate from Company DNA</h2>
+          <h2 className="text-base font-semibold text-foreground">Generate from Company Information</h2>
           <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-            Skip the conversation wizard: create six company-specific modules from your saved Company DNA,
+            Skip the conversation wizard: create six company-specific modules from your saved Company Information,
             then run the standard AI content pass for the draft course.
           </p>
         </div>

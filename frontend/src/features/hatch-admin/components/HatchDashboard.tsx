@@ -53,13 +53,15 @@ function HatchManagerDashboardContent({ variant }: { variant: HatchDashboardVari
   if (error && !enhancedDashboard && !dashboard) {
     return (
       <HatchLeadLibraryPageChrome>
-        <div className="py-20 text-center">
-          <p className="text-amber-600 dark:text-amber-400">{error}</p>
-          <p className="mt-2 text-sm text-[color:var(--t2)]">
-            We&apos;re still waking up your workspace — try again in a moment.
+        <div className="flex min-h-[50vh] flex-col items-center justify-center px-6 text-center">
+          <p className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+            Open the workspace again
           </p>
-          <Button variant="outline" className="mt-4 rounded-xl" onClick={() => void fetchEnhancedDashboard()}>
-            Retry
+          <p className="mt-2 max-w-sm text-sn-sm leading-relaxed text-[color:var(--t2)]">
+            Try again to load your team, training, and progress.
+          </p>
+          <Button variant="outline" className="mt-5" onClick={() => void fetchEnhancedDashboard()}>
+            Try again
           </Button>
         </div>
       </HatchLeadLibraryPageChrome>

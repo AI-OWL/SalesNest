@@ -52,7 +52,7 @@ WORKFLOW_PROVIDERS: Dict[WorkflowKey, str] = {
 }
 
 WORKFLOW_DESCRIPTIONS: Dict[WorkflowKey, str] = {
-    "dna_enrich": "Company DNA profile generation and enrichment jobs",
+    "dna_enrich": "Company Information profile generation and enrichment jobs",
     "module_generation": "AI-generated training module content from files or wizard",
     "sales_ramp": "Sales ramp curriculum creation and course AI conversations",
     "course_conversation": "Interactive AI chat inside Hatch training courses",

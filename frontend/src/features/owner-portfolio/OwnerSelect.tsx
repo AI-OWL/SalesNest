@@ -54,7 +54,7 @@ export function OwnerSelect({
       <AnimatedDropdown
         className={cn(
           'min-w-0 flex-1',
-          size === 'sm' && '[&_button]:h-9 [&_button]:text-[12.5px]',
+          size === 'sm' && '[&_button]:h-9 [&_button]:text-sn-sm',
         )}
         options={options.map((o) => ({
           id: o.value,

@@ -145,7 +145,7 @@ export function ArenaIntroForm({
         {stages.map((stage, idx) => (
           <div key={idx} className={cn(editorNestedCardClass, 'space-y-2 p-3')}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] text-[color:var(--t3)]">Stage {idx + 1}</span>
+              <span className="text-sn-xs text-[color:var(--t3)]">Stage {idx + 1}</span>
               <div className="flex items-center gap-1">
                 <button type="button" className={editorGhostBtnClass} onClick={() => move(idx, -1)} disabled={idx === 0}>
                   <ChevronUp className="size-3.5" />

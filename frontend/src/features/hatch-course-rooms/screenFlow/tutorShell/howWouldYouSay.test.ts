@@ -12,7 +12,7 @@ import {
   withPreExampleCheckpoints,
 } from './howWouldYouSay';
 
-// Company DNA mission card
+// Company Information mission card
 const companyDnaMissionCard = {
   title: 'Examples',
   cards: [

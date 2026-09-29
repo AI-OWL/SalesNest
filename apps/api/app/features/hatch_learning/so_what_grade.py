@@ -1,4 +1,4 @@
-"""Grade So What drill answers against Company DNA (value props, ICP, pains)."""
+"""Grade So What drill answers against Company Information (value props, ICP, pains)."""
 
 from __future__ import annotations
 
@@ -220,7 +220,7 @@ def _heuristic_grade(
         "score": score,
         "feedback": feedback,
         "tip": tip,
-        "dna_alignment": "heuristic check vs company DNA keywords",
+        "dna_alignment": "heuristic check vs Company Information keywords",
     }
 
 
@@ -436,7 +436,7 @@ async def grade_so_what_answer(
         result = _heuristic_grade(feature=feature, answer=answer, level=level, dna_snippet="")
         result["feedback"] = (
             result["feedback"]
-            + " (Company DNA is thin, so focus on clear buyer outcomes until DNA is filled in.)"
+            + " (Company Information is thin, so focus on clear buyer outcomes until DNA is filled in.)"
         )
         return result
 

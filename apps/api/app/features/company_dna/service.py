@@ -1,4 +1,4 @@
-"""Company DNA persistence, health scoring, and merge helpers."""
+"""Company Information persistence, health scoring, and merge helpers."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 from uuid import UUID
 
 from sqlalchemy import func
+from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.database import get_db_session
@@ -353,7 +354,9 @@ def _hydrate_objections_profile(dna: CompanyDna) -> List[dict]:
     return []
 
 
-def _dna_to_wire(dna: CompanyDna, stale_hint: bool | None = None) -> CompanyDnaWire:
+def _dna_to_wire(
+    dna: CompanyDna, stale_hint: bool | None = None, db: Session | None = None
+) -> CompanyDnaWire:
     icp_dict = _coerce_icp(dna.icp_profile)
     if not (icp_dict.get("description") or "").strip() and (dna.icp_description or "").strip():
         icp_dict["description"] = (dna.icp_description or "").strip()
@@ -385,11 +388,13 @@ def _dna_to_wire(dna: CompanyDna, stale_hint: bool | None = None) -> CompanyDnaW
     )
 
     if stale_hint is None:
-        stale_hint, modules_stale_count = should_show_stale_draft_hint(dna.organization_id)
+        stale_hint, modules_stale_count = should_show_stale_draft_hint(dna.organization_id, db=db)
     else:
-        modules_stale_count = count_stale_draft_modules(dna.organization_id) if stale_hint else 0
+        modules_stale_count = (
+            count_stale_draft_modules(dna.organization_id, db=db) if stale_hint else 0
+        )
 
-    refresh_settings = get_dna_crm_refresh_settings(dna.organization_id)
+    refresh_settings = get_dna_crm_refresh_settings(dna.organization_id, db=db)
     crm_refresh_status = str(refresh_settings.get("status") or "") or None
 
     return CompanyDnaWire(
@@ -509,7 +514,7 @@ class CompanyDnaSalesnestService:
                     row.updated_at = _utcnow()
                     db.flush()
                     apply_admin_brief_if_needed(db, row, allow_llm=False)
-                return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
+                return _wire_with_profile_display_dna(_dna_to_wire(row, db=db), db, organization_id)
 
             org = db.query(Organization).filter(Organization.id == organization_id).first()
             if not org:
@@ -532,7 +537,7 @@ class CompanyDnaSalesnestService:
             row.health_scores = recalculate_health_scores(row)
             db.flush()
             apply_admin_brief_if_needed(db, row, allow_llm=False)
-            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
+            return _wire_with_profile_display_dna(_dna_to_wire(row, db=db), db, organization_id)
 
     def patch(self, organization_id: UUID, patch: CompanyDnaPatch) -> CompanyDnaWire:
         data = patch.model_dump(exclude_none=True)
@@ -589,7 +594,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
+            return _wire_with_profile_display_dna(_dna_to_wire(row, db=db), db, organization_id)
 
     def _insert_default_row(self, db, organization_id: UUID) -> CompanyDna:
         row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
@@ -795,7 +800,7 @@ class CompanyDnaSalesnestService:
 
             return {
                 "company_dna": _wire_with_profile_display_dna(
-                    _dna_to_wire(row), db, organization_id
+                    _dna_to_wire(row, db=db), db, organization_id
                 ),
                 "extracted_sections": sections,
                 "new_objections_found": new_obj,
@@ -818,7 +823,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
+            return _wire_with_profile_display_dna(_dna_to_wire(row, db=db), db, organization_id)
 
     def merge_website_scrape(
         self, organization_id: UUID, canonical_url: str, extracted_text: str
@@ -905,7 +910,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
+            return _wire_with_profile_display_dna(_dna_to_wire(row, db=db), db, organization_id)
 
     def remove_source(self, organization_id: UUID, source_id: str) -> CompanyDnaWire:
         """Remove a URL or document row from source_files and recalculate health."""
@@ -916,7 +921,7 @@ class CompanyDnaSalesnestService:
         with get_db_session() as db:
             row = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             if not row:
-                raise ValueError("Company DNA not found")
+                raise ValueError("Company Information not found")
 
             sf = _coerce_source_files(row.source_files)
             kept: list = []
@@ -947,7 +952,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
+            return _wire_with_profile_display_dna(_dna_to_wire(row, db=db), db, organization_id)
 
     def module_suggestions(self, organization_id: UUID) -> List[dict]:
         wire = self.get_or_create(organization_id)
@@ -990,7 +995,7 @@ class CompanyDnaSalesnestService:
             )
         if not out:
             add(
-                "Complete your company DNA",
+                "Complete your Company Information",
                 "Fill core sections to unlock tailored module ideas.",
                 "custom",
                 False,
@@ -1097,7 +1102,7 @@ class CompanyDnaSalesnestService:
             row.dna_built_at = _utcnow()
             db.flush()
             apply_admin_brief_if_needed(db, row)
-            return _wire_with_profile_display_dna(_dna_to_wire(row), db, organization_id)
+            return _wire_with_profile_display_dna(_dna_to_wire(row, db=db), db, organization_id)
 
     def start_regenerate_job(self, organization_id: UUID) -> str:
         job_id = str(uuid.uuid4())

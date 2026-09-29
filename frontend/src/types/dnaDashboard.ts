@@ -28,7 +28,7 @@ export interface DnaSourceSummary {
 }
 
 /**
- * Normalized view for the Company DNA dashboard (maps from {@link CompanyDnaWire} or mock).
+ * Normalized view for the Company Information dashboard (maps from {@link CompanyDnaWire} or mock).
  */
 export interface CompanyProfileView {
   score: number

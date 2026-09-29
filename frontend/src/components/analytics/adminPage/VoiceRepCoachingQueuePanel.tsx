@@ -60,7 +60,7 @@ function ScoreText({ value }: { value: number | null }) {
   const rounded = Math.round(value);
   return (
     <span
-      className="text-[13px] font-semibold tabular-nums tracking-[-0.02em]"
+      className="text-sn-sm font-semibold tabular-nums tracking-[-0.02em]"
       style={{ color: scoreFill(rounded) }}
     >
       {rounded}
@@ -158,7 +158,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
                   type="button"
                   onClick={() => setPriorityFilter(f.id)}
                   className={cn(
-                    'rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+                    'rounded-[8px] px-2.5 py-1.5 text-sn-xs font-medium transition-colors',
                     priorityFilter === f.id
                       ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
                       : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
@@ -182,7 +182,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search reps or skills"
-                className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] shadow-none"
+                className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
                 aria-label="Search coaching queue"
               />
             </div>
@@ -225,14 +225,14 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
                 <AdminIndexCell value={index + 1} />
               </div>,
               <div key="rep" className="flex min-w-0 items-center gap-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-[10px] font-semibold tracking-wide text-[color:var(--t2)]">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                   {initials(row.name)}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
+                  <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                     {row.name}
                   </p>
-                  <p className="mt-0.5 truncate text-[11px] text-[color:var(--t2)]">
+                  <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
                     {row.statusLabel}
                     {row.abandonPct != null && row.abandonPct >= 25
                       ? ` · ${row.abandonPct}% drop`
@@ -242,22 +242,22 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
               </div>,
               <ScoreText key="avg" value={row.avgScore} />,
               <div key="focus" className="min-w-0 max-w-[12rem]">
-                <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
+                <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                   {row.focusSkill}
                 </p>
                 {row.weakestScore != null ? (
-                  <p className="mt-0.5 text-[11px] tabular-nums text-[color:var(--t2)]">
+                  <p className="mt-0.5 text-sn-xs tabular-nums text-[color:var(--t2)]">
                     Skill score {Math.round(row.weakestScore)}
                   </p>
                 ) : null}
               </div>,
               <div key="sess" className="text-right">
-                <p className="tabular-nums text-[13px] font-medium text-[color:var(--t1)]">
+                <p className="tabular-nums text-sn-sm font-medium text-[color:var(--t1)]">
                   {row.completedSessions}
                   <span className="font-normal text-[color:var(--t3)]">/{row.sessionCount}</span>
                 </p>
                 {row.completionPct != null ? (
-                  <p className="mt-0.5 text-[11px] tabular-nums text-[color:var(--t2)]">
+                  <p className="mt-0.5 text-sn-xs tabular-nums text-[color:var(--t2)]">
                     {row.completionPct}% done
                   </p>
                 ) : null}
@@ -265,7 +265,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
               <div key="drill" className="min-w-0 max-w-[18rem]">
                 <p
                   className={cn(
-                    'truncate text-[13px]',
+                    'truncate text-sn-sm',
                     row.alreadyAssigned
                       ? 'font-medium text-[color:var(--t1)]'
                       : 'text-[color:var(--t2)]',
@@ -274,7 +274,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
                 >
                   {drillLabel}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">
+                <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
                   {row.alreadyAssigned ? 'Already assigned' : 'Suggested next drill'}
                 </p>
               </div>,

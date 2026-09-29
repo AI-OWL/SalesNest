@@ -117,8 +117,8 @@ export default function TranscriptPage() {
       <div className="sn-dashboard-readable w-full bg-[color:var(--bg)] text-[color:var(--t1)] antialiased">
         <div className="mx-auto w-full max-w-[min(100%,92rem)] px-10 pb-20 pt-7">
           <div className={HATCH_ERROR_ALERT_BANNER_CLASS}>
-            <p className="text-[15px] font-semibold">Transcript not available</p>
-            <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="text-sn-base font-semibold">Transcript not available</p>
+            <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
               {error || 'We could not load this conversation replay.'}
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
@@ -143,18 +143,18 @@ export default function TranscriptPage() {
           <div className="min-w-0">
             <Link
               href={paths.listHref}
-              className="mb-3 inline-flex items-center gap-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
+              className="mb-3 inline-flex items-center gap-2 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" />
               Back to practice history
             </Link>
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+            <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
               Hatch practice
             </p>
             <h1 className="text-[clamp(1.375rem,3vw,1.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-[color:var(--t1)]">
               Conversation transcript
             </h1>
-            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[color:var(--s2)] px-2.5 py-1 text-[12px] text-[color:var(--t2)]">
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs text-[color:var(--t2)]">
               <Clock3 className="h-3.5 w-3.5 text-[color:var(--blue)]" aria-hidden />
               Session duration {formatDuration(transcript.duration_seconds)}
             </div>

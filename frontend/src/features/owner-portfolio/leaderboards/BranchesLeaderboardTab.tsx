@@ -46,7 +46,7 @@ function RankCell({ rank }: { rank: number }) {
   return (
     <span
       className={cn(
-        'inline-flex size-7 items-center justify-center rounded-md text-[12px] font-bold tabular-nums',
+        'inline-flex size-7 items-center justify-center rounded-md text-sn-xs font-bold tabular-nums',
         rankBadgeClass(rank),
       )}
     >
@@ -74,7 +74,7 @@ function RooftopsSection({
 
   return (
     <div className="space-y-5">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         Side-by-side ranking of every rooftop on training completion, average rep scores, and
         voice-bot practice hours. Select a store for the full report.
       </p>
@@ -108,7 +108,7 @@ function RooftopsSection({
               model.portfolio.practiceHoursTotal == null
                 ? '0'
                 : `${model.portfolio.practiceHoursTotal}h`,
-            sub: 'Tracked roleplay time',
+            sub: 'Tracked practice time',
             icon: Clock3,
             tone: 'amber',
           },
@@ -130,7 +130,7 @@ function RooftopsSection({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search rooftop"
-              className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[12.5px] shadow-none"
+              className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-sm shadow-none"
               aria-label="Filter rooftops"
             />
           </div>
@@ -162,6 +162,7 @@ function RooftopsSection({
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[920px]"
       >
         {paged.slice.map((row, i) => (
@@ -185,7 +186,7 @@ function RooftopsSection({
             </TeamTableCell>
             <TeamTableCell compact className="font-medium">
               <span className="block">{row.store}</span>
-              <span className="mt-0.5 block text-[11.5px] font-normal text-[color:var(--t2)]">
+              <span className="mt-0.5 block text-sn-xs font-normal text-[color:var(--t2)]">
                 {row.brand}
               </span>
             </TeamTableCell>
@@ -226,7 +227,7 @@ function SkillGapsSection({
 
   return (
     <div className="space-y-5">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         Heatmap of common weak spots across stores. Select a store callout for the full strength /
         struggle report.
       </p>
@@ -249,11 +250,11 @@ function SkillGapsSection({
               }
               className="rounded-[11px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3.5 text-left transition-colors hover:border-[color:var(--blue)]/40 hover:bg-[color:var(--s2)]"
             >
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">{c.storeName}</p>
-              <p className="mt-2 text-[12px] text-[color:var(--t2)]">
+              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{c.storeName}</p>
+              <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
                 <span className="text-[color:var(--g)]">Excels</span> · {c.strongest ?? ''}
               </p>
-              <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+              <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
                 <span className="text-[color:var(--r)]">Struggles</span> · {c.weakest ?? ''}
               </p>
             </button>
@@ -266,7 +267,7 @@ function SkillGapsSection({
           <PeopleEmptyState
             icon={Target}
             title="Skill gap heatmap not ready"
-            detail="Objection attempt volume is still thin. Once stores run roleplays, weak spots appear here."
+            detail="Objection practice is still thin. Once locations run practice, weak spots appear here."
           />
         </PeoplePanel>
       ) : (
@@ -278,13 +279,13 @@ function SkillGapsSection({
                 gridTemplateColumns: `minmax(140px,1.2fr) repeat(${heatmap.stores.length}, minmax(72px,1fr))`,
               }}
             >
-              <div className="px-2 py-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+              <div className="px-2 py-2 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
                 Objection
               </div>
               {heatmap.stores.map((s) => (
                 <div
                   key={s.id}
-                  className="truncate px-1 py-2 text-center text-[11px] font-semibold text-[color:var(--t2)]"
+                  className="truncate px-1 py-2 text-center text-sn-xs font-semibold text-[color:var(--t2)]"
                   title={s.name}
                 >
                   {s.name}
@@ -292,7 +293,7 @@ function SkillGapsSection({
               ))}
               {heatmap.rows.map((row) => (
                 <div key={row.objection_category_id} className="contents">
-                  <div className="flex items-center px-2 py-1.5 text-[12.5px] font-medium text-[color:var(--t1)]">
+                  <div className="flex items-center px-2 py-1.5 text-sn-sm font-medium text-[color:var(--t1)]">
                     {row.name}
                   </div>
                   {heatmap.stores.map((store) => {
@@ -305,7 +306,7 @@ function SkillGapsSection({
                         key={`${row.objection_category_id}-${store.id}`}
                         type="button"
                         className={cn(
-                          'rounded-md px-1 py-2 text-center text-[11.5px] font-semibold tabular-nums transition-colors',
+                          'rounded-md px-1 py-2 text-center text-sn-xs font-semibold tabular-nums transition-colors',
                           meta.bg,
                           meta.text,
                         )}
@@ -328,7 +329,7 @@ function SkillGapsSection({
                 </div>
               ))}
             </div>
-            <div className="mt-3 flex flex-wrap gap-3 px-2 text-[11px] text-[color:var(--t3)]">
+            <div className="mt-3 flex flex-wrap gap-3 px-2 text-sn-xs text-[color:var(--t3)]">
               {(['strong', 'moderate', 'weak', 'insufficient'] as const).map((k) => (
                 <span key={k} className="inline-flex items-center gap-1.5">
                   <span className={cn('size-2.5 rounded-sm', HEAT_META[k].bg)} aria-hidden />
@@ -354,7 +355,7 @@ function RampSection({
 
   return (
     <div className="space-y-5">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         Average days for new hires at each store to finish onboarding and hit benchmark scores before
         live leads. Faster is better.
       </p>
@@ -375,7 +376,7 @@ function RampSection({
           </>
         }
         colSpan={6}
-        empty="No ramp cohorts yet."
+        empty="No new hire groups yet."
         emptyContent={
           model.rampByStore.length === 0 ? (
             <PeopleEmptyState
@@ -390,6 +391,7 @@ function RampSection({
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[760px]"
       >
         {paged.slice.map((row, i) => (
@@ -448,7 +450,7 @@ function TrainingRoiSection({
 
   return (
     <div className="space-y-5">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         Overlay training completion against CRM conversion signals. Gross profit per vehicle and
         showroom appointments stay blank until those feeds are connected.
       </p>
@@ -485,6 +487,7 @@ function TrainingRoiSection({
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[920px]"
       >
         {paged.slice.map((row, i) => (
@@ -505,7 +508,7 @@ function TrainingRoiSection({
           >
             <TeamTableCell compact className="font-medium">
               <span className="block">{row.store}</span>
-              <span className="mt-0.5 block text-[11.5px] font-normal text-[color:var(--t2)]">
+              <span className="mt-0.5 block text-sn-xs font-normal text-[color:var(--t2)]">
                 {row.brand}
               </span>
             </TeamTableCell>

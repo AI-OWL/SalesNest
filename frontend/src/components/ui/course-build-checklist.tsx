@@ -45,7 +45,7 @@ export function CourseBuildChecklist({ steps, activeStepIndex, className }: Cour
             <div className="min-w-0 flex-1">
               <p
                 className={cn(
-                  'text-[13px] font-medium leading-snug',
+                  'text-sn-sm font-medium leading-snug',
                   done || current ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]',
                   pending && 'font-normal',
                 )}
@@ -54,7 +54,7 @@ export function CourseBuildChecklist({ steps, activeStepIndex, className }: Cour
               </p>
               <p
                 className={cn(
-                  'mt-0.5 text-[12px] leading-snug',
+                  'mt-0.5 text-sn-xs leading-snug',
                   current ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
                 )}
               >

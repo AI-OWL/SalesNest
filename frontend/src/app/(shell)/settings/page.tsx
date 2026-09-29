@@ -74,10 +74,10 @@ const SETTINGS_INSET = cn(
 );
 
 const FIELD_LABEL =
-  'block text-[12px] font-medium text-[color:var(--t2)]';
+  'block text-sn-xs font-medium text-[color:var(--t2)]';
 
 const PRIMARY_BLUE_BUTTON = cn(
-  'rounded-xl bg-[color:var(--blue)] px-4 py-2 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50',
+  'rounded-xl bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white hover:opacity-90 disabled:opacity-50',
 );
 
 // ── Toast ──────────────────────────────────────────────────────────────────────
@@ -126,7 +126,7 @@ function SectionLayout({
   return (
     <div className="flex flex-col gap-[14px]">
       <div>
-        <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+        <h2 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
           {title}
         </h2>
       </div>
@@ -159,7 +159,7 @@ function PanelHeader({
   return (
     <div className="flex items-start justify-between gap-4 border-b border-[color:var(--line2)] px-5 py-4">
       <div className="min-w-0">
-        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
+        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</p>
       </div>
       {right}
     </div>
@@ -306,8 +306,8 @@ function ProfileSection({
               )}
             </div>
             <div>
-              <p className="text-[14px] font-semibold text-[color:var(--t1)]">{fullName || 'Your name'}</p>
-              <p className="text-[12px] text-[color:var(--t2)]">{email}</p>
+              <p className="text-sn-base font-semibold text-[color:var(--t1)]">{fullName || 'Your name'}</p>
+              <p className="text-sn-xs text-[color:var(--t2)]">{email}</p>
             </div>
           </div>
 
@@ -331,7 +331,7 @@ function ProfileSection({
                 </SelectContent>
               </Select>
               {isOwnerRole(role) ? (
-                <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
+                <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
                   Quiet hours and the weekly digest use this timezone.
                 </p>
               ) : null}
@@ -357,7 +357,7 @@ function ProfileSection({
               <label htmlFor="defaultDifficulty" className={FIELD_LABEL}>
                 Default training difficulty
               </label>
-              <p className="text-[11px] text-[color:var(--t3)]">Used as your default level when starting training.</p>
+              <p className="text-sn-xs text-[color:var(--t3)]">Used as your default level when starting training.</p>
               <Select value={defaultDifficulty} onValueChange={(v) => { setDefaultDifficulty(v as DefaultDifficulty); setHasChanges(true); }}>
                 <SelectTrigger id="defaultDifficulty" className={cn(SETTINGS_SELECT_TRIGGER, 'max-w-md')}>
                   <SelectValue />
@@ -373,7 +373,7 @@ function ProfileSection({
 
           <div className="flex items-center justify-between border-t border-[color:var(--line2)] pt-4">
             {hasChanges ? (
-              <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[color:var(--a)]">
+              <span className="flex items-center gap-1.5 text-sn-xs font-semibold text-[color:var(--a)]">
                 <AlertTriangle className="h-3 w-3" /> Unsaved changes
               </span>
             ) : <span />}
@@ -441,7 +441,7 @@ function SecurityPasswordField({
         autoComplete={autoComplete}
         className={SETTINGS_INPUT_CLASS}
       />
-      {error ? <p className="text-[11px] text-[color:var(--r)]">{error}</p> : null}
+      {error ? <p className="text-sn-xs text-[color:var(--r)]">{error}</p> : null}
     </div>
   );
 }
@@ -499,15 +499,15 @@ function SecuritySection({
               <Mail className="size-5 text-[color:var(--blue)]" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[14px] font-semibold text-[color:var(--t1)]">{user?.email ?? ''}</p>
-              <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">Primary account email</p>
+              <p className="truncate text-sn-base font-semibold text-[color:var(--t1)]">{user?.email ?? ''}</p>
+              <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">Primary account email</p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--gb)] bg-[color:var(--gt)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--g)]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--gb)] bg-[color:var(--gt)] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--g)]">
               <Check className="size-3" aria-hidden />
               Verified
             </span>
           </div>
-          <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
+          <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
             To change your email, contact your workspace admin or support.
           </p>
         </PanelBody>
@@ -521,7 +521,7 @@ function SecuritySection({
             <button
               type="button"
               onClick={() => setShowPw((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
             >
               {showPw ? <EyeOff className="size-3.5" aria-hidden /> : <Eye className="size-3.5" aria-hidden />}
               {showPw ? 'Hide' : 'Show'}
@@ -597,14 +597,14 @@ function SecuritySection({
                     ))}
                   </div>
                   {strength > 0 ? (
-                    <span className="shrink-0 text-[11px] font-semibold text-[color:var(--t2)]">
+                    <span className="shrink-0 text-sn-xs font-semibold text-[color:var(--t2)]">
                       {PW_STRENGTH_LABELS[strength]}
                     </span>
                   ) : null}
                 </div>
                 <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {pwRequirements.map((req) => (
-                    <li key={req.label} className="flex items-center gap-2 text-[11px]">
+                    <li key={req.label} className="flex items-center gap-2 text-sn-xs">
                       <span
                         className={cn(
                           'flex size-4 shrink-0 items-center justify-center rounded-full',
@@ -658,8 +658,8 @@ function SecuritySection({
         <PanelBody>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">Delete account</p>
-              <p className="mt-1 max-w-[48ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
+              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Delete account</p>
+              <p className="mt-1 max-w-[48ch] text-sn-xs leading-relaxed text-[color:var(--t2)]">
                 Permanently remove your account, training history, and all associated data.
               </p>
             </div>
@@ -683,7 +683,7 @@ function SecuritySection({
               <AlertTriangle className="size-4" aria-hidden />
               Delete account
             </DialogTitle>
-            <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
               This will permanently delete your account, all training sessions, leads, and data. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
@@ -883,8 +883,8 @@ function SalesRepProfileSection({
               </div>
             )}
             <div className="min-w-0">
-              <p className="truncate text-[14px] font-semibold text-[color:var(--t1)]">{fullName || 'Your name'}</p>
-              <p className="truncate text-[12px] text-[color:var(--t2)]">{email}</p>
+              <p className="truncate text-sn-base font-semibold text-[color:var(--t1)]">{fullName || 'Your name'}</p>
+              <p className="truncate text-sn-xs text-[color:var(--t2)]">{email}</p>
             </div>
           </div>
 
@@ -977,13 +977,13 @@ function SalesRepProfileSection({
               <SelectItem value="advanced">Advanced</SelectItem>
             </SelectContent>
           </Select>
-          <p className="mt-2 text-[11px] text-[color:var(--t3)]">You can still change level per module when you train.</p>
+          <p className="mt-2 text-sn-xs text-[color:var(--t3)]">You can still change level per module when you train.</p>
         </PanelBody>
       </Panel>
 
       <div className="flex items-center justify-between border-t border-[color:var(--line2)] pt-4">
         {hasChanges ? (
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-[color:var(--a)]">
+          <span className="flex items-center gap-1.5 text-sn-xs font-semibold text-[color:var(--a)]">
             <AlertTriangle className="h-3 w-3" /> Unsaved changes
           </span>
         ) : (
@@ -1029,7 +1029,7 @@ function TabNav({
             type="button"
             onClick={() => onSelect(tab.id)}
             className={cn(
-              'inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-[13px] font-semibold transition-colors',
+              'inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-sn-sm font-semibold transition-colors',
               active
                 ? 'border-[color:var(--blue)] text-[color:var(--blue)]'
                 : 'border-transparent text-[color:var(--t2)] hover:border-[color:var(--line2)] hover:text-[color:var(--t1)]',
@@ -1189,7 +1189,7 @@ function SettingsContent() {
             <button
               type="button"
               onClick={() => signOut('/auth/login')}
-              className="hidden shrink-0 text-[12px] font-medium text-[color:var(--r)] hover:opacity-80 sm:block"
+              className="hidden shrink-0 text-sn-xs font-medium text-[color:var(--r)] hover:opacity-80 sm:block"
             >
               Log out
             </button>
@@ -1201,7 +1201,7 @@ function SettingsContent() {
               {isSalesRep ? (
                 <Link
                   href={SALES_REP_CONNECTED_APPS_PATH}
-                  className="inline-flex items-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                  className="inline-flex items-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
                 >
                   <Plug className="size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
                   Connected apps
@@ -1225,7 +1225,7 @@ function SettingsContent() {
             {isSalesRep ? (
               <Link
                 href={SALES_REP_CONNECTED_APPS_PATH}
-                className="mt-2 flex h-10 w-full items-center justify-between rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                className="mt-2 flex h-10 w-full items-center justify-between rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
               >
                 <span className="inline-flex items-center gap-2">
                   <Plug className="size-4 text-[color:var(--blue)]" aria-hidden />

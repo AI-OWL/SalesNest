@@ -5,7 +5,7 @@ import type { AlertTimelinePoint } from '../api';
 
 export function AlertTimeline({ points }: { points: AlertTimelinePoint[] }) {
   if (!points.length) {
-    return <p className="text-[12.5px] text-[color:var(--t3)]">No timeline yet.</p>;
+    return <p className="text-sn-sm text-[color:var(--t3)]">No timeline yet.</p>;
   }
 
   return (
@@ -30,13 +30,13 @@ export function AlertTimeline({ points }: { points: AlertTimelinePoint[] }) {
             <div className="min-w-0 pb-0.5">
               <p
                 className={cn(
-                  'text-[13px] text-[color:var(--t1)]',
+                  'text-sn-sm text-[color:var(--t1)]',
                   isOutcome ? 'font-semibold' : 'font-medium',
                 )}
               >
                 {p.label}
               </p>
-              <time className="mt-0.5 block text-[11.5px] tabular-nums text-[color:var(--t3)]" dateTime={p.date}>
+              <time className="mt-0.5 block text-sn-xs tabular-nums text-[color:var(--t3)]" dateTime={p.date}>
                 {new Date(p.date).toLocaleDateString(undefined, {
                   month: 'short',
                   day: 'numeric',

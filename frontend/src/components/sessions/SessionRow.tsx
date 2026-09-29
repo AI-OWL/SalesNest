@@ -105,16 +105,16 @@ export function SessionRow({
             aria-label={`Open analysis for ${session.rep.name}`}
           >
             <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ring-1 ring-[color:var(--line2)]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sn-xs font-semibold ring-1 ring-[color:var(--line2)]"
               style={{ backgroundColor: repBg, color: session.rep.avatarColor }}
             >
               {session.rep.initials}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
+              <p className="truncate text-sn-sm font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
                 {session.rep.name}
               </p>
-              <p className="mt-0.5 truncate text-[11.5px] leading-snug text-[color:var(--t2)]">
+              <p className="mt-0.5 truncate text-sn-xs leading-snug text-[color:var(--t2)]">
                 {session.moduleTitle}
               </p>
             </div>
@@ -136,31 +136,31 @@ export function SessionRow({
               {hasScore && delta !== 0 ? (
                 <span
                   className={cn(
-                    'text-[10px] font-semibold tabular-nums',
+                    'text-sn-xs font-semibold tabular-nums',
                     delta > 0 ? 'text-[color:var(--blue)]' : 'text-[color:var(--a)]',
                   )}
                 >
                   {delta > 0 ? `+${delta}` : delta} pts
                 </span>
               ) : session.status === 'in_progress' && !hasScore ? (
-                <span className="text-[10px] font-medium text-[color:var(--t3)]">Not scored</span>
+                <span className="text-sn-xs font-medium text-[color:var(--t3)]">Not scored</span>
               ) : null}
             </div>
           </div>
         </div>
-        <div role="gridcell" className="flex items-center text-[13px] tabular-nums text-[color:var(--t2)]">
+        <div role="gridcell" className="flex items-center text-sn-sm tabular-nums text-[color:var(--t2)]">
           {session.durationMins > 0 ? `${session.durationMins}m` : '0'}
         </div>
         <div role="gridcell" className="flex items-center">
           <TrendSparkline values={session.trendData} latestScore={score > 0 ? score : 0} />
         </div>
-        <div role="gridcell" className="flex items-center text-[13px] text-[color:var(--t2)]">
+        <div role="gridcell" className="flex items-center text-sn-sm text-[color:var(--t2)]">
           {formatSessionWhen(session.completedAt)}
         </div>
         <div role="gridcell" className="flex items-center justify-end gap-1.5">
           <span
             className={cn(
-              'rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em]',
+              'rounded-full px-2.5 py-1 text-sn-xs font-bold uppercase tracking-[0.08em]',
               status.className,
             )}
           >

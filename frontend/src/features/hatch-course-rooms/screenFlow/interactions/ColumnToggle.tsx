@@ -118,7 +118,7 @@ export function ColumnToggle({
           {renderInlineMarkup(titles[active] ?? '')}
         </h3>
         {renderStyledBlock(body, {
-          className: 'text-[15px] leading-relaxed',
+          className: 'text-sn-base leading-relaxed',
           style: { fontFamily: fontApp },
         })}
       </div>

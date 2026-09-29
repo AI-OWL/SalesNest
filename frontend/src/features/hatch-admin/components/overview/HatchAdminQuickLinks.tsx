@@ -18,7 +18,7 @@ const LINKS = [
   },
   {
     href: '/hatch/admin/company-dna',
-    label: 'Company DNA',
+    label: 'Company Information',
     hint: 'Buyer & pitch context',
     icon: Sparkles,
   },
@@ -48,7 +48,7 @@ export function HatchAdminQuickLinks() {
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-xs font-semibold text-zinc-100">{label}</span>
-                  <span className="block truncate text-[10px] text-zinc-500">{hint}</span>
+                  <span className="block truncate text-sn-xs text-zinc-500">{hint}</span>
                 </span>
               </span>
               <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-600 transition-colors group-hover:text-nestAccent" />

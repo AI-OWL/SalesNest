@@ -1,3 +1,4 @@
+import { AI_CONTENT_DISCLAIMER } from '@/lib/branding/productCopy';
 import { cn } from '@/lib/utils';
 
 /** Shared with routes that replace the root disclaimer (e.g. integrations). */
@@ -40,13 +41,9 @@ export function AppLegalDisclaimer({
           contentWrapperClassName
         )}
       >
-        <p className="m-0 text-[11px] leading-relaxed text-[color:color-mix(in_oklab,var(--t2)_42%,var(--t1)_58%)] sm:text-[12px]">
-          <span className="font-semibold text-[color:color-mix(in_oklab,var(--t2)_22%,var(--t1)_78%)]">Training notice.</span>{' '}
-          SalesNest uses artificial intelligence and simulated conversations. Feedback and scores may be
-          incomplete, approximate, or inaccurate. Nothing here is legal, financial, tax, medical, or other
-          professional advice. The product is for practice and skill development only. You are responsible
-          for how you use SalesNest and for following applicable laws, regulations, and your
-          organization&apos;s policies.
+        <p className="m-0 text-sn-xs leading-relaxed text-[color:color-mix(in_oklab,var(--t2)_42%,var(--t1)_58%)] sm:text-sn-xs">
+          {AI_CONTENT_DISCLAIMER.body}{' '}
+          <span className="whitespace-nowrap">{AI_CONTENT_DISCLAIMER.copyright}</span>
         </p>
       </div>
     </footer>

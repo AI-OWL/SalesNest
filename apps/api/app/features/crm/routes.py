@@ -400,7 +400,7 @@ async def start_crm_enrichment(
     background_tasks: BackgroundTasks,
     user=Depends(get_current_user),
 ):
-    """Pull closed-lost deals and extract objections into Company DNA."""
+    """Pull closed-lost deals and extract objections into Company Information."""
     org_id = get_organization_id(user)
 
     with get_db_session() as db:
@@ -477,7 +477,7 @@ async def sync_deals(
     user=Depends(get_current_user),
 ):
     """
-    Pull deals and objections from the CRM into Company DNA (SSE stream).
+    Pull deals and objections from the CRM into Company Information (SSE stream).
 
     Does not sync contacts/leads. HubSpot and Salesforce only.
     """

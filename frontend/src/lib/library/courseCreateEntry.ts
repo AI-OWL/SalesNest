@@ -3,7 +3,7 @@
  *
  * Entry semantics (see `ModuleCreatePageClient` flow resolution):
  * - No params → Hatch course wizard (`course-wizard`) — generic; DNA enriches suggestions only.
- * - `method=dna` → DNA module builder (`DnaCreateFlow`) — generation grounded in Company DNA.
+ * - `method=dna` → DNA module builder (`DnaCreateFlow`) — generation grounded in Company Information.
  * - `method=upload` | `method=wizard` → alternate single-module paths.
  * - `cohort=new_hire` → DNA flow with new-hire audience preset.
  */
@@ -53,7 +53,7 @@ export function libraryCreateGenericHref(): string {
 }
 
 /**
- * DNA-backed module builder — opens `DnaCreateFlow` with Company DNA context.
+ * DNA-backed module builder — opens `DnaCreateFlow` with Company Information context.
  * Requires overall DNA health ≥ 40% (`DNA_OVERALL_MIN_FOR_DNA_MODULE_BUILDER`).
  */
 export function libraryCreateFromDnaHref(
@@ -63,4 +63,4 @@ export function libraryCreateFromDnaHref(
 }
 
 export const LIBRARY_CREATE_FROM_DNA_TOOLTIP =
-  'Start the DNA module builder with your Company DNA profile, objections, and ICP pre-loaded.'
+  'Start the DNA module builder with your Company Information profile, objections, and ICP pre-loaded.'

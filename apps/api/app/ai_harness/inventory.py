@@ -67,7 +67,7 @@ AI_CAPABILITIES: tuple[AiCapability, ...] = (
     ),
     AiCapability(
         CapabilityId.DNA_CONTENT_GENERATION,
-        "Company DNA content generation",
+        "Company Information content generation",
         "Training & DNA → DNA Manager",
         RiskTier.HIGH,
         True,

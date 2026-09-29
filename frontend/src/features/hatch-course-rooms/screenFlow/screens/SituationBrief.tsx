@@ -156,8 +156,8 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
           <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-success border-2 border-background" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="text-[14px] font-bold text-foreground leading-none mb-0.5">{callerName}</div>
-          <div className="text-[11px] text-muted-foreground">Left a voicemail</div>
+          <div className="text-sn-base font-bold text-foreground leading-none mb-0.5">{callerName}</div>
+          <div className="text-sn-xs text-muted-foreground">Left a voicemail</div>
         </div>
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-destructive/10 border border-destructive/25 flex-shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
@@ -174,12 +174,12 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
             </svg>
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-[12px] font-semibold text-foreground truncate leading-none mb-0.5">
+            <div className="text-sn-xs font-semibold text-foreground truncate leading-none mb-0.5">
               Before your call with {firstName}
             </div>
-            <div className="text-[10px] text-muted-foreground">{stageTitle} · {callerName}</div>
+            <div className="text-sn-xs text-muted-foreground">{stageTitle} · {callerName}</div>
           </div>
-          <div className="font-mono text-[11px] text-muted-foreground flex-shrink-0">
+          <div className="font-mono text-sn-xs text-muted-foreground flex-shrink-0">
             {fmt(elapsedSec)} / {fmt(totalSec)}
           </div>
         </div>
@@ -229,7 +229,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
         </div>
 
         <div ref={transcriptRef} className="flex-1 overflow-y-auto">
-          <p className="font-mono text-[13px] leading-[1.85] text-foreground/80">
+          <p className="font-mono text-sn-sm leading-[1.85] text-foreground/80">
             {visibleWords.map((word, i) => (
               <motion.span
                 key={i}
@@ -257,7 +257,7 @@ function VoicemailBriefing({ stageTitle, callerName, firstName, about, trigger, 
             animate={{ opacity: 1, y: 0 }}
             transition={{ ease: "easeOut", duration: 0.4 }}
             onClick={onBeginSession}
-            className="w-full py-4 rounded-2xl bg-success text-success-foreground font-black tracking-[0.2em] uppercase text-[11px] shadow-[0_12px_35px_hsl(var(--success)/0.3)] hover:opacity-95 active:scale-[0.99] transition-all flex-shrink-0 border-0"
+            className="w-full py-4 rounded-2xl bg-success text-success-foreground font-black tracking-[0.2em] uppercase text-sn-xs shadow-[0_12px_35px_hsl(var(--success)/0.3)] hover:opacity-95 active:scale-[0.99] transition-all flex-shrink-0 border-0"
           >
             Begin Session
           </motion.button>

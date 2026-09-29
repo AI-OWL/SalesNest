@@ -120,7 +120,7 @@ export function DeleteConfirmModal(props: DeleteConfirmModalProps) {
           )}
         </p>
         {error ? (
-          <p className="mb-3 text-center text-[12px] font-medium" style={{ color: 'var(--r)' }}>
+          <p className="mb-3 text-center text-sn-xs font-medium" style={{ color: 'var(--r)' }}>
             {error}
           </p>
         ) : null}

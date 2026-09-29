@@ -101,7 +101,7 @@ export function DailyMissionsCard({ course, onEnterModule, darkMode = false }: D
           <p className="text-sm font-bold text-accent-foreground">
             Bonus: {bonusXP} XP
           </p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-sn-xs text-muted-foreground">
             Complete all missions
           </p>
         </div>

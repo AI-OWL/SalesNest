@@ -68,14 +68,14 @@ function OverviewTab({
   return (
     <div className="space-y-5">
       <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6')}>
-        <p className={cn('text-[11px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>
+        <p className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>
           Manager report · {view.repName}
         </p>
 
         {priority ? (
           <span
             className={cn(
-              'mb-3 mt-3 inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+              'mb-3 mt-3 inline-flex items-center rounded-full border px-2.5 py-1 text-sn-xs font-semibold',
               coachingPriorityClass(view.admin.coaching_priority),
             )}
           >
@@ -84,24 +84,24 @@ function OverviewTab({
         ) : null}
 
         {view.admin.headline ? (
-          <p className="mb-2 text-[15px] font-medium italic leading-snug text-[color:var(--t1)]">
+          <p className="mb-2 text-sn-base font-medium italic leading-snug text-[color:var(--t1)]">
             &ldquo;{view.admin.headline}&rdquo;
           </p>
         ) : null}
 
         {view.admin.summary ? (
-          <p className={cn('max-w-3xl text-[14px] leading-relaxed', REPORT_BODY)}>{view.admin.summary}</p>
+          <p className={cn('max-w-3xl text-sn-base leading-relaxed', REPORT_BODY)}>{view.admin.summary}</p>
         ) : null}
 
         {view.admin.deal_read ? (
           <div className="mt-5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 p-4">
-            <p className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Deal read</p>
-            <p className={cn('mt-2 text-[13px] leading-relaxed', REPORT_BODY)}>{view.admin.deal_read}</p>
+            <p className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Deal read</p>
+            <p className={cn('mt-2 text-sn-sm leading-relaxed', REPORT_BODY)}>{view.admin.deal_read}</p>
           </div>
         ) : null}
 
         {outcome ? (
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--t2)]">
+          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--t2)]">
             <TrendingUp className="size-3 text-[color:var(--blue)]" aria-hidden />
             {outcome}
           </span>
@@ -109,14 +109,14 @@ function OverviewTab({
       </section>
 
       <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6')}>
-        <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">Meeting summary</h2>
-        <p className={cn('mt-2 max-w-3xl text-[13px] leading-relaxed', REPORT_BODY)}>
+        <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">Meeting summary</h2>
+        <p className={cn('mt-2 max-w-3xl text-sn-sm leading-relaxed', REPORT_BODY)}>
           {view.meeting.summary || 'No meeting summary available.'}
         </p>
 
         {view.meeting.participants?.length ? (
           <div className="mt-4">
-            <p className={cn('mb-2 text-[11px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>
+            <p className={cn('mb-2 text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>
               Participants
             </p>
             <div className="flex flex-wrap gap-2">
@@ -129,12 +129,12 @@ function OverviewTab({
 
         {view.meeting.key_topics?.length ? (
           <div className="mt-4">
-            <p className={cn('mb-2 text-[11px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Topics</p>
+            <p className={cn('mb-2 text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Topics</p>
             <ul className="flex flex-wrap gap-2">
               {view.meeting.key_topics.map((topic) => (
                 <li
                   key={topic}
-                  className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[12px] text-[color:var(--t1)]"
+                  className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs text-[color:var(--t1)]"
                 >
                   {topic}
                 </li>
@@ -146,19 +146,19 @@ function OverviewTab({
         <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {duration ? (
             <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-2.5 text-center">
-              <dt className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Duration</dt>
-              <dd className="mt-1 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">{duration}</dd>
+              <dt className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Duration</dt>
+              <dd className="mt-1 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">{duration}</dd>
             </div>
           ) : null}
           <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-2.5 text-center">
-            <dt className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Segments</dt>
-            <dd className="mt-1 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+            <dt className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Segments</dt>
+            <dd className="mt-1 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
               {session.corrected_transcript?.length ?? 0}
             </dd>
           </div>
           <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-2.5 text-center">
-            <dt className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Rep</dt>
-            <dd className="mt-1 truncate text-[13px] font-semibold text-[color:var(--t1)]">{view.repName}</dd>
+            <dt className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Rep</dt>
+            <dd className="mt-1 truncate text-sn-sm font-semibold text-[color:var(--t1)]">{view.repName}</dd>
           </div>
         </dl>
       </section>
@@ -186,7 +186,7 @@ function RepPerformanceTab({
     <div className="space-y-5">
       <section className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden p-0')}>
         <div className="border-b border-[color:var(--line2)] p-5 sm:p-6">
-          <p className={cn('mb-3 text-[11px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>
+          <p className={cn('mb-3 text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>
             {view.repName}&rsquo;s scorecard
           </p>
           {score != null && grade ? (
@@ -203,32 +203,32 @@ function RepPerformanceTab({
             </div>
           ) : null}
           {view.rep.summary ? (
-            <p className={cn('max-w-3xl text-[13px] leading-relaxed', REPORT_BODY)}>{view.rep.summary}</p>
+            <p className={cn('max-w-3xl text-sn-sm leading-relaxed', REPORT_BODY)}>{view.rep.summary}</p>
           ) : null}
 
           <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {duration ? (
               <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-2.5 text-center">
-                <dt className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Duration</dt>
-                <dd className="mt-1 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">{duration}</dd>
+                <dt className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Duration</dt>
+                <dd className="mt-1 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">{duration}</dd>
               </div>
             ) : null}
             {talk.repTurns > 0 ? (
               <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-2.5 text-center">
-                <dt className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Rep turns</dt>
-                <dd className="mt-1 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">{talk.repTurns}</dd>
+                <dt className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Rep turns</dt>
+                <dd className="mt-1 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">{talk.repTurns}</dd>
               </div>
             ) : null}
             {talk.talkPercent != null ? (
               <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-2.5 text-center">
-                <dt className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Talk ratio</dt>
-                <dd className="mt-1 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">{talk.talkPercent}%</dd>
+                <dt className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Talk ratio</dt>
+                <dd className="mt-1 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">{talk.talkPercent}%</dd>
               </div>
             ) : null}
             {view.rep.objection_handling?.grade ? (
               <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-2.5 text-center">
-                <dt className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Objections</dt>
-                <dd className="mt-1 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+                <dt className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Objections</dt>
+                <dd className="mt-1 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
                   {view.rep.objection_handling.grade}
                 </dd>
               </div>
@@ -241,8 +241,8 @@ function RepPerformanceTab({
             {view.rep.dimension_scores.map((dim) => (
               <div key={dim.key} className="bg-[color:var(--s3)] p-4">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="text-[12px] font-semibold text-[color:var(--t1)]">{dim.label}</span>
-                  <span className="text-[13px] font-bold tabular-nums" style={{ color: coachingScoreColor(dim.score) }}>
+                  <span className="text-sn-xs font-semibold text-[color:var(--t1)]">{dim.label}</span>
+                  <span className="text-sn-sm font-bold tabular-nums" style={{ color: coachingScoreColor(dim.score) }}>
                     {dim.score}
                   </span>
                 </div>
@@ -252,7 +252,7 @@ function RepPerformanceTab({
                     style={{ width: `${Math.min(100, dim.score)}%`, background: coachingScoreColor(dim.score) }}
                   />
                 </div>
-                <p className={cn('text-[11px] leading-snug', REPORT_MUTED)}>{dim.insight}</p>
+                <p className={cn('text-sn-xs leading-snug', REPORT_MUTED)}>{dim.insight}</p>
               </div>
             ))}
           </div>
@@ -261,7 +261,7 @@ function RepPerformanceTab({
 
       {view.rep.key_moments?.length ? (
         <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>
-          <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">Key moments — {view.repName}</h2>
+          <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">Key moments — {view.repName}</h2>
           <div className="mt-4 flex flex-col gap-3">
             {view.rep.key_moments.map((moment, i) => {
               const styles = momentStyles(moment.type as CallCoachingKeyMoment['type'])
@@ -275,17 +275,17 @@ function RepPerformanceTab({
                   )}
                 >
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide', styles.badge)}>
+                    <span className={cn('inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sn-xs font-bold uppercase tracking-wide', styles.badge)}>
                       <Icon className="size-3" aria-hidden />
                       {momentTypeLabel(moment.type as CallCoachingKeyMoment['type'])}
                     </span>
-                    <span className="text-[12px] font-semibold text-[color:var(--t1)]">{moment.label}</span>
+                    <span className="text-sn-xs font-semibold text-[color:var(--t1)]">{moment.label}</span>
                   </div>
                   {moment.quote ? (
-                    <p className={cn('text-[12px] italic leading-relaxed', REPORT_BODY)}>&ldquo;{moment.quote}&rdquo;</p>
+                    <p className={cn('text-sn-xs italic leading-relaxed', REPORT_BODY)}>&ldquo;{moment.quote}&rdquo;</p>
                   ) : null}
                   {moment.coaching_note ? (
-                    <p className={cn('mt-2 text-[12px] leading-relaxed', REPORT_MUTED)}>{moment.coaching_note}</p>
+                    <p className={cn('mt-2 text-sn-xs leading-relaxed', REPORT_MUTED)}>{moment.coaching_note}</p>
                   ) : null}
                 </article>
               )
@@ -316,9 +316,9 @@ function CoachingPlanTab({ view, session }: { view: CallAdminReportView; session
 
       {view.rep.objection_handling?.notes || (view.rep.objection_handling?.objections?.length ?? 0) > 0 ? (
         <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>
-          <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">{view.repName}&rsquo;s objection handling</h2>
+          <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">{view.repName}&rsquo;s objection handling</h2>
           {view.rep.objection_handling?.notes ? (
-            <p className={cn('mt-2 text-[13px] leading-relaxed', REPORT_BODY)}>{view.rep.objection_handling.notes}</p>
+            <p className={cn('mt-2 text-sn-sm leading-relaxed', REPORT_BODY)}>{view.rep.objection_handling.notes}</p>
           ) : null}
           {view.rep.objection_handling?.objections?.length ? (
             <ul className="mt-4 space-y-3">
@@ -331,9 +331,9 @@ function CoachingPlanTab({ view, session }: { view: CallAdminReportView; session
                       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden />
                     )}
                     <div className="min-w-0">
-                      <p className="text-[13px] font-medium text-[color:var(--t1)]">&ldquo;{obj.objection}&rdquo;</p>
+                      <p className="text-sn-sm font-medium text-[color:var(--t1)]">&ldquo;{obj.objection}&rdquo;</p>
                       {obj.rep_response ? (
-                        <p className={cn('mt-2 text-[12px]', REPORT_BODY)}>
+                        <p className={cn('mt-2 text-sn-xs', REPORT_BODY)}>
                           <span className={cn('font-medium', REPORT_MUTED)}>{view.repName} said: </span>
                           {obj.rep_response}
                         </p>
@@ -349,10 +349,10 @@ function CoachingPlanTab({ view, session }: { view: CallAdminReportView; session
 
       {session.tactical_corrections?.length ? (
         <section className="rounded-[12px] border border-amber-500/20 bg-amber-500/5 p-5">
-          <h2 className="text-[13px] font-semibold text-amber-200">Lines to coach — {view.repName}</h2>
+          <h2 className="text-sn-sm font-semibold text-amber-200">Lines to coach — {view.repName}</h2>
           <ul className="mt-4 space-y-4">
             {session.tactical_corrections.map((t, i) => (
-              <li key={i} className="rounded-lg border border-amber-500/15 bg-[color:var(--s2)]/30 p-4 text-[12px]">
+              <li key={i} className="rounded-lg border border-amber-500/15 bg-[color:var(--s2)]/30 p-4 text-sn-xs">
                 <p className="font-medium text-[color:var(--t1)]">&ldquo;{t.passage}&rdquo;</p>
                 <p className={cn('mt-2', REPORT_BODY)}>{t.issue}</p>
                 <p className="mt-2 text-emerald-300">
@@ -375,12 +375,12 @@ function AdminTranscriptTab({ view, session }: { view: CallAdminReportView; sess
   return (
     <div className="space-y-5">
       <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>
-        <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">Full meeting transcript</h2>
-        <p className={cn('mt-1 text-[12px]', REPORT_MUTED)}>
+        <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">Full meeting transcript</h2>
+        <p className={cn('mt-1 text-sn-xs', REPORT_MUTED)}>
           All participants · {lines.length} segments · {view.repName}&rsquo;s lines highlighted
         </p>
         {lines.length ? (
-          <ul className="mt-4 max-h-[32rem] space-y-2 overflow-y-auto rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/40 p-4 text-[12px]">
+          <ul className="mt-4 max-h-[32rem] space-y-2 overflow-y-auto rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/40 p-4 text-sn-xs">
             {lines.map((line, i) => {
               const isRep = isRepSpeaker(line.speaker, speakerCtx)
               return (
@@ -391,7 +391,7 @@ function AdminTranscriptTab({ view, session }: { view: CallAdminReportView; sess
                     isRep ? 'bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)]' : '',
                   )}
                 >
-                  <span className={cn('shrink-0 font-mono text-[10px]', REPORT_CAPTION)}>{formatMs(line.start_ms)}</span>
+                  <span className={cn('shrink-0 font-mono text-sn-xs', REPORT_CAPTION)}>{formatMs(line.start_ms)}</span>
                   <span className={cn('shrink-0 font-medium', isRep ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]')}>
                     {line.speaker}:
                   </span>
@@ -401,18 +401,18 @@ function AdminTranscriptTab({ view, session }: { view: CallAdminReportView; sess
             })}
           </ul>
         ) : (
-          <p className={cn('mt-4 text-[13px]', REPORT_MUTED)}>No transcript available.</p>
+          <p className={cn('mt-4 text-sn-sm', REPORT_MUTED)}>No transcript available.</p>
         )}
       </section>
 
       {session.transcript_corrections?.length ? (
         <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>
-          <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">Transcript corrections</h2>
+          <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">Transcript corrections</h2>
           <ul className="mt-3 space-y-3">
             {session.transcript_corrections.map((c, i) => (
-              <li key={i} className="rounded-lg bg-[color:var(--s2)] px-3 py-2 text-[12px]">
+              <li key={i} className="rounded-lg bg-[color:var(--s2)] px-3 py-2 text-sn-xs">
                 {c.start_ms != null ? (
-                  <span className={cn('mr-2 font-mono text-[10px]', REPORT_CAPTION)}>{formatMs(c.start_ms)}</span>
+                  <span className={cn('mr-2 font-mono text-sn-xs', REPORT_CAPTION)}>{formatMs(c.start_ms)}</span>
                 ) : null}
                 <span className={cn('line-through', REPORT_MUTED)}>{c.original}</span>
                 <span className={cn('mx-2', REPORT_CAPTION)}>→</span>
@@ -424,21 +424,21 @@ function AdminTranscriptTab({ view, session }: { view: CallAdminReportView; sess
       ) : null}
 
       <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>
-        <h2 className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
+        <h2 className="flex items-center gap-2 text-sn-sm font-semibold text-[color:var(--t1)]">
           <MessageSquare className="size-4 text-[color:var(--blue)]" aria-hidden />
           Rep notes to manager
         </h2>
         {session.rep_feedback?.trim() ? (
-          <p className={cn('mt-2 text-[13px] leading-relaxed', REPORT_BODY)}>{session.rep_feedback}</p>
+          <p className={cn('mt-2 text-sn-sm leading-relaxed', REPORT_BODY)}>{session.rep_feedback}</p>
         ) : (
-          <p className={cn('mt-2 text-[13px] italic', REPORT_MUTED)}>
+          <p className={cn('mt-2 text-sn-sm italic', REPORT_MUTED)}>
             {session.state === 'RELEASED_TO_ADMIN'
               ? 'No additional notes from the rep.'
               : `${view.repName} has not released this call or added manager notes yet.`}
           </p>
         )}
         {session.released_at ? (
-          <p className={cn('mt-3 text-[11px]', REPORT_CAPTION)}>
+          <p className={cn('mt-3 text-sn-xs', REPORT_CAPTION)}>
             Released {new Date(session.released_at).toLocaleString()}
           </p>
         ) : null}
@@ -477,11 +477,11 @@ export function CallCoachingAdminReport({
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-4 py-3">
-        <p className="flex items-center gap-2 text-[12px] font-semibold text-[color:var(--blue)]">
+        <p className="flex items-center gap-2 text-sn-xs font-semibold text-[color:var(--blue)]">
           <Sparkles className="size-3.5" aria-hidden />
           Manager coaching report
         </p>
-        <p className={cn('mt-1 text-[12px]', REPORT_MUTED)}>
+        <p className={cn('mt-1 text-sn-xs', REPORT_MUTED)}>
           Review the full meeting, {view.repName}&rsquo;s performance, and plan your next 1:1. The rep sees their own
           private coaching view — not this manager brief.
         </p>

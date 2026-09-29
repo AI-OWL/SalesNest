@@ -43,10 +43,10 @@ export function ModulesCompletedInteractiveCard({
     <div className={cn(surfaceClassName, 'px-5 pb-5 pt-6 sm:px-6', className)}>
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 space-y-1">
-          <h2 className="text-[15px] font-semibold leading-tight tracking-[-0.02em] text-[color:var(--t1)]">
+          <h2 className="text-sn-base font-semibold leading-tight tracking-[-0.02em] text-[color:var(--t1)]">
             {title}
           </h2>
-          <p className="text-[12px] leading-snug text-[color:var(--t2)]">{timeframeSubtitle}</p>
+          <p className="text-sn-xs leading-snug text-[color:var(--t2)]">{timeframeSubtitle}</p>
         </div>
 
         <div
@@ -62,7 +62,7 @@ export function ModulesCompletedInteractiveCard({
                 type="button"
                 onClick={() => onTimeframeChange(t.id)}
                 className={cn(
-                  'h-8 min-w-[2.75rem] rounded-[8px] px-2.5 text-[12px] font-semibold tracking-[-0.02em] transition-[color,background,box-shadow] duration-200',
+                  'h-8 min-w-[2.75rem] rounded-[8px] px-2.5 text-sn-xs font-semibold tracking-[-0.02em] transition-[color,background,box-shadow] duration-200',
                   active
                     ? 'bg-[color:var(--s3)] text-[color:var(--t1)] shadow-[0_1px_3px_rgba(0,0,0,0.35)] ring-1 ring-[color:color-mix(in_oklab,white_10%,var(--line2))]'
                     : 'text-[color:var(--t2)] hover:bg-white/[0.05] hover:text-[color:var(--t1)]',

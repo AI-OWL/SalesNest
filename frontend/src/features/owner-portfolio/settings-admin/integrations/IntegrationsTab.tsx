@@ -78,10 +78,10 @@ export function IntegrationsTab({
     return (
       <div className={cn(PANEL, 'py-10 text-center')}>
         <Plug className="mx-auto size-8 text-[color:var(--blue)]" aria-hidden />
-        <p className="mt-3 text-[16px] font-semibold text-[color:var(--t1)]">Connect a CRM</p>
-        <p className="mx-auto mt-2 max-w-md text-[13px] text-[color:var(--t2)]">{data.empty_cta}</p>
+        <p className="mt-3 text-sn-md font-semibold text-[color:var(--t1)]">Connect a CRM</p>
+        <p className="mx-auto mt-2 max-w-md text-sn-sm text-[color:var(--t2)]">{data.empty_cta}</p>
         {connect.error ? (
-          <p className="mx-auto mt-2 max-w-md text-[13px] text-[color:var(--red)]">
+          <p className="mx-auto mt-2 max-w-md text-sn-sm text-[color:var(--red)]">
             {connect.error instanceof Error ? connect.error.message : 'Could not link CRM'}
           </p>
         ) : null}
@@ -110,7 +110,7 @@ export function IntegrationsTab({
             <div key={i.id} className={PANEL}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="text-[15px] font-semibold text-[color:var(--t1)]">{i.display_name}</p>
+                  <p className="text-sn-base font-semibold text-[color:var(--t1)]">{i.display_name}</p>
                   <div className="mt-1.5">
                     <StatusPill label={meta.label} className={meta.className} />
                   </div>
@@ -118,16 +118,16 @@ export function IntegrationsTab({
                 <Link2 className="size-4 text-[color:var(--t3)]" aria-hidden />
               </div>
 
-              <p className="mt-3 text-[13px] text-[color:var(--t2)]">{i.last_sync_label}</p>
+              <p className="mt-3 text-sn-sm text-[color:var(--t2)]">{i.last_sync_label}</p>
 
               {i.sync_health_line ? (
-                <p className="mt-2 flex items-start gap-2 text-[12px] text-[color:var(--a)]">
+                <p className="mt-2 flex items-start gap-2 text-sn-xs text-[color:var(--a)]">
                   <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                   {i.sync_health_line}
                 </p>
               ) : null}
 
-              <p className="mt-2 text-[12px] text-[color:var(--t3)]">
+              <p className="mt-2 text-sn-xs text-[color:var(--t3)]">
                 {i.mapping_summary}{' '}
                 <button
                   type="button"
@@ -160,21 +160,21 @@ export function IntegrationsTab({
                     ) : null}
                     <button
                       type="button"
-                      className="rounded-xl border border-[color:var(--line2)] px-3 py-2 text-[12px] font-semibold"
+                      className="rounded-xl border border-[color:var(--line2)] px-3 py-2 text-sn-xs font-semibold"
                       onClick={() => setLogFor(i)}
                     >
                       View Sync Log
                     </button>
                     <button
                       type="button"
-                      className="rounded-xl border border-[color:var(--line2)] px-3 py-2 text-[12px] font-semibold"
+                      className="rounded-xl border border-[color:var(--line2)] px-3 py-2 text-sn-xs font-semibold"
                       onClick={() => setMapFor(i)}
                     >
                       Edit Field Mapping
                     </button>
                     <button
                       type="button"
-                      className="rounded-xl border border-[color:var(--r)]/40 px-3 py-2 text-[12px] font-semibold text-[color:var(--r)]"
+                      className="rounded-xl border border-[color:var(--r)]/40 px-3 py-2 text-sn-xs font-semibold text-[color:var(--r)]"
                       onClick={() => setDisconnectId(i.id)}
                     >
                       Disconnect
@@ -198,7 +198,7 @@ export function IntegrationsTab({
         open={Boolean(disconnectId)}
         onOpenChange={(open) => !open && setDisconnectId(null)}
         title="Disconnect integration?"
-        description="CRM data will stop syncing into Company DNA and readiness scoring. Historical synced data remains, but new records will not update until you reconnect."
+        description="CRM data will stop syncing into Company Information and readiness scoring. Historical synced data remains, but new records will not update until you reconnect."
         confirmLabel="Disconnect"
         confirmVariant="destructive"
         onConfirm={() => disconnectId && disconnect.mutate(disconnectId)}
@@ -266,7 +266,7 @@ function SyncLogDialog({
           />
         </div>
         <div className={TABLE_WRAP}>
-          <table className="w-full border-collapse text-[13px]">
+          <table className="sn-table-05 w-full border-collapse text-sn-sm">
             <thead className="border-b border-[color:var(--line2)] bg-[color:var(--s3)]">
               <tr>
                 <th className={TH}>Time</th>
@@ -284,7 +284,7 @@ function SyncLogDialog({
                   <td className={TD}>
                     {e.records_failed}
                     {e.failure_reasons.length > 0 ? (
-                      <span className="block text-[11px] text-[color:var(--a)]">
+                      <span className="block text-sn-xs text-[color:var(--a)]">
                         {e.failure_reasons.join('; ')}
                       </span>
                     ) : null}
@@ -351,7 +351,7 @@ function MappingDialog({
           </DialogDescription>
         </DialogHeader>
         <div className={TABLE_WRAP}>
-          <table className="w-full border-collapse">
+          <table className="sn-table-05 w-full border-collapse">
             <thead className="border-b border-[color:var(--line2)] bg-[color:var(--s3)]">
               <tr>
                 <th className={TH}>SalesNest field</th>
@@ -394,7 +394,7 @@ function MappingDialog({
         <div className="flex justify-end gap-2">
           <button
             type="button"
-            className="rounded-xl border border-[color:var(--line2)] px-4 py-2 text-[13px]"
+            className="rounded-xl border border-[color:var(--line2)] px-4 py-2 text-sn-sm"
             onClick={onClose}
           >
             Cancel

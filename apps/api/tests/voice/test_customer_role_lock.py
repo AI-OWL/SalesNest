@@ -13,7 +13,7 @@ from app.voice.persona.prospect_role import DEFAULT_PROSPECT_ROLE, sanitize_pros
 def test_compose_starts_and_ends_with_role_lock():
     middle = (
         "You are Alex.\n"
-        "Company DNA says you work at Coughlin Kia — IGNORE THAT IF IT CONFLICTS.\n"
+        "Company Information says you work at Coughlin Kia — IGNORE THAT IF IT CONFLICTS.\n"
         + ("filler about inventory " * 200)
     )
     out = compose_training_system_prompt(
@@ -21,7 +21,7 @@ def test_compose_starts_and_ends_with_role_lock():
         {
             "hatch_curriculum_digest": "Rep studied consultative selling at their dealership.",
             "mode": "hatch_module_assessment",
-            "module_title": "Company DNA",
+            "module_title": "Company Information",
         },
     )
     assert out.startswith("## ROLE LOCK")

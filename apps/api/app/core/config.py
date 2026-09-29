@@ -27,9 +27,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "postgresql://postgres:postgres@localhost:5432/salesnest"
 
     # SQLAlchemy pool — keep (DB_POOL_SIZE + DB_MAX_OVERFLOW) * uvicorn workers small.
-    # Supabase session pooler (pooler:5432) is capped (~15 per project), so a single
-    # process with 5+10=15 can exhaust the pool. Defaults stay conservative; use
-    # transaction mode (port 6543) in DIRECT_URL to raise the limit for busy APIs.
+    # Supabase session pooler (pooler:5432) is capped (~15 per project). A single
+    # API process at 5+5 leaves room for the platform-ops pool and a SQL client.
     DB_POOL_SIZE: int = 5
     DB_MAX_OVERFLOW: int = 5
 

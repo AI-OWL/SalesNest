@@ -39,7 +39,7 @@ export function HowWouldYouSayCheckpoint({
 
   return (
     <div style={{ fontFamily: fontApp }}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
         Checkpoint
       </p>
       <h3 className="mt-2 text-lg font-semibold tracking-tight text-[color:var(--t1)] sm:text-xl">
@@ -50,7 +50,7 @@ export function HowWouldYouSayCheckpoint({
           'mt-5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3',
         )}
       >
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
           {config.scenarioLabel}
         </p>
         <p className="mt-2 text-[1.05rem] leading-[1.65] text-[color:var(--t1)]">
@@ -58,7 +58,7 @@ export function HowWouldYouSayCheckpoint({
         </p>
       </div>
       <form onSubmit={submit} className="mt-6 space-y-3">
-        <label className="block text-[13px] font-medium text-[color:var(--t2)]">
+        <label className="block text-sn-sm font-medium text-[color:var(--t2)]">
           Your line
         </label>
         <textarea
@@ -75,7 +75,7 @@ export function HowWouldYouSayCheckpoint({
           )}
         />
         {touched && !ready ? (
-          <p className="text-[13px] text-[color:var(--t2)]">
+          <p className="text-sn-sm text-[color:var(--t2)]">
             Add a short line — then continue to see Say this / Not this.
           </p>
         ) : null}

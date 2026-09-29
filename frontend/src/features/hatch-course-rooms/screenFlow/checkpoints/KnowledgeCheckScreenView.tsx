@@ -119,13 +119,13 @@ export function KnowledgeCheckScreenView({
       style={{ fontFamily: fontApp }}
     >
       <header className="mb-7">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
           Checkpoint
         </p>
         <h2 className="mt-2 text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
           {friendlyTitle(screen.payload?.title)}
         </h2>
-        <p className="mt-2 text-[15px] leading-relaxed text-[color:var(--t2)]">
+        <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">
           Five questions on what you just learned — answer each one correctly before you continue to the voice check.
         </p>
         {fromPlaceholder ? (

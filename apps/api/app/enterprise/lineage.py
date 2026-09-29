@@ -1,7 +1,7 @@
 """Append-only lineage: generated artifacts → source document version.
 
 Courses, video scripts, and roleplay prompts each get an immutable row pointing at
-the Company DNA / uploaded document hash that was current at generation time.
+the Company Information / uploaded document hash that was current at generation time.
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ def _jsonable(value: Any) -> Any:
 
 
 def dna_source_snapshot(dna: Any) -> dict[str, Any]:
-    """Minimal frozen view of Company DNA used as a source document."""
+    """Minimal frozen view of Company Information used as a source document."""
     if dna is None:
         return {}
     if isinstance(dna, dict):

@@ -314,7 +314,7 @@ function ModuleAssessmentInner({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.05, duration: 0.35 }}
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
             Module assessment
           </p>
           <h1 className="mt-2.5 text-[1.35rem] font-bold leading-[1.25] tracking-tight text-foreground sm:text-[1.6rem]">
@@ -338,12 +338,12 @@ function ModuleAssessmentInner({
             {prospectInitials(prospectName)}
           </div>
           <div className="min-w-0 flex-1 text-left">
-            <div className="truncate text-[15px] font-semibold text-foreground">{prospectName}</div>
+            <div className="truncate text-sn-base font-semibold text-foreground">{prospectName}</div>
             {prospectRole ? (
-              <div className="truncate text-[13px] text-[color:var(--t2)]">{prospectRole}</div>
+              <div className="truncate text-sn-sm text-[color:var(--t2)]">{prospectRole}</div>
             ) : null}
           </div>
-          <span className="shrink-0 text-[12px] font-medium tabular-nums text-[color:var(--t3)]">
+          <span className="shrink-0 text-sn-xs font-medium tabular-nums text-[color:var(--t3)]">
             {durationLabel}
           </span>
         </motion.div>
@@ -354,10 +354,10 @@ function ModuleAssessmentInner({
           transition={{ delay: 0.18, duration: 0.35 }}
           className="mt-8 text-left"
         >
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
             Situation
           </p>
-          <p className="mt-3 text-[15px] leading-[1.7] text-[color:var(--t1)]">{scenarioBrief}</p>
+          <p className="mt-3 text-sn-base leading-[1.7] text-[color:var(--t1)]">{scenarioBrief}</p>
         </motion.div>
 
         {error && (

@@ -19,7 +19,7 @@ type EditorExpandableTextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement>
 }
 
 const modalTextareaClass =
-  'w-full min-h-[min(52vh,420px)] resize-y rounded-xl bg-[color:var(--s3)] px-4 py-3.5 text-[15px] leading-[1.65] text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line2)] placeholder:text-[color:var(--t2)] transition-shadow focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40'
+  'w-full min-h-[min(52vh,420px)] resize-y rounded-xl bg-[color:var(--s3)] px-4 py-3.5 text-sn-base leading-[1.65] text-[color:var(--t1)] outline-none ring-1 ring-[color:var(--line2)] placeholder:text-[color:var(--t2)] transition-shadow focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40'
 
 export function EditorExpandableTextarea({
   modalTitle = 'Edit text',
@@ -139,7 +139,7 @@ export function EditorExpandableTextarea({
               {modalTitle}
             </DialogTitle>
             {modalDescription ? (
-              <DialogDescription className="max-w-[60ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <DialogDescription className="max-w-[60ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 {modalDescription}
               </DialogDescription>
             ) : null}
@@ -164,7 +164,7 @@ export function EditorExpandableTextarea({
           </div>
 
           <DialogFooter className="shrink-0 items-center gap-3 border-t border-[color:var(--line2)] px-6 py-4 sm:justify-between">
-            <p className="hidden text-[12px] text-[color:var(--t2)] sm:block">
+            <p className="hidden text-sn-xs text-[color:var(--t2)] sm:block">
               {draft.trim().length > 0
                 ? `${draft.trim().length} characters`
                 : 'Press ⌘↵ or Ctrl↵ to save'}

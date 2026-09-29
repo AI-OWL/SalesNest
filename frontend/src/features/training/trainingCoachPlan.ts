@@ -164,7 +164,7 @@ export function buildTrainingCoachPlan(
       'Difficulty set to Best case — polish discovery and structure on a more cooperative buyer.',
     )
   } else if (sorted.length > 0) {
-    bullets.push('Typical difficulty keeps scenario realism aligned with your company DNA.')
+    bullets.push('Typical difficulty keeps scenario realism aligned with your Company Information.')
   }
   if (summary?.best_score && summary.best_score > 0) {
     bullets.push(

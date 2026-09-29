@@ -117,7 +117,7 @@ export function renderStyledBlock(
     nodes.push(
       <p
         key={`p-${key++}`}
-        className={cn('text-[15px] leading-[1.75] text-[color:var(--t1)]', opts?.className)}
+        className={cn('text-sn-base leading-[1.75] text-[color:var(--t1)]', opts?.className)}
         style={opts?.style}
       >
         {renderInlineMarkup(para)}
@@ -136,7 +136,7 @@ export function renderStyledBlock(
         key={`l-${key++}`}
         className={cn(
           ordered ? 'list-decimal' : 'list-disc',
-          'my-1 space-y-2 pl-5 text-[15px] leading-[1.75] text-[color:var(--t1)] marker:text-[color:var(--t3)]',
+          'my-1 space-y-2 pl-5 text-sn-base leading-[1.75] text-[color:var(--t1)] marker:text-[color:var(--t3)]',
           opts?.className,
         )}
         style={opts?.style}

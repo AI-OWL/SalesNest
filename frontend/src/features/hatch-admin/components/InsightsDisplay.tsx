@@ -47,7 +47,7 @@ export function InsightsDisplay({
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-muted-foreground" aria-hidden />
-            <h3 className="text-[15px] font-semibold tracking-tight text-foreground">
+            <h3 className="text-sn-base font-semibold tracking-tight text-foreground">
               Likely objections ({objections.length})
             </h3>
           </div>

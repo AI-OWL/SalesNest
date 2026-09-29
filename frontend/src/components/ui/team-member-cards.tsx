@@ -64,9 +64,9 @@ export function TeamMemberCards({
     <div className={cn('mx-auto max-w-2xl px-4', className)}>
       <div className="items-start justify-between sm:flex">
         <div>
-          <h4 className="text-xl font-semibold text-foreground">Team members</h4>
+          <h4 className="text-xl font-semibold text-foreground">Team</h4>
           <p className="mt-2 text-base text-muted-foreground sm:text-sm">
-            Give your team members access to manage the system.
+            Give people on your team access to manage the workspace.
           </p>
         </div>
         <Button

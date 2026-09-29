@@ -162,7 +162,7 @@ function FloatingCompanyNameField({
         className={cn(
           'pointer-events-none absolute left-2.5 z-[1] origin-left transition-all duration-200 ease-out sm:left-3',
           floated
-            ? 'top-1.5 translate-y-0 rounded-full bg-[color:var(--color-primary-ghost)] px-1.5 py-0.5 text-[9px] font-medium tracking-wide text-black dark:text-[color:var(--color-primary-text)] sm:top-2 sm:px-2 sm:text-[10px]'
+            ? 'top-1.5 translate-y-0 rounded-full bg-[color:var(--color-primary-ghost)] px-1.5 py-0.5 text-[9px] font-medium tracking-wide text-black dark:text-[color:var(--color-primary-text)] sm:top-2 sm:px-2 sm:text-sn-xs'
             : cn('top-1/2 -translate-y-1/2 text-black dark:text-[color:var(--t2)]', compact ? 'text-xs' : 'text-sm'),
         )}
       >
@@ -219,12 +219,12 @@ function IndustryPillPicker({
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <p className={cn('font-medium text-black dark:text-[color:var(--t1)]', compact ? 'text-xs' : 'text-sm')}>Industry</p>
         {suggestTag === 'ai' || suggestTag === 'heuristic' ? (
-          <span className="rounded-md border border-[color:var(--color-success-border)] bg-[color:var(--color-success-ghost)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[color:var(--color-success)] sm:text-[10px]">
+          <span className="rounded-md border border-[color:var(--color-success-border)] bg-[color:var(--color-success-ghost)] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[color:var(--color-success)] sm:text-sn-xs">
             Suggested
           </span>
         ) : null}
       </div>
-      <p className={cn('text-[color:var(--t2)]', compact ? 'text-[10px] leading-snug' : 'text-xs leading-relaxed')}>
+      <p className={cn('text-[color:var(--t2)]', compact ? 'text-sn-xs leading-snug' : 'text-xs leading-relaxed')}>
         We use this to shape practice scenarios and coaching to your market.
       </p>
       <div className={cn('mt-2 flex flex-wrap', compact ? 'gap-1.5' : 'gap-2')}>
@@ -238,7 +238,7 @@ function IndustryPillPicker({
             }}
             className={cn(
               'rounded-full border font-medium transition-colors',
-              compact ? 'px-2.5 py-1 text-[10px]' : 'px-4 py-2 text-sm',
+              compact ? 'px-2.5 py-1 text-sn-xs' : 'px-4 py-2 text-sm',
               value === o.id
                 ? 'border-[color:var(--color-success-border)] bg-[color:var(--color-success-ghost)] text-[color:var(--t1)]'
                 : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
@@ -250,7 +250,7 @@ function IndustryPillPicker({
       </div>
       {showCustomField && value === 'other' ? (
         <div className={cn(compact ? 'mt-2' : 'mt-3')}>
-          <Label htmlFor="dna-custom-ind-pill" className={cn('text-[color:var(--t2)]', compact ? 'text-[10px]' : 'text-xs')}>
+          <Label htmlFor="dna-custom-ind-pill" className={cn('text-[color:var(--t2)]', compact ? 'text-sn-xs' : 'text-xs')}>
             Describe your industry
           </Label>
           <Input
@@ -326,7 +326,7 @@ type EmbeddedFormValues = z.infer<ReturnType<typeof makeEmbeddedSchema>>;
 
 function inputCls(hasError: boolean) {
   return cn(
-    'w-full rounded-[9px] border bg-[color:var(--s2)] px-3.5 py-2.5 text-[13px] text-[color:var(--t1)]',
+    'w-full rounded-[9px] border bg-[color:var(--s2)] px-3.5 py-2.5 text-sn-sm text-[color:var(--t1)]',
     'placeholder:text-[color:var(--t3)] outline-none transition-all duration-150',
     'focus:ring-2 focus:ring-[color:var(--color-primary)]/40 focus:border-[color:var(--color-primary)]',
     hasError
@@ -338,7 +338,7 @@ function inputCls(hasError: boolean) {
 /** Embedded team step — soft Duolingo-style blocks: flat fill, hairline ring, generous radius. */
 function embInputCls(hasError: boolean) {
   return cn(
-    'w-full min-h-[48px] rounded-2xl bg-[color:var(--s3)] px-4 py-3 text-[15px] font-normal leading-snug text-[color:var(--t1)]',
+    'w-full min-h-[48px] rounded-2xl bg-[color:var(--s3)] px-4 py-3 text-sn-base font-normal leading-snug text-[color:var(--t1)]',
     'shadow-none ring-1 ring-[color:rgba(255,255,255,0.06)]',
     'placeholder:text-[color:color-mix(in_oklab,var(--t3)_88%,var(--t2)_12%)] placeholder:font-normal',
     'outline-none transition-[background-color,ring-color,box-shadow] duration-200',
@@ -359,13 +359,13 @@ function embHref(raw: string): string {
 /** Vertical stack: label + control with breathable rhythm. */
 const EMB_FIELD = 'flex flex-col gap-2';
 /** Field label — sentence case, reads clearly above controls (not placeholder-toned). */
-const EMB_LABEL = 'text-[13px] font-medium leading-snug tracking-[-0.01em] text-black dark:text-[color:var(--t1)]';
+const EMB_LABEL = 'text-sn-sm font-medium leading-snug tracking-[-0.01em] text-black dark:text-[color:var(--t1)]';
 /** Group / section caption inside a card (Industry, Company stage, Files…). */
-const EMB_GROUP = 'text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]';
+const EMB_GROUP = 'text-sn-xs font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]';
 /** Column card title (Company identity, Sources). */
-const EMB_CARD_TITLE = 'text-[15px] font-semibold tracking-[-0.02em] text-black dark:text-[color:var(--t1)]';
-const EMB_CARD_SUB = 'mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]';
-const EMB_HELP = 'text-[11px] leading-relaxed text-[color:var(--t2)]';
+const EMB_CARD_TITLE = 'text-sn-base font-semibold tracking-[-0.02em] text-black dark:text-[color:var(--t1)]';
+const EMB_CARD_SUB = 'mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]';
+const EMB_HELP = 'text-sn-xs leading-relaxed text-[color:var(--t2)]';
 const HOW_YOU_SELL_STAGE_OPTIONS = [...HOW_YOU_SELL_OPTIONS] as const;
 
 const EMBEDDED_WIZARD_STEPS = [
@@ -421,10 +421,10 @@ const WIZARD_REVIEW_INDEX = WIZARD_CONTENT_COUNT;
 const STAGE_WIDE_OPTIONS = HOW_YOU_SELL_STAGE_OPTIONS.map((s) => ({ id: s, label: s }));
 
 const embGhostBtn =
-  'inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]/90 px-3 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:color-mix(in_oklab,var(--t3)_22%,var(--line2)_78%)] hover:bg-[color:var(--s4)]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/40 disabled:cursor-not-allowed disabled:opacity-45';
+  'inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]/90 px-3 text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:border-[color:color-mix(in_oklab,var(--t3)_22%,var(--line2)_78%)] hover:bg-[color:var(--s4)]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/40 disabled:cursor-not-allowed disabled:opacity-45';
 
 const embPrimarySoftBtn =
-  'inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-[color:var(--color-primary-border)] bg-[color:var(--color-primary-ghost)] px-3 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--color-primary)]/16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/35 disabled:cursor-not-allowed disabled:opacity-45';
+  'inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-[color:var(--color-primary-border)] bg-[color:var(--color-primary-ghost)] px-3 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--color-primary)]/16 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/35 disabled:cursor-not-allowed disabled:opacity-45';
 
 // ─── Shared sub-components ────────────────────────────────────────────────────
 
@@ -561,7 +561,7 @@ function FilePills({
       {docFiles.map(({ id, file }) => (
         <span
           key={id}
-          className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[11px] text-[color:var(--t1)]"
+          className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs text-[color:var(--t1)]"
         >
           <FileText className="h-3 w-3 shrink-0 text-[color:var(--t2)]" aria-hidden />
           <span className="max-w-[110px] truncate">{file.name}</span>
@@ -578,7 +578,7 @@ function FilePills({
       {linkedUrls.map((u) => (
         <span
           key={u}
-          className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[11px] text-[color:var(--color-primary)]"
+          className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs text-[color:var(--color-primary)]"
         >
           <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
           <span className="max-w-[110px] truncate">{u}</span>
@@ -1231,13 +1231,13 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
             <button
               type="button"
               onClick={handleHeaderBack}
-              className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]"
+              className="mb-1 inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]"
             >
               <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
               Back
             </button>
           ) : null}
-          <h1 className="mt-0.5 text-[13px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
+          <h1 className="mt-0.5 text-sn-sm font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
             {sourcesCollectedExternally ? 'Company setup' : logicalIndex === 0 ? 'Company sources' : 'Company setup'}
           </h1>
         </div>
@@ -1273,12 +1273,12 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
               {/* Q counter + progress bar */}
               <div className="mb-4">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-[color:var(--t2)]">
+                  <span className="text-sn-xs font-medium text-[color:var(--t2)]">
                     Question {wizardIndex + 1}
                     <span className="text-[color:var(--t3)]"> of {activeContentCount}</span>
                     <span className="text-[color:var(--t3)]"> · company setup</span>
                   </span>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
+                  <span className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
                     {EMBEDDED_WIZARD_STEPS[logicalIndex].label}
                   </span>
                 </div>
@@ -1295,7 +1295,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                 {EMBEDDED_WIZARD_STEPS[logicalIndex].title}
               </h2>
               {(EMBEDDED_WIZARD_STEPS[logicalIndex].hint) ? (
-                <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <p className="mt-1.5 max-w-prose text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   {EMBEDDED_WIZARD_STEPS[logicalIndex].hint}
                 </p>
               ) : null}
@@ -1363,7 +1363,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                         <InlineUploadBtn onUpload={() => fileInputRef.current?.click()} />
                       </div>
                       {errors.companyName ? (
-                        <p role="alert" className="text-[11px] text-[color:var(--r)]">{errors.companyName.message}</p>
+                        <p role="alert" className="text-sn-xs text-[color:var(--r)]">{errors.companyName.message}</p>
                       ) : null}
                     </div>
                   )
@@ -1435,7 +1435,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                       )}
                     </div>
                     {errors.verticalId ? (
-                      <p role="alert" className="text-[11px] text-[color:var(--r)]">{errors.verticalId.message}</p>
+                      <p role="alert" className="text-sn-xs text-[color:var(--r)]">{errors.verticalId.message}</p>
                     ) : null}
                   </div>
                 ) : null}
@@ -1473,7 +1473,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                           value={industrySubvertical}
                           onChange={(e) => onIndustrySubverticalChange?.(e.target.value)}
                           placeholder='e.g. "Outbound sales SaaS for mid market logistics"'
-                          className={cn(embInputCls(false), 'min-h-[80px] resize-y pb-9 text-[14px] leading-relaxed')}
+                          className={cn(embInputCls(false), 'min-h-[80px] resize-y pb-9 text-sn-base leading-relaxed')}
                         />
                         <button
                           type="button"
@@ -1515,7 +1515,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                 />
               ) : null}
               {wizardIndex > 0 && docFiles.length === 0 && linkedUrls.length === 0 ? (
-                <p className="mt-4 text-[11px] text-[color:var(--t3)]">
+                <p className="mt-4 text-sn-xs text-[color:var(--t3)]">
                   <Paperclip className="mr-1 inline h-3 w-3 align-[-2px]" aria-hidden />
                   Attach PDF or DOCX from any field if you have more context.
                 </p>
@@ -1525,13 +1525,13 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
           ) : (
             /* ── Review screen ── */
             <div className="pb-2 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
                 Ready to submit
               </p>
               <h2 className="mt-2 text-[1.6rem] font-semibold leading-[1.15] tracking-[-0.035em] text-black dark:text-[color:var(--t1)] sm:text-[1.85rem]">
                 Review your company profile
               </h2>
-              <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[color:var(--t2)] sm:text-[16px]">
+              <p className="mt-3 max-w-2xl text-sn-base leading-relaxed text-[color:var(--t2)] sm:text-sn-md">
                 Each card shows the question and your answer. Tap edit on a card to jump back and change it before we
                 save your company profile.
               </p>
@@ -1562,7 +1562,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
               {wizardIndex < activeReviewIndex ? (
                 <div className="flex flex-col gap-1.5">
                   {nextAttempted && !isStepValid(wizardIndex) ? (
-                    <p className="text-[11px] font-medium leading-snug text-[color:var(--r,#ef4444)] sm:text-right" role="alert">
+                    <p className="text-sn-xs font-medium leading-snug text-[color:var(--r,#ef4444)] sm:text-right" role="alert">
                       {companyStepBlockHint(wizardIndex + stepOffset)}
                     </p>
                   ) : null}
@@ -1571,7 +1571,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                       type="button"
                       onClick={goPrev}
                       disabled={!returnToFinalReview && wizardIndex === 0}
-                      className="inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35"
+                      className="inline-flex h-11 min-w-[92px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-sn-base font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-[background-color,opacity] hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] disabled:pointer-events-none disabled:opacity-35"
                     >
                       <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
                       {returnToFinalReview ? 'Back to review' : 'Previous'}
@@ -1604,14 +1604,14 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                   <button
                     type="button"
                     onClick={() => setWizardIndexResolved(activeContentCount - 1)}
-                    className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] sm:w-auto sm:min-w-[120px]"
+                    className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-sn-base font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--s3)_50%,var(--s4)_50%)] sm:w-auto sm:min-w-[120px]"
                   >
                     <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
                     Edit answers
                   </button>
                   <div className="flex w-full flex-col gap-1.5 sm:w-auto sm:items-end">
                     {!canSubmit && !busy && submitDisabledHint ? (
-                      <p className="text-[11px] leading-snug text-[color:var(--t3)] sm:text-right" role="status">
+                      <p className="text-sn-xs leading-snug text-[color:var(--t3)] sm:text-right" role="status">
                         {submitDisabledHint}
                       </p>
                     ) : null}
@@ -1620,7 +1620,7 @@ function EmbeddedTeamCreateView(props: CompanyDnaCreateScreenProps) {
                       disabled={busy || !canSubmit}
                       title={!canSubmit && !busy && submitDisabledHint ? submitDisabledHint : submitButtonLabel}
                       className={cn(
-                        'inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-[14px] font-semibold shadow-none transition-all duration-150 sm:min-w-[240px]',
+                        'inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl px-6 text-sn-base font-semibold shadow-none transition-all duration-150 sm:min-w-[240px]',
                         'bg-[color:var(--color-primary)] text-[color:var(--color-primary-text)] hover:opacity-90 active:scale-[0.99]',
                         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--color-primary)]/45',
                         'disabled:pointer-events-none disabled:opacity-40',
@@ -1723,7 +1723,7 @@ export function CompanyDnaCreateScreen(props: CompanyDnaCreateScreenProps) {
 
         <div className="mx-auto w-full max-w-[720px] text-center">
           <h1 className="text-2xl font-medium tracking-tight text-black dark:text-[color:var(--t1)] sm:text-[1.75rem] sm:leading-snug">
-            Create Company DNA
+            Create Company Information
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[color:var(--t2)] sm:text-base">
             Set up your core profile and knowledge sources. You can refine everything later in your workspace.

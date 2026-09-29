@@ -26,27 +26,27 @@ export function TeamBlockReviewRow({
   return (
     <div className="flex items-start gap-3 rounded-2xl bg-[color:var(--s3)] px-4 py-4 ring-1 ring-[color:rgba(255,255,255,0.07)] sm:gap-4 sm:px-5 sm:py-[1.125rem]">
       <div className="min-w-0 flex-1 space-y-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
           {sectionLabel}
         </p>
 
         {q ? (
           <>
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
                 Question
               </p>
-              <p className="mt-1 text-[13px] font-medium leading-snug text-[color:var(--t2)] sm:text-[14px] sm:leading-snug">
+              <p className="mt-1 text-sn-sm font-medium leading-snug text-[color:var(--t2)] sm:text-sn-base sm:leading-snug">
                 {q}
               </p>
             </div>
             <div className="rounded-xl bg-[color:color-mix(in_oklab,var(--s4)_55%,transparent)] px-3 py-3 ring-1 ring-[color:rgba(255,255,255,0.06)] sm:px-3.5 sm:py-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
                 Your answer
               </p>
               <p
                 className={cn(
-                  'mt-1.5 text-[15px] font-medium leading-snug text-[color:var(--t1)] sm:text-[16px] sm:leading-relaxed',
+                  'mt-1.5 text-sn-base font-medium leading-snug text-[color:var(--t1)] sm:text-sn-md sm:leading-relaxed',
                   valueClassName,
                 )}
               >
@@ -57,7 +57,7 @@ export function TeamBlockReviewRow({
         ) : (
           <p
             className={cn(
-              'text-[15px] font-medium leading-snug text-[color:var(--t1)] sm:text-[16px] sm:leading-relaxed',
+              'text-sn-base font-medium leading-snug text-[color:var(--t1)] sm:text-sn-md sm:leading-relaxed',
               valueClassName,
             )}
           >

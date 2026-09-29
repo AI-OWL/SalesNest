@@ -76,17 +76,17 @@ export function BranchCard({
             <Building2 className="size-5" aria-hidden />
           )}
         </span>
-        <span className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold', badge)}>
+        <span className={cn('rounded-full px-2.5 py-1 text-sn-xs font-semibold', badge)}>
           {bandLabel(band)}
         </span>
       </div>
 
       <div className="flex flex-1 flex-col gap-4 px-5 py-4">
         <div>
-          <h3 className="text-[17px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">
+          <h3 className="text-sn-md font-bold tracking-[-0.02em] text-[color:var(--t1)]">
             {d.name}
           </h3>
-          <p className="mt-1.5 flex items-center gap-1.5 text-[13px] font-medium text-[color:rgba(255,255,255,0.72)]">
+          <p className="mt-1.5 flex items-center gap-1.5 text-sn-sm font-medium text-[color:rgba(255,255,255,0.72)]">
             <MapPin className="size-3.5 shrink-0 text-[color:rgba(255,255,255,0.55)]" aria-hidden />
             {[d.brand, place].filter(Boolean).join(' · ') || 'Location not set'}
           </p>
@@ -94,26 +94,26 @@ export function BranchCard({
 
         <div className="grid grid-cols-3 gap-2 rounded-xl border border-[color:rgba(255,255,255,0.1)] bg-[color:var(--s1)] px-3 py-3.5">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-[color:rgba(255,255,255,0.55)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:rgba(255,255,255,0.55)]">
               Hires
             </p>
-            <p className="mt-1 text-[17px] font-bold tabular-nums text-[color:var(--t1)]">
+            <p className="mt-1 text-sn-md font-bold tabular-nums text-[color:var(--t1)]">
               {metrics?.active_new_hires ?? 0}
             </p>
           </div>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-[color:rgba(255,255,255,0.55)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:rgba(255,255,255,0.55)]">
               Modules
             </p>
-            <p className="mt-1 text-[17px] font-bold tabular-nums text-[color:var(--t1)]">
+            <p className="mt-1 text-sn-md font-bold tabular-nums text-[color:var(--t1)]">
               {metrics ? `${Math.round(metrics.module_completion_pct)}%` : '0'}
             </p>
           </div>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-[color:rgba(255,255,255,0.55)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:rgba(255,255,255,0.55)]">
               Ready
             </p>
-            <p className="mt-1 text-[17px] font-bold tabular-nums text-[color:var(--t1)]">
+            <p className="mt-1 text-sn-md font-bold tabular-nums text-[color:var(--t1)]">
               {metrics?.avg_onboarding_days != null ? `${metrics.avg_onboarding_days}d` : '0'}
             </p>
           </div>
@@ -122,20 +122,20 @@ export function BranchCard({
         {reasons.length > 0 && band !== 'healthy' ? (
           <ul className="space-y-1.5">
             {reasons.map((r) => (
-              <li key={r} className="text-[13px] leading-snug text-[color:rgba(255,255,255,0.7)]">
+              <li key={r} className="text-sn-sm leading-snug text-[color:rgba(255,255,255,0.7)]">
                 · {r}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-[color:rgba(255,255,255,0.7)]">
+          <p className="text-sn-sm text-[color:rgba(255,255,255,0.7)]">
             On track across training metrics
           </p>
         )}
 
         <span
           className={cn(
-            'mt-auto inline-flex h-10 items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold',
+            'mt-auto inline-flex h-10 items-center justify-center gap-1.5 rounded-xl text-sn-sm font-semibold',
             selected
               ? 'bg-[color:var(--blue)] text-white'
               : 'bg-[color:var(--s1)] text-[color:var(--t1)]',

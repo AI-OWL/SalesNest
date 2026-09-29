@@ -67,8 +67,7 @@ export function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.68, duration: 0.9, ease }}
         >
-          Hatch roleplay, real-time scoring, and gamified practice — so your team is always getting better. Upload your
-          company DNA and we build the rest.
+          Hatch, live scoring, and practice, so your team keeps getting better. Add your company knowledge and we build the rest.
         </motion.p>
 
         <motion.div
@@ -158,7 +157,7 @@ export function Hero() {
                   <div className={styles.progressSection}>
                     <div className={styles.progressTitle}>Module completion</div>
                     {[
-                      { label: 'Company DNA', pct: 100, color: 'linear-gradient(90deg,#3dffc0,#2ee8a8)' },
+                      { label: 'Company Information', pct: 100, color: 'linear-gradient(90deg,#3dffc0,#2ee8a8)' },
                       { label: 'Objection handling', pct: 74, color: 'linear-gradient(90deg,#6366f1,#818cf8)' },
                       { label: 'Voice coaching', pct: 52, color: 'linear-gradient(90deg,#fbbf24,#f59e0b)' },
                       { label: 'Pre call warmup', pct: 88, color: 'linear-gradient(90deg,#60a5fa,#3b82f6)' },

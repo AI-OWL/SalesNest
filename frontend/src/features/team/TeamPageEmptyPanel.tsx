@@ -30,8 +30,8 @@ export function TeamPageEmptyPanel({
       <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] ring-1 ring-[color:color-mix(in_oklab,var(--blue)_28%,transparent)]">
         <Icon className="size-7 text-[color:var(--blue)]" aria-hidden />
       </span>
-      <h3 className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">{title}</h3>
-      <p className="mt-2 max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">{description}</p>
+      <h3 className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">{title}</h3>
+      <p className="mt-2 max-w-md text-sn-sm leading-relaxed text-[color:var(--t2)]">{description}</p>
       {action ? <div className="mt-6">{action}</div> : null}
     </div>
   );

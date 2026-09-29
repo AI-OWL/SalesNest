@@ -35,10 +35,10 @@ function TranscriptEmptyState({ variant }: { variant: 'empty' | 'error' | 'missi
       >
         <MessageSquare className="size-7" strokeWidth={1.75} />
       </div>
-      <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+      <h2 className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
         {isError ? "Couldn't load this replay" : missing ? 'Replay was not saved' : 'No replay saved yet'}
       </h2>
-      <p className="mt-2 max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="mt-2 max-w-md text-sn-sm leading-relaxed text-[color:var(--t2)]">
         {isError
           ? 'Something hiccuped while loading the call. Try again from your practice history.'
           : missing
@@ -79,7 +79,7 @@ function TimeDivider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 py-1">
       <div className="h-px flex-1 bg-[color:var(--line2)]" />
-      <span className="text-[11px] text-[color:var(--t3)]">{label}</span>
+      <span className="text-sn-xs text-[color:var(--t3)]">{label}</span>
       <div className="h-px flex-1 bg-[color:var(--line2)]" />
     </div>
   );
@@ -117,14 +117,14 @@ export function TranscriptThread({ messages }: { messages: TranscriptLine[] }) {
                 )}
               >
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                  <span className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                     {isUser ? 'You' : 'Buyer'}
                   </span>
-                  <time className="text-[11px] tabular-nums text-[color:var(--t3)]">
+                  <time className="text-sn-xs tabular-nums text-[color:var(--t3)]">
                     {formatTimestamp(message.timestamp)}
                   </time>
                 </div>
-                <p className="text-[14px] leading-[1.65] text-[color:var(--t1)]">
+                <p className="text-sn-base leading-[1.65] text-[color:var(--t1)]">
                   {humanizeDisplayText(message.text)}
                 </p>
               </div>

@@ -169,7 +169,7 @@ export function WireTapForm({
 
   return (
     <div className="space-y-5">
-      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
         Transcript lines and signals are listed in timestamp order so you can align taps with dialogue.
       </p>
 
@@ -205,12 +205,12 @@ export function WireTapForm({
       <div className="space-y-2">
         <span className={editorFieldLabel}>Transcript lines</span>
         {sortedLineOrder.length === 0 ? (
-          <p className="text-[13px] text-[color:var(--t3)]">No lines yet.</p>
+          <p className="text-sn-sm text-[color:var(--t3)]">No lines yet.</p>
         ) : null}
         {sortedLineOrder.map(({ line, index }) => (
           <div key={index} className={cn(editorNestedCardClass, 'space-y-2 p-3')}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] text-[color:var(--t3)]">t = {line.t}s</span>
+              <span className="text-sn-xs text-[color:var(--t3)]">t = {line.t}s</span>
               <button
                 type="button"
                 className="rounded-md p-1.5 text-[color:var(--t3)] hover:text-[color:var(--r)]"
@@ -221,7 +221,7 @@ export function WireTapForm({
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div className="space-y-1">
-                <span className="text-[11px] text-[color:var(--t3)]">Speaker</span>
+                <span className="text-sn-xs text-[color:var(--t3)]">Speaker</span>
                 <select
                   className={editorSelectClass}
                   value={line.speaker}
@@ -235,7 +235,7 @@ export function WireTapForm({
                 </select>
               </div>
               <div className="space-y-1">
-                <span className="text-[11px] text-[color:var(--t3)]">Timestamp (s)</span>
+                <span className="text-sn-xs text-[color:var(--t3)]">Timestamp (s)</span>
                 <input
                   type="number"
                   min={0}
@@ -247,7 +247,7 @@ export function WireTapForm({
                   }}
                 />
               </div>
-              <label className="flex items-end gap-2 pb-2 text-[13px] text-[color:var(--t2)]">
+              <label className="flex items-end gap-2 pb-2 text-sn-sm text-[color:var(--t2)]">
                 <input
                   type="checkbox"
                   className="h-4 w-4 accent-[color:var(--blue)]"
@@ -293,7 +293,7 @@ export function WireTapForm({
         {sortedSignalOrder.map(({ sig, index }) => (
           <div key={index} className={cn(editorNestedCardClass, 'space-y-2 p-3')}>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[12px] text-[color:var(--t3)]">t = {sig.t}s</span>
+              <span className="text-sn-xs text-[color:var(--t3)]">t = {sig.t}s</span>
               <button
                 type="button"
                 className="rounded-md p-1.5 text-[color:var(--t3)] hover:text-[color:var(--r)]"
@@ -304,7 +304,7 @@ export function WireTapForm({
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div className="space-y-1">
-                <span className="text-[11px] text-[color:var(--t3)]">Id</span>
+                <span className="text-sn-xs text-[color:var(--t3)]">Id</span>
                 <input
                   className={editorInputClass}
                   value={sig.id}
@@ -316,7 +316,7 @@ export function WireTapForm({
                 />
               </div>
               <div className="space-y-1">
-                <span className="text-[11px] text-[color:var(--t3)]">Timestamp (s)</span>
+                <span className="text-sn-xs text-[color:var(--t3)]">Timestamp (s)</span>
                 <input
                   type="number"
                   min={0}
@@ -329,7 +329,7 @@ export function WireTapForm({
                 />
               </div>
               <div className="space-y-1 sm:col-span-1">
-                <span className="text-[11px] text-[color:var(--t3)]">Label</span>
+                <span className="text-sn-xs text-[color:var(--t3)]">Label</span>
                 <input
                   className={editorInputClass}
                   value={sig.label}

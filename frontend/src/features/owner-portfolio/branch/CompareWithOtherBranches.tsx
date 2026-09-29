@@ -26,7 +26,7 @@ export function CompareWithOtherBranches({
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          'inline-flex items-center gap-1.5 text-[13px] font-semibold text-[color:var(--blue)]',
+          'inline-flex items-center gap-1.5 text-sn-sm font-semibold text-[color:var(--blue)]',
           PR.ease,
           'hover:underline',
         )}

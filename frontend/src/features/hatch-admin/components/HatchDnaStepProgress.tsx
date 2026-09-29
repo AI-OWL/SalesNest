@@ -55,7 +55,7 @@ export function HatchDnaStepProgress({
                 )}
               >
                 <span className={cn(
-                  'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold',
+                  'flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-sn-xs font-bold',
                   done ? 'bg-success text-white' : current ? 'bg-primary text-white' : 'bg-muted text-muted-foreground'
                 )}>
                   {done ? <Check className="h-3 w-3" strokeWidth={2.5} /> : i + 1}

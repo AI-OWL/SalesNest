@@ -39,7 +39,7 @@ export function KeyTakeawayCard({
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="text-[10px] font-bold tracking-[0.18em] uppercase text-foreground mb-3"
+          className="text-sn-xs font-bold tracking-[0.18em] uppercase text-foreground mb-3"
         >
           {" "}
           Key Takeaway{" "}
@@ -72,7 +72,7 @@ export function KeyTakeawayCard({
             {" "}
             <Lightbulb className="w-4.5 h-4.5" strokeWidth={1.5} />{" "}
           </span>{" "}
-          <div className="text-[14.5px] leading-[1.8] text-foreground pt-0.5">
+          <div className="text-sn-base leading-[1.8] text-foreground pt-0.5">
             {" "}
             {renderStyledBlock(firstPoint ?? "")}{" "}
           </div>{" "}
@@ -97,12 +97,12 @@ export function KeyTakeawayCard({
                 {" "}
                 {/* Teal bullet dot */}{" "}
                 <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-accent/70 group-hover:bg-accent transition-colors mt-[9px]" />{" "}
-                <div className="flex-1 text-[13.5px] leading-[1.75] text-foreground group-hover:text-foreground transition-colors duration-200">
+                <div className="flex-1 text-sn-sm leading-[1.75] text-foreground group-hover:text-foreground transition-colors duration-200">
                   {" "}
                   {renderInlineMarkup(point)}{" "}
                 </div>{" "}
                 {/* Index */}{" "}
-                <span className="flex-shrink-0 text-[10px] font-bold tabular-nums text-foreground group-hover:text-accent/35 transition-colors duration-200 pt-0.5">
+                <span className="flex-shrink-0 text-sn-xs font-bold tabular-nums text-foreground group-hover:text-accent/35 transition-colors duration-200 pt-0.5">
                   {" "}
                   {String(i + 2).padStart(2, "0")}{" "}
                 </span>{" "}
@@ -129,7 +129,7 @@ export function KeyTakeawayCard({
                 "group relative inline-flex items-center gap-3",
                 "px-7 py-3 rounded-full",
                 "bg-muted border-2 border-border",
-                "text-foreground text-[13px] font-bold",
+                "text-foreground text-sn-sm font-bold",
                 "transition-all duration-200",
                 "hover:bg-muted/80 hover:border-border",
                 "hover:shadow-none",

@@ -199,7 +199,7 @@ export function ManageCRMModal({
                           setCustomDaysInput(String(days))
                         }}
                         className={cn(
-                          'rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-colors',
+                          'rounded-lg border px-3 py-1.5 text-sn-xs font-semibold transition-colors',
                           syncTimelineDays === days
                             ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--blue)]'
                             : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)] hover:border-[color:var(--line)] hover:text-[color:var(--t1)]',
@@ -238,7 +238,7 @@ export function ManageCRMModal({
                       Apply
                     </button>
                   </div>
-                  <p className="mt-2 text-[11px] text-[color:var(--t3)]">
+                  <p className="mt-2 text-sn-xs text-[color:var(--t3)]">
                     {CRM_SYNC_TIMELINE_MIN_DAYS}–{CRM_SYNC_TIMELINE_MAX_DAYS} days · next sync uses{' '}
                     <span className="font-semibold text-[color:var(--t2)]">{formatSyncTimelineLabel(syncTimelineDays)}</span>
                   </p>

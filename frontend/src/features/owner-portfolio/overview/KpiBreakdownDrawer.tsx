@@ -32,15 +32,15 @@ function StoreMiniRow({
       className="flex w-full items-center justify-between gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 text-left transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] dark:bg-[color:var(--s3)] dark:hover:border-[color:rgba(255,255,255,0.18)]"
     >
       <div className="min-w-0">
-        <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
+        <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
           {store.dealership_name}
         </p>
-        <p className="truncate text-[11px] text-[color:var(--t3)]">
+        <p className="truncate text-sn-xs text-[color:var(--t3)]">
           {[store.city, store.region].filter(Boolean).join(', ') || store.region}
           {' · '}health {store.health_score}
         </p>
       </div>
-      <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+      <span className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
         {trailing}
       </span>
     </button>
@@ -61,14 +61,14 @@ function Group({
   return (
     <section className="space-y-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+        <h3 className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
           {title}
           <span className="ml-2 tabular-nums text-[color:var(--t2)]">{count}</span>
         </h3>
-        {hint ? <p className="text-[11px] text-[color:var(--t3)]">{hint}</p> : null}
+        {hint ? <p className="text-sn-xs text-[color:var(--t3)]">{hint}</p> : null}
       </div>
       {count === 0 ? (
-        <p className="rounded-lg border border-dashed border-[color:var(--line2)] px-3 py-3 text-[13px] text-[color:var(--t3)]">
+        <p className="rounded-lg border border-dashed border-[color:var(--line2)] px-3 py-3 text-sn-sm text-[color:var(--t3)]">
           None in this bucket.
         </p>
       ) : (
@@ -135,8 +135,8 @@ export function KpiBreakdownDrawer({
                 key={c.label}
                 className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5"
               >
-                <p className="text-[11px] text-[color:var(--t3)]">{c.label}</p>
-                <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-[color:var(--t1)]">
+                <p className="text-sn-xs text-[color:var(--t3)]">{c.label}</p>
+                <p className="mt-0.5 text-sn-lg font-semibold tabular-nums text-[color:var(--t1)]">
                   {c.n}
                 </p>
               </div>
@@ -168,8 +168,8 @@ export function KpiBreakdownDrawer({
       {kind === 'risk_impact' ? (
         <div className="space-y-6">
           <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
-            <p className="text-[11px] text-[color:var(--t3)]">Active intervention signals</p>
-            <p className="mt-1 text-[28px] font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
+            <p className="text-sn-xs text-[color:var(--t3)]">Active intervention signals</p>
+            <p className="mt-1 text-sn-xl font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
               {openRisks.length}
             </p>
           </div>
@@ -182,10 +182,10 @@ export function KpiBreakdownDrawer({
                 className="flex w-full items-start justify-between gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 text-left hover:border-[color:rgba(255,255,255,0.14)]"
               >
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-[color:var(--t1)]">
+                  <p className="text-sn-sm font-medium text-[color:var(--t1)]">
                     {r.store_name} — {r.risk_type}
                   </p>
-                  <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">{r.root_cause}</p>
+                  <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">{r.root_cause}</p>
                 </div>
               </button>
             ))}
@@ -222,11 +222,11 @@ export function KpiBreakdownDrawer({
                 key={c.label}
                 className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5"
               >
-                <p className="text-[11px] text-[color:var(--t3)]">{c.label}</p>
-                <p className="mt-0.5 text-[20px] font-semibold tabular-nums text-[color:var(--t1)]">
+                <p className="text-sn-xs text-[color:var(--t3)]">{c.label}</p>
+                <p className="mt-0.5 text-sn-lg font-semibold tabular-nums text-[color:var(--t1)]">
                   {c.n}
                 </p>
-                <p className="text-[10px] text-[color:var(--t3)]">{c.hint}</p>
+                <p className="text-sn-xs text-[color:var(--t3)]">{c.hint}</p>
               </div>
             ))}
           </div>
@@ -285,7 +285,7 @@ export function KpiBreakdownDrawer({
             </Group>
           ) : null}
 
-          <p className={cn('text-[12px] text-[color:var(--t3)]')}>
+          <p className={cn('text-sn-xs text-[color:var(--t3)]')}>
             Click any store to open its full branch report.
           </p>
         </div>

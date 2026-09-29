@@ -12,7 +12,7 @@ export function SetupHeadline({
   return (
     <Tag
       className={cn(
-        'text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-[26px]',
+        'text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-sn-xl',
         className,
       )}
     >
@@ -26,7 +26,7 @@ export function SetupHeroHeadline({ children, className }: { children: React.Rea
   return (
     <h1
       className={cn(
-        'text-center text-[28px] font-bold leading-tight tracking-tight text-foreground sm:text-[30px]',
+        'text-center text-sn-xl font-bold leading-tight tracking-tight text-foreground sm:text-sn-xl',
         className,
       )}
     >

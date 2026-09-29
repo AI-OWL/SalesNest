@@ -151,7 +151,7 @@ function StatBlock({
       <p
         className={cn(
           'font-medium uppercase tracking-[0.1em] text-[color:var(--t2)]',
-          compact ? 'text-[9px]' : 'text-[10px] tracking-[0.12em]',
+          compact ? 'text-[9px]' : 'text-sn-xs tracking-[0.12em]',
           centered && 'px-0.5',
         )}
       >
@@ -160,7 +160,7 @@ function StatBlock({
       <p
         className={cn(
           'mt-1 font-semibold tabular-nums tracking-tight text-[color:var(--t1)]',
-          compact ? 'text-sm sm:text-base' : 'text-[15px] sm:text-base',
+          compact ? 'text-sm sm:text-base' : 'text-sn-base sm:text-base',
           centered ? 'truncate px-0.5' : 'truncate',
         )}
       >
@@ -213,14 +213,14 @@ export function ProgramCohortCards({
         )}
       >
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">Your team</p>
-          <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t2)]">Your team</p>
+          <h2 className="mt-0.5 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
             Team training progress
           </h2>
           <p
             className={cn(
               'mt-1.5 leading-relaxed text-[color:var(--t2)]',
-              panel ? 'max-w-[56ch] text-[11px]' : 'text-[12px]',
+              panel ? 'max-w-[56ch] text-sn-xs' : 'text-sn-xs',
             )}
           >
             See who&apos;s getting started, actively practicing, and ready for certification.
@@ -258,11 +258,11 @@ export function ProgramCohortCards({
                   <Icon className="size-4" strokeWidth={2} aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold leading-tight text-[color:var(--t1)] sm:text-[14px]">
+                  <p className="truncate text-sn-sm font-semibold leading-tight text-[color:var(--t1)] sm:text-sn-base">
                     {c.title}
                   </p>
                   <div className={cn('mt-1', panel ? 'min-h-[2.25rem]' : 'min-h-[2.625rem] sm:min-h-[2.75rem]')}>
-                    <p className="line-clamp-2 text-[11px] leading-snug text-[color:var(--t2)] sm:text-[12px] sm:leading-snug">
+                    <p className="line-clamp-2 text-sn-xs leading-snug text-[color:var(--t2)] sm:text-sn-xs sm:leading-snug">
                       {c.subtitle}
                     </p>
                   </div>
@@ -279,7 +279,7 @@ export function ProgramCohortCards({
                 <StatBlock label={c.tertiaryLabel} value={c.tertiaryValue} compact={!panel} centered />
               </div>
               {panel ? (
-                <p className="mt-2 min-h-0 flex-1 line-clamp-3 text-[11px] leading-relaxed text-[color:var(--t2)]">
+                <p className="mt-2 min-h-0 flex-1 line-clamp-3 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                   {c.footnote}
                 </p>
               ) : (
@@ -289,7 +289,7 @@ export function ProgramCohortCards({
                 href={c.href}
                 className={cn(
                   'group mt-auto flex w-full shrink-0 items-center justify-center gap-2 rounded-[10px] px-3 py-2.5',
-                  'bg-[color:var(--s4)] text-[12px] font-semibold text-[color:var(--t1)]',
+                  'bg-[color:var(--s4)] text-sn-xs font-semibold text-[color:var(--t1)]',
                   'border border-[color:var(--line2)] transition-[background-color,box-shadow,transform,border-color] duration-200',
                   'hover:border-[color:color-mix(in_oklab\,var(--blue)_25%\,var(--line2))] hover:bg-[color:color-mix(in_oklab\,var(--blue)_08%\,var(--s4))]',
                   'active:scale-[0.99] motion-reduce:active:scale-100',

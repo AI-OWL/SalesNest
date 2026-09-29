@@ -146,7 +146,7 @@ function RepWorkspaceIntegrationsContent() {
               <span
                 key={label}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t2)]',
+                  'inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] px-2.5 py-1 text-sn-xs font-medium text-[color:var(--t2)]',
                   wrap,
                 )}
               >
@@ -156,15 +156,15 @@ function RepWorkspaceIntegrationsContent() {
             ))}
           </div>
 
-          <h1 className="text-balance text-[28px] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t1)] sm:text-[32px]">
+          <h1 className="text-balance text-sn-xl font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t1)] sm:text-sn-2xl">
             Connect your workspace tools
           </h1>
-          <p className="mx-auto mt-3 max-w-md text-pretty text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mx-auto mt-3 max-w-md text-pretty text-sn-base leading-relaxed text-[color:var(--t2)]">
             Link the apps you already use. Your AI coach reads this context to tailor practice scenarios,
             feedback, and coaching to how you actually sell.
           </p>
 
-          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] text-[color:var(--t2)]">
+          <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-sn-xs text-[color:var(--t2)]">
             {connectedCount > 0 ? (
               <>
                 <CheckCircle2 className="size-3.5 text-[#30d158]" aria-hidden />
@@ -186,7 +186,7 @@ function RepWorkspaceIntegrationsContent() {
         {toast ? (
           <div
             className={cn(
-              'mt-6 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-[13px] leading-snug',
+              'mt-6 flex items-start gap-2.5 rounded-xl border px-4 py-3 text-sn-sm leading-snug',
               toast.kind === 'success'
                 ? 'border-[color:color-mix(in_oklab,#30d158_35%,var(--line2))] bg-[color:color-mix(in_oklab,#30d158_8%,var(--s2))] text-[color:var(--t1)]'
                 : 'border-[color:color-mix(in_oklab,#ff453a_35%,var(--line2))] bg-[color:color-mix(in_oklab,#ff453a_8%,var(--s2))] text-[#ff6b6b]',
@@ -210,7 +210,7 @@ function RepWorkspaceIntegrationsContent() {
 
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-dashed border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--s2)_60%,transparent)] px-4 py-3.5">
           <Shield className="mt-0.5 size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
-          <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+          <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
             Read-only access where supported. We use this data to improve your coaching — not to send
             messages on your behalf. You can disconnect anytime in Settings.
           </p>
@@ -223,7 +223,7 @@ function RepWorkspaceIntegrationsContent() {
             type="button"
             disabled={continuing}
             onClick={() => void finish()}
-            className="h-11 min-w-[200px] gap-2 rounded-xl border-0 bg-[color:var(--blue)] text-[14px] font-semibold text-white shadow-[0_4px_20px_color-mix(in_oklab,var(--blue)_35%,transparent)] hover:opacity-95"
+            className="h-11 min-w-[200px] gap-2 rounded-xl border-0 bg-[color:var(--blue)] text-sn-base font-semibold text-white shadow-[0_4px_20px_color-mix(in_oklab,var(--blue)_35%,transparent)] hover:opacity-95"
           >
             {continuing ? (
               <>

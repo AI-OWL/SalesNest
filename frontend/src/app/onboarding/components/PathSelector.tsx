@@ -22,7 +22,7 @@ interface PathSelectorProps {
 }
 
 const sizeOptionCls =
-  'rounded-lg border px-3 py-2.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]';
+  'rounded-lg border px-3 py-2.5 text-sn-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_35%,transparent)]';
 
 export function PathSelector({ onSelect, lockedPath = null }: PathSelectorProps) {
   const { presetId, setPresetId, customSize, setCustomSize, teamReady, resolved } =
@@ -32,13 +32,13 @@ export function PathSelector({ onSelect, lockedPath = null }: PathSelectorProps)
   return (
     <div className="mx-auto w-full max-w-2xl">
       <header className="mb-6 space-y-2 text-center sm:mb-8">
-        <p className="text-[12px] font-medium uppercase tracking-[0.1em] text-[color:var(--onb-blue)]">
+        <p className="text-sn-xs font-medium uppercase tracking-[0.1em] text-[color:var(--onb-blue)]">
           Welcome
         </p>
         <h1 className="text-balance text-2xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.75rem]">
           Welcome to SalesNest
         </h1>
-        <p className="mx-auto max-w-md text-pretty text-[14px] leading-relaxed text-[color:var(--t2)] sm:text-[15px]">
+        <p className="mx-auto max-w-md text-pretty text-sn-base leading-relaxed text-[color:var(--t2)] sm:text-sn-base">
           Set up your team workspace in a few minutes — starting with your team size, then your
           company documents.
         </p>
@@ -47,8 +47,8 @@ export function PathSelector({ onSelect, lockedPath = null }: PathSelectorProps)
       <div className={cn(onbCardShell, 'overflow-hidden')}>
         <div className="space-y-4 px-6 py-5 sm:px-8 sm:py-6">
           <div className="space-y-1">
-            <p className="text-[14px] font-medium text-[color:var(--t1)]">How big is your team?</p>
-            <p className="text-[13px] text-[color:var(--t2)]">
+            <p className="text-sn-base font-medium text-[color:var(--t1)]">How big is your team?</p>
+            <p className="text-sn-sm text-[color:var(--t2)]">
               We&apos;ll tailor your workspace for the right number of people.
             </p>
           </div>
@@ -109,13 +109,13 @@ export function PathSelector({ onSelect, lockedPath = null }: PathSelectorProps)
               <button
                 type="button"
                 onClick={() => onSelect({ path: 'organization' })}
-                className="text-left text-[12px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--onb-blue)]"
+                className="text-left text-sn-xs text-[color:var(--t2)] transition-colors hover:text-[color:var(--onb-blue)]"
               >
                 Enterprise?{' '}
                 <span className="font-medium text-[color:var(--onb-blue)]">Contact sales</span>
               </button>
             ) : (
-              <span className="text-[12px] text-[color:var(--t2)]">Team workspace</span>
+              <span className="text-sn-xs text-[color:var(--t2)]">Team workspace</span>
             )}
             <Button
               type="button"

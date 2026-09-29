@@ -61,8 +61,8 @@ const MANAGER_TABS = [
 const PANEL =
   'rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
 const META =
-  'inline-flex items-center gap-1.5 rounded-md bg-[color:var(--s2)] px-2.5 py-1 text-[12px] text-[color:var(--t2)]'
-const SECTION_TITLE = 'text-[13px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]'
+  'inline-flex items-center gap-1.5 rounded-md bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs text-[color:var(--t2)]'
+const SECTION_TITLE = 'text-sn-sm font-semibold tracking-[-0.01em] text-[color:var(--t1)]'
 
 function SidebarSection({
   title,
@@ -114,14 +114,14 @@ function ManagerReviewHeader({
       <div className="flex flex-col gap-5 p-6 lg:flex-row lg:items-start lg:justify-between lg:p-7">
         <div className="flex min-w-0 items-start gap-4">
           <span
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-[13px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:var(--line2)]"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-sm font-semibold text-[color:var(--t1)] ring-1 ring-[color:var(--line2)]"
             aria-hidden
           >
             {repInitials(repName)}
           </span>
           <div className="min-w-0">
-            <p className="text-[12px] font-medium text-[color:var(--t2)]">{repName}</p>
-            <h1 className="mt-0.5 truncate text-[20px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            <p className="text-sn-xs font-medium text-[color:var(--t2)]">{repName}</p>
+            <h1 className="mt-0.5 truncate text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
               {postCallReviewTitle(session)}
             </h1>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -155,7 +155,7 @@ function ManagerReviewHeader({
             disabled={flagBusy}
             onClick={onToggleFlag}
             className={cn(
-              'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-[12px] font-medium transition-colors',
+              'inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sn-xs font-medium transition-colors',
               flagged
                 ? 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-100'
                 : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -175,26 +175,26 @@ function ManagerReviewHeader({
         <div className="flex items-end gap-4">
           {displayScore != null ? (
             <div>
-              <p className="text-[12px] text-[color:var(--t2)]">Overall score</p>
+              <p className="text-sn-xs text-[color:var(--t2)]">Overall score</p>
               <p
-                className="mt-0.5 text-[36px] font-semibold leading-none tabular-nums tracking-[-0.03em]"
+                className="mt-0.5 text-sn-2xl font-semibold leading-none tabular-nums tracking-[-0.03em]"
                 style={{ color: dimensionScoreColor(displayScore) }}
               >
                 {displayScore}
               </p>
             </div>
           ) : (
-            <p className="text-[13px] text-[color:var(--t2)]">Score pending</p>
+            <p className="text-sn-sm text-[color:var(--t2)]">Score pending</p>
           )}
           {aiScore != null && hasOverride ? (
-            <p className="pb-1 text-[12px] text-[color:var(--t2)]">
+            <p className="pb-1 text-sn-xs text-[color:var(--t2)]">
               AI suggested <span className="font-medium tabular-nums text-[color:var(--t1)]">{aiScore}</span>
             </p>
           ) : null}
         </div>
 
         <div className="flex items-center gap-3">
-          <label htmlFor="manager-score-override" className="shrink-0 text-[12px] text-[color:var(--t2)]">
+          <label htmlFor="manager-score-override" className="shrink-0 text-sn-xs text-[color:var(--t2)]">
             Your score
           </label>
           <input
@@ -205,7 +205,7 @@ function ManagerReviewHeader({
             value={managerScoreInput}
             onChange={(e) => onManagerScoreChange(e.target.value)}
             placeholder={aiScore != null ? String(aiScore) : '0'}
-            className="h-9 w-[4.5rem] rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 text-center text-[14px] tabular-nums text-[color:var(--t1)] outline-none focus:border-[color:color-mix(in_oklab,var(--blue)_45%,var(--line2))] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_18%,transparent)]"
+            className="h-9 w-[4.5rem] rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 text-center text-sn-base tabular-nums text-[color:var(--t1)] outline-none focus:border-[color:color-mix(in_oklab,var(--blue)_45%,var(--line2))] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_18%,transparent)]"
           />
         </div>
       </div>
@@ -248,7 +248,7 @@ function CoachingSidebar({
     <aside className={cn(PANEL, 'lg:sticky lg:top-6 lg:w-[300px] lg:shrink-0 xl:w-[320px]')}>
       <SidebarSection title="Coaching notes">
         <textarea
-          className="min-h-[108px] w-full resize-y rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 text-[13px] leading-relaxed text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:color-mix(in_oklab,var(--blue)_40%,var(--line2))]"
+          className="min-h-[108px] w-full resize-y rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 text-sn-sm leading-relaxed text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:color-mix(in_oklab,var(--blue)_40%,var(--line2))]"
           value={notes}
           onChange={(e) => onNotesChange(e.target.value)}
           placeholder="What to discuss on this call…"
@@ -258,7 +258,7 @@ function CoachingSidebar({
             type="button"
             size="sm"
             variant="secondary"
-            className="h-8 rounded-lg px-3 text-[12px]"
+            className="h-8 rounded-lg px-3 text-sn-xs"
             disabled={saving}
             onClick={onSave}
           >
@@ -266,7 +266,7 @@ function CoachingSidebar({
             Save
           </Button>
           {savedFlash ? (
-            <span className="inline-flex items-center gap-1 text-[12px] text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1 text-sn-xs text-emerald-600 dark:text-emerald-400">
               <Check className="size-3.5" aria-hidden />
               Saved
             </span>
@@ -303,8 +303,8 @@ function CoachingSidebar({
                     {selected ? <span className="size-1.5 rounded-full bg-white" /> : null}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="text-[13px] font-medium text-[color:var(--t1)]">{mod.title}</span>
-                    <span className="mt-0.5 block text-[11px] leading-snug text-[color:var(--t2)]">
+                    <span className="text-sn-sm font-medium text-[color:var(--t1)]">{mod.title}</span>
+                    <span className="mt-0.5 block text-sn-xs leading-snug text-[color:var(--t2)]">
                       {mod.reason}
                     </span>
                   </span>
@@ -316,7 +316,7 @@ function CoachingSidebar({
         <Button
           type="button"
           size="sm"
-          className="mt-3 h-9 w-full rounded-lg text-[12px]"
+          className="mt-3 h-9 w-full rounded-lg text-sn-xs"
           disabled={!selectedModuleId || assigning}
           onClick={onAssign}
         >
@@ -324,7 +324,7 @@ function CoachingSidebar({
           Assign to {repFirst}
         </Button>
         {assignFlash ? (
-          <p className="mt-2 text-center text-[12px] text-emerald-600 dark:text-emerald-400">Assigned successfully</p>
+          <p className="mt-2 text-center text-sn-xs text-emerald-600 dark:text-emerald-400">Assigned successfully</p>
         ) : null}
       </SidebarSection>
 
@@ -337,16 +337,16 @@ function CoachingSidebar({
                 const teamAvg = row.team_average ?? 0
                 return (
                   <li key={row.key}>
-                    <span className="mb-2 block text-[12px] font-medium text-[color:var(--t1)]">{row.label}</span>
+                    <span className="mb-2 block text-sn-xs font-medium text-[color:var(--t1)]">{row.label}</span>
                     <div className="grid grid-cols-[3rem_1fr] items-center gap-x-2 gap-y-1.5">
-                      <span className="text-[10px] text-[color:var(--t2)]">Rep</span>
+                      <span className="text-sn-xs text-[color:var(--t2)]">Rep</span>
                       <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--s1)]">
                         <div
                           className="h-full rounded-full bg-[color:var(--blue)]"
                           style={{ width: `${Math.min(100, repAvg)}%` }}
                         />
                       </div>
-                      <span className="text-[10px] text-[color:var(--t2)]">Team</span>
+                      <span className="text-sn-xs text-[color:var(--t2)]">Team</span>
                       <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--s1)]">
                         <div
                           className="h-full rounded-full bg-[color:color-mix(in_oklab,var(--t2)_55%,var(--s2))]"
@@ -360,13 +360,13 @@ function CoachingSidebar({
             </ul>
           </>
         ) : (
-          <p className="text-[12px] text-[color:var(--t2)]">Loading benchmarks…</p>
+          <p className="text-sn-xs text-[color:var(--t2)]">Loading benchmarks…</p>
         )}
       </SidebarSection>
 
       {session.rep_feedback?.trim() ? (
         <SidebarSection title="Rep notes" className="mt-6">
-          <p className="flex gap-2 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <p className="flex gap-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">
             <MessageSquare className="mt-0.5 size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
             {session.rep_feedback}
           </p>

@@ -127,10 +127,10 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
 
   const curveName =
     cohortFilter !== 'all'
-      ? `${cohortFilter} cohort`
+      ? `${cohortFilter} group`
       : storeFilter !== 'all'
-        ? `${storeFilter} cohort`
-        : 'Current cohorts';
+        ? `${storeFilter} group`
+        : 'Current new hires';
 
   if (!branchName) {
     return <OwnerSelectBranchEmpty tabName="New Hire Ramp" />;
@@ -139,19 +139,19 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
   return (
     <div className={PR.gapCards}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className={cn('text-[12.5px]', PR.dim)}>
-          Cohort ramp for the first 90 days vs historical benchmark, plus certification pace.
+        <p className={cn('text-sn-sm', PR.dim)}>
+          New hire ramp for the first 90 days, compared with your usual pace, plus how fast they get certified.
         </p>
         <div className="flex flex-wrap gap-2">
           <OwnerSelect
             value={cohortFilter}
             onValueChange={setCohortFilter}
             size="sm"
-            ariaLabel="Filter by cohort"
-            placeholder="Cohort"
+            ariaLabel="Filter by new hire group"
+            placeholder="New hire group"
             className="min-w-[150px]"
             options={[
-              { value: 'all', label: 'All cohorts' },
+              { value: 'all', label: 'All new hires' },
               ...cohortOptions.map((c) => ({ value: c, label: c })),
             ]}
           />
@@ -165,7 +165,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           title="Ramp curve · first 90 days"
           subtitle={
             rows.length === 0
-              ? 'No new hires match the current cohort filter.'
+              ? 'No new hires match this filter.'
               : `Readiness trajectory for ${filterLabel.toLowerCase()} vs historical benchmark.`
           }
         />
@@ -173,7 +173,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           <PeopleEmptyState
             icon={GraduationCap}
             title="No ramp curve for this filter"
-            detail="Select a different cohort to view the 90 day trajectory for this rooftop."
+            detail="Select a different new hire group to view the first 90 days for this location."
           />
         ) : (
           <div className="mt-5">
@@ -281,7 +281,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
             <TeamTableHeadCell>Rep</TeamTableHeadCell>
             <TeamTableHeadCell>Store</TeamTableHeadCell>
             <TeamTableHeadCell className="w-[100px]">Start</TeamTableHeadCell>
-            <TeamTableHeadCell className="w-[88px]">Cohort</TeamTableHeadCell>
+            <TeamTableHeadCell className="w-[88px]">Group</TeamTableHeadCell>
             <TeamTableHeadCell className="min-w-[160px]">Module</TeamTableHeadCell>
             <TeamTableHeadCell className="w-[140px] text-right">Days to cert</TeamTableHeadCell>
           </>
@@ -292,7 +292,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
           <PeopleEmptyState
             icon={GraduationCap}
             title="No new hires in view"
-            detail="Adjust store or cohort filters to see certification progress."
+            detail="Adjust location or new hire group filters to see certification progress."
           />
         }
         page={paged.page}
@@ -300,6 +300,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
       >
         {paged.slice.map((r, i) => {
           const delta =
@@ -330,7 +331,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
               </TeamTableCell>
               <TeamTableCell compact>
                 <div className="flex items-center gap-3">
-                  <span className="w-12 shrink-0 tabular-nums text-[13px] text-[color:var(--t1)]">
+                  <span className="w-12 shrink-0 tabular-nums text-sn-sm text-[color:var(--t1)]">
                     {r.currentModule}
                     <span className="text-[color:var(--t2)]">/{r.totalModules}</span>
                   </span>
@@ -347,13 +348,13 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                       style={{ width: `${modulePct}%` }}
                     />
                   </div>
-                  <span className="w-9 shrink-0 text-right text-[12px] tabular-nums text-[color:var(--t2)]">
+                  <span className="w-9 shrink-0 text-right text-sn-xs tabular-nums text-[color:var(--t2)]">
                     {modulePct}%
                   </span>
                 </div>
               </TeamTableCell>
               <TeamTableCell compact className="text-right">
-                <p className="tabular-nums text-[13px] font-medium text-[color:var(--t1)]">
+                <p className="tabular-nums text-sn-sm font-medium text-[color:var(--t1)]">
                   {r.projectedDaysToCert}
                   <span className="font-normal text-[color:var(--t2)]">d</span>
                   {r.actualDaysToCert != null ? (
@@ -363,7 +364,7 @@ export function NewHireRampTrackerTab({ model }: { model: PeopleReadinessModel }
                     </span>
                   ) : null}
                 </p>
-                <p className={cn('mt-0.5 text-[11.5px] font-medium', paceClass)}>{paceLabel}</p>
+                <p className={cn('mt-0.5 text-sn-xs font-medium', paceClass)}>{paceLabel}</p>
               </TeamTableCell>
             </TeamTableDataRow>
           );

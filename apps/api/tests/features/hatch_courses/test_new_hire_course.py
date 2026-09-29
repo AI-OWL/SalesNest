@@ -42,7 +42,7 @@ def test_each_module_has_assessment_flow():
 
 
 def test_company_dna_default_flow():
-    flow = default_content_types_for_title("Company DNA")
+    flow = default_content_types_for_title("Company Information")
     assert flow is not None
     assert flow[0] == "intro"
     assert "read_company_who_we_are" in flow
@@ -91,7 +91,7 @@ def test_discovery_default_flow():
 def test_registry_dna_backed_modules():
     from hatch.new_hire_bundles.registry import is_dna_backed_module
 
-    assert is_dna_backed_module("Company DNA")
+    assert is_dna_backed_module("Company Information")
     assert is_dna_backed_module("Discovery")
     assert is_dna_backed_module("Mindset and Performance")
     assert is_dna_backed_module("Live Readiness")

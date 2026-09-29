@@ -58,7 +58,7 @@ function HatchCapstoneInner() {
         )}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[var(--sn-red)]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-3 py-1 text-sn-xs font-bold uppercase tracking-wider text-[var(--sn-red)]">
             <Sparkles className="h-3.5 w-3.5" />
             Final certification
           </span>
@@ -112,7 +112,7 @@ function HatchCapstoneInner() {
 
         {data?.digest_preview && (
           <div className="mt-8 rounded-2xl border border-white/10 bg-black/20 p-4">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Curriculum snapshot</p>
+            <p className="text-sn-xs font-bold uppercase tracking-wider text-zinc-500">Curriculum snapshot</p>
             <p className="mt-2 max-h-40 overflow-y-auto text-xs leading-relaxed text-zinc-400">{data.digest_preview}</p>
           </div>
         )}

@@ -83,7 +83,7 @@ function ReadLessonHeader({ eyebrow, title }: { eyebrow?: string; title: string 
     <header className="mb-11">
       {eyebrow ? (
         <p
-          className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
+          className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]"
           style={{ fontFamily: fontApp }}
         >
           {eyebrow}

@@ -100,7 +100,7 @@ export function TopProgress({
           {title ? (
             <h1
               className={cn(
-                "mx-auto max-w-[36rem] text-center text-[13px] font-medium tracking-[-0.01em] text-[color:var(--t1)] sm:text-sm",
+                "mx-auto max-w-[36rem] text-center text-sn-sm font-medium tracking-[-0.01em] text-[color:var(--t1)] sm:text-sm",
                 titleMultiline
                   ? "break-words leading-snug line-clamp-2"
                   : "truncate leading-tight",

@@ -132,7 +132,7 @@ export const OUTCOME_LABEL: Record<string, string> = {
 };
 
 export const BRIEFING_CHIP =
-  'inline-flex h-8 items-center rounded-full px-3 text-[12.5px] font-medium transition-colors';
+  'inline-flex h-8 items-center rounded-full px-3 text-sn-sm font-medium transition-colors';
 
 export const BRIEFING_CHIP_ON =
   'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]';

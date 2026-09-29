@@ -202,7 +202,7 @@ async def get_org_training_readiness(auth: AuthContext = Depends(get_auth_contex
     """
     Org training readiness snapshot for dashboards and admin setup UX.
 
-    Training is "ready" when Company DNA health >= 75% AND at least one published
+    Training is "ready" when Company Information health >= 75% AND at least one published
     course exists. Reps are never blocked from entering the app — they can explore
     Training Hub and other features while waiting for admin-assigned courses.
     """
@@ -324,7 +324,7 @@ async def complete_block(block_id: UUID, user=Depends(get_current_user)):
     return result
 
 
-# --- So What drill (Company DNA grading) ---
+# --- So What drill (Company Information grading) ---
 
 
 @router.post("/activities/so-what/grade", response_model=SoWhatGradeResponse)
@@ -334,7 +334,7 @@ async def grade_so_what_activity(
 ):
     """
     Validate the starting feature (phase=feature) or grade a ladder answer
-    (phase=ladder) against Company DNA. Rejects gibberish / off-DNA answers.
+    (phase=ladder) against Company Information. Rejects gibberish / off-DNA answers.
     """
     from app.features.hatch_learning.so_what_grade import grade_so_what_answer
 

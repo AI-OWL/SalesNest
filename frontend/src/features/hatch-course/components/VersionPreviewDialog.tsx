@@ -203,12 +203,12 @@ export function VersionPreviewDialog({
           <div className="flex items-center gap-2">
             <DialogTitle>Version {snapshot.version_number}</DialogTitle>
             <span
-              className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${trigger.color}`}
+              className={`text-sn-xs font-medium px-1.5 py-0.5 rounded-full ${trigger.color}`}
             >
               {trigger.label}
             </span>
             {previousSnapshot && (
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-sn-xs text-muted-foreground">
                 vs v{previousSnapshot.version_number}
               </span>
             )}
@@ -239,7 +239,7 @@ export function VersionPreviewDialog({
                 </div>
                 {metaDiff.titleChanged && (
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <span className="text-sn-xs uppercase tracking-wider text-muted-foreground">
                       Title
                     </span>
                     <div className="text-sm rounded-lg bg-destructive/10 text-destructive px-3 py-1.5 line-through">
@@ -252,7 +252,7 @@ export function VersionPreviewDialog({
                 )}
                 {metaDiff.descChanged && (
                   <div className="space-y-1">
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <span className="text-sn-xs uppercase tracking-wider text-muted-foreground">
                       Description
                     </span>
                     {metaDiff.prevDesc && (
@@ -284,7 +284,7 @@ export function VersionPreviewDialog({
                         key={entry.index}
                         className="rounded-xl border border-border opacity-40 overflow-hidden"
                       >
-                        <div className="px-3 py-1 bg-surface text-[10px] text-muted-foreground font-medium uppercase tracking-wider">
+                        <div className="px-3 py-1 bg-surface text-sn-xs text-muted-foreground font-medium uppercase tracking-wider">
                           Block {entry.index + 1} &mdash; Unchanged
                         </div>
                         <div className="p-3 max-h-[60px] overflow-hidden">
@@ -302,7 +302,7 @@ export function VersionPreviewDialog({
                       >
                         <div className="px-3 py-1.5 bg-success/10 flex items-center gap-1.5">
                           <Plus className="w-3.5 h-3.5 text-success" />
-                          <span className="text-[10px] font-semibold text-success uppercase tracking-wider">
+                          <span className="text-sn-xs font-semibold text-success uppercase tracking-wider">
                             Block {entry.index + 1} &mdash; Added
                           </span>
                         </div>
@@ -321,7 +321,7 @@ export function VersionPreviewDialog({
                       >
                         <div className="px-3 py-1.5 bg-destructive/10 flex items-center gap-1.5">
                           <Minus className="w-3.5 h-3.5 text-destructive" />
-                          <span className="text-[10px] font-semibold text-destructive uppercase tracking-wider">
+                          <span className="text-sn-xs font-semibold text-destructive uppercase tracking-wider">
                             Block {entry.index + 1} &mdash; Removed
                           </span>
                         </div>
@@ -340,13 +340,13 @@ export function VersionPreviewDialog({
                     >
                       <div className="px-3 py-1.5 bg-warning/10 flex items-center gap-1.5">
                         <PenLine className="w-3.5 h-3.5 text-warning" />
-                        <span className="text-[10px] font-semibold text-warning uppercase tracking-wider">
+                        <span className="text-sn-xs font-semibold text-warning uppercase tracking-wider">
                           Block {entry.index + 1} &mdash; Modified
                         </span>
                       </div>
                       <div className="grid grid-cols-2 divide-x divide-border">
                         <div className="p-4">
-                          <div className="text-[10px] uppercase tracking-wider text-destructive font-semibold mb-2">
+                          <div className="text-sn-xs uppercase tracking-wider text-destructive font-semibold mb-2">
                             Previous
                           </div>
                           <div className="opacity-70">
@@ -354,7 +354,7 @@ export function VersionPreviewDialog({
                           </div>
                         </div>
                         <div className="p-4">
-                          <div className="text-[10px] uppercase tracking-wider text-success font-semibold mb-2">
+                          <div className="text-sn-xs uppercase tracking-wider text-success font-semibold mb-2">
                             Current
                           </div>
                           <BlockPreview block={entry.current} />
@@ -370,7 +370,7 @@ export function VersionPreviewDialog({
           <TabsContent value="details" className="flex-1 overflow-y-auto space-y-4 pr-1">
             <div className="grid grid-cols-2 gap-3">
               <div className="p-3 rounded-lg bg-surface">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <span className="text-sn-xs uppercase tracking-wider text-muted-foreground">
                   Version
                 </span>
                 <p className="text-sm font-mono text-foreground mt-0.5">
@@ -378,19 +378,19 @@ export function VersionPreviewDialog({
                 </p>
               </div>
               <div className="p-3 rounded-lg bg-surface">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <span className="text-sn-xs uppercase tracking-wider text-muted-foreground">
                   Trigger
                 </span>
                 <div className="mt-1">
                   <span
-                    className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full ${trigger.color}`}
+                    className={`text-sn-xs font-medium px-1.5 py-0.5 rounded-full ${trigger.color}`}
                   >
                     {trigger.label}
                   </span>
                 </div>
               </div>
               <div className="p-3 rounded-lg bg-surface">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <span className="text-sn-xs uppercase tracking-wider text-muted-foreground">
                   Created
                 </span>
                 <p className="text-sm text-foreground mt-0.5">
@@ -399,7 +399,7 @@ export function VersionPreviewDialog({
               </div>
               {snapshot.label && (
                 <div className="p-3 rounded-lg bg-surface">
-                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                  <span className="text-sn-xs uppercase tracking-wider text-muted-foreground">
                     Label
                   </span>
                   <p className="text-sm text-foreground mt-0.5">{snapshot.label}</p>
@@ -409,14 +409,14 @@ export function VersionPreviewDialog({
 
             {/* Change summary */}
             <div className="p-3 rounded-lg bg-surface">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="text-sn-xs uppercase tracking-wider text-muted-foreground">
                 Changes
               </span>
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {changeSummary.map((chip) => (
                   <span
                     key={chip}
-                    className="text-[11px] px-2 py-0.5 rounded-md bg-muted text-muted-foreground"
+                    className="text-sn-xs px-2 py-0.5 rounded-md bg-muted text-muted-foreground"
                   >
                     {chip}
                   </span>
@@ -426,7 +426,7 @@ export function VersionPreviewDialog({
 
             {/* Block count */}
             <div className="p-3 rounded-lg bg-surface">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+              <span className="text-sn-xs uppercase tracking-wider text-muted-foreground">
                 Content Blocks
               </span>
               <p className="text-sm text-foreground mt-0.5">

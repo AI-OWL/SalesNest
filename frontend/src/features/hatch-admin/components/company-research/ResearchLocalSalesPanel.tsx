@@ -62,7 +62,7 @@ export function ResearchLocalSalesPanel({
             'dark:from-sky-500/14',
           )}
         >
-          <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-sky-800 dark:text-sky-300">
+          <h3 className="text-sn-xs font-bold uppercase tracking-[0.12em] text-sky-800 dark:text-sky-300">
             Local market — how demand works here
           </h3>
           <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">{str(local.local_market_summary)}</p>
@@ -71,7 +71,7 @@ export function ResearchLocalSalesPanel({
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/[0.06] p-5 dark:bg-emerald-950/20">
-          <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">
+          <h3 className="flex items-center gap-2 text-sn-xs font-bold uppercase tracking-[0.12em] text-emerald-800 dark:text-emerald-300">
             <Rocket className="h-4 w-4" aria-hidden />
             What to push on the floor
           </h3>
@@ -89,7 +89,7 @@ export function ResearchLocalSalesPanel({
         </div>
 
         <div className="rounded-2xl border border-violet-500/25 bg-violet-500/[0.06] p-5 dark:bg-violet-950/25">
-          <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-violet-800 dark:text-violet-300">
+          <h3 className="flex items-center gap-2 text-sn-xs font-bold uppercase tracking-[0.12em] text-violet-800 dark:text-violet-300">
             <Users className="h-4 w-4" aria-hidden />
             Who to target
           </h3>
@@ -113,7 +113,7 @@ export function ResearchLocalSalesPanel({
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="rounded-2xl border border-border/70 bg-card p-5 shadow-sm">
-          <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-foreground">
+          <h3 className="flex items-center gap-2 text-sn-xs font-bold uppercase tracking-[0.12em] text-foreground">
             <Swords className="h-4 w-4 text-rose-600 dark:text-rose-400" aria-hidden />
             Established competitors (local)
           </h3>
@@ -130,7 +130,7 @@ export function ResearchLocalSalesPanel({
         </div>
 
         <div className="rounded-2xl border border-amber-500/30 bg-amber-500/[0.05] p-5 dark:bg-amber-950/15">
-          <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-amber-900 dark:text-amber-200">
+          <h3 className="text-sn-xs font-bold uppercase tracking-[0.12em] text-amber-900 dark:text-amber-200">
             Emerging & new entrants
           </h3>
           <ul className="mt-3 space-y-3">
@@ -148,7 +148,7 @@ export function ResearchLocalSalesPanel({
 
       {arrObj(local.operational_improvements).length > 0 ? (
         <div className="rounded-2xl border border-cyan-500/25 bg-cyan-500/[0.05] p-5 dark:bg-cyan-950/20">
-          <h3 className="text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-800 dark:text-cyan-300">
+          <h3 className="text-sn-xs font-bold uppercase tracking-[0.12em] text-cyan-800 dark:text-cyan-300">
             What to improve (operations)
           </h3>
           <ul className="mt-3 space-y-2">
@@ -168,7 +168,7 @@ export function ResearchLocalSalesPanel({
 
       {arrStr(local.coaching_and_huddles).length > 0 ? (
         <div className="rounded-2xl border border-primary/25 bg-primary/5 p-5">
-          <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
+          <h3 className="flex items-center gap-2 text-sn-xs font-bold uppercase tracking-[0.12em] text-primary">
             <Mic2 className="h-4 w-4" aria-hidden />
             Floor coaching & huddles
           </h3>

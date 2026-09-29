@@ -26,7 +26,7 @@ const roleLabel = formatRoleLabel;
 
 function MemberAvatar({ name }: { name: string }) {
   return (
-    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[11px] font-semibold text-[color:var(--blue)]">
+    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-sn-xs font-semibold text-[color:var(--blue)]">
       {memberInitials(name)}
     </div>
   );
@@ -86,8 +86,8 @@ export function TeamInviteActivityPanel({
       {...listHeightProps}
       empty={
         <div className="text-center">
-          <p className="text-[13px] font-medium text-[color:var(--t1)]">No one on the roster yet</p>
-          <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+          <p className="text-sn-sm font-medium text-[color:var(--t1)]">No one on the roster yet</p>
+          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
             Teammates appear here after they accept their invite.
           </p>
         </div>
@@ -98,15 +98,15 @@ export function TeamInviteActivityPanel({
           <li key={member.id} className={INVITE_LIST_ROW_CLASS}>
             <MemberAvatar name={member.full_name || member.email} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
+              <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                 {firstNameFromLabel(member.full_name) || member.full_name || member.email}
               </p>
-              <p className="truncate text-[12px] text-[color:var(--t2)]">{member.email}</p>
+              <p className="truncate text-sn-xs text-[color:var(--t2)]">{member.email}</p>
             </div>
-            <span className="hidden shrink-0 text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)] sm:inline">
+            <span className="hidden shrink-0 text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t3)] sm:inline">
               {roleLabel(member.role)}
             </span>
-            <span className="shrink-0 text-[11px] font-medium text-[color:var(--g)]">Active</span>
+            <span className="shrink-0 text-sn-xs font-medium text-[color:var(--g)]">Active</span>
           </li>
         ))}
       </ul>
@@ -124,7 +124,7 @@ export function TeamInviteActivityPanel({
       showPaginationWhenEmpty
       {...listHeightProps}
       empty={
-        <p className="max-w-sm text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="max-w-sm text-center text-sn-sm leading-relaxed text-[color:var(--t2)]">
           No pending invites. Everyone invited has joined, or you haven&apos;t sent any yet.
         </p>
       }
@@ -136,8 +136,8 @@ export function TeamInviteActivityPanel({
               <Clock className="size-3.5 text-[color:var(--t3)]" aria-hidden />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">{invite.email}</p>
-              <p className="truncate text-[12px] text-[color:var(--t2)]">
+              <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{invite.email}</p>
+              <p className="truncate text-sn-xs text-[color:var(--t2)]">
                 {roleLabel(invite.role || 'salesrep')} · Awaiting accept
               </p>
             </div>
@@ -146,7 +146,7 @@ export function TeamInviteActivityPanel({
                 type="button"
                 onClick={() => void onResend(invite.id)}
                 disabled={!!resendingId || sending}
-                className="inline-flex items-center gap-1 text-[12px] font-medium text-[color:var(--blue)] hover:underline disabled:opacity-50"
+                className="inline-flex items-center gap-1 text-sn-xs font-medium text-[color:var(--blue)] hover:underline disabled:opacity-50"
               >
                 {resendingId === invite.id ? (
                   <Loader2 className="size-3 animate-spin" aria-hidden />
@@ -185,14 +185,14 @@ export function TeamInviteActivityPanel({
       onPageChange={recentPage.setPage}
       showPaginationWhenEmpty
       {...listHeightProps}
-      empty={<p className="text-center text-[13px] text-[color:var(--t2)]">No invite history yet.</p>}
+      empty={<p className="text-center text-sn-sm text-[color:var(--t2)]">No invite history yet.</p>}
     >
       <ul className="divide-y divide-[color:var(--line2)]">
         {recentPage.slice.map((invite) => (
           <li key={invite.id} className={INVITE_LIST_ROW_CLASS}>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">{invite.email}</p>
-              <p className="truncate text-[12px] text-[color:var(--t2)]">
+              <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{invite.email}</p>
+              <p className="truncate text-sn-xs text-[color:var(--t2)]">
                 {new Date(invite.created_at).toLocaleDateString(undefined, {
                   month: 'short',
                   day: 'numeric',
@@ -202,7 +202,7 @@ export function TeamInviteActivityPanel({
             </div>
             <span
               className={cn(
-                'shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold capitalize',
+                'shrink-0 rounded-full border px-2.5 py-0.5 text-sn-xs font-semibold capitalize',
                 inviteStatusClass(invitationDisplayStatus(invite)),
               )}
             >
@@ -239,7 +239,7 @@ export function TeamInviteActivityPanel({
               aria-selected={selected}
               onClick={() => onTabChange(activityTab.id)}
               className={cn(
-                'mr-6 inline-flex items-center gap-2 border-b-2 px-0.5 py-3 text-[13px] font-medium transition-colors last:mr-0',
+                'mr-6 inline-flex items-center gap-2 border-b-2 px-0.5 py-3 text-sn-sm font-medium transition-colors last:mr-0',
                 selected
                   ? 'border-[color:var(--blue)] text-[color:var(--t1)]'
                   : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -248,7 +248,7 @@ export function TeamInviteActivityPanel({
               <Icon className="size-3.5 shrink-0 opacity-70" aria-hidden />
               {activityTab.label}
               {count > 0 ? (
-                <span className="tabular-nums text-[12px] text-[color:var(--t3)]">{count}</span>
+                <span className="tabular-nums text-sn-xs text-[color:var(--t3)]">{count}</span>
               ) : null}
             </button>
           );

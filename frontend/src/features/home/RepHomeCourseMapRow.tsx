@@ -267,13 +267,13 @@ export function RepHomeCourseMapRow() {
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--blue)] shadow-[0_1px_12px_rgba(0,0,0,0.15)]">
               <BookOpen className="h-7 w-7" strokeWidth={1.5} aria-hidden />
             </div>
-            <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+            <p className="mt-5 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
               Module path
             </p>
             <h2 className="mt-1.5 text-[clamp(1.125rem,2.4vw,1.35rem)] font-semibold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
               No assigned course yet
             </h2>
-            <p className="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-3 max-w-[42ch] text-sn-base leading-relaxed text-[color:var(--t2)]">
               Waiting for your admin to add you? No worries! Your lessons will show up here soon. In the meantime, go
               push some buttons and practice in the Training Hub.
             </p>
@@ -341,10 +341,10 @@ export function RepHomeCourseMapRow() {
                       style={{ width: `${courseProgressPct}%` }}
                     />
                   </div>
-                  <span className="shrink-0 text-[13px] font-medium tabular-nums text-[color:var(--t2)]">
+                  <span className="shrink-0 text-sn-sm font-medium tabular-nums text-[color:var(--t2)]">
                     {courseProgressPct}%
                   </span>
-                  <span className="shrink-0 text-[12px] text-[color:var(--t2)]">
+                  <span className="shrink-0 text-sn-xs text-[color:var(--t2)]">
                     · {progressLabel}
                   </span>
                 </div>
@@ -394,7 +394,7 @@ export function RepHomeCourseMapRow() {
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--line2)]">
               <BookOpen className="h-6 w-6" strokeWidth={1.5} />
             </div>
-            <p className="max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="max-w-sm text-sn-sm leading-relaxed text-[color:var(--t2)]">
               No modules are available for this program yet. Check back when your admin adds content to the path.
             </p>
             {viewCoursesLink}

@@ -431,7 +431,7 @@ class CRMEngine:
         timeline_days: int = 90,
     ) -> AsyncGenerator[SyncProgressEvent, None]:
         """
-        Pull deals from CRM, extract objections, and merge into Company DNA.
+        Pull deals from CRM, extract objections, and merge into Company Information.
 
         HubSpot and Salesforce only. Does not sync contacts/leads.
         """
@@ -562,7 +562,7 @@ class CRMEngine:
                 type="complete",
                 message=(
                     f"Synced {len(deals)} deals · {objections_count} objections "
-                    f"added to Company DNA"
+                    f"added to Company Information"
                 ),
                 deals_fetched=len(deals),
                 deals_total=len(deals),

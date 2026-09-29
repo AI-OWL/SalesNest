@@ -24,7 +24,7 @@ export function DnaStepTabNav({
   return (
     <nav
       className={cn('-mx-1 flex w-full gap-0.5 overflow-x-auto pb-px', className)}
-      aria-label="Company DNA sections"
+      aria-label="Company Information sections"
     >
       {steps.map((s) => {
         const active = s.key === activeKey;
@@ -34,7 +34,7 @@ export function DnaStepTabNav({
             type="button"
             onClick={() => onStepChange(s.key)}
             className={cn(
-              'relative shrink-0 whitespace-nowrap rounded-lg px-3 py-2.5 text-[13px] font-medium transition-colors',
+              'relative shrink-0 whitespace-nowrap rounded-lg px-3 py-2.5 text-sn-sm font-medium transition-colors',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
               active
                 ? 'text-foreground'

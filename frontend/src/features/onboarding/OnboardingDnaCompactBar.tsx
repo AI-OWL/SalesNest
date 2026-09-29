@@ -26,17 +26,17 @@ export function OnboardingDnaCompactBar({ dnaPct, className }: Props) {
           <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" aria-hidden />
         ) : (
           <span
-            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[color:var(--onb-blue)] text-[10px] font-bold text-[color:var(--onb-blue)]"
+            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-[color:var(--onb-blue)] text-sn-xs font-bold text-[color:var(--onb-blue)]"
             aria-hidden
           >
             %
           </span>
         )}
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-[color:var(--t1)]">
-            Company DNA · {pct}% complete
+          <p className="text-sn-sm font-medium text-[color:var(--t1)]">
+            Company Information · {pct}% complete
           </p>
-          <p className="text-[12px] text-[color:var(--t2)]">
+          <p className="text-sn-xs text-[color:var(--t2)]">
             {ready
               ? `Ready for review (${DNA_REVIEW_COMPLETENESS_THRESHOLD}%+ target met)`
               : `Target ${DNA_REVIEW_COMPLETENESS_THRESHOLD}% to continue`}
@@ -58,7 +58,7 @@ export function OnboardingDnaCompactBar({ dnaPct, className }: Props) {
             aria-hidden
           />
         </div>
-        <div className="flex justify-between text-[10px] tabular-nums text-[color:var(--t3)]">
+        <div className="flex justify-between text-sn-xs tabular-nums text-[color:var(--t3)]">
           <span>0%</span>
           <span>{DNA_REVIEW_COMPLETENESS_THRESHOLD}%</span>
           <span>100%</span>

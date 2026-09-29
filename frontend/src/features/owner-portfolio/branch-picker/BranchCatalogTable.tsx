@@ -41,7 +41,7 @@ function StatusPill({ band }: { band: PriorityBand }) {
   return (
     <span
       className={cn(
-        'inline-flex whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[13px] font-semibold',
+        'inline-flex whitespace-nowrap rounded-[6px] px-2.5 py-1 text-sn-sm font-semibold',
         styles,
       )}
     >
@@ -127,7 +127,7 @@ function InviteAdminInline({
 
   if (covered) {
     return (
-      <p className="text-[13px] font-medium text-[color:var(--t2)]">
+      <p className="text-sn-sm font-medium text-[color:var(--t2)]">
         {managerLabel?.startsWith('Invited') || pendingEmail ? 'Invite sent' : 'Admin assigned'}
       </p>
     );
@@ -144,7 +144,7 @@ function InviteAdminInline({
         }}
         className={cn(
           SETTINGS_PRIMARY_BUTTON,
-          'inline-flex h-9 items-center gap-1.5 px-3 py-0 text-[13px]',
+          'inline-flex h-9 items-center gap-1.5 px-3 py-0 text-sn-sm',
         )}
       >
         <Mail className="size-3.5 shrink-0" aria-hidden />
@@ -160,7 +160,7 @@ function InviteAdminInline({
       onKeyDown={(e) => e.stopPropagation()}
     >
       {sent ? (
-        <p className="text-[13px] font-medium text-[color:var(--g)]">Invite sent</p>
+        <p className="text-sn-sm font-medium text-[color:var(--g)]">Invite sent</p>
       ) : (
         <form
           className="flex flex-col gap-1.5 sm:flex-row sm:items-center"
@@ -175,13 +175,13 @@ function InviteAdminInline({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={`admin@${branchName.toLowerCase().replace(/\s+/g, '')}.com`}
-            className={cn(SETTINGS_INPUT_CLASS, '!h-9 !text-[13px]')}
+            className={cn(SETTINGS_INPUT_CLASS, '!h-9 !text-sn-sm')}
             autoFocus
           />
           <button
             type="submit"
             disabled={invite.isPending || !email.trim()}
-            className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex h-9 shrink-0 items-center gap-1 px-3 text-[13px]')}
+            className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex h-9 shrink-0 items-center gap-1 px-3 text-sn-sm')}
           >
             {invite.isPending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
             Send
@@ -189,14 +189,14 @@ function InviteAdminInline({
         </form>
       )}
       {invite.isError ? (
-        <p className="text-[12px] text-red-400">
+        <p className="text-sn-xs text-red-400">
           {invite.error instanceof Error ? invite.error.message : 'Could not send'}
         </p>
       ) : null}
       {!sent ? (
         <button
           type="button"
-          className="text-left text-[12px] text-[color:var(--t1)]/65 hover:underline"
+          className="text-left text-sn-xs text-[color:var(--t1)]/65 hover:underline"
           onClick={() => setOpen(false)}
         >
           Cancel
@@ -244,14 +244,14 @@ export function BranchCatalogSection({
         <div className="min-w-0">
           <h2
             id={`band-${band}`}
-            className={cn('text-[18px] font-semibold tracking-[-0.01em]', bandAccentClass(band))}
+            className={cn('text-sn-lg font-semibold tracking-[-0.01em]', bandAccentClass(band))}
           >
             {title}
-            <span className="ml-2 text-[15px] font-medium text-[color:var(--t1)]/70">
+            <span className="ml-2 text-sn-base font-medium text-[color:var(--t1)]/70">
               {items.length}
             </span>
           </h2>
-          <p className="mt-1.5 text-[15px] leading-snug text-[color:var(--t1)]/85">{hint}</p>
+          <p className="mt-1.5 text-sn-base leading-snug text-[color:var(--t1)]/85">{hint}</p>
         </div>
       </div>
 
@@ -279,10 +279,10 @@ export function BranchCatalogSection({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-[17px] font-semibold text-[color:var(--t1)]">
+                      <p className="truncate text-sn-md font-semibold text-[color:var(--t1)]">
                         {d.name}
                       </p>
-                      <p className="mt-1.5 flex items-center gap-1.5 text-[15px] text-[color:var(--t1)]/85">
+                      <p className="mt-1.5 flex items-center gap-1.5 text-sn-base text-[color:var(--t1)]/85">
                         <MapPin className="size-4 shrink-0 opacity-70" aria-hidden />
                         <span className="truncate">
                           {[d.brand, place].filter(Boolean).join(' · ')}
@@ -291,9 +291,9 @@ export function BranchCatalogSection({
                     </div>
                     <StatusPill band={card.band} />
                   </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2 text-[14px]">
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-sn-base">
                     <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t1)]/65">
+                      <p className="text-sn-xs font-semibold uppercase tracking-[0.05em] text-[color:var(--t1)]/65">
                         DNA
                       </p>
                       <p className="mt-1 font-semibold tabular-nums text-[color:var(--t1)]">
@@ -301,7 +301,7 @@ export function BranchCatalogSection({
                       </p>
                     </div>
                     <div>
-                      <p className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[color:var(--t1)]/65">
+                      <p className="text-sn-xs font-semibold uppercase tracking-[0.05em] text-[color:var(--t1)]/65">
                         Modules
                       </p>
                       <p className="mt-1 font-semibold tabular-nums text-[color:var(--t1)]">
@@ -309,7 +309,7 @@ export function BranchCatalogSection({
                       </p>
                     </div>
                   </div>
-                  <p className="mt-2 truncate text-[14px] text-[color:var(--t1)]/85">
+                  <p className="mt-2 truncate text-sn-base text-[color:var(--t1)]/85">
                     {card.managerName || 'No manager'} · {onboardingLabel(card.onboarding)}
                   </p>
                 </button>
@@ -330,25 +330,25 @@ export function BranchCatalogSection({
           <Table containerClassName="overflow-visible">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="h-12 min-w-[150px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                <TableHead className="h-12 min-w-[150px] px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                   Branch
                 </TableHead>
-                <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                   Location
                 </TableHead>
-                <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                   Manager
                 </TableHead>
-                <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                   Status
                 </TableHead>
-                <TableHead className="h-12 px-4 text-right text-[13px] font-semibold text-[color:var(--t1)]">
+                <TableHead className="h-12 px-4 text-right text-sn-sm font-semibold text-[color:var(--t1)]">
                   DNA
                 </TableHead>
-                <TableHead className="h-12 px-4 text-right text-[13px] font-semibold text-[color:var(--t1)]">
+                <TableHead className="h-12 px-4 text-right text-sn-sm font-semibold text-[color:var(--t1)]">
                   Modules
                 </TableHead>
-                <TableHead className="h-12 min-w-[140px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+                <TableHead className="h-12 min-w-[140px] px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                   Invite
                 </TableHead>
                 <TableHead className="h-12 w-10 px-2">
@@ -372,23 +372,23 @@ export function BranchCatalogSection({
                     onClick={() => onSelect(d.id)}
                   >
                     <TableCell className="px-4 py-3.5">
-                      <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+                      <p className="truncate text-sn-base font-semibold text-[color:var(--t1)]">
                         {d.name}
                       </p>
                       {d.brand ? (
-                        <p className="mt-0.5 truncate text-[13px] text-[color:var(--t1)]/75">
+                        <p className="mt-0.5 truncate text-sn-sm text-[color:var(--t1)]/75">
                           {d.brand}
                         </p>
                       ) : null}
                     </TableCell>
                     <TableCell className="px-4 py-3.5">
-                      <span className="inline-flex max-w-full items-center gap-2 text-[15px] text-[color:var(--t1)]">
+                      <span className="inline-flex max-w-full items-center gap-2 text-sn-base text-[color:var(--t1)]">
                         <MapPin className="size-4 shrink-0 opacity-65" aria-hidden />
                         <span className="truncate">{place}</span>
                       </span>
                     </TableCell>
                     <TableCell className="px-4 py-3.5">
-                      <span className="inline-flex max-w-full items-center gap-2 text-[15px] text-[color:var(--t1)]">
+                      <span className="inline-flex max-w-full items-center gap-2 text-sn-base text-[color:var(--t1)]">
                         <UserRound className="size-4 shrink-0 opacity-65" aria-hidden />
                         <span className="truncate">{card.managerName || 'Not assigned'}</span>
                       </span>
@@ -396,10 +396,10 @@ export function BranchCatalogSection({
                     <TableCell className="px-4 py-3.5">
                       <StatusPill band={card.band} />
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 text-right text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+                    <TableCell className="px-4 py-3.5 text-right text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
                       {dnaLabel(card)}
                     </TableCell>
-                    <TableCell className="px-4 py-3.5 text-right text-[15px] font-semibold tabular-nums text-[color:var(--t1)]">
+                    <TableCell className="px-4 py-3.5 text-right text-sn-base font-semibold tabular-nums text-[color:var(--t1)]">
                       {modulesLabel(card)}
                     </TableCell>
                     <TableCell className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
@@ -428,7 +428,7 @@ export function BranchCatalogSection({
             totalItems={items.length}
             itemsPerPage={SECTION_PAGE_SIZE}
             onPageChange={setPage}
-            className="rounded-none border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[14px] sm:px-5 [&_button]:h-10 [&_button]:text-[14px] [&_p]:text-[14px]"
+            className="px-1"
           />
         ) : null}
       </div>

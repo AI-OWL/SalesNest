@@ -69,9 +69,9 @@ function TrendScatterTooltip({
   const meta = DIRECTION_META[row.direction];
   return (
     <div className="min-w-[190px] rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
-      <p className="text-[13px] font-semibold text-[color:var(--t1)]">{row.name}</p>
-      <p className={cn('mt-0.5 text-[12px]', PR.faint)}>{row.store}</p>
-      <div className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-[12px]">
+      <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{row.name}</p>
+      <p className={cn('mt-0.5 text-sn-xs', PR.faint)}>{row.store}</p>
+      <div className="mt-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sn-xs">
         <span className={PR.dim}>Readiness</span>
         <span className="font-semibold tabular-nums text-[color:var(--t1)]">{row.readinessScore}</span>
         <span className={PR.dim}>Performance</span>
@@ -137,7 +137,7 @@ export function PerformanceTrendsTab({ model }: { model: PeopleReadinessModel })
         <PeopleEmptyState
           icon={Activity}
           title={`No 90 day performance trends yet at ${branchName}`}
-          detail="Trends appear after a rep has dated quiz, completion, or roleplay activity in at least two periods."
+          detail="Trends appear after a rep has quiz, completion, or practice activity in at least two periods."
         />
       </PeoplePanel>
     );
@@ -147,10 +147,10 @@ export function PerformanceTrendsTab({ model }: { model: PeopleReadinessModel })
     <div className={PR.gapCards}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className={cn('text-[15px] font-semibold tracking-[-0.02em]', PR.text)}>
+          <h2 className={cn('text-sn-base font-semibold tracking-[-0.02em]', PR.text)}>
             Performance trends
           </h2>
-          <p className={cn('mt-0.5 max-w-3xl text-[12.5px]', PR.dim)}>
+          <p className={cn('mt-0.5 max-w-3xl text-sn-sm', PR.dim)}>
             Last 90 days of quiz scores, call results, roleplay pass rate, and completion pace.
           </p>
         </div>
@@ -219,7 +219,7 @@ export function PerformanceTrendsTab({ model }: { model: PeopleReadinessModel })
                   strokeWidth={2.75}
                 />
                 <Line type="monotone" dataKey="quizScore" name="Quiz" stroke="var(--blue)" strokeWidth={1.75} dot={false} connectNulls />
-                <Line type="monotone" dataKey="callScore" name="Call / roleplay" stroke="var(--a)" strokeWidth={1.75} dot={false} connectNulls />
+                <Line type="monotone" dataKey="callScore" name="Practice" stroke="var(--a)" strokeWidth={1.75} dot={false} connectNulls />
                 <Line type="monotone" dataKey="completionPace" name="Completion pace" stroke="var(--t3)" strokeDasharray="5 4" strokeWidth={1.5} dot={false} />
               </ComposedChart>
             </ResponsiveContainer>

@@ -112,7 +112,7 @@ export function OnboardingCoachInsightsPanel({
             id={headingId}
             className={cn(
               'font-semibold uppercase tracking-wider',
-              rail ? 'text-[10px] xl:text-xs' : 'text-xs md:text-sm'
+              rail ? 'text-sn-xs xl:text-xs' : 'text-xs md:text-sm'
             )}
           >
             Live coach
@@ -158,7 +158,7 @@ export function OnboardingCoachInsightsPanel({
             <p
               className={cn(
                 'mt-4 max-w-3xl text-muted-foreground/90',
-                rail ? 'text-[10px] leading-relaxed xl:text-xs' : 'mt-6 text-xs md:text-sm'
+                rail ? 'text-sn-xs leading-relaxed xl:text-xs' : 'mt-6 text-xs md:text-sm'
               )}
             >
               {footnoteFor(hints, footnoteVariant)}

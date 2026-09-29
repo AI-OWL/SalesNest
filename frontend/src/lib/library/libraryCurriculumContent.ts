@@ -56,7 +56,7 @@ export function lessonDisplayTitle(block: {
   return block.block_type.replace(/_/g, ' ')
 }
 
-/** Stored on block JSON — used when regenerating with Hatch + Company DNA. */
+/** Stored on block JSON — used when regenerating with Hatch + Company Information. */
 export function lessonHatchNotes(content: unknown): string {
   const c = asRecord(content)
   const note = c?.library_admin_context ?? c?.library_hatch_notes
@@ -91,7 +91,7 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     return [
       {
         type: 'callout',
-        text: 'No lesson body stored yet. Regenerate this lesson with Hatch to pull reading, quiz, and practice content from your Company DNA.',
+        text: 'No lesson body stored yet. Regenerate this lesson with Hatch to pull reading, quiz, and practice content from your Company Information.',
       },
     ]
   }
@@ -219,7 +219,7 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     }
   }
 
-  // Company DNA / generator multi-column reads ({ body } or { text })
+  // Company Information / generator multi-column reads ({ body } or { text })
   if (Array.isArray(c.columns)) {
     for (const col of c.columns) {
       const row = asRecord(col)
@@ -410,7 +410,7 @@ export function extractLessonSections(content: unknown, blockType: string): Less
     } else {
       sections.push({
         type: 'callout',
-        text: 'Lesson content is empty or uses a format not shown here. Regenerate with Hatch to rebuild from Company DNA.',
+        text: 'Lesson content is empty or uses a format not shown here. Regenerate with Hatch to rebuild from Company Information.',
       })
     }
   }

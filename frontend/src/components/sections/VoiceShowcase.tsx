@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Building2, Check, ChevronDown, Lock, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
+import { ArrowLeft, Building2, Check, Lock, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
 import type { CountryCode } from 'libphonenumber-js'
+import { ActionSearchBar } from '@/components/ui/action-searchbar'
 import { VoicePoweredOrb } from '@/components/ui/voice-powered-orb'
 import { cn } from '@/lib/utils'
 import { playLandingTts, playLandingTtsResponse, stopLandingTts } from '@/lib/landingTts'
@@ -248,7 +249,7 @@ export function VoiceShowcase() {
       })
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return
-      setError(err instanceof Error ? err.message : 'The buyer dropped for a second. Tap the mic and try again.')
+      setError(err instanceof Error ? err.message : 'The prospect dropped for a second. Tap the mic and try again.')
     } finally {
       busyRef.current = false
       if (liveRef.current) startListening()
@@ -500,27 +501,27 @@ export function VoiceShowcase() {
   const activeStep = stepIndex(step)
 
   return (
-    <section id="voice" className="relative overflow-hidden px-[clamp(24px,5vw,48px)] py-[clamp(4rem,9vh,6.5rem)]">
+    <section id="voice" className="relative flex h-full min-h-0 flex-col overflow-hidden px-[clamp(16px,4vw,48px)] pb-[clamp(0.75rem,2vh,1.5rem)] pt-[4.75rem]">
       <div
         className="pointer-events-none absolute left-[12%] top-[18%] h-52 w-52 rounded-full bg-[#4f8ef7]/10 blur-3xl"
         aria-hidden
       />
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-8 max-w-2xl">
-          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.32em] text-[#4f8ef7]">
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col">
+        <div className="mb-3 shrink-0 max-w-2xl sm:mb-4">
+          <p className="font-mono text-sn-xs font-medium uppercase tracking-[0.32em] text-[#4f8ef7]">
             Voice practice
           </p>
-          <h2 className="mt-3 font-display text-[clamp(28px,4vw,44px)] font-bold tracking-[-0.035em] text-[color:var(--text)]">
+          <h2 className="mt-2 font-display text-[clamp(1.55rem,3vw,2.5rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[color:var(--text)]">
             Practice that sounds like the{' '}
             <em className="not-italic text-[#4f8ef7] [font-style:italic]">real call</em>
           </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-[color:var(--text-40)]">
+          <p className="mt-2 hidden text-sn-sm leading-relaxed text-[color:var(--text-40)] sm:block">
             Pick an industry, or choose Other and type your own. We write two buyers for it, verify your
             email and mobile, then you take the call as the sales rep.
           </p>
         </div>
 
-        <ol className="mb-5 flex flex-wrap gap-2">
+        <ol className="mb-3 flex shrink-0 flex-wrap gap-2">
           {STEPS.map((item, index) => {
             const done = index < activeStep
             const current = index === activeStep
@@ -528,7 +529,7 @@ export function VoiceShowcase() {
               <li
                 key={item.id}
                 className={cn(
-                  'rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em]',
+                  'rounded-full px-3 py-1 text-sn-xs font-semibold uppercase tracking-[0.14em]',
                   current && 'bg-[#4f8ef7] text-white',
                   done && 'bg-[#4f8ef7]/15 text-[#4f8ef7]',
                   !current && !done && 'bg-[color:var(--s2)] text-[color:var(--text-40)]',
@@ -540,8 +541,8 @@ export function VoiceShowcase() {
           })}
         </ol>
 
-        <div className="grid gap-5 lg:grid-cols-2 lg:items-stretch">
-          <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]">
+        <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+          <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]">
             {catalogLoading ? (
               <p className="px-5 py-8 text-sm text-[color:var(--text-40)]">Loading industries…</p>
             ) : catalogError ? (
@@ -614,7 +615,12 @@ export function VoiceShowcase() {
             )}
           </div>
 
-          <div className="flex h-full flex-col rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]">
+          <div
+            className={cn(
+              'flex h-full min-h-0 flex-col rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]',
+              step !== 'call' && 'max-lg:hidden',
+            )}
+          >
             <div className="flex shrink-0 items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold text-[color:var(--text)]">
@@ -836,7 +842,7 @@ function SetupPane({
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-[color:var(--text)]">{item.buyer_name}</span>
-                  <span className="text-[10px] font-medium uppercase tracking-wider text-[color:var(--text-40)]">
+                  <span className="text-sn-xs font-medium uppercase tracking-wider text-[color:var(--text-40)]">
                     {item.gender === 'male' ? 'Male voice' : 'Female voice'}
                   </span>
                 </span>
@@ -983,7 +989,7 @@ function SetupPane({
 
       {step === 'call' && scenario ? (
         <div className="flex flex-1 flex-col justify-center px-5 py-5">
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#4f8ef7]">
+          <p className="flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-[0.16em] text-[#4f8ef7]">
             <Building2 className="h-3.5 w-3.5" />
             {domain?.label} · {scenario.label}
           </p>
@@ -1018,58 +1024,69 @@ function IndustrySelect({
   onDomain: (domain: PracticeDomain) => void
   onCustom: () => void
 }) {
-  const [choice, setChoice] = useState('')
+  const [otherOpen, setOtherOpen] = useState(false)
+  const actions = useMemo(
+    () => domains.map((item) => ({ id: item.id, label: item.label })),
+    [domains],
+  )
 
   return (
-    <div className="flex flex-1 flex-col gap-4 px-5 py-5">
-      <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--text-40)]">
-        Industry
-        <span className="relative mt-1.5 block">
-          <select
-            value={choice}
-            onChange={(event) => {
-              const value = event.target.value
-              setChoice(value)
-              if (!value || value === 'other') return
-              const selected = domains.find((item) => item.id === value)
-              if (selected) onDomain(selected)
-            }}
-            className="w-full appearance-none rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 pr-10 text-sm font-normal normal-case tracking-normal text-[color:var(--text)] outline-none focus:border-[#4f8ef7]"
-          >
-            <option value="">Select an industry</option>
-            {domains.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-            <option value="other">Other</option>
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--text-40)]" />
-        </span>
-      </label>
-      {choice === 'other' ? (
-        <form
-          className="flex gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (customDomain.trim().length >= 2) onCustom()
-          }}
-        >
-          <input
-            value={customDomain}
-            onChange={(event) => onCustomDomain(event.target.value)}
-            placeholder="Type your industry"
-            className="min-w-0 flex-1 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 text-sm text-[color:var(--text)] outline-none focus:border-[#4f8ef7]"
-          />
-          <button
-            type="submit"
-            disabled={customDomain.trim().length < 2}
-            className="rounded-xl bg-[#4f8ef7] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
-          >
-            Continue
-          </button>
-        </form>
-      ) : null}
+    <div className="flex min-h-0 flex-1 flex-col px-5 py-4">
+      <ActionSearchBar
+        actions={actions}
+        alwaysOpen
+        className="flex min-h-0 flex-1 flex-col"
+        listClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
+        label="Search industries"
+        placeholder="Search industries"
+        onQueryChange={() => setOtherOpen(false)}
+        onSelect={(action) => {
+          const selected = domains.find((item) => item.id === action.id)
+          if (selected) onDomain(selected)
+        }}
+        empty={(query) => (
+          <div>
+            <p className="text-sm text-[color:var(--text-40)]" role="status">
+              No industry matches “{query}”.
+            </p>
+            <button
+              type="button"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setOtherOpen(true)}
+              className="mt-1 text-sm font-semibold text-[#4f8ef7]"
+            >
+              Other
+            </button>
+            {otherOpen ? (
+              <form
+                className="mt-3 flex gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  if (customDomain.trim().length >= 2) onCustom()
+                }}
+              >
+                <label className="sr-only" htmlFor="custom-industry">
+                  Your industry
+                </label>
+                <input
+                  id="custom-industry"
+                  value={customDomain}
+                  onChange={(event) => onCustomDomain(event.target.value)}
+                  placeholder="Type your industry"
+                  className="min-w-0 flex-1 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 text-sm text-[color:var(--text)] outline-none focus:border-[#4f8ef7]"
+                />
+                <button
+                  type="submit"
+                  disabled={customDomain.trim().length < 2}
+                  className="rounded-lg bg-[#4f8ef7] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
+                >
+                  Continue
+                </button>
+              </form>
+            ) : null}
+          </div>
+        )}
+      />
     </div>
   )
 }

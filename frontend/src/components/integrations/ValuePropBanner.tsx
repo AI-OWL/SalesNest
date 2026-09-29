@@ -7,9 +7,9 @@ import styles from './ValuePropBanner.module.css'
 const STORAGE_KEY = 'sn_integrations_value_props_dismissed'
 
 const CHIPS = [
-  'Auto-generate objection modules from lost deals',
+  'Generate objection modules from lost deals',
   'Track rep activity against pipeline health',
-  'Score simulations against real buyer language',
+  'Score practice against real prospect language',
 ]
 
 type ValuePropBannerProps = {

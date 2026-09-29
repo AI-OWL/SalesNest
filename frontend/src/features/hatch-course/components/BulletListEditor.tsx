@@ -47,7 +47,7 @@ export function BulletListEditor({
               aria-hidden
             />
             <input
-              className={cn(hairlineInputClass, 'flex-1 py-1.5 text-[16px] leading-relaxed')}
+              className={cn(hairlineInputClass, 'flex-1 py-1.5 text-sn-md leading-relaxed')}
               value={line}
               onChange={(e) => updateAt(index, e.target.value)}
               placeholder={placeholder}
@@ -66,7 +66,7 @@ export function BulletListEditor({
       <button
         type="button"
         onClick={addLine}
-        className="inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-[13px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
+        className="inline-flex items-center gap-1.5 rounded-md px-1 py-1 text-sn-sm font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
       >
         <Plus className="h-3.5 w-3.5" />
         Add line

@@ -24,7 +24,7 @@ export function CourseAudienceContextBanner() {
         : audience === 'custom'
           ? {
               title: 'Custom theory module',
-              body: 'Add or generate a focused module from your content or Company DNA. After the module, reps practice with the voice agent grounded in what they learned — then receive a full post session report.',
+              body: 'Add or generate a focused module from your content or Company Information. After the module, reps practice with the voice agent grounded in what they learned — then receive a full post session report.',
             }
           : null;
 

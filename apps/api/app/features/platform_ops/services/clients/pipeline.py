@@ -161,12 +161,12 @@ def build_onboarding_funnel(
         ),
         OnboardingStageOut(
             key="company_dna_started",
-            label="Company DNA started",
+            label="Company Information started",
             completed=dna_exists,
         ),
         OnboardingStageOut(
             key="company_dna_complete",
-            label="Company DNA complete",
+            label="Company Information complete",
             completed=dna_score >= 80 or bool(funnel_raw.get("dna_built_at")),
         ),
         OnboardingStageOut(
@@ -294,7 +294,7 @@ def build_sales_ramp(
 
 
 CHECKLIST_LABELS = {
-    "company_dna": "Company DNA uploaded",
+    "company_dna": "Company Information uploaded",
     "sales_outcomes": "Sales outcomes defined",
     "product_context": "Product context added",
     "completion_rules": "Completion rules set",

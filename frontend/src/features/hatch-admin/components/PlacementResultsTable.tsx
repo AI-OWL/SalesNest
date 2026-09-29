@@ -79,7 +79,7 @@ export function PlacementResultsTable({
       </div>
 
       <div className="rounded-lg border border-border overflow-hidden">
-        <table className="w-full">
+        <table className="sn-table-05 w-full">
           <thead>
             <tr className="bg-muted/30 border-b border-border">
               <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">

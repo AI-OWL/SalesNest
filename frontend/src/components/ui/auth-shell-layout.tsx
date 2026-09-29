@@ -13,7 +13,7 @@ export function AuthAlert({ variant, children }: { variant: 'warn' | 'ok' | 'err
     <div
       role={variant === 'ok' ? 'status' : undefined}
       className={cn(
-        'rounded-md border px-2.5 py-1.5 text-[11px] leading-snug',
+        'rounded-md border px-2.5 py-1.5 text-sn-xs leading-snug',
         variant === 'warn' && 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-100',
         variant === 'ok' && 'border-teal-500/30 bg-teal-500/10 text-teal-900 dark:text-teal-100',
         variant === 'error' && 'border-red-500/35 bg-red-500/10 text-red-800 dark:text-red-100',
@@ -50,7 +50,7 @@ export function AuthShellLayout({ children, className }: AuthShellLayoutProps) {
               <p className="text-sm font-medium leading-snug text-[color:var(--text)] lg:text-base">
                 &ldquo;Ramp programs finally feel repeatable — managers see readiness without living in spreadsheets.&rdquo;
               </p>
-              <p className="font-mono text-[11px] font-semibold text-[color:var(--text-subhead)]">
+              <p className="font-mono text-sn-xs font-semibold text-[color:var(--text-subhead)]">
                 <span className="text-[color:var(--brand)]">Enablement lead</span> · GTM org
               </p>
             </blockquote>

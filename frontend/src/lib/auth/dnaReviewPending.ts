@@ -1,4 +1,4 @@
-/** Team onboarding step 9 — user must confirm Company DNA before onboarding is complete. */
+/** Team onboarding step 9 — user must confirm Company Information before onboarding is complete. */
 
 export function profileNeedsDnaReview(profile: unknown): boolean {
   if (!profile || typeof profile !== 'object') return false;

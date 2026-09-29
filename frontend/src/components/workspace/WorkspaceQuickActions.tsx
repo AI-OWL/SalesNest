@@ -20,7 +20,7 @@ function IconLines({ className }: { className?: string }) {
 function WorkspaceCardHeader({ title }: { title: string }) {
   return (
     <header className="flex h-[46px] shrink-0 items-center border-b border-[color:var(--line)] px-5">
-      <h2 className="text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h2>
+      <h2 className="text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h2>
     </header>
   );
 }
@@ -46,10 +46,10 @@ export function WorkspaceQuickActions() {
             <IconLines className="text-[color:var(--t2)]" />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[12px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
+            <span className="block truncate text-sn-xs font-medium tracking-[-0.01em] text-[color:var(--t1)]">
               New hire onboarding
             </span>
-            <span className="mt-0.5 block truncate text-[11px] leading-snug text-[color:var(--t3)]">
+            <span className="mt-0.5 block truncate text-sn-xs leading-snug text-[color:var(--t3)]">
               From day one · structured ramp
             </span>
           </span>
@@ -65,10 +65,10 @@ export function WorkspaceQuickActions() {
             <Target className="size-[13px] text-[color:var(--t2)]" strokeWidth={2} aria-hidden />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[12px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
+            <span className="block truncate text-sn-xs font-medium tracking-[-0.01em] text-[color:var(--t1)]">
               Experienced reps
             </span>
-            <span className="mt-0.5 block truncate text-[11px] leading-snug text-[color:var(--t3)]">
+            <span className="mt-0.5 block truncate text-sn-xs leading-snug text-[color:var(--t3)]">
               Objections & competitive drills
             </span>
           </span>
@@ -84,11 +84,11 @@ export function WorkspaceQuickActions() {
             <Sparkles className="size-[13px] text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-[12px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
+            <span className="block truncate text-sn-xs font-medium tracking-[-0.01em] text-[color:var(--t1)]">
               Create custom module
             </span>
-            <span className="mt-0.5 block truncate text-[11px] leading-snug text-[color:var(--blue)]">
-              Hatch · Company DNA or wizard
+            <span className="mt-0.5 block truncate text-sn-xs leading-snug text-[color:var(--blue)]">
+              Hatch · Company Information or wizard
             </span>
           </span>
           <ChevronRight className="size-3 shrink-0 justify-self-end text-[color:var(--t3)]" strokeWidth={2} aria-hidden />

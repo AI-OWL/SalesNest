@@ -84,7 +84,7 @@ function DrawerSection({
   return (
     <section>
       <div className="mb-3">
-        <h3 className="text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h3>
+        <h3 className="text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h3>
       </div>
       {children}
     </section>
@@ -110,7 +110,7 @@ function DrawerStatTile({
       >
         {value}
       </p>
-      <p className="mt-1.5 text-[10px] font-medium text-[color:var(--t2)]">{label}</p>
+      <p className="mt-1.5 text-sn-xs font-medium text-[color:var(--t2)]">{label}</p>
     </div>
   );
 }
@@ -152,10 +152,10 @@ export function TeamInsightBanner({
             <Zap className="size-[18px]" strokeWidth={2} />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Team insight · last {rangeLabel}
             </p>
-            <p className="mt-1.5 text-[13px] leading-relaxed tracking-[-0.01em] text-[color:var(--t1)]">
+            <p className="mt-1.5 text-sn-sm leading-relaxed tracking-[-0.01em] text-[color:var(--t1)]">
               {focus.description}
             </p>
           </div>
@@ -163,18 +163,18 @@ export function TeamInsightBanner({
 
         {focus.weakest.length > 0 ? (
           <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-            <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
               Focus dimensions
             </p>
             <div className="flex flex-wrap gap-2 sm:justify-end">
               {focus.weakest.map((item) => (
                 <span
                   key={item.name}
-                  className="inline-flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-medium text-[color:var(--t1)]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--t1)]"
                 >
                   <Target className="size-3 text-orange-400" aria-hidden />
                   <span className="max-w-[140px] truncate">{item.name}</span>
-                  <span className="rounded-full bg-orange-500/15 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-orange-300">
+                  <span className="rounded-full bg-orange-500/15 px-1.5 py-0.5 text-sn-xs font-semibold tabular-nums text-orange-300">
                     {item.pct}
                   </span>
                 </span>
@@ -295,17 +295,17 @@ export function RepProfileDrawer({
                 <X className="size-5" />
               </button>
               <div className="relative flex items-center gap-3 pr-12">
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[14px] font-bold text-[color:var(--blue)] ring-2 ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-sn-base font-bold text-[color:var(--blue)] ring-2 ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]">
                   {rep.initials}
                 </span>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate text-[16px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                    <h2 className="truncate text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                       {rep.name}
                     </h2>
                     {status ? (
                       <span
-                        className="inline-flex shrink-0 items-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--t2)]"
+                        className="inline-flex shrink-0 items-center rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-1.5 py-0.5 text-sn-xs font-semibold text-[color:var(--t2)]"
                         title={resolvedAction ?? undefined}
                       >
                         {REP_STATUS_LABELS[status]}
@@ -313,14 +313,14 @@ export function RepProfileDrawer({
                     ) : null}
                   </div>
                   {rep.email ? (
-                    <p className="mt-0.5 truncate text-[12px] text-[color:var(--t2)]">{rep.email}</p>
+                    <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">{rep.email}</p>
                   ) : null}
                   {resolvedAction ? (
-                    <p className="mt-1 text-[12px] font-medium text-[color:var(--blue)]">
+                    <p className="mt-1 text-sn-xs font-medium text-[color:var(--blue)]">
                       {resolvedAction}
                     </p>
                   ) : null}
-                  <p className={cn('text-[12px] text-[color:var(--t2)]', resolvedAction || rep.email ? 'mt-1' : 'mt-0.5')}>
+                  <p className={cn('text-sn-xs text-[color:var(--t2)]', resolvedAction || rep.email ? 'mt-1' : 'mt-0.5')}>
                     {sessions.length} sessions · avg{' '}
                     <span className="font-semibold tabular-nums" style={{ color: scoreColor(avg) }}>
                       {avg}
@@ -352,13 +352,13 @@ export function RepProfileDrawer({
                 >
                   <div className={cn(PANEL_SURFACE, 'space-y-3 p-4')}>
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-[18px] font-semibold tabular-nums text-[color:var(--t1)]">
+                      <span className="text-sn-lg font-semibold tabular-nums text-[color:var(--t1)]">
                         {trainingProgress.label}
                       </span>
                       {trainingProgress.completedModules != null &&
                       trainingProgress.totalModules != null &&
                       trainingProgress.totalModules > 0 ? (
-                        <span className="text-[11px] text-[color:var(--t3)]">
+                        <span className="text-sn-xs text-[color:var(--t3)]">
                           {trainingProgress.completedModules}/{trainingProgress.totalModules} modules
                         </span>
                       ) : null}
@@ -392,8 +392,8 @@ export function RepProfileDrawer({
                       <Award className="size-[18px]" strokeWidth={2} />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[12px] font-semibold text-[color:var(--t1)]">Certified</p>
-                      <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">
+                      <p className="text-sn-xs font-semibold text-[color:var(--t1)]">Certified</p>
+                      <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                         {graduatedLabel
                           ? `Graduated ${graduatedLabel}`
                           : 'Graduation date unavailable'}
@@ -414,37 +414,37 @@ export function RepProfileDrawer({
                 >
                   <div className="grid grid-cols-2 gap-2.5">
                     <div className={cn(PANEL_SURFACE, 'space-y-2 p-3.5')}>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                      <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
                         Strengths
                       </p>
                       {strengths.length > 0 ? (
                         strengths.map(({ d, v }) => (
                           <div key={d} className="flex items-center justify-between gap-2">
-                            <span className="truncate text-[12px] text-[color:var(--t1)]">{d}</span>
-                            <span className="text-[11px] font-semibold tabular-nums text-[color:var(--blue)]">
+                            <span className="truncate text-sn-xs text-[color:var(--t1)]">{d}</span>
+                            <span className="text-sn-xs font-semibold tabular-nums text-[color:var(--blue)]">
                               {v}
                             </span>
                           </div>
                         ))
                       ) : (
-                        <p className="text-[11px] text-[color:var(--t3)]">No scored strengths yet</p>
+                        <p className="text-sn-xs text-[color:var(--t3)]">No scored strengths yet</p>
                       )}
                     </div>
                     <div className={cn(PANEL_SURFACE, 'space-y-2 p-3.5')}>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                      <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
                         Gaps
                       </p>
                       {skillGaps.length > 0 ? (
                         skillGaps.map(({ d, v }) => (
                           <div key={d} className="flex items-center justify-between gap-2">
-                            <span className="truncate text-[12px] text-[color:var(--t1)]">{d}</span>
-                            <span className="text-[11px] font-semibold tabular-nums text-amber-400">
+                            <span className="truncate text-sn-xs text-[color:var(--t1)]">{d}</span>
+                            <span className="text-sn-xs font-semibold tabular-nums text-amber-400">
                               {v}
                             </span>
                           </div>
                         ))
                       ) : (
-                        <p className="text-[11px] text-[color:var(--t3)]">No gaps flagged</p>
+                        <p className="text-sn-xs text-[color:var(--t3)]">No gaps flagged</p>
                       )}
                     </div>
                   </div>
@@ -457,7 +457,7 @@ export function RepProfileDrawer({
                     const delta = deltas[d] ?? 0;
                     return (
                       <div key={d} className="grid grid-cols-[minmax(0,1fr)_1fr_auto_auto] items-center gap-3">
-                        <span className="truncate text-[11px] font-medium text-[color:var(--t2)]">{d}</span>
+                        <span className="truncate text-sn-xs font-medium text-[color:var(--t2)]">{d}</span>
                         <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--s2)]">
                           <motion.div
                             initial={{ width: 0 }}
@@ -467,12 +467,12 @@ export function RepProfileDrawer({
                             style={{ background: scoreColor(v) }}
                           />
                         </div>
-                        <span className="w-7 text-right text-[11px] font-semibold tabular-nums text-[color:var(--t1)]">
+                        <span className="w-7 text-right text-sn-xs font-semibold tabular-nums text-[color:var(--t1)]">
                           {v}
                         </span>
                         <span
                           className={cn(
-                            'w-8 text-right text-[10px] font-semibold tabular-nums',
+                            'w-8 text-right text-sn-xs font-semibold tabular-nums',
                             delta > 0 ? 'text emerald-400' : delta < 0 ? 'text-red-400' : 'text-[color:var(--t3)]',
                           )}
                         >
@@ -493,12 +493,12 @@ export function RepProfileDrawer({
                         className="flex items-center justify-between gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-3 transition-colors hover:border-[color:rgba(255,255,255,0.12)] hover:bg-[color:var(--s3)]"
                       >
                         <div className="min-w-0">
-                          <p className="truncate text-[12px] font-semibold text-[color:var(--t1)]">{s.name}</p>
-                          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{s.date}</p>
+                          <p className="truncate text-sn-xs font-semibold text-[color:var(--t1)]">{s.name}</p>
+                          <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">{s.date}</p>
                         </div>
                         <span
                           className={cn(
-                            'inline-flex h-7 min-w-[2rem] shrink-0 items-center justify-center rounded-[8px] px-2 text-[12px] font-bold tabular-nums',
+                            'inline-flex h-7 min-w-[2rem] shrink-0 items-center justify-center rounded-[8px] px-2 text-sn-xs font-bold tabular-nums',
                             scoreBadgeClass(s.score),
                           )}
                         >
@@ -507,7 +507,7 @@ export function RepProfileDrawer({
                       </div>
                     ))
                   ) : (
-                    <p className="rounded-[10px] border border-dashed border-[color:var(--line2)] px-3.5 py-4 text-[12px] text-[color:var(--t3)]">
+                    <p className="rounded-[10px] border border-dashed border-[color:var(--line2)] px-3.5 py-4 text-sn-xs text-[color:var(--t3)]">
                       No scored practice sessions in this range.
                     </p>
                   )}
@@ -530,13 +530,13 @@ export function RepProfileDrawer({
                         <BookOpen className="size-[18px]" strokeWidth={2} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[12px] font-semibold text-[color:var(--t1)]">{r.title}</p>
-                        <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{r.reason}</p>
+                        <p className="text-sn-xs font-semibold text-[color:var(--t1)]">{r.title}</p>
+                        <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">{r.reason}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => onAssignCourse(rep, r.course_id || undefined)}
-                        className="shrink-0 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
+                        className="shrink-0 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
                       >
                         Assign
                       </button>
@@ -558,7 +558,7 @@ export function RepProfileDrawer({
               <button
                 type="button"
                 onClick={() => onAssignCourse(rep, recs[0]?.course_id || undefined)}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-[8px] bg-[color:var(--blue)] py-2.5 text-[13px] font-semibold text-white shadow-sm transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-[8px] bg-[color:var(--blue)] py-2.5 text-sn-sm font-semibold text-white shadow-sm transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
               >
                 <UserPlus className="size-4" />
                 Assign course
@@ -567,7 +567,7 @@ export function RepProfileDrawer({
                 type="button"
                 onClick={() => onFlagRep(rep)}
                 className={cn(
-                  'inline-flex flex-1 items-center justify-center gap-2 rounded-[8px] border py-2.5 text-[13px] font-semibold transition-colors',
+                  'inline-flex flex-1 items-center justify-center gap-2 rounded-[8px] border py-2.5 text-sn-sm font-semibold transition-colors',
                   isFlagged
                     ? 'border-red-500/35 bg-red-500/10 text-red-400 hover:bg-red-500/15'
                     : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] hover:bg-[color:var(--s4)]',

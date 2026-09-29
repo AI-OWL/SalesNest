@@ -15,7 +15,7 @@ Three-tier tenancy: **group owner → dealership admin → learner**.
 - **Portfolio Overview** (`/owner`) works without a branch (group-wide). Choosing a
   branch filters overview KPIs/stores to that rooftop; **All portfolio** clears scope.
 - Other owner surfaces (briefing, training DNA, settings, benchmarking, managers,
-  dashboard, Company DNA, library) **require** an explicit branch — the UI shows a
+  dashboard, Company Information, library) **require** an explicit branch — the UI shows a
   clear select/add CTA until one is chosen.
 - Owner with **zero branches** sees an empty portfolio with self-onboard (Sense /
   `/onboarding/team?resume=1`) or invite-branch-admin paths.
@@ -49,11 +49,11 @@ Pure algorithms (sort/pin/group/filter/resolution/recurrence) live under `briefi
 
 AI guardrails: write decisions pass through `app.ai_harness` (approval gate, bulk/blast-radius policy, confidence scores, decision logging, human-review sampling). See `app/ai_harness/README.md`.
 
-## Training & Company DNA (`GET /api/owner/training-dna`)
+## Training & Company Information (`GET /api/owner/training-dna`)
 
 Owner content-audit surface at `/owner/training-dna` — framed as “is the material healthy?”, not a content editor:
 
-1. **Company DNA Manager** — freshness health strip, Products / Personas / Objections / Competitive categories, reasoning lines for time- vs signal-based staleness, version history + inline LCS diff, per-store customization drift; approvals deep-link to Agent Briefing
+1. **Company Information Manager** — freshness health strip, Products / Personas / Objections / Competitive categories, reasoning lines for time- vs signal-based staleness, version history + inline LCS diff, per-store customization drift; approvals deep-link to Agent Briefing
 2. **Hatch Module Library** — grid/list catalog with multi-store low pass-rate flags (content problem vs single-store people problem), gathering/unadopted edge states, module detail with per-store breakdown
 3. **Objection Bank / Fingerprint Pinpoint** — store × objection heatmap (insufficient volume = gray), ranked list companion, cell drill-down with weak reps + suggested coaching vs module routing
 

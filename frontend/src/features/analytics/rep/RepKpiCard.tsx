@@ -38,7 +38,7 @@ export function RepKpiCard({
     >
       <div className="flex flex-1 flex-col justify-between gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
-          <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+          <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
             {label}
           </dt>
           <div

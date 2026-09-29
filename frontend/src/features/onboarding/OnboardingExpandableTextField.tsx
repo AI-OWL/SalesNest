@@ -31,7 +31,7 @@ type Props = {
 };
 
 const modalTextareaCls =
-  'w-full min-h-[min(50vh,360px)] resize-y rounded-xl bg-[color:var(--s3)] px-4 py-3.5 text-[15px] leading-[1.65] text-[color:var(--t1)] shadow-none outline-none ring-1 ring-[color:var(--line2)] placeholder:text-[color:var(--t3)] transition-shadow focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_45%,transparent)]';
+  'w-full min-h-[min(50vh,360px)] resize-y rounded-xl bg-[color:var(--s3)] px-4 py-3.5 text-sn-base leading-[1.65] text-[color:var(--t1)] shadow-none outline-none ring-1 ring-[color:var(--line2)] placeholder:text-[color:var(--t3)] transition-shadow focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_45%,transparent)]';
 
 export function OnboardingExpandableTextField({
   id: idProp,
@@ -101,17 +101,17 @@ export function OnboardingExpandableTextField({
           )}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-[color:var(--t3)]">
+            <span className="text-sn-xs font-medium text-[color:var(--t3)]">
               {hasContent ? (prefilled ? 'Pre-filled answer' : 'Your answer') : 'Tap to add'}
             </span>
-            <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[color:var(--onb-blue)] opacity-90 transition-opacity group-hover:opacity-100">
+            <span className="inline-flex items-center gap-1 text-sn-xs font-medium text-[color:var(--onb-blue)] opacity-90 transition-opacity group-hover:opacity-100">
               <Pencil className="h-3 w-3" aria-hidden />
               {hasContent ? 'Edit' : 'Add'}
             </span>
           </div>
           <span
             className={cn(
-              'block whitespace-pre-wrap text-[14px] leading-relaxed',
+              'block whitespace-pre-wrap text-sn-base leading-relaxed',
               hasContent ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]',
               previewClamp,
             )}
@@ -134,7 +134,7 @@ export function OnboardingExpandableTextField({
               {modalTitle}
             </DialogTitle>
             {modalDescription ? (
-              <DialogDescription className="max-w-[60ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <DialogDescription className="max-w-[60ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 {modalDescription}
               </DialogDescription>
             ) : null}
@@ -160,7 +160,7 @@ export function OnboardingExpandableTextField({
           </div>
 
           <DialogFooter className="shrink-0 items-center gap-3 border-t border-[color:var(--line)] px-6 py-4 sm:justify-between">
-            <p className="hidden text-[12px] text-[color:var(--t3)] sm:block">
+            <p className="hidden text-sn-xs text-[color:var(--t3)] sm:block">
               {draft.trim().length > 0 ? `${draft.trim().length} characters` : 'You can refine this anytime later'}
             </p>
             <div className="flex w-full gap-2 sm:w-auto sm:justify-end">
@@ -174,7 +174,7 @@ export function OnboardingExpandableTextField({
               </Button>
               <Button
                 type="button"
-                className="h-10 flex-1 border-0 bg-[color:var(--onb-blue)] px-5 text-[14px] font-semibold text-white shadow-none hover:brightness-110 sm:min-w-[7.5rem] sm:flex-none"
+                className="h-10 flex-1 border-0 bg-[color:var(--onb-blue)] px-5 text-sn-base font-semibold text-white shadow-none hover:brightness-110 sm:min-w-[7.5rem] sm:flex-none"
                 onClick={save}
               >
                 Save

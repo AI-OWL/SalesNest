@@ -1,11 +1,11 @@
 export const productFeatures = [
   {
     slug: 'company-dna',
-    navTitle: 'Company DNA',
-    eyebrow: 'Company DNA',
+    navTitle: 'Company Information',
+    eyebrow: 'Company Information',
     title: 'Turn your company knowledge into training that sounds like you.',
     description:
-      'Company DNA collects your website, documents, CRM context, buyer notes, objections, proof points, and talk tracks into one training source. SalesNest uses it to generate modules, roleplays, feedback, and readiness reports that match your actual sales motion.',
+      'Company Information collects your website, documents, CRM context, buyer notes, objections, proof points, and talk tracks into one training source. SalesNest uses it to generate modules, roleplays, feedback, and readiness reports that match your actual sales motion.',
     roi: [
       { value: '48h', label: 'from context to first training path' },
       { value: '1', label: 'source of truth for product, buyers, and objections' },
@@ -19,7 +19,7 @@ export const productFeatures = [
     ],
     outcomes: ['On brand modules', 'Better objection drills', 'Faster new hire ramp', 'Reusable training memory'],
     testimonial:
-      'Company DNA made our onboarding specific overnight. New reps finally practiced our buyers, our proof, and our objections.',
+      'Company Information made our onboarding specific overnight. New reps finally practiced our buyers, our proof, and our objections.',
     author: 'Revenue Enablement Lead',
   },
   {
@@ -28,7 +28,7 @@ export const productFeatures = [
     eyebrow: 'Hatch Modules',
     title: 'Generate role specific training modules without starting from a blank page.',
     description:
-      'SalesNest turns Company DNA into onboarding paths, quizzes, objection drills, coaching prompts, and practice assignments for each role and cohort.',
+      'SalesNest turns Company Information into onboarding paths, quizzes, objection drills, coaching prompts, and practice assignments for each role and cohort.',
     roi: [
       { value: '60m', label: 'to create a first module set' },
       { value: '12+', label: 'module types from one source' },
@@ -36,7 +36,7 @@ export const productFeatures = [
     ],
     how: [
       'Choose the role, skill, and outcome',
-      'Generate modules from Company DNA',
+      'Generate modules from Company Information',
       'Review and publish to the right hires',
       'Track completion and skill movement',
     ],
@@ -81,7 +81,7 @@ export const productFeatures = [
       { value: '100%', label: 'visibility into location level readiness' },
     ],
     how: [
-      'Set Company DNA and programs once at the portfolio level',
+      'Set Company Information and programs once at the portfolio level',
       'Assign modules and practice paths by store or team',
       'Compare readiness, completion, and skill gaps by location',
       'Coach managers with location specific priorities',
@@ -125,10 +125,10 @@ export const productFeatures = [
     eyebrow: 'Security',
     title: 'Enterprise ready protection for your training data and teams.',
     description:
-      'Security keeps Company DNA, practice transcripts, and manager analytics inside a controlled workspace, with role based access, audit friendly permissions, and privacy practices designed for B2B revenue teams.',
+      'Security keeps Company Information, practice transcripts, and manager analytics inside a controlled workspace, with role based access, audit friendly permissions, and privacy practices designed for B2B revenue teams.',
     how: [
       'Assign permissions by role, team, and location',
-      'Keep sensitive Company DNA and transcripts scoped to the right users',
+      'Keep sensitive Company Information and transcripts scoped to the right users',
       'Give managers visibility without exposing rep data broadly',
       'Roll out with policies that match how your org buys software',
     ],
@@ -179,7 +179,7 @@ export const productFeatures = [
       'CRM sync brings deal stages, lost reasons, buyer context, fields, and pipeline patterns into SalesNest so modules and roleplays stay tied to real revenue signals.',
     roi: [
       { value: '412', label: 'deals used as training context' },
-      { value: '18', label: 'fields mapped into Company DNA' },
+      { value: '18', label: 'fields mapped into Company Information' },
       { value: 'live', label: 'pipeline informed coaching signals' },
     ],
     how: [

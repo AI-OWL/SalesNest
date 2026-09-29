@@ -1,6 +1,6 @@
 """
 Course Scaffolding Agent - Guided wizard that asks structured questions
-and generates course scaffolding from Company DNA + admin answers.
+and generates course scaffolding from Company Information + admin answers.
 
 Uses GPT-5-mini with reasoning_effort: "minimal" for both:
 - The conversational wizard (contextual question generation)
@@ -139,7 +139,7 @@ class CourseScaffoldingAgent:
             raise ValueError("OPENAI_API_KEY not configured")
 
     def _get_company_context(self) -> str:
-        """Build context string from Company DNA and Hatch Config."""
+        """Build context string from Company Information and Hatch Config."""
         return build_company_context(self.organization_id)
 
     def _get_conversation_messages(self) -> list:
@@ -299,7 +299,7 @@ Return ONLY valid JSON. No extra text."""
             flow_arrow = " → ".join(flow)
             layout_chunks.append(
                 f'{i}) "{mod_title}"\n'
-                f"   - Focus: Customize from Company DNA + admin answers to match this stage.\n"
+                f"   - Focus: Customize from Company Information + admin answers to match this stage.\n"
                 f"   - Example content flow: {flow_arrow}"
             )
             flow_json = json.dumps(flow)

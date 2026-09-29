@@ -135,15 +135,15 @@ export function MeetStyleCallSurface({
                 type="button"
                 onClick={onExit}
                 disabled={isEnding}
-                className="mb-1.5 rounded-lg px-2 py-1 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
+                className="mb-1.5 rounded-lg px-2 py-1 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
               >
                 {exitLabel}
               </button>
             ) : null}
-            <p className="truncate text-[13px] font-semibold text-[color:var(--t1)] sm:text-sm">
+            <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)] sm:text-sm">
               {meetingLabel}
             </p>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[color:var(--t3)]">
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sn-xs text-[color:var(--t3)]">
               {sessionCallDirection ? (
                 <span className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)]/80 px-1.5 py-0.5 capitalize">
                   {sessionCallDirection === 'inbound' ? 'Inbound' : 'Outbound'}
@@ -158,12 +158,12 @@ export function MeetStyleCallSurface({
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="font-mono text-[12px] tabular-nums text-[color:var(--t2)]">
+            <span className="font-mono text-sn-xs tabular-nums text-[color:var(--t2)]">
               {formatCallTime(sessionTime)}
             </span>
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide',
                 isConnected
                   ? 'bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s1))] text-[color:var(--blue)]'
                   : 'bg-[color:var(--s3)] text-[color:var(--t3)]',
@@ -206,7 +206,7 @@ export function MeetStyleCallSurface({
           <h1 className="mt-6 text-center text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-2xl">
             {displayName}
           </h1>
-          <p className="mt-1.5 text-center text-[13px] text-[color:var(--t2)]">{statusHint}</p>
+          <p className="mt-1.5 text-center text-sn-sm text-[color:var(--t2)]">{statusHint}</p>
         </div>
 
         {frustrationCallLost ? (
@@ -218,7 +218,7 @@ export function MeetStyleCallSurface({
               className="mt-0.5 size-4 shrink-0 text-[hsl(var(--destructive))]"
               aria-hidden
             />
-            <p className="m-0 text-[13px] leading-snug text-[color:var(--t2)]">
+            <p className="m-0 text-sn-sm leading-snug text-[color:var(--t2)]">
               The prospect ended the call. Your report will include what triggered it.
             </p>
           </div>
@@ -246,7 +246,7 @@ export function MeetStyleCallSurface({
             >
               {isMuted ? <MicOff className="size-5" aria-hidden /> : <Mic className="size-5" aria-hidden />}
             </button>
-            <span className="text-[10px] font-medium text-[color:var(--t3)]">
+            <span className="text-sn-xs font-medium text-[color:var(--t3)]">
               {isMuted ? 'Unmute' : 'Mute'}
             </span>
           </div>
@@ -270,7 +270,7 @@ export function MeetStyleCallSurface({
                 <PhoneOff className="size-5" aria-hidden />
               )}
             </button>
-            <span className="text-[10px] font-medium text-[color:var(--t3)]">End</span>
+            <span className="text-sn-xs font-medium text-[color:var(--t3)]">End</span>
           </div>
         </div>
 
@@ -297,7 +297,7 @@ export function MeetStyleCallSurface({
               ) : null}
             </div>
             <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-gradient-to-t from-[color:var(--s2)] to-transparent px-2.5 pb-1.5 pt-4">
-              <span className="truncate text-[11px] font-medium text-[color:var(--t1)]">You</span>
+              <span className="truncate text-sn-xs font-medium text-[color:var(--t1)]">You</span>
               {isMuted ? (
                 <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[hsl(var(--destructive))] text-[hsl(var(--destructive-foreground))]">
                   <MicOff className="size-2.5" aria-hidden />

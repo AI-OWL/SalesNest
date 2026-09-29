@@ -227,7 +227,7 @@ function PortfolioOverviewReady({
                 ariaLabel="Portfolio overview sections"
                 className="overflow-x-auto"
               />
-              <p className="shrink-0 pb-2.5 text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
+              <p className="shrink-0 pb-2.5 text-sn-xs font-medium tabular-nums text-[color:var(--t2)]">
                 {formatAsOf(data.as_of)}
               </p>
             </div>
@@ -267,14 +267,14 @@ function PortfolioOverviewReady({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[color:var(--line2)] pt-4">
           <Link
             href="/owner/leaderboards"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--blue)] transition-colors hover:underline"
+            className="inline-flex items-center gap-1.5 text-sn-sm font-medium text-[color:var(--blue)] transition-colors hover:underline"
           >
             <TrendingUp className="size-3.5" aria-hidden />
             Leaderboards
           </Link>
           <Link
             href="/owner/benchmarking"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)] hover:underline"
+            className="inline-flex items-center gap-1.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)] hover:underline"
           >
             Full benchmarking
           </Link>

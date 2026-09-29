@@ -144,7 +144,7 @@ export function InviteEmailForm({
   const labelClass =
     embedded || plain
       ? SETTINGS_FIELD_LABEL
-      : 'text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]';
+      : 'text-sn-xs font-bold uppercase tracking-widest text-[color:var(--t3)]';
 
   const roleAndSubmit = (
     <div
@@ -170,7 +170,7 @@ export function InviteEmailForm({
                 disabled={formDisabled}
                 onClick={() => setRole(option.value)}
                 className={cn(
-                  'inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[8px] px-3 py-2 text-[12px] font-semibold transition-all sm:flex-none sm:px-4',
+                  'inline-flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[8px] px-3 py-2 text-sn-xs font-semibold transition-all sm:flex-none sm:px-4',
                   selected ? ROLE_OPTION_SELECTED_CLASS : ROLE_OPTION_DEFAULT_CLASS,
                   formDisabled && 'opacity-50',
                 )}
@@ -188,7 +188,7 @@ export function InviteEmailForm({
             );
           })}
         </div>
-        <p className="text-[11px] text-[color:var(--t3)]">
+        <p className="text-sn-xs text-[color:var(--t3)]">
           {ROLES.find((r) => r.value === role)?.description ?? ''}
         </p>
       </div>
@@ -197,7 +197,7 @@ export function InviteEmailForm({
         <button
           type="submit"
           disabled={formDisabled || pendingCount === 0}
-          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-6 text-[13px] font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 sm:w-auto"
+          className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-6 text-sn-sm font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 sm:w-auto"
         >
           {sending ? (
             <>
@@ -230,7 +230,7 @@ export function InviteEmailForm({
             Email addresses
           </label>
           {emails.length > 0 ? (
-            <span className="text-[11px] font-semibold tabular-nums text-[color:var(--blue)]">
+            <span className="text-sn-xs font-semibold tabular-nums text-[color:var(--blue)]">
               {emails.length} added
             </span>
           ) : null}
@@ -246,7 +246,7 @@ export function InviteEmailForm({
             {emails.map((email) => (
               <span
                 key={email}
-                className="inline-flex max-w-full items-center gap-1 rounded-md border border-[color:color-mix(in_oklab,var(--blue)_25%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] py-0.5 pl-2 pr-0.5 text-[11px] font-medium text-[color:var(--t1)]"
+                className="inline-flex max-w-full items-center gap-1 rounded-md border border-[color:color-mix(in_oklab,var(--blue)_25%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] py-0.5 pl-2 pr-0.5 text-sn-xs font-medium text-[color:var(--t1)]"
               >
                 <span className="max-w-[180px] truncate">{email}</span>
                 <button
@@ -272,28 +272,28 @@ export function InviteEmailForm({
               }}
               onKeyDown={handleKeyDown}
               disabled={formDisabled}
-              className="min-w-[120px] flex-1 border-0 bg-transparent py-0.5 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:outline-none focus:ring-0"
+              className="min-w-[120px] flex-1 border-0 bg-transparent py-0.5 text-sn-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)] focus:outline-none focus:ring-0"
             />
           </div>
           <button
             type="button"
             onClick={addEmail}
             disabled={formDisabled || !emailInput.trim()}
-            className="inline-flex h-10 shrink-0 items-center gap-1 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)] disabled:opacity-40"
+            className="inline-flex h-10 shrink-0 items-center gap-1 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)] disabled:opacity-40"
           >
             <Plus className="size-3.5" aria-hidden />
             <span className="hidden sm:inline">Add</span>
           </button>
         </div>
         {!plain ? (
-          <p className="text-[11px] text-[color:var(--t3)]">
+          <p className="text-sn-xs text-[color:var(--t3)]">
             Press Enter or comma to add multiple addresses.
           </p>
         ) : null}
 
         {error ? (
           <p
-            className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-3 py-2 text-[12px] leading-snug text-[color:var(--r)]"
+            className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--r)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))] px-3 py-2 text-sn-xs leading-snug text-[color:var(--r)]"
             role="alert"
           >
             {error}
@@ -303,7 +303,7 @@ export function InviteEmailForm({
         {disabled ? (
           <div className="flex items-start gap-2 rounded-[10px] border border-[color:color-mix(in_oklab,var(--a)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s2))] px-3 py-2">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-[color:var(--a)]" aria-hidden />
-            <p className="text-[11px] leading-relaxed text-[color:var(--t2)]">
+            <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
               Upgrade your plan to invite more team members.
             </p>
           </div>
@@ -320,7 +320,7 @@ export function InviteEmailForm({
           )}
         >
           {!embedded ? (
-            <p className="text-[11px] text-[color:var(--t2)]">
+            <p className="text-sn-xs text-[color:var(--t2)]">
               {pendingCount > 0 ? (
                 <>
                   <span className="font-semibold tabular-nums text-[color:var(--t1)]">{pendingCount}</span>{' '}
@@ -337,7 +337,7 @@ export function InviteEmailForm({
             className={cn(
               embedded
                 ? cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex h-10 w-full items-center justify-center gap-2 px-5 sm:w-auto')
-                : 'inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 sm:w-auto',
+                : 'inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white transition-all hover:opacity-90 active:scale-[0.98] disabled:opacity-40 sm:w-auto',
             )}
           >
             {sending ? (
@@ -363,8 +363,8 @@ export function InviteEmailForm({
     <section id="team-invite-form" className={TEAM_PANEL}>
       <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-5 py-4">
         <div>
-          <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Invite by email</h3>
-          <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+          <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Invite by email</h3>
+          <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
             We email login credentials — teammates join your roster after they accept.
           </p>
         </div>

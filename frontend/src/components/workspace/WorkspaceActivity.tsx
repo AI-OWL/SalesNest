@@ -21,7 +21,7 @@ const DOT: Record<WorkspaceActivityVariant, string> = {
 function WorkspaceCardHeader({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <header className="flex h-[46px] shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line)] px-5">
-      <h2 className="min-w-0 truncate text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h2>
+      <h2 className="min-w-0 truncate text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">{title}</h2>
       {right ? <div className="shrink-0">{right}</div> : null}
     </header>
   );
@@ -48,14 +48,14 @@ export function WorkspaceActivity({ rows }: { rows: WorkspaceActivityRow[] }) {
               aria-hidden
             />
             <div className="min-w-0">
-              <p className="truncate text-[12px] font-medium leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
+              <p className="truncate text-sn-xs font-medium leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
                 {row.title}
               </p>
               {row.sub ? (
-                <p className="mt-0.5 truncate text-[11px] leading-snug text-[color:var(--t3)]">{row.sub}</p>
+                <p className="mt-0.5 truncate text-sn-xs leading-snug text-[color:var(--t3)]">{row.sub}</p>
               ) : null}
             </div>
-            <p className="shrink-0 pt-[1px] text-right text-[11px] tabular-nums text-[color:var(--t3)]">{row.time}</p>
+            <p className="shrink-0 pt-[1px] text-right text-sn-xs tabular-nums text-[color:var(--t3)]">{row.time}</p>
           </li>
         ))}
       </ul>

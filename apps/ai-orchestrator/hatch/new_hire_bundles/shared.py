@@ -147,12 +147,12 @@ async def llm_json_for_module(
 
     system = (
         f"You are Hatch Coach writing Module: {module_name}. "
-        "Return ONLY valid JSON. Use Company DNA — no generic methodology. "
+        "Return ONLY valid JSON. Use Company Information — no generic methodology. "
         "Teach for every screen: explain the why, guide when wrong, appreciate when correct. "
         f"{COACH_FULL_CONTRACT}\n{persona}\n{COACH_QUIZ_FEEDBACK}\n"
         f"{COACH_EXAMPLE_WHY}\n{system_extra}"
     )
-    user = f"COMPANY DNA (chunked):\n{chunk}\n\n{user_schema}"
+    user = f"Company Information (chunked):\n{chunk}\n\n{user_schema}"
     try:
         parsed = await openai_chat_json(system, user, temperature=temperature, timeout=timeout)
         return parsed if isinstance(parsed, dict) else None

@@ -67,7 +67,7 @@ export function RepDetailDrawer({ rep, onClose }: RepDetailDrawerProps) {
                     const v = rep.dimensions[d];
                     return (
                       <div key={d} className="rounded-lg border border-border bg-muted/30 px-2 py-2">
-                        <p className="text-[10px] font-medium text-[color:var(--t2)]">{d}</p>
+                        <p className="text-sn-xs font-medium text-[color:var(--t2)]">{d}</p>
                         <span className={cn('mt-1 inline-flex rounded-md px-2 py-0.5 text-xs font-bold', skillMatrixScoreClass(v))}>
                           {v}
                         </span>

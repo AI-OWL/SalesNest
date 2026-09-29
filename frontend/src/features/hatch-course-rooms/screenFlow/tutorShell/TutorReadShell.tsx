@@ -188,12 +188,12 @@ function PointMomentBlock({
       {renderStyledBlock(readableTeachingText(moment.text), {
         className: large
           ? 'text-[1.0625rem] leading-[1.8] text-[color:var(--t1)] sm:text-[1.125rem] sm:leading-[1.82]'
-          : 'text-[15px] leading-[1.75] text-[color:var(--t1)]',
+          : 'text-sn-base leading-[1.75] text-[color:var(--t1)]',
         style: { fontFamily: fontApp },
       })}
       {caption && showCaption ? (
         <p
-          className="text-[14px] leading-relaxed text-[color:var(--t2)]"
+          className="text-sn-base leading-relaxed text-[color:var(--t2)]"
           style={{ fontFamily: fontApp }}
         >
           {renderInlineMarkup(caption)}
@@ -730,11 +730,11 @@ export function TutorReadShell({
         type="button"
         disabled={sectionIndex <= 0}
         onClick={() => retreatSection()}
-        className="h-10 rounded-xl px-3 text-[13px] font-medium text-[color:var(--t2)] disabled:opacity-30"
+        className="h-10 rounded-xl px-3 text-sn-sm font-medium text-[color:var(--t2)] disabled:opacity-30"
       >
         Back
       </button>
-      <span className="text-[12px] tabular-nums text-[color:var(--t3)]">
+      <span className="text-sn-xs tabular-nums text-[color:var(--t3)]">
         {sectionIndex + 1} / {sections.length}
       </span>
       <button
@@ -743,7 +743,7 @@ export function TutorReadShell({
           const result = advanceSection();
           if (result === 'done') onComplete();
         }}
-        className="h-10 rounded-xl bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white"
+        className="h-10 rounded-xl bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-white"
       >
         Continue
       </button>
@@ -938,7 +938,7 @@ export function TutorReadShell({
           <main
             className={cn(
               'flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto',
-              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+              'transition-[padding] duration-200 ease-&lsqb;cubic-bezier(0.25,0.1,0.25,1)&rsqb;',
             )}
             style={{ paddingLeft: tutorOpen ? COACH_PANEL_WIDTH : 0 }}
           >

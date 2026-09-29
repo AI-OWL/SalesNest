@@ -279,7 +279,7 @@ export function TeamIcpStep({
           <div>
             <label
               htmlFor="b3-buyer-role-suggest"
-              className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]"
+              className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]"
             >
               Role + seniority
             </label>
@@ -295,7 +295,7 @@ export function TeamIcpStep({
           <div>
             <label
               htmlFor="b3-buyer-cares"
-              className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]"
+              className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]"
             >
               What they care about on the first call
             </label>
@@ -314,7 +314,7 @@ export function TeamIcpStep({
     return (
       <div className="space-y-4">
         <div>
-          <label htmlFor="b3-buyer-role" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+          <label htmlFor="b3-buyer-role" className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]">
             Role + seniority
           </label>
           <input
@@ -327,7 +327,7 @@ export function TeamIcpStep({
           />
         </div>
         <div>
-          <label htmlFor="b3-buyer-cares" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+          <label htmlFor="b3-buyer-cares" className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]">
             What they care about on the first call
           </label>
           <textarea
@@ -384,17 +384,17 @@ export function TeamIcpStep({
       <div className="w-full shrink-0 pb-6 sm:pb-7">
         <button
           type="button"
-          className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+          className="mb-1 inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
           onClick={goPrevQuestion}
           disabled={busy}
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {reviewEditBackLabel(returnToFinalReview)}
         </button>
-        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-[14px]">
+        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-sn-sm font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-sn-base">
           Ideal customer profile
         </h1>
-        <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
+        <p className="mt-4 w-full max-w-4xl text-sn-sm leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-sn-base sm:leading-relaxed">
           Who you sell to and what they care about — use AI suggestions from your company profile or enter your own.
         </p>
       </div>
@@ -429,13 +429,13 @@ export function TeamIcpStep({
               questionTotal={QUESTION_COUNT}
               sectionHint="this section"
             />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
+            <span className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
               {meta.microLabel}
             </span>
           </div>
 
           <h2 className={onbWizardQuestionTitle}>{meta.title}</h2>
-          <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-1.5 max-w-prose text-sn-sm leading-relaxed text-[color:var(--t2)]">
             {meta.hint}
           </p>
 
@@ -453,7 +453,7 @@ export function TeamIcpStep({
                   />
                 ) : (
                   <div className="relative">
-                    <label htmlFor="b3-icp" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                    <label htmlFor="b3-icp" className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]">
                       Ideal account
                     </label>
                     <textarea
@@ -475,7 +475,7 @@ export function TeamIcpStep({
             ) : wizardIndex === 3 ? (
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="b3-secondary" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                  <label htmlFor="b3-secondary" className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]">
                     Who else is in the deal?
                   </label>
                   <textarea
@@ -488,7 +488,7 @@ export function TeamIcpStep({
                   />
                 </div>
                 <div>
-                  <label htmlFor="b3-triggers" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                  <label htmlFor="b3-triggers" className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]">
                     Trigger events
                   </label>
                   <textarea
@@ -528,13 +528,13 @@ export function TeamIcpStep({
             </>
           ) : (
             <div className="pb-1 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
                 Ready to continue
               </p>
               <h2 className="mt-2 text-[1.35rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.45rem]">
                 Review your ICP
               </h2>
-              <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
+              <p className="mt-2 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)] sm:text-sn-base">
                 Each card shows the question and your answer. Tap edit on a card to change it, or continue when
                 everything looks right.
               </p>
@@ -562,7 +562,7 @@ export function TeamIcpStep({
 
         <div className="shrink-0 bg-[color:var(--s2)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
           {attempted && blockedReason ? (
-            <p className="mb-2 text-[11px] font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
+            <p className="mb-2 text-sn-xs font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
               {blockedReason}
             </p>
           ) : null}

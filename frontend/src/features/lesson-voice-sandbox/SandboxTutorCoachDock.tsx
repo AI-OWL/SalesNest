@@ -54,7 +54,7 @@ export function SandboxTutorCoachDock({
               transition={{ type: 'spring', stiffness: 420, damping: 28 }}
               className={cn(
                 'relative max-w-full rounded-2xl rounded-bl-md border border-[color:var(--bb)] bg-[color:var(--s1)]',
-                'px-3.5 py-2.5 text-left text-[15px] font-medium leading-snug text-[color:var(--t1)]',
+                'px-3.5 py-2.5 text-left text-sn-base font-medium leading-snug text-[color:var(--t1)]',
                 'shadow-[0_10px_28px_hsl(var(--foreground)/0.14)]',
               )}
               role="status"
@@ -62,7 +62,7 @@ export function SandboxTutorCoachDock({
             >
               {current}
               {speechError ? (
-                <span className="mt-1.5 block text-[12px] font-normal text-red-500">
+                <span className="mt-1.5 block text-sn-xs font-normal text-red-500">
                   {speechError}
                 </span>
               ) : null}

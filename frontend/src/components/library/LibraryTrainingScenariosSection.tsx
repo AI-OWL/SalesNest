@@ -95,7 +95,7 @@ export function LibraryTrainingScenariosSection({
 
       {error ? (
         <p
-          className="rounded-lg border px-3 py-2 text-[13px] font-medium"
+          className="rounded-lg border px-3 py-2 text-sn-sm font-medium"
           style={{ borderColor: 'var(--line2)', background: 'var(--rt)', color: 'var(--r)' }}
           role="alert"
         >
@@ -115,8 +115,8 @@ export function LibraryTrainingScenariosSection({
           <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-[color:var(--s3)]">
             <Headphones className="size-6 text-[color:var(--blue)]" aria-hidden />
           </div>
-          <h3 className="text-[16px] font-semibold tracking-tight text-[color:var(--t1)]">No scenarios yet</h3>
-          <p className="mx-auto mt-2 max-w-[44ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <h3 className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">No scenarios yet</h3>
+          <p className="mx-auto mt-2 max-w-[44ch] text-sn-base leading-relaxed text-[color:var(--t2)]">
             Describe a buyer below to create a scenario, or pick one from your scenario library.
           </p>
         </div>
@@ -125,10 +125,10 @@ export function LibraryTrainingScenariosSection({
           className="flex flex-col items-center justify-center rounded-2xl bg-[color:var(--s2)]/60 px-6 py-11 text-center"
           role="status"
         >
-          <p className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">No scenarios match your search</p>
+          <p className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">No scenarios match your search</p>
           <button
             type="button"
-            className="mt-4 text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+            className="mt-4 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
             onClick={() => setSearchQuery('')}
           >
             Clear search

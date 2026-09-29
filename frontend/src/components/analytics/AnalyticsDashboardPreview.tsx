@@ -99,8 +99,8 @@ function SkillsPreview() {
             <BarChart2 className="size-3.5 text-[color:var(--blue)]" />
           </span>
           <div>
-            <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Skill radar</h2>
-            <p className="text-[11px] text-[color:var(--t2)]">Team shape across eight voice dimensions</p>
+            <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Skill radar</h2>
+            <p className="text-sn-xs text-[color:var(--t2)]">Team shape across eight voice dimensions</p>
           </div>
         </div>
         <TeamSkillRadar
@@ -117,17 +117,17 @@ function SkillsPreview() {
             <Users className="size-[18px]" strokeWidth={2} />
           </span>
           <div>
-            <h2 className="text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            <h2 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
               Rep skill profiles
             </h2>
-            <p className="text-[12px] text-[color:var(--t2)]">Individual strengths and coaching gaps</p>
+            <p className="text-sn-xs text-[color:var(--t2)]">Individual strengths and coaching gaps</p>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-[12px]">
+          <table className="sn-table-05 min-w-full text-left text-sn-xs">
             <thead>
-              <tr className="text-[11px] font-medium text-[color:var(--t2)]">
+              <tr className="text-sn-xs font-medium text-[color:var(--t2)]">
                 <th className="pb-3 pr-4 font-medium">Rep</th>
                 <th className="pb-3 pr-4 font-medium">Score</th>
                 <th className="hidden pb-3 pr-4 font-medium sm:table-cell">Strongest</th>
@@ -149,7 +149,7 @@ function SkillsPreview() {
                   >
                     <td className="py-3 pr-4">
                       <div className="flex items-center gap-2.5">
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-bold text-[color:var(--blue)] ring-1 ring-[color:var(--line2)]">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-sn-xs font-bold text-[color:var(--blue)] ring-1 ring-[color:var(--line2)]">
                           {rep.initials}
                         </div>
                         <span className="font-semibold text-[color:var(--t1)]">{rep.name}</span>
@@ -158,7 +158,7 @@ function SkillsPreview() {
                     <td className="py-3 pr-4">
                       <span
                         className={cn(
-                          'inline-flex h-6 min-w-[2rem] items-center justify-center rounded-md px-2 text-[12px] font-bold tabular-nums',
+                          'inline-flex h-6 min-w-[2rem] items-center justify-center rounded-md px-2 text-sn-xs font-bold tabular-nums',
                           scoreBadgeClass(avg),
                         )}
                       >
@@ -215,7 +215,7 @@ export function AnalyticsDashboardPreview({
     >
       {!hideBadge ? (
         <span
-          className="pointer-events-none absolute right-0 top-0 z-[1] rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--t3)]"
+          className="pointer-events-none absolute right-0 top-0 z-[1] rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t3)]"
           aria-hidden
         >
           Sample

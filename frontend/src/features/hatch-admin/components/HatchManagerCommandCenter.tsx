@@ -66,7 +66,7 @@ export type HatchManagerCommandCenterProps = {
 function WeeklyInsightText({ text }: { text: string }) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
   return (
-    <p className="text-[11px] leading-relaxed text-muted-foreground">
+    <p className="text-sn-xs leading-relaxed text-muted-foreground">
       {parts.map((part, i) => {
         if (part.startsWith('**') && part.endsWith('**')) {
           const inner = part.slice(2, -2);
@@ -156,7 +156,7 @@ export function HatchManagerCommandCenter({
             <header className="bg-[var(--bg-page)] pb-2 pt-1">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[color:var(--blue)]">
+                  <p className="text-sn-xs font-bold uppercase tracking-[0.14em] text-[color:var(--blue)]">
                     {programRoleEyebrow(role)}
                   </p>
                   <h1 className="mt-1.5 truncate text-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.65rem] sm:leading-snug">
@@ -204,7 +204,7 @@ export function HatchManagerCommandCenter({
           {!isEnterprise ? (
           <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-[color:var(--blue)]/65')}>
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[color:var(--t2)]">
+              <p className="mb-1 text-sn-xs font-bold uppercase tracking-[0.18em] text-[color:var(--t2)]">
                 In training courses
               </p>
               <div className="mt-1 flex items-end gap-2">
@@ -215,10 +215,10 @@ export function HatchManagerCommandCenter({
                   {cc.metrics.active_reps}
                 </p>
               </div>
-              <p className="mt-2 text-[11px] leading-snug text-[color:var(--t1)]">Active learners in assigned paths</p>
+              <p className="mt-2 text-sn-xs leading-snug text-[color:var(--t1)]">Active learners in assigned paths</p>
             </div>
             <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-sky-400/65')}>
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[color:var(--t2)]">
+              <p className="mb-1 text-sn-xs font-bold uppercase tracking-[0.18em] text-[color:var(--t2)]">
                 Time to first sim
               </p>
               <div className="mt-1 flex items-end gap-2">
@@ -226,12 +226,12 @@ export function HatchManagerCommandCenter({
                   {cc.metrics.avg_days_to_ready}
                 </p>
               </div>
-              <p className="mt-2 text-[11px] leading-snug text-[color:var(--t1)]">
+              <p className="mt-2 text-sn-xs leading-snug text-[color:var(--t1)]">
                 Average days to first scored simulation
               </p>
             </div>
             <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-violet-400/60')}>
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[color:var(--t2)]">
+              <p className="mb-1 text-sn-xs font-bold uppercase tracking-[0.18em] text-[color:var(--t2)]">
                 Course completion
               </p>
               <div className="mt-1 flex items-end gap-2">
@@ -242,10 +242,10 @@ export function HatchManagerCommandCenter({
                   {cc.metrics.sim_mastery_pct}%
                 </p>
               </div>
-              <p className="mt-2 text-[11px] leading-snug text-[color:var(--t1)]">Team progress across modules</p>
+              <p className="mt-2 text-sn-xs leading-snug text-[color:var(--t1)]">Team progress across modules</p>
             </div>
             <div className={cn(HATCH_COMMAND_KPI_TILE_CLASS, 'border-l-[3px] border-l-rose-400/60')}>
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[color:var(--t2)]">
+              <p className="mb-1 text-sn-xs font-bold uppercase tracking-[0.18em] text-[color:var(--t2)]">
                 Course modules
               </p>
               <div className="mt-1 flex items-end gap-2">
@@ -253,7 +253,7 @@ export function HatchManagerCommandCenter({
                   {cc.metrics.active_modules}
                 </p>
               </div>
-              <p className="mt-2 text-[11px] leading-snug text-[color:var(--t1)]">Live in your program</p>
+              <p className="mt-2 text-sn-xs leading-snug text-[color:var(--t1)]">Live in your program</p>
             </div>
           </section>
           ) : null}
@@ -273,7 +273,7 @@ export function HatchManagerCommandCenter({
                       Days to first pitch simulation by period — hover the chart for team context
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                  <div className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-black/25 px-2.5 py-1 text-sn-xs font-bold uppercase tracking-wider text-zinc-400">
                     <span
                       className="h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_10px_rgba(79,142,247,0.45)]"
                       aria-hidden
@@ -295,9 +295,9 @@ export function HatchManagerCommandCenter({
                 <div className="mb-5 flex shrink-0 items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-semibold tracking-tight text-zinc-50">Live pulse</h2>
-                    <p className="mt-1 text-xs text-zinc-500">Training modules and simulations</p>
+                    <p className="mt-1 text-xs text-zinc-500">Training modules and practice</p>
                   </div>
-                  <div className="flex items-center gap-2 rounded-full border border-nestAccent/25 bg-nestAccent/10 px-2.5 py-1 text-[10px] font-bold text-nestAccent">
+                  <div className="flex items-center gap-2 rounded-full border border-nestAccent/25 bg-nestAccent/10 px-2.5 py-1 text-sn-xs font-bold text-nestAccent">
                     <span className="relative flex h-2 w-2">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-nestAccent opacity-50" />
                       <span className="relative inline-flex h-2 w-2 rounded-full bg-nestAccent shadow-[0_0_8px_rgba(79,142,247,0.5)]" />
@@ -329,10 +329,10 @@ export function HatchManagerCommandCenter({
                               {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-white/20 via-white/10 to-transparent" /> : null}
                             </div>
                             <div className="min-w-0 flex-1 pb-6">
-                              <p className="text-[11px] text-zinc-400">
+                              <p className="text-sn-xs text-zinc-400">
                                 <strong className="text-zinc-200">Hatch Simulation</strong> completed · {ev.time}
                               </p>
-                              <div className="mt-2 rounded-xl border border-white/[0.07] bg-zinc-900/50 p-3 text-[11px] shadow-inner">
+                              <div className="mt-2 rounded-xl border border-white/[0.07] bg-zinc-900/50 p-3 text-sn-xs shadow-inner">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <span className="font-bold uppercase text-zinc-200">{ev.rep_name}</span>
                                   <span className="font-bold text-[color:var(--blue)]">{ev.score}</span>
@@ -351,10 +351,10 @@ export function HatchManagerCommandCenter({
                               {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-[color:var(--blue)]/30 via-[color:var(--blue)]/10 to-transparent" /> : null}
                             </div>
                             <div className="min-w-0 flex-1 pb-6">
-                              <p className="text-[11px] text-zinc-400">
+                              <p className="text-sn-xs text-zinc-400">
                                 <strong className="text-zinc-200">{ev.name}</strong> certified · {ev.time}
                               </p>
-                              <div className="mt-2 rounded-xl border border-[color:var(--blue)]/20 bg-[color:var(--blue)]/[0.06] p-3 text-[11px]">
+                              <div className="mt-2 rounded-xl border border-[color:var(--blue)]/20 bg-[color:var(--blue)]/[0.06] p-3 text-sn-xs">
                                 <div className="flex flex-wrap items-center gap-2">
                                   <span className="font-bold text-[color:var(--blue)]">Certified</span>
                                   <span className="text-[color:var(--blue)]/90">{ev.track}</span>
@@ -375,10 +375,10 @@ export function HatchManagerCommandCenter({
                             {!isLast ? <span className="w-px flex-1 bg-gradient-to-b from-zinc-600/40 to-transparent" /> : null}
                           </div>
                           <div className="min-w-0 flex-1 pb-6">
-                            <p className="text-[11px] text-zinc-400">
+                            <p className="text-sn-xs text-zinc-400">
                               <strong className="text-zinc-200">Training module</strong> generated · {ev.time}
                             </p>
-                            <p className="mt-2 text-[11px] text-zinc-300">{ev.course_name}</p>
+                            <p className="mt-2 text-sn-xs text-zinc-300">{ev.course_name}</p>
                           </div>
                         </div>
                       );
@@ -403,11 +403,11 @@ export function HatchManagerCommandCenter({
           <section className={cn(softCommandPanel, 'p-8')}>
             <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#4F8EF7]">Skill coverage</p>
+                <p className="text-sn-xs font-bold uppercase tracking-[0.18em] text-[#4F8EF7]">Skill coverage</p>
                 <h2 className="mt-1 text-xl font-bold tracking-tight text-foreground">Organization skill matrix</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Scores from simulations by competency</p>
+                <p className="mt-1 text-sm text-muted-foreground">Practice scores by skill</p>
               </div>
-              <div className="flex flex-wrap items-center gap-4 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-4 text-sn-xs font-bold uppercase tracking-[0.15em] text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <span className="h-3 w-3 rounded-sm bg-[#FF9F0A]" />
                   Gap
@@ -423,7 +423,7 @@ export function HatchManagerCommandCenter({
               </div>
             </div>
             <div
-              className="mb-1 grid border-b border-border pb-4 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground"
+              className="mb-1 grid border-b border-border pb-4 text-sn-xs font-bold uppercase tracking-[0.15em] text-muted-foreground"
               style={{ gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1fr' }}
             >
               <span className="text-left">Rep Name</span>
@@ -445,7 +445,7 @@ export function HatchManagerCommandCenter({
                       style={{ gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1fr' }}
                     >
                       <div className="flex min-w-0 items-center gap-2 px-1">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-[10px] font-bold text-muted-foreground">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-sn-xs font-bold text-muted-foreground">
                           —
                         </div>
                         <span className="truncate text-sm text-muted-foreground">Awaiting data</span>
@@ -481,7 +481,7 @@ export function HatchManagerCommandCenter({
                     style={{ gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1fr' }}
                   >
                     <div className="flex min-w-0 items-center gap-2 px-1">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-[10px] font-bold text-primary ring-1 ring-primary/20">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-sn-xs font-bold text-primary ring-1 ring-primary/20">
                         {row.initials}
                       </div>
                       <span className="truncate text-sm text-foreground">{row.name}</span>

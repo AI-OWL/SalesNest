@@ -51,8 +51,8 @@ export function WorkspaceSkillMixDonutCard({ chartData, className }: WorkspaceSk
       )}
     >
       <div className="shrink-0 border-b border-[color:var(--line)] px-4 py-3 sm:px-5">
-        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Distribution</p>
-        <h2 className="mt-1 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
+        <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">Distribution</p>
+        <h2 className="mt-1 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sm">
           Where reps lean (by dimension)
         </h2>
       </div>
@@ -85,7 +85,7 @@ export function WorkspaceSkillMixDonutCard({ chartData, className }: WorkspaceSk
                 transition={{ duration: 0.2, ease: 'circOut' }}
                 className="flex flex-col items-center justify-center text-center"
               >
-                <p className="max-w-[140px] truncate text-[12px] font-medium text-[color:var(--t2)]">{displayLabel}</p>
+                <p className="max-w-[140px] truncate text-sn-xs font-medium text-[color:var(--t2)]">{displayLabel}</p>
                 <p className="text-3xl font-bold tabular-nums tracking-tight text-[color:var(--t1)]">
                   {Math.round(displayValue)}
                 </p>
@@ -112,9 +112,9 @@ export function WorkspaceSkillMixDonutCard({ chartData, className }: WorkspaceSk
             >
               <div className="flex min-w-0 items-center gap-2">
                 <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
-                <span className="truncate text-[13px] font-medium text-[color:var(--t1)]">{seg.label}</span>
+                <span className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{seg.label}</span>
               </div>
-              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-[color:color-mix(in_oklab,var(--t2)_35%,var(--t1)_65%)]">
+              <span className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:color-mix(in_oklab,var(--t2)_35%,var(--t1)_65%)]">
                 {seg.value}
               </span>
             </motion.div>

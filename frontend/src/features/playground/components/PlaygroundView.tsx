@@ -119,7 +119,7 @@ export function PlaygroundView() {
     await beginPracticeCall(result.session_id);
   };
 
-  // No Company DNA — show setup prompt
+  // No Company Information — show setup prompt
   if (!loading && !hasCompanyDna && scenarios.length === 0) {
     return (
       <div className="space-y-6">
@@ -146,7 +146,7 @@ export function PlaygroundView() {
         <div className="bg-card rounded-2xl border border-border shadow-card p-8 text-center">
           <AlertCircle className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
           <h3 className="text-sm font-bold text-foreground mb-1">
-            Set up Company DNA for personalized scenarios
+            Set up Company Information for personalized scenarios
           </h3>
           <p className="text-xs text-muted-foreground mb-4 max-w-md mx-auto">
             Tell us about your company, product, and ideal customer so we can generate
@@ -159,10 +159,10 @@ export function PlaygroundView() {
               active:shadow-btn-3d-active active:translate-y-[3px]
               inline-flex items-center gap-1.5"
           >
-            Set Up Company DNA
+            Set Up Company Information
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
-          <p className="text-[11px] text-muted-foreground mt-3">
+          <p className="text-sn-xs text-muted-foreground mt-3">
             You can still use custom scenarios above without this setup.
           </p>
         </div>

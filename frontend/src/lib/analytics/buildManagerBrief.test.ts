@@ -71,7 +71,7 @@ const twoSkills = buildManagerBrief(
   [
     {
       module_id: 'm1',
-      module_title: 'Company DNA',
+      module_title: 'Company Information',
       user_id: 's1',
       rep_name: 'Sam',
       score: 80,
@@ -103,7 +103,7 @@ const oneSkill = buildManagerBrief(
   [
     {
       module_id: 'm1',
-      module_title: 'Company DNA',
+      module_title: 'Company Information',
       user_id: 's2',
       rep_name: 'Alex',
       score: 80,

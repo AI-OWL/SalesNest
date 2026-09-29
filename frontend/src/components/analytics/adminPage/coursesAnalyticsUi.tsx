@@ -35,6 +35,11 @@ export function buildCourseMetrics(
       caption: 'In this course',
       icon: Layers,
       iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+      report: {
+        why: 'Lessons in the training you selected.',
+        parts: [{ label: 'Lessons', value: String(summary.lessonCount) }],
+        ramp: 'Open the lesson where reps stop.',
+      },
     },
     {
       title: 'Enrolled',
@@ -42,6 +47,17 @@ export function buildCourseMetrics(
       caption: `${summary.avgProgressPct}% avg progress`,
       icon: Users,
       iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+      report: {
+        why: 'Reps assigned to this training.',
+        parts: [
+          { label: 'Enrolled', value: String(summary.enrolledReps) },
+          { label: 'Average progress', value: `${summary.avgProgressPct}%` },
+        ],
+        ramp:
+          summary.avgProgressPct < 50
+            ? 'Nudge the reps who have not started.'
+            : 'Progress is moving. Check who is stuck.',
+      },
     },
     {
       title: 'Avg pass rate',
@@ -49,6 +65,19 @@ export function buildCourseMetrics(
       caption: 'Scored lessons only',
       icon: Percent,
       iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+      report: {
+        why: 'Share of scored lessons that were passed.',
+        parts: [
+          {
+            label: 'Pass rate',
+            value: summary.avgPassRate == null ? ADMIN_EMPTY : `${summary.avgPassRate}%`,
+          },
+        ],
+        ramp:
+          summary.avgPassRate != null && summary.avgPassRate < 70
+            ? 'Revisit the lesson with the lowest pass rate.'
+            : 'Pass rate is solid. Move to the next lesson.',
+      },
     },
     {
       title: 'At risk',
@@ -59,6 +88,18 @@ export function buildCourseMetrics(
         atRiskLessons > 0
           ? WORKSPACE_KPI_ICON_SHELL.orange
           : WORKSPACE_KPI_ICON_SHELL.emerald,
+      report: {
+        why: 'Lessons where reps are behind.',
+        parts: [
+          { label: 'Lessons behind', value: String(atRiskLessons) },
+          { label: 'Stuck reps', value: String(summary.stuckReps) },
+          { label: 'Training complete', value: `${summary.courseCompletionPct}%` },
+        ],
+        ramp:
+          summary.stuckReps > 0
+            ? 'Coach the stuck reps on the lesson they stopped at.'
+            : 'No lesson is behind.',
+      },
     },
   ];
 }
@@ -97,7 +138,7 @@ export function CoursesAnalyticsHeader({
             <SelectTrigger
               className={cn(
                 A_FOCUS,
-                'h-10 w-full max-w-md rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[13px] font-semibold text-[color:var(--t1)]',
+                'h-10 w-full max-w-md rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-sn-sm font-semibold text-[color:var(--t1)]',
               )}
               aria-label="Select course"
             >

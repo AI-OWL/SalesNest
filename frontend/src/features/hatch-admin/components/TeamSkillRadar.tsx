@@ -364,13 +364,13 @@ export function TeamSkillRadar({
         <div className={columnShell}>
           {!analyticsVariant ? (
             <>
-              <p className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]">
+              <p className="shrink-0 text-sn-xs font-bold uppercase tracking-widest text-[color:var(--t3)]">
                 Command center
               </p>
-              <h2 className="mt-1 shrink-0 text-[13px] font-semibold tracking-tight text-[color:var(--t1)]">
+              <h2 className="mt-1 shrink-0 text-sn-sm font-semibold tracking-tight text-[color:var(--t1)]">
                 Team skill radar
               </h2>
-              <p className="mt-1 shrink-0 line-clamp-2 text-[11px] leading-relaxed text-[color:var(--t3)]">
+              <p className="mt-1 shrink-0 line-clamp-2 text-sn-xs leading-relaxed text-[color:var(--t3)]">
                 {radarBlurb}
               </p>
             </>
@@ -381,10 +381,10 @@ export function TeamSkillRadar({
               {radarEmpty ? (
                   <div className="flex max-w-md flex-col items-center justify-center gap-4 text-center">
                     <div>
-                      <p className="text-[13px] font-semibold tracking-tight text-[color:var(--t1)]">
+                      <p className="text-sn-sm font-semibold tracking-tight text-[color:var(--t1)]">
                         {emptyCopy?.title || 'No skill data yet'}
                       </p>
-                      <p className="mt-2 text-[11px] leading-snug text-[color:var(--t3)]">
+                      <p className="mt-2 text-sn-xs leading-snug text-[color:var(--t3)]">
                         {emptyCopy?.description ||
                           'Invite reps and assign courses to see skill profiles here.'}
                       </p>
@@ -476,28 +476,28 @@ export function TeamSkillRadar({
         {/* ── RIGHT: coaching focus column (non-analytics variant only) ───── */}
         {!analyticsVariant && (
           <div className={columnShell}>
-            <p className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]">
+            <p className="shrink-0 text-sn-xs font-bold uppercase tracking-widest text-[color:var(--t3)]">
               Coaching focus
             </p>
-            <h3 className="mt-1 shrink-0 text-[13px] font-semibold tracking-tight text-[color:var(--t1)]">
+            <h3 className="mt-1 shrink-0 text-sn-sm font-semibold tracking-tight text-[color:var(--t1)]">
               {focusTitle}
             </h3>
-            <p className="mt-1 shrink-0 text-[11px] text-[color:var(--t3)]">
+            <p className="mt-1 shrink-0 text-sn-xs text-[color:var(--t3)]">
               {focusSubtitle}:{' '}
               <span className="font-semibold text-[color:var(--t1)]">{focusAvg}%</span>
             </p>
 
             <div className={wellClass}>
-              <p className="shrink-0 line-clamp-3 text-[11px] leading-relaxed text-[color:var(--t3)]">
+              <p className="shrink-0 line-clamp-3 text-sn-xs leading-relaxed text-[color:var(--t3)]">
                 {focusArea.description}
               </p>
               <ul className="mt-4 min-h-0 flex-1 space-y-3.5">
                 {focusArea.weakest.map((w) => (
                   <li key={w.name}>
                     <div className="mb-1.5 flex items-center justify-between">
-                      <span className="truncate text-[11px] font-semibold text-[color:var(--t1)]">{w.name}</span>
+                      <span className="truncate text-sn-xs font-semibold text-[color:var(--t1)]">{w.name}</span>
                       <span
-                        className="ml-3 flex-shrink-0 text-[11px] font-bold tabular-nums"
+                        className="ml-3 flex-shrink-0 text-sn-xs font-bold tabular-nums"
                         style={{ color: scoreColor(w.pct) }}
                       >
                         {w.pct}%
@@ -517,7 +517,7 @@ export function TeamSkillRadar({
               </ul>
               {!flushSurface && (
                 <div className="mt-auto flex shrink-0 justify-end border-t border-[color:var(--line)] pt-4">
-                  <span className="rounded-full border border-[color:var(--blue)]/20 bg-[color:var(--blue)]/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[color:var(--blue)]">
+                  <span className="rounded-full border border-[color:var(--blue)]/20 bg-[color:var(--blue)]/10 px-2.5 py-1 text-sn-xs font-bold uppercase tracking-wider text-[color:var(--blue)]">
                     Training modules
                   </span>
                 </div>

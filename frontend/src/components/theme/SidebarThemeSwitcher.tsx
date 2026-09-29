@@ -87,7 +87,7 @@ export function SidebarThemeSwitcher({
               onClick={() => apply(id)}
               className={cn(
                 'relative inline-flex shrink-0 select-none items-center justify-center rounded-lg font-medium transition-[background-color,color,box-shadow] duration-200 ease-out',
-                collapsed ? 'size-8' : 'flex-1 gap-1.5 px-2 py-1.5 text-[11px]',
+                collapsed ? 'size-8' : 'flex-1 gap-1.5 px-2 py-1.5 text-sn-xs',
                 pressed
                   ? 'bg-[var(--sn-nav-active-bg)] text-[var(--sn-nav-active-icon)] shadow-sm'
                   : 'text-[color-mix(in_oklab,var(--t2)_82%,var(--t3)_18%)] hover:bg-[var(--sn-nav-hover-bg)] hover:text-[color:var(--t1)]',

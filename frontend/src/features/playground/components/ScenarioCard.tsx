@@ -124,7 +124,7 @@ export function ScenarioCard({
       <div className="flex items-center gap-2">
         <span
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.06em]',
+            'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sn-xs font-bold uppercase tracking-[0.06em]',
             TRAINING_DISC_PILL_CLASS,
           )}
         >
@@ -138,7 +138,7 @@ export function ScenarioCard({
           className={cn(
             'min-w-0 flex-1 font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)] transition-colors',
             'group-hover:text-[color:var(--t1)]',
-            variant === 'soft' ? 'text-[14px]' : 'text-[13px]',
+            variant === 'soft' ? 'text-sn-base' : 'text-sn-sm',
           )}
         >
           {scenario.title
@@ -148,18 +148,18 @@ export function ScenarioCard({
             .trim()}
         </h3>
         {scenario.completed ? (
-          <span className="inline-flex shrink-0 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--g)]">
+          <span className="inline-flex shrink-0 rounded-full bg-[color:var(--gt)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--g)]">
             {typeof scenario.best_score === 'number'
               ? `Done · ${Math.round(scenario.best_score)}`
               : 'Already done'}
           </span>
         ) : durationMin !== null ? (
-          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium tabular-nums text-[color:var(--training-disc-muted)]">
+          <span className="inline-flex shrink-0 items-center gap-1 text-sn-xs font-medium tabular-nums text-[color:var(--training-disc-muted)]">
             <Clock className="h-3 w-3" aria-hidden />
             ~{durationMin}m
           </span>
         ) : scenario.source === 'assigned' || (scenario.assignee_count ?? 0) > 0 ? (
-          <span className="inline-flex shrink-0 rounded-full bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+          <span className="inline-flex shrink-0 rounded-full bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s3))] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)]">
             Assigned
           </span>
         ) : null}
@@ -169,7 +169,7 @@ export function ScenarioCard({
         <p
           className={cn(
             'line-clamp-2 leading-relaxed text-[color:var(--training-disc-muted)]',
-            variant === 'soft' ? 'text-[13px]' : 'text-[11.5px] font-normal',
+            variant === 'soft' ? 'text-sn-sm' : 'text-sn-xs font-normal',
           )}
         >
           {scenario.description}
@@ -177,11 +177,11 @@ export function ScenarioCard({
       ) : null}
 
       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.05em] text-[color:var(--training-disc-subtle)]">
+        <span className="text-sn-xs font-semibold uppercase tracking-[0.05em] text-[color:var(--training-disc-subtle)]">
           Buyer persona
         </span>
         <span
-          className={cn('truncate text-[12px] font-semibold', TRAINING_DISC_TEXT_CLASS[discType])}
+          className={cn('truncate text-sn-xs font-semibold', TRAINING_DISC_TEXT_CLASS[discType])}
         >
           {scenario.persona_name}
         </span>
@@ -195,7 +195,7 @@ export function ScenarioCard({
             e.stopPropagation();
             onAssign(scenario);
           }}
-          className="self-start rounded-lg px-2.5 py-1 text-[12px] font-semibold text-[color:var(--blue)] hover:bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)]"
+          className="self-start rounded-lg px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--blue)] hover:bg-[color:color-mix(in_oklab,var(--blue)_10%,transparent)]"
         >
           Assign to reps
         </button>

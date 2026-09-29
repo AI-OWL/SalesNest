@@ -27,7 +27,7 @@ const NEXT_STEPS = [
   {
     icon: LayoutTemplate,
     title: 'Workspace configuration',
-    body: 'Your Company DNA, objection handling, and onboarding modules are built automatically from that data.',
+    body: 'Your Company Information, objection handling, and onboarding modules are built automatically from that data.',
   },
   {
     icon: Mail,
@@ -63,10 +63,10 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
               <CheckCircle2 className="h-[18px] w-[18px]" aria-hidden />
             </span>
             <div className="min-w-0 space-y-1.5 pt-0.5">
-              <p className="text-[15px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
+              <p className="text-sn-base font-medium tracking-[-0.01em] text-[color:var(--t1)]">
                 Automated processing in progress
               </p>
-              <p className="text-[13.5px] leading-relaxed text-[color:var(--t2)]">
+              <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 {isResume ? (
                   <>
                     Your updated files have been submitted securely. Our system is analyzing them now and will email you
@@ -99,7 +99,7 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
           <div className="my-6 h-px bg-[color:var(--line)]" />
 
           <div className="space-y-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
               What happens next
             </p>
             <ul className="space-y-4">
@@ -111,10 +111,10 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
                       <Icon className="h-4 w-4" aria-hidden />
                     </span>
                     <div className="min-w-0 pt-1">
-                      <p className="text-[13.5px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
+                      <p className="text-sn-sm font-medium tracking-[-0.01em] text-[color:var(--t1)]">
                         {step.title}
                       </p>
-                      <p className="mt-0.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      <p className="mt-0.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         {step.body}
                       </p>
                     </div>
@@ -124,7 +124,7 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
             </ul>
           </div>
 
-          <p className="mt-6 text-[12px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-6 text-sn-xs leading-relaxed text-[color:var(--t2)]">
             <span className="font-medium text-[color:var(--t2)]">No action required.</span> You may
             leave this page — processing continues automatically in the background.
           </p>
@@ -133,7 +133,7 @@ export function TeamOnboardingProcessingStep({ email, onClose, variant = 'first-
         {onClose ? (
           <OnboardingCardFooter>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+              <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
                 {testPreview
                   ? 'Preview the review screen next — no email or processing required.'
                   : 'We will email you automatically when your workspace is ready'}

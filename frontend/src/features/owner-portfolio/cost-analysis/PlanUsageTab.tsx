@@ -79,25 +79,25 @@ export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
           <div className="flex min-w-0 items-start gap-3.5">
             <IconWell icon={ReceiptText} shell={WORKSPACE_KPI_ICON_SHELL.blue} />
             <div className="min-w-0">
-              <p className={cn('text-[12px] font-medium', PR.faint)}>Current plan</p>
+              <p className={cn('text-sn-xs font-medium', PR.faint)}>Current plan</p>
               <div className="mt-1 flex flex-wrap items-center gap-2">
-                <p className={cn('text-[22px] font-semibold tracking-[-0.03em]', PR.text)}>
+                <p className={cn('text-sn-xl font-semibold tracking-[-0.03em]', PR.text)}>
                   {model.planLabel}
                 </p>
                 <ToneChip tone={statusTone}>{model.subscriptionStatus ?? 'None'}</ToneChip>
               </div>
-              <p className={cn('mt-1 text-[13px]', PR.dim)}>{model.periodLabel}</p>
+              <p className={cn('mt-1 text-sn-sm', PR.dim)}>{model.periodLabel}</p>
             </div>
           </div>
 
           <div className="shrink-0 lg:text-right">
-            <p className={cn('text-[12px] font-medium', PR.faint)}>Monthly cost</p>
-            <p className={cn('mt-1 text-[22px] font-semibold tabular-nums tracking-[-0.03em]', PR.text)}>
+            <p className={cn('text-sn-xs font-medium', PR.faint)}>Monthly cost</p>
+            <p className={cn('mt-1 text-sn-xl font-semibold tabular-nums tracking-[-0.03em]', PR.text)}>
               {model.assumedMonthlyCost == null
                 ? 'Not configured'
                 : `$${model.assumedMonthlyCost.toLocaleString()}`}
             </p>
-            <a href="/billing" className={cn('mt-2 inline-flex text-[12px] font-medium', PR.dim)}>
+            <a href="/billing" className={cn('mt-2 inline-flex text-sn-xs font-medium', PR.dim)}>
               Open billing
             </a>
           </div>
@@ -105,8 +105,8 @@ export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
 
         <div className="mt-6 flex flex-col gap-3 border-t border-[color:var(--line2)] pt-5 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
-            <p className={cn('text-[12px]', PR.faint)}>Starts</p>
-            <p className={cn('mt-1 text-[14px] font-medium', PR.text)}>
+            <p className={cn('text-sn-xs', PR.faint)}>Starts</p>
+            <p className={cn('mt-1 text-sn-base font-medium', PR.text)}>
               {formatDate(model.periodStart)}
             </p>
           </div>
@@ -115,8 +115,8 @@ export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
             aria-hidden
           />
           <div className="min-w-0 flex-1 sm:text-right">
-            <p className={cn('text-[12px]', PR.faint)}>Renews</p>
-            <p className={cn('mt-1 text-[14px] font-medium', PR.text)}>
+            <p className={cn('text-sn-xs', PR.faint)}>Renews</p>
+            <p className={cn('mt-1 text-sn-base font-medium', PR.text)}>
               {formatDate(model.periodEnd)}
             </p>
           </div>
@@ -144,6 +144,7 @@ export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[640px]"
       >
         {paged.slice.map((row, i) => (
@@ -162,11 +163,11 @@ export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
             </TeamTableCell>
             <TeamTableCell compact>
               {row.pct == null ? (
-                <span className="text-[13px] text-[color:var(--t2)]">No cap</span>
+                <span className="text-sn-sm text-[color:var(--t2)]">No cap</span>
               ) : (
                 <div className="flex items-center gap-2.5">
                   <ProgressBar className="min-w-[80px]" size="xs" value={row.pct} tone={row.tone} />
-                  <span className="text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                  <span className="text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
                     {row.pct}%
                   </span>
                 </div>

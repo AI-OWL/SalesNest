@@ -15,7 +15,7 @@ import { useAuthStore } from '@/store/authStore';
 
 function rowClasses(active: boolean, opts?: { destructive?: boolean }) {
   return cn(
-    'flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-[13px] font-medium transition-colors',
+    'flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-sn-sm font-medium transition-colors',
     opts?.destructive
       ? 'text-[color:var(--r)] hover:bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s2))]'
       : active
@@ -112,7 +112,7 @@ export function SettingsMenuPanel({
         >
           <ArrowLeft className="size-4" />
         </Button>
-        <h2 className="min-w-0 flex-1 pr-2 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+        <h2 className="min-w-0 flex-1 pr-2 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
           Settings
         </h2>
       </div>

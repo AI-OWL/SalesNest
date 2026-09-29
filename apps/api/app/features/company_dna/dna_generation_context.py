@@ -1,5 +1,5 @@
 """
-Rich Company DNA + web/source context for library courses and Hatch module generation.
+Rich Company Information + web/source context for library courses and Hatch module generation.
 
 Pulls structured profile, one-pager, playbook, CRM, web URLs, and ai_insights (reviews, scrape)
 so module outlines and screen content are grounded in real company data — not generic placeholders.
@@ -83,7 +83,7 @@ def build_full_generation_context(organization_id: UUID) -> str:
             db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
         )
         if not dna:
-            return "No Company DNA on file yet — use uploaded files and website during onboarding."
+            return "No Company Information on file yet — use uploaded files and website during onboarding."
 
         parts: List[str] = []
         parts.append(f"COMPANY: {dna.company_name or 'Unknown'}")

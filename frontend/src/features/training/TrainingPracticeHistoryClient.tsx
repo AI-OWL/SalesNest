@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Clock,
   FileText,
@@ -22,6 +23,8 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { authFetch } from '@/lib/api/authFetch';
 import { isPracticeHistoryRow } from '@/features/training/fetchTrainingSessionsList';
+import { CallAnalysisHistory } from '@/features/training/CallAnalysisHistory';
+import { TRAINING_FOCUS_PILL_ACTIVE, TRAINING_FOCUS_PILL_IDLE } from '@/features/training/trainingHubUi';
 import {
   trainingPracticeHistoryPaths,
   type TrainingPracticeHistoryVariant,
@@ -157,7 +160,7 @@ function SortBtn({
       type="button"
       onClick={() => onSort(col)}
       className={cn(
-        'inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors select-none whitespace-nowrap',
+        'inline-flex items-center gap-1 text-sn-xs font-semibold uppercase tracking-[0.08em] transition-colors select-none whitespace-nowrap',
         active ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
       )}
     >
@@ -177,9 +180,18 @@ export function TrainingPracticeHistoryClient({
 }: {
   variant?: TrainingPracticeHistoryVariant;
 }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const paths = useMemo(() => trainingPracticeHistoryPaths(variant), [variant]);
   const isAdmin = variant === 'admin';
   const historyGridCols = isAdmin ? HISTORY_GRID_COLS_ADMIN : HISTORY_GRID_COLS_REP;
+  const [historyTab, setHistoryTab] = useState<'practice' | 'calls'>(
+    searchParams.get('tab') === 'calls' ? 'calls' : 'practice',
+  );
+
+  useEffect(() => {
+    setHistoryTab(searchParams.get('tab') === 'calls' ? 'calls' : 'practice');
+  }, [searchParams]);
   const [sessions, setSessions] = useState<SessionRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -212,6 +224,10 @@ export function TrainingPracticeHistoryClient({
           : [];
       const mapped = list
         .filter(isPracticeHistoryRow)
+        .filter((row) => {
+          const meta = row.metadata;
+          return !(meta && typeof meta === 'object' && (meta as Record<string, unknown>).mode === 'uploaded_call');
+        })
         .map((row, idx) => toSessionRecord(row, idx, paths))
         .filter((row): row is SessionRecord => Boolean(row));
       setSessions(mapped);
@@ -383,14 +399,14 @@ export function TrainingPracticeHistoryClient({
 
         <RepPageHeader
           roleLabel="Practice"
-          pageTitle="Practice history"
+          pageTitle={historyTab === 'calls' ? 'Call analysis' : 'Practice history'}
           belowSubtitle={
             isAdmin ? undefined : (
               <>
                 <Link
                   href="/home#rep-course-map"
                   className={cn(
-                    'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
+                    'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sn-xs font-semibold text-[color:var(--t1)]',
                     'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
                   )}
                 >
@@ -401,7 +417,7 @@ export function TrainingPracticeHistoryClient({
                 <Link
                   href="/hatch/learn/analytics"
                   className={cn(
-                    'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
+                    'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sn-xs font-semibold text-[color:var(--t1)]',
                     'transition-colors hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
                   )}
                 >
@@ -411,7 +427,7 @@ export function TrainingPracticeHistoryClient({
                 </Link>
                 <Link
                   href="/hatch/learn/leaderboard"
-                  className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
+                  className="inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
                 >
                   Leaderboard
                 </Link>
@@ -419,13 +435,43 @@ export function TrainingPracticeHistoryClient({
             )
           }
           actions={
-            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[11px] font-semibold text-[color:var(--t2)]">
-              {sessions.length} session{sessions.length !== 1 ? 's' : ''} saved
-            </span>
+            historyTab === 'practice' ? (
+              <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--t2)]">
+                {sessions.length} session{sessions.length !== 1 ? 's' : ''} saved
+              </span>
+            ) : undefined
           }
         />
 
-        {sessions.length > 0 ? (
+        <div className="flex gap-2" role="tablist" aria-label="History">
+          {([
+            ['practice', 'Practice'],
+            ['calls', 'Call analysis'],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={historyTab === id}
+              onClick={() => {
+                setHistoryTab(id);
+                router.replace(id === 'calls' ? `${paths.listHref}?tab=calls` : paths.listHref);
+              }}
+              className={cn(
+                'h-8 rounded-full px-3 text-sn-sm font-semibold',
+                historyTab === id ? TRAINING_FOCUS_PILL_ACTIVE : TRAINING_FOCUS_PILL_IDLE,
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {historyTab === 'calls' ? (
+          <CallAnalysisHistory returnTo={`${paths.listHref}?tab=calls`} />
+        ) : null}
+
+        {historyTab === 'practice' && sessions.length > 0 ? (
         <section aria-label="Summary metrics">
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
             {historyKpi.map((item) => {
@@ -434,7 +480,7 @@ export function TrainingPracticeHistoryClient({
                 <article key={item.name} className={KPI_TILE}>
                   <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                     <div className="flex items-start justify-between gap-3">
-                      <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+                      <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
                         {item.name}
                       </dt>
                       <div
@@ -453,7 +499,7 @@ export function TrainingPracticeHistoryClient({
                       </dd>
                       <span
                         className={cn(
-                          'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
+                          'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
                           item.deltaClass,
                         )}
                       >
@@ -465,7 +511,7 @@ export function TrainingPracticeHistoryClient({
                     <div className="border-t border-[color:color-mix(in_oklab,white_10%,transparent)]">
                       <Link
                         href={item.href}
-                        className="flex items-center justify-end px-5 py-3 text-[13px] font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
+                        className="flex items-center justify-end px-5 py-3 text-sn-sm font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
                       >
                         {item.cta} →
                       </Link>
@@ -479,13 +525,13 @@ export function TrainingPracticeHistoryClient({
         ) : null}
 
         {/* ── EMPTY STATE ── */}
-        {sessions.length === 0 && !pageError ? (
+        {historyTab === 'practice' && sessions.length === 0 && !pageError ? (
           <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, '!border-[color:var(--line2)]', 'px-8 py-20 text-center')}>
             <div className={cn('mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border bg-[color:var(--s3)]', LINE)}>
               <Headphones className="h-5 w-5 text-[color:var(--t2)]" />
             </div>
-            <h2 className="text-[16px] font-semibold text-[color:var(--t1)]">No practice history yet</h2>
-            <p className="mx-auto mt-2 max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <h2 className="sn-empty-title text-[color:var(--t1)]">No practice history yet</h2>
+            <p className="mx-auto mt-2 max-w-sm text-sn-sm leading-relaxed text-[color:var(--t2)]">
               {isAdmin
                 ? 'Complete a Training Hub practice call to see scores and coaching here.'
                 : 'Complete a voice exercise or start a practice call to see your sessions here.'}
@@ -495,7 +541,7 @@ export function TrainingPracticeHistoryClient({
                 <Link
                   href="/home#rep-course-map"
                   className={cn(
-                    'inline-flex items-center rounded-lg border bg-[color:var(--s2)] px-4 py-2 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)]',
+                    'inline-flex items-center rounded-lg border bg-[color:var(--s2)] px-4 py-2 text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)]',
                     LINE,
                   )}
                 >
@@ -504,20 +550,20 @@ export function TrainingPracticeHistoryClient({
               ) : null}
               <Link
                 href={paths.practiceHref}
-                className="inline-flex items-center rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[color:var(--blue-h)]"
+                className="inline-flex items-center rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-medium text-white transition-colors hover:bg-[color:var(--blue-h)]"
               >
                 {isAdmin ? 'Open Training Hub' : 'Start a practice call'}
               </Link>
             </div>
           </div>
-        ) : sessions.length > 0 ? (
+        ) : historyTab === 'practice' && sessions.length > 0 ? (
           <div className={cn(HATCH_LEARN_LIST_PANEL_CLASS, '!border-[color:var(--line2)]', 'overflow-hidden')}>
 
             {/* ── TOOLBAR ── */}
             <div className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-5 py-4 sm:px-6">
               <div className="mb-6 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div className="min-w-0">
-                  <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">All sessions</h2>
+                  <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">All sessions</h2>
                 </div>
               </div>
               <div className={cn('flex flex-col gap-3 sm:flex-row sm:items-center', 'sm:gap-4')}>
@@ -529,7 +575,7 @@ export function TrainingPracticeHistoryClient({
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search sessions…"
                   className={cn(
-                    'h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-8 text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t2)] transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25',
+                    'h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-8 text-sn-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t2)] transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25',
                   )}
                 />
                 {query && (
@@ -548,7 +594,7 @@ export function TrainingPracticeHistoryClient({
                   value={dateRange}
                   onChange={(e) => setDateRange(e.target.value as typeof dateRange)}
                   className={cn(
-                    'h-10 cursor-pointer rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[12.5px] text-[color:var(--t1)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25',
+                    'h-10 cursor-pointer rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-sn-sm text-[color:var(--t1)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25',
                   )}
                 >
                   <option value="all">All time</option>
@@ -560,7 +606,7 @@ export function TrainingPracticeHistoryClient({
                   value={scoreBand}
                   onChange={(e) => setScoreBand(e.target.value as typeof scoreBand)}
                   className={cn(
-                    'h-10 min-w-[140px] cursor-pointer rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[12.5px] text-[color:var(--t1)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25',
+                    'h-10 min-w-[140px] cursor-pointer rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-sn-sm text-[color:var(--t1)] outline-none transition-colors focus-visible:border-[color:var(--bb)] focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]/25',
                   )}
                 >
                   <option value="all">All scores</option>
@@ -574,7 +620,7 @@ export function TrainingPracticeHistoryClient({
                   type="button"
                   onClick={() => setFeedbackOnly((v) => !v)}
                   className={cn(
-                    'inline-flex h-10 items-center gap-1.5 rounded-[10px] border px-3 text-[12.5px] font-medium transition-colors whitespace-nowrap',
+                    'inline-flex h-10 items-center gap-1.5 rounded-[10px] border px-3 text-sn-sm font-medium transition-colors whitespace-nowrap',
                     feedbackOnly
                       ? 'border-[color:var(--blue)]/35 bg-[color:var(--blue)]/12 text-[color:var(--blue)]'
                       : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]',
@@ -587,7 +633,7 @@ export function TrainingPracticeHistoryClient({
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="inline-flex h-10 items-center gap-1 rounded-[10px] px-2.5 text-[12px] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+                    className="inline-flex h-10 items-center gap-1 rounded-[10px] px-2.5 text-sn-xs text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
                   >
                     <X className="h-3.5 w-3.5" />
                     Clear
@@ -596,7 +642,7 @@ export function TrainingPracticeHistoryClient({
               </div>
 
               {/* Count */}
-              <span className="shrink-0 whitespace-nowrap text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
+              <span className="shrink-0 whitespace-nowrap text-sn-xs font-medium tabular-nums text-[color:var(--t2)]">
                 {filtered.length} result{filtered.length !== 1 ? 's' : ''}
               </span>
               </div>
@@ -621,10 +667,10 @@ export function TrainingPracticeHistoryClient({
                   <SortBtn col="score" current={sortKey} dir={sortDir} onSort={handleSort}>Score</SortBtn>
                 </div>
                 <div className="px-3 py-2.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Duration</p>
+                  <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Duration</p>
                 </div>
                 <div className="px-4 py-2.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Actions</p>
+                  <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">Actions</p>
                 </div>
               </div>
 
@@ -637,15 +683,15 @@ export function TrainingPracticeHistoryClient({
                   <div className={cn('mb-3 flex h-10 w-10 items-center justify-center rounded-lg border bg-[color:var(--s3)]', LINE)}>
                     <Search className="h-4 w-4 text-[color:var(--t2)]" />
                   </div>
-                  <p className="text-[14px] font-semibold text-[color:var(--t1)]">No results</p>
-                  <p className="mt-1.5 max-w-xs text-[12.5px] leading-relaxed text-[color:var(--t2)]">
+                  <p className="text-sn-base font-semibold text-[color:var(--t1)]">No results</p>
+                  <p className="mt-1.5 max-w-xs text-sn-sm leading-relaxed text-[color:var(--t2)]">
                     Try adjusting your filters or clearing your search.
                   </p>
                   <button
                     type="button"
                     onClick={resetFilters}
                     className={cn(
-                      'mt-5 rounded-lg border bg-[color:var(--s2)] px-4 py-2 text-[12.5px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)]',
+                      'mt-5 rounded-lg border bg-[color:var(--s2)] px-4 py-2 text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)]',
                       LINE,
                     )}
                   >
@@ -676,7 +722,7 @@ export function TrainingPracticeHistoryClient({
                         >
                           {/* Row number */}
                           <div className="flex items-center justify-center px-1">
-                            <span className="text-[11px] tabular-nums text-[color:var(--t2)]/50">
+                            <span className="text-sn-xs tabular-nums text-[color:var(--t2)]/50">
                               {globalRowNum}
                             </span>
                           </div>
@@ -684,7 +730,7 @@ export function TrainingPracticeHistoryClient({
                           {/* Session name + snippet */}
                           <div className="min-w-0 px-3 py-3">
                             <div className="flex items-center gap-2">
-                              <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">
+                              <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                                 {session.title}
                               </p>
                               {!session.feedbackReady && (
@@ -694,7 +740,7 @@ export function TrainingPracticeHistoryClient({
                               )}
                             </div>
                             {session.feedbackSnippet && (
-                              <p className="mt-0.5 truncate text-[11.5px] text-[color:var(--t2)]">
+                              <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
                                 {session.feedbackSnippet}
                               </p>
                             )}
@@ -702,7 +748,7 @@ export function TrainingPracticeHistoryClient({
 
                           {/* Date */}
                           <div className="px-3">
-                            <p className="whitespace-nowrap text-[12.5px] tabular-nums text-[color:var(--t2)]">
+                            <p className="whitespace-nowrap text-sn-sm tabular-nums text-[color:var(--t2)]">
                               {session.dateLabel}
                             </p>
                           </div>
@@ -713,10 +759,10 @@ export function TrainingPracticeHistoryClient({
                               'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1',
                               scoreBadgeClass(session.score),
                             )}>
-                              <span className="text-[13px] font-semibold tabular-nums leading-none">
+                              <span className="text-sn-sm font-semibold tabular-nums leading-none">
                                 {session.score ?? '0'}
                               </span>
-                              <span className="text-[10px] font-medium leading-none opacity-70 whitespace-nowrap">
+                              <span className="text-sn-xs font-medium leading-none opacity-70 whitespace-nowrap">
                                 {scoreBadgeLabel(session.score, session.processing)}
                               </span>
                             </span>
@@ -724,7 +770,7 @@ export function TrainingPracticeHistoryClient({
 
                           {/* Duration */}
                           <div className="px-3">
-                            <div className="flex items-center gap-1.5 text-[12.5px] tabular-nums text-[color:var(--t2)]">
+                            <div className="flex items-center gap-1.5 text-sn-sm tabular-nums text-[color:var(--t2)]">
                               <Clock className="h-3 w-3 shrink-0 opacity-50" />
                               <span className="whitespace-nowrap">{session.durationLabel}</span>
                             </div>
@@ -736,7 +782,7 @@ export function TrainingPracticeHistoryClient({
                               <Link
                                 href={session.transcriptHref}
                                 className={cn(
-                                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border bg-[color:var(--s2)] px-2.5 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] whitespace-nowrap sm:px-3',
+                                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border bg-[color:var(--s2)] px-2.5 text-sn-xs font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] whitespace-nowrap sm:px-3',
                                   LINE,
                                 )}
                               >
@@ -746,7 +792,7 @@ export function TrainingPracticeHistoryClient({
                             ) : null}
                             <Link
                               href={session.feedbackHref}
-                              className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)] px-2.5 text-[12px] font-medium text-white transition-colors hover:bg-[color:var(--blue-h)] whitespace-nowrap sm:px-3"
+                              className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)] px-2.5 text-sn-xs font-medium text-white transition-colors hover:bg-[color:var(--blue-h)] whitespace-nowrap sm:px-3"
                             >
                               {isAdmin ? 'Analysis' : 'Coaching'}
                             </Link>
@@ -773,7 +819,7 @@ export function TrainingPracticeHistoryClient({
             {/* ── PAGINATION ── */}
             {filtered.length > 0 && (
               <div className="flex items-center justify-between border-t border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-3 sm:px-6">
-                <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
+                <p className="text-sn-xs tabular-nums text-[color:var(--t2)]">
                   {(safePage - 1) * pageSize + 1}–{Math.min(safePage * pageSize, filtered.length)} of {filtered.length}
                 </p>
                 <div className="flex items-center gap-1">
@@ -799,14 +845,14 @@ export function TrainingPracticeHistoryClient({
                     }, [])
                     .map((p, i) =>
                       p === '…' ? (
-                        <span key={`ellipsis-${i}`} className="w-7 text-center text-[12px] text-[color:var(--t2)]">…</span>
+                        <span key={`ellipsis-${i}`} className="w-7 text-center text-sn-xs text-[color:var(--t2)]">…</span>
                       ) : (
                         <button
                           key={p}
                           type="button"
                           onClick={() => setCurrentPage(p as number)}
                           className={cn(
-                            'inline-flex h-8 w-8 items-center justify-center rounded-lg text-[12px] font-medium tabular-nums transition-colors',
+                            'inline-flex h-8 w-8 items-center justify-center rounded-lg text-sn-xs font-medium tabular-nums transition-colors',
                             safePage === p
                               ? 'bg-[color:var(--blue)] text-white'
                               : cn('border bg-[color:var(--s2)] text-[color:var(--t2)] hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]', LINE),

@@ -97,6 +97,7 @@ export function CourseLibraryTab({ model }: { model: CostAnalysisModel }) {
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[780px]"
       >
         {paged.slice.map((course, i) => (
@@ -115,17 +116,17 @@ export function CourseLibraryTab({ model }: { model: CostAnalysisModel }) {
             </TeamTableCell>
             <TeamTableCell compact>
               {course.completionPct == null ? (
-                <span className={cn('text-[13px]', PR.faint)}>0%</span>
+                <span className={cn('text-sn-sm', PR.faint)}>0%</span>
               ) : (
                 <div className="flex items-center gap-2.5">
                   <ProgressBar className="min-w-[72px]" size="xs" value={course.completionPct} tone="green" />
-                  <span className="text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                  <span className="text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
                     {course.completionPct}%
                   </span>
                 </div>
               )}
             </TeamTableCell>
-            <TeamTableCell compact className={cn('text-[13px]', PR.faint)}>
+            <TeamTableCell compact className={cn('text-sn-sm', PR.faint)}>
               {formatDate(course.createdAt)}
             </TeamTableCell>
           </TeamTableDataRow>

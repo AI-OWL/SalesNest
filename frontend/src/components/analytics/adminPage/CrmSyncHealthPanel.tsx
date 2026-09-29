@@ -65,13 +65,13 @@ export function CrmSyncHealthPanel({ buckets, summary, className }: Props) {
   if (summary.totalConnections === 0) {
     return (
       <AdminBlock
-        title="Sync health"
-        subtitle="Connection status and reliability"
+        title="Connection health"
+        subtitle="Whether your tools are connected and up to date"
         className={cn('h-full', className)}
       >
         <EmptyPanel
           title="No integrations connected"
-          hint="Connect HubSpot, Salesforce, or FUB to monitor sync health."
+          hint="Connect HubSpot, Salesforce, or Follow Up Boss to see connection health."
           minHeight={0}
         />
       </AdminBlock>
@@ -80,11 +80,11 @@ export function CrmSyncHealthPanel({ buckets, summary, className }: Props) {
 
   return (
     <AdminBlock
-      title="Sync health"
+      title="Connection health"
       subtitle={
         summary.syncSuccessRate == null
-          ? `${summary.healthyConnections} of ${summary.totalConnections} connections healthy · ${summary.syncErrors} errors in period`
-          : `${summary.syncSuccessRate}% sync success · ${summary.syncErrors} error${summary.syncErrors === 1 ? '' : 's'} in period`
+          ? `${summary.healthyConnections} of ${summary.totalConnections} connections ready · ${summary.syncErrors} issues in this period`
+          : `${summary.syncSuccessRate}% of updates succeeded · ${summary.syncErrors} issue${summary.syncErrors === 1 ? '' : 's'} in this period`
       }
       className={cn('h-full', className)}
     >
@@ -124,7 +124,7 @@ export function CrmSyncHealthPanel({ buckets, summary, className }: Props) {
               }}
               centerContent={
                 <div className="text-center">
-                  <p className="text-[18px] font-semibold tabular-nums leading-none text-[color:var(--t1)]">
+                  <p className="text-sn-lg font-semibold tabular-nums leading-none text-[color:var(--t1)]">
                     {summary.syncSuccessRate ?? healthyPct}%
                   </p>
                   <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
@@ -159,10 +159,10 @@ export function CrmSyncHealthPanel({ buckets, summary, className }: Props) {
                       style={{ background: healthFill(health) }}
                       aria-hidden
                     />
-                    <span className="truncate text-[12px] font-semibold text-[color:var(--t1)]">
+                    <span className="truncate text-sn-xs font-semibold text-[color:var(--t1)]">
                       {bucket.label}
                     </span>
-                    <span className="text-[11px] tabular-nums text-[color:var(--t2)]">{pct}%</span>
+                    <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">{pct}%</span>
                   </div>
                   <ToneChip tone={HEALTH_TONE[health]}>{bucket.count}</ToneChip>
                 </button>
@@ -170,7 +170,7 @@ export function CrmSyncHealthPanel({ buckets, summary, className }: Props) {
             })}
 
             <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-3 py-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
                 {activeBucket?.label ?? 'Connections'}
               </p>
               {activeBucket && activeBucket.connections.length > 0 ? (
@@ -178,10 +178,10 @@ export function CrmSyncHealthPanel({ buckets, summary, className }: Props) {
                   {activeBucket.connections.slice(0, 4).map((c) => (
                     <li key={c.key} className="min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[12px] font-medium text-[color:var(--t1)]">
+                        <span className="truncate text-sn-xs font-medium text-[color:var(--t1)]">
                           {c.provider}
                         </span>
-                        <ToneChip tone={connectionTone(activeBucket.health)} className="shrink-0 text-[10px]">
+                        <ToneChip tone={connectionTone(activeBucket.health)} className="shrink-0 text-sn-xs">
                           {c.kind}
                         </ToneChip>
                       </div>
@@ -189,7 +189,7 @@ export function CrmSyncHealthPanel({ buckets, summary, className }: Props) {
                     </li>
                   ))}
                   {activeBucket.connections.length > 4 ? (
-                    <li className="text-[10px] text-[color:var(--t2)]">
+                    <li className="text-sn-xs text-[color:var(--t2)]">
                       +{activeBucket.connections.length - 4} more
                     </li>
                   ) : null}

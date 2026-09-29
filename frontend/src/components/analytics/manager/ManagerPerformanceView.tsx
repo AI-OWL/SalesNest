@@ -269,12 +269,12 @@ export function ManagerPerformanceView({ reps, heatmap, completion, onOpenRep }:
                     A_FOCUS,
                   )}
                 >
-                  <span className="block truncate text-[12px] font-medium text-[color:var(--t2)]">
+                  <span className="block truncate text-sn-xs font-medium text-[color:var(--t2)]">
                     {row.name}
                   </span>
                   <span
                     className={cn(
-                      'mt-0.5 block text-[18px] font-semibold tabular-nums tracking-[-0.03em]',
+                      'mt-0.5 block text-sn-lg font-semibold tabular-nums tracking-[-0.03em]',
                       scoreToneClass(row.score),
                     )}
                   >
@@ -302,7 +302,7 @@ export function ManagerPerformanceView({ reps, heatmap, completion, onOpenRep }:
               {brief.lackingCourses.map((c, i) => (
                 <li key={c.moduleTitle}>
                   <div className="mb-2 flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate text-[13px] font-medium text-[color:var(--t1)]">
+                    <span className="min-w-0 truncate text-sn-sm font-medium text-[color:var(--t1)]">
                       {c.moduleTitle}
                     </span>
                     <span className={cn('shrink-0 tabular-nums', A_META)}>
@@ -350,7 +350,7 @@ export function ManagerPerformanceView({ reps, heatmap, completion, onOpenRep }:
                       A_FOCUS,
                     )}
                   >
-                    <span className="min-w-0 truncate text-[13px] font-medium text-[color:var(--t1)]">
+                    <span className="min-w-0 truncate text-sn-sm font-medium text-[color:var(--t1)]">
                       {r.full_name?.trim() || r.email?.split('@')[0]}
                     </span>
                     <span className={cn('shrink-0', A_META)}>

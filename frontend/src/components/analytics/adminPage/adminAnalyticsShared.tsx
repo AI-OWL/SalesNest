@@ -2,7 +2,7 @@
 
 import type { LucideIcon } from 'lucide-react';
 import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
-import type { MouseEvent, ReactNode } from 'react';
+import { type MouseEvent, type ReactNode, useEffect, useMemo, useState } from 'react';
 import {
   BarChart,
   CartesianGrid,
@@ -21,6 +21,7 @@ import {
   ToneChip,
   type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
+import { AnalyticsKpiDrawer, type AnalyticsKpiPart } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { SkeletonBase } from '@/components/ui/skeletons/SkeletonBase';
@@ -28,6 +29,8 @@ import {
   WorkspaceKpiStatisticCard,
   type WorkspaceKpiStatisticTone,
 } from '@/components/ui/statistics-card-1';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
+import { DataTableToolbar } from '@/components/ui/data-table-toolbar';
 import { cn } from '@/lib/utils';
 
 /**
@@ -38,29 +41,29 @@ export const ADMIN_DENSE_GAP = 'gap-4';
 export const ADMIN_DENSE_STACK = 'space-y-6 sm:space-y-7';
 export const ADMIN_DENSE_PANEL = cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6');
 export const ADMIN_DENSE_PANEL_TITLE =
-  'text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]';
-export const ADMIN_DENSE_PANEL_SUB = 'mt-1 text-[12.5px] leading-relaxed text-[color:var(--t2)]';
+  'text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]';
+export const ADMIN_DENSE_PANEL_SUB = 'mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]';
 export const ADMIN_STICKY_FILTER =
   'sticky top-0 z-40 -mx-5 border-b border-[color:var(--line2)] bg-[color:var(--bg)]/95 px-5 py-3 backdrop-blur-md sm:-mx-7 sm:px-7 sm:py-3.5';
 
 /** Uppercase labels on admin analytics panels (readable on dark surfaces). */
 export const ADMIN_EYEBROW =
-  'text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]';
+  'text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]';
 export const ADMIN_MICRO_LABEL =
-  'text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]';
+  'text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]';
 export const ADMIN_MUTED = 'text-[color:var(--t2)]';
 export const ADMIN_BODY =
-  'text-[13px] leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
+  'text-sn-sm leading-relaxed text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
 export const ADMIN_CHART_TICK = 'var(--t2)';
 export const ADMIN_SECTION_TITLE =
-  'text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]';
+  'text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]';
 
 /**
  * Admin analytics table — Origin / 21st.dev data-grid language:
  * muted header, quiet borders, soft hover, optional selected row, light footer.
  */
 const ADMIN_TABLE_SURFACE = cn(
-  'overflow-hidden rounded-[12px]',
+  'sn-table-05 overflow-hidden rounded-lg',
   'border border-[color:var(--line2)]',
   'bg-[color:var(--s1)]',
 );
@@ -80,33 +83,33 @@ const ADMIN_TABLE_HEAD = cn(
   'bg-[color:color-mix(in_oklab,var(--s2)_88%,var(--s1))]',
 );
 const ADMIN_TABLE_HEAD_CELL = cn(
-  'h-10 px-4 align-middle sm:px-5',
-  'text-[11px] font-medium tracking-[0.02em] text-[color:var(--t2)]',
+  'h-12 px-4 align-middle',
+  'text-sm font-medium normal-case tracking-normal text-muted-foreground',
 );
 const ADMIN_TABLE_BODY_CELL = cn(
-  'px-4 py-3 align-middle sm:px-5',
-  'text-[13px] leading-[1.4] text-[color:var(--t2)]',
+  'p-4 align-middle',
+  'text-sm leading-[1.4] text-[color:var(--t2)]',
 );
 const ADMIN_TABLE_BODY_CELL_DENSE = cn(
   'px-3.5 py-2.5 align-middle sm:px-4',
-  'text-[13px] leading-[1.35] text-[color:var(--t2)]',
+  'text-sn-sm leading-[1.35] text-[color:var(--t2)]',
 );
 const ADMIN_TABLE_BODY_CELL_TIGHT = cn(
   'px-3 py-2 align-middle',
-  'text-[12.5px] leading-[1.3] text-[color:var(--t2)]',
+  'text-sn-sm leading-[1.3] text-[color:var(--t2)]',
 );
 const ADMIN_TABLE_HEAD_CELL_DENSE = cn(
   'h-9 px-3.5 align-middle sm:px-4',
-  'text-[11px] font-medium tracking-[0.02em] text-[color:var(--t2)]',
+  'text-sn-xs font-medium tracking-[0.02em] text-[color:var(--t2)]',
 );
 const ADMIN_TABLE_HEAD_CELL_TIGHT = cn(
   'h-8 px-3 align-middle',
-  'text-[10.5px] font-medium tracking-[0.02em] text-[color:var(--t2)]',
+  'text-sn-xs font-medium tracking-[0.02em] text-[color:var(--t2)]',
 );
 const ADMIN_TABLE_ROW = cn(
   'group/row border-b last:border-b-0',
-  'border-[color:var(--line)]',
-  'transition-colors duration-125',
+  'border-[color:var(--line2)]',
+  'transition-colors duration-125 hover:bg-muted/50',
 );
 const ADMIN_TABLE_ROW_INTERACTIVE = cn(
   'cursor-pointer',
@@ -115,14 +118,8 @@ const ADMIN_TABLE_ROW_INTERACTIVE = cn(
   'focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--blue)]/25',
 );
 const ADMIN_TABLE_ROW_SELECTED = cn(
-  'bg-[color:color-mix(in_oklab,var(--blue)_9%,var(--s1))]',
-  'hover:bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))]',
-);
-const ADMIN_TABLE_FOOTER = cn(
-  'flex items-center justify-between gap-3 border-t',
-  'border-[color:var(--line)]',
-  'bg-transparent px-3.5 py-2 sm:px-4',
-  'text-[12px] tabular-nums text-[color:var(--t2)]',
+  'bg-muted',
+  'hover:bg-muted/80',
 );
 
 /** Placeholder when a metric or table cell has no value. */
@@ -217,10 +214,10 @@ export const PANEL_MOTION = {
 };
 
 export const SELECT_TRIGGER =
-  'h-10 min-w-[13.5rem] rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-semibold text-[color:var(--t1)] shadow-[0_1px_0_rgba(0,0,0,0.04)] hover:bg-[color:var(--s2)]';
+  'h-10 min-w-[13.5rem] rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-sn-sm font-semibold text-[color:var(--t1)] shadow-[0_1px_0_rgba(0,0,0,0.04)] hover:bg-[color:var(--s2)]';
 
 export const SELECT_TRIGGER_COMPACT =
-  'h-10 w-full min-w-0 rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s2)]';
+  'h-10 w-full min-w-0 rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-sn-sm font-medium text-[color:var(--t1)] shadow-none hover:bg-[color:var(--s2)]';
 
 export function AdminAnalyticsToolbar({ children }: { children: ReactNode }) {
   return <div className="min-w-0">{children}</div>;
@@ -243,6 +240,12 @@ export function AdminToolbarField({
   );
 }
 
+export type AdminMetricReport = {
+  why: string;
+  parts: AnalyticsKpiPart[];
+  ramp: string;
+};
+
 export type AdminMetric = {
   title: string;
   value: string;
@@ -253,6 +256,7 @@ export type AdminMetric = {
   delta?: number | null;
   deltaSuffix?: string;
   invertDelta?: boolean;
+  report?: AdminMetricReport;
 };
 
 function metricDeltaTone(
@@ -273,6 +277,9 @@ function formatMetricDelta(delta: number | null | undefined, suffix = ''): strin
 
 /** Executive KPI strip — shared by all five analytics sections. */
 export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
+  const [openTitle, setOpenTitle] = useState<string | null>(null);
+  const open = metrics.find((metric) => metric.title === openTitle) ?? null;
+
   return (
     <section aria-label="Key metrics" className="shrink-0">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -288,9 +295,21 @@ export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
             headerIcon={m.icon}
             headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
             motionDelayMs={i * 45}
+            selected={openTitle === m.title}
+            onClick={() => setOpenTitle((current) => (current === m.title ? null : m.title))}
+            ariaLabel={`${m.title}: ${m.value}. Open the breakdown.`}
           />
         ))}
       </div>
+      <AnalyticsKpiDrawer
+        open={open != null}
+        onClose={() => setOpenTitle(null)}
+        title={open?.title ?? ''}
+        value={open?.value ?? ''}
+        why={open?.report?.why ?? open?.caption ?? ''}
+        parts={open?.report?.parts ?? []}
+        ramp={open?.report?.ramp ?? 'Open the chart below for the next step.'}
+      />
     </section>
   );
 }
@@ -348,7 +367,7 @@ export function AdminSectionTabList({
             aria-selected={active}
             onClick={() => onChange(tab.id)}
             className={cn(
-              'rounded-[10px] px-4 py-2.5 text-[13px] font-semibold transition-all',
+              'rounded-[10px] px-4 py-2.5 text-sn-sm font-semibold transition-all',
               A_FOCUS,
               active
                 ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
@@ -357,7 +376,7 @@ export function AdminSectionTabList({
           >
             {tab.label}
             {tab.count != null && tab.count > 0 ? (
-              <span className={cn('ml-1.5 tabular-nums text-[12px] font-medium', ADMIN_MUTED)}>
+              <span className={cn('ml-1.5 tabular-nums text-sn-xs font-medium', ADMIN_MUTED)}>
                 {tab.count}
               </span>
             ) : null}
@@ -372,7 +391,7 @@ export function ChartLegend({ items }: { items: { label: string; color: string }
   return (
     <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1.5">
       {items.map((item) => (
-        <li key={item.label} className="inline-flex items-center gap-1.5 text-[12px] text-[color:var(--t2)]">
+        <li key={item.label} className="inline-flex items-center gap-1.5 text-sn-xs text-[color:var(--t2)]">
           <span
             className="size-2 rounded-full ring-1 ring-[color:var(--line2)]"
             style={{ background: item.color }}
@@ -510,6 +529,17 @@ function normalizeAdminTableColumn(column: AdminTableColumn, index: number) {
   };
 }
 
+function adminCellText(node: ReactNode): string {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(adminCellText).join(' ');
+  if (typeof node === 'object' && node !== null && 'props' in node) {
+    const props = (node as { props?: { children?: ReactNode } }).props;
+    return adminCellText(props?.children);
+  }
+  return '';
+}
+
 export function AdminDetailTable({
   columns,
   rows,
@@ -553,43 +583,64 @@ export function AdminDetailTable({
       ? ADMIN_TABLE_BODY_CELL_DENSE
       : ADMIN_TABLE_BODY_CELL;
 
-  const showFooter = rows.length > 0 && (scrollable || fillHeight || rows.length > 6 || Boolean(footerLabel));
+  const [query, setQuery] = useState('');
+  const [pageSize, setPageSize] = useState(10);
+  const [page, setPage] = useState(1);
+
+  const filteredRows = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return rows;
+    return rows.filter((row) =>
+      row.cells.some((cell) => adminCellText(cell).toLowerCase().includes(needle)),
+    );
+  }, [query, rows]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize) || 1);
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const pageRows = filteredRows.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, pageSize]);
 
   return (
-    <div
-      className={cn(
-        variant === 'embedded'
-          ? ADMIN_TABLE_SURFACE_EMBEDDED
-          : ADMIN_TABLE_SURFACE,
-        fillHeight && 'flex h-full min-h-[280px] flex-col',
-        className,
-      )}
-    >
+    <div className={cn('space-y-4', fillHeight && 'flex h-full min-h-[280px] flex-col', className)}>
+      <DataTableToolbar
+        onPageSizeChange={setPageSize}
+        onSearchChange={setQuery}
+        pageSize={pageSize}
+        search={query}
+        searchPlaceholder="Search..."
+      />
       {toolbar ? <div className={ADMIN_TABLE_TOOLBAR}>{toolbar}</div> : null}
 
-      {rows.length === 0 ? (
+      <div
+        className={cn(
+          variant === 'embedded' ? ADMIN_TABLE_SURFACE_EMBEDDED : ADMIN_TABLE_SURFACE,
+          fillHeight && 'flex min-h-0 flex-1 flex-col',
+        )}
+      >
+      {filteredRows.length === 0 ? (
         <div className="flex min-h-[7.5rem] flex-1 flex-col items-center justify-center gap-1 px-5 py-10 text-center">
-          <p className="text-[13px] font-medium tracking-[-0.01em] text-[color:var(--t1)]">
-            No results
+          <p className="text-sm font-medium tracking-[-0.01em] text-[color:var(--t1)]">
+            No results.
           </p>
-          <p className="max-w-[40ch] text-[12.5px] leading-relaxed text-[color:var(--t2)]">{empty}</p>
+          <p className="max-w-[40ch] text-sm leading-relaxed text-muted-foreground">
+            {rows.length === 0 ? empty : 'No results.'}
+          </p>
         </div>
       ) : (
-        <>
-          <div
-            className={cn(
-              'overflow-x-auto',
-              fillHeight
-                ? 'min-h-0 flex-1 overflow-y-auto'
-                : scrollable &&
-                    (dense
-                      ? 'max-h-[min(360px,52vh)] overflow-y-auto'
-                      : 'max-h-[min(480px,64vh)] overflow-y-auto'),
-            )}
-          >
+        <div
+          className={cn(
+            'overflow-x-auto',
+            fillHeight && 'min-h-0 flex-1 overflow-y-auto',
+            scrollable && !fillHeight && 'max-h-[min(480px,64vh)] overflow-y-auto',
+          )}
+        >
             <table
+              aria-label={footerLabel}
               className={cn(
-                'w-full border-collapse text-left',
+                'sn-table-05 w-full border-collapse text-left text-sm',
                 dense ? 'min-w-[480px]' : 'min-w-[600px]',
               )}
             >
@@ -614,9 +665,10 @@ export function AdminDetailTable({
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {pageRows.map((row) => (
                   <tr
                     key={row.key}
+                    data-state={row.selected ? 'selected' : undefined}
                     onClick={row.onClick}
                     onKeyDown={
                       row.onClick
@@ -660,19 +712,16 @@ export function AdminDetailTable({
               </tbody>
             </table>
           </div>
-          {showFooter ? (
-            <div className={ADMIN_TABLE_FOOTER}>
-              <span>
-                {footerLabel ??
-                  `${rows.length.toLocaleString()} row${rows.length === 1 ? '' : 's'}`}
-              </span>
-              {rows.some((r) => r.onClick) ? (
-                <span className="text-[11px] text-[color:var(--t3)]">Select a row</span>
-              ) : null}
-            </div>
-          ) : null}
-        </>
       )}
+      </div>
+      <DataTablePagination
+        currentPage={safePage}
+        itemsPerPage={pageSize}
+        onPageChange={setPage}
+        showWhenEmpty={rows.length === 0}
+        totalItems={filteredRows.length}
+        totalPages={totalPages}
+      />
     </div>
   );
 }
@@ -696,7 +745,7 @@ export function AdminPctCell({
     <div className="inline-flex min-w-[4.5rem] flex-col items-end gap-1">
       <span
         className={cn(
-          'text-[13px] font-semibold tabular-nums leading-none',
+          'text-sn-sm font-semibold tabular-nums leading-none',
           warnBelow != null && value < warnBelow
             ? 'text-[color:var(--a)]'
             : 'text-[color:var(--t1)]',
@@ -725,7 +774,7 @@ export function AdminPctCell({
 /** Muted index / order cell. */
 export function AdminIndexCell({ value }: { value: number | string }) {
   return (
-    <span className="font-mono text-[11px] tabular-nums tracking-wide text-[color:var(--t3)]">
+    <span className="font-mono text-sn-xs tabular-nums tracking-wide text-[color:var(--t3)]">
       {typeof value === 'number' ? String(value).padStart(2, '0') : value}
     </span>
   );
@@ -765,7 +814,7 @@ export function AdminTableAction({
       onClick={onClick}
       className={cn(
         'inline-flex h-8 items-center rounded-md px-2.5',
-        'text-[12px] font-medium text-[color:var(--blue)]',
+        'text-sn-xs font-medium text-[color:var(--blue)]',
         'transition-colors hover:bg-[color:var(--s2)]/80',
         A_FOCUS,
       )}
@@ -795,10 +844,10 @@ export function AdminDenseDelta({
   invert?: boolean;
 }) {
   if (value == null || Number.isNaN(value)) {
-    return <span className="text-[12px] tabular-nums text-[color:var(--t2)]">0{suffix}</span>;
+    return <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">0{suffix}</span>;
   }
   if (value === 0) {
-    return <span className="text-[12px] tabular-nums text-[color:var(--t2)]">0{suffix}</span>;
+    return <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">0{suffix}</span>;
   }
   const up = value > 0;
   const good = invert ? !up : up;
@@ -806,7 +855,7 @@ export function AdminDenseDelta({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-0.5 text-[12px] font-semibold tabular-nums',
+        'inline-flex items-center gap-0.5 text-sn-xs font-semibold tabular-nums',
         good ? 'text-[color:var(--g)]' : 'text-[color:var(--r)]',
       )}
     >

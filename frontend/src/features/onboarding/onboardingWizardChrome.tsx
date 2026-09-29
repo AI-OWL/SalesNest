@@ -16,7 +16,7 @@ export function OnboardingQuestionCounter({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <span className="text-[11px] font-medium text-[color:var(--t2)]">
+      <span className="text-sn-xs font-medium text-[color:var(--t2)]">
         Question{' '}
         <span className="font-semibold text-[color:var(--t1)]">{questionIndex + 1}</span>
         <span className="text-[color:var(--t3)]"> of {questionTotal}</span>

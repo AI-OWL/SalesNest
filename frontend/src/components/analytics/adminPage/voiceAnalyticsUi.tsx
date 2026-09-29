@@ -19,16 +19,34 @@ export type VoiceView = 'overview' | 'coaching';
 
 export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
   const unscored = Math.max(0, summary.practiceSessions - summary.scoredSessions);
+  const weak =
+    summary.weakestSkill != null
+      ? `${summary.weakestSkill}${summary.weakestSkillScore != null ? ` ${summary.weakestSkillScore}` : ''}`
+      : 'None yet';
+  const finish = summary.completionPct;
   return [
     {
       title: 'Sessions',
       value: summary.practiceSessions.toLocaleString(),
       caption:
-        summary.completionPct == null
+        finish == null
           ? `${formatDuration(summary.avgDurationSeconds)} avg`
-          : `${summary.completionPct}% completed · ${formatDuration(summary.avgDurationSeconds)}`,
+          : `${finish}% completed · ${formatDuration(summary.avgDurationSeconds)}`,
       icon: Radio,
       iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+      report: {
+        why: 'Every practice conversation in this period.',
+        parts: [
+          { label: 'Voice', value: summary.voiceSessions.toLocaleString() },
+          { label: 'Text', value: summary.textSessions.toLocaleString() },
+          { label: 'Finished', value: finish == null ? 'Not yet' : `${finish}%` },
+          { label: 'Average length', value: formatDuration(summary.avgDurationSeconds) },
+        ],
+        ramp:
+          finish != null && finish < 70
+            ? 'Ask reps to finish the conversations they start.'
+            : 'Finish rate is healthy. Keep this pace.',
+      },
     },
     {
       title: 'Avg score',
@@ -39,6 +57,17 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
           : 'No scored sessions yet',
       icon: Star,
       iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+      report: {
+        why: 'Average of scored conversations. Unscored ones are left out.',
+        parts: [
+          { label: 'Scored', value: summary.scoredSessions.toLocaleString() },
+          { label: 'Not scored', value: unscored.toLocaleString() },
+          { label: 'Weakest skill', value: weak },
+        ],
+        ramp: summary.weakestSkill
+          ? `Practice ${summary.weakestSkill} before the next conversation.`
+          : 'Run one scored practice so this number can move.',
+      },
     },
     {
       title: 'Drop rate',
@@ -55,6 +84,18 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
         (summary.droppedRatePct ?? 0) >= 25
           ? WORKSPACE_KPI_ICON_SHELL.orange
           : WORKSPACE_KPI_ICON_SHELL.violet,
+      report: {
+        why: 'Share of conversations that stopped before a score.',
+        parts: [
+          { label: 'Dropped', value: summary.droppedSessions.toLocaleString() },
+          { label: 'Left early', value: summary.abandonedSessions.toLocaleString() },
+          { label: 'Started', value: summary.practiceSessions.toLocaleString() },
+        ],
+        ramp:
+          (summary.droppedRatePct ?? 0) >= 25
+            ? 'Shorten the first practice so reps stay to the end.'
+            : 'Few conversations are dropping. Keep the current length.',
+      },
     },
     {
       title: 'Needs coaching',
@@ -71,6 +112,17 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
         summary.needsCoachingReps > 0
           ? WORKSPACE_KPI_ICON_SHELL.orange
           : WORKSPACE_KPI_ICON_SHELL.emerald,
+      report: {
+        why: 'Reps whose average score is under 60.',
+        parts: [
+          { label: 'Reps under 60', value: String(summary.needsCoachingReps) },
+          { label: 'Weakest skill', value: weak },
+        ],
+        ramp:
+          summary.needsCoachingReps > 0
+            ? `Coach ${summary.weakestSkill || 'the weak skill'} with those reps this week.`
+            : 'Nobody is under 60. Spot check one strong rep.',
+      },
     },
   ];
 }
@@ -81,14 +133,48 @@ export function VoiceAnalyticsHeader({
   view,
   onViewChange,
   coachingCount,
+  focus,
 }: {
   summary: VoiceSummary;
   dateRange: AnalyticsDateRange;
   view: VoiceView;
   onViewChange: (v: VoiceView) => void;
   coachingCount: number;
+  focus?: { label: string; score: number | null } | null;
 }) {
   const period = analyticsRangeMetricsCaption(dateRange);
+  const metrics = focus
+    ? [
+        {
+          title: 'This conversation',
+          value: '1',
+          caption: focus.label,
+          captionWrap: true,
+          icon: Radio,
+          iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+          report: {
+            why: 'One conversation. The charts stay combined for the period.',
+            parts: [{ label: 'Conversation', value: focus.label }],
+            ramp: 'Review this conversation, then run it again.',
+          },
+        },
+        {
+          title: 'Score',
+          value: focus.score == null ? ADMIN_EMPTY : String(focus.score),
+          caption: 'This conversation only',
+          icon: Star,
+          iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+          report: {
+            why: 'The score on this conversation, not the team average.',
+            parts: [{ label: 'Score', value: focus.score == null ? ADMIN_EMPTY : String(focus.score) }],
+            ramp:
+              focus.score != null && focus.score < 60
+                ? 'Practice the weak skill, then rerun this conversation.'
+                : 'Keep this level on the next conversation.',
+          },
+        },
+      ]
+    : buildVoiceMetrics(summary);
   const tabs = [
     { id: 'overview' as const, label: 'Overview' },
     { id: 'coaching' as const, label: 'Coaching', count: coachingCount },
@@ -109,17 +195,22 @@ export function VoiceAnalyticsHeader({
     <div className={ADMIN_DENSE_STACK}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
-          <p className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-            Training Hub · <span className="font-medium text-[color:var(--t2)]">{period}</span>
+          <p className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            Training Hub ·{' '}
+            <span className="font-medium text-[color:var(--t2)]">
+              {focus ? 'This conversation' : period}
+            </span>
           </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[color:var(--t2)]">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sn-sm text-[color:var(--t2)]">
             <Mic className="size-3.5 shrink-0" aria-hidden />
-            {microBits.map((bit, i) => (
-              <span key={`${bit}-${i}`} className="inline-flex items-center gap-2">
-                {i > 0 ? <span aria-hidden>·</span> : null}
-                {bit}
-              </span>
-            ))}
+            {focus
+              ? focus.label
+              : microBits.map((bit, i) => (
+                  <span key={`${bit}-${i}`} className="inline-flex items-center gap-2">
+                    {i > 0 ? <span aria-hidden>·</span> : null}
+                    {bit}
+                  </span>
+                ))}
           </p>
         </div>
         <AdminSectionTabList
@@ -129,7 +220,7 @@ export function VoiceAnalyticsHeader({
           onChange={(id) => onViewChange(id as VoiceView)}
         />
       </div>
-      {view === 'overview' ? <AdminMetricRow metrics={buildVoiceMetrics(summary)} /> : null}
+      {view === 'overview' ? <AdminMetricRow metrics={metrics} /> : null}
     </div>
   );
 }

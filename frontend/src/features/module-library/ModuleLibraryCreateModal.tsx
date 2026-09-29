@@ -83,7 +83,7 @@ export function ModuleLibraryCreateModal({ isOpen, onClose, onSelectPath }: Modu
             onContinue={() => handleContinue(CreationPath.DNA)}
             continueAriaLabel="Continue with DNA-based module generation"
             icon={<Dna className="h-6 w-6 text-[#3772FF]" strokeWidth={2} />}
-            title="From company DNA"
+            title="From Company Information"
             desc="Uses your company profile - audience and skills so lessons match how your team sells."
             cta="CONTINUE →"
           />
@@ -142,7 +142,7 @@ function MethodCard({
       )}
     >
       {isRecommended ? (
-        <span className="absolute right-4 top-4 rounded-md bg-[#3772FF] px-2 py-1 text-[10px] font-bold tracking-wide text-white">
+        <span className="absolute right-4 top-4 rounded-md bg-[#3772FF] px-2 py-1 text-sn-xs font-bold tracking-wide text-white">
           RECOMMENDED
         </span>
       ) : null}

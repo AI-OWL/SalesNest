@@ -200,7 +200,7 @@ function ResetPasswordContent() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-2">
-            <p className="text-start text-[11px] text-[color:var(--text-subhead)]">New password</p>
+            <p className="text-start text-sn-xs text-[color:var(--text-subhead)]">New password</p>
             <div className="relative">
               <Input
                 id="new-password"
@@ -223,9 +223,9 @@ function ResetPasswordContent() {
                 {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
               </button>
             </div>
-            <p className="text-[10px] text-[color:var(--text-40)]">At least 8 characters</p>
+            <p className="text-sn-xs text-[color:var(--text-40)]">At least 8 characters</p>
 
-            <p className="pt-0.5 text-start text-[11px] text-[color:var(--text-subhead)]">Confirm password</p>
+            <p className="pt-0.5 text-start text-sn-xs text-[color:var(--text-subhead)]">Confirm password</p>
             <div className="relative">
               <Input
                 id="confirm-password"

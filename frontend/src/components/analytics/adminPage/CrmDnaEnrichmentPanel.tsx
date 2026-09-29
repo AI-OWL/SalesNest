@@ -9,11 +9,11 @@ import { cn } from '@/lib/utils';
 function DnaStat({ label, value, hint }: { label: string; value: string; hint: string }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3">
-      <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+      <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
         {label}
       </p>
-      <p className="mt-1 text-[20px] font-semibold tabular-nums text-[color:var(--t1)]">{value}</p>
-      <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">{hint}</p>
+      <p className="mt-1 text-sn-lg font-semibold tabular-nums text-[color:var(--t1)]">{value}</p>
+      <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">{hint}</p>
     </div>
   );
 }
@@ -30,7 +30,7 @@ export function CrmDnaEnrichmentPanel({
 
   return (
     <AdminBlock
-      title="CRM → Company DNA"
+      title="CRM → Company Information"
       subtitle="Deals and objections pulled from HubSpot, Salesforce, or FUB into coaching context."
       className={cn('h-full', className)}
       action={
@@ -45,9 +45,9 @@ export function CrmDnaEnrichmentPanel({
     >
       {!hasCrm ? (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-4">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">No CRM connected</p>
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">No CRM connected</p>
           <p className={cn('mt-1.5 max-w-[52ch]', A_META)}>
-            Connect a CRM to sync pipeline deals and objection patterns into Company DNA.
+            Connect a CRM to sync pipeline deals and objection patterns into Company Information.
           </p>
         </div>
       ) : (
@@ -64,7 +64,7 @@ export function CrmDnaEnrichmentPanel({
               hint="Mapped to drills"
             />
           </div>
-          <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-3 py-2.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+          <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-3 py-2.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
             {hasDna ? (
               <>
                 <Briefcase className="mb-1 inline size-3.5 text-[color:var(--blue)]" aria-hidden />{' '}
@@ -74,12 +74,12 @@ export function CrmDnaEnrichmentPanel({
               </>
             ) : (
               <>
-                CRM is connected but Company DNA is empty. Run a deal sync from Settings →
+                CRM is connected but Company Information is empty. Run a deal sync from Settings →
                 Integrations.
               </>
             )}
           </div>
-          <div className="flex flex-wrap gap-3 text-[11px] text-[color:var(--t2)]">
+          <div className="flex flex-wrap gap-3 text-sn-xs text-[color:var(--t2)]">
             <span className="inline-flex items-center gap-1.5">
               <Link2 className="size-3.5" aria-hidden />
               {summary.connectedCrms} CRM{summary.connectedCrms === 1 ? '' : 's'}

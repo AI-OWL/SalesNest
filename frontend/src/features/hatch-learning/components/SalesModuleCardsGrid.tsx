@@ -230,19 +230,19 @@ export function SalesModuleCardsGrid({
                   <span
                     className={cn(
                       'font-mono font-semibold tabular-nums tracking-widest',
-                      compact ? 'text-[9px]' : 'text-[10px]',
+                      compact ? 'text-[9px]' : 'text-sn-xs',
                       REP_HOME_MUTED_TEXT,
                     )}
                   >
                     {String(mod.order_index).padStart(2, '0')}
                   </span>
                   {isCompleted ? (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-[hsl(var(--success)/0.14)] px-2 py-0.5 text-[10px] font-semibold text-[hsl(var(--success))] backdrop-blur-sm ring-1 ring-[hsl(var(--success)/0.35)]">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[hsl(var(--success)/0.14)] px-2 py-0.5 text-sn-xs font-semibold text-[hsl(var(--success))] backdrop-blur-sm ring-1 ring-[hsl(var(--success)/0.35)]">
                       <CheckCircle2 className="h-3 w-3" strokeWidth={2.5} aria-hidden />
                       Done
                     </span>
                   ) : isActive ? (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--s1)]/80 px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)] backdrop-blur-sm">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[color:var(--s1)]/80 px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)] backdrop-blur-sm">
                       <span className="size-1.5 rounded-full bg-[color:var(--blue)]" aria-hidden />
                       Active
                     </span>
@@ -275,7 +275,7 @@ export function SalesModuleCardsGrid({
                   <p
                     className={cn(
                       'line-clamp-2 font-semibold leading-snug tracking-[-0.02em]',
-                      compact ? 'text-[12px]' : 'text-[14px]',
+                      compact ? 'text-sn-xs' : 'text-sn-base',
                       isLocked ? 'text-[color:var(--t2)]' : 'text-[color:var(--t1)]',
                     )}
                     title={moduleTitle}
@@ -286,7 +286,7 @@ export function SalesModuleCardsGrid({
                     className={cn(
                       'line-clamp-2 leading-snug',
                       REP_HOME_MUTED_TEXT,
-                      compact ? 'mt-0.5 text-[12px]' : 'mt-1 text-[14px]',
+                      compact ? 'mt-0.5 text-sn-xs' : 'mt-1 text-sn-base',
                     )}
                   >
                     {meta.role}

@@ -95,14 +95,14 @@ export function PostReadCheckPopup({
             <header className="shrink-0 px-6 pb-2 pt-8 sm:px-10 sm:pt-10 lg:px-12">
               <p
                 id={titleId}
-                className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]"
+                className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]"
               >
                 Check
               </p>
               <h2 className="mt-2 text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
                 Quick check
               </h2>
-              <p className="mt-2 text-[15px] font-normal leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-2 text-sn-base font-normal leading-relaxed text-[color:var(--t2)]">
                 Answer 3 questions to keep going.
               </p>
             </header>

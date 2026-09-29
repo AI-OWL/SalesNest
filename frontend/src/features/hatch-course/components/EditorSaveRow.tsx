@@ -17,14 +17,14 @@ export function EditorSaveRow({ saving, saved, onSave, label = 'Save lesson' }: 
       <div className="min-h-[28px]">
         {saved ? (
           <span
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--gt)] px-2.5 py-1 text-[12px] font-medium text-[color:var(--g)]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--gt)] px-2.5 py-1 text-sn-xs font-medium text-[color:var(--g)]"
             role="status"
           >
             <Check className="size-3.5" aria-hidden />
             Saved
           </span>
         ) : (
-          <span className="text-[12px] font-medium text-[color:var(--t2)]">Changes stay local until you save</span>
+          <span className="text-sn-xs font-medium text-[color:var(--t2)]">Changes stay local until you save</span>
         )}
       </div>
       <button

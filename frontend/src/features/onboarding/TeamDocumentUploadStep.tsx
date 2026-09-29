@@ -288,7 +288,7 @@ export function TeamDocumentUploadStep({
             : resumeMode
               ? 'Upload additional documents or notes for the topics marked below.'
               : isSingleMode
-                ? 'Upload your company document. We extract details into your Company DNA template.'
+                ? 'Upload your company document. We extract details into your Company Information template.'
                 : 'Upload documents per topic and add optional notes where helpful.'
         }
       />
@@ -297,10 +297,10 @@ export function TeamDocumentUploadStep({
         <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/40 px-4 py-4 sm:px-5">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
-                Company DNA
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+                Company Information
               </p>
-              <p className="mt-1 text-[14px] font-medium text-[color:var(--t1)]">
+              <p className="mt-1 text-sn-base font-medium text-[color:var(--t1)]">
                 {pointsToGo}% more needed to unlock review
               </p>
             </div>
@@ -323,7 +323,7 @@ export function TeamDocumentUploadStep({
       <div className={cn(onbCardShell, 'flex flex-col overflow-hidden rounded-2xl')}>
         {!resumeMode && onUploadModeChange ? (
           <div className="shrink-0 border-b border-[color:var(--line)] px-4 py-4 sm:px-6 sm:py-5">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+            <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
               How would you like to upload?
             </p>
             <TeamUploadModeSelector mode={uploadMode} onModeChange={onUploadModeChange} />
@@ -333,10 +333,10 @@ export function TeamDocumentUploadStep({
         {!isSingleMode ? (
           <div className="shrink-0 border-b border-[color:var(--line)] px-5 pt-4 sm:px-8 sm:pt-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
                 Topics
               </p>
-              <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
+              <p className="text-sn-xs tabular-nums text-[color:var(--t2)]">
                 {totalFiles} file{totalFiles === 1 ? '' : 's'}
               </p>
             </div>
@@ -361,7 +361,7 @@ export function TeamDocumentUploadStep({
                     aria-selected={isActive}
                     onClick={() => goToTab(index)}
                     className={cn(
-                      'relative shrink-0 rounded-t-lg px-3.5 pb-3 pt-2 text-[13px] font-medium transition-colors',
+                      'relative shrink-0 rounded-t-lg px-3.5 pb-3 pt-2 text-sn-sm font-medium transition-colors',
                       isActive
                         ? 'text-[color:var(--t1)]'
                         : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -370,7 +370,7 @@ export function TeamDocumentUploadStep({
                     {section.shortLabel}
                     {needsAttention ? (
                       <span
-                        className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500/90 px-1 text-[10px] font-semibold tabular-nums text-white"
+                        className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500/90 px-1 text-sn-xs font-semibold tabular-nums text-white"
                         aria-label={`${sectionMissingCount || 1} item${sectionMissingCount === 1 ? '' : 's'} needed`}
                       >
                         {sectionMissingCount || 1}
@@ -379,7 +379,7 @@ export function TeamDocumentUploadStep({
                       <CheckCircle2 className="ml-1 inline h-3.5 w-3.5 text-emerald-600" aria-label="Complete" />
                     ) : null}
                     {!needsAttention && !completeInResume && count > 0 ? (
-                      <span className="ml-1 text-[11px] text-[color:var(--onb-blue)]">({count})</span>
+                      <span className="ml-1 text-sn-xs text-[color:var(--onb-blue)]">({count})</span>
                     ) : null}
                     {isActive ? (
                       <span
@@ -394,10 +394,10 @@ export function TeamDocumentUploadStep({
           </div>
         ) : (
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line)] px-5 py-4 sm:px-8">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
               Your document
             </p>
-            <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
+            <p className="text-sn-xs tabular-nums text-[color:var(--t2)]">
               {totalFiles} file{totalFiles === 1 ? '' : 's'}
             </p>
           </div>
@@ -407,7 +407,7 @@ export function TeamDocumentUploadStep({
           <div className="flex flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-6">
             {(resumeMode || hasGapFocus) && activeMissingFields.length > 0 ? (
               <div className="space-y-2.5">
-                <p className="text-[13px] font-medium text-[color:var(--t1)]">
+                <p className="text-sn-sm font-medium text-[color:var(--t1)]">
                   Still missing for {activeSection.shortLabel}:
                 </p>
                 <OnboardingMissingFieldsList fields={activeMissingFields} compact />
@@ -421,9 +421,9 @@ export function TeamDocumentUploadStep({
                     <ActiveIcon className="h-[18px] w-[18px]" aria-hidden />
                   </span>
                   <div className="min-w-0 space-y-1.5">
-                    <p className="text-[15px] font-medium text-[color:var(--t1)]">{activeSection.title}</p>
-                    <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{activeSection.description}</p>
-                    <p className="text-[12px] text-[color:var(--t3)]">{activeSection.documentHints.join(' · ')}</p>
+                    <p className="text-sn-base font-medium text-[color:var(--t1)]">{activeSection.title}</p>
+                    <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{activeSection.description}</p>
+                    <p className="text-sn-xs text-[color:var(--t3)]">{activeSection.documentHints.join(' · ')}</p>
                   </div>
                 </div>
               </div>
@@ -437,11 +437,11 @@ export function TeamDocumentUploadStep({
             >
               <div className="flex flex-col gap-4">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+                  <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
                     Upload documents
                   </p>
                   {hasFiles ? (
-                    <span className="text-[12px] tabular-nums text-[color:var(--t2)]">
+                    <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">
                       {activeFiles.length} file{activeFiles.length === 1 ? '' : 's'}
                     </span>
                   ) : null}
@@ -461,14 +461,14 @@ export function TeamDocumentUploadStep({
                   {hasFiles ? (
                     <>
                       <Plus className="h-5 w-5 text-[color:var(--onb-blue)]" aria-hidden />
-                      <p className="text-[14px] font-medium text-[color:var(--t1)]">Add more files</p>
-                      <p className="text-center text-[12px] text-[color:var(--t2)]">Drop here or browse</p>
+                      <p className="text-sn-base font-medium text-[color:var(--t1)]">Add more files</p>
+                      <p className="text-center text-sn-xs text-[color:var(--t2)]">Drop here or browse</p>
                     </>
                   ) : (
                     <>
                       <Upload className="h-6 w-6 text-[color:var(--t2)]" aria-hidden />
-                      <p className="text-[15px] font-medium text-[color:var(--t1)]">Drop files here</p>
-                      <p className="max-w-xs text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      <p className="text-sn-base font-medium text-[color:var(--t1)]">Drop files here</p>
+                      <p className="max-w-xs text-center text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         PDF, Word, PowerPoint, Excel, HTML, or images
                       </p>
                     </>
@@ -476,7 +476,7 @@ export function TeamDocumentUploadStep({
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="mt-1 inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                    className="mt-1 inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-2 text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
                   >
                     <Paperclip className="h-4 w-4 text-[color:var(--onb-blue)]" aria-hidden />
                     {hasFiles ? 'Browse files' : 'Choose files'}
@@ -495,7 +495,7 @@ export function TeamDocumentUploadStep({
                 </div>
 
                 {docError ? (
-                  <p role="alert" className="text-[13px] text-[color:var(--r)]">
+                  <p role="alert" className="text-sn-sm text-[color:var(--r)]">
                     {docError}
                   </p>
                 ) : null}
@@ -512,7 +512,7 @@ export function TeamDocumentUploadStep({
               <div className="flex flex-col gap-4">
                 <label
                   htmlFor={notesFieldId}
-                  className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]"
+                  className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]"
                 >
                   {activeMissingFields.length > 0 ? 'Answer in your own words' : (
                     <>Additional information <span className="font-normal normal-case tracking-normal">(optional)</span></>
@@ -524,7 +524,7 @@ export function TeamDocumentUploadStep({
                   onChange={(e) => updateSectionNotes(e.target.value)}
                   placeholder={notesPlaceholder}
                   rows={isSingleMode ? 3 : 4}
-                  className={cn(onbInputCls(false), 'min-h-[5.5rem] resize-y py-2.5 text-[14px] leading-relaxed sm:min-h-[6rem]')}
+                  className={cn(onbInputCls(false), 'min-h-[5.5rem] resize-y py-2.5 text-sn-base leading-relaxed sm:min-h-[6rem]')}
                 />
               </div>
             </div>
@@ -539,9 +539,9 @@ export function TeamDocumentUploadStep({
                   title="I confirm I've shared what I can"
                   description={
                     isSingleMode
-                      ? 'We will analyze your document and populate your Company DNA template.'
+                      ? 'We will analyze your document and populate your Company Information template.'
                       : visitedLastTab
-                        ? 'You can add more documents later from Company DNA settings.'
+                        ? 'You can add more documents later from Company Information settings.'
                         : 'Review each topic above, then confirm to continue.'
                   }
                 />
@@ -553,7 +553,7 @@ export function TeamDocumentUploadStep({
         <div className="sticky bottom-0 z-[1] shrink-0 bg-[color:var(--s1)]/95 backdrop-blur-sm">
           <OnboardingCardFooter>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+            <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
               {isSingleMode
                 ? 'Single document · all sections extracted automatically'
                 : `Topic ${activeTabIndex + 1} of ${TEAM_DOCUMENT_UPLOAD_SECTIONS.length} · optional per section`}

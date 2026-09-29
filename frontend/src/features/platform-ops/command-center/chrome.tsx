@@ -23,7 +23,7 @@ export function StatusStrip({
       type="button"
       onClick={onOpenAlerts}
       className={cn(
-        'flex w-full items-center gap-2 border-b px-5 py-1.5 text-left text-[12px] sm:px-8',
+        'flex w-full items-center gap-2 border-b px-5 py-1.5 text-left text-sn-xs sm:px-8',
         down
           ? 'border-[color:var(--r)]/30 bg-[color:color-mix(in_oklab,var(--r)_12%,transparent)] text-[color:var(--r)]'
           : ok
@@ -31,11 +31,11 @@ export function StatusStrip({
             : 'border-[color:var(--a)]/30 bg-[color:color-mix(in_oklab,var(--a)_12%,transparent)] text-[color:var(--a)]',
       )}
     >
-      <span className="text-[13px]" aria-hidden>
+      <span className="text-sn-sm" aria-hidden>
         {down ? '🔴' : ok ? '🟢' : '🟠'}
       </span>
       <span className="font-medium">{message}</span>
-      <span className="ml-auto text-[11px] uppercase tracking-wide opacity-70">Incidents</span>
+      <span className="ml-auto text-sn-xs uppercase tracking-wide opacity-70">Incidents</span>
     </button>
   );
 }
@@ -59,7 +59,7 @@ export function FilterBar({
   return (
     <div className="flex flex-col gap-3 border-b border-[color:var(--line)] px-5 py-3 sm:px-8 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+        <span className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
           Viewing as: {viewingAs}
         </span>
         <div className="flex flex-wrap gap-1">
@@ -69,7 +69,7 @@ export function FilterBar({
               type="button"
               onClick={() => setRoleView(opt.id)}
               className={cn(
-                'rounded-full px-2.5 py-1 text-[12px] font-medium',
+                'rounded-full px-2.5 py-1 text-sn-xs font-medium',
                 roleView === opt.id
                   ? 'bg-[color:var(--blue)] text-white'
                   : 'bg-[color:var(--s3)] text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -88,7 +88,7 @@ export function FilterBar({
               type="button"
               onClick={() => setRange(opt.id)}
               className={cn(
-                'rounded-lg px-2 py-1 text-[11px] font-medium',
+                'rounded-lg px-2 py-1 text-sn-xs font-medium',
                 range === opt.id
                   ? 'bg-[color:var(--s3)] text-[color:var(--t1)]'
                   : 'text-[color:var(--t2)]',
@@ -101,7 +101,7 @@ export function FilterBar({
         <button
           type="button"
           onClick={() => setDensity(density === 'compact' ? 'comfortable' : 'compact')}
-          className="rounded-xl border border-[color:var(--line)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+          className="rounded-xl border border-[color:var(--line)] px-2.5 py-1 text-sn-xs font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
         >
           {density === 'compact' ? 'Compact' : 'Comfortable'}
         </button>
@@ -109,14 +109,14 @@ export function FilterBar({
           <button
             type="button"
             onClick={resetLayout}
-            className="text-[11px] font-medium text-[color:var(--blue)] hover:underline"
+            className="text-sn-xs font-medium text-[color:var(--blue)] hover:underline"
           >
             Reset layout
           </button>
         ) : null}
         <Link
           href="/ops/notifications"
-          className="hidden text-[11px] text-[color:var(--t2)] hover:underline sm:inline"
+          className="hidden text-sn-xs text-[color:var(--t2)] hover:underline sm:inline"
         >
           Alert log
         </Link>

@@ -225,14 +225,14 @@ export function EnablementPortfolioMatrix({
                 aria-label={`Open ${q.title} details`}
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">{q.title}</p>
-                  <span className="text-[12px] tabular-nums text-[color:var(--t2)]">
+                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{q.title}</p>
+                  <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">
                     {areas.length}
                   </span>
                 </div>
-                <p className={cn('mt-0.5 text-[11.5px]', A_META)}>{q.blurb}</p>
+                <p className={cn('mt-0.5 text-sn-xs', A_META)}>{q.blurb}</p>
                 {areas.length === 0 ? (
-                  <p className="mt-auto pt-3 text-[12px] text-[color:var(--t3)]">None — click for guidance</p>
+                  <p className="mt-auto pt-3 text-sn-xs text-[color:var(--t3)]">None — click for guidance</p>
                 ) : (
                   <ul className="mt-auto flex flex-wrap gap-1.5 pt-3">
                     {areas.map((a) => (
@@ -249,7 +249,7 @@ export function EnablementPortfolioMatrix({
                             }
                           }}
                           className={cn(
-                            'inline-block rounded-md bg-[color:color-mix(in_oklab,var(--s2)_55%,var(--s3))] px-2 py-1 text-[11.5px] text-[color:var(--t1)]',
+                            'inline-block rounded-md bg-[color:color-mix(in_oklab,var(--s2)_55%,var(--s3))] px-2 py-1 text-sn-xs text-[color:var(--t1)]',
                             'underline-offset-2 hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s2))] hover:text-[color:var(--blue)] hover:underline',
                           )}
                           aria-label={`View details for ${a.label}`}
@@ -285,7 +285,7 @@ export function CoverageHeatmap({ coverage }: { coverage: DnaCoveragePayload }) 
   const showVoice = coverage.areas.some((a) => a.voice_prompts > 0);
   const cols = [
     { key: 'dna_items' as const, label: 'DNA' },
-    { key: 'courses' as const, label: 'Courses' },
+    { key: 'courses' as const, label: 'Training' },
     { key: 'scenarios' as const, label: 'Scenarios' },
     ...(showVoice ? [{ key: 'voice_prompts' as const, label: 'Voice' }] : []),
   ];
@@ -323,11 +323,11 @@ export function CoverageHeatmap({ coverage }: { coverage: DnaCoveragePayload }) 
         <table className="w-full min-w-[300px] border-separate border-spacing-1">
           <thead>
             <tr>
-              <th className="w-[6rem] text-left text-[11px] font-medium text-[color:var(--t3)]" />
+              <th className="w-[6rem] text-left text-sn-xs font-medium text-[color:var(--t3)]" />
               {cols.map((c) => (
                 <th
                   key={c.key}
-                  className="px-1 text-center text-[11px] font-medium text-[color:var(--t3)]"
+                  className="px-1 text-center text-sn-xs font-medium text-[color:var(--t3)]"
                 >
                   {c.label}
                 </th>
@@ -337,7 +337,7 @@ export function CoverageHeatmap({ coverage }: { coverage: DnaCoveragePayload }) 
           <tbody>
             {coverage.areas.map((a) => (
               <tr key={a.key}>
-                <th className="pr-2 text-left text-[12.5px] font-medium text-[color:var(--t1)]">
+                <th className="pr-2 text-left text-sn-sm font-medium text-[color:var(--t1)]">
                   {a.label}
                 </th>
                 {cols.map((c) => {
@@ -345,7 +345,7 @@ export function CoverageHeatmap({ coverage }: { coverage: DnaCoveragePayload }) 
                   return (
                     <td key={c.key} className="p-0">
                       <div
-                        className="flex h-9 items-center justify-center rounded-[8px] text-[12.5px] font-semibold tabular-nums text-[color:var(--t1)]"
+                        className="flex h-9 items-center justify-center rounded-[8px] text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]"
                         style={{ background: cellBg(n) }}
                         title={`${a.label} · ${c.label}: ${n}`}
                       >
@@ -440,10 +440,10 @@ export function RampToReadyFunnel({
             {steps.map((step) => (
               <div key={step.key} className="min-w-0">
                 <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                  <span className="text-[12.5px] font-medium text-[color:var(--t1)]">
+                  <span className="text-sn-sm font-medium text-[color:var(--t1)]">
                     {step.label}
                   </span>
-                  <span className="text-[12px] tabular-nums text-[color:var(--t2)]">
+                  <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">
                     <span className="font-semibold text-[color:var(--t1)]">{step.count}</span>
                     <span className="mx-1 text-[color:var(--t3)]">·</span>
                     {step.reachPct}%

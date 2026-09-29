@@ -57,7 +57,7 @@ function SortableHead({
         type="button"
         onClick={onClick}
         className={cn(
-          'inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]',
+          'inline-flex items-center gap-1 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]',
           active && 'text-[color:var(--t1)]',
         )}
       >
@@ -148,7 +148,7 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         {active.name} readiness, ramp, and close rate. Compare other rooftops only when you expand
         the comparison.
       </p>
@@ -166,11 +166,11 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
             key={label}
             className="rounded-[11px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
               {label}
             </p>
             <p
-              className="mt-1 text-[20px] font-bold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]"
+              className="mt-1 text-sn-lg font-bold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]"
               style={label === 'Readiness' && current?.readinessAvg != null ? { color: currentTone === 'green' ? 'var(--g)' : currentTone === 'amber' ? 'var(--a)' : currentTone === 'red' ? 'var(--r)' : undefined } : undefined}
             >
               {value}
@@ -180,7 +180,7 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
       </div>
 
       <CompareWithOtherBranches>
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         All stores ranked by readiness, ramp, and close rate, lowest first. Click a row to open
         that store in Portfolio Health.
       </p>
@@ -204,7 +204,7 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search store"
-              className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[12.5px] shadow-none"
+              className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-sm shadow-none"
               aria-label="Filter stores by name"
             />
           </div>
@@ -265,6 +265,7 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[820px]"
       >
         {paged.slice.map((row, i) => {
@@ -294,7 +295,7 @@ export function StoreVsStoreTab({ model }: { model: BenchmarkingModel }) {
             >
               <TeamTableCell compact className="font-medium">
                 <span className="block">{row.store}</span>
-                <span className="mt-0.5 block text-[11.5px] font-normal text-[color:var(--t2)]">
+                <span className="mt-0.5 block text-sn-xs font-normal text-[color:var(--t2)]">
                   {row.brand}
                 </span>
               </TeamTableCell>

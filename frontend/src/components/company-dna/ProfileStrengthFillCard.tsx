@@ -41,10 +41,10 @@ export function ProfileStrengthFillCard({ remaining, onClick, className }: Profi
           <Plus className="size-6 text-[color:var(--blue)]" aria-hidden />
         )}
       </div>
-      <h3 className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]">
+      <h3 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)] transition-colors group-hover:text-[color:var(--blue)]">
         {atMax ? 'All done' : 'Finish profile'}
       </h3>
-      <p className={cn('mt-1.5 max-w-[14rem] text-[12px] leading-snug', DNA_CARD_MUTED)}>
+      <p className={cn('mt-1.5 max-w-[14rem] text-sn-xs leading-snug', DNA_CARD_MUTED)}>
         {atMax
           ? 'Your profile is complete.'
           : `${remaining}% left — tap to answer a few quick questions.`}

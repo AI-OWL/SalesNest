@@ -20,7 +20,7 @@ export type LandingCapabilityData = {
 export const LANDING_CAPABILITIES: LandingCapabilityData[] = [
   {
     id: 'company-dna',
-    label: 'Company DNA',
+    label: 'Company Information',
     story:
       'Your product, buyers, and objections in one source of truth. Everything Hatch builds starts here.',
     iconKey: 'brain',

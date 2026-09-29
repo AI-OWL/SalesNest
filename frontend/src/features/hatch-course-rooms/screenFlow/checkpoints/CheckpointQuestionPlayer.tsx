@@ -183,7 +183,7 @@ export function CheckpointQuestionPlayer<T extends CheckpointBlockType>({
 
   return (
     <div className={className} data-checkpoint-question-player={type}>
-      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+      <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">
         {CHECKPOINT_QUESTION_TYPE_LABELS[type]}
       </p>
       {body}

@@ -73,14 +73,14 @@ export function CcTooltip({
       style={{ outline: 'none' }}
     >
       {label != null && label !== '' ? (
-        <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--t2)]">
+        <p className="mb-0.5 text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t2)]">
           {String(label)}
         </p>
       ) : null}
       {rows.map((row, i) => (
         <p
           key={`${row.name ?? row.dataKey ?? i}`}
-          className="flex items-center gap-1.5 text-[12px] leading-tight text-[color:var(--t2)]"
+          className="flex items-center gap-1.5 text-sn-xs leading-tight text-[color:var(--t2)]"
         >
           <span
             className="size-1.5 shrink-0 rounded-full"
@@ -354,7 +354,7 @@ export function HeatmapGrid({ data }: { data: Heatmap }) {
   const lookup = new Map(data.cells.map((c) => [`${c.row}:${c.col}`, c.value]));
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[11px]">
+      <table className="sn-table-05 w-full border-collapse text-sn-xs">
         <thead>
           <tr>
             <th className="p-1 text-left font-medium text-[color:var(--t2)]">Model</th>

@@ -19,7 +19,7 @@ export function TeamInvitePaywallNotice({ message }: TeamInvitePaywallNoticeProp
     <div className="rounded-xl border border-[color:color-mix(in_oklab,var(--a)_25%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_6%,var(--s2))] px-4 py-3">
       <div className="flex gap-2.5">
         <Shield className="mt-0.5 size-4 shrink-0 text-[color:var(--a)]" />
-        <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
           {message || 'Upgrade your plan to invite more team members.'}
         </p>
       </div>
@@ -70,10 +70,10 @@ export function TeamInviteSendSection({
       className={cn(TEAM_INVITE_SURFACE, 'flex h-full min-h-0 flex-1 flex-col px-5 py-5 sm:px-6 sm:py-6')}
     >
       <header className="mb-5 shrink-0">
-        <h2 className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">
+        <h2 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">
           Send invite
         </h2>
-        <p className="mt-1 min-h-[2.5rem] text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="mt-1 min-h-[2.5rem] text-sn-sm leading-relaxed text-[color:var(--t2)]">
           Add emails, pick a role, and we&apos;ll send login credentials.
         </p>
       </header>
@@ -104,14 +104,14 @@ export function TeamInviteTeamSection({
       <div className={cn(SETTINGS_PANEL, 'overflow-hidden')}>
         <div className="flex items-start justify-between gap-4 border-b border-[color:var(--line2)] px-5 py-4">
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">Your team</p>
-            <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Your team</p>
+            <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
               Active members and invites waiting to be accepted.
             </p>
           </div>
           <Link
             href={teamLinkHref}
-            className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+            className="inline-flex shrink-0 items-center gap-1 text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
           >
             Full team
             <ChevronRight className="size-3.5" />
@@ -126,14 +126,14 @@ export function TeamInviteTeamSection({
     <section aria-label="Team roster and invitations">
       <header className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">
+          <h2 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">
             Roster & invitations
           </h2>
-          <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
             Track who joined and manage outstanding invites.
           </p>
         </div>
-        <Link href={teamLinkHref} className="text-[13px] font-medium text-[color:var(--blue)] hover:underline">
+        <Link href={teamLinkHref} className="text-sn-sm font-medium text-[color:var(--blue)] hover:underline">
           {teamLinkLabel}
         </Link>
       </header>

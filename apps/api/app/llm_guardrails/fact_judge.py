@@ -355,7 +355,7 @@ async def score_claims(
     )
     user = (
         f"TARGET OBJECTIVE / USER INTENT:\n{objective_text}\n\n"
-        f"CONTEXT (retrieved Company DNA / source chunks):\n{context}\n\n"
+        f"CONTEXT (retrieved Company Information / source chunks):\n{context}\n\n"
         f"GENERATED (gpt-4o-mini draft):\n{claims_text}"
     )
 

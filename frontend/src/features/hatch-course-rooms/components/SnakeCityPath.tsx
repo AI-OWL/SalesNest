@@ -366,7 +366,7 @@ export function SnakeCityPath({
           background: var(--sn-dash-brand);
           color: white; border: none; font-size: 15px; font-weight: 600;
           cursor: pointer; transition: all .2s;
-          font-family: 'DM Sans', sans-serif; letter-spacing: .01em;
+          font-family: var(--font-sans); letter-spacing: -0.01em;
         }
         .enter-btn:hover { opacity: .9; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(79,107,255,.35); }
         .enter-btn:active { transform: translateY(0); }
@@ -378,7 +378,7 @@ export function SnakeCityPath({
           border: 1px solid rgba(255,255,255,0.06);
           border-radius: 14px;
           transition: all .2s;
-          font-family: 'DM Sans', sans-serif;
+          font-family: var(--font-sans);
         }
         .module-row[data-clickable="true"] { cursor: pointer; }
         .module-row[data-clickable="true"]:hover {
@@ -953,7 +953,7 @@ function Building({
               <text y="4" textAnchor="middle"
                 fill="white" fontSize="11" fontWeight="800"
                 letterSpacing="0.16em"
-                fontFamily="DM Sans, sans-serif">
+                fontFamily="var(--font-sans)">
                 YOU ARE HERE
               </text>
               {/* Pin tail pointing down toward building rooftop */}
@@ -971,20 +971,20 @@ function Building({
             fill={isActive ? 'var(--sn-dash-brand)' : isDone ? persona.accent : 'rgba(255,255,255,0.32)'}
             fontSize="12" fontWeight="800"
             letterSpacing="0.16em"
-            fontFamily="DM Sans, sans-serif">
+            fontFamily="var(--font-sans)">
             MODULE {String(i + 1).padStart(2, '0')}
           </text>
           <text y={24} textAnchor="middle"
             fill={isLocked ? 'rgba(255,255,255,0.36)' : isActive ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.88)'}
             fontSize="17" fontWeight="700"
-            fontFamily="DM Sans, sans-serif">
+            fontFamily="var(--font-sans)">
             {moduleTitle.length > 18 ? moduleTitle.substring(0, 18) + '…' : moduleTitle}
           </text>
           <text y={44} textAnchor="middle"
             fill="rgba(255,255,255,0.42)"
             fontSize="13" fontWeight="500"
             letterSpacing="0.04em"
-            fontFamily="DM Sans, sans-serif">
+            fontFamily="var(--font-sans)">
             {persona.name} · {(i + 1) * 25} pts
           </text>
         </g>

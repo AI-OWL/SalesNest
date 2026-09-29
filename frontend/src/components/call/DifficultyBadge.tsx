@@ -34,7 +34,7 @@ export function DifficultyBadge({ level, showLabel = true, size = 'md' }: Props)
   }, [level, prev])
 
   const px = size === 'sm' ? 'px-2 py-0.5' : 'px-3 py-1'
-  const text = size === 'sm' ? 'text-[10px]' : 'text-xs'
+  const text = size === 'sm' ? 'text-sn-xs' : 'text-xs'
 
   return (
     <AnimatePresence mode="wait">

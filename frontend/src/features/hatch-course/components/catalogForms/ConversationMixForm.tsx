@@ -142,7 +142,7 @@ function MoveMultiSelect({
               disabled={disabled}
               onClick={() => toggle(id)}
               className={cn(
-                'rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+                'rounded-lg px-2.5 py-1.5 text-sn-xs font-medium transition-colors',
                 active
                   ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]'
                   : 'bg-[color:var(--s1)] text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] hover:bg-[color:var(--s2)]',
@@ -194,7 +194,7 @@ export function ConversationMixForm({
 
   return (
     <div className="space-y-4">
-      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
         Per buyer personality, pick exactly three correct opening moves (and optionally up to six shown options) from
         the fixed move vocabulary.
       </p>

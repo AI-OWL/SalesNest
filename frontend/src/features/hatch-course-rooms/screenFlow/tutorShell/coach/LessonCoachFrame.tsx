@@ -177,7 +177,7 @@ export function LessonCoachFrame({
           <div
             className={cn(
               'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
-              'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+              'transition-[padding] duration-200 ease-&lsqb;cubic-bezier(0.25,0.1,0.25,1)&rsqb;',
             )}
             style={{
               paddingLeft: tutorOpen ? COACH_CONTENT_MIRROR_PAD : 0,

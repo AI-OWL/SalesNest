@@ -55,11 +55,11 @@ export function NewModuleMethodModal({
         )}
       >
         <DialogHeader className="space-y-0 border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-6 pt-7 sm:px-8 sm:pb-7 sm:pt-8">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">New lesson</p>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">New lesson</p>
           <DialogTitle className="mt-3 text-left font-[family-name:var(--font-display)] text-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-[1.35rem] sm:leading-snug">
             How do you want to create it?
           </DialogTitle>
-          <DialogDescription className="mt-2 max-w-[52ch] text-left text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
+          <DialogDescription className="mt-2 max-w-[52ch] text-left text-sn-sm leading-relaxed text-[color:var(--t2)] sm:text-sn-base">
             Choose a path. You can go back anytime — nothing is saved until you finish a flow.
           </DialogDescription>
         </DialogHeader>
@@ -73,7 +73,7 @@ export function NewModuleMethodModal({
               <div
                 className={cn(optionBase, 'cursor-not-allowed opacity-[0.72]')}
                 aria-disabled
-                aria-label="From company DNA — unavailable until profile health reaches 40 percent"
+                aria-label="From Company Information — unavailable until profile health reaches 40 percent"
               >
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#8E97A3]">
                   {dnaLoading ? (
@@ -82,16 +82,16 @@ export function NewModuleMethodModal({
                     <Lock className="size-5" strokeWidth={1.75} aria-hidden />
                   )}
                 </span>
-                <span className="mt-3 text-[15px] font-semibold tracking-tight text-white sm:text-base">
-                  From company DNA
+                <span className="mt-3 text-sn-base font-semibold tracking-tight text-white sm:text-base">
+                  From Company Information
                 </span>
-                <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
+                <span className="mt-2.5 flex-1 text-sn-sm leading-relaxed text-[#C4CBD4] sm:text-sn-base">
                   {dnaLoading
-                    ? 'Checking your Company DNA health…'
+                    ? 'Checking your Company Information health…'
                     : `Requires overall DNA health ≥ 40%.${typeof dnaOverallPercent === 'number' ? ` Yours is ${dnaOverallPercent}%.` : ''} Use Hatch or Upload, or `}
                   {!dnaLoading ? (
                     <Link href="/companydna" className="font-medium text-[#3772FF] underline decoration-[#3772FF]/35 underline-offset-2">
-                      open Company DNA
+                      open Company Information
                     </Link>
                   ) : null}
                   {!dnaLoading ? '.' : null}
@@ -102,13 +102,13 @@ export function NewModuleMethodModal({
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#3772FF] transition-colors group-hover:border-[#5B93FF]/40 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)]">
                   <Sparkles className="size-5" strokeWidth={1.75} aria-hidden />
                 </span>
-                <span className="mt-3 text-[15px] font-semibold tracking-tight text-white sm:text-base">
-                  From company DNA
+                <span className="mt-3 text-sn-base font-semibold tracking-tight text-white sm:text-base">
+                  From Company Information
                 </span>
-                <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
+                <span className="mt-2.5 flex-1 text-sn-sm leading-relaxed text-[#C4CBD4] sm:text-sn-base">
                   Uses your company profile — audience and skills so lessons match how your team sells.
                 </span>
-                <span className="mt-5 text-[12px] font-medium text-[#3772FF]">Continue →</span>
+                <span className="mt-5 text-sn-xs font-medium text-[#3772FF]">Continue →</span>
               </button>
             )}
 
@@ -116,24 +116,24 @@ export function NewModuleMethodModal({
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#3772FF] transition-colors group-hover:border-[#5B93FF]/40 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)]">
                 <Wand2 className="size-5" strokeWidth={1.75} aria-hidden />
               </span>
-              <span className="mt-3 text-[15px] font-semibold tracking-tight text-white sm:text-base">Hatch</span>
-              <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
+              <span className="mt-3 text-sn-base font-semibold tracking-tight text-white sm:text-base">Hatch</span>
+              <span className="mt-2.5 flex-1 text-sn-sm leading-relaxed text-[#C4CBD4] sm:text-sn-base">
                 Guided questions — tailored module without uploading files first.
               </span>
-              <span className="mt-5 text-[12px] font-medium text-[#3772FF]">Continue →</span>
+              <span className="mt-5 text-sn-xs font-medium text-[#3772FF]">Continue →</span>
             </button>
 
             <button type="button" className={optionBase} onClick={() => onSelectMethod('upload')}>
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#32343A] bg-[#1C1D21] text-[#3772FF] transition-colors group-hover:border-[#5B93FF]/40 group-hover:bg-[color-mix(in_oklab,#5B93FF_18%,#1C1D21)]">
                 <UploadCloud className="size-5" strokeWidth={1.75} aria-hidden />
               </span>
-              <span className="mt-3 text-[15px] font-semibold tracking-tight text-white sm:text-base">
+              <span className="mt-3 text-sn-base font-semibold tracking-tight text-white sm:text-base">
                 Upload or build manually
               </span>
-              <span className="mt-2.5 flex-1 text-[13px] leading-relaxed text-[#C4CBD4] sm:text-[14px]">
+              <span className="mt-2.5 flex-1 text-sn-sm leading-relaxed text-[#C4CBD4] sm:text-sn-base">
                 Bring a file or paste content — or start blank with Hatch suggestions along the way.
               </span>
-              <span className="mt-5 text-[12px] font-medium text-[#3772FF]">Continue →</span>
+              <span className="mt-5 text-sn-xs font-medium text-[#3772FF]">Continue →</span>
             </button>
           </div>
         </div>

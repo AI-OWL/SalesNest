@@ -1,4 +1,4 @@
-"""Company DNA Manager catalog from live company_dna rows."""
+"""Company Information Manager catalog from live company_dna rows."""
 
 from __future__ import annotations
 
@@ -202,7 +202,9 @@ def build_dna_items(
         signal_at = None
         overall = dna_overall_pct(master_dna)
         if overall is not None and overall < 40:
-            signal_detail = f"Company DNA overall health is {overall:.0f}% (below the 40% floor)"
+            signal_detail = (
+                f"Company Information overall health is {overall:.0f}% (below the 40% floor)"
+            )
             signal_at = last_edited_at
         elif weak_health:
             signal_detail = "At least one rooftop in this section has DNA health below 40%"
@@ -250,7 +252,7 @@ def build_dna_items(
                         "version_id": f"{item_id}_current",
                         "edited_at": last_edited_at.isoformat(),
                         "edited_by": master_unit.name,
-                        "change_summary": "Current Company DNA",
+                        "change_summary": "Current Company Information",
                         "content_snapshot": content,
                     }
                 ],

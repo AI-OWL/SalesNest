@@ -1184,7 +1184,7 @@ class HatchLearningService:
                             db,
                             organization_id=rep.organization_id,
                             rep_profile=rep,
-                            module_title=module.title or "Company DNA",
+                            module_title=module.title or "Company Information",
                             module_id=str(module_id),
                             performance=perf,
                         )

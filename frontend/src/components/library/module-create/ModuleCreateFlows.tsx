@@ -328,21 +328,21 @@ export function DnaCreateFlow({
     return (
       <div className="text-[color:var(--t1)]">
         <DnaHorizontalStepper current={2} />
-        <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[26px]">
+        <h2 className="mt-2 text-sn-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-sn-xl">
           Building your module…
         </h2>
-        <p className="mt-2 text-[14px] text-[color:var(--t2)]">Usually about a minute. You can close this and come back.</p>
+        <p className="mt-2 text-sn-base text-[color:var(--t2)]">Usually about a minute. You can close this and come back.</p>
         <div className="mt-6 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-6">
-          <p className="text-[14px] font-medium text-[color:var(--t1)]">Hatch is building “{label}”…</p>
+          <p className="text-sn-base font-medium text-[color:var(--t1)]">Hatch is building “{label}”…</p>
           <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-[color:var(--line2)]">
             <div
               className="h-full bg-[color:var(--blue)] transition-all duration-300"
               style={{ width: `${progress.pct}%` }}
             />
           </div>
-          <ol className="mt-5 space-y-2.5 text-[12px] text-[color:var(--t2)]">
+          <ol className="mt-5 space-y-2.5 text-sn-xs text-[color:var(--t2)]">
             {[
-              'Reading company DNA profile',
+              'Reading Company Information profile',
               'Identifying key objections from call recordings',
               'Writing lesson scripts and voice scenarios',
               'Creating scoring rubric',
@@ -355,18 +355,18 @@ export function DnaCreateFlow({
             ))}
           </ol>
         </div>
-        <div className="mt-4 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-5 py-3.5 text-[12px] leading-snug text-[color:var(--t2)]">
+        <div className="mt-4 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-5 py-3.5 text-sn-xs leading-snug text-[color:var(--t2)]">
           You can close this window — the module will appear in your Library as a draft when ready.
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            className="text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+            className="text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
             onClick={onCloseWhileBuilding}
           >
             Close — notify me when done
           </button>
-          <span className="inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-[12px] text-[color:var(--t2)]">
+          <span className="inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-sn-xs text-[color:var(--t2)]">
             <Loader2 className="size-3.5 animate-spin text-[color:var(--blue)]" aria-hidden />
             Waiting…
           </span>
@@ -379,43 +379,43 @@ export function DnaCreateFlow({
   return (
     <div className="text-[color:var(--t1)]">
       <DnaHorizontalStepper current={3} />
-      <h2 className="mt-2 text-[24px] font-semibold tracking-tight text-[color:var(--t1)] sm:text-[26px]">
+      <h2 className="mt-2 text-sn-xl font-semibold tracking-tight text-[color:var(--t1)] sm:text-sn-xl">
         Your module is ready — review it
       </h2>
-      <p className="mt-2 text-[14px] text-[color:var(--t2)]">Edit the title, then save or publish.</p>
+      <p className="mt-2 text-sn-base text-[color:var(--t2)]">Edit the title, then save or publish.</p>
       <div className="mt-6 overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)]">
         <div className="px-6 py-5">
-          <p className="mb-1.5 text-[11px] font-medium text-[color:var(--t2)]">Module title</p>
+          <p className="mb-1.5 text-sn-xs font-medium text-[color:var(--t2)]">Module title</p>
           <FlowInput
             value={titleEdit}
             onChange={(e) => setTitleEdit(e.target.value)}
             className="border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--bb)]"
           />
-          <p className="mt-2 text-[11px] text-[color:var(--t2)]">
+          <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
             {mod.lesson_count} lessons · ~{mod.estimated_minutes} min · Voice Hatch scored
           </p>
-          <span className="mt-2 inline-block rounded-md bg-[color:var(--gt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--g)]">
+          <span className="mt-2 inline-block rounded-md bg-[color:var(--gt)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--g)]">
             Hatch generated
           </span>
         </div>
         <ul className="divide-y divide-[color:var(--line2)]">
           {mod.lessons.map((lesson, i) => (
             <li key={lesson.id} className="flex items-center gap-3 px-6 py-3">
-              <span className="w-5 text-[11px] font-semibold text-[color:var(--t3)]">{i + 1}</span>
-              <span className="flex-1 text-[12px] font-medium text-[color:var(--t1)]">{lesson.title}</span>
-              <span className="rounded bg-[color:var(--bt)] px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+              <span className="w-5 text-sn-xs font-semibold text-[color:var(--t3)]">{i + 1}</span>
+              <span className="flex-1 text-sn-xs font-medium text-[color:var(--t1)]">{lesson.title}</span>
+              <span className="rounded bg-[color:var(--bt)] px-1.5 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)]">
                 {lesson.type === 'voice_drill' ? 'Voice drill' : lesson.type === 'ai_scored' ? 'Hatch scored' : 'Reading'}
               </span>
-              <span className="text-[11px] text-[color:var(--t3)]">{lesson.duration_minutes}m</span>
+              <span className="text-sn-xs text-[color:var(--t3)]">{lesson.duration_minutes}m</span>
             </li>
           ))}
         </ul>
       </div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <div>
-          <p className="mb-1.5 text-[11px] font-medium text-[color:var(--t2)]">Assign to track</p>
+          <p className="mb-1.5 text-sn-xs font-medium text-[color:var(--t2)]">Assign to track</p>
           <select
-            className="w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5 text-[13px] text-[color:var(--t1)] outline-none focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--bb)]"
+            className="w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5 text-sn-sm text-[color:var(--t1)] outline-none focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--bb)]"
             value={trackId}
             onChange={(e) => setTrackId(e.target.value)}
           >
@@ -431,7 +431,7 @@ export function DnaCreateFlow({
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 pt-2">
         <button
           type="button"
-          className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-2.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+          className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-2.5 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
           onClick={() => void onFinished(mod, 'edit')}
         >
           Edit in full editor
@@ -439,14 +439,14 @@ export function DnaCreateFlow({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-2.5 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
+            className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 py-2.5 text-sn-xs font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
             onClick={() => void patchStatus('draft')}
           >
             Save as draft
           </button>
           <button
             type="button"
-            className="rounded-lg bg-[color:var(--blue)] px-3.5 py-2.5 text-[12px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            className="rounded-lg bg-[color:var(--blue)] px-3.5 py-2.5 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
             onClick={() => void patchStatus('live')}
           >
             Publish module →
@@ -483,8 +483,8 @@ function HatchCoachDnaPreview({
   }
   if (!wire) {
     return (
-      <p className="rounded-xl border border-dashed border-[color:var(--line)] bg-[color:var(--s3)]/35 px-3 py-3 text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
-        Company DNA isn&apos;t available yet. You can still add notes below — the coach will use your upload and answers.
+      <p className="rounded-xl border border-dashed border-[color:var(--line)] bg-[color:var(--s3)]/35 px-3 py-3 text-center text-sn-xs leading-relaxed text-[color:var(--t3)]">
+        Company Information isn&apos;t available yet. You can still add notes below — the coach will use your upload and answers.
       </p>
     )
   }
@@ -497,26 +497,26 @@ function HatchCoachDnaPreview({
     <div className="space-y-3">
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/45 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Workspace</p>
-          <p className="mt-1 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{wire.company_name || 'Your company'}</p>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Workspace</p>
+          <p className="mt-1 text-sn-base font-semibold leading-snug text-[color:var(--t1)]">{wire.company_name || 'Your company'}</p>
           <div className="mt-2 flex items-center gap-2">
             <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
               <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${overall}%` }} />
             </div>
-            <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[color:var(--t2)]">{overall}%</span>
+            <span className="shrink-0 text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">{overall}%</span>
           </div>
         </div>
         <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/45 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Offer snapshot</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t1)]">{product ? clipText(product, 200) : ''}</p>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Offer snapshot</p>
+          <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t1)]">{product ? clipText(product, 200) : ''}</p>
         </div>
       </div>
       {(icp || vps.length > 0) && (
         <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/35 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Buyer lens</p>
-          {icp ? <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{clipText(icp, 220)}</p> : null}
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Prospect lens</p>
+          {icp ? <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">{clipText(icp, 220)}</p> : null}
           {vps.length > 0 ? (
-            <ul className="mt-2 space-y-1 text-[11px] leading-snug text-[color:var(--t3)]">
+            <ul className="mt-2 space-y-1 text-sn-xs leading-snug text-[color:var(--t3)]">
               {vps.map((vp, i) => (
                 <li key={i} className="flex gap-2">
                   <span className="text-[color:var(--blue)]" aria-hidden>
@@ -531,8 +531,8 @@ function HatchCoachDnaPreview({
       )}
       {docExcerptPreview ? (
         <div className="rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)]/35 p-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">From your file</p>
-          <p className="mt-1 text-[11px] leading-relaxed text-[color:var(--t2)]">{clipText(docExcerptPreview, 280)}</p>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">From your file</p>
+          <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">{clipText(docExcerptPreview, 280)}</p>
         </div>
       ) : null}
     </div>
@@ -576,7 +576,7 @@ function HatchCoachBootLoading({
           <span className="absolute inset-0 animate-ping rounded-full bg-[color:var(--blue)]/25" aria-hidden />
           <Loader2 className="relative size-8 animate-spin text-[color:var(--blue)]" aria-hidden />
         </div>
-        <p className="max-w-[36ch] text-center text-[12px] leading-relaxed text-[color:var(--t2)]">
+        <p className="max-w-[36ch] text-center text-sn-xs leading-relaxed text-[color:var(--t2)]">
           Compressing DNA + your notes into the first question…
         </p>
       </div>
@@ -993,11 +993,11 @@ export function WizardCreateFlow({
     return (
       <div className="space-y-6">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch</p>
-          <h2 className="text-[20px] font-semibold tracking-tight text-[color:var(--t1)]">How should we capture your playbook?</h2>
-          <p className="max-w-[56ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch</p>
+          <h2 className="text-sn-lg font-semibold tracking-tight text-[color:var(--t1)]">How should we capture your playbook?</h2>
+          <p className="max-w-[56ch] text-sn-base leading-relaxed text-[color:var(--t2)]">
             SalesNest compresses onboarding for new hires, ramping reps, and product launches into realistic drills. Start
-            with intent, or drop in a brief — we only ask the signals Company DNA does not already cover (up to{' '}
+            with intent, or drop in a brief — we only ask the signals Company Information does not already cover (up to{' '}
             {HATCH_MAX_STEPS} beats).
           </p>
         </div>
@@ -1010,8 +1010,8 @@ export function WizardCreateFlow({
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--blue)]">
               <MessageSquareText className="size-5" aria-hidden />
             </span>
-            <span className="text-[15px] font-semibold text-[color:var(--t1)]">Guided signals</span>
-            <span className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <span className="text-sn-base font-semibold text-[color:var(--t1)]">Guided signals</span>
+            <span className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Tap cards, rate readiness, or type — the coach adapts each question to your team and DNA.
             </span>
           </button>
@@ -1023,14 +1023,14 @@ export function WizardCreateFlow({
             <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--blue)]">
               <FileText className="size-5" aria-hidden />
             </span>
-            <span className="text-[15px] font-semibold text-[color:var(--t1)]">Source file first</span>
-            <span className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <span className="text-sn-base font-semibold text-[color:var(--t1)]">Source file first</span>
+            <span className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Upload talk tracks, ethics memos, or SKU notes — we extract on the server, then ask only what is missing.
             </span>
           </button>
         </div>
         <div className="flex justify-end">
-          <button type="button" className="text-[12px] text-[color:var(--t3)] hover:text-[color:var(--t1)]" onClick={onCancel}>
+          <button type="button" className="text-sn-xs text-[color:var(--t3)] hover:text-[color:var(--t1)]" onClick={onCancel}>
             Cancel
           </button>
         </div>
@@ -1042,9 +1042,9 @@ export function WizardCreateFlow({
     return (
       <div className="space-y-6">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Document</p>
-          <h2 className="text-[20px] font-semibold tracking-tight text-[color:var(--t1)]">Upload your source material</h2>
-          <p className="max-w-[56ch] text-[14px] text-[color:var(--t2)]">PDF or Word (.docx) — we extract text on the backend (same pipeline as course generation).</p>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Document</p>
+          <h2 className="text-sn-lg font-semibold tracking-tight text-[color:var(--t1)]">Upload your source material</h2>
+          <p className="max-w-[56ch] text-sn-base text-[color:var(--t2)]">PDF or Word (.docx) — we extract text on the backend (same pipeline as course generation).</p>
         </div>
         <input ref={docInputRef} type="file" accept=".pdf,.docx" className="hidden" onChange={(e) => void handleDocFile(e.target.files?.[0])} />
         <button
@@ -1056,21 +1056,21 @@ export function WizardCreateFlow({
           {extracting ? (
             <>
               <Loader2 className="size-8 animate-spin text-[color:var(--blue)]" aria-hidden />
-              <span className="text-[13px] text-[color:var(--t2)]">Reading your document…</span>
+              <span className="text-sn-sm text-[color:var(--t2)]">Reading your document…</span>
             </>
           ) : (
             <>
               <UploadIcon className="size-8 text-[color:var(--blue)] opacity-90" aria-hidden />
-              <span className="text-[14px] font-medium text-[color:var(--t1)]">Drop or choose a file</span>
-              <span className="text-[12px] text-[color:var(--t3)]">PDF or DOCX · Max 6 MB</span>
+              <span className="text-sn-base font-medium text-[color:var(--t1)]">Drop or choose a file</span>
+              <span className="text-sn-xs text-[color:var(--t3)]">PDF or DOCX · Max 6 MB</span>
             </>
           )}
         </button>
         <div className="flex justify-between gap-3">
-          <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={resetToPick}>
+          <button type="button" className="text-sn-xs text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={resetToPick}>
             ← Back
           </button>
-          <button type="button" className="text-[12px] text-[color:var(--t3)] hover:text-[color:var(--t1)]" onClick={onCancel}>
+          <button type="button" className="text-sn-xs text-[color:var(--t3)] hover:text-[color:var(--t1)]" onClick={onCancel}>
             Cancel
           </button>
         </div>
@@ -1086,7 +1086,7 @@ export function WizardCreateFlow({
     return (
       <div className="space-y-6">
         <div className="mx-auto w-full max-w-lg space-y-1 sm:max-w-xl">
-          <div className="flex items-center justify-between text-[10px] font-medium uppercase tracking-[0.14em] text-[color:var(--t3)]">
+          <div className="flex items-center justify-between text-sn-xs font-medium uppercase tracking-[0.14em] text-[color:var(--t3)]">
             <span>Hatch · {wizardMode === 'document' ? 'Source path' : 'Guided signals'}</span>
             <span className="text-[color:var(--blue)]">{sufficient ? 'Ready' : `Signal ${userTurns + 1} / ${HATCH_MAX_STEPS}`}</span>
           </div>
@@ -1109,7 +1109,7 @@ export function WizardCreateFlow({
               .map((m, i) => (
                 <span
                   key={`${i}-${m.content.slice(0, 20)}`}
-                  className="max-w-[min(100%,280px)] truncate rounded-full border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-1 text-[11px] text-[color:var(--t2)]"
+                  className="max-w-[min(100%,280px)] truncate rounded-full border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-1 text-sn-xs text-[color:var(--t2)]"
                   title={m.content}
                 >
                   {m.content.length > 72 ? `${m.content.slice(0, 72)}…` : m.content}
@@ -1146,20 +1146,20 @@ export function WizardCreateFlow({
                         queryLoading={dnaCoachQuery.isLoading}
                       />
                     </div>
-                    <div className="rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-3 text-[13px] leading-relaxed text-red-100/90">
+                    <div className="rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-3 text-sn-sm leading-relaxed text-red-100/90">
                       {bootstrapError}
                     </div>
                     <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-center sm:gap-3">
                       <button
                         type="button"
-                        className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
+                        className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-4 py-2.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
                         onClick={resetToPick}
                       >
                         Start over
                       </button>
                       <button
                         type="button"
-                        className="rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-[color:var(--blue)]/15 transition-opacity hover:opacity-95"
+                        className="rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white shadow-lg shadow-[color:var(--blue)]/15 transition-opacity hover:opacity-95"
                         onClick={() => void runCoachBootstrap()}
                       >
                         Try again
@@ -1171,13 +1171,13 @@ export function WizardCreateFlow({
                 {!bootstrapLoading && messages.length === 0 && !bootstrapError && !p ? (
                   <div className="space-y-5">
                     <div className="text-center">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
+                      <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
                         {wizardMode === 'document' ? 'Hatch · Source path' : 'Hatch · Guided signals'}
                       </p>
                       <h3 className="mt-2 text-balance text-[clamp(1.15rem,2.4vw,1.5rem)] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
-                        Ground the coach in Company DNA
+                        Ground the coach in Company Information
                       </h3>
-                      <p className="mx-auto mt-2 max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      <p className="mx-auto mt-2 max-w-[52ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         Below is what we send with your first turn. Add anything this module should emphasise — optional, but
                         it sharpens signal 1.
                       </p>
@@ -1190,7 +1190,7 @@ export function WizardCreateFlow({
                       />
                     </div>
                     <div className="space-y-2">
-                      <p className="text-[11px] font-medium text-[color:var(--t2)]">
+                      <p className="text-sn-xs font-medium text-[color:var(--t2)]">
                         Additional context <span className="font-normal text-[color:var(--t3)]">(optional)</span>
                       </p>
                       <FlowTextarea
@@ -1205,7 +1205,7 @@ export function WizardCreateFlow({
                     <div className="flex flex-col-reverse gap-2 border-t border-[color:var(--line)] pt-5 sm:flex-row sm:items-center sm:justify-between">
                       <button
                         type="button"
-                        className="rounded-xl border border-[color:var(--line)] bg-transparent px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)]"
+                        className="rounded-xl border border-[color:var(--line)] bg-transparent px-4 py-2.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)]"
                         onClick={resetToPick}
                       >
                         Start over
@@ -1214,7 +1214,7 @@ export function WizardCreateFlow({
                         type="button"
                         disabled={bootstrapLoading}
                         onClick={() => void runCoachBootstrap()}
-                        className="rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-[color:var(--blue)]/15 transition-opacity disabled:opacity-40"
+                        className="rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white shadow-lg shadow-[color:var(--blue)]/15 transition-opacity disabled:opacity-40"
                       >
                         Start first question
                       </button>
@@ -1225,7 +1225,7 @@ export function WizardCreateFlow({
                 {p ? (
                   <div className="space-y-6">
                     <div className="text-center">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
+                      <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
                         {p.uiKind === 'interstitial' ? 'Checkpoint' : 'Your next signal'}
                       </p>
                       <h3 className="mt-2 text-balance text-[clamp(1.25rem,2.5vw,1.65rem)] font-semibold leading-snug tracking-tight text-[color:var(--t1)]">
@@ -1237,7 +1237,7 @@ export function WizardCreateFlow({
                             <button
                               key={s}
                               type="button"
-                              className="rounded-full border border-[color:var(--line)] bg-[color:var(--bt)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--blue)] transition-colors hover:border-[color:var(--blue)]/50 hover:bg-[color:var(--s3)]"
+                              className="rounded-full border border-[color:var(--line)] bg-[color:var(--bt)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--blue)] transition-colors hover:border-[color:var(--blue)]/50 hover:bg-[color:var(--s3)]"
                               onClick={() => setAnswerDraft(s)}
                             >
                               {s}
@@ -1248,7 +1248,7 @@ export function WizardCreateFlow({
                       {p.subline ? (
                         <p
                           className={cn(
-                            'mx-auto max-w-[52ch] text-[14px] leading-relaxed text-[color:var(--t2)]',
+                            'mx-auto max-w-[52ch] text-sn-base leading-relaxed text-[color:var(--t2)]',
                             p.uiKind === 'free_text' && p.suggestedReplies.length > 0 ? 'mt-4' : 'mt-2',
                           )}
                         >
@@ -1258,7 +1258,7 @@ export function WizardCreateFlow({
                     </div>
 
                     {p.uiKind === 'interstitial' && p.question ? (
-                      <p className="text-center text-[14px] leading-relaxed text-[color:var(--t1)]/[0.85]">{p.question}</p>
+                      <p className="text-center text-sn-base leading-relaxed text-[color:var(--t1)]/[0.85]">{p.question}</p>
                     ) : null}
 
                     {p.uiKind === 'free_text' ? (
@@ -1291,13 +1291,13 @@ export function WizardCreateFlow({
                               )}
                             >
                               {opt.recommended && p.uiKind === 'subtopics' ? (
-                                <span className="mb-0.5 inline-flex w-fit items-center rounded-full bg-amber-500/18 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-100/95">
+                                <span className="mb-0.5 inline-flex w-fit items-center rounded-full bg-amber-500/18 px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-amber-100/95">
                                   Coach pick
                                 </span>
                               ) : null}
-                              <span className="pr-8 text-[14px] font-semibold text-[color:var(--t1)]">{opt.title}</span>
+                              <span className="pr-8 text-sn-base font-semibold text-[color:var(--t1)]">{opt.title}</span>
                               {opt.subtitle ? (
-                                <span className="text-[12px] leading-snug text-[color:var(--t3)]">{opt.subtitle}</span>
+                                <span className="text-sn-xs leading-snug text-[color:var(--t3)]">{opt.subtitle}</span>
                               ) : null}
                               {sel ? (
                                 <span
@@ -1317,7 +1317,7 @@ export function WizardCreateFlow({
 
                     {p.uiKind === 'multi_select' ? (
                       <div className="space-y-2">
-                        <p className="text-center text-[12px] text-[color:var(--t3)]">
+                        <p className="text-center text-sn-xs text-[color:var(--t3)]">
                           Select {p.minSelections === p.maxSelections ? `${p.minSelections}` : `${p.minSelections}–${p.maxSelections}`}{' '}
                           — stack rank what slows the team.
                         </p>
@@ -1337,9 +1337,9 @@ export function WizardCreateFlow({
                                 )}
                               >
                                 <span>
-                                  <span className="block text-[14px] font-medium text-[color:var(--t1)]">{opt.title}</span>
+                                  <span className="block text-sn-base font-medium text-[color:var(--t1)]">{opt.title}</span>
                                   {opt.subtitle ? (
-                                    <span className="mt-0.5 block text-[12px] text-[color:var(--t3)]">{opt.subtitle}</span>
+                                    <span className="mt-0.5 block text-sn-xs text-[color:var(--t3)]">{opt.subtitle}</span>
                                   ) : null}
                                 </span>
                                 <span
@@ -1382,7 +1382,7 @@ export function WizardCreateFlow({
                             )
                           })}
                         </div>
-                        <p className="text-center text-[12px] text-[color:var(--t3)]">Tap a star, or add a short note below.</p>
+                        <p className="text-center text-sn-xs text-[color:var(--t3)]">Tap a star, or add a short note below.</p>
                       </div>
                     ) : null}
 
@@ -1391,7 +1391,7 @@ export function WizardCreateFlow({
                         <div className="flex items-start gap-2">
                           <Plus className="mt-1 size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
                           <div className="min-w-0 flex-1">
-                            <p className="text-[11px] font-medium text-[color:var(--t3)]">Different angle</p>
+                            <p className="text-sn-xs font-medium text-[color:var(--t3)]">Different angle</p>
                             <FlowTextarea
                               rows={2}
                               maxLen={600}
@@ -1424,23 +1424,23 @@ export function WizardCreateFlow({
                               type="button"
                               disabled={extracting || submitting}
                               onClick={() => attachRef.current?.click()}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:opacity-40"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] disabled:opacity-40"
                             >
                               <Plus className="size-4" aria-hidden />
                               {extracting ? 'Reading…' : 'Add file'}
                             </button>
                             {documentExcerpt.trim() ? (
-                              <span className="text-[11px] text-[color:var(--t3)]">Context on file</span>
+                              <span className="text-sn-xs text-[color:var(--t3)]">Context on file</span>
                             ) : null}
                           </>
                         ) : (
-                          <span className="text-[11px] text-[color:var(--t3)]">Quick alignment — no upload needed.</span>
+                          <span className="text-sn-xs text-[color:var(--t3)]">Quick alignment — no upload needed.</span>
                         )}
                       </div>
                       <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:justify-end">
                         <button
                           type="button"
-                          className="order-2 rounded-xl border border-[color:var(--line)] bg-transparent px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] sm:order-1"
+                          className="order-2 rounded-xl border border-[color:var(--line)] bg-transparent px-4 py-2.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] sm:order-1"
                           onClick={resetToPick}
                         >
                           Start over
@@ -1449,7 +1449,7 @@ export function WizardCreateFlow({
                           type="button"
                           disabled={!canContinue || submitting || bootstrapLoading}
                           onClick={() => void submitAnswer()}
-                          className="order-1 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-lg shadow-[color:var(--blue)]/15 transition-opacity disabled:opacity-40 sm:order-2"
+                          className="order-1 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white shadow-lg shadow-[color:var(--blue)]/15 transition-opacity disabled:opacity-40 sm:order-2"
                         >
                           {submitting ? 'Saving…' : p.uiKind === 'interstitial' ? 'Continue' : 'Continue'}
                         </button>
@@ -1470,11 +1470,11 @@ export function WizardCreateFlow({
             >
               {briefLines.length > 0 ? (
                 <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] px-5 py-5">
-                  <p className="text-center text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">You&apos;re set</p>
-                  <p className="mt-1.5 text-center text-[12px] leading-relaxed text-[color:var(--t2)]">
+                  <p className="text-center text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">You&apos;re set</p>
+                  <p className="mt-1.5 text-center text-sn-xs leading-relaxed text-[color:var(--t2)]">
                     A light recap — the builder gets the full thread separately.
                   </p>
-                  <ul className="mt-4 space-y-2.5 text-[13px] leading-snug text-[color:var(--t1)]">
+                  <ul className="mt-4 space-y-2.5 text-sn-sm leading-snug text-[color:var(--t1)]">
                     {(showFullBrief ? briefLines : briefLines.slice(0, HATCH_BRIEF_PREVIEW)).map((line, i) => (
                       <li key={`${i}-${line.slice(0, 32)}`} className="flex gap-2.5">
                         <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
@@ -1485,7 +1485,7 @@ export function WizardCreateFlow({
                   {briefLines.length > HATCH_BRIEF_PREVIEW ? (
                     <button
                       type="button"
-                      className="mt-4 w-full text-center text-[12px] font-medium text-[color:var(--blue)] transition-colors hover:underline"
+                      className="mt-4 w-full text-center text-sn-xs font-medium text-[color:var(--blue)] transition-colors hover:underline"
                       onClick={() => setShowFullBrief((v) => !v)}
                     >
                       {showFullBrief ? 'Show less' : `Show ${briefLines.length - HATCH_BRIEF_PREVIEW} more`}
@@ -1508,8 +1508,8 @@ export function WizardCreateFlow({
               </SectionCard>
 
               <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-4">
-                <p className="text-center text-[12px] font-medium text-[color:var(--t1)]">Playbook size</p>
-                <p className="mt-0.5 text-center text-[11px] text-[color:var(--t3)]">Pick one</p>
+                <p className="text-center text-sn-xs font-medium text-[color:var(--t1)]">Playbook size</p>
+                <p className="mt-0.5 text-center text-sn-xs text-[color:var(--t3)]">Pick one</p>
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {(
                     [
@@ -1531,8 +1531,8 @@ export function WizardCreateFlow({
                             : 'border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--t2)] hover:border-[color:var(--bb)]',
                         )}
                       >
-                        <span className="block text-[12px] font-semibold">{opt.title}</span>
-                        <span className="mt-0.5 block text-[10px] text-[color:var(--t3)]">{opt.sub}</span>
+                        <span className="block text-sn-xs font-semibold">{opt.title}</span>
+                        <span className="mt-0.5 block text-sn-xs text-[color:var(--t3)]">{opt.sub}</span>
                       </button>
                     )
                   })}
@@ -1543,14 +1543,14 @@ export function WizardCreateFlow({
                 <button
                   type="button"
                   disabled={submitting}
-                  className="rounded-xl border border-[color:var(--line)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-40"
+                  className="rounded-xl border border-[color:var(--line)] px-4 py-2.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-40"
                   onClick={() => void reviseFromReady()}
                 >
                   ← Back
                 </button>
                 <button
                   type="button"
-                  className="rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white shadow-md shadow-[color:var(--blue)]/20"
+                  className="rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white shadow-md shadow-[color:var(--blue)]/20"
                   onClick={() => void startBuild()}
                 >
                   Generate →
@@ -1567,9 +1567,9 @@ export function WizardCreateFlow({
     return (
       <div className="space-y-4">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Building</p>
-          <h2 className="text-[20px] font-semibold text-[color:var(--t1)]">Creating your Hatch course…</h2>
-          <p className="text-[13px] text-[color:var(--t2)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Building</p>
+          <h2 className="text-sn-lg font-semibold text-[color:var(--t1)]">Creating your Hatch course…</h2>
+          <p className="text-sn-sm text-[color:var(--t2)]">
             Designing the outline with Hatch, then saving draft modules. Usually under two minutes — you can close this view.
           </p>
         </div>
@@ -1578,7 +1578,7 @@ export function WizardCreateFlow({
             <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${libCourseProgress.pct}%` }} />
           </div>
           {libCourseProgress.label ? (
-            <p className="mt-2 text-[11px] text-[color:var(--t3)]">{libCourseProgress.label}</p>
+            <p className="mt-2 text-sn-xs text-[color:var(--t3)]">{libCourseProgress.label}</p>
           ) : null}
         </div>
         <CourseBuildChecklist
@@ -1587,10 +1587,10 @@ export function WizardCreateFlow({
         />
         <InfoBanner>You can close this window — the course is saved on the server when the job finishes.</InfoBanner>
         <div className="flex items-center justify-between gap-3">
-          <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
+          <button type="button" className="text-sn-xs text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
             Close — notify me when done
           </button>
-          <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t3)]">
+          <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-sn-xs text-[color:var(--t3)]">
             <Loader2 className="size-3.5 animate-spin" aria-hidden />
             Working…
           </span>
@@ -1603,8 +1603,8 @@ export function WizardCreateFlow({
     return (
       <div className="space-y-4">
         <div className="space-y-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Review</p>
-          <h2 className="text-[20px] font-semibold text-[color:var(--t1)]">Your course is in the library</h2>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Hatch · Review</p>
+          <h2 className="text-sn-lg font-semibold text-[color:var(--t1)]">Your course is in the library</h2>
         </div>
         <LibraryHatchCourseJobReviewPanel
           courseId={courseReviewId}
@@ -1613,7 +1613,7 @@ export function WizardCreateFlow({
         <div className="flex flex-wrap justify-end gap-2 pt-2">
           <button
             type="button"
-            className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            className="rounded-md border border-[color:var(--line)] px-3 py-2 text-sn-xs text-[color:var(--t2)] hover:text-[color:var(--t1)]"
             onClick={() => {
               resetToPick()
             }}
@@ -1626,7 +1626,7 @@ export function WizardCreateFlow({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-dashed border-[color:var(--line)] p-4 text-[13px] text-[color:var(--t3)]">
+    <div className="space-y-4 rounded-lg border border-dashed border-[color:var(--line)] p-4 text-sn-sm text-[color:var(--t3)]">
       Something went wrong — go back and try again.
       <button type="button" className="mt-2 block text-[color:var(--blue)] underline" onClick={resetToPick}>
         Start over
@@ -1858,8 +1858,8 @@ export function UploadCreateFlow({
   if (step === 1) {
     return (
       <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 1 of 3</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">How would you like to add content?</h2>
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 1 of 3</p>
+        <h2 className="mt-1 text-sn-md font-semibold text-[color:var(--t1)]">How would you like to add content?</h2>
         <StepBar labels={[...uploadStepLabels]} current={1} />
         <div className="flex flex-col gap-2">
           <RadioOption
@@ -1884,10 +1884,10 @@ export function UploadCreateFlow({
               <span className="mb-2 flex size-9 items-center justify-center rounded-lg bg-[color:var(--s4)]">
                 <UploadIcon className="size-4 text-[color:var(--t2)]" />
               </span>
-              <span className="text-[13px] font-medium text-[color:var(--t1)]">Drop a file or click to browse</span>
-              <span className="mt-1 text-[11px] text-[color:var(--t3)]">PDF or DOCX · Max 6 MB</span>
+              <span className="text-sn-sm font-medium text-[color:var(--t1)]">Drop a file or click to browse</span>
+              <span className="mt-1 text-sn-xs text-[color:var(--t3)]">PDF or DOCX · Max 6 MB</span>
               {file ? (
-                <span className="mt-3 rounded-md border border-[color:var(--line)] bg-[color:var(--s2)] px-2 py-1 text-[11px] text-[color:var(--t1)]">
+                <span className="mt-3 rounded-md border border-[color:var(--line)] bg-[color:var(--s2)] px-2 py-1 text-sn-xs text-[color:var(--t1)]">
                   {file.name}
                 </span>
               ) : null}
@@ -1913,7 +1913,7 @@ export function UploadCreateFlow({
           />
         </div>
         <div className="mt-4 flex justify-between gap-3">
-          <button type="button" className="text-[12px] text-[color:var(--t3)]" onClick={onCancel}>
+          <button type="button" className="text-sn-xs text-[color:var(--t3)]" onClick={onCancel}>
             Cancel
           </button>
           <button
@@ -1924,7 +1924,7 @@ export function UploadCreateFlow({
               (method === 'file' && !file) ||
               (method === 'paste' && paste.length < 50)
             }
-            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
+            className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-sn-xs font-semibold text-white disabled:opacity-40"
             onClick={() => {
               if (method && method !== 'blank') setStep(2)
             }}
@@ -1939,8 +1939,8 @@ export function UploadCreateFlow({
   if (step === 2) {
     return (
       <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 2 of 3</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Shape how Hatch uses your content</h2>
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 2 of 3</p>
+        <h2 className="mt-1 text-sn-md font-semibold text-[color:var(--t1)]">Shape how Hatch uses your content</h2>
         <StepBar labels={[...uploadStepLabels]} current={2} />
         {method === 'file' && file ? (
           <InfoBanner>
@@ -1983,21 +1983,21 @@ export function UploadCreateFlow({
           title="Output shape"
           sub="One focused module, or a full course with several draft modules from the same material."
         >
-          <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
-            Company DNA unlocks the separate “From DNA” path at 40% overall health. Multi-module generation runs as a
+          <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
+            Company Information unlocks the separate “From DNA” path at 40% overall health. Multi-module generation runs as a
             server job and creates a real Hatch draft course plus draft modules (outline + default lesson flow); you can
             refine blocks in Hatch admin.
           </p>
         </SectionCard>
         <div className="mt-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <button type="button" className="text-[12px] text-[color:var(--t2)]" onClick={() => setStep(1)}>
+          <button type="button" className="text-sn-xs text-[color:var(--t2)]" onClick={() => setStep(1)}>
             ← Back
           </button>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
             <button
               type="button"
               disabled={goals.length === 0 || aud.length === 0}
-              className="rounded-md border border-[color:var(--line)] bg-[color:var(--s3)] px-4 py-2 text-[12px] font-semibold text-[color:var(--t1)] disabled:opacity-40"
+              className="rounded-md border border-[color:var(--line)] bg-[color:var(--s3)] px-4 py-2 text-sn-xs font-semibold text-[color:var(--t1)] disabled:opacity-40"
               onClick={() => void runGenerate()}
             >
               Generate one module →
@@ -2005,7 +2005,7 @@ export function UploadCreateFlow({
             <button
               type="button"
               disabled={goals.length === 0 || aud.length === 0}
-              className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white disabled:opacity-40"
+              className="rounded-md bg-[color:var(--blue)] px-4 py-2 text-sn-xs font-semibold text-white disabled:opacity-40"
               onClick={() => void runGenerateCourse()}
             >
               Generate multi-module course →
@@ -2019,12 +2019,12 @@ export function UploadCreateFlow({
   if (step === 3) {
     return (
       <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 3</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Step 3</p>
+        <h2 className="mt-1 text-sn-md font-semibold text-[color:var(--t1)]">
           {libraryCourseJobId ? 'Building Hatch course…' : jobId ? 'Generating…' : 'Working…'}
         </h2>
         {libCourseProgress.label ? (
-          <p className="mt-1 text-[12px] text-[color:var(--t2)]">{libCourseProgress.label}</p>
+          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">{libCourseProgress.label}</p>
         ) : null}
         <StepBar labels={[...uploadStepLabels]} current={3} />
         <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
@@ -2052,13 +2052,13 @@ export function UploadCreateFlow({
         </div>
         <div className="mt-4 flex items-center justify-between gap-3">
           {jobId ? (
-            <button type="button" className="text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
+            <button type="button" className="text-sn-xs text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={onCloseWhileBuilding}>
               Close — notify me when done
             </button>
           ) : (
-            <p className="max-w-[36ch] text-[11px] leading-snug text-[color:var(--t3)]">Stay on this page until generation finishes.</p>
+            <p className="max-w-[36ch] text-sn-xs leading-snug text-[color:var(--t3)]">Stay on this page until generation finishes.</p>
           )}
-          <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t3)]">
+          <span className="inline-flex items-center gap-2 rounded-md border border-[color:var(--line)] px-3 py-2 text-sn-xs text-[color:var(--t3)]">
             <Loader2 className="size-3.5 animate-spin" aria-hidden />
             Waiting…
           </span>
@@ -2070,10 +2070,10 @@ export function UploadCreateFlow({
   if (step === 4 && courseReviewId) {
     return (
       <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Review</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Review your course</h2>
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Review</p>
+        <h2 className="mt-1 text-sn-md font-semibold text-[color:var(--t1)]">Review your course</h2>
         <StepBar labels={[...uploadStepLabels]} current={4} />
-        <span className="mb-2 inline-block rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+        <span className="mb-2 inline-block rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)]">
           Multi-module course
         </span>
         <LibraryHatchCourseJobReviewPanel
@@ -2083,7 +2083,7 @@ export function UploadCreateFlow({
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           <button
             type="button"
-            className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            className="rounded-md border border-[color:var(--line)] px-3 py-2 text-sn-xs text-[color:var(--t2)] hover:text-[color:var(--t1)]"
             onClick={() => {
               setCourseReviewId(null)
               setStep(1)
@@ -2102,22 +2102,22 @@ export function UploadCreateFlow({
   const mod = generated!
   return (
     <>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Review</p>
-        <h2 className="mt-1 text-[17px] font-semibold text-[color:var(--t1)]">Review</h2>
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">Upload or build · Review</p>
+        <h2 className="mt-1 text-sn-md font-semibold text-[color:var(--t1)]">Review</h2>
         <StepBar labels={[...uploadStepLabels]} current={4} />
-        <span className="mb-2 inline-block rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+        <span className="mb-2 inline-block rounded-md bg-[color:var(--bt)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)]">
           {method === 'file' ? 'From file' : 'From text'}
         </span>
         <FlowLabel>Title</FlowLabel>
         <FlowInput value={titleEdit} onChange={(e) => setTitleEdit(e.target.value)} />
         <div className="mt-4 flex flex-wrap justify-end gap-2">
-          <button type="button" className="rounded-md border border-[color:var(--line)] px-3 py-2 text-[12px]" onClick={() => void onFinished(mod, 'edit')}>
+          <button type="button" className="rounded-md border border-[color:var(--line)] px-3 py-2 text-sn-xs" onClick={() => void onFinished(mod, 'edit')}>
             Edit in full editor
           </button>
-          <button type="button" className="rounded-md border px-3 py-2 text-[12px]" onClick={() => void patchStatus('draft')}>
+          <button type="button" className="rounded-md border px-3 py-2 text-sn-xs" onClick={() => void patchStatus('draft')}>
             Save draft
           </button>
-          <button type="button" className="rounded-md bg-[color:var(--g)] px-3 py-2 text-[12px] font-semibold text-white" onClick={() => void patchStatus('live')}>
+          <button type="button" className="rounded-md bg-[color:var(--g)] px-3 py-2 text-sn-xs font-semibold text-white" onClick={() => void patchStatus('live')}>
             Publish →
           </button>
         </div>

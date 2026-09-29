@@ -205,8 +205,8 @@ export function ModuleAssessmentVoiceSession({
     return (
       <div className="flex min-h-[50vh] flex-1 flex-col items-center justify-center bg-background px-4">
         <div className="w-full max-w-[340px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-6 text-center">
-          <h1 className="text-[17px] font-semibold text-foreground">Connection failed</h1>
-          <p className="mt-1.5 text-[13px] text-muted-foreground">{connectionError}</p>
+          <h1 className="text-sn-md font-semibold text-foreground">Connection failed</h1>
+          <p className="mt-1.5 text-sn-sm text-muted-foreground">{connectionError}</p>
           <Button
             className="mt-5 w-full bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)]"
             onClick={handleExit}

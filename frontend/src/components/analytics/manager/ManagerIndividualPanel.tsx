@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { AnalyticsKpiDrawer } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import {
   BarChart2,
   BookOpen,
@@ -195,7 +196,7 @@ function FilterSearchBar({
           placeholder={placeholder}
           className={cn(
             'h-9 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3',
-            'text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]',
+            'text-sn-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]',
             'transition-[border-color,box-shadow] focus:border-[color:var(--blue)] focus:shadow-[0_0_0_3px_var(--bt)]',
           )}
         />
@@ -208,7 +209,7 @@ function FilterSearchBar({
             onClick={() => onFilter(f.id)}
             aria-pressed={active === f.id}
             className={cn(
-              'rounded-full px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+              'rounded-full px-2.5 py-1.5 text-sn-xs font-medium transition-colors',
               A_FOCUS,
               active === f.id
                 ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
@@ -259,7 +260,7 @@ function PaginationBar({
         >
           <ChevronLeft className="size-4" />
         </button>
-        <span className="min-w-[4rem] text-center text-[12px] font-medium tabular-nums text-[color:var(--t2)]">
+        <span className="min-w-[4rem] text-center text-sn-xs font-medium tabular-nums text-[color:var(--t2)]">
           {page + 1} / {pageCount}
         </span>
         <button
@@ -394,18 +395,18 @@ function VoiceReportCard({ row }: { row: MemberVoiceSessionRow }) {
         <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s1)]">
           <span
             className={cn(
-              'text-[15px] font-semibold leading-none tabular-nums',
+              'text-sn-base font-semibold leading-none tabular-nums',
               scoreToneClass(row.overall_score),
             )}
           >
             {row.overall_score ?? '0'}
           </span>
           {row.grade ? (
-            <span className="mt-0.5 text-[10px] font-medium text-[color:var(--t3)]">{row.grade}</span>
+            <span className="mt-0.5 text-sn-xs font-medium text-[color:var(--t3)]">{row.grade}</span>
           ) : null}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-semibold text-[color:var(--t1)]">
+          <span className="block truncate text-sn-sm font-semibold text-[color:var(--t1)]">
             {row.title}
           </span>
           <span className={cn('mt-0.5 block truncate', A_META)}>
@@ -426,7 +427,7 @@ function VoiceReportCard({ row }: { row: MemberVoiceSessionRow }) {
       {open ? (
         <div className="space-y-5 border-t border-[color:var(--line2)] bg-[color:var(--s1)]/50 px-4 py-5">
           {headline ? (
-            <p className="text-[14px] font-medium leading-[1.5] text-[color:var(--t1)]">{headline}</p>
+            <p className="text-sn-base font-medium leading-[1.5] text-[color:var(--t1)]">{headline}</p>
           ) : null}
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -438,7 +439,7 @@ function VoiceReportCard({ row }: { row: MemberVoiceSessionRow }) {
                 <p className={A_META}>{d.label}</p>
                 <p
                   className={cn(
-                    'mt-1 text-[18px] font-semibold tabular-nums tracking-[-0.03em]',
+                    'mt-1 text-sn-lg font-semibold tabular-nums tracking-[-0.03em]',
                     scoreToneClass(d.value),
                   )}
                 >
@@ -512,7 +513,7 @@ function CourseCard({ module: m }: { module: HatchRepModuleProgressRow }) {
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[14px] font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
+            <p className="text-sn-base font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
               {m.module_title}
             </p>
             <ToneChip tone={tone}>{moduleStatusLabel(m.status)}</ToneChip>
@@ -521,7 +522,7 @@ function CourseCard({ module: m }: { module: HatchRepModuleProgressRow }) {
             {formatDuration(m.time_spent_seconds)} spent · {done}/{total} lessons
           </p>
         </div>
-        <span className="shrink-0 text-[20px] font-semibold tabular-nums tracking-[-0.035em] text-[color:var(--t1)]">
+        <span className="shrink-0 text-sn-lg font-semibold tabular-nums tracking-[-0.035em] text-[color:var(--t1)]">
           {pct}%
         </span>
       </div>
@@ -549,12 +550,12 @@ function CourseCard({ module: m }: { module: HatchRepModuleProgressRow }) {
             key={cell.label}
             className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5"
           >
-            <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
               {cell.label}
             </p>
             <p
               className={cn(
-                'mt-1 text-[14px] font-semibold tabular-nums',
+                'mt-1 text-sn-base font-semibold tabular-nums',
                 cell.value != null ? scoreToneClass(cell.value) : 'text-[color:var(--t2)]',
               )}
             >
@@ -597,6 +598,7 @@ export function ManagerIndividualPanel({
   const [voiceQuery, setVoiceQuery] = useState('');
   const [voiceFilter, setVoiceFilter] = useState('all');
   const [voicePage, setVoicePage] = useState(0);
+  const [openKpi, setOpenKpi] = useState<string | null>(null);
 
   const filteredModules = useMemo(() => {
     const q = courseQuery.trim().toLowerCase();
@@ -723,6 +725,12 @@ export function ManagerIndividualPanel({
       hint: 'Watch + practice time',
       headerIcon: Clock,
       headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.sky,
+      why: 'Time in lessons and practice.',
+      parts: [
+        { label: 'Lessons done', value: String(modulesDone) },
+        { label: 'Lessons left', value: String(Math.max(0, (modulesTotal || 0) - modulesDone)) },
+      ],
+      ramp: coursePct < 100 ? 'Finish the next lesson.' : 'Move the next hour into live practice.',
     },
     {
       label: 'Course complete',
@@ -730,6 +738,12 @@ export function ManagerIndividualPanel({
       hint: `${modulesDone} of ${modulesTotal || 0} modules`,
       headerIcon: BookOpen,
       headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.violet,
+      why: 'Lessons finished out of lessons assigned.',
+      parts: [
+        { label: 'Done', value: String(modulesDone) },
+        { label: 'Assigned', value: String(modulesTotal || 0) },
+      ],
+      ramp: coursePct < 100 ? 'Open the next unfinished lesson.' : 'Training is complete. Move to practice.',
     },
     {
       label: 'Voice sessions',
@@ -737,6 +751,15 @@ export function ManagerIndividualPanel({
       hint: 'Training hub scenarios',
       headerIcon: Mic,
       headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.orange,
+      why: 'Practice conversations this rep has run.',
+      parts: [
+        { label: 'Conversations', value: String(voiceSessions.length) },
+        { label: 'Scored', value: String(scoredVoice.length) },
+      ],
+      ramp:
+        scoredVoice.length < voiceSessions.length
+          ? 'Finish the conversations that are still open.'
+          : 'Run one more on the weak skill.',
     },
     {
       label: 'Call score',
@@ -744,8 +767,18 @@ export function ManagerIndividualPanel({
       hint: 'Average scored calls',
       headerIcon: Target,
       headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.emerald,
+      why: 'Average of scored conversations for this rep.',
+      parts: [
+        { label: 'Score', value: callScore == null ? 'None yet' : String(callScore) },
+        { label: 'Scored conversations', value: String(scoredVoice.length) },
+      ],
+      ramp:
+        callScore != null && callScore < 60
+          ? 'Practice the weak skill, then run another conversation.'
+          : 'Keep one practice conversation each week.',
     },
-  ] as const;
+  ];
+  const selectedKpi = kpis.find((kpi) => kpi.label === openKpi) ?? null;
 
   return (
     <ViewMotion>
@@ -753,7 +786,7 @@ export function ManagerIndividualPanel({
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="text-[22px] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t1)]">
+              <h2 className="text-sn-xl font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t1)]">
                 {name}
               </h2>
               <ToneChip tone={STATUS_TONE[status]}>{status}</ToneChip>
@@ -772,7 +805,7 @@ export function ManagerIndividualPanel({
                   key={s}
                   aria-current={i === stageIndex ? 'step' : undefined}
                   className={cn(
-                    'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors',
+                    'rounded-full px-2.5 py-1 text-sn-xs font-semibold transition-colors',
                     i < stageIndex
                       ? 'bg-[color:var(--s2)] text-[color:var(--t2)]'
                       : i === stageIndex
@@ -801,9 +834,21 @@ export function ManagerIndividualPanel({
             motionDelayMs={i * 55}
             headerIcon={kpi.headerIcon}
             headerIconShellClassName={kpi.headerIconShellClassName}
+            selected={openKpi === kpi.label}
+            onClick={() => setOpenKpi((current) => (current === kpi.label ? null : kpi.label))}
+            ariaLabel={`${kpi.label}: ${kpi.value}. Open the breakdown.`}
           />
         ))}
       </section>
+      <AnalyticsKpiDrawer
+        open={selectedKpi != null}
+        onClose={() => setOpenKpi(null)}
+        title={selectedKpi?.label ?? ''}
+        value={selectedKpi?.value ?? ''}
+        why={selectedKpi?.why ?? ''}
+        parts={selectedKpi?.parts ?? []}
+        ramp={selectedKpi?.ramp ?? ''}
+      />
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <AnalyticsCard>
@@ -842,7 +887,7 @@ export function ManagerIndividualPanel({
           {hasRadarScores ? (
             <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-1.5 border-t border-[color:var(--line2)] pt-4 sm:grid-cols-3">
               {radar.map((r) => (
-                <li key={r.skill} className="flex items-center justify-between gap-2 text-[12px]">
+                <li key={r.skill} className="flex items-center justify-between gap-2 text-sn-xs">
                   <span className="min-w-0 truncate text-[color:var(--t2)]">{r.skill}</span>
                   <span className={cn('font-semibold tabular-nums', scoreToneClass(r.score))}>
                     {r.score}

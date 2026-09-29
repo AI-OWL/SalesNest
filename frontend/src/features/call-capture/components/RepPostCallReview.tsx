@@ -120,18 +120,18 @@ function HeroHeader({ session, summary }: { session: UnifiedSession; summary: st
     <section className="overflow-hidden rounded-[12px] border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s3))] shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
       <div className="flex flex-col gap-5 p-6 sm:p-8 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex min-w-0 items-start gap-4">
-          <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:var(--bt)] text-[14px] font-bold text-[color:var(--blue)]">
+          <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:var(--bt)] text-sn-base font-bold text-[color:var(--blue)]">
             {meta.initials}
           </span>
           <div className="min-w-0">
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Your call review</h2>
-            <p className={cn('mt-1.5 text-[14px] leading-relaxed', REPORT_BODY)}>{metadataParts.join(' · ')}</p>
+            <h2 className="text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Your call review</h2>
+            <p className={cn('mt-1.5 text-sn-base leading-relaxed', REPORT_BODY)}>{metadataParts.join(' · ')}</p>
           </div>
         </div>
 
         {overall != null ? (
           <div className="shrink-0 text-right">
-            <p className={cn('text-[10px] font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Overall score</p>
+            <p className={cn('text-sn-xs font-semibold uppercase tracking-wide', REPORT_CAPTION)}>Overall score</p>
             <p
               className="mt-1 text-[clamp(2.5rem,5vw,3.25rem)] font-semibold leading-none tabular-nums tracking-[-0.04em]"
               style={{ color: repScoreColor(overall) }}
@@ -147,8 +147,8 @@ function HeroHeader({ session, summary }: { session: UnifiedSession; summary: st
           <div className="flex gap-3">
             <Sparkles className="mt-0.5 size-5 shrink-0 text-[color:var(--blue)]" aria-hidden />
             <div>
-              <p className="text-[12px] font-semibold text-[color:var(--t1)]">How did your call go?</p>
-              <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{summary}</p>
+              <p className="text-sn-xs font-semibold text-[color:var(--t1)]">How did your call go?</p>
+              <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">{summary}</p>
             </div>
           </div>
         </div>
@@ -172,7 +172,7 @@ function SkillScoresTab({ session }: { session: UnifiedSession }) {
           <span className="flex size-8 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] ring-1 ring-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))]">
             <BarChart3 className="size-4 text-[color:var(--blue)]" aria-hidden />
           </span>
-          <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">How you scored</h2>
+          <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">How you scored</h2>
         </div>
 
         <ul>
@@ -185,7 +185,7 @@ function SkillScoresTab({ session }: { session: UnifiedSession }) {
               )}
             >
               <RepSkillIcon skillKey={skill.key} score={skill.score} />
-              <span className="w-32 shrink-0 text-[13px] font-medium text-[color:var(--t1)]">
+              <span className="w-32 shrink-0 text-sn-sm font-medium text-[color:var(--t1)]">
                 {SKILL_SHORT_LABELS[skill.key] ?? skill.label}
               </span>
               <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s1)]">
@@ -198,7 +198,7 @@ function SkillScoresTab({ session }: { session: UnifiedSession }) {
                 />
               </div>
               <span
-                className="w-8 shrink-0 text-right text-[13px] font-semibold tabular-nums"
+                className="w-8 shrink-0 text-right text-sn-sm font-semibold tabular-nums"
                 style={{ color: repScoreColor(skill.score) }}
               >
                 {skill.score}
@@ -208,20 +208,20 @@ function SkillScoresTab({ session }: { session: UnifiedSession }) {
         </ul>
 
         <div className="mt-5 border-t border-[color:var(--line2)] pt-5">
-          <p className="mb-3 text-[12px] font-semibold text-[color:var(--t1)]">Talk distribution</p>
+          <p className="mb-3 text-sn-xs font-semibold text-[color:var(--t1)]">Talk distribution</p>
           {talk.repPct != null && talk.clientPct != null ? (
             <>
               <div className="flex h-4 overflow-hidden rounded-full">
                 <div className="bg-[color:var(--blue)] transition-all" style={{ width: `${talk.repPct}%` }} />
                 <div className="bg-[color:var(--g)] transition-all" style={{ width: `${talk.clientPct}%` }} />
               </div>
-              <div className="mt-2 flex justify-between text-[11px] font-medium">
+              <div className="mt-2 flex justify-between text-sn-xs font-medium">
                 <span className="text-[color:var(--blue)]">You — {talk.repPct}%</span>
                 <span className="text-[color:var(--g)]">{meta.clientName} — {talk.clientPct}%</span>
               </div>
             </>
           ) : (
-            <p className={cn('text-[12px]', REPORT_MUTED)}>Talk ratio unavailable for this call.</p>
+            <p className={cn('text-sn-xs', REPORT_MUTED)}>Talk ratio unavailable for this call.</p>
           )}
         </div>
       </section>
@@ -232,16 +232,16 @@ function SkillScoresTab({ session }: { session: UnifiedSession }) {
             <span className="flex size-8 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] ring-1 ring-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))]">
               <Clock className="size-4 text-[color:var(--blue)]" aria-hidden />
             </span>
-            <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">What happened</h2>
+            <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">What happened</h2>
           </div>
           <div className="flex flex-wrap gap-2">
             {winCount > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--gt)] px-2.5 py-1 text-[10px] font-bold text-[color:var(--g)]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--gt)] px-2.5 py-1 text-sn-xs font-bold text-[color:var(--g)]">
                 {winCount} win{winCount === 1 ? '' : 's'}
               </span>
             ) : null}
             {missCount > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--rt)] px-2.5 py-1 text-[10px] font-bold text-[color:var(--r)]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--rt)] px-2.5 py-1 text-sn-xs font-bold text-[color:var(--r)]">
                 {missCount} miss{missCount === 1 ? '' : 'es'}
               </span>
             ) : null}
@@ -267,13 +267,13 @@ function SkillScoresTab({ session }: { session: UnifiedSession }) {
                 >
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     {moment.timestampLabel ? (
-                      <span className="font-mono text-[10px] font-semibold text-[color:var(--t2)]">
+                      <span className="font-mono text-sn-xs font-semibold text-[color:var(--t2)]">
                         {moment.timestampLabel}
                       </span>
                     ) : null}
                     <span
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sn-xs font-bold uppercase tracking-wide',
                         styles.badge,
                       )}
                     >
@@ -281,8 +281,8 @@ function SkillScoresTab({ session }: { session: UnifiedSession }) {
                       {momentTypeLabel(moment.type)}
                     </span>
                   </div>
-                  <h3 className="text-[13px] font-medium text-[color:var(--t1)]">{moment.label}</h3>
-                  <p className={cn('mt-1.5 text-[12px] leading-relaxed', REPORT_BODY)}>
+                  <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">{moment.label}</h3>
+                  <p className={cn('mt-1.5 text-sn-xs leading-relaxed', REPORT_BODY)}>
                     {moment.coaching_note || moment.quote}
                   </p>
                 </li>
@@ -290,7 +290,7 @@ function SkillScoresTab({ session }: { session: UnifiedSession }) {
             })}
           </ul>
         ) : (
-          <p className={cn('py-10 text-center text-[13px]', REPORT_MUTED)}>
+          <p className={cn('py-10 text-center text-sn-sm', REPORT_MUTED)}>
             Key moments will appear here once analysis is complete.
           </p>
         )}
@@ -315,10 +315,10 @@ function MyMomentsTab({ session }: { session: UnifiedSession }) {
         )}
       >
         {moment.timestampLabel ? (
-          <span className="font-mono text-[10px] font-semibold text-[color:var(--t2)]">{moment.timestampLabel}</span>
+          <span className="font-mono text-sn-xs font-semibold text-[color:var(--t2)]">{moment.timestampLabel}</span>
         ) : null}
-        <h3 className="mt-1.5 text-[13px] font-semibold text-[color:var(--t1)]">{moment.label}</h3>
-        <p className={cn('mt-1.5 text-[12px] leading-relaxed', REPORT_BODY)}>
+        <h3 className="mt-1.5 text-sn-sm font-semibold text-[color:var(--t1)]">{moment.label}</h3>
+        <p className={cn('mt-1.5 text-sn-xs leading-relaxed', REPORT_BODY)}>
           {moment.coaching_note || moment.quote}
         </p>
       </li>
@@ -332,12 +332,12 @@ function MyMomentsTab({ session }: { session: UnifiedSession }) {
           <span className="flex size-8 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--g)_12%,var(--s2))] ring-1 ring-[color:color-mix(in_oklab,var(--g)_22%,var(--line2))]">
             <ThumbsUp className="size-4 text-[color:var(--g)]" aria-hidden />
           </span>
-          <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">What you did well</h2>
+          <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">What you did well</h2>
         </div>
         {wins.length ? (
           <ul className="space-y-3">{wins.map((m, i) => renderMoment(m, i, 'win'))}</ul>
         ) : (
-          <p className={cn('py-8 text-center text-[13px]', REPORT_MUTED)}>
+          <p className={cn('py-8 text-center text-sn-sm', REPORT_MUTED)}>
             Wins from this call will show up here — keep an eye out for strong discovery and clear next steps.
           </p>
         )}
@@ -348,12 +348,12 @@ function MyMomentsTab({ session }: { session: UnifiedSession }) {
           <span className="flex size-8 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--r)_12%,var(--s2))] ring-1 ring-[color:color-mix(in_oklab,var(--r)_22%,var(--line2))]">
             <AlertCircle className="size-4 text-[color:var(--r)]" aria-hidden />
           </span>
-          <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Where you slipped</h2>
+          <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Where you slipped</h2>
         </div>
         {misses.length ? (
           <ul className="space-y-3">{misses.map((m, i) => renderMoment(m, i, 'miss'))}</ul>
         ) : (
-          <p className={cn('py-8 text-center text-[13px]', REPORT_MUTED)}>
+          <p className={cn('py-8 text-center text-sn-sm', REPORT_MUTED)}>
             No major misses flagged — nice work staying on track.
           </p>
         )}
@@ -374,7 +374,7 @@ function ImproveTab({ session }: { session: UnifiedSession }) {
           <span className="flex size-8 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--pu)_12%,var(--s2))] ring-1 ring-[color:color-mix(in_oklab,var(--pu)_22%,var(--line2))]">
             <Lightbulb className="size-4 text-[color:var(--pu)]" aria-hidden />
           </span>
-          <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">3 things to do differently next call</h2>
+          <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">3 things to do differently next call</h2>
         </div>
 
         <div className="space-y-4">
@@ -387,15 +387,15 @@ function ImproveTab({ session }: { session: UnifiedSession }) {
               )}
             >
               <div className="flex gap-4">
-                <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[12px] font-bold text-[color:var(--t1)] ring-1 ring-[color:var(--line2)]">
+                <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-sn-xs font-bold text-[color:var(--t1)] ring-1 ring-[color:var(--line2)]">
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">{item.title}</h3>
-                  <p className={cn('mt-2 text-[13px] leading-relaxed', REPORT_BODY)}>{item.body}</p>
+                  <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">{item.title}</h3>
+                  <p className={cn('mt-2 text-sn-sm leading-relaxed', REPORT_BODY)}>{item.body}</p>
                   <span
                     className={cn(
-                      'mt-3 inline-flex rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                      'mt-3 inline-flex rounded-full border px-2.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide',
                       skillTagClass(item.skillKey, item.severity),
                     )}
                   >
@@ -415,8 +415,8 @@ function ImproveTab({ session }: { session: UnifiedSession }) {
               <BookOpen className="size-5 text-[color:var(--pu)]" aria-hidden />
             </span>
             <div>
-              <h3 className="text-[15px] font-semibold text-[color:var(--t1)]">{course.name}</h3>
-              <p className={cn('mt-1 text-[12px]', REPORT_MUTED)}>
+              <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">{course.name}</h3>
+              <p className={cn('mt-1 text-sn-xs', REPORT_MUTED)}>
                 Hatch LMS · {course.durationMins} min · assigned by your manager
               </p>
             </div>
@@ -444,8 +444,8 @@ function ProgressTab({ session, recentSessions }: { session: UnifiedSession; rec
     return (
       <section className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col items-center px-6 py-14 text-center')}>
         <TrendingUp className="mb-3 size-8 text-[color:var(--t3)]" aria-hidden />
-        <p className="text-[14px] font-medium text-[color:var(--t1)]">Not enough history yet</p>
-        <p className={cn('mt-1 max-w-sm text-[13px]', REPORT_MUTED)}>
+        <p className="text-sn-base font-medium text-[color:var(--t1)]">Not enough history yet</p>
+        <p className={cn('mt-1 max-w-sm text-sn-sm', REPORT_MUTED)}>
           Complete a few more reviewed calls to see how your skills are trending.
         </p>
       </section>
@@ -458,7 +458,7 @@ function ProgressTab({ session, recentSessions }: { session: UnifiedSession; rec
         <span className="flex size-8 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] ring-1 ring-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))]">
           <TrendingUp className="size-4 text-[color:var(--blue)]" aria-hidden />
         </span>
-        <h2 className="text-[14px] font-semibold text-[color:var(--t1)]">Your skill progress — last 5 calls</h2>
+        <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Your skill progress — last 5 calls</h2>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -478,10 +478,10 @@ function ProgressTab({ session, recentSessions }: { session: UnifiedSession; rec
           return (
             <div key={chart.key} className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/30 p-4">
               <div className="mb-1 flex items-start justify-between gap-2">
-                <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">{chart.label}</h3>
+                <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">{chart.label}</h3>
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 text-[11px] font-semibold',
+                    'inline-flex items-center gap-1 text-sn-xs font-semibold',
                     trendUp && 'text-[color:var(--g)]',
                     trendDown && 'text-[color:var(--r)]',
                     !trendUp && !trendDown && 'text-[color:var(--t2)]',
@@ -491,7 +491,7 @@ function ProgressTab({ session, recentSessions }: { session: UnifiedSession; rec
                   {trendUp ? '↑ improving' : trendDown ? '↓ declining' : trendLabel(chart.trend.trend)}
                 </span>
               </div>
-              <p className={cn('mb-4 text-[11px]', REPORT_MUTED)}>
+              <p className={cn('mb-4 text-sn-xs', REPORT_MUTED)}>
                 {repTrendCoachingNote(chart.trend.trend, decliningStreak)}
               </p>
 
@@ -517,7 +517,7 @@ function ProgressTab({ session, recentSessions }: { session: UnifiedSession; rec
                           opacity: point.isCurrent ? 1 : 0.85,
                         }}
                       />
-                      <span className="text-[10px] font-bold tabular-nums text-[color:var(--t1)]">{point.score}</span>
+                      <span className="text-sn-xs font-bold tabular-nums text-[color:var(--t1)]">{point.score}</span>
                       <span className={cn('text-[9px] font-medium', REPORT_CAPTION)}>{label}</span>
                     </div>
                   )

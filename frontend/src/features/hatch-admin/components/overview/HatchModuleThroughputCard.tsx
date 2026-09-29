@@ -26,7 +26,7 @@ export function HatchModuleThroughputCard({ rows }: Props) {
             <li key={row.moduleId}>
               <div className="mb-1 flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-xs font-medium text-zinc-200">{row.title}</span>
-                <span className="shrink-0 font-mono text-[10px] font-bold text-zinc-400">
+                <span className="shrink-0 font-mono text-sn-xs font-bold text-zinc-400">
                   {row.avgScore != null ? `${row.avgScore} avg` : '0'}
                 </span>
               </div>
@@ -46,7 +46,7 @@ export function HatchModuleThroughputCard({ rows }: Props) {
                     style={{ width: `${row.passRate == null ? 0 : Math.min(100, row.passRate)}%` }}
                   />
                 </div>
-                <span className="w-8 shrink-0 text-right text-[10px] font-bold text-zinc-300">
+                <span className="w-8 shrink-0 text-right text-sn-xs font-bold text-zinc-300">
                   {row.passRate != null ? `${row.passRate}%` : '0'}
                 </span>
               </div>

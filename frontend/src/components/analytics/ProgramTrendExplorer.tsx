@@ -127,19 +127,19 @@ export function ProgramTrendExplorer({
       <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-1">
-            <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Program trend</h2>
-            <p className="text-[12px] leading-snug text-[color:var(--t2)]">
+            <h2 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Program trend</h2>
+            <p className="text-sn-xs leading-snug text-[color:var(--t2)]">
               {memberScoped
                 ? 'Scoped to this learner (demo). Pick a metric, then hover the chart for period detail.'
                 : 'Pick a metric below, then hover the chart for period-over-period detail.'}
             </p>
             {insight ? (
-              <p className="text-[12px] font-medium leading-snug text-[color:var(--t1)]">{insight}</p>
+              <p className="text-sn-xs font-medium leading-snug text-[color:var(--t1)]">{insight}</p>
             ) : null}
           </div>
           <div className="flex shrink-0 items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5">
             <span className="size-2 shrink-0 rounded-full ring-2 ring-white/20" style={{ backgroundColor: stroke }} aria-hidden />
-            <span className="max-w-[200px] truncate text-[11px] font-medium text-[color:var(--t2)] sm:max-w-[240px]">
+            <span className="max-w-[200px] truncate text-sn-xs font-medium text-[color:var(--t2)] sm:max-w-[240px]">
               {activeSeries.label}
             </span>
           </div>
@@ -163,7 +163,7 @@ export function ProgramTrendExplorer({
                 )}
               >
                 <div className="mb-2 flex items-start justify-between gap-2">
-                  <span className="line-clamp-2 text-left text-[11px] font-semibold leading-snug text-[color:var(--t2)] sm:text-[12px]">
+                  <span className="line-clamp-2 text-left text-sn-xs font-semibold leading-snug text-[color:var(--t2)] sm:text-sn-xs">
                     {m.label}
                   </span>
                   <Badge variant={m.isPositive ? 'success' : 'destructive'} appearance="outline" size="sm" className="shrink-0">
@@ -174,7 +174,7 @@ export function ProgramTrendExplorer({
                 <div className="text-[clamp(1.25rem,3.5vw,1.5rem)] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)] tabular-nums">
                   {formatMetricValue(m.key, m.last, m.suffix)}
                 </div>
-                <div className="mt-2 text-[11px] text-[color:var(--t3)]">Prior period {formatMetricValue(m.key, m.prev, m.suffix)}</div>
+                <div className="mt-2 text-sn-xs text-[color:var(--t3)]">Prior period {formatMetricValue(m.key, m.prev, m.suffix)}</div>
               </button>
             );
           })}
@@ -244,24 +244,24 @@ export function ProgramTrendExplorer({
                 const d = row.deltaPrev;
                 return (
                   <div className="min-w-[10rem] rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2.5 shadow-xl ring-1 ring-[color:var(--line)]">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Period</p>
-                    <p className="mt-0.5 text-[13px] font-semibold text-[color:var(--t1)]">{label}</p>
+                    <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">Period</p>
+                    <p className="mt-0.5 text-sn-sm font-semibold text-[color:var(--t1)]">{label}</p>
                     <div className="mt-2 border-t border-[color:var(--line2)] pt-2">
-                      <p className="text-[11px] text-[color:var(--t2)]">{activeSeries.label}</p>
+                      <p className="text-sn-xs text-[color:var(--t2)]">{activeSeries.label}</p>
                       <p className="mt-0.5 text-lg font-bold tabular-nums tracking-tight text-[color:var(--t1)]">
                         {formatMetricValue(selected, v, activeSeries.suffix)}
                       </p>
                       {d != null ? (
                         <p
                           className={cn(
-                            'mt-1 text-[11px] font-medium tabular-nums',
+                            'mt-1 text-sn-xs font-medium tabular-nums',
                             d >= 0 ? 'text-[color:var(--g)]' : 'text-[color:color-mix(in_oklab,var(--r)_85%,var(--t2))]',
                           )}
                         >
                           vs prior {formatDelta(selected, d, activeSeries.suffix)}
                         </p>
                       ) : (
-                        <p className="mt-1 text-[11px] text-[color:var(--t3)]">Series start</p>
+                        <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Series start</p>
                       )}
                     </div>
                   </div>
@@ -301,7 +301,7 @@ export function ProgramTrendExplorer({
             />
           </ComposedChart>
         </ChartContainer>
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-0.5 text-[10px] text-[color:var(--t3)] sm:text-[11px]">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-0.5 text-sn-xs text-[color:var(--t3)] sm:text-sn-xs">
           <span>Dashed line = average across visible periods.</span>
           <span className="tabular-nums">Range auto scaled to data</span>
         </div>

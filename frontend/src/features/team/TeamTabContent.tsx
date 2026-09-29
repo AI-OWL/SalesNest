@@ -26,6 +26,7 @@ import {
 import { TeamMemberRowActions } from '@/features/team/TeamMemberRowActions'
 import { TeamMemberCrudDialogs } from '@/features/team/TeamMemberCrudDialogs'
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
+import { InsightSidePanel } from '@/components/analytics/InsightSidePanel'
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome'
 import { USE_MOCK_TEAM_TAB } from '@/features/team/teamTabMock'
@@ -188,7 +189,7 @@ function RepAverageScore({
   if (certifiedWithoutActivity) {
     return (
       <span
-        className="text-[12px] font-medium leading-snug text-[color:var(--t2)]"
+        className="text-sn-xs font-medium leading-snug text-[color:var(--t2)]"
         title="Enrollment is graduated; no scored assessments or practice sessions are attached on this Team view."
       >
         {formatCertifiedProvenance(graduatedAt ?? null)}
@@ -198,7 +199,7 @@ function RepAverageScore({
   if (score === null) {
     return (
       <span
-        className="text-[12px] text-[color:var(--t3)]"
+        className="text-sn-xs text-[color:var(--t3)]"
         title="No scored practice or assessments yet."
       >
         No score yet
@@ -208,7 +209,7 @@ function RepAverageScore({
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center rounded-full border px-2.5 py-1 text-[12px] font-bold tabular-nums',
+        'inline-flex items-center justify-center rounded-full border px-2.5 py-1 text-sn-xs font-bold tabular-nums',
         scoreBgClass(score),
       )}
       title={AVERAGE_SCORE_TOOLTIP}
@@ -229,7 +230,7 @@ function RepActivityCell({
 }) {
   if (certifiedWithoutActivity) {
     return (
-      <span className="text-[12px] font-medium text-[color:var(--t3)]">
+      <span className="text-sn-xs font-medium text-[color:var(--t3)]">
         No scored activity on record
       </span>
     )
@@ -240,17 +241,17 @@ function RepActivityCell({
 
   if (sessions <= 0) {
     return (
-      <span className="text-[12px] font-medium text-[color:var(--t3)]">No practice yet</span>
+      <span className="text-sn-xs font-medium text-[color:var(--t3)]">No practice yet</span>
     )
   }
 
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[12px] font-medium tabular-nums text-[color:var(--t1)]">
+      <span className="text-sn-xs font-medium tabular-nums text-[color:var(--t1)]">
         {sessions} practice session{sessions !== 1 ? 's' : ''}
       </span>
       {lastPracticed ? (
-        <span className="text-[11px] text-[color:var(--t3)]">{lastPracticed}</span>
+        <span className="text-sn-xs text-[color:var(--t3)]">{lastPracticed}</span>
       ) : null}
     </div>
   )
@@ -265,7 +266,7 @@ function RepTrainingProgressCell({
 }) {
   return (
     <span
-      className="text-[12px] font-semibold tabular-nums text-[color:var(--t1)]"
+      className="text-sn-xs font-semibold tabular-nums text-[color:var(--t1)]"
       title={
         disagreesWithCertified
           ? 'Graduated status, but module completion is not 100% on record'
@@ -288,7 +289,7 @@ function RoleBadge({ role }: { role: string }) {
     manager: 'bg-amber-500/15 text-amber-700 border-amber-600/25 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20',
   }
   return (
-    <span className={cn('inline-flex items-center rounded-md border px-2 py-[2px] text-[10px] font-bold uppercase tracking-wide', map[role] ?? 'bg-[color:var(--s3)] text-[color:var(--t2)] border-[color:var(--line2)]')}>
+    <span className={cn('inline-flex items-center rounded-md border px-2 py-[2px] text-sn-xs font-bold uppercase tracking-wide', map[role] ?? 'bg-[color:var(--s3)] text-[color:var(--t2)] border-[color:var(--line2)]')}>
       {roleLabel(role)}
     </span>
   )
@@ -318,17 +319,17 @@ function PendingInvitationsPanel({
     <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden')} id="team-pending-invitations">
       <div className="flex items-center justify-between border-b border-[color:var(--line2)] px-5 py-4">
         <div>
-          <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">Pending invitations</h3>
-          <p className="mt-0.5 text-[11px] text-[color:var(--t2)]">Waiting to accept — members appear here after they join</p>
+          <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Pending invitations</h3>
+          <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">Waiting to accept — members appear here after they join</p>
         </div>
         {invites.length > maxRows && (
-          <Link href="/team/invite" className="text-[12px] font-semibold text-[color:var(--blue)] hover:underline">
+          <Link href="/team/invite" className="text-sn-xs font-semibold text-[color:var(--blue)] hover:underline">
             View all →
           </Link>
         )}
       </div>
       {invites.length === 0 ? (
-        <p className="px-5 py-6 text-[13px] text-[color:var(--t3)]">No invitations awaiting acceptance.</p>
+        <p className="px-5 py-6 text-sn-sm text-[color:var(--t3)]">No invitations awaiting acceptance.</p>
       ) : (
         <ul className="divide-y divide-[color:var(--line2)]">
           {invites.slice(0, maxRows).map((inv) => (
@@ -336,8 +337,8 @@ function PendingInvitationsPanel({
               <div className="flex size-7 shrink-0 items-center justify-center rounded-full border border-dashed border-[color:var(--line2)] bg-[color:var(--s3)]">
                 <Clock className="size-3 text-[color:var(--t3)]" />
               </div>
-              <span className="flex-1 truncate text-[12px] text-[color:var(--t2)]">{inv.email}</span>
-              <span className="shrink-0 rounded-md border border-[color:var(--line2)] px-2 py-[2px] text-[10px] font-bold uppercase tracking-wide text-[color:var(--t2)]">
+              <span className="flex-1 truncate text-sn-xs text-[color:var(--t2)]">{inv.email}</span>
+              <span className="shrink-0 rounded-md border border-[color:var(--line2)] px-2 py-[2px] text-sn-xs font-bold uppercase tracking-wide text-[color:var(--t2)]">
                 {roleLabel(inv.role || 'rep')}
               </span>
               {isAdmin ? (
@@ -345,7 +346,7 @@ function PendingInvitationsPanel({
                   type="button"
                   disabled={revokingInviteId === inv.id}
                   onClick={() => onRevoke(inv.id, inv.email)}
-                  className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line2)] px-2 py-1 text-[10px] font-semibold text-[#ff6b6b] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line2)] px-2 py-1 text-sn-xs font-semibold text-[#ff6b6b] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-50"
                 >
                   {revokingInviteId === inv.id ? (
                     <Loader2 className="size-3 animate-spin" aria-hidden />
@@ -394,6 +395,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   const [revokingInviteId, setRevokingInviteId] = useState<string | null>(null)
   // Default/reset: show full roster (unique members, all roles)
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>('all')
+  const [kpiTitle, setKpiTitle] = useState<string | null>(null)
   const rosterSectionRef = useRef<HTMLDivElement | null>(null)
   // Sales-rep table controls — client-side (roster is not server-paginated)
   const [repSearch, setRepSearch] = useState('')
@@ -715,7 +717,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
           action={
             <Link
               href="/team/invite"
-              className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white hover:brightness-110 active:scale-[0.98]"
+              className="inline-flex items-center gap-2 rounded-[10px] bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white hover:brightness-110 active:scale-[0.98]"
             >
               <UserPlus className="size-4" /> {pendingOnly ? 'Manage invites' : 'Invite team'}
             </Link>
@@ -737,15 +739,15 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
   // ── Main render ───────────────────────────────────────────────────────────
 
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2 [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div className="mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-2">
 
       {/* Mock banner */}
       {USE_MOCK_TEAM_TAB && (
-        <div className="flex items-center gap-3 rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_25%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_6%,transparent)] px-4 py-2.5 text-[12px] text-[color:var(--t2)]">
+        <div className="flex items-center gap-3 rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_25%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_6%,transparent)] px-4 py-2.5 text-sn-xs text-[color:var(--t2)]">
           <span className="size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]" />
           <span>
             <span className="font-semibold text-[color:var(--blue)]">Preview data</span>
-            {' — '}Set <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-[11px] text-[color:var(--t1)]">USE_MOCK_TEAM_TAB = false</code> for live data.
+            {' — '}Set <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-sn-xs text-[color:var(--t1)]">USE_MOCK_TEAM_TAB = false</code> for live data.
           </span>
         </div>
       )}
@@ -759,9 +761,11 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
           priorDisplay={formatMemberRoleBreakdown(members)}
           headerIcon={Users}
           headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-          // 'all' is the default roster — never treat it as an active selection highlight
-          selected={false}
-          onClick={() => applyRosterFilter('all')}
+          selected={kpiTitle === 'Total members'}
+          onClick={() => {
+            applyRosterFilter('all')
+            setKpiTitle('Total members')
+          }}
           ariaLabel="Show all members"
         />
         <WorkspaceKpiStatisticCard
@@ -771,8 +775,11 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
           priorDisplay="Members assigned the sales rep role"
           headerIcon={UserPlus}
           headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
-          selected={rosterFilter === 'reps'}
-          onClick={() => applyRosterFilter('reps')}
+          selected={rosterFilter === 'reps' || kpiTitle === 'Sales reps'}
+          onClick={() => {
+            applyRosterFilter('reps')
+            setKpiTitle('Sales reps')
+          }}
           ariaLabel="Filter roster to sales reps"
         />
         <WorkspaceKpiStatisticCard
@@ -782,8 +789,11 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
           priorDisplay={pendingInvitationsSupportCopy(pendingInvites.length)}
           headerIcon={Clock}
           headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
-          selected={rosterFilter === 'pending'}
-          onClick={() => applyRosterFilter('pending')}
+          selected={rosterFilter === 'pending' || kpiTitle === 'Pending invitations'}
+          onClick={() => {
+            applyRosterFilter('pending')
+            setKpiTitle('Pending invitations')
+          }}
           ariaLabel="Filter to pending invitations"
         />
         <WorkspaceKpiStatisticCard
@@ -793,21 +803,59 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
           priorDisplay="Members with team-management access"
           headerIcon={Shield}
           headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
-          selected={rosterFilter === 'leaders'}
-          onClick={() => applyRosterFilter('leaders')}
+          selected={rosterFilter === 'leaders' || kpiTitle === 'Managers and admins'}
+          onClick={() => {
+            applyRosterFilter('leaders')
+            setKpiTitle('Managers and admins')
+          }}
           ariaLabel="Filter roster to managers and admins"
         />
       </section>
+      <InsightSidePanel
+        open={kpiTitle != null}
+        onClose={() => setKpiTitle(null)}
+        title={kpiTitle ?? ''}
+        value={
+          kpiTitle === 'Sales reps'
+            ? String(reps.length)
+            : kpiTitle === 'Pending invitations'
+              ? String(pendingInvites.length)
+              : kpiTitle === 'Managers and admins'
+                ? String(leaders.length)
+                : String(members.length)
+        }
+        summary={
+          kpiTitle === 'Sales reps'
+            ? 'Sales reps are members assigned the rep role. Their practice is what fills the leaderboard and training progress.'
+            : kpiTitle === 'Pending invitations'
+              ? 'These invitations are sent and not accepted yet. They are not members until they join.'
+              : kpiTitle === 'Managers and admins'
+                ? 'Managers and admins can review the team, assign training, and see progress. This count is people, not invitations.'
+                : 'Everyone who has joined this workspace. Reps, managers, and admins are all included.'
+        }
+        facts={[
+          { label: 'Members', detail: String(members.length) },
+          { label: 'Sales reps', detail: String(reps.length) },
+          { label: 'Managers and admins', detail: String(leaders.length) },
+          { label: 'Pending invitations', detail: String(pendingInvites.length) },
+        ]}
+        learnTitle="What to do"
+        learn={
+          kpiTitle === 'Pending invitations'
+            ? ['Resend or revoke an invitation from the list so the roster only includes people who can practice.']
+            : ['Open a person in the roster to see their role, then point reps at the next scenario.']
+        }
+      />
 
       {/* count: enrollments from /api/hatch/admin/progress — not unique people */}
       {hatchEnrollmentCount > 0 ? (
-        <p className="text-[12px] text-[color:var(--t3)]">
+        <p className="text-sn-xs text-[color:var(--t3)]">
           {hatchEnrollmentSupportCopy(hatchEnrollmentCount)}
         </p>
       ) : null}
 
       {rosterFilter !== 'all' ? (
-        <div className="flex flex-wrap items-center gap-2 text-[12px] text-[color:var(--t2)]">
+        <div className="flex flex-wrap items-center gap-2 text-sn-xs text-[color:var(--t2)]">
           <span>
             Showing{' '}
             <span className="font-semibold text-[color:var(--t1)]">
@@ -823,7 +871,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
           <button
             type="button"
             onClick={() => applyRosterFilter('all')}
-            className="rounded-md border border-[color:var(--line2)] px-2 py-1 text-[11px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s3)]"
+            className="rounded-md border border-[color:var(--line2)] px-2 py-1 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:var(--s3)]"
           >
             Show all members
           </button>
@@ -832,7 +880,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
 
       {/* Attention banner — specific low-skill vs inactivity breakdown; no "schedule coaching" */}
       {needsAttentionCount > 0 && showRepsTable ? (
-        <div className="flex items-start gap-3 rounded-[12px] border border-amber-600/25 bg-amber-500/[0.08] px-4 py-3.5 text-[13px] dark:border-amber-500/25 dark:bg-amber-500/[0.06]">
+        <div className="flex items-start gap-3 rounded-[12px] border border-amber-600/25 bg-amber-500/[0.08] px-4 py-3.5 text-sn-sm dark:border-amber-500/25 dark:bg-amber-500/[0.06]">
           <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <div className="min-w-0 leading-relaxed text-[color:var(--t2)]">
             <p className="font-semibold text-amber-700 dark:text-amber-400">
@@ -877,11 +925,12 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
             icon={Shield}
             // count: unique members (leaders)
             count={leaders.length}
-            pageSize={TEAM_LEADERS_PAGE_SIZE}
+            pageSize={leadersPagination.pageSize}
             currentPage={leadersPagination.page}
             totalPages={leadersPagination.totalPages}
             totalItems={leaders.length}
             onPageChange={leadersPagination.setPage}
+            onPageSizeChange={leadersPagination.setPageSize}
             minWidth="720px"
             compact
             fitContent
@@ -904,7 +953,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                   <TeamTableCell compact>
                     <div className="flex items-center gap-2.5">
                       <div
-                        className="flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ring-1 ring-[color:var(--line2)]"
+                        className="flex size-7 shrink-0 items-center justify-center rounded-full text-sn-xs font-bold ring-1 ring-[color:var(--line2)]"
                         style={{ background: colors.bg, color: colors.text }}
                       >
                         {memberInitials(member.full_name)}
@@ -912,7 +961,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                       <div className="min-w-0">
                         <div
                           className={cn(
-                            'truncate text-[13px] font-semibold leading-tight',
+                            'truncate text-sn-sm font-semibold leading-tight',
                             member.is_current_user ? 'text-[color:var(--blue)]' : 'text-[color:var(--t1)]',
                           )}
                         >
@@ -921,7 +970,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                             <span className="ml-1.5 text-[9px] font-bold uppercase opacity-60">You</span>
                           ) : null}
                         </div>
-                        <div className="truncate text-[11px] text-[color:var(--t3)]">{member.email}</div>
+                        <div className="truncate text-sn-xs text-[color:var(--t3)]">{member.email}</div>
                       </div>
                     </div>
                   </TeamTableCell>
@@ -929,7 +978,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                     {/* Single Profile.role from API — cannot show "Admin · Sales rep" without backend multi-role support */}
                     <RoleBadge role={member.role} />
                   </TeamTableCell>
-                  <TeamTableCell compact className="text-[11px] text-[color:var(--t3)]">
+                  <TeamTableCell compact className="text-sn-xs text-[color:var(--t3)]">
                     {formatJoined(member.joined_at)}
                   </TeamTableCell>
                   <TeamTableCell compact className="text-right">
@@ -948,7 +997,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
         ) : null}
 
         {showLeadersTable && leaders.length === 0 && rosterFilter === 'leaders' ? (
-          <p className="text-[13px] text-[color:var(--t3)]">No managers or admins on this team yet.</p>
+          <p className="text-sn-sm text-[color:var(--t3)]">No managers or admins on this team yet.</p>
         ) : null}
 
         {/* Sales reps — unique members with sales-rep role */}
@@ -963,11 +1012,12 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
             icon={Users}
             // count: unique members after search/filter (people)
             count={displayedReps.length}
-            pageSize={TEAM_REPS_PAGE_SIZE}
+            pageSize={repsPagination.pageSize}
             currentPage={repsPagination.page}
             totalPages={repsPagination.totalPages}
             totalItems={displayedReps.length}
             onPageChange={repsPagination.setPage}
+            onPageSizeChange={repsPagination.setPageSize}
             minWidth="860px"
             fitContent
             headerExtra={
@@ -979,7 +1029,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                     value={repSearch}
                     onChange={(e) => setRepSearch(e.target.value)}
                     placeholder="Search name or email…"
-                    className="h-8 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] pl-8 pr-2.5 text-[12px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
+                    className="h-8 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] pl-8 pr-2.5 text-sn-xs text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
                     aria-label="Search sales reps by name or email"
                   />
                 </div>
@@ -995,7 +1045,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                 >
                   <SelectTrigger
                     size="sm"
-                    className="h-8 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-[12px] text-[color:var(--t1)]"
+                    className="h-8 min-w-[9.5rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs text-[color:var(--t1)]"
                     aria-label="Filter by status"
                   >
                     <SelectValue placeholder="Status" />
@@ -1016,7 +1066,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                       setRepProgressFilter('all')
                       writeProgressToUrl('all')
                     }}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-2.5 text-[12px] font-medium text-[color:var(--blue)]"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-2.5 text-sn-xs font-medium text-[color:var(--blue)]"
                     aria-label={`Clear progress filter ${TEAM_TRAINING_PROGRESS_LABELS[repProgressFilter]}`}
                   >
                     Progress: {TEAM_TRAINING_PROGRESS_LABELS[repProgressFilter]}
@@ -1026,7 +1076,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                 <Select value={repProgramFilter} onValueChange={setRepProgramFilter}>
                   <SelectTrigger
                     size="sm"
-                    className="h-8 min-w-[10rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-[12px] text-[color:var(--t1)]"
+                    className="h-8 min-w-[10rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs text-[color:var(--t1)]"
                     aria-label="Filter by program"
                   >
                     <SelectValue placeholder="Program" />
@@ -1047,7 +1097,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                 >
                   <SelectTrigger
                     size="sm"
-                    className="h-8 min-w-[10.5rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-[12px] text-[color:var(--t1)]"
+                    className="h-8 min-w-[10.5rem] border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs text-[color:var(--t1)]"
                     aria-label="Sort sales reps"
                   >
                     <SelectValue placeholder="Sort" />
@@ -1088,7 +1138,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
           >
             {displayedReps.length === 0 ? (
               <tr>
-                <TeamTableCell colSpan={6} className="py-8 text-center text-[13px] text-[color:var(--t3)]">
+                <TeamTableCell colSpan={6} className="py-8 text-center text-sn-sm text-[color:var(--t3)]">
                   No reps match the current search or filters.
                 </TeamTableCell>
               </tr>
@@ -1150,7 +1200,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                   <TeamTableCell>
                     <div className="flex items-center gap-3">
                       <div
-                        className="flex size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-1 ring-[color:var(--line2)]"
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full text-sn-xs font-bold ring-1 ring-[color:var(--line2)]"
                         style={{ background: colors.bg, color: colors.text }}
                       >
                         {memberInitials(member.full_name)}
@@ -1158,7 +1208,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                       <div className="min-w-0 flex-1">
                         <button
                           type="button"
-                          className="truncate text-left text-[13px] font-semibold text-[color:var(--t1)] hover:text-[color:var(--blue)] hover:underline"
+                          className="truncate text-left text-sn-sm font-semibold text-[color:var(--t1)] hover:text-[color:var(--blue)] hover:underline"
                           onClick={(event) => {
                             event.stopPropagation()
                             openMemberProfile(member)
@@ -1166,13 +1216,13 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                         >
                           {firstNameFromLabel(member.full_name) || member.full_name}
                         </button>
-                        <p className="truncate text-[11px] text-[color:var(--t3)]">{member.email}</p>
+                        <p className="truncate text-sn-xs text-[color:var(--t3)]">{member.email}</p>
                         {certifiedWithoutActivity ? (
-                          <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">
+                          <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
                             No scored activity on record
                           </p>
                         ) : (
-                          <div className="mt-0.5 space-y-0.5 text-[11px] text-[color:var(--t3)] md:hidden">
+                          <div className="mt-0.5 space-y-0.5 text-sn-xs text-[color:var(--t3)] md:hidden">
                             <p>{REP_STATUS_LABELS[statusResult.status]}</p>
                             <p>Training {trainingProgress.label}</p>
                             {sessionCount != null && sessionCount > 0 ? (
@@ -1191,7 +1241,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
                     </div>
                   </TeamTableCell>
                   <TeamTableCell>
-                    <span className="text-[12px] font-medium text-[color:var(--t1)]">
+                    <span className="text-sn-xs font-medium text-[color:var(--t1)]">
                       {REP_STATUS_LABELS[statusResult.status]}
                     </span>
                   </TeamTableCell>
@@ -1235,7 +1285,7 @@ export function TeamTabContent({ onViewRankings, driveTopLoader = true }: TeamTa
         ) : null}
 
         {showRepsTable && attentionOrAllReps.length === 0 && (rosterFilter === 'reps' || rosterFilter === 'attention') ? (
-          <p className="text-[13px] text-[color:var(--t3)]">
+          <p className="text-sn-sm text-[color:var(--t3)]">
             {rosterFilter === 'attention'
               ? 'No reps currently need attention.'
               : 'No sales reps on this team yet.'}

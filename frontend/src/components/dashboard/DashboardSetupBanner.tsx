@@ -66,10 +66,10 @@ export function DashboardSetupBanner({
         )}
       >
         <div className="min-w-0 flex-1">
-          <span className="text-[13px] font-medium text-foreground">
+          <span className="text-sn-sm font-medium text-foreground">
             {remaining} step{remaining === 1 ? '' : 's'} until training begins
           </span>
-          <span className="ml-2 text-[11px] text-muted-foreground">
+          <span className="ml-2 text-sn-xs text-muted-foreground">
             {completedCount}/{totalCount} complete
           </span>
         </div>
@@ -81,7 +81,7 @@ export function DashboardSetupBanner({
               style={{ width: `${pct}%` }}
             />
           </div>
-          <span className="text-[10px] font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+          <span className="text-sn-xs font-semibold tabular-nums text-amber-600 dark:text-amber-400">
             {pct}%
           </span>
         </div>
@@ -103,7 +103,7 @@ export function DashboardSetupBanner({
         {nextStep && !open ? (
           <button
             type="button"
-            className="inline-flex shrink-0 items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
+            className="inline-flex shrink-0 items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-sn-xs font-semibold text-white transition-opacity hover:opacity-90"
             onClick={() => goToStep(nextStep.route)}
           >
             Continue setup

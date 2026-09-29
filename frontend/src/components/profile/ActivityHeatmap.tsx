@@ -109,7 +109,7 @@ export function ActivityHeatmap({
         {monthLabels.map(({ month, weekIndex }) => (
           <div
             key={`${month}-${weekIndex}`}
-            className="text-[10px] font-medium text-[color:var(--t3)]"
+            className="text-sn-xs font-medium text-[color:var(--t3)]"
             style={{ marginLeft: weekIndex === 0 ? 0 : `${weekIndex * 14}px` }}
           >
             {month}
@@ -122,7 +122,7 @@ export function ActivityHeatmap({
         {/* Day labels */}
         <div className="flex flex-col gap-1 pt-2">
           {['', 'Mon', '', 'Wed', '', 'Fri', ''].map((day, idx) => (
-            <div key={idx} className="h-3 w-8 text-right text-[10px] font-medium text-[color:var(--t3)]">
+            <div key={idx} className="h-3 w-8 text-right text-sn-xs font-medium text-[color:var(--t3)]">
               {day}
             </div>
           ))}
@@ -155,7 +155,7 @@ export function ActivityHeatmap({
       </div>
 
       {/* Legend */}
-      <div className="flex items-center gap-3 text-[10px] font-medium text-[color:var(--t3)]">
+      <div className="flex items-center gap-3 text-sn-xs font-medium text-[color:var(--t3)]">
         <span>Less</span>
         <div className="flex gap-1">
           {[0, 1, 2, 3, 4].map((lvl) => (

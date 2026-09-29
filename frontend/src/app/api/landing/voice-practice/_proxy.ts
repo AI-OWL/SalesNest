@@ -14,21 +14,28 @@ export function practiceSessionHeader(req: NextRequest): Record<string, string> 
 }
 
 export async function proxyPracticeJson(req: NextRequest, path: string) {
-  const upstream = await fetch(`${apiBase()}${path}${req.nextUrl.search}`, {
-    method: req.method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...practiceSessionHeader(req),
-    },
-    body: req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.text(),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(30_000),
-  })
-  const text = await upstream.text()
-  return new NextResponse(text, {
-    status: upstream.status,
-    headers: {
-      'Content-Type': upstream.headers.get('content-type') || 'application/json',
-    },
-  })
+  try {
+    const upstream = await fetch(`${apiBase()}${path}${req.nextUrl.search}`, {
+      method: req.method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...practiceSessionHeader(req),
+      },
+      body: req.method === 'GET' || req.method === 'HEAD' ? undefined : await req.text(),
+      cache: 'no-store',
+      signal: AbortSignal.timeout(12_000),
+    })
+    const text = await upstream.text()
+    return new NextResponse(text, {
+      status: upstream.status,
+      headers: {
+        'Content-Type': upstream.headers.get('content-type') || 'application/json',
+      },
+    })
+  } catch {
+    return NextResponse.json(
+      { error: 'Practice catalog is unavailable right now.' },
+      { status: 504 },
+    )
+  }
 }

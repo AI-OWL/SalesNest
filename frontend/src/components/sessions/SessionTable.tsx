@@ -8,6 +8,8 @@ import { Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SessionAnalysisModal } from './SessionAnalysisModal'
 import { Input } from '@/components/ui/input'
+import { DataTablePagination } from '@/components/ui/data-table-pagination'
+import { DataTableToolbar } from '@/components/ui/data-table-toolbar'
 import {
   Select,
   SelectContent,
@@ -55,12 +57,22 @@ export function SessionTable({
   const [sort, setSort] = useState<SessionSortId>('newest')
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [analysisSession, setAnalysisSession] = useState<Session | null>(null)
+  const [pageSize, setPageSize] = useState(10)
+  const [page, setPage] = useState(1)
 
   const rows = useMemo(() => {
     const tabbed = filterSessionsByTab(sessions, filterTab)
     const searched = filterSessionsBySearch(tabbed, search)
     return sortSessions(searched, sort)
   }, [sessions, filterTab, search, sort])
+
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize) || 1)
+  const safePage = Math.min(Math.max(1, page), totalPages)
+  const visibleRows = rows.slice((safePage - 1) * pageSize, safePage * pageSize)
+
+  useEffect(() => {
+    setPage(1)
+  }, [search, filterTab, sort, pageSize, sessions.length])
 
   const exportCsv = useMemo(() => {
     return () => {
@@ -156,15 +168,21 @@ export function SessionTable({
         </div>
       </div>
 
+      {!emptyAll ? (
+        <div className="border-b border-[color:var(--line)] px-4 py-4 sm:px-6">
+          <DataTableToolbar onPageSizeChange={setPageSize} pageSize={pageSize} />
+        </div>
+      ) : null}
+
       <div className="overflow-hidden">
         {emptyAll ? (
           <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 px-6 py-12 text-center">
-            <p className="text-[14px] text-[color:var(--t2)]">
+            <p className="text-sn-base text-[color:var(--t2)]">
               Sessions appear here after your first voice simulation
             </p>
             <Link
               href="/training"
-              className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+              className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
             >
               Start your first session →
             </Link>
@@ -191,44 +209,44 @@ export function SessionTable({
                     >
                       <div
                         role="columnheader"
-                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
+                        className="h-12 px-4 text-left text-sm font-medium text-muted-foreground"
                       >
                         {listContext === 'team' ? 'Member & module' : 'Rep & module'}
                       </div>
                       <div
                         role="columnheader"
-                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
+                        className="h-12 px-4 text-left text-sm font-medium text-muted-foreground"
                       >
                         Score
                       </div>
                       <div
                         role="columnheader"
-                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
+                        className="h-12 px-4 text-left text-sm font-medium text-muted-foreground"
                       >
                         Duration
                       </div>
                       <div
                         role="columnheader"
-                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
+                        className="h-12 px-4 text-left text-sm font-medium text-muted-foreground"
                       >
                         Trend
                       </div>
                       <div
                         role="columnheader"
-                        className="text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
+                        className="h-12 px-4 text-left text-sm font-medium text-muted-foreground"
                       >
                         Date
                       </div>
                       <div
                         role="columnheader"
-                        className="text-right text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]"
+                        className="h-12 px-4 text-right text-sm font-medium text-muted-foreground"
                       >
                         Status
                       </div>
                     </div>
                   </div>
                   <div role="rowgroup">
-                    {rows.map((s) => (
+                    {visibleRows.map((s) => (
                       <SessionRow
                         key={s.id}
                         session={s}
@@ -244,6 +262,18 @@ export function SessionTable({
           </>
         )}
       </div>
+
+      {!emptyAll && !emptyFiltered ? (
+        <div className="px-4 py-4 sm:px-6">
+          <DataTablePagination
+            currentPage={safePage}
+            itemsPerPage={pageSize}
+            onPageChange={setPage}
+            totalItems={rows.length}
+            totalPages={totalPages}
+          />
+        </div>
+      ) : null}
     </div>
   )
 }

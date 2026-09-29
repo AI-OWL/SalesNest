@@ -1,5 +1,5 @@
 """
-Chunk Company DNA context for reliable LLM calls (avoid overload, keep sections focused).
+Chunk Company Information context for reliable LLM calls (avoid overload, keep sections focused).
 """
 
 from __future__ import annotations

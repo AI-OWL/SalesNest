@@ -78,7 +78,7 @@ export function BranchInsightPanel({
       tone: 'default' as const,
     },
     {
-      label: 'Company DNA',
+      label: 'Company Information',
       value: dnaPct != null ? `${Math.round(dnaPct)}%` : 'N/A',
       tone: pctTone(dnaPct),
     },
@@ -98,7 +98,7 @@ export function BranchInsightPanel({
       widthClassName="max-w-xl"
     >
       <div className="space-y-6">
-        <p className={cn('text-[13px] font-medium', statusTextClass(band))}>
+        <p className={cn('text-sn-sm font-medium', statusTextClass(band))}>
           {bandLabel(band)}
           {reasons[0] ? (
             <span className="font-normal text-[color:var(--t2)]"> · {reasons[0]}</span>
@@ -106,20 +106,20 @@ export function BranchInsightPanel({
         </p>
 
         <div>
-          <p className="text-[11px] text-[color:var(--t3)]">Manager</p>
-          <p className="mt-0.5 text-[15px] font-semibold text-[color:var(--t1)]">
+          <p className="text-sn-xs text-[color:var(--t3)]">Manager</p>
+          <p className="mt-0.5 text-sn-base font-semibold text-[color:var(--t1)]">
             {managerName || 'Not assigned'}
           </p>
           {managerEmail ? (
             <a
               href={`mailto:${managerEmail}`}
-              className="mt-1 inline-flex max-w-full items-center gap-1.5 text-[13px] text-[color:var(--blue)] hover:underline"
+              className="mt-1 inline-flex max-w-full items-center gap-1.5 text-sn-sm text-[color:var(--blue)] hover:underline"
             >
               <Mail className="size-3.5 shrink-0" aria-hidden />
               <span className="truncate">{managerEmail}</span>
             </a>
           ) : (
-            <p className="mt-1 text-[13px] text-[color:var(--t3)]">No email on file</p>
+            <p className="mt-1 text-sn-sm text-[color:var(--t3)]">No email on file</p>
           )}
         </div>
 
@@ -129,10 +129,10 @@ export function BranchInsightPanel({
               key={stat.label}
               className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 dark:bg-[color:var(--s3)]"
             >
-              <p className="text-[11px] text-[color:var(--t3)]">{stat.label}</p>
+              <p className="text-sn-xs text-[color:var(--t3)]">{stat.label}</p>
               <p
                 className={cn(
-                  'mt-0.5 text-[20px] font-semibold tabular-nums text-[color:var(--t1)]',
+                  'mt-0.5 text-sn-lg font-semibold tabular-nums text-[color:var(--t1)]',
                   metricValueClass(stat.tone),
                 )}
               >
@@ -143,7 +143,7 @@ export function BranchInsightPanel({
         </div>
 
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
             {whyHeading(band)}
           </p>
           <ul className="mt-2.5 space-y-1.5">
@@ -157,8 +157,8 @@ export function BranchInsightPanel({
                   aria-hidden
                 />
                 <div className="min-w-0">
-                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">{item.label}</p>
-                  <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{item.detail}</p>
+                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{item.label}</p>
+                  <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">{item.detail}</p>
                 </div>
               </li>
             ))}
@@ -172,7 +172,7 @@ export function BranchInsightPanel({
             onClick={onContinue}
             className={cn(
               SETTINGS_PRIMARY_BUTTON,
-              'flex h-10 w-full items-center justify-center gap-2 text-[13px]',
+              'flex h-10 w-full items-center justify-center gap-2 text-sn-sm',
             )}
           >
             {continuing ? (
@@ -186,7 +186,7 @@ export function BranchInsightPanel({
             <button
               type="button"
               onClick={onSetup}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--line2)] text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--line2)] text-sn-sm font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
             >
               <Settings2 className="size-3.5" aria-hidden />
               Set up or invite admin
@@ -195,7 +195,7 @@ export function BranchInsightPanel({
             <button
               type="button"
               onClick={onSetup}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--line2)] text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[color:var(--line2)] text-sn-sm font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
             >
               <Settings2 className="size-3.5" aria-hidden />
               Finish store DNA

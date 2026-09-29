@@ -19,7 +19,7 @@ const NEXT_STEPS = [
   {
     icon: FileText,
     title: 'Documents received',
-    body: 'Your uploads are queued for automated analysis into Company DNA.',
+    body: 'Your uploads are queued for automated analysis into Company Information.',
   },
   {
     icon: Mail,
@@ -29,7 +29,7 @@ const NEXT_STEPS = [
   {
     icon: Sparkles,
     title: 'Workspace ready',
-    body: "Our system will email you automatically when your Company DNA is ready to review.",
+    body: "Our system will email you automatically when your Company Information is ready to review.",
   },
 ];
 
@@ -51,19 +51,19 @@ export function TeamOnboardingSuccessStep({ email, onContinue }: Props) {
                 <CheckCircle2 className="h-4 w-4" aria-hidden />
               </span>
               <div className="min-w-0 space-y-1">
-                <p className="text-[14px] font-medium text-[color:var(--t1)]">Automated setup has started</p>
-                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <p className="text-sn-base font-medium text-[color:var(--t1)]">Automated setup has started</p>
+                <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   Our system is automatically building your workspace from the information you shared. No
                   further action is needed — we&apos;ll email{' '}
                   <span className="font-medium text-[color:var(--t1)]">{displayEmail}</span> when your
-                  Company DNA is ready to review.
+                  Company Information is ready to review.
                 </p>
               </div>
             </div>
           </div>
 
           <div className="min-h-0 flex-1 space-y-3 overflow-hidden">
-            <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
               What happens next
             </p>
             <ul className="space-y-3">
@@ -75,11 +75,11 @@ export function TeamOnboardingSuccessStep({ email, onContinue }: Props) {
                       <Icon className="h-3.5 w-3.5" aria-hidden />
                     </span>
                     <div className="min-w-0">
-                      <p className="text-[14px] font-medium text-[color:var(--t1)]">
+                      <p className="text-sn-base font-medium text-[color:var(--t1)]">
                         <span className="mr-1.5 text-[color:var(--t3)]">{index + 1}.</span>
                         {step.title}
                       </p>
-                      <p className="mt-0.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      <p className="mt-0.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         {step.title === 'Check your inbox' ? (
                           <>
                             A verification email was sent to{' '}
@@ -97,7 +97,7 @@ export function TeamOnboardingSuccessStep({ email, onContinue }: Props) {
             </ul>
           </div>
 
-          <p className="shrink-0 text-[12px] leading-relaxed text-[color:var(--t3)]">
+          <p className="shrink-0 text-sn-xs leading-relaxed text-[color:var(--t3)]">
             Didn&apos;t receive the email? Check your spam folder or contact your admin. You can safely
             close this tab — our system will email you when automated processing finishes.
           </p>
@@ -106,14 +106,14 @@ export function TeamOnboardingSuccessStep({ email, onContinue }: Props) {
         {onContinue ? (
           <OnboardingCardFooter>
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[12px] text-[color:var(--t3)]">
+              <p className="text-sn-xs text-[color:var(--t3)]">
                 Verification and completion updates go to {displayEmail}
               </p>
               <Button
                 type="button"
                 size="lg"
                 onClick={onContinue}
-                className="h-11 w-full border-0 bg-[color:var(--onb-blue)] text-[15px] font-semibold text-white shadow-none hover:brightness-110 sm:w-auto sm:min-w-[12rem]"
+                className="h-11 w-full border-0 bg-[color:var(--onb-blue)] text-sn-base font-semibold text-white shadow-none hover:brightness-110 sm:w-auto sm:min-w-[12rem]"
               >
                 Continue to workspace
                 <ArrowRight className="ml-1.5 h-4 w-4" aria-hidden />

@@ -2,7 +2,7 @@
   "backed_up_at": "20260918T001319Z",
   "module_id": "0cb25a2e-44a0-4a9e-bf11-3a373435e93e",
   "course_id": "da2fa753-b92e-4e11-937f-4f9745718ba2",
-  "title": "Company DNA",
+  "title": "Company Information",
   "original_block_flow": [
     "intro",
     "read_company_who_we_are",
@@ -42,7 +42,7 @@
           "label": "Certification"
         },
         "subtitle": "Get to know Kia of Cincinnati and how we connect with our customers.",
-        "floorLabel": "Company DNA",
+        "floorLabel": "Company Information",
         "objectives": [
           {
             "num": "01",
@@ -462,7 +462,7 @@
     {
       "id": "68b733f3-69b3-4da3-952c-68beb5b47ea7",
       "block_type": "module_assessment",
-      "title": "Final assessment to gauge your understanding of the company DNA.",
+      "title": "Final assessment to gauge your understanding of the Company Information.",
       "content": {
         "objectives": [
           "Establish rapport with the buyer and make them feel comfortable.",
@@ -476,7 +476,7 @@
           "customer focus",
           "conversational flow"
         ],
-        "moduleTitle": "Company DNA",
+        "moduleTitle": "Company Information",
         "mustExplain": [
           "Establish rapport with the buyer and make them feel comfortable.",
           "Provide clear and transparent information about the vehicle and financing options.",
@@ -491,7 +491,7 @@
         "prospectName": "Taylor",
         "prospectRole": "Buyer",
         "scenarioBrief": "You're calling a buyer who is considering purchasing a new Kia vehicle. They are a first-time buyer, likely feeling anxious about the process and concerned about being upsold. They may have done some online research and are looking for clear information about pricing and financing options. Your goal is to build trust and provide a no-pressure experience while addressing their concerns.",
-        "scenarioTitle": "Company DNA \u2014 live voice certification",
+        "scenarioTitle": "Company Information \u2014 live voice certification",
         "durationSeconds": 300,
         "certificationQuestions": [
           "What strategies can you use to ensure the buyer feels no pressure during the call?",
@@ -504,9 +504,9 @@
     {
       "id": "19b27bd4-1387-4dcf-9e0d-66d7b22428c7",
       "block_type": "module_assessment_report",
-      "title": "Summary of your performance in understanding the company DNA.",
+      "title": "Summary of your performance in understanding the Company Information.",
       "content": {
-        "moduleTitle": "Company DNA",
+        "moduleTitle": "Company Information",
         "passingScore": 65
       },
       "order_index": 9
@@ -529,9 +529,9 @@
     "dna_stale": false,
     "difficulty": "standard",
     "lesson_topics": [
-      "Foundations \u2014 Company DNA",
-      "Application \u2014 Company DNA",
-      "Readiness \u2014 Company DNA"
+      "Foundations \u2014 Company Information",
+      "Application \u2014 Company Information",
+      "Readiness \u2014 Company Information"
     ],
     "creation_brief": "",
     "dna_context_at": "e3a3444b4e6e6596",

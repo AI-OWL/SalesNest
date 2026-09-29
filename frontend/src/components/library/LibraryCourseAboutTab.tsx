@@ -79,10 +79,10 @@ function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
   if (allZero) {
     return (
       <section aria-label="What's included">
-        <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]">
+        <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]">
           What&apos;s included
         </p>
-        <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
           Guided lessons, practice activities, and voice certification woven through each module —
           built from your company playbook.
         </p>
@@ -92,7 +92,7 @@ function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
 
   return (
     <section aria-label="What's included">
-      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]">
+      <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]">
         What&apos;s included
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
@@ -173,7 +173,7 @@ export function LibraryCourseAboutTab({
           />
           <div className="relative px-6 py-6 sm:px-8 sm:py-7">
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--bb)] bg-[color:var(--bt)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--bb)] bg-[color:var(--bt)] px-2.5 py-1 text-sn-xs font-bold uppercase tracking-[0.08em] text-[color:var(--blue)]">
                 {isNewHire ? (
                   <GraduationCap className="size-3" aria-hidden />
                 ) : (
@@ -182,7 +182,7 @@ export function LibraryCourseAboutTab({
                 {isNewHire ? 'Sales ramp' : 'Training program'}
               </span>
               {audienceLabel ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-1 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t2)]">
                   <Users className="size-3" aria-hidden />
                   {audienceLabel}
                 </span>
@@ -190,7 +190,7 @@ export function LibraryCourseAboutTab({
               {!isRep ? (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide',
+                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sn-xs font-bold uppercase tracking-wide',
                     statusClassName,
                   )}
                 >
@@ -200,13 +200,13 @@ export function LibraryCourseAboutTab({
               ) : null}
             </div>
 
-            <h2 className="text-[22px] font-bold tracking-[-0.03em] text-[color:var(--t1)] sm:text-[24px]">
+            <h2 className="text-sn-xl font-bold tracking-[-0.03em] text-[color:var(--t1)] sm:text-sn-xl">
               About this program
             </h2>
-            <p className="mt-3 max-w-3xl text-[15px] leading-[1.65] text-[color:var(--t2)]">{description}</p>
+            <p className="mt-3 max-w-3xl text-sn-base leading-[1.65] text-[color:var(--t2)]">{description}</p>
 
             {updatedAt ? (
-              <p className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)]/80 px-3 py-1.5 text-[12px] text-[color:var(--t3)]">
+              <p className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)]/80 px-3 py-1.5 text-sn-xs text-[color:var(--t3)]">
                 <Calendar className="size-3.5 shrink-0" aria-hidden />
                 Last updated {new Date(updatedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}
               </p>
@@ -218,7 +218,7 @@ export function LibraryCourseAboutTab({
       {/* Standalone metrics — omitted inPanel (header chips already show modules/lessons/duration/audience) */}
       {!inPanel ? (
         <div>
-          <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]">
+          <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t1)]">
             Program at a glance
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
@@ -282,21 +282,21 @@ export function LibraryCourseAboutTab({
       {showProgress ? (
         <section className="space-y-3 border-t border-[color:var(--line2)] pt-6" aria-label="Your progress">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
               Your progress
             </p>
-            <p className="mt-1.5 text-[15px] font-medium text-[color:var(--t1)]">
+            <p className="mt-1.5 text-sn-base font-medium text-[color:var(--t1)]">
               {lessonTotal > 0
                 ? `${completedLessons} of ${lessonTotal} lessons completed`
                 : `${completedModules} of ${totalModules} modules completed`}
             </p>
             {lessonTotal > 0 && totalModules > 0 ? (
-              <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
+              <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
                 {completedModules} of {totalModules} modules finished
                 {timeSpentSec > 0 ? ` · ${formatTimeSpent(timeSpentSec)} spent` : ''}
               </p>
             ) : timeSpentSec > 0 ? (
-              <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
+              <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
                 {formatTimeSpent(timeSpentSec)} spent learning
               </p>
             ) : null}
@@ -314,7 +314,7 @@ export function LibraryCourseAboutTab({
           </div>
         </section>
       ) : isRep && !progressLoading && !progress ? (
-        <p className="border-t border-[color:var(--line2)] pt-6 text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="border-t border-[color:var(--line2)] pt-6 text-sn-sm leading-relaxed text-[color:var(--t2)]">
           You are not enrolled in this program yet. Your manager can assign it from the library.
         </p>
       ) : null}

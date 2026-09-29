@@ -46,7 +46,7 @@ const topicCards = [
   {
     title: 'Integrations',
     description:
-      'CRM connections, OAuth callbacks, and sync issues. Include your provider (HubSpot, Salesforce, etc.).',
+      'CRM connections and update issues. Include your provider, such as HubSpot or Salesforce.',
     icon: Plug,
     accent: 'text-orange-400',
     shell: 'bg-orange-500/10 ring-orange-400/20',
@@ -71,7 +71,7 @@ const TOPIC_OPTIONS = [
 ] as const;
 
 const cardShell =
-  'rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t1)] antialiased transition-[border-color] duration-150 ease-out [font-family:var(--font-inter),system-ui,sans-serif] hover:border-[color:var(--line2)]';
+  'rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] text-[color:var(--t1)] antialiased transition-[border-color] duration-150 ease-out hover:border-[color:var(--line2)]';
 
 export type HelpCenterContentProps = {
   embedded?: boolean;
@@ -79,13 +79,13 @@ export type HelpCenterContentProps = {
 
 const inputClass = cn(
   'mt-1.5 flex h-9 w-full rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s3)]',
-  'px-3 py-2 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t3)]',
+  'px-3 py-2 text-sn-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)]',
   'transition-[border-color] duration-150 outline-none',
   'focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--blue)]/15',
   'hover:border-[color:var(--line2)]',
 );
 
-const labelClass = 'text-[11px] font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]';
+const labelClass = 'text-sn-xs font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]';
 
 function SubmittedBanner({
   mailtoHref,
@@ -111,10 +111,10 @@ function SubmittedBanner({
           <CheckCircle2 className="h-4 w-4 text-emerald-400" />
         </span>
         <div>
-          <p className="text-[13px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+          <p className="text-sn-sm font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
             Your message is ready to send
           </p>
-          <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
             Choose how you want to open the pre-filled draft below. The message will go to{' '}
             <a href={`mailto:${CONTACT_INBOX}`} className="text-[color:var(--blue)] hover:underline">
               {CONTACT_INBOX}
@@ -142,8 +142,8 @@ function SubmittedBanner({
             </svg>
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">Open in Gmail</p>
-            <p className="text-[11px] text-[color:var(--t3)]">Opens a compose window at mail.google.com</p>
+            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Open in Gmail</p>
+            <p className="text-sn-xs text-[color:var(--t3)]">Opens a compose window at mail.google.com</p>
           </div>
           <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[color:var(--t3)]" />
         </a>
@@ -162,8 +162,8 @@ function SubmittedBanner({
             </svg>
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">Open in Outlook</p>
-            <p className="text-[11px] text-[color:var(--t3)]">Opens a compose window at outlook.live.com</p>
+            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Open in Outlook</p>
+            <p className="text-sn-xs text-[color:var(--t3)]">Opens a compose window at outlook.live.com</p>
           </div>
           <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[color:var(--t3)]" />
         </a>
@@ -176,8 +176,8 @@ function SubmittedBanner({
             <Mail className="h-3.5 w-3.5 text-[color:var(--t2)]" />
           </span>
           <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-semibold text-[color:var(--t1)]">Use default email app</p>
-            <p className="text-[11px] text-[color:var(--t3)]">Opens Apple Mail, Thunderbird, or your system default</p>
+            <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Use default email app</p>
+            <p className="text-sn-xs text-[color:var(--t3)]">Opens Apple Mail, Thunderbird, or your system default</p>
           </div>
           <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[color:var(--t3)]" />
         </a>
@@ -187,7 +187,7 @@ function SubmittedBanner({
       <button
         type="button"
         onClick={onReset}
-        className="inline-flex items-center gap-1.5 text-[12px] text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t2)]"
+        className="inline-flex items-center gap-1.5 text-sn-xs text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t2)]"
       >
         <RotateCcw className="h-3 w-3" />
         Send another message
@@ -293,7 +293,7 @@ function ContactSupportForm({
           onChange={(e) => setMessage(e.target.value)}
           className={cn(
             'mt-1.5 flex w-full rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s3)]',
-            'px-3 py-2.5 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t3)]',
+            'px-3 py-2.5 text-sn-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)]',
             'transition-[border-color] duration-150 outline-none resize-none',
             'focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--blue)]/15',
             'hover:border-[color:var(--line2)]',
@@ -303,14 +303,14 @@ function ContactSupportForm({
 
       {/* Intent hint + submit */}
       <div className="rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2.5 flex items-center justify-between gap-4">
-        <p className="text-[11px] leading-snug text-[color:var(--t3)]">
+        <p className="text-sn-xs leading-snug text-[color:var(--t3)]">
           <Mail className="inline h-3 w-3 mr-1 -mt-px text-[color:var(--t2)]" />
           Clicking <strong className="text-[color:var(--t2)]">Next</strong> will prepare your message — you&apos;ll then choose Gmail, Outlook, or your email app to send it.
         </p>
         <Button
           type="submit"
           size="sm"
-          className="shrink-0 rounded-[8px] gap-1.5 bg-[color:var(--blue)] hover:bg-[color:var(--blue)] hover:opacity-90 text-white font-semibold text-[12px] px-4"
+          className="shrink-0 rounded-[8px] gap-1.5 bg-[color:var(--blue)] hover:bg-[color:var(--blue)] hover:opacity-90 text-white font-semibold text-sn-xs px-4"
         >
           <Send className="h-3.5 w-3.5" />
           Next
@@ -385,16 +385,16 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
 
   if (embedded) {
     return (
-      <div className="space-y-6 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+      <div className="space-y-6 antialiased">
         {/* Page header */}
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
             Help Center
           </p>
-          <h1 className="mt-1 text-[22px] font-bold leading-[1.1] tracking-[-0.03em] text-[color:var(--t1)]">
+          <h1 className="mt-1 text-sn-xl font-bold leading-[1.1] tracking-[-0.03em] text-[color:var(--t1)]">
             Get help
           </h1>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
             Guides for training, billing, integrations, and troubleshooting. Can&apos;t find what you
             need? Send us a message — we typically reply within one business day.
           </p>
@@ -410,10 +410,10 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
                 <Map className="h-4 w-4 text-[color:var(--blue)]" aria-hidden />
               </span>
               <div>
-                <p className="text-[13px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                <p className="text-sn-sm font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
                   Product tour
                 </p>
-                <p className="mt-0.5 max-w-md text-[12px] leading-relaxed text-[color:var(--t2)]">
+                <p className="mt-0.5 max-w-md text-sn-xs leading-relaxed text-[color:var(--t2)]">
                   Walk through navigation, courses, analytics, and settings step by step. Pick up where
                   you left off or replay anytime.
                 </p>
@@ -423,7 +423,7 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
               type="button"
               size="sm"
               variant="outline"
-              className="shrink-0 gap-1.5 rounded-[8px] border-[color:var(--line)] bg-[color:var(--s3)] text-[12px] font-semibold"
+              className="shrink-0 gap-1.5 rounded-[8px] border-[color:var(--line)] bg-[color:var(--s3)] text-sn-xs font-semibold"
               onClick={handleRestartTour}
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -436,7 +436,7 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
         <div className="flex items-center gap-2">
           <a
             href="#contact"
-            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t1)] transition-[background-color,border-color] duration-150 hover:bg-[color:var(--s3)] hover:border-[color:var(--line2)]"
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s2)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--t1)] transition-[background-color,border-color] duration-150 hover:bg-[color:var(--s3)] hover:border-[color:var(--line2)]"
           >
             <Send className="h-3.5 w-3.5 text-[color:var(--blue)]" />
             Contact support
@@ -446,10 +446,10 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
         {/* Popular topics */}
         <div>
           <div className="mb-3">
-            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
               Popular topics
             </p>
-            <h2 className="mt-0.5 text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            <h2 className="mt-0.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
               Quick answers for common questions
             </h2>
           </div>
@@ -473,10 +473,10 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
                     >
                       <Icon className={cn('h-4 w-4', item.accent)} aria-hidden />
                     </span>
-                    <p className="mt-3 text-[13px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                    <p className="mt-3 text-sn-sm font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
                       {item.title}
                     </p>
-                    <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                    <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                       {item.description}
                     </p>
                   </div>
@@ -492,14 +492,14 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
           className={cn(cardShell, 'scroll-mt-6 overflow-hidden')}
         >
           <div className="border-b border-[color:var(--line)] px-5 pb-3 pt-4">
-            <p className="text-[10px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">
               Support
             </p>
-            <h2 className="mt-0.5 text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            <h2 className="mt-0.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
               Contact support
             </h2>
             {!submitted && (
-              <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+              <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                 Fill in the form and we&apos;ll pre-fill a draft in your email app — you review and hit send.
               </p>
             )}
@@ -522,14 +522,14 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
 
   /* ── Marketing / standalone page ─────────────────────────────────── */
   return (
-    <main className="flex-1 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+    <main className="flex-1 antialiased">
       <section className="border-b border-[color:var(--line)] pt-20 pb-16 px-6 bg-[color:var(--bg)]">
         <div className="max-w-3xl mx-auto text-center">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45 }}
-            className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]"
+            className="inline-flex items-center gap-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]"
           >
             <CircleHelp className="h-4 w-4" />
             Help Center
@@ -539,7 +539,7 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.06 }}
-            className="mt-4 text-[40px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)] sm:text-5xl"
+            className="mt-4 text-sn-2xl font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)] sm:text-5xl"
           >
             How can we help?
           </motion.h1>
@@ -548,7 +548,7 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.12 }}
-            className="mt-4 text-[15px] leading-relaxed text-[color:var(--t2)]"
+            className="mt-4 text-sn-base leading-relaxed text-[color:var(--t2)]"
           >
             Guides for training, billing, integrations, and troubleshooting. If you don&apos;t see
             what you need, send us a message — we typically reply within one business day.
@@ -562,14 +562,14 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
           >
             <a
               href="#contact"
-              className="inline-flex items-center gap-2 rounded-[8px] bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm transition-opacity duration-150 hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-[8px] bg-[color:var(--blue)] px-4 py-2.5 text-sn-sm font-semibold text-white shadow-sm transition-opacity duration-150 hover:opacity-90"
             >
               <Send className="h-3.5 w-3.5" />
               Contact support
             </a>
             <Link
               href="/#resources"
-              className="inline-flex items-center gap-2 rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-semibold text-[color:var(--t1)] transition-[background-color,border-color] duration-150 hover:bg-[color:var(--s3)] hover:border-[color:var(--line2)]"
+              className="inline-flex items-center gap-2 rounded-[8px] border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-2.5 text-sn-sm font-semibold text-[color:var(--t1)] transition-[background-color,border-color] duration-150 hover:bg-[color:var(--s3)] hover:border-[color:var(--line2)]"
             >
               <ExternalLink className="h-3.5 w-3.5 text-[color:var(--t3)]" />
               Back to resources
@@ -587,13 +587,13 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
             transition={{ duration: 0.4 }}
             className="mb-10"
           >
-            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">
               Popular topics
             </p>
-            <h2 className="mt-1 text-[22px] font-bold tracking-[-0.03em] text-[color:var(--t1)]">
+            <h2 className="mt-1 text-sn-xl font-bold tracking-[-0.03em] text-[color:var(--t1)]">
               Quick answers for common questions
             </h2>
-            <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+            <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
               Still stuck? Use the contact form below.
             </p>
           </motion.div>
@@ -618,10 +618,10 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
                   >
                     <Icon className={cn('h-4.5 w-4.5', item.accent)} />
                   </span>
-                  <h3 className="mt-3.5 text-[14px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                  <h3 className="mt-3.5 text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
                     {item.title}
                   </h3>
-                  <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                  <p className="mt-1.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                     {item.description}
                   </p>
                 </motion.div>
@@ -640,14 +640,14 @@ export function HelpCenterContent({ embedded = false }: HelpCenterContentProps) 
             transition={{ duration: 0.4 }}
             className="mb-8"
           >
-            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">
               Support
             </p>
-            <h2 className="mt-1 text-[22px] font-bold tracking-[-0.03em] text-[color:var(--t1)]">
+            <h2 className="mt-1 text-sn-xl font-bold tracking-[-0.03em] text-[color:var(--t1)]">
               Contact support
             </h2>
             {!submitted && (
-              <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+              <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
                 Fill in the form and we&apos;ll pre-fill a draft in your email app — you review and hit send.
               </p>
             )}

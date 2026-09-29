@@ -345,7 +345,7 @@ async def _ensure_new_hire_program_locked(
         db.flush()
 
     force_flags = {
-        "company dna": regenerate_module_one,
+        "Company Information": regenerate_module_one,
         "your role and impact": regenerate_module_two,
         "understanding your icp": regenerate_module_three,
         "your pitch": regenerate_module_four,
@@ -381,7 +381,7 @@ async def _ensure_new_hire_program_locked(
     return {
         "course_id": str(course_id),
         "course": refreshed,
-        "company_dna_module_id": str(module_ids_by_title.get("company dna", "")) or None,
+        "company_dna_module_id": str(module_ids_by_title.get("Company Information", "")) or None,
         "role_impact_module_id": str(module_ids_by_title.get("your role and impact", "")) or None,
         "icp_module_id": str(module_ids_by_title.get("understanding your icp", "")) or None,
         "pitch_module_id": str(module_ids_by_title.get("your pitch", "")) or None,
@@ -427,7 +427,7 @@ async def regenerate_dna_backed_module(organization_id: UUID, module_id: UUID) -
 
 
 async def regenerate_company_dna_module(organization_id: UUID, module_id: UUID) -> Dict[str, Any]:
-    """Regenerate Module 1 — Company DNA."""
+    """Regenerate Module 1 — Company Information."""
     with get_db_session() as db:
         mod = db.query(HatchModule).filter(HatchModule.id == module_id).first()
         if mod:
@@ -453,7 +453,7 @@ async def regenerate_pitch_module(organization_id: UUID, module_id: UUID) -> Dic
 
 async def sync_program_on_dna_change(organization_id: UUID, user_id: UUID) -> Dict[str, Any]:
     """
-    Called after Company DNA save — refresh Sales Ramp scaffolding and queue lesson
+    Called after Company Information save — refresh Sales Ramp scaffolding and queue lesson
     regeneration when the DNA fingerprint changed (non-blocking; use
     schedule_new_hire_content_from_result for the heavy generation pass).
     """
@@ -527,7 +527,7 @@ async def kickoff_new_hire_program_after_dna(
 ) -> Dict[str, Any]:
     """
     Ensure Sales Ramp scaffolding exists and run lesson generation when modules need content.
-    Used after onboarding, Company DNA saves, and post-enrichment refreshes.
+    Used after onboarding, Company Information saves, and post-enrichment refreshes.
     """
     result = await sync_program_on_dna_change(organization_id, user_id)
     if result.get("content_generation_status") != "generating":
@@ -558,6 +558,6 @@ def schedule_new_hire_program_sync(
         try:
             await kickoff_new_hire_program_after_dna(organization_id, user_id)
         except Exception:
-            logger.exception("new-hire program sync after Company DNA update failed")
+            logger.exception("new-hire program sync after Company Information update failed")
 
     background_tasks.add_task(_run)

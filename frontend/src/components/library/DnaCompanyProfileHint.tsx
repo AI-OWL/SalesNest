@@ -33,12 +33,12 @@ function statTile({
           : 'border-[color:var(--line2)] bg-[color:var(--bg)]',
       )}
     >
-      <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+      <div className="flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
         <Icon className="size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden strokeWidth={2} />
         {label}
       </div>
-      <p className="mt-2 text-[18px] font-semibold tabular-nums tracking-tight text-[color:var(--t1)]">{value}</p>
-      {sub ? <p className="mt-0.5 text-[11px] leading-snug text-[color:var(--t3)]">{sub}</p> : null}
+      <p className="mt-2 text-sn-lg font-semibold tabular-nums tracking-tight text-[color:var(--t1)]">{value}</p>
+      {sub ? <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t3)]">{sub}</p> : null}
     </div>
   )
 }
@@ -87,11 +87,11 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
       aria-label="Signals we use for module generation"
     >
       <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-3 sm:px-6">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t3)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--t3)]">
           Signals for generation
         </p>
         {updatedShort ? (
-          <span className="shrink-0 rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-[10px] font-medium text-[color:var(--t3)]">
+          <span className="shrink-0 rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-sn-xs font-medium text-[color:var(--t3)]">
             Updated {updatedShort}
           </span>
         ) : null}
@@ -110,21 +110,21 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
             <div className="h-12 w-full rounded-lg bg-[color:var(--s3)]" />
           </div>
         ) : isError ? (
-          <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">Couldn&apos;t load DNA signals.</p>
+          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">Couldn&apos;t load DNA signals.</p>
         ) : !dna || !dna.company_name?.trim() ? (
-          <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-            Add Company DNA once—lesson scripts and drills will anchor to objections, buyer context, and your value props.
+          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
+            Add company knowledge once. Lesson scripts and drills will anchor to objections, prospect context, and your value props.
           </p>
         ) : (
           <>
             <div>
-              <h2 className="truncate text-[15px] font-semibold leading-tight text-[color:var(--t1)]" title={dna.company_name}>
+              <h2 className="truncate text-sn-base font-semibold leading-tight text-[color:var(--t1)]" title={dna.company_name}>
                 {dna.company_name}
               </h2>
               {dna.industry ? (
-                <p className="mt-1 text-[12px] text-[color:var(--t3)]">{dna.industry}</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t3)]">{dna.industry}</p>
               ) : (
-                <p className="mt-1 text-[12px] text-[color:var(--t3)]">Industry not set · still usable if objections & ICP exist</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Industry not set · still usable if objections & ICP exist</p>
               )}
             </div>
 
@@ -147,14 +147,14 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
                 icon: Target,
                 label: 'ICP',
                 value: icpSignals ? 'Ready' : '0',
-                sub: icpBuyerShort ?? 'Define buyer role & pains',
+                sub: icpBuyerShort ?? 'Define prospect role and pains',
                 highlight: !!icpBuyer && icpPains.length > 0,
               })}
             </div>
 
             {/* Highlight: what materially shapes the module */}
             <div className="space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
                 Lesson fuel (priority)
               </p>
               {objectionsPreview.length > 0 ? (
@@ -162,9 +162,9 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
                   {objectionsPreview.map((t, i) => (
                     <li
                       key={i}
-                      className="rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 py-2 text-[13px] leading-snug text-[color:var(--t1)]"
+                      className="rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] px-3 py-2 text-sn-sm leading-snug text-[color:var(--t1)]"
                     >
-                      <span className="mr-2 inline-flex shrink-0 rounded bg-[color:var(--bt)] px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-[color:var(--blue)]">
+                      <span className="mr-2 inline-flex shrink-0 rounded bg-[color:var(--bt)] px-1.5 py-0.5 align-middle text-sn-xs font-bold uppercase tracking-wide text-[color:var(--blue)]">
                         Objection
                       </span>
                       <span>{t}</span>
@@ -172,20 +172,20 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
                   ))}
                 </ul>
               ) : (
-                <p className="text-[12px] text-[color:var(--t3)]">No objections on file · modules will lean on DNA defaults until you add them.</p>
+                <p className="text-sn-xs text-[color:var(--t3)]">No objections on file · modules will lean on DNA defaults until you add them.</p>
               )}
             </div>
 
             {valueProps.length > 0 ? (
               <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
                   Messaging hooks
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {valueProps.slice(0, 4).map((vp, idx) => (
                     <span
                       key={`${vp.slice(0, 24)}-${idx}`}
-                      className="max-w-[100%] truncate rounded-full border border-[color:var(--bb)] bg-[color:var(--s3)] px-3 py-1 text-[12px] font-medium text-[color:var(--t1)]"
+                      className="max-w-[100%] truncate rounded-full border border-[color:var(--bb)] bg-[color:var(--s3)] px-3 py-1 text-sn-xs font-medium text-[color:var(--t1)]"
                       title={vp}
                     >
                       {vp.length > 48 ? `${vp.slice(0, 48)}…` : vp}
@@ -197,10 +197,10 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
 
             {icpBuyer || icpPains.length > 0 ? (
               <div className="space-y-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--bg)] px-3 py-3">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Buyer snapshot</p>
-                {icpBuyer ? <p className="text-[13px] font-medium text-[color:var(--t1)]">{icpBuyer}</p> : null}
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Prospect snapshot</p>
+                {icpBuyer ? <p className="text-sn-sm font-medium text-[color:var(--t1)]">{icpBuyer}</p> : null}
                 {icpPains[0] ? (
-                  <p className="text-[12px] leading-relaxed text-[color:var(--t2)]" title={icpPains[0]}>
+                  <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]" title={icpPains[0]}>
                     Pain: <span className="text-[color:var(--t1)]">{icpPains[0]}</span>
                   </p>
                 ) : null}
@@ -209,14 +209,14 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
 
             {competitorNames.length > 0 ? (
               <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
                   Competitive names (tone)
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {competitorNames.slice(0, 5).map((name) => (
                     <span
                       key={name}
-                      className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)]"
+                      className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]"
                     >
                       {name}
                     </span>
@@ -230,11 +230,11 @@ export function DnaCompanyProfileHint({ className }: { className?: string }) {
         <Link
           href={DNA_HREF}
           className={cn(
-            'mt-auto inline-flex items-center justify-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-[13px] font-semibold text-[color:var(--blue)] transition-colors duration-200',
+            'mt-auto inline-flex items-center justify-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2.5 text-sn-sm font-semibold text-[color:var(--blue)] transition-colors duration-200',
             'hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]',
           )}
         >
-          Tune Company DNA
+          Tune Company Information
           <ArrowUpRight className="size-4 shrink-0 opacity-90" aria-hidden strokeWidth={2} />
         </Link>
       </div>

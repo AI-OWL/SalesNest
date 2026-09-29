@@ -262,13 +262,13 @@ function ModuleLearningInner() {
       {preview.isLibraryPreview ? (
         <div className="sticky top-0 z-20 border-b border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-2.5">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-            <p className="text-[13px] font-medium text-[color:var(--blue)]">
+            <p className="text-sn-sm font-medium text-[color:var(--blue)]">
               Reviewing as learner — progress is not saved
             </p>
             {previewBackHref ? (
               <Link
                 href={previewBackHref}
-                className="text-[13px] font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline"
+                className="text-sn-sm font-semibold text-[color:var(--blue)] underline-offset-2 hover:underline"
               >
                 Back to course
               </Link>

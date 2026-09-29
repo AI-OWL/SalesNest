@@ -48,11 +48,11 @@ export function CriticalGapsCard({
           <AlertTriangle className={denseHeader ? 'size-3.5' : 'size-4'} aria-hidden strokeWidth={2} />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">Fill the gaps</h2>
+          <h2 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">Fill the gaps</h2>
           <p
             className={cn(
               'text-slate-400',
-              denseHeader ? 'mt-0.5 text-[12px] leading-snug' : 'mt-0.5 text-[13px] leading-relaxed',
+              denseHeader ? 'mt-0.5 text-sn-xs leading-snug' : 'mt-0.5 text-sn-sm leading-relaxed',
             )}
           >
             {denseHeader ? 'Open a row to add evidence.' : 'Each row = one missing area. Open it to paste, link, or upload for that area.'}
@@ -69,7 +69,7 @@ export function CriticalGapsCard({
           ))}
         </ul>
       ) : gaps.length === 0 ? (
-        <p className="mt-4 text-[13px] leading-relaxed text-slate-400">
+        <p className="mt-4 text-sn-sm leading-relaxed text-slate-400">
           Nothing critical is missing right now — you can still add sources anytime to sharpen practice content.
         </p>
       ) : (
@@ -82,7 +82,7 @@ export function CriticalGapsCard({
           {!showAll && rest > 0 ? (
             <button
               type="button"
-              className="mt-2 text-[12px] font-semibold text-[#3B82F6] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E] rounded"
+              className="mt-2 text-sn-xs font-semibold text-[#3B82F6] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E] rounded"
               onClick={() => setShowAll(true)}
             >
               Show {rest} more
@@ -93,10 +93,10 @@ export function CriticalGapsCard({
 
       {coachTips.length > 0 ? (
         <details className="mt-6 rounded-lg bg-[color:color-mix(in_oklab,var(--t1)_3%,transparent)] px-3 py-2 [&_summary::-webkit-details-marker]:hidden">
-          <summary className="cursor-pointer list-none text-[12px] font-semibold text-slate-300 marker:content-none">
+          <summary className="cursor-pointer list-none text-sn-xs font-semibold text-slate-300 marker:content-none">
             Extra suggestions ({coachTips.length}) — optional
           </summary>
-          <ul className="mt-2 space-y-2 border-t border-[color:color-mix(in_oklab,var(--line)_45%,transparent)] pt-2 text-[12px] leading-snug text-slate-400">
+          <ul className="mt-2 space-y-2 border-t border-[color:color-mix(in_oklab,var(--line)_45%,transparent)] pt-2 text-sn-xs leading-snug text-slate-400">
             {coachTips.map((t, i) => (
               <li key={`${i}-${t.slice(0, 24)}`}>• {t}</li>
             ))}

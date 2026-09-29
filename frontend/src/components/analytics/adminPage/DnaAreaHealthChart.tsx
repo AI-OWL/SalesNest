@@ -47,7 +47,7 @@ export function DnaAreaHealthChart({ areas, hasData }: Props) {
       subtitle={
         weakest && weakest.score < DNA_GAP_THRESHOLD
           ? `Weakest: ${weakest.full} at ${weakest.score}%. Fill gaps to raise overall DNA.`
-          : `Five Company DNA dimensions · on track at ≥${DNA_GAP_THRESHOLD}%`
+          : `Five Company Information dimensions · on track at ≥${DNA_GAP_THRESHOLD}%`
       }
       legend={[
         { label: `On track (≥${DNA_GAP_THRESHOLD}%)`, color: 'var(--g)' },
@@ -57,7 +57,7 @@ export function DnaAreaHealthChart({ areas, hasData }: Props) {
       height="md"
     >
       {!hasData ? (
-        <EmptyPanel title="No DNA scores" hint="Complete Company DNA to see area health." minHeight={0} />
+        <EmptyPanel title="No DNA scores" hint="Complete Company Information to see area health." minHeight={0} />
       ) : (
         <AdminHBarChart
           data={chartData}

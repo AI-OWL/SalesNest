@@ -102,7 +102,7 @@ export function PushOrPauseForm({
 
   return (
     <div className="space-y-4">
-      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
         Rapid judgment cards — tension level, situation, and whether the rep should push or pause.
       </p>
       <div className="space-y-3">
@@ -158,7 +158,7 @@ export function PushOrPauseForm({
                       key={choice}
                       type="button"
                       className={cn(
-                        'flex-1 rounded-md px-3 py-1.5 text-[13px] font-medium capitalize transition-colors',
+                        'flex-1 rounded-md px-3 py-1.5 text-sn-sm font-medium capitalize transition-colors',
                         row.correct === choice
                           ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
                           : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)]',

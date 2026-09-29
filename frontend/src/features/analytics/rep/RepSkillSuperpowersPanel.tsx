@@ -94,7 +94,7 @@ export function RepSkillSuperpowersPanel({
 
   if (!data?.current || rows.length === 0) {
     return (
-      <p className="py-10 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="py-10 text-center text-sn-sm leading-relaxed text-[color:var(--t2)]">
         Practice to see your skill snapshot.
       </p>
     );

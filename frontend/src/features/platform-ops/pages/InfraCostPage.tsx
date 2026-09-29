@@ -59,7 +59,7 @@ function SourcePill({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        'rounded-md px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide',
+        'rounded-md px-2 py-0.5 text-sn-xs font-medium uppercase tracking-wide',
         live
           ? 'bg-[color:color-mix(in_oklab,hsl(var(--success))_18%,transparent)] text-[color:hsl(var(--success))]'
           : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -169,7 +169,7 @@ export function PlatformOpsInfraCostPage() {
         >
           {data ? (
             <div className="space-y-8">
-              <div className="flex flex-wrap items-center gap-2 text-[12px] text-[color:var(--t2)]">
+              <div className="flex flex-wrap items-center gap-2 text-sn-xs text-[color:var(--t2)]">
                 <span>Sources:</span>
                 <span className="inline-flex items-center gap-1.5">
                   AWS <SourcePill status={data.aws_status} />
@@ -192,7 +192,7 @@ export function PlatformOpsInfraCostPage() {
                 <section className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/40 p-4 lg:col-span-3">
                   <div className="mb-3 flex items-baseline justify-between gap-2">
                     <h2 className="text-sm font-semibold text-[color:var(--t1)]">Daily total MTD</h2>
-                    <p className="text-[12px] text-[color:var(--t3)]">Combined infra spend</p>
+                    <p className="text-sn-xs text-[color:var(--t3)]">Combined infra spend</p>
                   </div>
                   <div className="h-64 w-full">
                     {daily.length === 0 ? (
@@ -250,7 +250,7 @@ export function PlatformOpsInfraCostPage() {
                 <section className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/40 p-4 lg:col-span-2">
                   <div className="mb-3 flex items-baseline justify-between gap-2">
                     <h2 className="text-sm font-semibold text-[color:var(--t1)]">By category</h2>
-                    <p className="text-[12px] text-[color:var(--t3)]">MTD share</p>
+                    <p className="text-sn-xs text-[color:var(--t3)]">MTD share</p>
                   </div>
                   <div className="h-64 w-full">
                     {categories.length === 0 ? (
@@ -287,7 +287,7 @@ export function PlatformOpsInfraCostPage() {
                     {data.by_category.map((item, idx) => (
                       <li
                         key={item.id}
-                        className="flex items-center justify-between gap-2 text-[12px]"
+                        className="flex items-center justify-between gap-2 text-sn-xs"
                       >
                         <span className="inline-flex items-center gap-2 text-[color:var(--t2)]">
                           <span
@@ -309,7 +309,7 @@ export function PlatformOpsInfraCostPage() {
                 <h2 className="mb-2 text-sm font-semibold text-[color:var(--t1)]">
                   LLM growth estimate
                 </h2>
-                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   {data.forecast_narrative}
                 </p>
               </section>
@@ -402,7 +402,7 @@ export function PlatformOpsInfraCostPage() {
               {data.assumptions.length > 0 ? (
                 <section>
                   <h2 className="mb-2 text-sm font-semibold text-[color:var(--t1)]">Assumptions</h2>
-                  <ul className="space-y-1.5 text-[12px] leading-relaxed text-[color:var(--t3)]">
+                  <ul className="space-y-1.5 text-sn-xs leading-relaxed text-[color:var(--t3)]">
                     {data.assumptions.map((line) => (
                       <li key={line} className="flex gap-2">
                         <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[color:var(--t3)]" />
@@ -448,14 +448,14 @@ function KpiCard({ kpi, onOpen }: { kpi: InfraKpi; onOpen: () => void }) {
       </div>
       <p className="mt-2 text-2xl font-semibold tabular-nums text-[color:var(--t1)]">{kpi.value}</p>
       <p className="mt-1 text-sm text-[color:var(--t2)]">{kpi.hint}</p>
-      <p className="mt-3 text-[11px] font-medium text-[color:var(--blue)]">View breakdown →</p>
+      <p className="mt-3 text-sn-xs font-medium text-[color:var(--blue)]">View breakdown →</p>
     </button>
   );
 }
 
 function EmptyChart({ hint }: { hint: string }) {
   return (
-    <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-[color:var(--line2)] text-[13px] text-[color:var(--t3)]">
+    <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-[color:var(--line2)] text-sn-sm text-[color:var(--t3)]">
       {hint}
     </div>
   );

@@ -30,11 +30,11 @@ export function MetricRow({
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-[13px] font-medium text-[color:var(--t1)]">
+        <span className="flex items-center gap-2 text-sn-sm font-medium text-[color:var(--t1)]">
           <Icon className="size-3.5 text-[color:var(--blue)]" aria-hidden />
           {label}
         </span>
-        <span className={cn('text-[13px] font-bold tabular-nums', scoreTone(score))}>{score}</span>
+        <span className={cn('text-sn-sm font-bold tabular-nums', scoreTone(score))}>{score}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-[color:var(--s2)]">
         <div
@@ -62,7 +62,7 @@ export function InsightList({
     <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-4')}>
       <h3
         className={cn(
-          'mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em]',
+          'mb-3 flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-[0.08em]',
           isStrength ? 'text-emerald-400' : isNext ? 'text-[color:var(--blue)]' : 'text-amber-400',
         )}
       >
@@ -70,7 +70,7 @@ export function InsightList({
         {title}
       </h3>
       {isNext ? (
-        <ol className="list-decimal space-y-2 pl-5 text-[13px] leading-relaxed text-[color:var(--t1)]">
+        <ol className="list-decimal space-y-2 pl-5 text-sn-sm leading-relaxed text-[color:var(--t1)]">
           {items.map((item, idx) => (
             <li key={idx}>{item}</li>
           ))}
@@ -78,7 +78,7 @@ export function InsightList({
       ) : (
         <ul className="space-y-2.5">
           {items.map((item, idx) => (
-            <li key={idx} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[color:var(--t1)]">
+            <li key={idx} className="flex items-start gap-2.5 text-sn-sm leading-relaxed text-[color:var(--t1)]">
               {isStrength ? (
                 <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" aria-hidden />
               ) : (
@@ -113,7 +113,7 @@ export function OverallScoreCard({
 }) {
   return (
     <article className={cn(ENTERPRISE_SURFACE_PANEL, 'px-5 py-6 text-center sm:py-8')}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
         Overall score
       </p>
       <p
@@ -122,11 +122,11 @@ export function OverallScoreCard({
       >
         {overall}
       </p>
-      <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+      <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
         {tierLabel} · out of 100
       </p>
       {xpAwarded != null && xpAwarded > 0 ? (
-        <p className="mt-3 text-[12px] font-semibold text-amber-400">+{xpAwarded} XP</p>
+        <p className="mt-3 text-sn-xs font-semibold text-amber-400">+{xpAwarded} XP</p>
       ) : null}
     </article>
   );

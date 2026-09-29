@@ -121,14 +121,14 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
           </div>
           <div className="min-w-0 flex-1 space-y-3 sm:space-y-3.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--sn-red)] sm:text-[11px]">
+              <span className="inline-flex items-center rounded-full border border-[var(--sn-red-border)] bg-[var(--sn-red-soft)] px-2.5 py-1 text-sn-xs font-bold uppercase tracking-[0.14em] text-[var(--sn-red)] sm:text-sn-xs">
                 Training programs
               </span>
             </div>
             <h2 className="text-[1.35rem] font-bold leading-snug tracking-tight text-foreground sm:text-2xl md:text-[1.65rem] md:leading-tight">
               Pick a path — new hires, experienced reps, or a one-off module
             </h2>
-            <p className="max-w-3xl text-sm leading-relaxed text-foreground/75 sm:text-[15px] sm:leading-[1.65] dark:text-muted-foreground">
+            <p className="max-w-3xl text-sm leading-relaxed text-foreground/75 sm:text-sn-base sm:leading-[1.65] dark:text-muted-foreground">
               Every path ends the same way: reps finish the theory for that track, then speak with the voice
               agent that already knows the module. After the call they get a dedicated end-to-end report for
               that session — aligned with Training Hub and lead follow-ups.
@@ -163,10 +163,10 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
                 <f.icon className="h-4 w-4 sm:h-[1.05rem] sm:w-[1.05rem]" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-foreground/78 sm:text-[10px] sm:tracking-[0.11em] dark:text-foreground/72">
+                <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-foreground/78 sm:text-sn-xs sm:tracking-[0.11em] dark:text-foreground/72">
                   {f.step}. {f.label}
                 </p>
-                <p className="mt-1 truncate text-[11px] font-semibold leading-snug text-foreground sm:text-xs sm:leading-snug">
+                <p className="mt-1 truncate text-sn-xs font-semibold leading-snug text-foreground sm:text-xs sm:leading-snug">
                   {f.detail}
                 </p>
               </div>
@@ -205,7 +205,7 @@ export function HatchAdminTrainingPaths(props: HatchAdminTrainingPathsProps = {}
             icon={FileStack}
             title="Custom theory module"
             badge="One off / admin led"
-            description="Create a focused module from your material (or generate from Company DNA). Ideal for a campaign, launch, or coaching moment."
+            description="Create a focused module from your material (or generate from Company Information). Ideal for a campaign, launch, or coaching moment."
             cta="Create or generate module"
             onClick={() => router.push('/library?audience=custom')}
           />
@@ -261,7 +261,7 @@ function PathCard({
       <div className={cn('pointer-events-none absolute inset-x-0 top-0 z-[1] h-px', metric.hairline)} aria-hidden />
       <p
         className={cn(
-          'text-[10px] font-bold uppercase tracking-[0.1em] sm:text-[11px] sm:tracking-[0.12em]',
+          'text-sn-xs font-bold uppercase tracking-[0.1em] sm:text-sn-xs sm:tracking-[0.12em]',
           metric.label,
         )}
       >
@@ -271,7 +271,7 @@ function PathCard({
         <Icon className={cn('mt-0.5 h-5 w-5 shrink-0 sm:h-5 sm:w-5', metric.icon)} aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium leading-snug text-foreground">{title}</p>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-foreground/72 sm:text-sm dark:text-muted-foreground">
+          <p className="mt-1.5 text-sn-sm leading-relaxed text-foreground/72 sm:text-sm dark:text-muted-foreground">
             {description}
           </p>
         </div>

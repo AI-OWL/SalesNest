@@ -127,8 +127,8 @@ function AISidePanel({
     >
       <div className="flex h-14 shrink-0 items-center justify-between gap-3 bg-[color:var(--s2)] px-4">
         <div>
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">Ask Hatch</p>
-          <p className="text-[11px] text-[color:var(--t3)]">Edit this module with AI</p>
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Ask Hatch</p>
+          <p className="text-sn-xs text-[color:var(--t3)]">Edit this module with AI</p>
         </div>
         <button
           type="button"
@@ -639,8 +639,8 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     openConfirm({
       title: 'Regenerate module?',
       description: lessonDirtyRef.current
-        ? 'You have unsaved lesson changes. Regenerating from Company DNA may replace existing lesson content and discard those edits.'
-        : 'Regenerate this module from Company DNA? Existing lesson content may be replaced.',
+        ? 'You have unsaved lesson changes. Regenerating from Company Information may replace existing lesson content and discard those edits.'
+        : 'Regenerate this module from Company Information? Existing lesson content may be replaced.',
       confirmLabel: lessonDirtyRef.current ? 'Discard & regenerate' : 'Regenerate',
       onConfirm: () => {
         setLessonDirty(false);
@@ -690,8 +690,8 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
     openConfirm({
       title: 'Regenerate this lesson?',
       description: lessonDirtyRef.current
-        ? 'You have unsaved changes. Regenerating from Company DNA will replace this lesson and discard those edits.'
-        : 'Regenerate this lesson from Company DNA? Content on this screen may be replaced.',
+        ? 'You have unsaved changes. Regenerating from Company Information will replace this lesson and discard those edits.'
+        : 'Regenerate this lesson from Company Information? Content on this screen may be replaced.',
       confirmLabel: lessonDirtyRef.current ? 'Discard & regenerate' : 'Regenerate',
       onConfirm: () => {
         setLessonDirty(false);
@@ -714,10 +714,10 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
   if (moduleLoadPhase === 'missing' || !editorModule) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 bg-[color:var(--bg)] px-6 py-16 text-center">
-        <p className="max-w-md text-[16px] font-medium leading-snug text-[color:var(--t1)]">
+        <p className="max-w-md text-sn-md font-medium leading-snug text-[color:var(--t1)]">
           Module not in the loaded Hatch program
         </p>
-        <p className="max-w-lg text-[14px] leading-relaxed text-[color:var(--t2)]">
+        <p className="max-w-lg text-sn-base leading-relaxed text-[color:var(--t2)]">
           Open this module from{' '}
           <span className="font-medium text-[color:var(--t1)]">Library → Courses → your program</span>, then use{' '}
           <span className="font-medium text-[color:var(--t1)]">Edit</span> next to the module.
@@ -725,7 +725,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             href="/library?tab=courses"
-            className={cn(MODULE_EDITOR_OUTLINE_BTN, 'px-4 py-2.5 text-[13px] font-semibold')}
+            className={cn(MODULE_EDITOR_OUTLINE_BTN, 'px-4 py-2.5 text-sn-sm font-semibold')}
           >
             Back to library
           </Link>
@@ -766,17 +766,17 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
             <div className="h-1 w-36 overflow-hidden rounded-full bg-[color:var(--s4)]" aria-hidden>
               <div className="sn-route-loading-progress h-full w-2/5 rounded-full bg-[color:var(--blue)]" />
             </div>
-            <p id="add-block-progress-title" className="mt-4 text-[15px] font-semibold text-[color:var(--t1)]">
+            <p id="add-block-progress-title" className="mt-4 text-sn-base font-semibold text-[color:var(--t1)]">
               Adding lesson…
             </p>
-            <p className="mt-1 text-[13px] text-[color:var(--t2)]">{addBlockPending.label}</p>
+            <p className="mt-1 text-sn-sm text-[color:var(--t2)]">{addBlockPending.label}</p>
           </div>
         </div>
       )}
 
       <header className="flex min-h-[72px] shrink-0 items-center gap-4 bg-[color:var(--bg)] px-5">
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1.5 text-[13px] text-[color:var(--t2)]">
+          <div className="flex min-w-0 items-center gap-1.5 text-sn-sm text-[color:var(--t2)]">
             <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
             <Link
               href={courseDetailHref}
@@ -804,7 +804,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                   : 'Mark module as ready'
             }
             className={cn(
-              'inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-[12px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
+              'inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-sn-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]',
               editorialStatus.tone === 'ready'
                 ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
                 : editorialStatus.tone === 'needs'
@@ -870,7 +870,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
       {saveToast ? (
         <p
           className={cn(
-            'shrink-0 px-4 py-2.5 text-[13px] font-medium',
+            'shrink-0 px-4 py-2.5 text-sn-sm font-medium',
             saveToast.toLowerCase().includes('could not')
               ? 'bg-[color:var(--rt)] text-[color:var(--r)]'
               : 'bg-[color:var(--gt)] text-[color:var(--g)]',
@@ -929,10 +929,10 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
           {sortedBlocks.length === 0 ? (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-16 text-center">
               <div className={cn('w-full max-w-lg px-10 py-16', moduleEditorDetailPanelClass)}>
-                <p className="text-[26px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
+                <p className="text-sn-xl font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
                   No lessons yet
                 </p>
-                <p className="mx-auto mt-3 max-w-sm text-[15px] leading-relaxed text-[color:var(--t2)]">
+                <p className="mx-auto mt-3 max-w-sm text-sn-base leading-relaxed text-[color:var(--t2)]">
                   Generate content from your course DNA, or add a lesson and start writing.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
@@ -974,7 +974,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                             type="button"
                             onClick={() => handleRegenerateLesson()}
                             disabled={generatingContent}
-                            title="Regenerate this lesson from Company DNA"
+                            title="Regenerate this lesson from Company Information"
                             className={editorSecondaryBtnClass}
                           >
                             <RefreshCw
@@ -1031,7 +1031,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                       </div>
                     </>
                   ) : (
-                    <div className="flex flex-1 items-center justify-center text-[14px] text-[color:var(--t3)]">
+                    <div className="flex flex-1 items-center justify-center text-sn-base text-[color:var(--t3)]">
                       Select a lesson to edit
                     </div>
                   )}
@@ -1102,7 +1102,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                   />
                 ) : (
                   <div
-                    className="flex min-w-0 items-center justify-center bg-[color:var(--bg)] text-[14px] text-[color:var(--t2)]"
+                    className="flex min-w-0 items-center justify-center bg-[color:var(--bg)] text-sn-base text-[color:var(--t2)]"
                     style={{ width: `${100 - editorSplitPct}%`, flex: '0 0 auto' }}
                   >
                     Preview
@@ -1117,7 +1117,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                       type="button"
                       onClick={handlePreviewBack}
                       disabled={!prevLesson && !tutorPageLabel}
-                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
+                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-40"
                     >
                       <ChevronLeft className="size-4 shrink-0" aria-hidden />
                       <span className="truncate">
@@ -1131,14 +1131,14 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                   ) : (
                     <span />
                   )}
-                  <span className="shrink-0 text-[12px] tabular-nums text-[color:var(--t3)]">
+                  <span className="shrink-0 text-sn-xs tabular-nums text-[color:var(--t3)]">
                     {tutorPageLabel ?? `${activeIndex + 1} / ${sortedBlocks.length}`}
                   </span>
                   {nextLesson || tutorContinueLabel ? (
                     <button
                       type="button"
                       onClick={handlePreviewContinue}
-                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg px-3 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
                     >
                       <span className="truncate">
                         {tutorContinueLabel ??
@@ -1158,7 +1158,7 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                           libraryModuleEditorHref(nextModule.id, courseId),
                         )
                       }
-                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90"
+                      className="inline-flex h-9 min-w-0 max-w-[45%] items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90"
                     >
                       <span className="truncate">Next module · {nextModule.title}</span>
                       <ChevronRight className="size-4 shrink-0" aria-hidden />
@@ -1207,10 +1207,10 @@ export function AdminModuleView({ moduleId, courseId, initialBlockId }: AdminMod
                 <AlertTriangle className="size-5" aria-hidden />
               </span>
               <DialogHeader className="gap-1.5 space-y-0 text-left">
-                <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+                <DialogTitle className="text-sn-lg font-semibold tracking-[-0.025em]">
                   {confirmDialog?.title}
                 </DialogTitle>
-                <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   {confirmDialog?.description}
                 </DialogDescription>
               </DialogHeader>

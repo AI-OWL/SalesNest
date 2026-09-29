@@ -15,7 +15,7 @@ export function useHatchSetupPaths() {
     dna: isSetup ? '/hatch/setup/dna' : '/hatch/admin/company-dna',
     /** Product & messaging — B2B setup wizard vs admin */
     messaging: isSetup ? '/hatch/setup/messaging' : '/hatch/admin/product-context',
-    /** Alias for admin product context (Company DNA flows) */
+    /** Alias for admin product context (Company Information flows) */
     productContext: '/hatch/admin/product-context',
     crmEnrichment: '/hatch/admin/crm-enrichment',
     configure: isSetup ? '/hatch/setup/configure' : '/hatch/admin/training-structure',

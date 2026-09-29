@@ -140,7 +140,7 @@ function HatchLearnOverviewInner() {
   return (
     <HatchLearnDashboardShell innerClassName={cn(HATCH_LEARN_DASHBOARD_INNER, '!pb-12')}>
       {accessMessage ? (
-        <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[13px] text-[color:var(--t1)]">
+        <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sn-sm text-[color:var(--t1)]">
           {accessMessage}
         </div>
       ) : null}

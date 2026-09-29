@@ -40,7 +40,7 @@ const BADGE: Record<CoachingRow['status'], { bg: string; fg: string }> = {
 };
 
 const ACTIVITY_SECTION_CLASS =
-  'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]';
+  'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased';
 
 export function WorkspaceRecentActivity({
   activity: _activity,
@@ -48,7 +48,7 @@ export function WorkspaceRecentActivity({
 }: {
   /** Kept for API compatibility; activity list replaced by normalized engagement chart. */
   activity: ActivityRow[];
-  /** When true, card stretches to match a sibling column (e.g. beside Company DNA). */
+  /** When true, card stretches to match a sibling column (e.g. beside Company Information). */
   fillHeight?: boolean;
 }) {
   return (
@@ -57,8 +57,8 @@ export function WorkspaceRecentActivity({
       aria-label="Activity"
     >
       <div className="border-b border-[color:var(--line)] px-[18px] pb-2.5 pt-3">
-        <h2 className="text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Activity</h2>
-        <p className="mt-0.5 text-[11px] leading-snug text-[color:var(--t3)]">Engagement mix and response health</p>
+        <h2 className="text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Activity</h2>
+        <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t3)]">Engagement mix and response health</p>
       </div>
       <div
         className={cn(
@@ -85,16 +85,16 @@ export function WorkspaceCoachingFocus({ coaching }: { coaching: CoachingRow[] }
 
   return (
     <section
-      className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]"
+      className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased"
       aria-label="Coaching focus"
     >
       <div className="border-b border-[color:var(--line)] px-[18px] pb-2.5 pt-3">
-        <p className="text-[10px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Coaching</p>
-        <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Needs attention</h2>
+        <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Coaching</p>
+        <h2 className="mt-0.5 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Needs attention</h2>
       </div>
       <div className="px-[18px] pb-2">
         {coach.length === 0 ? (
-          <p className="py-4 text-[11px] text-[color:var(--t3)]">No coaching alerts.</p>
+          <p className="py-4 text-sn-xs text-[color:var(--t3)]">No coaching alerts.</p>
         ) : (
           coach.map((row, i) => {
             const last = i === coach.length - 1;
@@ -110,11 +110,11 @@ export function WorkspaceCoachingFocus({ coaching }: { coaching: CoachingRow[] }
               >
                 <span className="size-[5px] shrink-0 rounded-full" style={{ background: DOT[row.dot] }} aria-hidden />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[12px] font-medium text-[color:var(--t1)]">{row.name}</span>
-                  <span className="mt-px block text-[11px] text-[color:var(--t3)]">{row.subtitle}</span>
+                  <span className="block text-sn-xs font-medium text-[color:var(--t1)]">{row.name}</span>
+                  <span className="mt-px block text-sn-xs text-[color:var(--t3)]">{row.subtitle}</span>
                 </span>
                 <span
-                  className="shrink-0 rounded px-[7px] py-0.5 text-[11px] font-semibold"
+                  className="shrink-0 rounded px-[7px] py-0.5 text-sn-xs font-semibold"
                   style={{ background: b.bg, color: b.fg }}
                 >
                   {row.status}

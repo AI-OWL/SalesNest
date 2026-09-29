@@ -14,7 +14,7 @@ export function SectionLabel({
         className="h-3 w-0.5 shrink-0 rounded-full bg-[var(--sn-red)]"
         aria-hidden
       />
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         {children}
       </p>
     </div>

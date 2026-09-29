@@ -144,7 +144,7 @@ export function StreakAtRiskReminder() {
               <p className="text-[2rem] font-bold leading-none tracking-[-0.04em] tabular-nums text-[color:var(--t1)]">
                 {streak}
               </p>
-              <p className="mt-1.5 text-[13px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+              <p className="mt-1.5 text-sn-sm font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
                 {dayLabel} streak
               </p>
             </div>
@@ -155,11 +155,11 @@ export function StreakAtRiskReminder() {
             <DialogTitle className="text-[1.125rem] font-semibold leading-[1.35] tracking-[-0.025em] text-[color:var(--t1)]">
               {streakHeadline(streak)}
             </DialogTitle>
-            <p className="text-[13px] font-medium tabular-nums text-[color:var(--t2)]">
+            <p className="text-sn-sm font-medium tabular-nums text-[color:var(--t2)]">
               <span className="text-[color:var(--t1)]">{remainingLabel}</span> left today
             </p>
             <DialogDescription asChild>
-              <p className="max-w-[34ch] text-[13px] leading-[1.65] text-[color:var(--t2)]">
+              <p className="max-w-[34ch] text-sn-sm leading-[1.65] text-[color:var(--t2)]">
                 One quick practice rep or a module check-off keeps the flame alive. Five minutes now beats
                 starting over tomorrow.
               </p>
@@ -170,7 +170,7 @@ export function StreakAtRiskReminder() {
         <div className="flex flex-col gap-4 px-7 pb-7 pt-5">
           <Button
             type="button"
-            className="h-11 w-full rounded-xl border-0 bg-[color:var(--blue)] text-[14px] font-semibold text-white shadow-none hover:bg-[color:var(--blue-h)]"
+            className="h-11 w-full rounded-xl border-0 bg-[color:var(--blue)] text-sn-base font-semibold text-white shadow-none hover:bg-[color:var(--blue-h)]"
             asChild
           >
             <Link href="/training" onClick={dismiss}>
@@ -178,7 +178,7 @@ export function StreakAtRiskReminder() {
             </Link>
           </Button>
 
-          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[13px] leading-none">
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sn-sm leading-none">
             <Link
               href="/home#rep-course-map"
               onClick={dismiss}

@@ -339,7 +339,7 @@ export function ReportCard({
               <span className="report-stat__value block text-lg font-medium tabular-nums">
                 {formatDuration(report.duration_seconds)}
               </span>
-              <span className="report-stat__label text-[10px] uppercase tracking-wide text-muted-foreground">
+              <span className="report-stat__label text-sn-xs uppercase tracking-wide text-muted-foreground">
                 Duration
               </span>
             </div>
@@ -347,7 +347,7 @@ export function ReportCard({
               <span className="report-stat__value block text-lg font-medium tabular-nums">
                 {report.total_turns}
               </span>
-              <span className="report-stat__label text-[10px] uppercase tracking-wide text-muted-foreground">
+              <span className="report-stat__label text-sn-xs uppercase tracking-wide text-muted-foreground">
                 Your turns
               </span>
             </div>
@@ -355,7 +355,7 @@ export function ReportCard({
               <span className="report-stat__value block text-lg font-medium tabular-nums">
                 {Math.round((report.talk_listen_ratio ?? 0) * 100)}%
               </span>
-              <span className="report-stat__label text-[10px] uppercase tracking-wide text-muted-foreground">
+              <span className="report-stat__label text-sn-xs uppercase tracking-wide text-muted-foreground">
                 You talked
               </span>
             </div>
@@ -363,7 +363,7 @@ export function ReportCard({
               <span className="report-stat__value block text-lg font-medium tabular-nums">
                 {report.questions_asked}
               </span>
-              <span className="report-stat__label text-[10px] uppercase tracking-wide text-muted-foreground">
+              <span className="report-stat__label text-sn-xs uppercase tracking-wide text-muted-foreground">
                 Questions
               </span>
             </div>
@@ -380,7 +380,7 @@ export function ReportCard({
                 <div className="rounded-xl border border-border bg-muted/20 p-4 text-sm leading-relaxed text-foreground">
                   {gi.growth_narrative.trim()}
                 </div>
-                <p className="mt-2 text-[11px] text-muted-foreground">
+                <p className="mt-2 text-sn-xs text-muted-foreground">
                   Speaking and accent notes are inferred from your transcript (speech-to-text), not raw audio.
                 </p>
               </section>
@@ -485,17 +485,17 @@ export function ReportCard({
                   key={i}
                   className="rounded-xl border border-border border-l-[3px] border-l-amber-500/80 bg-muted/30 p-3.5"
                 >
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                  <p className="mb-1 text-sn-xs font-semibold uppercase tracking-wide text-primary">
                     You said
                   </p>
                   <blockquote className="mb-3 text-sm italic text-foreground">
                     &ldquo;{c.user_said}&rdquo;
                   </blockquote>
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-destructive/90">
+                  <p className="mb-1 text-sn-xs font-semibold uppercase tracking-wide text-destructive/90">
                     What was wrong
                   </p>
                   <p className="mb-3 text-xs leading-snug text-muted-foreground">{c.what_was_wrong}</p>
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                  <p className="mb-1 text-sn-xs font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
                     Say this instead
                   </p>
                   <p className="m-0 text-sm leading-snug text-foreground">{c.better_approach}</p>
@@ -518,7 +518,7 @@ export function ReportCard({
                 >
                   {formatFrustLevel(report.frustration_summary.peak_frustration_level)}
                 </span>
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="text-sn-xs uppercase tracking-wide text-muted-foreground">
                   Peak frustration
                 </span>
               </div>
@@ -526,7 +526,7 @@ export function ReportCard({
                 <span className="text-base font-medium tabular-nums text-foreground">
                   {report.frustration_summary.total_triggers}
                 </span>
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="text-sn-xs uppercase tracking-wide text-muted-foreground">
                   Triggers caused
                 </span>
               </div>
@@ -534,7 +534,7 @@ export function ReportCard({
                 <span className="text-base font-medium tabular-nums text-emerald-600">
                   {report.frustration_summary.total_recoveries}
                 </span>
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="text-sn-xs uppercase tracking-wide text-muted-foreground">
                   Recoveries made
                 </span>
               </div>
@@ -547,7 +547,7 @@ export function ReportCard({
                 >
                   {report.frustration_summary.call_lost ? 'Lost' : 'Saved'}
                 </span>
-                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <span className="text-sn-xs uppercase tracking-wide text-muted-foreground">
                   Call outcome
                 </span>
               </div>
@@ -625,7 +625,7 @@ export function ReportCard({
                 </div>
               ))}
             </div>
-            <div className="trust-arc__labels flex justify-between text-[11px] text-muted-foreground">
+            <div className="trust-arc__labels flex justify-between text-sn-xs text-muted-foreground">
               <span>Start</span>
               <span>End</span>
             </div>
@@ -741,12 +741,12 @@ function CommStat({
     >
       <div className="comm-stat__value-row flex items-baseline gap-1">
         <span className="comm-stat__value text-2xl font-medium tabular-nums">{value}</span>
-        <span className="comm-stat__unit text-[11px] text-muted-foreground">{unit}</span>
+        <span className="comm-stat__unit text-sn-xs text-muted-foreground">{unit}</span>
       </div>
-      <span className="comm-stat__label text-[11px] uppercase tracking-wide text-muted-foreground">
+      <span className="comm-stat__label text-sn-xs uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
-      <p className="comm-stat__note m-0 mt-1 text-[11px] leading-snug text-muted-foreground">{note}</p>
+      <p className="comm-stat__note m-0 mt-1 text-sn-xs leading-snug text-muted-foreground">{note}</p>
     </div>
   );
 }

@@ -105,7 +105,7 @@ function UserEmotionCard({ emotion }: UserEmotionCardProps) {
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-3">
       <div className="flex items-center justify-between gap-1">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <span className="text-sn-xs font-semibold uppercase tracking-wide text-muted-foreground">
           You
         </span>
         {emotion.is_recovering && (
@@ -123,7 +123,7 @@ function UserEmotionCard({ emotion }: UserEmotionCardProps) {
             {meta.label}
           </p>
           {emotion.secondary && USER_EMOTION_META[emotion.secondary] && (
-            <p className="mt-0.5 text-[10px] text-muted-foreground">
+            <p className="mt-0.5 text-sn-xs text-muted-foreground">
               + {USER_EMOTION_META[emotion.secondary].label}
             </p>
           )}
@@ -160,7 +160,7 @@ function PersonaEmotionCard({ emotion, personaName }: PersonaEmotionCardProps) {
       style={{ borderColor: `${meta.color}40` }}
     >
       <div className="flex items-center justify-between gap-1">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <span className="text-sn-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {personaName}
         </span>
         {meta.pulse && (
@@ -216,7 +216,7 @@ export function LiveEmotionPanel({
   if (!userEmotion && !personaEmotion) {
     return (
       <div className="flex flex-col gap-1.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-sn-xs text-muted-foreground">
           Emotional radar — listening…
         </span>
       </div>
@@ -226,7 +226,7 @@ export function LiveEmotionPanel({
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-3">
       <div className="mb-0.5 flex items-center justify-between">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <span className="text-sn-xs font-semibold uppercase tracking-wide text-muted-foreground">
           Emotional Radar
         </span>
         <span className="text-[9px] italic text-muted-foreground">Live</span>
@@ -241,7 +241,7 @@ export function LiveEmotionPanel({
 
       {hint && (
         <div className="mt-1 rounded-lg border border-amber-500/20 bg-amber-500/8 px-3 py-2 animate-in fade-in duration-300">
-          <p className="text-[11px] leading-snug text-amber-800 dark:text-amber-300">
+          <p className="text-sn-xs leading-snug text-amber-800 dark:text-amber-300">
             <span className="font-semibold">Coaching: </span>
             {hint}
           </p>

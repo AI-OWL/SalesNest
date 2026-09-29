@@ -61,21 +61,21 @@ export function DnaManagerTab({
       {noSections ? (
         <PeopleEmptyState
           icon={Dna}
-          title="No Company DNA for this scope"
-          detail="Finish Company DNA on a branch, or switch branches in the header. Data comes from each rooftop's live DNA record."
+          title="No Company Information for this scope"
+          detail="Finish Company Information on a branch, or switch branches in the header. Data comes from each rooftop's live DNA record."
           action={
             <Link
               href="/companydna"
-              className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+              className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
             >
-              Open Company DNA editor
+              Open Company Information editor
             </Link>
           }
         />
       ) : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)]">
           {noSections
             ? '0 sections in this portfolio scope'
             : `${summary.total_count} sections · ${summary.tracked_count === 0 ? '0' : summary.freshness_pct}% current`}
@@ -90,7 +90,7 @@ export function DnaManagerTab({
             aria-selected={category === 'all'}
             onClick={() => setCategory('all')}
             className={cn(
-              'relative pb-1 text-[13px] font-semibold transition-colors',
+              'relative pb-1 text-sn-sm font-semibold transition-colors',
               category === 'all'
                 ? 'text-[color:var(--t1)]'
                 : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -111,7 +111,7 @@ export function DnaManagerTab({
                 aria-selected={active}
                 onClick={() => setCategory(c)}
                 className={cn(
-                  'relative pb-1 text-[13px] font-semibold transition-colors',
+                  'relative pb-1 text-sn-sm font-semibold transition-colors',
                   active
                     ? 'text-[color:var(--t1)]'
                     : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -132,7 +132,7 @@ export function DnaManagerTab({
                 if (!staleOnly) setCategory('all');
               }}
               className={cn(
-                'ml-auto text-[12.5px] font-semibold transition-colors',
+                'ml-auto text-sn-sm font-semibold transition-colors',
                 staleOnly
                   ? 'text-[color:var(--a)] underline'
                   : 'text-[color:var(--t2)] hover:text-[color:var(--a)]',
@@ -148,7 +148,7 @@ export function DnaManagerTab({
       <PeoplePagedTableShell
         icon={Dna}
         iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
-        title="Company DNA"
+        title="Company Information"
         subtitle={
           staleOnly
             ? `${filtered.length} flagged`
@@ -178,6 +178,7 @@ export function DnaManagerTab({
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[860px]"
         scrollBody={false}
       >
@@ -189,7 +190,7 @@ export function DnaManagerTab({
               <TeamTableCell>
                 <span className="block font-medium text-[color:var(--t1)]">{item.title}</span>
                 {item.freshness_reason ? (
-                  <span className="mt-0.5 block max-w-[340px] truncate text-[12px] font-normal text-[color:var(--t2)]">
+                  <span className="mt-0.5 block max-w-[340px] truncate text-sn-xs font-normal text-[color:var(--t2)]">
                     {item.freshness_reason.detail}
                   </span>
                 ) : null}
@@ -198,7 +199,7 @@ export function DnaManagerTab({
                 {CATEGORY_LABELS[item.category] ?? item.category}
               </TeamTableCell>
               <TeamTableCell>
-                <span className={cn('inline-flex items-center gap-1.5 text-[12.5px] font-medium', meta.text)}>
+                <span className={cn('inline-flex items-center gap-1.5 text-sn-sm font-medium', meta.text)}>
                   <span className={cn('size-1.5 rounded-full', meta.dot)} aria-hidden />
                   {meta.label}
                 </span>
@@ -210,7 +211,7 @@ export function DnaManagerTab({
                   <>
                     {formatRelativeDate(item.last_edited_at)}
                     {item.last_edited_by ? (
-                      <span className="mt-0.5 block text-[12px] text-[color:var(--t3)]">
+                      <span className="mt-0.5 block text-sn-xs text-[color:var(--t3)]">
                         {item.last_edited_by}
                       </span>
                     ) : null}
@@ -220,7 +221,7 @@ export function DnaManagerTab({
               <TeamTableCell className="tabular-nums text-[color:var(--t2)]">
                 {customized}/{total}
                 {item.behind_master_count > 0 ? (
-                  <span className="mt-0.5 block text-[12px] text-[color:var(--a)]">
+                  <span className="mt-0.5 block text-sn-xs text-[color:var(--a)]">
                     {item.behind_master_count} behind
                   </span>
                 ) : null}
@@ -230,21 +231,21 @@ export function DnaManagerTab({
                   <button
                     type="button"
                     onClick={() => setVersionsItem(item)}
-                    className="text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
+                    className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
                   >
                     History
                   </button>
                   <button
                     type="button"
                     onClick={() => setCustomsItem(item)}
-                    className="text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
+                    className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
                   >
                     Stores
                   </button>
                   {item.pending_approval ? (
                     <Link
                       href={item.pending_approval.href}
-                      className="text-[12.5px] font-semibold text-[color:var(--blue)] hover:underline"
+                      className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
                       title={item.pending_approval.reason}
                     >
                       Approve

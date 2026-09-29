@@ -70,7 +70,7 @@ _KEYWORDS: dict[str, tuple[str, ...]] = {
         "organization",
         "onboarding",
         "dna",
-        "company dna",
+        "Company Information",
         "plan",
         "subscription",
         "team member",

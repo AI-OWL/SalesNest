@@ -62,7 +62,7 @@ export function IntroBlockCard({
             {/* Pill */}
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-accent/40 bg-accent/[0.08] text-accent">
               <BookOpen className="w-3 h-3" strokeWidth={1.8} />
-              <span className="text-[10px] font-bold tracking-[0.18em] uppercase">
+              <span className="text-sn-xs font-bold tracking-[0.18em] uppercase">
                 Lesson {stepIndex! + 1} of {totalSteps}
               </span>
             </div>
@@ -91,7 +91,7 @@ export function IntroBlockCard({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35, delay: 0.07 }}
-          className="text-[11px] font-medium tracking-[0.14em] uppercase text-foreground mb-2"
+          className="text-sn-xs font-medium tracking-[0.14em] uppercase text-foreground mb-2"
         >
           Module 1 &nbsp;·&nbsp; Understanding Product
         </motion.p>
@@ -126,7 +126,7 @@ export function IntroBlockCard({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.15 }}
-            className="text-[15px] leading-[1.75] text-foreground max-w-[540px] mb-4"
+            className="text-sn-base leading-[1.75] text-foreground max-w-[540px] mb-4"
           >
             {body}
           </motion.p>
@@ -158,7 +158,7 @@ export function IntroBlockCard({
                 strokeWidth={1.5}
               />
               <span>{label}</span>
-              <span className="text-[10px] font-medium text-foreground ml-0.5">{duration}</span>
+              <span className="text-sn-xs font-medium text-foreground ml-0.5">{duration}</span>
             </button>
           ))}
         </motion.div>
@@ -187,7 +187,7 @@ export function IntroBlockCard({
                 'group relative inline-flex items-center gap-3',
                 'px-8 py-3.5 rounded-full',
                 'bg-muted border-2 border-border',
-                'text-foreground text-[15px] font-bold',
+                'text-foreground text-sn-base font-bold',
                 'transition-all duration-200',
                 'hover:bg-muted/80 hover:border-border',
                 'hover:-translate-y-0.5',
@@ -206,7 +206,7 @@ export function IntroBlockCard({
             {/* Skip intro ghost */}
             <button
               type="button"
-              className="text-[13px] font-medium text-foreground hover:text-foreground transition-colors px-2 py-1"
+              className="text-sn-sm font-medium text-foreground hover:text-foreground transition-colors px-2 py-1"
             >
               Skip intro
             </button>

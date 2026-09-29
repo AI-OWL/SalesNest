@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * First-time Company DNA onboarding — “Create Company DNA” screen (profile + sources),
+ * First-time Company Information onboarding — “Create Company Information” screen (profile + sources),
  * then analyst digest → CRM → follow-ups → finish. See `firstTimeCompanyDnaOnboarding.ts`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -589,10 +589,10 @@ export function CompanyDnaOnboardingWizard() {
                     <Check className="h-4 w-4 shrink-0 text-[color:var(--t3)]" /> Workspace live — you&apos;re the owner
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-4 w-4 shrink-0 text-[color:var(--t3)]" /> Public web & site scrape
+                    <Check className="h-4 w-4 shrink-0 text-[color:var(--t3)]" /> Public website
                   </li>
                   <li className="flex items-center gap-2">
-                    <Check className="h-4 w-4 shrink-0 text-[color:var(--t3)]" /> Deep enrichment (async)
+                    <Check className="h-4 w-4 shrink-0 text-[color:var(--t3)]" /> Company details
                   </li>
                 </ul>
               </div>
@@ -601,9 +601,9 @@ export function CompanyDnaOnboardingWizard() {
             {step === 2 && (
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
                 <div className="space-y-2">
-                  <h2 className="text-xl font-bold text-black dark:text-[color:var(--t1)] sm:text-2xl">Your analyst grade snapshot</h2>
+                  <h2 className="text-xl font-bold text-black dark:text-[color:var(--t1)] sm:text-2xl">Company snapshot</h2>
                   <p className="text-sm text-[color:var(--t2)]">
-                    Curated for clarity — we keep enriching in the background as you use SalesNest.
+                    We keep filling in company details as you use SalesNest.
                   </p>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -621,7 +621,7 @@ export function CompanyDnaOnboardingWizard() {
                 ) : null}
                 {deepBlock && typeof deepBlock.company_one_pager === 'string' ? (
                   <Card className="border-[color:var(--line)] bg-[color:var(--s2)] p-4">
-                    <p className="text-xs font-bold uppercase text-black dark:text-[color:var(--t1)]">Enrichment bundle</p>
+                    <p className="text-xs font-bold uppercase text-black dark:text-[color:var(--t1)]">Company summary</p>
                     <p className="mt-2 text-sm text-[color:var(--t2)]">{String(deepBlock.company_one_pager).slice(0, 1200)}</p>
                   </Card>
                 ) : null}
@@ -641,7 +641,7 @@ export function CompanyDnaOnboardingWizard() {
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
                 <h2 className="text-xl font-bold text-black dark:text-[color:var(--t1)] sm:text-2xl">Connect your CRM</h2>
                 <p className="text-sm text-[color:var(--t2)]">
-                  Connect HubSpot so we can mine objections, deal notes, and win/loss patterns (runs as a follow-up enrichment job).
+                  Connect HubSpot so we can learn objections, deal notes, and win and loss patterns from your deals.
                 </p>
                 <Card className="border-[color:var(--line)] bg-[color:var(--s2)] p-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -677,11 +677,11 @@ export function CompanyDnaOnboardingWizard() {
             {step === 4 && (
               <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-6">
                 <h2 className="text-xl font-bold text-black dark:text-[color:var(--t1)] sm:text-2xl">Fill the gaps</h2>
-                <p className="text-sm text-[color:var(--t2)]">Add ICP nuance, objections, or competitors you lose to.</p>
+                <p className="text-sm text-[color:var(--t2)]">Add prospect details, objections, or competitors you lose to.</p>
                 <div className="space-y-4">
                   <div>
                     <Label htmlFor="icp" className="text-black dark:text-[color:var(--t1)]">
-                      ICP refinements
+                      Ideal prospect
                     </Label>
                     <Textarea
                       id="icp"
@@ -740,7 +740,7 @@ export function CompanyDnaOnboardingWizard() {
                 <div className="space-y-2">
                   <h2 className="text-2xl font-bold text-black dark:text-[color:var(--t1)]">You&apos;re set</h2>
                   <p className="max-w-md text-sm text-[color:var(--t2)]">
-                    We merged quick analysis, deep enrichment, and your notes into Company DNA. Next we&apos;ll generate objection cards — then you land on your live DNA workspace.
+                    We saved your company knowledge and notes in Company Information. Next we&apos;ll build objection cards, then open Company Information.
                   </p>
                 </div>
                 <Button
@@ -749,7 +749,7 @@ export function CompanyDnaOnboardingWizard() {
                   disabled={busy}
                   onClick={() => void finalizeAndEnter()}
                 >
-                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Enter Company DNA'}
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Enter Company Information'}
                 </Button>
               </div>
             )}

@@ -55,7 +55,7 @@ const testimonials = [
   {
     id: 5,
     quote:
-      "The Company DNA feature ingested 3 years of call recordings and built objection modules we'd never have thought to create.",
+      "The Company Information feature ingested 3 years of call recordings and built objection modules we'd never have thought to create.",
     author: "Aisha Patel",
     role: "VP Revenue Operations",
     company: "Hivestack",

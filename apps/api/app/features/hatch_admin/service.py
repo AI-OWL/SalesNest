@@ -40,7 +40,7 @@ from .schemas import (
 
 logger = logging.getLogger(__name__)
 
-# Setup wizard: training structure + course only. Company DNA, deal insights, invites live
+# Setup wizard: training structure + course only. Company Information, deal insights, invites live
 # under Program administration (separate nav / routes).
 CHECKLIST_ITEMS = [
     {
@@ -59,7 +59,7 @@ CHECKLIST_ITEMS = [
 
 
 class HatchAdminService:
-    # --- Company DNA ---
+    # --- Company Information ---
 
     @staticmethod
     def _get_or_create_hatch_config(db, organization_id: UUID) -> HatchConfig:
@@ -201,7 +201,7 @@ class HatchAdminService:
         with get_db_session() as db:
             dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             if not dna:
-                raise ValueError("Company DNA not found. Create it first.")
+                raise ValueError("Company Information not found. Create it first.")
             dna.ai_generated_objections = objections
             dna.ai_insights = insights
             db.flush()
@@ -261,15 +261,15 @@ class HatchAdminService:
         with get_db_session() as db:
             dna = db.query(CompanyDna).filter(CompanyDna.organization_id == organization_id).first()
             if not dna:
-                return "Complete Company DNA first"
+                return "Complete Company Information first"
 
             config = (
                 db.query(HatchConfig).filter(HatchConfig.organization_id == organization_id).first()
             )
             if not config:
-                return "Complete Company DNA first"
+                return "Complete Company Information first"
             if not self._is_company_dna_step_complete(dna, config):
-                return "Complete Company DNA first"
+                return "Complete Company Information first"
             return None
 
     # --- Checklist Progress ---
@@ -646,8 +646,8 @@ class HatchAdminService:
     @staticmethod
     def _is_company_dna_step_complete(dna: Optional[CompanyDna], config: HatchConfig) -> bool:
         """
-        Company DNA setup now includes product/value props (saved to HatchConfig).
-        The checklist "Define Company DNA" is complete when core DNA and product fields are filled.
+        Company Information setup now includes product/value props (saved to HatchConfig).
+        The checklist "Define Company Information" is complete when core DNA and product fields are filled.
         """
         if not dna or not config:
             return False
@@ -722,13 +722,13 @@ class HatchAdminService:
 
         return {
             "success": True,
-            "message": f"Full reset complete{' (including Company DNA)' if include_company_dna else ''}",
+            "message": f"Full reset complete{' (including Company Information)' if include_company_dna else ''}",
         }
 
     def dev_reset_curriculum(self, organization_id: UUID) -> dict:
         """
         DEV ONLY: Archive existing course and reset curriculum step.
-        Allows creating a new course without losing Company DNA and sales outcomes.
+        Allows creating a new course without losing Company Information and sales outcomes.
         """
         with get_db_session() as db:
             # Archive existing active course

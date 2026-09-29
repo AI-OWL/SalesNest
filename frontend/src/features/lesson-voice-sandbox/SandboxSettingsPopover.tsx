@@ -78,7 +78,7 @@ export function SandboxSettingsPopover({ open, onOpenChange }: SandboxSettingsPo
               'shadow-[0_12px_32px_hsl(var(--foreground)/0.12)]',
             )}
           >
-            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+            <p className="mb-3 text-sn-xs font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
               Preferences
             </p>
             <div className="space-y-3">

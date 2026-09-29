@@ -125,7 +125,7 @@ export function SupportChatWidget() {
         role: m.role,
         content: m.content,
         meta: m.ticket ? (
-          <div className="border-t border-current/15 pt-2 text-[11px] opacity-90">
+          <div className="border-t border-current/15 pt-2 text-sn-xs opacity-90">
             Ticket {m.ticket.priority}
             {m.ticket.jira_key ? ` · ${m.ticket.jira_key}` : ''}
             {m.ticket.jira_url ? (
@@ -146,7 +146,7 @@ export function SupportChatWidget() {
       }))}
       footerControls={
         <div className="flex items-center justify-between gap-2">
-          <label className="flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[color:var(--t2)]">
+          <label className="flex cursor-pointer items-center gap-2 text-sn-xs font-medium text-[color:var(--t2)]">
             <input
               type="checkbox"
               checked={createTicket}
@@ -159,7 +159,7 @@ export function SupportChatWidget() {
             <select
               value={priority}
               onChange={(e) => setPriority(e.target.value as SupportPriority)}
-              className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-1.5 py-0.5 text-[11px] font-medium text-[color:var(--t1)]"
+              className="rounded-md border border-[color:var(--line2)] bg-[color:var(--s3)] px-1.5 py-0.5 text-sn-xs font-medium text-[color:var(--t1)]"
               aria-label="Ticket priority"
             >
               {PRIORITIES.map((p) => (

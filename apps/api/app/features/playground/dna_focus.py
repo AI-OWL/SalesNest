@@ -1,4 +1,4 @@
-"""Training Hub focus chips grounded in Company DNA."""
+"""Training Hub focus chips grounded in Company Information."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ def focus_areas_from_wire(wire: CompanyDnaWire) -> List[PlaygroundFocusArea]:
     def add(fid: str, label: str, *needles: str) -> None:
         lab = _clip(label)
         key = lab.lower()
-        if len(lab) < 3 or key in seen_labels or len(areas) >= 8:
+        if len(lab) < 3 or key in seen_labels or len(areas) >= 12:
             return
         ns = _needles(*needles)
         if not ns:
@@ -127,8 +127,26 @@ def focus_areas_from_wire(wire: CompanyDnaWire) -> List[PlaygroundFocusArea]:
         add("method", "Sales motion", wire.sales_methodology)
 
     industry = (wire.industry or "").strip()
-    if industry and _is_area_name(industry) and len(areas) < 8:
+    if industry and _is_area_name(industry) and len(areas) < 12:
         add("industry", industry, industry)
+
+    playbook = (wire.company_playbook or "").strip()
+    patterns = (wire.winning_patterns or "").strip()
+    company_blob = "\n".join(p for p in (playbook, patterns, wire.company_name or "") if p)
+    policy_blob = "\n".join(
+        p
+        for p in (
+            playbook,
+            patterns,
+            (wire.pricing_context or "").strip(),
+            (wire.sales_methodology or "").strip(),
+        )
+        if p
+    )
+    if company_blob:
+        add("company", "Company", wire.company_name or "", playbook, patterns)
+    if "polic" in policy_blob.lower():
+        add("policies", "Policies", "policy", "policies", playbook, patterns, policy_blob)
 
     return areas
 
@@ -356,6 +374,27 @@ def focus_dna_context(wire: CompanyDnaWire, area: PlaygroundFocusArea) -> str:
     elif aid == "industry":
         if (wire.industry or "").strip():
             lines.append(f"INDUSTRY: {wire.industry}")
+
+    elif aid == "policies":
+        blob = "\n".join(
+            p
+            for p in ((wire.company_playbook or "").strip(), (wire.winning_patterns or "").strip())
+            if p
+        )
+        if blob:
+            lines.append(f"COMPANY POLICIES AND RULES:\n{_clip_context(blob, 4000)}")
+        lines.append(
+            "Build the hardest realistic pushback a prospect would use against these policies."
+        )
+
+    elif aid == "company":
+        if company:
+            lines.append(f"COMPANY: {company}")
+        playbook = (wire.company_playbook or "").strip()
+        if playbook:
+            lines.append(f"COMPANY KNOWLEDGE:\n{_clip_context(playbook, 4000)}")
+        if product:
+            lines.append(f"PRODUCTS AND SERVICES: {_clip_context(product)}")
 
     if not lines:
         if product:

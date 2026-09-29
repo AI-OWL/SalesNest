@@ -26,10 +26,10 @@ export function OnboardingMissingFieldsList({ fields, compact = false, className
         >
           <Circle className="mt-1 h-3.5 w-3.5 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
           <div className="min-w-0">
-            <p className={cn('font-medium text-[color:var(--t1)]', compact ? 'text-[13px]' : 'text-[14px]')}>
+            <p className={cn('font-medium text-[color:var(--t1)]', compact ? 'text-sn-sm' : 'text-sn-base')}>
               {field.fieldLabel}
             </p>
-            <p className={cn('mt-0.5 leading-relaxed text-[color:var(--t2)]', compact ? 'text-[12px]' : 'text-[13px]')}>
+            <p className={cn('mt-0.5 leading-relaxed text-[color:var(--t2)]', compact ? 'text-sn-xs' : 'text-sn-sm')}>
               {field.prompt}
             </p>
           </div>

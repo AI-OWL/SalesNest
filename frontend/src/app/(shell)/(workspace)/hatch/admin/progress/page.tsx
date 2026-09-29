@@ -21,7 +21,7 @@ const PROGRESS_PANEL = cn('relative z-0 overflow-hidden p-0', HATCH_DEEP_PANEL_C
 function ProgressStatCard({ label, value }: { label: string; value: string | number }) {
   return (
     <div className={cn('relative overflow-hidden', HATCH_STAT_CARD_CLASSNAME)}>
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
+      <p className="text-sn-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
       <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight text-foreground sm:mt-4 sm:text-3xl">
         {value}
       </p>
@@ -122,25 +122,25 @@ export default function HatchAdminProgressPage() {
             aria-hidden
           />
           <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="sn-table-05 w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-border/70 bg-muted/25 dark:border-white/10 dark:bg-white/[0.04]">
-                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                  <th className="px-4 py-3 text-sn-xs font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
                     Rep
                   </th>
-                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                  <th className="px-4 py-3 text-sn-xs font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
                     Progress
                   </th>
-                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                  <th className="px-4 py-3 text-sn-xs font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
                     Modules
                   </th>
-                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                  <th className="px-4 py-3 text-sn-xs font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
                     Avg score
                   </th>
-                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                  <th className="px-4 py-3 text-sn-xs font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
                     Voice pending
                   </th>
-                  <th className="px-4 py-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
+                  <th className="px-4 py-3 text-sn-xs font-bold uppercase tracking-[0.12em] text-muted-foreground sm:px-5">
                     Last active
                   </th>
                 </tr>
@@ -180,7 +180,7 @@ export default function HatchAdminProgressPage() {
                             <div className="min-w-0">
                               <p className="truncate font-medium text-foreground">{name}</p>
                               {rep.email ? (
-                                <p className="truncate text-[11px] text-muted-foreground">{rep.email}</p>
+                                <p className="truncate text-sn-xs text-muted-foreground">{rep.email}</p>
                               ) : null}
                             </div>
                           </div>

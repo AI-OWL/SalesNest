@@ -18,7 +18,7 @@ type Props = {
 };
 
 const READY_ITEMS = [
-  'Company DNA profile saved',
+  'Company Information profile saved',
   'Training workspace unlocked',
   'Admin dashboard ready',
 ] as const;
@@ -43,7 +43,7 @@ export function TeamOnboardingWelcomeStep({
       <OnboardingPageHeader
         align="center"
         title={greeting}
-        description="Your Company DNA is configured. Open your admin dashboard to manage training and your team."
+        description="Your Company Information is configured. Open your admin dashboard to manage training and your team."
       />
 
       <div
@@ -63,13 +63,13 @@ export function TeamOnboardingWelcomeStep({
                   <LayoutDashboard className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 space-y-2 pt-0.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                  <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
                     You&apos;re all set
                   </p>
                   <h2 className="text-[1.625rem] font-semibold leading-tight tracking-[-0.025em] text-[color:var(--t1)] sm:text-[1.875rem]">
                     {displayName}
                   </h2>
-                  <p className="max-w-lg text-[14px] leading-relaxed text-[color:var(--t2)] sm:text-[15px]">
+                  <p className="max-w-lg text-sn-base leading-relaxed text-[color:var(--t2)] sm:text-sn-base">
                     SalesNest is ready with your company context. Reps get coaching grounded in your
                     products, customers, and sales motion.
                   </p>
@@ -78,7 +78,7 @@ export function TeamOnboardingWelcomeStep({
             </div>
 
             <div className="w-full shrink-0 sm:w-[min(100%,17.5rem)]">
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+              <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
                 Ready for you
               </p>
               <ul className="space-y-1">
@@ -93,7 +93,7 @@ export function TeamOnboardingWelcomeStep({
                     >
                       <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                     </span>
-                    <span className="text-[13.5px] font-medium leading-snug text-[color:var(--t1)]">
+                    <span className="text-sn-sm font-medium leading-snug text-[color:var(--t1)]">
                       {item}
                     </span>
                   </li>
@@ -105,7 +105,7 @@ export function TeamOnboardingWelcomeStep({
 
         <OnboardingCardFooter className="border-t-0 bg-[color:color-mix(in_oklab,var(--s2)_35%,var(--s1)_65%)]">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Everything is saved. You can return anytime from your admin dashboard.
             </p>
             <Button

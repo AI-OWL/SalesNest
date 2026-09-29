@@ -78,17 +78,17 @@ const coachMarkdownComponents: Partial<Components> = {
     </h3>
   ),
   p: ({ children }) => (
-    <p className="mb-3 text-[15px] leading-[1.7] text-[color:var(--t1)] last:mb-0">
+    <p className="mb-3 text-sn-base leading-[1.7] text-[color:var(--t1)] last:mb-0">
       {children}
     </p>
   ),
   ul: ({ children }) => (
-    <ul className="mb-3 list-disc space-y-2 pl-5 text-[15px] leading-[1.7] text-[color:var(--t1)] marker:text-[color:var(--blue)] last:mb-0">
+    <ul className="mb-3 list-disc space-y-2 pl-5 text-sn-base leading-[1.7] text-[color:var(--t1)] marker:text-[color:var(--blue)] last:mb-0">
       {children}
     </ul>
   ),
   ol: ({ children }) => (
-    <ol className="mb-3 list-decimal space-y-2 pl-5 text-[15px] leading-[1.7] text-[color:var(--t1)] marker:font-medium marker:text-[color:var(--blue)] last:mb-0">
+    <ol className="mb-3 list-decimal space-y-2 pl-5 text-sn-base leading-[1.7] text-[color:var(--t1)] marker:font-medium marker:text-[color:var(--blue)] last:mb-0">
       {children}
     </ol>
   ),
@@ -112,7 +112,7 @@ const coachMarkdownComponents: Partial<Components> = {
     </a>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="mb-3 rounded-r-xl border-l-2 border-[color:var(--blue)] bg-[color:var(--bt)]/40 py-2 pl-4 pr-3 text-[15px] leading-[1.7] text-[color:var(--t2)] last:mb-0">
+    <blockquote className="mb-3 rounded-r-xl border-l-2 border-[color:var(--blue)] bg-[color:var(--bt)]/40 py-2 pl-4 pr-3 text-sn-base leading-[1.7] text-[color:var(--t2)] last:mb-0">
       {children}
     </blockquote>
   ),
@@ -121,13 +121,13 @@ const coachMarkdownComponents: Partial<Components> = {
     const isBlock = Boolean(className?.includes("language-"));
     if (isBlock) {
       return (
-        <code className="block overflow-x-auto rounded-xl bg-[color:var(--s2)] px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t1)]">
+        <code className="block overflow-x-auto rounded-xl bg-[color:var(--s2)] px-4 py-3 text-sn-sm leading-relaxed text-[color:var(--t1)]">
           {children}
         </code>
       );
     }
     return (
-      <code className="rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-[13px] text-[color:var(--t1)]">
+      <code className="rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-sn-sm text-[color:var(--t1)]">
         {children}
       </code>
     );
@@ -168,7 +168,7 @@ function CoachBody({ text }: { text: string }) {
   return (
     <div className="max-w-none space-y-4 hyphens-none">
       {chunks.map((chunk, idx) => (
-        <p key={idx} className="text-[15px] leading-[1.75] text-[color:var(--t1)]">
+        <p key={idx} className="text-sn-base leading-[1.75] text-[color:var(--t1)]">
           {chunk.split("\n").map((line, lineIdx, arr) => (
             <span key={lineIdx}>
               {line}
@@ -232,10 +232,10 @@ function ChatChrome({
       <header className="relative z-[1] shrink-0 px-4 py-3.5 sm:px-6">
         <div className="mx-auto flex w-full max-w-[40rem] items-center gap-3">
           <div className="min-w-0 flex-1 text-left">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--blue)]">
               Mentor debrief
             </p>
-            <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+            <p className="truncate text-sn-base font-semibold text-[color:var(--t1)]">
               {moduleTitle}
             </p>
           </div>
@@ -250,7 +250,7 @@ function ChatChrome({
                     : "bg-[color:color-mix(in_oklab,var(--r)_14%,var(--s2))]",
               )}
             >
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
                 Call score
               </p>
               <p
@@ -283,7 +283,7 @@ function ChatChrome({
                 <div className="h-3 w-[92%] animate-pulse rounded-full bg-[color:var(--s3)]" />
                 <div className="h-3 w-[74%] animate-pulse rounded-full bg-[color:var(--s3)]" />
               </div>
-              <p className="mt-4 text-[13px] text-[color:var(--t3)]">
+              <p className="mt-4 text-sn-sm text-[color:var(--t3)]">
                 Listening to your call and writing notes…
               </p>
             </div>
@@ -307,7 +307,7 @@ function ChatChrome({
                   </div>
                 ) : (
                   <div className="min-w-0 max-w-[min(88%,32rem)] rounded-2xl rounded-tr-md bg-[color:var(--blue)] px-4 py-3 text-white sm:px-5">
-                    <p className="whitespace-pre-wrap text-[15px] leading-[1.6]">{msg.text}</p>
+                    <p className="whitespace-pre-wrap text-sn-base leading-[1.6]">{msg.text}</p>
                   </div>
                 )}
               </motion.div>
@@ -321,7 +321,7 @@ function ChatChrome({
                 <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--blue)] [animation-delay:150ms]" />
                 <span className="size-1.5 animate-bounce rounded-full bg-[color:var(--blue)] [animation-delay:300ms]" />
               </span>
-              <span className="text-[12px] text-[color:var(--t3)]">Mentor is writing…</span>
+              <span className="text-sn-xs text-[color:var(--t3)]">Mentor is writing…</span>
             </div>
           ) : null}
         </div>
@@ -350,7 +350,7 @@ function ChatChrome({
                   onClick={() => !readOnly && onSend(q)}
                   className={cn(
                     "rounded-full bg-[color:var(--s2)] px-3.5 py-1.5",
-                    "text-[12px] font-medium text-[color:var(--t2)] transition-colors",
+                    "text-sn-xs font-medium text-[color:var(--t2)] transition-colors",
                     "hover:bg-[color:var(--bt)] hover:text-[color:var(--blue)]",
                     "disabled:opacity-40",
                   )}
@@ -380,7 +380,7 @@ function ChatChrome({
                 if (e.key === "Enter" && !readOnly) onSend(inputVal);
               }}
               placeholder={waitingOnOpener ? "Debrief loading…" : "Ask about a moment from the call"}
-              className="min-w-0 flex-1 bg-transparent text-[15px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] disabled:cursor-not-allowed"
+              className="min-w-0 flex-1 bg-transparent text-sn-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] disabled:cursor-not-allowed"
             />
             <button
               type="button"
@@ -600,7 +600,7 @@ function ModuleAssessmentReportInner({
               "radial-gradient(ellipse 70% 50% at 50% 40%, color-mix(in oklab, var(--blue) 10%, transparent), transparent 65%)",
           }}
         />
-        <p className="relative max-w-sm text-[15px] leading-relaxed text-[color:var(--t2)]">
+        <p className="relative max-w-sm text-sn-base leading-relaxed text-[color:var(--t2)]">
           {!sessionId
             ? "No call session is attached to this debrief yet."
             : "Could not resolve this module for mentor debrief."}
@@ -642,7 +642,7 @@ function ModuleAssessmentReportInner({
               "radial-gradient(ellipse 70% 50% at 50% 40%, color-mix(in oklab, var(--blue) 8%, transparent), transparent 65%)",
           }}
         />
-        <p className="relative max-w-sm text-[15px] leading-relaxed text-[color:var(--t1)]">
+        <p className="relative max-w-sm text-sn-base leading-relaxed text-[color:var(--t1)]">
           {chatError ?? "The debrief didn’t load."}
         </p>
         <Button

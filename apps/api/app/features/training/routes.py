@@ -8,7 +8,16 @@ import json
 import logging
 from typing import List, Optional, Tuple
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+)
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -250,6 +259,184 @@ async def create_training_session(
     # Override user_id with current user
     session.user_id = current_user.id
     return await engine.create_session(session)
+
+
+class TranscriptAnalysisBody(BaseModel):
+    transcript_text: str = ""
+    title: Optional[str] = None
+    customer_name: Optional[str] = None
+    rep_speaker: Optional[str] = None
+
+
+def _transcript_upload_http(exc: Exception) -> HTTPException:
+    from .transcript_upload import TranscriptUploadError
+
+    if isinstance(exc, TranscriptUploadError):
+        return HTTPException(
+            status_code=exc.status_code,
+            detail={"message": exc.message, **exc.payload},
+        )
+    raise exc
+
+
+@router.post("/transcript-analysis/preview")
+async def preview_transcript_analysis(
+    body: TranscriptAnalysisBody,
+    current_user=Depends(get_current_user),
+):
+    """Detect speakers in a pasted transcript before the rep starts analysis."""
+    from .transcript_upload import TranscriptUploadError, preview_transcript
+
+    try:
+        return preview_transcript(body.transcript_text)
+    except TranscriptUploadError as exc:
+        raise _transcript_upload_http(exc) from exc
+
+
+@router.post("/transcript-analysis/preview-file")
+async def preview_transcript_file(
+    file: UploadFile = File(...),
+    current_user=Depends(get_current_user),
+):
+    """Extract text from an uploaded transcript file and detect speakers."""
+    from .transcript_upload import TranscriptUploadError, extract_upload_text, preview_transcript
+
+    raw = await file.read()
+    try:
+        text = extract_upload_text(file.filename or "", raw, file.content_type or "")
+        preview = preview_transcript(text)
+    except TranscriptUploadError as exc:
+        raise _transcript_upload_http(exc) from exc
+    return {**preview, "transcript_text": text}
+
+
+@router.post("/transcript-analysis")
+async def analyze_uploaded_transcript(
+    body: TranscriptAnalysisBody,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """
+    Save an uploaded call transcript and run the same post-call scoring
+    used after a Training Hub practice call.
+    """
+    from app.features.feedback.background import schedule_report_card_generation
+    from app.features.scoring.background import schedule_score_session
+
+    from .transcript_upload import (
+        TranscriptUploadError,
+        other_speaker_name,
+        persist_uploaded_call,
+        turns_for_analysis,
+    )
+
+    try:
+        turns, preview = await turns_for_analysis(body.transcript_text, body.rep_speaker)
+    except TranscriptUploadError as exc:
+        raise _transcript_upload_http(exc) from exc
+    if not turns or preview.get("needs_rep_speaker"):
+        return {**preview, "needs_rep_speaker": True, "session_id": None}
+
+    customer = (body.customer_name or "").strip() or other_speaker_name(turns, "Customer")
+    session_id = persist_uploaded_call(
+        user_id=str(auth.user_id),
+        turns=turns,
+        title=(body.title or "").strip(),
+        customer_name=customer,
+        organization_id=str(auth.org_id) if auth.org_id else None,
+    )
+    schedule_score_session(session_id)
+    schedule_report_card_generation(session_id)
+    return {"session_id": session_id, "needs_rep_speaker": False}
+
+
+class CallLabelBody(BaseModel):
+    title: str = ""
+    customer_name: Optional[str] = None
+
+
+@router.patch("/sessions/{session_id}/call-label")
+async def rename_uploaded_call(
+    session_id: str,
+    body: CallLabelBody,
+    current_user=Depends(get_current_user),
+):
+    """Rename a saved transcript analysis so history stays recognizable."""
+    data = TrainingData()
+    session = await data.get_session_by_id(session_id)
+    if not session or str(session.user_id) != str(current_user.id):
+        raise HTTPException(status_code=404, detail="Session not found")
+    meta = session.metadata if isinstance(session.metadata, dict) else {}
+    if meta.get("mode") != "uploaded_call":
+        raise HTTPException(
+            status_code=400, detail="Only uploaded call reviews can be renamed here"
+        )
+    title = body.title.strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="Enter a call name")
+    patch: dict = {"scenario_title": title, "title": title}
+    customer = (body.customer_name or "").strip()
+    if customer:
+        patch["prospect_name"] = customer
+    ok = TrainingData.merge_session_metadata(session_id, patch)
+    if not ok:
+        raise HTTPException(status_code=500, detail="Could not save the name")
+    return {"ok": True, "title": title, "customer_name": customer or meta.get("prospect_name")}
+
+
+@router.get("/sessions/{session_id}/analysis.pdf")
+async def download_analysis_pdf(session_id: str, user=Depends(get_current_user)):
+    """Download the saved post-call analysis as a PDF."""
+    from app.features.scoring.engine import ScoringEngine
+
+    from .analysis_pdf import build_analysis_pdf
+
+    data = TrainingData()
+    session = await data.get_session_by_id(session_id)
+    if not session or str(session.user_id) != str(user.id):
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    engine = ScoringEngine(openai_api_key=settings.OPENAI_API_KEY)
+    scores = await engine.get_session_scores(session_id)
+    if not scores:
+        raise HTTPException(status_code=409, detail="Analysis is not ready yet")
+
+    transcript = await data.get_session_transcript(session_id)
+    lines: List[str] = []
+    for entry in (transcript or {}).get("transcript") or []:
+        role = entry.get("role") or ""
+        speaker = "You" if role == "user" else "Customer"
+        text = str(entry.get("content") or entry.get("text") or "").strip()
+        if text:
+            lines.append(f"{speaker}: {text}")
+
+    meta = session.metadata if isinstance(session.metadata, dict) else {}
+    metrics = scores.metrics if isinstance(scores.metrics, dict) else {}
+    coaching = (
+        metrics.get("user_turn_coaching")
+        if isinstance(metrics.get("user_turn_coaching"), list)
+        else []
+    )
+    objection_details = []
+    if scores.objections and scores.objections.details:
+        objection_details = [item.model_dump() for item in scores.objections.details]
+    pdf = build_analysis_pdf(
+        title=str(meta.get("scenario_title") or "Call analysis"),
+        customer=str(meta.get("prospect_name") or session.persona_name or "Customer"),
+        scores=scores.scores.model_dump(),
+        strengths=scores.strengths or [],
+        improvements=scores.improvements or [],
+        next_steps=scores.next_steps or [],
+        what_happened=str(metrics.get("what_happened") or ""),
+        coaching=coaching,
+        objections=objection_details,
+        transcript_lines=lines,
+    )
+    filename = f"call-analysis-{session_id}.pdf"
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get("/sessions/{session_id}", response_model=TrainingSessionResponse)

@@ -1,4 +1,4 @@
-"""Generate Action Items & Approvals queue from live LMS and Company DNA."""
+"""Generate Action Items & Approvals queue from live LMS and Company Information."""
 
 from __future__ import annotations
 
@@ -133,12 +133,12 @@ def build_action_items(
             continue
         aid = _stable_id("dna", str(unit.id))
         if weak:
-            before = f"Company DNA overall health is {overall:.0f}%."
+            before = f"Company Information overall health is {overall:.0f}%."
             after = f"Refresh DNA content for {unit.name} until overall health is at least 40%."
             reason = f"DNA health is {overall:.0f}% (below the 40% floor)."
             score = max(40.0, 80.0 - (overall or 0))
         else:
-            before = f"Company DNA was last updated {days_ago} days ago."
+            before = f"Company Information was last updated {days_ago} days ago."
             after = f"Update the {unit.name} DNA profile so training matches current reality."
             reason = f"DNA has not been updated in {days_ago} days."
             score = min(90.0, float(days_ago or 30))
@@ -148,7 +148,7 @@ def build_action_items(
                 "store_id": str(unit.id),
                 "store_name": unit.name,
                 "request_type": RequestType.DNA_UPDATE.value,
-                "headline": f"Refresh Company DNA for {unit.name}",
+                "headline": f"Refresh Company Information for {unit.name}",
                 "reason_line": reason,
                 "diff": {"before": before, "after": after},
                 "preview_data": {

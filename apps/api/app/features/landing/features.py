@@ -21,7 +21,7 @@ FEATURES: dict[str, LandingFeatureVoice] = {
         "gender": "male",
         "script": (
             "I'm Alex at SalesNest. Here's the simple version of how we help. "
-            "It starts with Company DNA. "
+            "It starts with Company Information. "
             "You give us your site, decks, call notes, CRM, objections, and proof. "
             "We turn that into one source of truth for how you actually sell. "
             "Your product. Your buyers. Your talk track. "
@@ -36,7 +36,7 @@ FEATURES: dict[str, LandingFeatureVoice] = {
         "gender": "male",
         "script": (
             "Next: courses from your DNA. "
-            "Hatch reads Company DNA and drafts the path — lessons, quizzes, drills, and roleplays. "
+            "Hatch reads Company Information and drafts the path — lessons, quizzes, drills, and roleplays. "
             "You review, publish, and assign. Hours, not a quarter of slide writing. "
             "Same DNA, different path by role. New hire, experienced AE, existing team — "
             "people skip what they know and practice what they sell. "

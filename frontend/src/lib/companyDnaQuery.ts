@@ -43,11 +43,11 @@ export function companyDnaSuggestionsQueryOptions(enabled = true) {
 
 export async function loadCompanyDnaWire(): Promise<CompanyDnaWire> {
   const r = await fetchCompanyDna()
-  if (r.error || !r.data) throw new Error(r.error || 'Failed to load Company DNA')
+  if (r.error || !r.data) throw new Error(r.error || 'Failed to load Company Information')
   return r.data
 }
 
-/** Module ideas + readiness (same source as Company DNA dashboard) — server derives blockers from health scores. */
+/** Module ideas + readiness (same source as Company Information dashboard) — server derives blockers from health scores. */
 export async function loadModuleSuggestions(): Promise<ModuleSuggestion[]> {
   const r = await fetchModuleSuggestions()
   if (r.error || !r.data) throw new Error(r.error || 'Failed to load module suggestions')

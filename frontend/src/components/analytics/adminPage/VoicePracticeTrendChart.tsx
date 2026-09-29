@@ -134,7 +134,7 @@ export function VoicePracticeTrendChart({ series }: Props) {
                   iconType="circle"
                   iconSize={8}
                   formatter={(value) => (
-                    <span className="text-[12px] text-[color:var(--t2)]">{value}</span>
+                    <span className="text-sn-xs text-[color:var(--t2)]">{value}</span>
                   )}
                 />
                 <Area
@@ -199,16 +199,16 @@ function InsightStat({
 }) {
   return (
     <div className="rounded-[10px] bg-[color:var(--s2)]/45 px-3 py-2">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
         {label}
       </p>
       <p
         className={
           accent === 'up'
-            ? 'mt-0.5 text-[15px] font-semibold tabular-nums text-[color:var(--g)]'
+            ? 'mt-0.5 text-sn-base font-semibold tabular-nums text-[color:var(--g)]'
             : accent === 'down'
-              ? 'mt-0.5 text-[15px] font-semibold tabular-nums text-[color:var(--r)]'
-              : 'mt-0.5 text-[15px] font-semibold tabular-nums text-[color:var(--t1)]'
+              ? 'mt-0.5 text-sn-base font-semibold tabular-nums text-[color:var(--r)]'
+              : 'mt-0.5 text-sn-base font-semibold tabular-nums text-[color:var(--t1)]'
         }
       >
         {value}

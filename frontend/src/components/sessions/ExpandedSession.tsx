@@ -50,7 +50,7 @@ function SkillBar({ score, animate }: { score: number; animate: boolean }) {
         >
           <span className="h-1 w-10 rounded-full bg-[color:var(--line2)]" />
         </div>
-        <span className="w-[4.5rem] shrink-0 text-right text-[11px] font-semibold tabular-nums text-[color:var(--t3)]">
+        <span className="w-[4.5rem] shrink-0 text-right text-sn-xs font-semibold tabular-nums text-[color:var(--t3)]">
           Pending
         </span>
       </div>
@@ -120,13 +120,13 @@ function AnalysisColumn({
         <div className="min-w-0 flex-1">
           <p
             className={cn(
-              'text-[10px] font-bold uppercase tracking-[0.2em]',
+              'text-sn-xs font-bold uppercase tracking-[0.2em]',
               accent === 'brand' || highlight ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
             )}
           >
             {title}
           </p>
-          <p className="mt-1.5 text-[11px] leading-snug text-[color:var(--t3)]">{subtitle}</p>
+          <p className="mt-1.5 text-sn-xs leading-snug text-[color:var(--t3)]">{subtitle}</p>
         </div>
       </div>
       {children}
@@ -171,7 +171,7 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
                   key={key}
                   className="flex items-center gap-3 rounded-lg border border-transparent px-2 py-2 transition-colors hover:border-[color:var(--line)] hover:bg-[color:var(--s3)]/40"
                 >
-                  <span className="w-[92px] shrink-0 text-[12px] font-medium leading-tight text-[color:var(--t1)]">
+                  <span className="w-[92px] shrink-0 text-sn-xs font-medium leading-tight text-[color:var(--t1)]">
                     {label}
                   </span>
                   <SkillBar score={session.skills[key]} animate={animateBars} />
@@ -211,13 +211,13 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
                 <div key={ins.id} className={flatInsightCard}>
                   <p
                     className={cn(
-                      'text-[10px] font-bold uppercase tracking-[0.16em]',
+                      'text-sn-xs font-bold uppercase tracking-[0.16em]',
                       ins.type === 'strength' ? 'text-[color:var(--blue)]' : 'text-[color:var(--a)]',
                     )}
                   >
                     {ins.type === 'strength' ? 'Strength ✓' : 'Coaching note ⚠'}
                   </p>
-                  <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t1)]">{ins.text}</p>
+                  <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t1)]">{ins.text}</p>
                 </div>
               ))}
             </div>
@@ -242,7 +242,7 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
                 >
                   <span
                     className={cn(
-                      'mt-0.5 h-fit shrink-0 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+                      'mt-0.5 h-fit shrink-0 rounded-md px-2 py-0.5 text-sn-xs font-bold uppercase tracking-wide',
                       m.type === 'strength'
                         ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'bg-[color:var(--at)] text-[color:var(--t1)]',
@@ -251,9 +251,9 @@ export function ExpandedSession({ session, animateBars }: { session: Session; an
                     {m.type === 'strength' ? 'Strength' : 'Improve'}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">{m.text}</p>
+                    <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">{m.text}</p>
                   </div>
-                  <span className="shrink-0 pt-0.5 text-[11px] font-medium tabular-nums text-[color:var(--t3)]">
+                  <span className="shrink-0 pt-0.5 text-sn-xs font-medium tabular-nums text-[color:var(--t3)]">
                     {m.timestamp}
                   </span>
                 </li>

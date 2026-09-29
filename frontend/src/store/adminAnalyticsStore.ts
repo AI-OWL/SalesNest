@@ -9,10 +9,10 @@ export type AdminAnalyticsSection =
 
 export const ADMIN_ANALYTICS_SECTIONS: { id: AdminAnalyticsSection; label: string; blurb: string }[] = [
   { id: 'team', label: 'Team', blurb: 'Who is ramping, who needs a 1:1, and where the team is weak.' },
-  { id: 'courses', label: 'Courses and lessons', blurb: 'Where the path stalls, which lessons fail, and which content to rewrite.' },
+  { id: 'courses', label: 'Training', blurb: 'Where the path stalls, which lessons fail, and which content to rewrite.' },
   { id: 'voice', label: 'Voice training', blurb: 'Who is scoring low in the hub, which skills are weak, and who needs coaching.' },
-  { id: 'crm', label: 'CRM and integrations', blurb: 'CRM deal sync into Company DNA, workspace knowledge ingest, and connection health.' },
-  { id: 'onboarding', label: 'Onboarding and DNA health', blurb: 'Company DNA completeness, gap priorities, and training readiness blockers.' },
+  { id: 'crm', label: 'CRM and integrations', blurb: 'CRM deal sync into Company Information, workspace knowledge ingest, and connection health.' },
+  { id: 'onboarding', label: 'Onboarding and DNA health', blurb: 'Company Information completeness, gap priorities, and training readiness blockers.' },
 ];
 
 /** `all` = org-wide; otherwise a Hatch course cohort id from GET /cohorts. */

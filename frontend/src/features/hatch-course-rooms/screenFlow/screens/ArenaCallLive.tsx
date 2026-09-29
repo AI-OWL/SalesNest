@@ -304,7 +304,7 @@ export function ArenaCallLive({ screen, submitting = false, onComplete }: ArenaC
           </div>
           <p
             className={cn(
-              "text-[10px] font-black tracking-[0.2em] uppercase pt-4 transition-colors",
+              "text-sn-xs font-black tracking-[0.2em] uppercase pt-4 transition-colors",
               prospectSpeaking ? "text-hatchFlow-accent" : "text-muted-foreground",
             )}
           >

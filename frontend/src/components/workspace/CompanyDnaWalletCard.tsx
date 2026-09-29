@@ -115,11 +115,11 @@ export function CompanyDnaWalletCard({
   return (
     <section
       className={cn(
-        'relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]',
+        'relative flex min-h-0 flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] antialiased',
         'h-full min-h-0 shadow-none',
         className,
       )}
-      aria-label="Company DNA summary"
+      aria-label="Company Information summary"
     >
       <header
         className={cn(
@@ -131,14 +131,14 @@ export function CompanyDnaWalletCard({
           <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]">
             <Dna className="size-3.5" aria-hidden />
           </span>
-          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
-            Company DNA
+          <span className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+            Company Information
           </span>
         </div>
         <button
           type="button"
           onClick={onViewProfile}
-          className="rounded-full px-2.5 py-1 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
+          className="rounded-full px-2.5 py-1 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40"
         >
           View full profile
         </button>
@@ -148,16 +148,16 @@ export function CompanyDnaWalletCard({
         <div>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="truncate text-[20px] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t1)] sm:text-[22px]">
+              <h2 className="truncate text-sn-lg font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t1)] sm:text-sn-xl">
                 {companyName || 'Your workspace'}
               </h2>
-              <p className="mt-1.5 text-[13px] leading-snug text-[color:var(--t2)]">
+              <p className="mt-1.5 text-sn-sm leading-snug text-[color:var(--t2)]">
                 {workspaceCopy.companyDna.subtitle}
               </p>
             </div>
             <span
               className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-sn-xs font-semibold',
                 tone.bg,
                 tone.border,
                 tone.text,
@@ -172,7 +172,7 @@ export function CompanyDnaWalletCard({
             <span className="text-[42px] font-semibold tabular-nums leading-none tracking-[-0.05em] text-[color:var(--t1)] sm:text-[48px]">
               {overall}%
             </span>
-            <span className="pb-1.5 text-[13px] tabular-nums text-[color:var(--t2)]">
+            <span className="pb-1.5 text-sn-sm tabular-nums text-[color:var(--t2)]">
               profile completeness · {DNA_READY_OVERALL_PCT}% recommended
             </span>
           </div>
@@ -189,7 +189,7 @@ export function CompanyDnaWalletCard({
                 aria-hidden
               />
             </div>
-            <div className="mt-1.5 flex justify-between text-[10px] font-medium tabular-nums text-[color:var(--t3)]">
+            <div className="mt-1.5 flex justify-between text-sn-xs font-medium tabular-nums text-[color:var(--t3)]">
               <span>Started</span>
               <span>{DNA_READY_OVERALL_PCT}% target</span>
             </div>
@@ -197,13 +197,13 @@ export function CompanyDnaWalletCard({
 
           {!readiness.isProfileReady && ptsToGoal > 0 ? (
             <div className="mt-4 rounded-xl border border-[color:var(--ab)] bg-[color:var(--at)] px-3.5 py-3">
-              <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 <span className="font-semibold text-[color:var(--a)]">{ptsToGoal} points to goal.</span> {tone.message}
               </p>
             </div>
           ) : readiness.isProfileReady ? (
             <div className="mt-4 rounded-xl border border-[color:var(--gb)] bg-[color:var(--gt)] px-3.5 py-3">
-              <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{tone.message}</p>
+              <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{tone.message}</p>
             </div>
           ) : null}
         </div>
@@ -213,9 +213,9 @@ export function CompanyDnaWalletCard({
         {/* Pillar coverage */}
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">Coverage by area</p>
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">Coverage by area</p>
             {showNotice ? (
-              <span className="rounded-full border border-[color:var(--ab)] bg-[color:var(--at)] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[color:var(--a)]">
+              <span className="rounded-full border border-[color:var(--ab)] bg-[color:var(--at)] px-2.5 py-1 text-sn-xs font-semibold tabular-nums text-[color:var(--a)]">
                 {zeroCount} to strengthen
               </span>
             ) : null}
@@ -230,7 +230,7 @@ export function CompanyDnaWalletCard({
                 <Link
                   key={key}
                   href={href}
-                  aria-label={`Improve ${label} in Company DNA — ${v} out of 100`}
+                  aria-label={`Improve ${label} in Company Information — ${v} out of 100`}
                   className={cn(
                     'flex min-h-[5.75rem] flex-col justify-between rounded-xl border px-3 py-3 transition-colors',
                     'hover:border-[color:var(--blue)]/35 hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s2)_45%)]',
@@ -243,21 +243,21 @@ export function CompanyDnaWalletCard({
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <span className={cn('size-2 rounded-full', empty ? 'bg-[color:var(--t3)]/40' : accent)} aria-hidden />
-                      <span className="truncate text-[12px] font-semibold leading-tight text-[color:var(--t1)]">{label}</span>
+                      <span className="truncate text-sn-xs font-semibold leading-tight text-[color:var(--t1)]">{label}</span>
                     </div>
-                    <p className="mt-1 truncate text-[10px] text-[color:var(--t3)]">{hint}</p>
+                    <p className="mt-1 truncate text-sn-xs text-[color:var(--t3)]">{hint}</p>
                   </div>
                   <div className="mt-3">
                     <div className="flex items-end justify-between gap-2">
                       <span
                         className={cn(
-                          'text-[18px] font-semibold tabular-nums tracking-tight',
+                          'text-sn-lg font-semibold tabular-nums tracking-tight',
                           empty ? 'text-[color:var(--t2)]' : text,
                         )}
                       >
                         {v}
                       </span>
-                      <span className="pb-0.5 text-[10px] font-medium text-[color:var(--t3)]">/100</span>
+                      <span className="pb-0.5 text-sn-xs font-medium text-[color:var(--t3)]">/100</span>
                     </div>
                     <div className={cn('mt-2 h-1.5 overflow-hidden rounded-full', empty ? 'bg-[color:var(--s4)]' : rail)}>
                       <div
@@ -274,7 +274,7 @@ export function CompanyDnaWalletCard({
           {showNotice ? (
             <div className="mt-4 flex gap-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] px-3.5 py-3">
               <Sparkles className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-              <p className="max-w-[58ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="max-w-[58ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 Start with the empty areas. Most teams can add enough context in a few minutes to improve module quality.
               </p>
             </div>
@@ -286,7 +286,7 @@ export function CompanyDnaWalletCard({
             type="button"
             onClick={onViewProfile}
             className={cn(
-              'flex w-full items-center justify-center gap-2 rounded-xl border-0 px-4 py-3.5 text-[13px] font-semibold',
+              'flex w-full items-center justify-center gap-2 rounded-xl border-0 px-4 py-3.5 text-sn-sm font-semibold',
               'bg-[color:var(--color-primary-hover)] text-[color:var(--color-primary-text,var(--t1))]',
               'shadow-none transition-[background-color,transform,opacity] duration-150 ease-out',
               'hover:bg-[color:var(--color-primary)] active:scale-[0.99] active:opacity-95',
@@ -298,7 +298,7 @@ export function CompanyDnaWalletCard({
           </button>
           <Link
             href="/library/create"
-            className="rounded-lg py-1.5 text-center text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+            className="rounded-lg py-1.5 text-center text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
           >
             {workspaceCopy.companyDna.createCourse}
           </Link>

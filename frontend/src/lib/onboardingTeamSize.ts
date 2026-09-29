@@ -1,5 +1,5 @@
 /**
- * Shared team size presets for onboarding (path picker + team / Company DNA flows).
+ * Shared team size presets for onboarding (path picker + team / Company Information flows).
  * Backend accepts any integer team_size >= 1; presets use representative counts per band.
  */
 

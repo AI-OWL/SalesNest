@@ -53,7 +53,7 @@ API (prompts, session row, scoring)
 | Token + hang-up routes | `apps/api/app/voice/livekit/routes.py` |
 | Worker entry, STT/LLM/TTS | `apps/voice-agent/salesnest_agent/` |
 | Role lock text | `apps/api/app/prompts/voice/` |
-| Company DNA on the call | `apps/api/app/features/company_dna/voice_dna_context.py` |
+| Company Information on the call | `apps/api/app/features/company_dna/voice_dna_context.py` |
 | Scoring and report card | `apps/api/app/features/scoring/`, `apps/api/app/features/feedback/` |
 
 Training Hub does not have a separate voice stack. Starting a catalog card calls the same playground session start that custom scenarios use. Catalog ids are resolved first; anything else falls through to org-generated or custom scenarios.
@@ -139,10 +139,10 @@ That function:
 
 1. Loads the scenario. Missing id → error.
 2. Normalizes direction (`inbound` or `outbound`; default outbound) and intensity (`worst_case`, `typical`, `best_case`; default typical).
-3. Resolves the rep’s organization if the client omitted it, so Company DNA and the Kia pilot can still attach.
+3. Resolves the rep’s organization if the client omitted it, so Company Information and the Kia pilot can still attach.
 4. Builds session metadata (`mode: "scenario_practice"`, scenario id and title, opening line, difficulty, focus area, preferred voice, speech-rate modifier, interrupt/silence flags, goals, win conditions, practice user name).
 5. One hardcoded exception: `auto_phone_appointment_come_inside` is always **inbound** (the shopper called to set up coming inside).
-6. Stamps a Company DNA digest when the org has DNA.
+6. Stamps a Company Information digest when the org has DNA.
 7. For automobile scenarios in the Kia pilot org, stamps a one-time hidden buyer profile.
 8. Creates a `TrainingSession` with `session_type: "voice"` and `persona_id: null`.
 
@@ -199,7 +199,7 @@ Two extra blocks are appended inside the builder when they apply:
 - Contractions, numbers as words, barge-in and backchannel behavior.
 - Inclusive listening (accents and imperfect English are normal).
 
-Industry and Company DNA context from the rep’s profile can also be prepended to the backstory so questions sound like that market, without the bot claiming to work for the company.
+Industry and Company Information context from the rep’s profile can also be prepended to the backstory so questions sound like that market, without the bot claiming to work for the company.
 
 ### 3. Layers added for this session
 
@@ -214,7 +214,7 @@ Industry and Company DNA context from the rep’s profile can also be prepended 
    - Adds optional custom client description.
    - Adds “why you called” on inbound calls (`inbound_reason`, usually the card description).
    - Adds Hatch curriculum digest when the session is a course assessment (not a plain hub card).
-   - Adds the Company DNA digest from metadata.
+   - Adds the Company Information digest from metadata.
    - Adds the Kia hidden-buyer block if it is not already in the prompt.
    - Runs `ensure_voice_prompt`, which inserts objection and goal sections if the prompt would otherwise ship without them.
    - Runs the safety screen (`screen_text`, stage `roleplay_prompt`).
@@ -306,13 +306,13 @@ It will not:
 
 ---
 
-## Company DNA
+## Company Information
 
-If the rep’s organization has Company DNA, `stamp_voice_dna_metadata` writes `dna_context_digest` onto the session when the call starts. If that stamp was missed, `ensure_voice_dna_in_metadata` fills it in when the worker asks for config.
+If the rep’s organization has Company Information, `stamp_voice_dna_metadata` writes `dna_context_digest` onto the session when the call starts. If that stamp was missed, `ensure_voice_dna_in_metadata` fills it in when the worker asks for config.
 
 The digest is a prompt block titled so the model cannot confuse it with the bot’s identity:
 
-> Company DNA (the sales rep’s employer — NOT your identity)
+> Company Information (the sales rep’s employer — NOT your identity)
 
 It can include company name, industry, product, ICP, methodology, value props, known objections, competitors, pricing, and the DNA focus chip the rep selected (`dna_focus_id`). The bot uses that material to ask realistic questions. It must not claim to work there.
 
@@ -330,7 +330,7 @@ For **automobile** catalog scenarios, and only for orgs on `KIA_HIDDEN_VEHICLE_P
 
 The profile is stored on session metadata and is **not** re-rolled if the worker reconnects.
 
-The prompt tells the bot the truth internally and forbids volunteering the model or category. The shopper talks about needs (room, payment, winter driving) until the rep asks which vehicle they want or asks for a recommendation. Company DNA nameplates (for example a default Sportage) do not override this hidden vehicle.
+The prompt tells the bot the truth internally and forbids volunteering the model or category. The shopper talks about needs (room, payment, winter driving) until the rep asks which vehicle they want or asks for a recommendation. Company Information nameplates (for example a default Sportage) do not override this hidden vehicle.
 
 Other organizations never get this block.
 

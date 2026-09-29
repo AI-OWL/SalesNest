@@ -187,7 +187,7 @@ export function DashboardSessionRow({
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-foreground truncate">{session.name}</p>
-        <p className="text-[11px] mt-0.5 truncate" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
+        <p className="text-sn-xs mt-0.5 truncate" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
           {session.company} · {formatDashboardDate(session.date)} ·{' '}
           {formatDashboardDuration(session.duration)}
         </p>
@@ -195,10 +195,10 @@ export function DashboardSessionRow({
       <div className="flex flex-col items-end flex-shrink-0 gap-0.5">
         {isUnscored ? (
           <>
-            <span className="text-[13px] font-medium" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
+            <span className="text-sn-sm font-medium" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
               Unscored
             </span>
-            <span className="text-[11px]" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
+            <span className="text-sn-xs" style={{ color: 'var(--sn-dash-text-tertiary, var(--sn-text-3))' }}>
               No XP yet
             </span>
           </>
@@ -210,7 +210,7 @@ export function DashboardSessionRow({
             >
               {session.score}%
             </span>
-            <span className="text-[11px] font-medium tabular-nums" style={{ color: 'var(--sn-dash-text-xp, var(--sn-gold))' }}>
+            <span className="text-sn-xs font-medium tabular-nums" style={{ color: 'var(--sn-dash-text-xp, var(--sn-gold))' }}>
               +{session.xpEarned} XP
             </span>
           </>

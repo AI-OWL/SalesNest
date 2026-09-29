@@ -20,7 +20,7 @@ export function SectionTypePill({
     <span
       className={cn(
         'inline-flex max-w-full items-center rounded-full border px-2.5 py-1',
-        'text-[11px] font-semibold uppercase tracking-[0.14em]',
+        'text-sn-xs font-semibold uppercase tracking-[0.14em]',
         BLUE_PILL,
         className,
       )}

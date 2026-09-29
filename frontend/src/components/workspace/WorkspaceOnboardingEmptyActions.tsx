@@ -6,7 +6,7 @@ import type { WorkspaceOnboardingPhase } from '@/lib/workspace/workspaceOnboardi
 import { cn } from '@/lib/utils';
 
 const primaryBtn =
-  'inline-flex items-center justify-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90';
+  'inline-flex items-center justify-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-sn-xs font-semibold text-white hover:opacity-90';
 
 type WorkspaceOnboardingEmptyActionsProps = {
   phase: WorkspaceOnboardingPhase | null;

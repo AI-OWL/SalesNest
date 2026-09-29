@@ -34,14 +34,14 @@ export const REP_ANALYTICS_SECTION_SHELF_CLASS = cn(
 
 /** Delta / comparison chips on KPI tiles. */
 export const REP_ANALYTICS_DELTA_PILL_CLASS = cn(
-  'inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
+  'inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-sn-xs font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
   'bg-[color:var(--s4)] text-[color:var(--t2)]',
   'dark:bg-white/[0.06]',
 );
 
 /** Secondary outline button on analytics headers. */
 export const REP_ANALYTICS_OUTLINE_BTN_CLASS = cn(
-  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[12px] font-semibold text-[color:var(--t1)]',
+  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-sn-xs font-semibold text-[color:var(--t1)]',
   'transition-colors hover:border-[color:rgba(16,24,40,0.16)] hover:bg-[color:var(--s2)]',
   'dark:bg-[color:var(--s2)] dark:hover:border-[color:rgba(255,255,255,0.14)] dark:hover:bg-[color:var(--s3)]',
 );
@@ -49,7 +49,7 @@ export const REP_ANALYTICS_OUTLINE_BTN_CLASS = cn(
 /** Shared spacing + surface tokens for rep analytics panels. */
 export const repAnalyticsUi = {
   sectionLabel:
-    'text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]',
+    'text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]',
   sectionGap: 'space-y-6',
   kpiGrid: 'grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4',
   kpiTile: REP_ANALYTICS_KPI_TILE_CLASS,

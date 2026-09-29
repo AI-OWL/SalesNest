@@ -433,7 +433,7 @@ def acknowledge_dna_review(
     body: Optional[AcknowledgeDnaReviewRequest] = None,
     user=Depends(get_current_user),
 ):
-    """Step 9 — user confirmed Company DNA review; clears layout gate to step 10."""
+    """Step 9 — user confirmed Company Information review; clears layout gate to step 10."""
     user_id = str(user.id)
     client_pct = body.dna_pct if body else None
     target_org = body.target_organization_id if body else None

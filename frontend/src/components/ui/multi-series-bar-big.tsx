@@ -369,7 +369,7 @@ export function MultiSeriesBarBig({
                 className={cn(
                   'rounded-md p-3 pt-2 pb-2 outline-none transition-colors duration-300 focus:ring-2 focus:ring-blue-500',
                   variant === 'workspace'
-                    ? 'border border-[color:var(--line2)] bg-[color:var(--s3)] text-[13px] text-[color:var(--t1)]'
+                    ? 'border border-[color:var(--line2)] bg-[color:var(--s3)] text-sn-sm text-[color:var(--t1)]'
                     : 'bg-gray-100 text-gray-800 dark:bg-[#262631] dark:text-white',
                 )}
                 aria-label="Select time period for report"

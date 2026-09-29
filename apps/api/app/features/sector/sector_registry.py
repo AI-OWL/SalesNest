@@ -220,7 +220,7 @@ SECTOR_REGISTRY: dict[str, SectorProfile] = {
 def get_sector_context_injection(industry_id: str, company_dna: dict | None = None) -> str:
     """Short block appended to voice persona backstory for industry-aware behavior.
 
-    Company DNA describes the **trainee's** employer (e.g. dealership) — never the
+    Company Information describes the **trainee's** employer (e.g. dealership) — never the
     AI's identity. Mis-framing this caused the bot to claim to be from that company.
     """
     profile = SECTOR_REGISTRY.get(industry_id) or SECTOR_REGISTRY["automobile"]
@@ -264,7 +264,7 @@ def get_sector_context_injection(industry_id: str, company_dna: dict | None = No
             dna_bits
         )
     else:
-        dna_section = "(no company DNA on file — stay a generic realistic prospect)"
+        dna_section = "(no Company Information on file — stay a generic realistic prospect)"
 
     terms = ", ".join(profile.industry_terminology[:12])
     objs = "; ".join(profile.common_objections[:6])

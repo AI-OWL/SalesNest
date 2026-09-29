@@ -29,7 +29,7 @@ export function FrustrationMeter({ level, score, direction, personaName }: Frust
       aria-label={`${personaName} is ${label}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="text-sn-xs font-medium uppercase tracking-wide text-muted-foreground">
           {personaName}
         </span>
         <span className="flex items-center gap-1 text-xs font-medium" style={{ color }}>
@@ -64,7 +64,7 @@ export function FrustrationMeter({ level, score, direction, personaName }: Frust
       </div>
 
       {lv >= 3 && (
-        <p className="m-0 border-t border-[color:var(--line2)] pt-2 text-[11px] leading-snug text-muted-foreground animate-in fade-in duration-300">
+        <p className="m-0 border-t border-[color:var(--line2)] pt-2 text-sn-xs leading-snug text-muted-foreground animate-in fade-in duration-300">
           {lv === 3 && 'Address their concern directly — they are losing patience.'}
           {lv === 4 && 'Critical: acknowledge the frustration now before the call ends.'}
           {lv === 5 && 'The call is at risk. Listen first, speak second.'}

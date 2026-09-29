@@ -81,6 +81,52 @@ class ScoringEngine:
                 )
         return "\n\n".join(parts)
 
+    @staticmethod
+    def _uploaded_call_scoring_context(session: Any) -> str:
+        meta = getattr(session, "metadata", None)
+        if not isinstance(meta, dict) or meta.get("mode") != "uploaded_call":
+            return ""
+        title = str(meta.get("scenario_title") or "Uploaded call").strip()
+        customer = str(meta.get("prospect_name") or "the customer").strip()
+        return (
+            f"This is a real customer call the rep uploaded ({title}). "
+            f"The buyer is {customer}, a real person, not a practice bot. "
+            "There is no audio, so judge tonality and pacing from wording, questions, and turn length. "
+            "Read the transcript from the first turn through the last turn. "
+            "Quote only lines that appear in the transcript. "
+            "Score the sales rep with the same dimensions used after a Hatch practice call. "
+            "what_happened must follow the call in order. "
+            "better_approach must be the line the rep should have spoken."
+        )
+
+    @staticmethod
+    async def _uploaded_call_rag_context(session_id: str, session: Any, transcript: list) -> str:
+        meta = getattr(session, "metadata", None)
+        if not isinstance(meta, dict) or meta.get("mode") != "uploaded_call":
+            return ""
+        lines: list[str] = []
+        for entry in transcript:
+            if not isinstance(entry, dict):
+                continue
+            role = entry.get("role") or ""
+            speaker = "Sales Rep" if role == "user" else "Buyer"
+            content = str(entry.get("content") or entry.get("text") or "").strip()
+            if content:
+                lines.append(f"{speaker}: {content}")
+        plain = "\n".join(lines)
+        org = meta.get("organization_id")
+        org_id = str(org).strip() if org else None
+        try:
+            from app.features.training.transcript_rag import (
+                index_call_transcript,
+                retrieve_call_context,
+            )
+
+            await index_call_transcript(session_id, plain, organization_id=org_id)
+            return await retrieve_call_context(session_id, organization_id=org_id)
+        except Exception:
+            return ""
+
     async def score_session(
         self, session_id: str, *, force: bool = False
     ) -> Optional[SessionScoreResponse]:
@@ -141,9 +187,20 @@ class ScoringEngine:
             print(
                 f"Persona missing for session {session_id}; scoring with generic customer profile"
             )
-            persona = SimpleNamespace(name="Customer", disc_type="S")
+            customer_name = "Customer"
+            meta = getattr(session, "metadata", None)
+            if isinstance(meta, dict):
+                customer_name = (
+                    str(meta.get("prospect_name") or customer_name).strip() or "Customer"
+                )
+            persona = SimpleNamespace(name=customer_name, disc_type="S")
 
-        extra_context = self._hatch_assessment_scoring_context(session)
+        extra_parts = [
+            self._hatch_assessment_scoring_context(session),
+            self._uploaded_call_scoring_context(session),
+            await self._uploaded_call_rag_context(session_id, session, transcript),
+        ]
+        extra_context = "\n\n".join(part for part in extra_parts if part)
 
         # 1 & 2. Analyze transcript and audio in parallel
         transcript_analysis, audio_analysis = await asyncio.gather(
@@ -190,12 +247,19 @@ class ScoringEngine:
             objections=objections,
         )
 
-        # Award XP based on the saved score (idempotent per session_id)
+        # Award XP based on the saved score (idempotent per session_id).
+        # Uploaded transcripts are reviews of real calls, not live practice.
+        uploaded_call = isinstance(getattr(session, "metadata", None), dict) and (
+            session.metadata.get("mode") == "uploaded_call"
+        )
         try:
             from app.features.gamification.engine import GamificationEngine
 
-            gamification = GamificationEngine()
-            award = gamification.award_training_xp_from_score(session_id)
+            award = (
+                {}
+                if uploaded_call
+                else GamificationEngine().award_training_xp_from_score(session_id)
+            )
             if score_response:
                 score_response.xp_awarded = award.get("xp_awarded")
                 score_response.xp_total = award.get("xp_total")

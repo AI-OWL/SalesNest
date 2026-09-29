@@ -42,6 +42,37 @@ variable "container_image" {
   type        = string
 }
 
+variable "env_vars" {
+  description = "Plain (non-secret) environment variables written to the container env-file at boot"
+  type        = map(string)
+  default     = {}
+}
+
+variable "secret_env" {
+  description = "Secret Manager secrets as container env vars (key = env name, value = secret ID only; latest version is read at boot)"
+  type        = map(string)
+  default     = {}
+}
+
+variable "secret_project_id" {
+  description = "GCP project ID for Secret Manager API calls; defaults to project_id when null"
+  type        = string
+  default     = null
+  nullable    = true
+}
+
+variable "fail_on_missing_secret" {
+  description = "When true, missing or empty secrets fail startup; when false, log a WARNING and continue (AWS voice-agent style)"
+  type        = bool
+  default     = false
+}
+
+variable "docker_extra_args" {
+  description = "Extra arguments appended to docker run (e.g. --shm-size=256m or --init)"
+  type        = string
+  default     = ""
+}
+
 variable "container_port" {
   description = "Port the container listens on (published on the host for health checks)"
   type        = number

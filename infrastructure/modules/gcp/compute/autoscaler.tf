@@ -7,7 +7,7 @@ resource "google_compute_region_autoscaler" "main" {
   autoscaling_policy {
     min_replicas    = var.min_replicas
     max_replicas    = var.max_replicas
-    cooldown_period = 60
+    cooldown_period = var.autoscaler_cooldown_sec
 
     cpu_utilization {
       target = var.cpu_target
@@ -18,7 +18,8 @@ resource "google_compute_region_autoscaler" "main" {
       content {
         name   = "agent.googleapis.com/memory/percent_used"
         type   = "GAUGE"
-        target = var.memory_target_percent / 100
+        target = var.memory_target_percent
+        filter = "metric.labels.state = \"used\""
       }
     }
   }

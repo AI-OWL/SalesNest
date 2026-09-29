@@ -30,7 +30,7 @@ variable "subnet_cidr" {
 variable "app_ports" {
   description = "TCP ports exposed to Google load balancer health check probes"
   type        = list(number)
-  default     = [3000]
+  default     = [3000, 8000, 8080]
 }
 
 variable "app_instance_target_tags" {

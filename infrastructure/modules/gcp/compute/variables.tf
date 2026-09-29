@@ -85,6 +85,12 @@ variable "health_check_path" {
   default     = "/"
 }
 
+variable "health_check_initial_delay_sec" {
+  description = "Seconds before MIG auto-healing applies the health check to new instances"
+  type        = number
+  default     = 300
+}
+
 variable "min_replicas" {
   description = "Minimum number of instances in the regional MIG"
   type        = number
@@ -104,10 +110,24 @@ variable "cpu_target" {
 }
 
 variable "memory_target_percent" {
-  description = "Target average memory utilization percent (0–100) via Ops Agent; null disables memory autoscaling"
+  description = "Target average memory utilization percent (1–100) via Ops Agent; null disables memory autoscaling"
   type        = number
   default     = null
   nullable    = true
+
+  validation {
+    condition = (
+      var.memory_target_percent == null
+      || (var.memory_target_percent >= 1 && var.memory_target_percent <= 100)
+    )
+    error_message = "memory_target_percent must be null or between 1 and 100."
+  }
+}
+
+variable "autoscaler_cooldown_sec" {
+  description = "Seconds between autoscaler scaling actions; must cover instance boot time"
+  type        = number
+  default     = 300
 }
 
 variable "network" {

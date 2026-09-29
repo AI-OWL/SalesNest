@@ -1,0 +1,44 @@
+variable "project_id" {
+  description = "GCP project ID"
+  type        = string
+}
+
+variable "region" {
+  description = "GCP region"
+  type        = string
+  default     = "us-east5"
+}
+
+variable "project_name" {
+  description = "Project name for resource naming"
+  type        = string
+  default     = "salesnest"
+}
+
+variable "environment" {
+  description = "Environment (e.g. dev, prod)"
+  type        = string
+  default     = "dev"
+}
+
+variable "state_bucket_name" {
+  description = "GCS bucket name for Terraform remote state (must match network stack backend)"
+  type        = string
+}
+
+variable "container_image" {
+  description = "Full container image reference for the backend service"
+  type        = string
+}
+
+variable "app_env_vars" {
+  description = "Plain (non-secret) environment variables passed to the backend container"
+  type        = map(string)
+  default     = {}
+}
+
+variable "fail_on_missing_secret" {
+  description = "Fail VM startup when a Secret Manager secret is missing or empty; set false while bootstrapping secrets"
+  type        = bool
+  default     = true
+}

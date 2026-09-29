@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars (gitignored) and replace placeholders. Do not commit real values.
+
+project_id        = "REPLACE_ME_GCP_PROJECT_ID"
+state_bucket_name = "REPLACE_ME_TERRAFORM_STATE_BUCKET"
+container_image   = "us-east5-docker.pkg.dev/REPLACE_ME_PROJECT/REPLACE_ME_REPO/voice-agent:REPLACE_ME_TAG"
+
+# Set false only while creating Secret Manager secrets for the first time.
+# fail_on_missing_secret = true
+
+app_env_vars = {
+  LIVEKIT_URL        = "REPLACE_ME"
+  LIVEKIT_AGENT_NAME = "REPLACE_ME"
+  # Must stay https://salesnest.org — the certificate matches that hostname; the raw LB IP fails TLS.
+  SALESNEST_API_URL = "https://salesnest.org"
+}

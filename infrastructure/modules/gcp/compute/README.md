@@ -28,4 +28,10 @@
 
 `docker run` uses `--env-file /opt/salesnest/app.env` only when that file is non-empty after env/secret assembly.
 
-Used by `gcpdev/.../services/frontend`. A later phase can add external HTTP(S) load balancing in front of the MIG named port.
+### Autoscaling
+
+- **CPU:** `cpu_target` is a fraction (0–1), same as GCE CPU utilization autoscaling.
+- **Memory (optional):** When `memory_target_percent` is set (1–100), the regional autoscaler also tracks Ops Agent `agent.googleapis.com/memory/percent_used` with `type = GAUGE` and `filter = metric.labels.state = "used"` so only **used** RAM is scaled on (without the filter, Monitoring sums all `state` labels). The gauge **target** is the percent value directly (e.g. `75` for 75% used memory). Requires `install_ops_agent = true`.
+- **Cooldown:** `autoscaler_cooldown_sec` (default 300) is the minimum time between scale events; set high enough to cover boot + health checks (backend uses 600).
+
+Used by `gcpdev/.../services/frontend` and `backend`. A later phase can add external HTTP(S) load balancing in front of the MIG named port.

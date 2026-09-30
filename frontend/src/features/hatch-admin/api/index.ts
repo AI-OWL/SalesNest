@@ -199,7 +199,7 @@ export interface UploadDocumentResult {
   extracted_text: string;
 }
 
-/** Upload a company document (PDF or DOCX); returns extracted text for Company DNA. */
+/** Upload a company document (PDF or DOCX); returns extracted text for Company Information. */
 export async function uploadCompanyDocument(
   file: File
 ): Promise<{ data: UploadDocumentResult | null; error: string | null }> {
@@ -615,6 +615,16 @@ export type VoiceLiveAnalyticsPayload = {
       }[];
     }[];
   } | null;
+  recent_conversations?: {
+    session_id: string;
+    rep_name?: string | null;
+    title?: string | null;
+    prospect_name?: string | null;
+    practiced_at?: string | null;
+    score?: number | null;
+    why?: string | null;
+    improve?: string | null;
+  }[];
   range_days: number;
   summary?: {
     practice_sessions: number;

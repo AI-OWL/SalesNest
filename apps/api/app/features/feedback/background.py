@@ -88,7 +88,10 @@ async def generate_report_card_background(session_id: str) -> None:
                     "report_card: transcript still empty after retries session_id=%s", session_id
                 )
 
-        persona_name = session_dto.persona_name or meta.get("persona_name") or "AI Persona"
+        if isinstance(meta, dict) and meta.get("mode") == "uploaded_call":
+            persona_name = meta.get("prospect_name") or meta.get("persona_name") or "Customer"
+        else:
+            persona_name = session_dto.persona_name or meta.get("persona_name") or "AI Persona"
         scenario_title = (
             (meta.get("scenario_title") if isinstance(meta, dict) else None)
             or (meta.get("title") if isinstance(meta, dict) else None)

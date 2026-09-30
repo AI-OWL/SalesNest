@@ -126,7 +126,7 @@ function AuthPageSeparator() {
   return (
     <div className="flex w-full items-center justify-center gap-2 py-0.5">
       <div className="h-px flex-1 bg-[color:var(--border)]" />
-      <span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-[color:var(--text-40)]">or</span>
+      <span className="shrink-0 text-sn-xs font-medium uppercase tracking-wider text-[color:var(--text-40)]">or</span>
       <div className="h-px flex-1 bg-[color:var(--border)]" />
     </div>
   )
@@ -137,7 +137,7 @@ function AuthAlert({ variant, children }: { variant: 'warn' | 'ok' | 'error'; ch
     <div
       role={variant === 'ok' ? 'status' : undefined}
       className={cn(
-        'rounded-md border px-2.5 py-1.5 text-[11px] leading-snug',
+        'rounded-md border px-2.5 py-1.5 text-sn-xs leading-snug',
         variant === 'warn' && 'border-amber-500/35 bg-amber-500/10 text-amber-900 dark:text-amber-100',
         variant === 'ok' && 'border-teal-500/30 bg-teal-500/10 text-teal-900 dark:text-teal-100',
         variant === 'error' && 'border-red-500/35 bg-red-500/10 text-red-800 dark:text-red-100',
@@ -210,9 +210,8 @@ export function AuthPage() {
 
     if (dockerLikeHost && !configured) {
       setAuthOriginMismatch(
-        `You opened this app using an internal Docker hostname (“${h}”), which the browser cannot use for Google login. ` +
-          `Open your real public URL in the address bar (for example https://salesnest.org/auth/login), not the container host. ` +
-          `Also redeploy the frontend so the image is built with GitHub Variables FRONTEND_PUBLIC_URL and API_PUBLIC_URL set to that same public URL.`,
+        `You opened this app from an address the browser cannot use for Google sign in. ` +
+          `Open your public SalesNest address instead, for example https://salesnest.org/auth/login.`,
       )
       return
     }
@@ -220,9 +219,8 @@ export function AuthPage() {
     if (!configured) return
     if (configured !== live) {
       setAuthOriginMismatch(
-        `This deployment was built for “${configured}”, but you are on “${live}”. ` +
-          `OAuth often ends on the wrong domain (bad_oauth_state). Fix: set GitHub variable FRONTEND_PUBLIC_URL to your real URL (e.g. ${live}), redeploy the frontend, ` +
-          `and in Authentication → URL Configuration set Site URL to ${live} and add Redirect URL ${live}/**.`,
+        `Sign in is set up for “${configured}”, but you are on “${live}”. ` +
+          `Ask your admin to match the site address, then try Google sign in again.`,
       )
     }
   }, [])
@@ -311,7 +309,7 @@ export function AuthPage() {
               <p className="text-sm font-medium leading-snug text-[color:var(--text)] lg:text-base">
                 &ldquo;Ramp programs finally feel repeatable — managers see readiness without living in spreadsheets.&rdquo;
               </p>
-              <p className="font-mono text-[11px] font-semibold text-[color:var(--text-subhead)]">
+              <p className="font-mono text-sn-xs font-semibold text-[color:var(--text-subhead)]">
                 <span className="text-[color:var(--brand)]">Enablement lead</span> · GTM org
               </p>
             </blockquote>
@@ -421,7 +419,7 @@ export function AuthPage() {
               {!isLocalMode ? <AuthPageSeparator /> : null}
 
               <form onSubmit={handleLogin} className="space-y-2">
-                <p className="text-start text-[11px] text-[color:var(--text-subhead)]">Work email and password</p>
+                <p className="text-start text-sn-xs text-[color:var(--text-subhead)]">Work email and password</p>
                 <div className="relative">
                   <Input
                     id="auth-email"
@@ -462,7 +460,7 @@ export function AuthPage() {
                 <div className="flex items-center justify-end">
                   <Link
                     href="/auth/forgot-password"
-                    className="text-[11px] font-medium text-[color:var(--brand)] hover:text-[color:var(--brand-hover)] hover:underline"
+                    className="text-sn-xs font-medium text-[color:var(--brand)] hover:text-[color:var(--brand-hover)] hover:underline"
                   >
                     Forgot password?
                   </Link>

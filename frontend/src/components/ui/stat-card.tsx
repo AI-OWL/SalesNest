@@ -92,7 +92,7 @@ const StatCard = React.forwardRef<HTMLDivElement, StatCardProps>(
             <span className="mt-0.5 flex shrink-0 items-start justify-center rounded-full p-1.5 opacity-90 ring-1 ring-border/80">
               {icon}
             </span>
-            <p className="text-xs leading-snug text-muted-foreground sm:text-[13px]">{footnote}</p>
+            <p className="text-xs leading-snug text-muted-foreground sm:text-sn-sm">{footnote}</p>
           </div>
         )}
       </div>

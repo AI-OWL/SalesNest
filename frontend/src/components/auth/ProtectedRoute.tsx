@@ -179,7 +179,7 @@ export function ProtectedRoute({
     );
 
   if (dnaReviewBlocking) {
-    return <RouteMorphLoading label="Review your Company DNA to continue" />;
+    return <RouteMorphLoading label="Review your Company Information to continue" />;
   }
 
   const onboardingBlocking =

@@ -1,5 +1,5 @@
 """
-Generate Company DNA module screens from Company DNA + web context.
+Generate Company Information module screens from Company Information + web context.
 
 One structured LLM call produces lesson 1, examples, quiz, lesson 2, and certification
 brief — then maps to Hatch block payloads. Falls back to heuristics when LLM fails.
@@ -86,7 +86,7 @@ def _clip_ctx_summary(ctx: str, name: str, topic: str) -> str:
     snippet = (ctx or "")[:600].replace("\n", " ")
     if len(snippet) < 40:
         return (
-            f"Use your Company DNA profile to describe how {name} shows up for buyers "
+            f"Use your Company Information profile to describe how {name} shows up for buyers "
             f"around {topic}. Admins can customize this section."
         )
     return f"{snippet}… Admins can refine this copy in the lesson editor."
@@ -188,8 +188,8 @@ def _heuristic_quiz(name: str) -> Dict[str, Any]:
 
 def _heuristic_assessment(name: str) -> Dict[str, Any]:
     return {
-        "moduleTitle": "Company DNA",
-        "scenarioTitle": "Company DNA — live voice certification",
+        "moduleTitle": "Company Information",
+        "scenarioTitle": "Company Information — live voice certification",
         "prospectName": "Jordan",
         "prospectRole": "Curious buyer",
         "scenarioBrief": (
@@ -264,7 +264,7 @@ def _with_paginated_sections(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 async def generate_company_dna_bundle(organization_id: UUID) -> Dict[str, Any]:
-    """Generate all Company DNA block payloads; cached per org for one generation run."""
+    """Generate all Company Information block payloads; cached per org for one generation run."""
     cache_key = str(organization_id)
     if cache_key in _BUNDLE_CACHE:
         return _BUNDLE_CACHE[cache_key]
@@ -279,13 +279,13 @@ async def generate_company_dna_bundle(organization_id: UUID) -> Dict[str, Any]:
 
     system = lesson_writer_system("company_dna")
 
-    user = f"""COMPANY DNA (who we are / product):
+    user = f"""Company Information (who we are / product):
 {ctx_who[:9000]}
 
-COMPANY DNA (mission / values / standards):
+Company Information (mission / values / standards):
 {ctx_mission[:6000]}
 
-COMPANY DNA (quiz grounding):
+Company Information (quiz grounding):
 {ctx_quiz[:4000]}
 
 Return JSON:
@@ -377,7 +377,7 @@ never the bot ("You are a buyer evaluating…").
         if isinstance(parsed, dict):
             _merge_bundle(bundle, parsed, name)
     except Exception as e:
-        logger.warning("Company DNA bundle LLM failed, using heuristics: %s", e)
+        logger.warning("Company Information bundle LLM failed, using heuristics: %s", e)
 
     from app.llm_guardrails import deliver_module_quiz
 
@@ -488,7 +488,7 @@ def _merge_bundle(bundle: Dict[str, Any], parsed: dict, name: str) -> None:
             arr = cert.get(key)
             if isinstance(arr, list) and arr:
                 base[key] = [str(x).strip() for x in arr[:8]]
-        bundle["module_assessment"] = lock_assessment_payload_to_company(base, "Company DNA", name)
+        bundle["module_assessment"] = lock_assessment_payload_to_company(base, "Company Information", name)
 
 
 async def payload_for_company_dna_block(

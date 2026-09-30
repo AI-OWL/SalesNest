@@ -15,6 +15,18 @@ export interface DataTablePaginationProps {
   showWhenEmpty?: boolean
 }
 
+function pageWindow(current: number, total: number): Array<number | 'ellipsis'> {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const pages: Array<number | 'ellipsis'> = [1]
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+  if (start > 2) pages.push('ellipsis')
+  for (let page = start; page <= end; page += 1) pages.push(page)
+  if (end < total - 1) pages.push('ellipsis')
+  pages.push(total)
+  return pages
+}
+
 export function DataTablePagination({
   currentPage,
   totalPages,
@@ -29,26 +41,34 @@ export function DataTablePagination({
     return (
       <div
         className={cn(
-          'not-italic flex flex-col gap-3 border-t border-[color:color-mix(in_oklab,var(--line2)_24%,transparent)] bg-[color:var(--s2)]/45 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between rounded-b-[inherit]',
-          className
+          'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between',
+          className,
         )}
       >
-        <p className="text-sm text-muted-foreground">
-          Showing{' '}
-          <span className="font-medium text-foreground tabular-nums">0</span> of{' '}
-          <span className="font-medium text-foreground tabular-nums">0</span>
+        <p className="text-pretty text-sm text-muted-foreground">
+          Showing 0 to 0 of 0 entries
         </p>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" disabled className="h-9 rounded-lg px-3">
-            <ChevronLeft className="mr-1 h-4 w-4" />
-            Previous
+        <div className="flex items-center gap-1">
+          <Button
+            aria-label="Previous page"
+            className="h-8 w-8"
+            disabled
+            size="icon"
+            variant="outline"
+          >
+            <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="min-w-[7.5rem] text-center text-sm text-muted-foreground tabular-nums">
-            Page 1 of 1
-          </span>
-          <Button variant="outline" size="sm" disabled className="h-9 rounded-lg px-3">
-            Next
-            <ChevronRight className="ml-1 h-4 w-4" />
+          <Button aria-label="Go to page 1" className="h-8 w-8" disabled size="icon" variant="default">
+            1
+          </Button>
+          <Button
+            aria-label="Next page"
+            className="h-8 w-8"
+            disabled
+            size="icon"
+            variant="outline"
+          >
+            <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
       </div>
@@ -56,17 +76,10 @@ export function DataTablePagination({
   }
 
   const safeItemsPerPage =
-    Number.isFinite(itemsPerPage) && itemsPerPage > 0
-      ? Math.floor(itemsPerPage)
-      : 1
+    Number.isFinite(itemsPerPage) && itemsPerPage > 0 ? Math.floor(itemsPerPage) : 1
 
   const pagesFromItems = Math.max(1, Math.ceil(totalItems / safeItemsPerPage))
-  const pagesFromProps = Math.max(
-    1,
-    Math.floor(Number.isFinite(totalPages) ? totalPages : 1)
-  )
-  // Respect caller `totalPages` but cap by item-derived count so we never show e.g. "11–10"
-  // when `currentPage` or `totalPages` is briefly stale after async updates.
+  const pagesFromProps = Math.max(1, Math.floor(Number.isFinite(totalPages) ? totalPages : 1))
   const effectiveTotalPages = Math.min(pagesFromProps, pagesFromItems)
 
   const rawPage = Number.isFinite(currentPage) ? Math.floor(currentPage) : 1
@@ -74,54 +87,63 @@ export function DataTablePagination({
 
   const startItem = (clampedPage - 1) * safeItemsPerPage + 1
   const endItem = Math.min(clampedPage * safeItemsPerPage, totalItems)
-
-  // All records fit on one page — hide Previous/Next/page-count chrome entirely.
-  const fitsOnePage = effectiveTotalPages <= 1
-  if (fitsOnePage) {
-    return null
-  }
-
-  const rangeLabel =
-    startItem === endItem
-      ? String(startItem)
-      : `${startItem}–${endItem}`
+  const pages = pageWindow(clampedPage, effectiveTotalPages)
 
   return (
     <div
       className={cn(
-        'not-italic flex flex-col gap-3 border-t border-[color:color-mix(in_oklab,var(--line2)_24%,transparent)] bg-[color:var(--s2)]/45 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between rounded-b-[inherit]',
-        className
+        'flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between',
+        className,
       )}
     >
-      <p className="text-sm text-muted-foreground">
-        Showing{' '}
-        <span className="font-medium text-foreground tabular-nums">{rangeLabel}</span> of{' '}
-        <span className="font-medium text-foreground tabular-nums">{totalItems}</span>
+      <p className="text-pretty text-sm text-muted-foreground">
+        Showing {startItem} to {endItem} of {totalItems} entries
       </p>
-
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1">
         <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onPageChange(clampedPage - 1)}
+          aria-label="Previous page"
+          className="h-8 w-8"
           disabled={clampedPage <= 1}
-          className="h-9 rounded-lg px-3"
-        >
-          <ChevronLeft className="mr-1 h-4 w-4" />
-          Previous
-        </Button>
-        <span className="min-w-[7.5rem] text-center text-sm text-muted-foreground tabular-nums">
-          Page {clampedPage} of {effectiveTotalPages}
-        </span>
-        <Button
+          onClick={() => onPageChange(clampedPage - 1)}
+          size="icon"
           variant="outline"
-          size="sm"
-          onClick={() => onPageChange(clampedPage + 1)}
-          disabled={clampedPage >= effectiveTotalPages}
-          className="h-9 rounded-lg px-3"
         >
-          Next
-          <ChevronRight className="ml-1 h-4 w-4" />
+          <ChevronLeft className="h-4 w-4" />
+          <span className="sr-only">Previous page</span>
+        </Button>
+        {pages.map((page, index) =>
+          page === 'ellipsis' ? (
+            <span
+              key={`ellipsis-${index}`}
+              className="px-1 text-sm text-muted-foreground"
+              aria-hidden
+            >
+              …
+            </span>
+          ) : (
+            <Button
+              aria-label={`Go to page ${page}`}
+              aria-current={clampedPage === page ? 'page' : undefined}
+              className="h-8 w-8"
+              key={page}
+              onClick={() => onPageChange(page)}
+              size="icon"
+              variant={clampedPage === page ? 'default' : 'outline'}
+            >
+              {page}
+            </Button>
+          ),
+        )}
+        <Button
+          aria-label="Next page"
+          className="h-8 w-8"
+          disabled={clampedPage >= effectiveTotalPages}
+          onClick={() => onPageChange(clampedPage + 1)}
+          size="icon"
+          variant="outline"
+        >
+          <ChevronRight className="h-4 w-4" />
+          <span className="sr-only">Next page</span>
         </Button>
       </div>
     </div>

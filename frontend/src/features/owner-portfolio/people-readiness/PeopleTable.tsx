@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
+import { DataTableToolbar } from '@/components/ui/data-table-toolbar';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import {
@@ -33,11 +34,10 @@ export const PEOPLE_TABLE_BODY_CLASS =
  * rounded-[12px] · border line2 · bg --s2 · no inner card heading.
  */
 export const OWNER_TABLE_SHELL_CLASS =
-  'overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]';
+  'sn-table-05 overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]';
 
-/** Same pagination strip as BranchCatalogSection. */
-export const OWNER_TABLE_PAGINATION_CLASS =
-  'rounded-none border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[14px] sm:px-5 [&_button]:h-10 [&_button]:text-[14px] [&_p]:text-[14px]';
+/** Pagination sits outside the bordered table, matching the table-05 footer. */
+export const OWNER_TABLE_PAGINATION_CLASS = '';
 
 export type PeopleKpi = {
   title: string;
@@ -84,8 +84,9 @@ export function PeopleKpiRow({ metrics }: { metrics: PeopleKpi[] }) {
   );
 }
 
-export function usePeoplePagedRows<T>(rows: T[], pageSize = PEOPLE_TABLE_PAGE_SIZE) {
+export function usePeoplePagedRows<T>(rows: T[], initialPageSize = PEOPLE_TABLE_PAGE_SIZE) {
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(initialPageSize);
   const totalItems = rows.length;
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize) || 1);
 
@@ -105,6 +106,7 @@ export function usePeoplePagedRows<T>(rows: T[], pageSize = PEOPLE_TABLE_PAGE_SI
     totalPages,
     totalItems,
     pageSize,
+    setPageSize,
     slice,
   };
 }
@@ -129,6 +131,10 @@ export function PeoplePagedTableShell({
   totalItems,
   pageSize,
   onPageChange,
+  onPageSizeChange,
+  searchValue,
+  onSearchChange,
+  searchPlaceholder = 'Search...',
   minWidthClass = 'min-w-[760px]',
   bodyClassName,
   /**
@@ -155,6 +161,10 @@ export function PeoplePagedTableShell({
   totalItems: number;
   pageSize: number;
   onPageChange: (page: number) => void;
+  onPageSizeChange?: (size: number) => void;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+  searchPlaceholder?: string;
   minWidthClass?: string;
   bodyClassName?: string;
   scrollBody?: boolean;
@@ -174,6 +184,13 @@ export function PeoplePagedTableShell({
         {toolbar ? (
           <div className="flex flex-wrap items-center gap-2.5">{toolbar}</div>
         ) : null}
+        <DataTableToolbar
+          onPageSizeChange={onPageSizeChange}
+          onSearchChange={onSearchChange}
+          pageSize={pageSize}
+          search={searchValue}
+          searchPlaceholder={searchPlaceholder}
+        />
       </div>
 
       <section className={OWNER_TABLE_SHELL_CLASS}>
@@ -196,7 +213,7 @@ export function PeoplePagedTableShell({
                 <TableRow className="hover:bg-transparent">
                   <TableCell
                     colSpan={colSpan}
-                    className="px-4 py-12 text-center text-[15px] text-[color:var(--t1)]/75"
+                    className="px-4 py-12 text-center text-sn-base text-[color:var(--t1)]/75"
                   >
                     {emptyContent ?? empty}
                   </TableCell>
@@ -207,25 +224,17 @@ export function PeoplePagedTableShell({
             </TableBody>
           </Table>
         </div>
-
-        {totalPages > 1 || totalItems === 0 ? (
-          <DataTablePagination
-            currentPage={page}
-            totalPages={totalPages}
-            totalItems={totalItems}
-            itemsPerPage={pageSize}
-            onPageChange={onPageChange}
-            showWhenEmpty
-            className={OWNER_TABLE_PAGINATION_CLASS}
-          />
-        ) : totalItems > 0 ? (
-          <p className="border-t border-[color:var(--line2)] px-4 py-3.5 text-[14px] text-muted-foreground sm:px-5">
-            Showing{' '}
-            <span className="font-medium tabular-nums text-foreground">{totalItems}</span> of{' '}
-            <span className="font-medium tabular-nums text-foreground">{totalItems}</span>
-          </p>
-        ) : null}
       </section>
+
+      <DataTablePagination
+        currentPage={page}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        itemsPerPage={pageSize}
+        onPageChange={onPageChange}
+        showWhenEmpty
+        className={OWNER_TABLE_PAGINATION_CLASS}
+      />
     </div>
   );
 }

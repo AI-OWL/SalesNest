@@ -59,7 +59,7 @@ export function CoachApplyCheck({
       data-coach-apply-check
       data-tutor-module-id={moduleId || undefined}
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
         Quick check
       </p>
       <p className="mt-2 text-[1.05rem] font-medium leading-snug text-[color:var(--t1)]">

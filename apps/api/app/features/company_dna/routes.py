@@ -1,4 +1,4 @@
-"""REST API for SalesNest Company DNA (workspace-scoped)."""
+"""REST API for SalesNest Company Information (workspace-scoped)."""
 
 from __future__ import annotations
 
@@ -82,7 +82,7 @@ def _schedule_new_hire_program_sync(
     organization_id: UUID,
     user_id: UUID,
 ) -> None:
-    """Keep Sales Ramp in sync after Company DNA changes (shell fast, content in background)."""
+    """Keep Sales Ramp in sync after Company Information changes (shell fast, content in background)."""
     try:
         from app.bootstrap_paths import ensure_hatch_importable
 
@@ -92,7 +92,7 @@ def _schedule_new_hire_program_sync(
         schedule_new_hire_program_sync(background_tasks, organization_id, user_id)
     except Exception:
         logger.warning(
-            "Failed to schedule Sales Ramp sync after Company DNA update",
+            "Failed to schedule Sales Ramp sync after Company Information update",
             exc_info=True,
         )
 
@@ -219,7 +219,7 @@ async def add_text(body: AddTextBody, auth: AuthContext = Depends(require_manage
 
 @router.post("/add-url", response_model=CompanyDnaWire)
 async def add_company_url(body: AddUrlBody, auth: AuthContext = Depends(require_manager())):
-    """Scrape a public page and merge extracted copy into Company DNA (same stack as intelligence WebScraper)."""
+    """Scrape a public page and merge extracted copy into Company Information (same stack as intelligence WebScraper)."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     try:
@@ -247,7 +247,7 @@ async def remove_company_dna_source(
     source_id: str,
     auth: AuthContext = Depends(require_manager()),
 ):
-    """Remove a saved website or document from the Company DNA sources library."""
+    """Remove a saved website or document from the Company Information sources library."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     try:
@@ -273,7 +273,7 @@ async def profile_strength_step(
     background_tasks: BackgroundTasks,
     auth: AuthContext = Depends(require_manager()),
 ):
-    """LLM-guided Q&A to fill Company DNA gaps using existing profile context."""
+    """LLM-guided Q&A to fill Company Information gaps using existing profile context."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     wire = await run_in_threadpool(_service.get_or_create, auth.org_id)
@@ -315,7 +315,7 @@ async def library_hatch_wizard_step(
     body: LibraryHatchWizardStepRequest,
     auth: AuthContext = Depends(require_manager()),
 ):
-    """LLM-driven follow-up questions for library Hatch (uses partial Company DNA + optional document text)."""
+    """LLM-driven follow-up questions for library Hatch (uses partial Company Information + optional document text)."""
     if not auth.org_id:
         raise HTTPException(status_code=400, detail="No organization")
     wire = await run_in_threadpool(_service.get_or_create, auth.org_id)

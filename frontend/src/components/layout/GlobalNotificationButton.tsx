@@ -5,7 +5,7 @@ import { Bell } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUnreadNotificationCount } from '@/hooks/useUnreadNotificationCount';
 
-/** Matches Company DNA header: rounded control, subtle border, outline bell. */
+/** Matches Company Information header: rounded control, subtle border, outline bell. */
 export function GlobalNotificationButton({ className }: { className?: string }) {
   const unread = useUnreadNotificationCount();
   const label =
@@ -31,7 +31,7 @@ export function GlobalNotificationButton({ className }: { className?: string }) 
         <span
           className={cn(
             'absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full',
-            'bg-[color:var(--blue)] px-1 text-[10px] font-bold leading-none tabular-nums text-white',
+            'bg-[color:var(--blue)] px-1 text-sn-xs font-bold leading-none tabular-nums text-white',
             'ring-2 ring-[color:var(--s2)]',
           )}
           aria-hidden

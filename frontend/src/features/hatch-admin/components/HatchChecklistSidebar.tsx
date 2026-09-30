@@ -39,7 +39,7 @@ export function HatchChecklistSidebar() {
       <div>
         <h2 className="text-lg font-bold text-foreground">Setup Checklist</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Configure training and create a course. Company DNA and other program items are in the
+          Configure training and create a course. Company Information and other program items are in the
           left navigation.
         </p>
       </div>

@@ -83,7 +83,7 @@ export function TuneTheLineSliderCheckpoint({
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="text-[15px] leading-relaxed text-[color:var(--t1)]"
+            className="text-sn-base leading-relaxed text-[color:var(--t1)]"
           >
             “{variants[index]}”
           </motion.p>

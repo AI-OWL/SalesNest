@@ -155,9 +155,18 @@ const config: Config = {
   			'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))'
   		},
   		fontFamily: {
-  			sans: ['var(--font-sans)', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-  			display: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+  			sans: ['var(--font-sans)', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+  			display: ['var(--font-display)', 'Newsreader', 'serif'],
   			jakarta: ['var(--font-plus-jakarta)', 'Inter', 'system-ui', 'sans-serif'],
+  		},
+  		fontSize: {
+  			'sn-xs': ['var(--text-xs)', { lineHeight: '1.4' }],
+  			'sn-sm': ['var(--text-sm)', { lineHeight: '1.5' }],
+  			'sn-base': ['var(--text-base)', { lineHeight: '1.5' }],
+  			'sn-md': ['var(--text-md)', { lineHeight: '1.4' }],
+  			'sn-lg': ['var(--text-lg)', { lineHeight: '1.3', letterSpacing: '-0.015em' }],
+  			'sn-xl': ['var(--text-xl)', { lineHeight: '1.2', letterSpacing: '-0.02em' }],
+  			'sn-2xl': ['var(--text-2xl)', { lineHeight: '1.1', letterSpacing: '-0.02em' }],
   		},
 		animation: {
 			'float': 'float 20s linear infinite',

@@ -319,7 +319,7 @@ export function LibraryLessonDetailClient({
     return (
       <div className="flex min-h-0 flex-1 flex-col bg-[color:var(--bg)]" aria-busy="true">
         <RouteMorphLoading
-          label={autoGenerating ? 'Generating lesson from Company DNA' : 'Loading lesson'}
+          label={autoGenerating ? 'Generating lesson from Company Information' : 'Loading lesson'}
           variant="embedded"
         />
       </div>
@@ -329,10 +329,10 @@ export function LibraryLessonDetailClient({
   if (err || !data || !mod || !lesson || lessonIndex < 0) {
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-7 py-16">
-        <p className="text-[15px] font-medium text-[color:var(--t1)]">
+        <p className="text-sn-base font-medium text-[color:var(--t1)]">
           {err ?? 'Lesson not found'}
         </p>
-        <Link href={courseHref} className="mt-3 text-[13px] font-semibold text-[color:var(--blue)] hover:underline">
+        <Link href={courseHref} className="mt-3 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline">
           Back to course
         </Link>
       </div>
@@ -362,24 +362,24 @@ export function LibraryLessonDetailClient({
           <div className="min-w-0 flex-1">
             <Link
               href={courseHref}
-              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
+              className="inline-flex items-center gap-1.5 text-sn-sm font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               Back to curriculum
             </Link>
-            <h1 className="mt-4 text-[26px] font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
+            <h1 className="mt-4 text-sn-xl font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
               {title}
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <span
                 className={cn(
-                  'rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                  'rounded-md px-1.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide',
                   kindPill(lesson.block_type),
                 )}
               >
                 {kindShort(lesson.block_type)}
               </span>
-              <span className="text-[13px] text-[color:var(--t2)]">
+              <span className="text-sn-sm text-[color:var(--t2)]">
                 Lesson {lessonIndex + 1} of {visibleBlocks.length} · ~{blockMinutes(lesson.block_type)} min
               </span>
             </div>
@@ -396,7 +396,7 @@ export function LibraryLessonDetailClient({
                     })
                   : `/hatch/learn/modules/${encodeURIComponent(moduleId)}?blockId=${encodeURIComponent(lesson.id)}`
               }
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-[13px] font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 text-sn-sm font-medium text-[color:var(--t1)] hover:bg-[color:var(--s3)]"
             >
               <Play className="size-3.5" aria-hidden="true" />
               {canManage ? 'Review as learner' : 'Start lesson'}
@@ -404,7 +404,7 @@ export function LibraryLessonDetailClient({
             {canManage ? (
               <Link
                 href={libraryModuleEditorHref(moduleId, courseId, lesson.parentBlockId)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white hover:opacity-90"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-sm font-semibold text-white hover:opacity-90"
               >
                 <Pencil className="size-3.5" aria-hidden="true" />
                 Edit
@@ -414,7 +414,7 @@ export function LibraryLessonDetailClient({
         </div>
 
         {toast ? (
-          <p className="mt-4 text-[13px] font-medium text-[color:var(--blue)]" role="status">
+          <p className="mt-4 text-sn-sm font-medium text-[color:var(--blue)]" role="status">
             {toast}
           </p>
         ) : null}
@@ -429,13 +429,13 @@ export function LibraryLessonDetailClient({
           )}
         >
           {lesson.block_type.toLowerCase() !== 'intro' ? (
-            <p className="mb-4 text-[13px] font-medium text-[color:var(--t2)]">
+            <p className="mb-4 text-sn-sm font-medium text-[color:var(--t2)]">
               {previewContentTitle(lesson, lessonIndex)}
             </p>
           ) : null}
 
           {canManage && lesson.block_type.toLowerCase() !== 'intro' ? (
-            <p className="mb-6 text-[13px] leading-relaxed text-[color:var(--t3)]">
+            <p className="mb-6 text-sn-sm leading-relaxed text-[color:var(--t3)]">
               Review this lesson, then click <span className="font-medium text-[color:var(--t1)]">Edit</span> to
               change it.
             </p>
@@ -478,7 +478,7 @@ export function LibraryLessonDetailClient({
               <button
                 type="button"
                 onClick={() => goToLesson(prev.id)}
-                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+                className="rounded-lg px-3 py-2 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               >
                 ← Previous lesson
               </button>
@@ -489,7 +489,7 @@ export function LibraryLessonDetailClient({
               <button
                 type="button"
                 onClick={() => goToLesson(next.id)}
-                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+                className="rounded-lg px-3 py-2 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               >
                 Next lesson →
               </button>
@@ -497,7 +497,7 @@ export function LibraryLessonDetailClient({
               <button
                 type="button"
                 onClick={() => goToLesson(nextModuleFirstLesson.id, nextModule.id)}
-                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
+                className="rounded-lg px-3 py-2 text-sn-sm font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
                 title={nextModule.title}
               >
                 Next module →
@@ -505,7 +505,7 @@ export function LibraryLessonDetailClient({
             ) : nextModule ? (
               <Link
                 href={libraryCourseDetailHref(courseId, { moduleId: nextModule.id })}
-                className="rounded-lg px-3 py-2 text-[13px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
+                className="rounded-lg px-3 py-2 text-sn-sm font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
                 title={nextModule.title}
               >
                 Next module →

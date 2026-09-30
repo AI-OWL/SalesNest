@@ -114,7 +114,7 @@ export function XPLineChart({ data, className, height = 200 }: XPLineChartProps)
             x={chartPadding.left - 10}
             y={label.y + 4}
             textAnchor="end"
-            className="text-[10px] fill-muted-foreground font-medium"
+            className="text-sn-xs fill-muted-foreground font-medium"
           >
             {label.value}
           </text>
@@ -183,7 +183,7 @@ export function XPLineChart({ data, className, height = 200 }: XPLineChartProps)
                   x={point.x}
                   y={point.y - 16}
                   textAnchor="middle"
-                  className="text-[10px] fill-background font-semibold"
+                  className="text-sn-xs fill-background font-semibold"
                 >
                   {point.xp} XP
                 </text>
@@ -208,7 +208,7 @@ export function XPLineChart({ data, className, height = 200 }: XPLineChartProps)
               y={labelY}
               textAnchor="middle"
               className={cn(
-                'text-[10px] font-medium',
+                'text-sn-xs font-medium',
                 isToday ? 'fill-primary' : 'fill-muted-foreground'
               )}
             >

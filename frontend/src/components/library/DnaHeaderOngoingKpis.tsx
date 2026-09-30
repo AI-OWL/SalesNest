@@ -46,10 +46,10 @@ export function DnaHeaderOngoingKpis({
       aria-label="Ongoing library modules by audience"
     >
       <div className="flex flex-wrap items-end justify-between gap-2 gap-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t3)]">Ongoing modules</p>
-        <p className="text-[10px] text-[color:var(--t3)]">Draft · in review · live</p>
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--t3)]">Ongoing modules</p>
+        <p className="text-sn-xs text-[color:var(--t3)]">Draft · in review · live</p>
       </div>
-      <p className="mt-1 text-[12px] leading-snug text-[color:var(--t3)]">
+      <p className="mt-1 text-sn-xs leading-snug text-[color:var(--t3)]">
         By audience focus across your library tracks
       </p>
       <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
@@ -58,11 +58,11 @@ export function DnaHeaderOngoingKpis({
             key={t.id}
             className="flex min-w-0 flex-col rounded-lg border border-[color:var(--line2)] bg-[color:var(--bg)] px-2.5 py-3 sm:px-3"
           >
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">{t.label}</p>
-            <p className="mt-2 text-[22px] font-semibold tabular-nums leading-none tracking-tight text-[color:var(--t1)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">{t.label}</p>
+            <p className="mt-2 text-sn-xl font-semibold tabular-nums leading-none tracking-tight text-[color:var(--t1)]">
               {t.value}
             </p>
-            <p className="mt-2 text-[10px] leading-tight text-[color:var(--t3)]">active</p>
+            <p className="mt-2 text-sn-xs leading-tight text-[color:var(--t3)]">active</p>
           </div>
         ))}
       </div>

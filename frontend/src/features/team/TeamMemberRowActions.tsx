@@ -26,10 +26,10 @@ type TeamMemberRowActionsProps = {
 };
 
 const teamMenuItemClass =
-  'gap-2.5 text-[13px] transition-colors data-[highlighted]:bg-[color:var(--s4)] data-[highlighted]:text-[color:var(--t1)]';
+  'gap-2.5 text-sn-sm transition-colors data-[highlighted]:bg-[color:var(--s4)] data-[highlighted]:text-[color:var(--t1)]';
 
 const teamMenuItemDestructiveClass =
-  'gap-2.5 text-[13px] text-[#ff6b6b] transition-colors focus:text-[#ff6b6b] data-[highlighted]:bg-[color:color-mix(in_oklab,var(--r)_14%,var(--s2))] data-[highlighted]:text-[#ff6b6b]';
+  'gap-2.5 text-sn-sm text-[#ff6b6b] transition-colors focus:text-[#ff6b6b] data-[highlighted]:bg-[color:color-mix(in_oklab,var(--r)_14%,var(--s2))] data-[highlighted]:text-[#ff6b6b]';
 
 const iconBtnClass =
   'inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25';
@@ -108,7 +108,7 @@ function ViewMemberButton({
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] px-3 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25"
+      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s1))] px-3 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s1))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/25"
     >
       <UserRound className="size-3.5 opacity-80" aria-hidden />
       {label}

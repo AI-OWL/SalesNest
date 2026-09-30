@@ -44,7 +44,7 @@ function StrengthBadge({ strength }: { strength: StrengthLabel }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+        'inline-flex items-center rounded-full px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide',
         strength === 'strong' &&
           'bg-primary/15 text-primary ring-1 ring-inset ring-primary/25',
         strength === 'building' && 'bg-muted text-muted-foreground',
@@ -153,7 +153,7 @@ export function CompanyDnaDashboardOverview({
               Workspace
             </Link>
           </Button>
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
+          <p className="text-sn-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">
             {contextEyebrow}
           </p>
           <p className="max-w-xl text-sm text-muted-foreground">{contextSubtitle}</p>
@@ -163,12 +163,12 @@ export function CompanyDnaDashboardOverview({
       <header className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0 flex-1 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-              Company DNA
+            <p className="text-sn-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
+              Company Information
             </p>
             <StrengthBadge strength={readinessStrength} />
             {enrichComplete ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
                 Enriched
               </span>
             ) : null}
@@ -183,7 +183,7 @@ export function CompanyDnaDashboardOverview({
           </p>
 
           <div className="max-w-xl space-y-2 pt-2">
-            <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <div className="flex items-center justify-between gap-2 text-sn-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               <span>Readiness</span>
               <span className="tabular-nums text-foreground">{readiness}%</span>
             </div>
@@ -241,7 +241,7 @@ export function CompanyDnaDashboardOverview({
           title="Profile depth"
           value={readiness}
           change={trend}
-          changeDescription="after enrichment signals"
+          changeDescription="after company details"
           icon={<ArrowUpRight className="h-4 w-4 text-green-600 dark:text-green-400" aria-hidden />}
         />
         <StatCard
@@ -258,7 +258,7 @@ export function CompanyDnaDashboardOverview({
           }
         />
         <StatCard
-          title="Buyer & ICP lift"
+          title="Prospect fit"
           value={Math.min(100, icp?.score ?? 0)}
           change={6}
           changeDescription="this week"
@@ -272,11 +272,11 @@ export function CompanyDnaDashboardOverview({
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+            <p className="text-sn-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">
               Knowledge sources
             </p>
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground sm:text-xl">
-              Teach Company DNA from three places
+              Teach Company Information from three places
             </h2>
           </div>
           <Button
@@ -299,7 +299,7 @@ export function CompanyDnaDashboardOverview({
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/12 text-primary">
                 <Link2 className="h-5 w-5" aria-hidden />
               </span>
-              <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground tabular-nums">
+              <span className="text-sn-xs font-medium uppercase tracking-wide text-muted-foreground tabular-nums">
                 {websiteUrlPresent ? '1 URL' : '0 URLs'}
               </span>
             </div>
@@ -331,7 +331,7 @@ export function CompanyDnaDashboardOverview({
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/12 text-primary">
                     <FileText className="h-5 w-5" aria-hidden />
                   </span>
-                  <span className="text-[11px] font-medium uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                  <span className="text-sn-xs font-medium uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
                     Extracted
                   </span>
                 </div>
@@ -358,16 +358,16 @@ export function CompanyDnaDashboardOverview({
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/12 text-primary">
                 <Plug2 className="h-5 w-5" aria-hidden />
               </span>
-              <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground tabular-nums">
+              <span className="text-sn-xs font-medium uppercase tracking-wide text-muted-foreground tabular-nums">
                 Pipeline
               </span>
             </div>
             <h3 className="mt-4 font-semibold text-foreground">CRM</h3>
             <p className="mt-1.5 flex-1 text-sm leading-snug text-muted-foreground">
-              Connect Salesforce or HubSpot to mine objections from real deals — optional whenever you&apos;re ready.
+              Connect Salesforce or HubSpot to learn objections from real deals. You can do this whenever you are ready.
             </p>
             <Button variant="link" className="mt-4 h-auto justify-start px-0 text-sm font-semibold text-primary" asChild>
-              <Link href={crmHref}>Open CRM enrichment</Link>
+              <Link href={crmHref}>Review deal notes</Link>
             </Button>
           </article>
         </div>

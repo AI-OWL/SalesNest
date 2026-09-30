@@ -7,7 +7,7 @@ import { isOwnerRole } from '@/lib/auth/roles';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
 
 /**
- * Company DNA is shared by admins and owners. Owners get HatchAdminShell so the
+ * Company Information is shared by admins and owners. Owners get HatchAdminShell so the
  * branch selection gate applies (DNA stays unit-scoped).
  */
 export default function CompanyDnaLayout({ children }: { children: ReactNode }) {

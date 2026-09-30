@@ -1,8 +1,8 @@
 """
-Generate Hatch course scaffolding from Company DNA using OpenAI JSON output.
+Generate Hatch course scaffolding from Company Information using OpenAI JSON output.
 
 Preserves new-hire block flows (13 modules) so content generation and learner screens
-stay compatible; LLM customizes course copy and per-module descriptions from Company DNA.
+stay compatible; LLM customizes course copy and per-module descriptions from Company Information.
 """
 
 import asyncio
@@ -72,14 +72,14 @@ async def build_scaffolding_from_dna(
         "Return only valid JSON matching the requested schema. "
         "Every module title and description must reference the real company, product, and ICP from the DNA."
     )
-    user = f"""Company DNA (JSON):
+    user = f"""Company Information (JSON):
 {dna_json}
 
 Hatch product / training config (JSON):
 {cfg_json}
 
 We use exactly thirteen fixed training modules (in order) for new-hire onboarding:
-(1) Company DNA, (2) Your Role and Impact, (3) Understanding Your ICP, (4) Your Pitch,
+(1) Company Information, (2) Your Role and Impact, (3) Understanding Your ICP, (4) Your Pitch,
 (5) Discovery, (6) Presenting Solutions, (7) Objection Handling, (8) Your Close,
 (9) Leaving a Voicemail, (10) Follow-up, (11) Mindset and Performance,
 (12) Advanced Sales Conversations, (13) Live Readiness.

@@ -27,7 +27,7 @@ function InvitePageInner() {
         actions={
           <Link
             href="/team"
-            className="inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)] dark:border-white/[0.14] dark:hover:bg-[color:color-mix(in_oklab,var(--s4)_72%,white_28%)]"
+            className="inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)] dark:border-white/[0.14] dark:hover:bg-[color:color-mix(in_oklab,var(--s4)_72%,white_28%)]"
           >
             View team
             <ChevronRight className="size-3.5" aria-hidden />

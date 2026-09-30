@@ -483,7 +483,7 @@ export function OwnerStoreCatalog() {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Search store, city, manager, or email…"
-                className="w-full bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+                className="w-full bg-transparent text-sn-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
               />
               {q ? (
                 <button
@@ -509,7 +509,7 @@ export function OwnerStoreCatalog() {
                   type="button"
                   onClick={() => setSort(id)}
                   className={cn(
-                    'rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors',
+                    'rounded-[8px] px-3 py-1.5 text-sn-sm font-medium transition-colors',
                     sort === id
                       ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
                       : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -522,7 +522,7 @@ export function OwnerStoreCatalog() {
           </div>
 
           {filteredCards.length === 0 ? (
-            <p className="mt-12 text-center text-[14px] text-[color:var(--t2)]">
+            <p className="mt-12 text-center text-sn-base text-[color:var(--t2)]">
               No stores match these filters.{' '}
               <button
                 type="button"

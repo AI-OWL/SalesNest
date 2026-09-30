@@ -68,11 +68,11 @@ export function VoiceAssignmentCompliancePanel({ compliance, onRepClick }: Props
         height="md"
         footer={
           <ul className="space-y-1">
-            <li className="pb-1 text-[11px] font-medium text-[color:var(--t2)]">
+            <li className="pb-1 text-sn-xs font-medium text-[color:var(--t2)]">
               Open assignments
             </li>
             {lagging.length === 0 ? (
-              <li className="text-[12px] text-[color:var(--t2)]">All assignments completed.</li>
+              <li className="text-sn-xs text-[color:var(--t2)]">All assignments completed.</li>
             ) : (
               lagging.map((r) => (
                 <li key={`${r.scenarioId}-${r.userId}`}>
@@ -85,10 +85,10 @@ export function VoiceAssignmentCompliancePanel({ compliance, onRepClick }: Props
                     )}
                   >
                     <span className="min-w-0">
-                      <span className="block truncate text-[12.5px] font-medium text-[color:var(--t1)]">
+                      <span className="block truncate text-sn-sm font-medium text-[color:var(--t1)]">
                         {r.name}
                       </span>
-                      <span className="block truncate text-[11px] text-[color:var(--t2)]">
+                      <span className="block truncate text-sn-xs text-[color:var(--t2)]">
                         {truncateLabel(r.scenarioTitle, 26)} · {r.statusLabel}
                         {r.lastPracticedAt
                           ? ` · ${formatPracticeDate(r.lastPracticedAt)}`
@@ -96,7 +96,7 @@ export function VoiceAssignmentCompliancePanel({ compliance, onRepClick }: Props
                       </span>
                     </span>
                     <span
-                      className="shrink-0 text-[12.5px] font-semibold tabular-nums"
+                      className="shrink-0 text-sn-sm font-semibold tabular-nums"
                       style={{
                         color: r.avgScore == null ? 'var(--t3)' : scoreFill(r.avgScore),
                       }}
@@ -120,7 +120,7 @@ export function VoiceAssignmentCompliancePanel({ compliance, onRepClick }: Props
                 <div className="text-center">
                   <p
                     className={cn(
-                      'text-[20px] font-semibold tabular-nums tracking-[-0.03em]',
+                      'text-sn-lg font-semibold tabular-nums tracking-[-0.03em]',
                       pct < 50 ? 'text-[color:var(--a)]' : 'text-[color:var(--t1)]',
                     )}
                   >
@@ -140,7 +140,7 @@ export function VoiceAssignmentCompliancePanel({ compliance, onRepClick }: Props
                 { label: 'In progress', value: compliance.inProgress, color: 'var(--a)' },
                 { label: 'Not started', value: compliance.notStarted, color: 'var(--t3)' },
               ].map((row) => (
-                <div key={row.label} className="flex items-center justify-between gap-2 text-[12.5px]">
+                <div key={row.label} className="flex items-center justify-between gap-2 text-sn-sm">
                   <span className="inline-flex items-center gap-2 text-[color:var(--t2)]">
                     <span
                       className="size-2 rounded-full"

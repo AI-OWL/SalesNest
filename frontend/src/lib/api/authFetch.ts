@@ -323,6 +323,8 @@ export async function authFetch<T = unknown>(
           errorMessage = detail
         } else if (Array.isArray(detail)) {
           errorMessage = detail.map((e: any) => e.msg || JSON.stringify(e)).join('; ')
+        } else if (detail && typeof detail === 'object' && typeof detail.message === 'string') {
+          errorMessage = detail.message
         } else if (errorData.message) {
           errorMessage = errorData.message
         }

@@ -245,7 +245,7 @@ function ChoiceListEditor({
             ) : null}
           </div>
         ))}
-        <p className="text-[11px] text-[color:var(--t3)]">Select the correct option with the radio button.</p>
+        <p className="text-sn-xs text-[color:var(--t3)]">Select the correct option with the radio button.</p>
         <button type="button" className={editorDashedAddBtnClass} onClick={() => onChangeItems([...items, ''])}>
           <Plus className="mr-1 inline size-3.5" aria-hidden />
           Add option
@@ -494,7 +494,7 @@ export function CheckpointBlockForm({
             multiline
             rows={3}
           />
-          <p className="-mt-3 text-[12px] leading-relaxed text-[color:var(--t3)]">
+          <p className="-mt-3 text-sn-xs leading-relaxed text-[color:var(--t3)]">
             Use a blank like “___” where the learner fills in the word.
           </p>
           <ChoiceListEditor
@@ -710,7 +710,7 @@ export function CheckpointBlockForm({
             <div className="space-y-2">
               {rankItems.map((item, idx) => (
                 <div key={item.id} className="flex items-center gap-2">
-                  <span className="w-5 text-[12px] font-semibold text-[color:var(--t3)]">{idx + 1}</span>
+                  <span className="w-5 text-sn-xs font-semibold text-[color:var(--t3)]">{idx + 1}</span>
                   <input
                     className={cn(
                       editorInputClass,

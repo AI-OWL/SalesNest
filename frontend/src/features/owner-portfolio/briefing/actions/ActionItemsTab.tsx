@@ -97,11 +97,11 @@ export function ActionItemsTab({
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <p className="max-w-xl text-[13px] leading-relaxed text-[color:var(--t1)]/80">
+        <p className="max-w-xl text-sn-sm leading-relaxed text-[color:var(--t1)]/80">
           Requests waiting on your call. Approve, decline, or clear low-risk items in bulk.
         </p>
         {view === 'pending' && pendingFiltered.length > 0 ? (
-          <p className="text-[12.5px] text-[color:var(--t2)]">
+          <p className="text-sn-sm text-[color:var(--t2)]">
             <span className="font-semibold tabular-nums text-[color:var(--t1)]">
               {pendingFiltered.length}
             </span>{' '}
@@ -141,7 +141,7 @@ export function ActionItemsTab({
                     setSelected(new Set());
                   }}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-all',
+                    'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sn-sm font-semibold transition-all',
                     active
                       ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]'
                       : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -150,7 +150,7 @@ export function ActionItemsTab({
                   {v.label}
                   <span
                     className={cn(
-                      'tabular-nums text-[12px]',
+                      'tabular-nums text-sn-xs',
                       active ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
                     )}
                   >
@@ -200,7 +200,7 @@ export function ActionItemsTab({
                 {Icon ? <Icon className="size-3.5 opacity-80" aria-hidden /> : null}
                 {t.label}
                 {t.id !== 'all' ? (
-                  <span className="tabular-nums text-[11.5px] opacity-70">{count}</span>
+                  <span className="tabular-nums text-sn-xs opacity-70">{count}</span>
                 ) : null}
               </button>
             );
@@ -208,7 +208,7 @@ export function ActionItemsTab({
           {filtersActive ? (
             <button
               type="button"
-              className="ml-auto text-[12.5px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+              className="ml-auto text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
               onClick={() => {
                 setTypeFilter('all');
                 setStoreFilter('all');
@@ -235,12 +235,12 @@ export function ActionItemsTab({
                 <ShieldCheck className="size-4" aria-hidden />
               </div>
               <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+                <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
                   {selectedBulkable.length > 0
                     ? `${selectedBulkable.length} selected`
                     : `${bulkable.length} low-risk ready`}
                 </p>
-                <p className="mt-0.5 text-[12.5px] text-[color:var(--t2)]">
+                <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
                   Safe to approve together — no high-impact DNA changes.
                 </p>
               </div>
@@ -249,7 +249,7 @@ export function ActionItemsTab({
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                className="text-[13px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+                className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
                 onClick={() => {
                   if (allBulkSelected) setSelected(new Set());
                   else setSelected(new Set(bulkable.map((b) => b.id)));
@@ -300,7 +300,7 @@ export function ActionItemsTab({
               filtersActive ? (
                 <button
                   type="button"
-                  className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+                  className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
                   onClick={() => {
                     setTypeFilter('all');
                     setStoreFilter('all');
@@ -311,7 +311,7 @@ export function ActionItemsTab({
               ) : view === 'pending' && decidedFiltered.length > 0 ? (
                 <button
                   type="button"
-                  className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+                  className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
                   onClick={() => setView('decided')}
                 >
                   View decided

@@ -1111,7 +1111,7 @@ def build_store_report(
         analysis.append("No manager assigned — invite a branch admin to own daily coaching.")
     if snap.dna_days_ago is not None and snap.dna_days_ago > 30:
         analysis.append(
-            f"Company DNA is stale ({snap.dna_days_ago}d). Refresh content for this rooftop."
+            f"Company Information is stale ({snap.dna_days_ago}d). Refresh content for this rooftop."
         )
 
     return StoreReportOut(

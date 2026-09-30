@@ -79,7 +79,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-[6px] border px-2 py-0.5 text-[11px] font-semibold',
+        'inline-flex items-center rounded-[6px] border px-2 py-0.5 text-sn-xs font-semibold',
         className,
       )}
     >
@@ -136,7 +136,7 @@ export function SettingsToast({
     <div
       role="status"
       className={cn(
-        'fixed bottom-6 right-6 z-[600] rounded-[6px] px-4 py-3 text-[13px] font-semibold text-white shadow-lg',
+        'fixed bottom-6 right-6 z-[600] rounded-[6px] px-4 py-3 text-sn-sm font-semibold text-white shadow-lg',
         toast.type === 'error' ? 'bg-[color:var(--r)]' : 'bg-[color:var(--g)]',
       )}
     >
@@ -146,15 +146,15 @@ export function SettingsToast({
 }
 
 export const FILTER_CHIP =
-  'rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] data-[active=true]:border-[color:var(--blue)] data-[active=true]:bg-[color:var(--blue)]/10 data-[active=true]:text-[color:var(--blue)]';
+  'rounded-[6px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)] data-[active=true]:border-[color:var(--blue)] data-[active=true]:bg-[color:var(--blue)]/10 data-[active=true]:text-[color:var(--blue)]';
 
 export const TABLE_WRAP =
-  'overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]';
+  'sn-table-05 overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]';
 
 export const TH =
-  'h-12 cursor-pointer select-none whitespace-nowrap px-4 text-left text-[13px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t1)] hover:text-[color:var(--t1)]';
+  'h-12 cursor-pointer select-none whitespace-nowrap px-4 text-left text-sm font-medium normal-case tracking-normal text-muted-foreground';
 
-export const TD = 'px-4 py-3.5 text-[15px] text-[color:var(--t1)] align-middle tracking-[-0.01em]';
+export const TD = 'p-4 align-middle text-sm tracking-[-0.01em]';
 
 export const DANGER_ZONE =
   'mt-6 rounded-[6px] border border-[color:var(--r)]/35 bg-[color:var(--r)]/5 p-4';

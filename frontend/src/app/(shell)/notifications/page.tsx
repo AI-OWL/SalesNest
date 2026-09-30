@@ -348,7 +348,7 @@ function NotificationsContent() {
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
         <header className="flex flex-col gap-6 border-b border-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] pb-8 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Notifications</p>
+            <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Notifications</p>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
                 Notifications
@@ -359,7 +359,7 @@ function NotificationsContent() {
             {unreadCount > 0 ? (
               <button
                 type="button"
-                className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
                 onClick={markAllRead}
               >
                 <CheckCheck className="size-3.5 text-[color:var(--t3)]" aria-hidden />
@@ -368,7 +368,7 @@ function NotificationsContent() {
             ) : null}
             <button
               type="button"
-              className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+              className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
               title="Notification settings"
               onClick={() => router.push('/notifications/preferences')}
             >
@@ -393,7 +393,7 @@ function NotificationsContent() {
                     <TabsTrigger
                       key={t.id}
                       value={t.id}
-                      className="rounded-[10px] border-0 bg-transparent px-3 py-2 text-[15px] font-normal text-[color:var(--t2)] shadow-none after:hidden data-[state=active]:bg-[color:var(--s3)] data-[state=active]:font-medium data-[state=active]:text-[color:var(--t1)] data-[state=active]:shadow-none sm:py-2.5"
+                      className="rounded-[10px] border-0 bg-transparent px-3 py-2 text-sn-base font-normal text-[color:var(--t2)] shadow-none after:hidden data-[state=active]:bg-[color:var(--s3)] data-[state=active]:font-medium data-[state=active]:text-[color:var(--t1)] data-[state=active]:shadow-none sm:py-2.5"
                     >
                       {t.label}
                     </TabsTrigger>
@@ -407,7 +407,7 @@ function NotificationsContent() {
             <div
               className={cn(
                 'flex items-start gap-3 rounded-[12px] border border-[color:color-mix(in_oklab,var(--r)_35%,var(--line2))]',
-                'bg-[color:var(--s1)] px-4 py-3 text-[13px] leading-snug text-[color:var(--t2)]',
+                'bg-[color:var(--s1)] px-4 py-3 text-sn-sm leading-snug text-[color:var(--t2)]',
               )}
               role="alert"
             >
@@ -423,8 +423,8 @@ function NotificationsContent() {
               <div className="flex size-12 items-center justify-center rounded-full bg-[color:var(--s2)]">
                 <Bell className="size-5 text-[color:var(--t3)]" aria-hidden />
               </div>
-              <p className="text-[15px] font-medium text-[color:var(--t1)]">All quiet here</p>
-              <p className="max-w-sm text-[13px] text-[color:var(--t2)]">
+              <p className="text-sn-base font-medium text-[color:var(--t1)]">All quiet here</p>
+              <p className="max-w-sm text-sn-sm text-[color:var(--t2)]">
                 {isStaffRole(role)
                   ? 'When a store needs attention or someone joins the team, it shows up here.'
                   : 'When something fun happens, we will drop it in. Go practice and give us something to celebrate.'}
@@ -455,7 +455,7 @@ function NotificationsContent() {
               {totalPages > 1 ? (
                 <div ref={bottomRef} className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-3 py-3 sm:px-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-[12px] text-[color:var(--t3)]">
+                    <p className="text-sn-xs text-[color:var(--t3)]">
                       Page {page} of {totalPages}
                     </p>
                     <div className="flex items-center gap-1.5">
@@ -463,7 +463,7 @@ function NotificationsContent() {
                         type="button"
                         onClick={() => goToPage(page - 1)}
                         disabled={page <= 1}
-                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         <ChevronLeft className="size-3.5" />
                         Prev
@@ -474,7 +474,7 @@ function NotificationsContent() {
                           type="button"
                           onClick={() => goToPage(p)}
                           className={cn(
-                            'inline-flex h-8 min-w-8 items-center justify-center rounded-[8px] px-2 text-[12px] font-medium ring-1 transition-colors',
+                            'inline-flex h-8 min-w-8 items-center justify-center rounded-[8px] px-2 text-sn-xs font-medium ring-1 transition-colors',
                             p === page
                               ? 'bg-[color:var(--s3)] text-[color:var(--t1)] ring-[color:var(--line2)]'
                               : 'text-[color:var(--t2)] ring-[color:var(--line2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
@@ -487,7 +487,7 @@ function NotificationsContent() {
                         type="button"
                         onClick={() => goToPage(page + 1)}
                         disabled={page >= totalPages || !hasMore}
-                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
                       >
                         Next
                         <ChevronRight className="size-3.5" />

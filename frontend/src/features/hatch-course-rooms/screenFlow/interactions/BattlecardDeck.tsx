@@ -64,7 +64,7 @@ export function BattlecardDeck({ open, onOpenChange, repId }: BattlecardDeckProp
                     <p className="mt-1 whitespace-pre-wrap text-foreground">
                       {card.harvestedContent}
                     </p>
-                    <p className="mt-2 text-[11px] text-muted-foreground">
+                    <p className="mt-2 text-sn-xs text-muted-foreground">
                       {new Date(card.createdAt).toLocaleString()}
                     </p>
                   </div>

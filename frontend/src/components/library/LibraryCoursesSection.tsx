@@ -100,14 +100,14 @@ function LibraryCoursesEmptyPanel({
       className="flex flex-col items-center justify-center rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]/60 px-6 py-11 text-center"
       role="status"
     >
-      <p className="text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">{title}</p>
+      <p className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">{title}</p>
       {description ? (
-        <p className="mt-2 max-w-[40ch] text-[13px] leading-relaxed text-[color:var(--t2)]">{description}</p>
+        <p className="mt-2 max-w-[40ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">{description}</p>
       ) : null}
       {actionLabel && onAction ? (
         <button
           type="button"
-          className="mt-4 text-[13px] font-semibold text-[color:var(--blue)] transition-colors hover:underline"
+          className="mt-4 text-sn-sm font-semibold text-[color:var(--blue)] transition-colors hover:underline"
           onClick={onAction}
         >
           {actionLabel}
@@ -348,21 +348,21 @@ export function LibraryCoursesSection({
 
   const sectionBlurb =
     libraryCourseView === 'catalog' ? (
-      <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="mt-1.5 max-w-[62ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
         A <span className="font-semibold text-[color:var(--t1)]">program</span> is the container (e.g. “New hire week 1”).
         These are your live <span className="font-semibold text-[color:var(--t1)]">training courses</span> — open one to
         edit modules, or use Team to assign reps.
       </p>
     ) : libraryCourseView === 'published' ? (
-      <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="mt-1.5 max-w-[62ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
         Courses that are live and available for assignment.
       </p>
     ) : libraryCourseView === 'draft' ? (
-      <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="mt-1.5 max-w-[62ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
         Courses still in draft. Empty placeholder rows can be shown with “Show shells” when present.
       </p>
     ) : (
-      <p className="mt-1.5 max-w-[62ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="mt-1.5 max-w-[62ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
         Programs that have been archived.
       </p>
     )
@@ -377,7 +377,7 @@ export function LibraryCoursesSection({
 
       {deleteError ? (
         <p
-          className="rounded-lg border px-3 py-2 text-[13px] font-medium"
+          className="rounded-lg border px-3 py-2 text-sn-sm font-medium"
           style={{ borderColor: 'var(--line2)', background: 'var(--rt)', color: 'var(--r)' }}
           role="alert"
         >
@@ -401,7 +401,7 @@ export function LibraryCoursesSection({
                   <button
                     key={p.key}
                     type="button"
-                    className={`inline-flex shrink-0 items-center justify-center rounded-xl px-3.5 py-2 text-[13px] font-medium transition-all ${
+                    className={`inline-flex shrink-0 items-center justify-center rounded-xl px-3.5 py-2 text-sn-sm font-medium transition-all ${
                       on
                         ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] shadow-sm'
                         : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] shadow-sm hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]'
@@ -417,14 +417,14 @@ export function LibraryCoursesSection({
 
           {hiddenShellCount > 0 ? (
             <div className="flex max-w-fit flex-wrap items-center justify-between gap-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3 shadow-sm">
-              <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+              <p className="text-sn-sm leading-snug text-[color:var(--t2)]">
                 {showEmptyShells
                   ? `Showing all courses including ${hiddenShellCount} empty draft shell${hiddenShellCount === 1 ? '' : 's'}.`
                   : `${hiddenShellCount} empty “Untitled” draft${hiddenShellCount === 1 ? '' : 's'} hidden to keep programs list clean.`}
               </p>
               <button
                 type="button"
-                className="shrink-0 rounded-lg text-[13px] font-semibold text-[color:var(--blue)] transition-colors hover:underline"
+                className="shrink-0 rounded-lg text-sn-sm font-semibold text-[color:var(--blue)] transition-colors hover:underline"
                 onClick={() => setShowEmptyShells((v) => !v)}
               >
                 {showEmptyShells ? 'Hide shells' : 'Show shells'}
@@ -434,14 +434,14 @@ export function LibraryCoursesSection({
         </div>
       ) : courses.length > 0 && libraryCourseView === 'draft' && hiddenShellCount > 0 ? (
         <div className="flex max-w-fit flex-wrap items-center justify-between gap-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3 shadow-sm">
-          <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+          <p className="text-sn-sm leading-snug text-[color:var(--t2)]">
             {showEmptyShells
               ? `Showing all drafts including ${hiddenShellCount} empty shell${hiddenShellCount === 1 ? '' : 's'}.`
               : `${hiddenShellCount} empty placeholder draft${hiddenShellCount === 1 ? '' : 's'} hidden.`}
           </p>
           <button
             type="button"
-            className="shrink-0 rounded-lg text-[13px] font-semibold text-[color:var(--blue)] transition-colors hover:underline"
+            className="shrink-0 rounded-lg text-sn-sm font-semibold text-[color:var(--blue)] transition-colors hover:underline"
             onClick={() => setShowEmptyShells((v) => !v)}
           >
             {showEmptyShells ? 'Hide shells' : 'Show shells'}
@@ -480,7 +480,7 @@ export function LibraryCoursesSection({
             className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300"
             aria-hidden
           />
-          <div className="min-w-0 text-[13px] leading-snug text-[color:var(--t2)]">
+          <div className="min-w-0 text-sn-sm leading-snug text-[color:var(--t2)]">
             <p className="font-semibold text-[color:var(--t1)]">Duplicate course names</p>
             <p className="mt-1">
               {duplicateTitleNames.length === 1 ? (
@@ -518,8 +518,8 @@ export function LibraryCoursesSection({
         !showEmptyShells &&
         hiddenShellCount > 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/30 px-6 py-14 text-center shadow-sm">
-          <h3 className="text-[16px] font-bold text-[color:var(--t1)]">Only empty draft shells in the database</h3>
-          <p className="mx-auto mt-2.5 max-w-[54ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <h3 className="text-sn-md font-bold text-[color:var(--t1)]">Only empty draft shells in the database</h3>
+          <p className="mx-auto mt-2.5 max-w-[54ch] text-sn-base leading-relaxed text-[color:var(--t2)]">
             We hide draft courses that still use the default “Untitled” name and have no modules. Your course should appear once it has a title and content.
           </p>
           <Button type="button" variant="outline" className="mt-6 rounded-lg font-medium shadow-sm" onClick={() => setShowEmptyShells(true)}>
@@ -601,31 +601,31 @@ export function LibraryCoursesSection({
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span className="text-[11px] font-bold uppercase tracking-widest text-[color:var(--t3)]">
+                    <span className="text-sn-xs font-bold uppercase tracking-widest text-[color:var(--t3)]">
                       {c.status}
                     </span>
                     {audLabel && audTag ? (
                       <span
-                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${audienceBadgeClass(audTag)}`}
+                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-sn-xs font-bold uppercase tracking-wider ${audienceBadgeClass(audTag)}`}
                       >
                         {audLabel}
                       </span>
                     ) : null}
                   </div>
-                  <h4 className="mt-2 text-[16px] font-bold text-[color:var(--t1)]">{c.title}</h4>
+                  <h4 className="mt-2 text-sn-md font-bold text-[color:var(--t1)]">{c.title}</h4>
                   {c.description ? (
-                    <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[color:var(--t2)]">
+                    <p className="mt-1.5 line-clamp-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                       {c.description}
                     </p>
                   ) : null}
                   
                   <div className="mt-4 border-t border-[color:var(--line)] pt-3">
-                    <p className="flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t2)]">
+                    <p className="flex items-center gap-2 text-sn-sm font-semibold text-[color:var(--t2)]">
                       <Layers className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
                       {c.module_ids.length} course{c.module_ids.length === 1 ? '' : 's'} included
                     </p>
                     {c.module_ids.length > 0 ? (
-                      <ol className="marker:text-[color:var(--t3)] mt-3 list-decimal space-y-1.5 pl-6 text-[13px] text-[color:var(--t2)]">
+                      <ol className="marker:text-[color:var(--t3)] mt-3 list-decimal space-y-1.5 pl-6 text-sn-sm text-[color:var(--t2)]">
                         {c.module_ids.map((mid) => (
                           <li key={mid}>
                             <Link
@@ -656,7 +656,7 @@ export function LibraryCoursesSection({
                       </Button>
                       {attachFor === c.id && unassignedModules.length > 0 ? (
                         <div className="mt-2 w-full min-w-[200px] rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)] p-2 shadow-lg">
-                          <p className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+                          <p className="px-2 pb-1.5 pt-1 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t3)]">
                             Pick a course
                           </p>
                           <ul className="max-h-48 overflow-y-auto pr-1">
@@ -665,7 +665,7 @@ export function LibraryCoursesSection({
                                 <button
                                   type="button"
                                   disabled={busy}
-                                  className="w-full rounded-md px-2.5 py-2 text-left text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)]"
+                                  className="w-full rounded-md px-2.5 py-2 text-left text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s2)]"
                                   onClick={() => void attachModule(c.id, m.id)}
                                 >
                                   {m.title}

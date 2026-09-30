@@ -110,9 +110,9 @@ const PAGE_SCROLL = cn(
 )
 
 const BTN_SECONDARY =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-[13px] font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]'
+  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3.5 text-sn-sm font-medium text-[color:var(--t1)] transition-colors duration-150 hover:bg-[color:var(--s3)]'
 const BTN_PRIMARY =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-[color:var(--color-primary-text)] outline-none transition-opacity duration-150 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)] disabled:opacity-50'
+  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-sm font-semibold text-[color:var(--color-primary-text)] outline-none transition-opacity duration-150 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)] disabled:opacity-50'
 
 function CourseDetailShell({ children }: { children: ReactNode }) {
   return <div className={PAGE_SHELL}>{children}</div>
@@ -120,7 +120,7 @@ function CourseDetailShell({ children }: { children: ReactNode }) {
 
 function StatChip({ icon, label }: { icon: ReactNode; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] tracking-[-0.01em] text-[color:var(--t2)]">
+    <span className="inline-flex items-center gap-1.5 text-sn-sm tracking-[-0.01em] text-[color:var(--t2)]">
       <span className="text-[color:var(--t3)]" aria-hidden="true">{icon}</span>
       {label}
     </span>
@@ -407,7 +407,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
         patchRegen({
           statusMessage: rewritten
             ? 'Saving rewritten lessons…'
-            : 'Rewriting lessons from Company DNA…',
+            : 'Rewriting lessons from Company Information…',
         })
         if (res.data) {
           setData({ ...res.data, title: formatLibraryCourseTitle(res.data.title) })
@@ -449,7 +449,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
       }
       patchRegen({
         percent: 12,
-        statusMessage: 'Rewriting lessons from Company DNA…',
+        statusMessage: 'Rewriting lessons from Company Information…',
         steps: withActiveStep(stepsForRegenMode(), 'lessons'),
       })
       const contentDone = await waitForContentRebuild(baseline)
@@ -505,11 +505,11 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
     return (
       <CourseDetailShell>
         <div className={cn(PAGE_SCROLL, 'flex flex-col items-center justify-center gap-3 text-center')}>
-          <p className="text-[17px] font-semibold text-[color:var(--t1)]">We couldn’t open this course</p>
-          <p className="max-w-md text-[14px] leading-relaxed text-[color:var(--t2)]">{errLine}</p>
+          <p className="text-sn-md font-semibold text-[color:var(--t1)]">We couldn’t open this course</p>
+          <p className="max-w-md text-sn-base leading-relaxed text-[color:var(--t2)]">{errLine}</p>
           <Link
             href="/library?tab=courses"
-            className="mt-2 text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+            className="mt-2 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
           >
             ← Back to library
           </Link>
@@ -536,11 +536,11 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
   return (
     <CourseDetailShell>
       <div className={PAGE_SCROLL}>
-        <header className="shrink-0 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+        <header className="shrink-0 antialiased">
           <div className={cn('mx-auto w-full px-7 pb-0 pt-7', WORKSPACE_CONTENT_MAX)}>
             <Link
               href="/library?tab=courses"
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t2)]"
+              className="inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t2)]"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               Library
@@ -548,14 +548,14 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
 
             <div className="mt-5 flex items-start justify-between gap-6 pb-4">
               <div className="min-w-0 flex-1">
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+                <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
                   {isNewHire ? 'Sales ramp program' : 'Training program'}
                 </p>
-                <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+                <h1 className="mb-2 text-sn-xl font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
                   {data.title}
                 </h1>
                 {data.description?.trim() && (
-                  <p className="mb-3 max-w-2xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+                  <p className="mb-3 max-w-2xl text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
                     {data.description.trim()}
                   </p>
                 )}
@@ -566,7 +566,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                     <StatChip icon={<Clock className="size-3.5" />} label={duration.chipLabel} />
                   ) : null}
                   {aud && <StatChip icon={<Users className="size-3.5" />} label={aud} />}
-                  <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide', pill.className)}>
+                  <span className={cn('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sn-xs font-bold uppercase tracking-wide', pill.className)}>
                     <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
                     {pill.label}
                   </span>
@@ -592,7 +592,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
                     title={
                       noLessonsYet
                         ? 'Generate lessons before regenerating'
-                        : 'Rewrite all lessons from Company DNA'
+                        : 'Rewrite all lessons from Company Information'
                     }
                   >
                     {regenBusy ? (
@@ -650,7 +650,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
             </div>
 
             {isDraft ? (
-              <p className="mb-4 max-w-2xl text-[12px] leading-relaxed text-[color:var(--t3)]">
+              <p className="mb-4 max-w-2xl text-sn-xs leading-relaxed text-[color:var(--t3)]">
                 {modulesNeedingLessons > 0
                   ? 'This course still has lessons without content. Fill every lesson before you can publish.'
                   : 'This course is a draft. You can assign reps now, or publish first so it shows as live in the library.'}
@@ -660,14 +660,14 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
             {(modulesNeedingLessons > 0 || staleCount > 0) && (
               <div className="mb-5 flex flex-wrap gap-2">
                 {modulesNeedingLessons > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--ab)] bg-[color:var(--at)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--a)]">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--ab)] bg-[color:var(--at)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--a)]">
                     <BookOpen className="size-3.5" aria-hidden="true" />
                     {modulesNeedingLessons}{' '}
                     {modulesNeedingLessons === 1 ? 'module needs lessons' : 'modules need lessons'}
                   </span>
                 )}
                 {staleCount > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--ab)] bg-[color:var(--at)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--a)]">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--ab)] bg-[color:var(--at)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--a)]">
                     <AlertTriangle className="size-3.5" aria-hidden="true" />
                     {staleCount} stale {staleCount === 1 ? 'module' : 'modules'}
                   </span>
@@ -682,7 +682,7 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
           <LibraryCourseAboutTab
             description={
               data.description?.trim() ||
-              'Built from Company DNA with lessons, practice activities, and voice certification per module.'
+              'Built from Company Information with lessons, practice activities, and voice certification per module.'
             }
             updatedAt={data.updated_at}
             audienceLabel={aud}
@@ -754,11 +754,11 @@ export function LibraryCourseDetailAdminClient({ courseId }: { courseId: string 
               <>
             <div className="border-b border-[color:var(--line)] bg-[color:var(--s2)] px-6 pb-5 pt-6">
               <DialogHeader className="gap-1.5 space-y-0 pr-8 text-left">
-                <DialogTitle className="text-[19px] font-semibold tracking-[-0.025em]">
+                <DialogTitle className="text-sn-lg font-semibold tracking-[-0.025em]">
                   Regenerate course
                 </DialogTitle>
-                <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-                  Rewrite every lesson from Company DNA. Existing learner progress stays; lesson
+                <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                  Rewrite every lesson from Company Information. Existing learner progress stays; lesson
                   content is replaced.
                 </DialogDescription>
               </DialogHeader>
@@ -808,24 +808,24 @@ function RegenProgressPanel({
     <div className="relative" role="status" aria-live="polite" aria-busy={!hasError && !run.done}>
       <div className="relative space-y-5 px-6 pb-5 pt-6">
         <div className="pr-6">
-          <DialogTitle className="text-[18px] font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
+          <DialogTitle className="text-sn-lg font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
             {hasError ? 'Regeneration paused' : run.done ? 'Regeneration complete' : REGEN_TITLE}
           </DialogTitle>
-          <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <DialogDescription className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
             {hasError
               ? 'You can retry or close this and check the course in a few minutes.'
               : run.done
-                ? 'Lesson content was rebuilt from Company DNA.'
+                ? 'Lesson content was rebuilt from Company Information.'
                 : 'Keep this tab open. Progress updates as lessons finish.'}
           </DialogDescription>
         </div>
 
         <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)]/60 p-4">
           <div className="mb-3 flex items-end justify-between gap-3">
-            <p className="text-[12px] font-medium text-[color:var(--t2)]">{run.statusMessage}</p>
-            <p className="text-[22px] font-semibold tabular-nums tracking-tight text-[color:var(--t1)]">
+            <p className="text-sn-xs font-medium text-[color:var(--t2)]">{run.statusMessage}</p>
+            <p className="text-sn-xl font-semibold tabular-nums tracking-tight text-[color:var(--t1)]">
               {percent}
-              <span className="ml-0.5 text-[13px] font-medium text-[color:var(--t3)]">%</span>
+              <span className="ml-0.5 text-sn-sm font-medium text-[color:var(--t3)]">%</span>
             </p>
           </div>
           <div className="h-2.5 overflow-hidden rounded-full bg-[color:var(--s4)]">
@@ -866,7 +866,7 @@ function RegenProgressPanel({
                 </span>
                 <span
                   className={cn(
-                    'text-[13px] font-medium leading-snug',
+                    'text-sn-sm font-medium leading-snug',
                     step.status === 'pending' ? 'text-[color:var(--t3)]' : 'text-[color:var(--t1)]',
                   )}
                 >
@@ -881,7 +881,7 @@ function RegenProgressPanel({
       {hasError || run.done ? (
         <div className="space-y-3 border-t border-[color:var(--line)] bg-[color:var(--s2)]/35 px-6 py-4">
           {hasError ? (
-            <p className="text-[13px] leading-relaxed text-[color:var(--a)]">{run.error}</p>
+            <p className="text-sn-sm leading-relaxed text-[color:var(--a)]">{run.error}</p>
           ) : null}
           <div className="flex justify-end gap-2">
             {hasError ? (

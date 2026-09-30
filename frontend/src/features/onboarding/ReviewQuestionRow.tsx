@@ -31,7 +31,7 @@ export function ReviewQuestionRow({ def, value, status, flaggedMissing, onChange
 
   const inputCls = cn(
     onbQuizInputCls(needsAttention),
-    isMultiline ? 'min-h-[5.5rem] max-h-[12rem] resize-y py-3 text-[14px] leading-relaxed' : 'h-11 py-2 text-[14px]',
+    isMultiline ? 'min-h-[5.5rem] max-h-[12rem] resize-y py-3 text-sn-base leading-relaxed' : 'h-11 py-2 text-sn-base',
     needsAttention &&
       'ring-[hsl(var(--destructive)/0.35)] bg-[hsl(var(--destructive)/0.06)] focus-visible:ring-[hsl(var(--destructive)/0.25)]',
   );
@@ -64,7 +64,7 @@ export function ReviewQuestionRow({ def, value, status, flaggedMissing, onChange
         <div className="flex items-start justify-between gap-3">
           <label
             htmlFor={`dna-review-${def.id}`}
-            className="block min-w-0 flex-1 text-[14px] font-medium leading-snug text-[color:var(--t1)]"
+            className="block min-w-0 flex-1 text-sn-base font-medium leading-snug text-[color:var(--t1)]"
           >
             {def.question}
           </label>
@@ -72,7 +72,7 @@ export function ReviewQuestionRow({ def, value, status, flaggedMissing, onChange
             <button
               type="button"
               onClick={() => setExpandOpen(true)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[color:var(--s3)] px-2 py-1 text-[11px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[color:var(--s3)] px-2 py-1 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
               aria-label={`Expand ${def.label}`}
             >
               <Maximize2 className="h-3 w-3" aria-hidden />
@@ -84,11 +84,11 @@ export function ReviewQuestionRow({ def, value, status, flaggedMissing, onChange
         {isMultiline ? fieldBody : singleLineBody}
 
         {showMissingTag ? (
-          <p className="text-[11px] font-medium text-[hsl(var(--destructive))]">
+          <p className="text-sn-xs font-medium text-[hsl(var(--destructive))]">
             We couldn&apos;t find this in your uploads. Add a quick answer here.
           </p>
         ) : status === 'updated' ? (
-          <p className="text-[11px] font-medium text-[color:var(--onb-blue)]">Edited</p>
+          <p className="text-sn-xs font-medium text-[color:var(--onb-blue)]">Edited</p>
         ) : null}
       </div>
 
@@ -103,10 +103,10 @@ export function ReviewQuestionRow({ def, value, status, flaggedMissing, onChange
           )}
         >
           <DialogHeader className="shrink-0 border-b border-[color:var(--line)] px-5 py-4 sm:px-6">
-            <DialogTitle className="pr-8 text-[15px] font-semibold text-[color:var(--t1)]">
+            <DialogTitle className="pr-8 text-sn-base font-semibold text-[color:var(--t1)]">
               {def.label}
             </DialogTitle>
-            <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
               {def.question}
             </DialogDescription>
           </DialogHeader>
@@ -118,13 +118,13 @@ export function ReviewQuestionRow({ def, value, status, flaggedMissing, onChange
               placeholder={def.placeholder}
               className={cn(
                 onbQuizInputCls(needsAttention),
-                'min-h-[min(52vh,420px)] w-full resize-y text-[14px] leading-relaxed',
+                'min-h-[min(52vh,420px)] w-full resize-y text-sn-base leading-relaxed',
                 needsAttention &&
                   'ring-[hsl(var(--destructive)/0.35)] bg-[hsl(var(--destructive)/0.06)]',
               )}
               aria-label={def.question}
             />
-            <p className="mt-3 text-[11px] text-[color:var(--t3)]">
+            <p className="mt-3 text-sn-xs text-[color:var(--t3)]">
               {value.length.toLocaleString()} characters · edits save when you continue
             </p>
           </div>
@@ -134,7 +134,7 @@ export function ReviewQuestionRow({ def, value, status, flaggedMissing, onChange
               type="button"
               variant="ghost"
               size="lg"
-              className="h-10 rounded-xl border-0 bg-[color:var(--s3)] px-5 text-[14px] font-semibold text-[color:var(--t2)] shadow-none hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+              className="h-10 rounded-xl border-0 bg-[color:var(--s3)] px-5 text-sn-base font-semibold text-[color:var(--t2)] shadow-none hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
               onClick={() => setExpandOpen(false)}
             >
               Done

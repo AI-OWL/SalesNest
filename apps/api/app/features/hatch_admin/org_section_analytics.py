@@ -22,6 +22,7 @@ from app.database import get_db_session
 from app.features.hatch_admin.analytics_range import resolve_analytics_window
 from app.features.hatch_admin.crm_field_intelligence import build_crm_field_intelligence
 from app.features.hatch_admin.monitoring_schemas import (
+    AnalyticsConversationRow,
     CrmIntegrationsAnalyticsResponse,
     CrmSyncHistoryRow,
     IntegrationConnectionRow,
@@ -356,6 +357,95 @@ def _build_assigned_scenario_rows(
     return out
 
 
+def _first_coaching_line(raw: Any) -> str | None:
+    if isinstance(raw, str) and raw.strip():
+        return raw.strip()
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, str) and item.strip():
+                return item.strip()
+            if isinstance(item, dict):
+                text = (
+                    item.get("text") or item.get("title") or item.get("point") or item.get("action")
+                )
+                if isinstance(text, str) and text.strip():
+                    return text.strip()
+    return None
+
+
+def _recent_conversations(
+    db: Session,
+    organization_id: UUID,
+    start_dt: datetime,
+    end_dt: datetime,
+    limit: int = 12,
+) -> list[AnalyticsConversationRow]:
+    """Latest practice conversations in the report window, for the analytics picker."""
+    score = _score_expr()
+    rows = (
+        _voice_base(db, organization_id, start_dt, end_dt)
+        .with_entities(
+            TrainingSession.id,
+            Profile.full_name,
+            SessionReportCard.scenario_title,
+            SessionReportCard.persona_name,
+            SessionReportCard.headline,
+            SessionReportCard.priority_coaching_points_json,
+            SessionReportCard.recommended_next_scenario_title,
+            TrainingSession.created_at,
+            score,
+            SessionScore.tonality_score,
+            SessionScore.pacing_score,
+            SessionScore.objection_handling_score,
+        )
+        .order_by(TrainingSession.created_at.desc())
+        .limit(limit)
+        .all()
+    )
+    out: list[AnalyticsConversationRow] = []
+    for row in rows:
+        dims = [
+            ("Tonality", row[9]),
+            ("Pacing", row[10]),
+            ("Objection handling", row[11]),
+        ]
+        scored_dims = [(label, float(value)) for label, value in dims if value is not None]
+        weak_label = None
+        if scored_dims:
+            weak_label = min(scored_dims, key=lambda pair: pair[1])[0]
+        score_val = round(float(row[8]), 1) if row[8] is not None else None
+        headline = (row[4] or "").strip()
+        if headline:
+            why = headline
+        elif score_val is not None and weak_label:
+            why = f"Score is {score_val:.0f}. The weak part was {weak_label}."
+        elif score_val is not None:
+            why = f"Score is {score_val:.0f} for this conversation."
+        else:
+            why = "This conversation does not have a score yet."
+        improve = _first_coaching_line(row[5])
+        if not improve and row[6]:
+            improve = f"Practice {str(row[6]).strip()} next."
+        if not improve and weak_label:
+            improve = f"Run this scenario again and focus on {weak_label}."
+        if not improve:
+            improve = "Review this conversation before the next practice."
+        title = (row[2] or "").strip() or "Practice"
+        out.append(
+            AnalyticsConversationRow(
+                session_id=str(row[0]),
+                rep_name=(row[1] or "").strip() or None,
+                title=title,
+                prospect_name=(row[3] or "").strip() or None,
+                practiced_at=row[7],
+                score=score_val,
+                why=why,
+                improve=improve,
+            )
+        )
+    return out
+
+
 def get_voice_live_analytics(
     organization_id: UUID,
     range_days: int = 30,
@@ -604,6 +694,9 @@ def get_voice_live_analytics(
         assigned_scenarios = _build_assigned_scenario_rows(
             db, organization_id, window.start_dt, window.end_dt
         )
+        recent_conversations = _recent_conversations(
+            db, organization_id, window.start_dt, window.end_dt
+        )
 
         # --- Coaching command aggregations (extra queries; does not rewrite Q1–5) ---
         coaching_command = build_voice_coaching_command(
@@ -638,6 +731,7 @@ def get_voice_live_analytics(
             per_rep=per_rep,
             assigned_scenarios=assigned_scenarios,
             coaching_command=coaching_command,
+            recent_conversations=recent_conversations,
             range_days=window.days,
         )
 

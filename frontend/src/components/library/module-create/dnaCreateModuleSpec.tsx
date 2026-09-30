@@ -84,7 +84,7 @@ export function DnaHorizontalStepper({ current }: { current: 1 | 2 | 3 }) {
               <li className="flex min-w-0 items-center gap-3 sm:max-w-max sm:flex-none">
                 <span
                   className={cn(
-                    'flex size-10 shrink-0 items-center justify-center rounded-full text-[15px] font-bold tabular-nums transition-colors duration-200 ease-in-out',
+                    'flex size-10 shrink-0 items-center justify-center rounded-full text-sn-base font-bold tabular-nums transition-colors duration-200 ease-in-out',
                     isActive && 'bg-[color:var(--blue)] text-white',
                     !isActive && !isDone && 'bg-[color:var(--s4)] text-[color:var(--t3)]',
                     isDone && 'bg-[color:var(--s4)] text-[color:var(--t1)]',
@@ -130,8 +130,8 @@ export function DnaAudienceCardGrid({
 }) {
   return (
     <section className="space-y-4">
-      <h3 className="text-[18px] font-semibold text-[color:var(--t1)]">Select your target audience</h3>
-      <p className="-mt-1 text-[14px] text-[color:var(--t2)]">Who is this module primarily for?</p>
+      <h3 className="text-sn-lg font-semibold text-[color:var(--t1)]">Select your target audience</h3>
+      <p className="-mt-1 text-sn-base text-[color:var(--t2)]">Who is this module primarily for?</p>
       <div role="radiogroup" aria-label="Target audience" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {AUDIENCE_CARDS.map(({ id, title, description, metric }) => {
           const isSelected = selected === id
@@ -151,7 +151,7 @@ export function DnaAudienceCardGrid({
             >
               <span
                 className={cn(
-                  'mb-2 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                  'mb-2 inline-flex rounded-full px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide',
                   isSelected ? 'bg-white/20 text-white' : 'bg-[color:var(--s4)] text-[color:var(--t3)]',
                 )}
               >
@@ -160,7 +160,7 @@ export function DnaAudienceCardGrid({
               <span className="block text-sm font-bold text-current">{title}</span>
               <span
                 className={cn(
-                  'mt-1 block text-xs leading-snug sm:text-[13px]',
+                  'mt-1 block text-xs leading-snug sm:text-sn-sm',
                   isSelected ? 'text-white/85' : 'text-[color:var(--t2)]',
                 )}
               >
@@ -201,8 +201,8 @@ export function DnaSkillChipGrid({
 
   return (
     <section className="space-y-4">
-      <h3 className="text-[18px] font-semibold text-[color:var(--t1)]">Choose your focus skills</h3>
-      <p className="-mt-1 text-[14px] text-[color:var(--t2)]">Select up to {maxSkills} skills.</p>
+      <h3 className="text-sn-lg font-semibold text-[color:var(--t1)]">Choose your focus skills</h3>
+      <p className="-mt-1 text-sn-base text-[color:var(--t2)]">Select up to {maxSkills} skills.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {DNA_SKILL_PRESETS.map(({ label, description, Icon }) => {
           const selected = skills.includes(label)
@@ -382,12 +382,12 @@ export function DnaAdditionalContextField({
   return (
     <section className="space-y-5">
       <div>
-        <h3 className="text-[18px] font-semibold text-[color:var(--t1)]">
+        <h3 className="text-sn-lg font-semibold text-[color:var(--t1)]">
           Additional context <span className="font-normal text-[color:var(--t2)]">(optional)</span>
         </h3>
-        <p className="mt-1 text-[14px] text-[color:var(--t2)]">
+        <p className="mt-1 text-sn-base text-[color:var(--t2)]">
           Brief notes plus optional uploads — scenarios, decks, objection lists. We pull text locally; nothing is saved to
-          your Company DNA unless you upload there separately.
+          your Company Information unless you upload there separately.
         </p>
       </div>
 
@@ -410,10 +410,10 @@ export function DnaAdditionalContextField({
       </div>
 
       <div className="space-y-3">
-        <label id={mergedId} className="text-[13px] font-semibold text-[color:var(--t1)]">
+        <label id={mergedId} className="text-sn-sm font-semibold text-[color:var(--t1)]">
           Attach files <span className="font-normal text-[color:var(--t2)]">(optional)</span>
         </label>
-        <p className="text-[13px] text-[color:var(--t3)]">{helpLine}</p>
+        <p className="text-sn-sm text-[color:var(--t3)]">{helpLine}</p>
 
         <input
           ref={inputRef}
@@ -450,10 +450,10 @@ export function DnaAdditionalContextField({
           <span className="flex size-11 items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--bg)] text-[color:var(--blue)]">
             <UploadCloud className="size-5 shrink-0" aria-hidden strokeWidth={2} />
           </span>
-          <span className="text-[14px] font-semibold text-[color:var(--t1)]">
+          <span className="text-sn-base font-semibold text-[color:var(--t1)]">
             {atCapacity ? 'Maximum files attached' : 'Drop files or click to browse'}
           </span>
-          <span className="max-w-[32ch] text-[12px] leading-snug text-[color:var(--t3)]">
+          <span className="max-w-[32ch] text-sn-xs leading-snug text-[color:var(--t3)]">
             {!atCapacity ? `Up to ${maxFiles} files.` : `Remove one to attach another (${maxFiles} max).`}
           </span>
         </button>
@@ -478,8 +478,8 @@ export function DnaAdditionalContextField({
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{a.name}</p>
-                  <p className="text-[11px] text-[color:var(--t3)]">
+                  <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{a.name}</p>
+                  <p className="text-sn-xs text-[color:var(--t3)]">
                     {formatCtxSize(a.size)}
                     {a.status === 'ready' && ` · ${a.text.length.toLocaleString()} chars`}
                     {a.status === 'error' && a.error ? ` · ${a.error}` : null}

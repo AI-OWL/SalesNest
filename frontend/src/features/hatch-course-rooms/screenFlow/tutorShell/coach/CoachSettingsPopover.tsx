@@ -95,7 +95,7 @@ export function CoachSettingsPopover({
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
           >
-            <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+            <p className="mb-3 text-sn-xs font-bold uppercase tracking-[0.12em] text-[color:var(--t2)]">
               Settings
             </p>
             <div className="space-y-3">

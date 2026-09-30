@@ -197,7 +197,7 @@ function Pricing2({
 
       <div className="relative mx-auto max-w-7xl px-6 md:px-8">
         <div className="mx-auto flex max-w-5xl flex-col items-center gap-5 text-center">
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.32em] text-[#505058]">
+          <span className="font-mono text-sn-xs font-medium uppercase tracking-[0.32em] text-[#505058]">
             Pricing
           </span>
           <h2 className="font-display text-pretty text-[clamp(28px,4vw,44px)] font-bold tracking-[-0.035em] text-[color:var(--text)]">
@@ -218,7 +218,7 @@ function Pricing2({
             <Label htmlFor="sn-pr-billing" className="cursor-pointer text-[color:var(--text-40)]">
               Yearly
             </Label>
-            <span className="ml-1 hidden rounded-full border border-[color:var(--border)] bg-[color:var(--bg3)] px-2.5 py-0.5 text-[11px] font-medium text-[color:var(--brand)] sm:inline">
+            <span className="ml-1 hidden rounded-full border border-[color:var(--border)] bg-[color:var(--bg3)] px-2.5 py-0.5 text-sn-xs font-medium text-[color:var(--brand)] sm:inline">
               Save {ANNUAL_DISCOUNT_PCT}%
             </span>
           </div>
@@ -242,7 +242,7 @@ function Pricing2({
                   style={{ animationDelay: `${0.22 + i * 0.08}s` }}
                 >
                   {plan.badge ? (
-                    <div className="absolute right-4 top-4 rounded-full bg-[color:var(--brand)] px-3 py-1 text-[11px] font-bold text-white">
+                    <div className="absolute right-4 top-4 rounded-full bg-[color:var(--brand)] px-3 py-1 text-sn-xs font-bold text-white">
                       {plan.badge}
                     </div>
                   ) : null}
@@ -280,7 +280,7 @@ function Pricing2({
                     ) : null}
                     <ul className="space-y-3.5">
                       {plan.features.map((feature, index) => (
-                        <li key={index} className="flex items-start gap-2.5 text-sm text-[color:var(--text-40)] md:text-[15px]">
+                        <li key={index} className="flex items-start gap-2.5 text-sm text-[color:var(--text-40)] md:text-sn-base">
                           <CircleCheck className="mt-0.5 size-4 shrink-0 text-[color:var(--brand)]" aria-hidden />
                           <span>{feature.text}</span>
                         </li>

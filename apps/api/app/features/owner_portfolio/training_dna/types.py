@@ -1,4 +1,4 @@
-"""Enums and constants for Training & Company DNA."""
+"""Enums and constants for Training & Company Information."""
 
 from __future__ import annotations
 

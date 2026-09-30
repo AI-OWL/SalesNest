@@ -54,21 +54,21 @@ export function WidgetCard({
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h3 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+            <h3 className="text-sn-sm font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
               {title}
             </h3>
             {dataStatus && dataStatus !== 'live' ? (
-              <span className="rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--t2)]">
+              <span className="rounded-md bg-[color:var(--s3)] px-1.5 py-0.5 text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t2)]">
                 {dataStatus}
               </span>
             ) : null}
           </div>
-          <p className="mt-1 text-[12px] leading-snug text-[color:var(--t2)]">{insight}</p>
+          <p className="mt-1 text-sn-xs leading-snug text-[color:var(--t2)]">{insight}</p>
         </div>
         <button
           type="button"
           onClick={open}
-          className="shrink-0 text-[12px] font-medium text-[color:var(--blue)] hover:underline"
+          className="shrink-0 text-sn-xs font-medium text-[color:var(--blue)] hover:underline"
         >
           View details
         </button>
@@ -80,7 +80,7 @@ export function WidgetCard({
 
 export function WidgetEmpty({ message }: { message: string }) {
   return (
-    <div className="flex h-[180px] items-center justify-center rounded-xl border border-dashed border-[color:var(--line)] px-4 text-center text-[13px] text-[color:var(--t2)]">
+    <div className="flex h-[180px] items-center justify-center rounded-xl border border-dashed border-[color:var(--line)] px-4 text-center text-sn-sm text-[color:var(--t2)]">
       {message}
     </div>
   );

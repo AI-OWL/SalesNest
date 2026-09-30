@@ -34,7 +34,7 @@ const ROW_ONE: TestimonialCard[] = [
     name: 'Priya Nair',
     handle: '@priyaenablement',
     role: 'Head of Enablement, CloudDock',
-    quote: 'Company DNA made our training sound like us. The modules finally match our buyers and objections.',
+    quote: 'Company Information made our training sound like us. The modules finally match our buyers and objections.',
     metric: '89% rep engagement',
   },
   {
@@ -110,7 +110,7 @@ function Card({ card }: { card: TestimonialCard }) {
       <p className="mt-4 text-sm leading-relaxed text-[color:var(--text-subhead)]">{card.quote}</p>
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-[color:var(--border)] pt-3">
         <p className="truncate text-xs text-[color:var(--text-40)]">{card.role}</p>
-        <span className="shrink-0 rounded-full bg-[color:color-mix(in_oklab,var(--brand)_10%,transparent)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--brand)]">
+        <span className="shrink-0 rounded-full bg-[color:color-mix(in_oklab,var(--brand)_10%,transparent)] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--brand)]">
           {card.metric}
         </span>
       </div>

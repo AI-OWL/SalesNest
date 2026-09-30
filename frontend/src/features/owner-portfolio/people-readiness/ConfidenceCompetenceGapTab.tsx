@@ -65,7 +65,7 @@ function GapTooltip({
   const row = payload[0]!.payload;
   return (
     <div className="min-w-[188px] rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
-      <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[color:var(--t1)]">
+      <p className="flex items-center gap-1.5 text-sn-sm font-semibold text-[color:var(--t1)]">
         <span
           className="size-2.5 rounded-full ring-2 ring-[color:var(--s3)]"
           style={{ background: row.flagged ? 'var(--r)' : 'var(--blue)' }}
@@ -73,8 +73,8 @@ function GapTooltip({
         />
         {row.name}
       </p>
-      <p className={cn('mt-0.5 text-[12px]', PR.faint)}>{row.store}</p>
-      <div className="mt-2.5 grid grid-cols-[1fr_auto] gap-x-5 gap-y-1 text-[12.5px]">
+      <p className={cn('mt-0.5 text-sn-xs', PR.faint)}>{row.store}</p>
+      <div className="mt-2.5 grid grid-cols-[1fr_auto] gap-x-5 gap-y-1 text-sn-sm">
         <span className={PR.dim}>Quiz</span>
         <span className="text-right font-semibold tabular-nums text-[color:var(--t1)]">
           {row.confidence}
@@ -175,10 +175,10 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
     <div className={PR.gapCards}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className={cn('text-[15px] font-semibold tracking-[-0.02em]', PR.text)}>
+          <h2 className={cn('text-sn-base font-semibold tracking-[-0.02em]', PR.text)}>
             Confidence / competence gap
           </h2>
-          <p className={cn('mt-0.5 max-w-2xl text-[12.5px]', PR.dim)}>
+          <p className={cn('mt-0.5 max-w-2xl text-sn-sm', PR.dim)}>
             Quiz knowledge score vs demonstrated call / roleplay competence. High quiz score with
             low call competence is auto-flagged as a dangerous blind spot.
           </p>
@@ -209,7 +209,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
             <PeopleEmptyState
               icon={Eye}
               title="No confidence / competence pairs yet"
-              detail="Scatter appears once self ratings and roleplay scores are available."
+              detail="This chart appears once self ratings and practice scores are available."
             />
           ) : (
             <div className="px-5 pb-5 pt-5 sm:px-6">
@@ -225,10 +225,10 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
                     aria-hidden
                   />
                   <div>
-                    <p className={cn('text-[15px] font-semibold', PR.text)}>
+                    <p className={cn('text-sn-base font-semibold', PR.text)}>
                       No blind spots right now
                     </p>
-                    <p className={cn('mt-0.5 text-[13px] leading-snug', PR.dim)}>
+                    <p className={cn('mt-0.5 text-sn-sm leading-snug', PR.dim)}>
                       Confidence and competence are aligned across all {rows.length} scored
                       reps: no one sits in the dangerous high-quiz / low-call zone.
                     </p>
@@ -361,7 +361,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
                   }}
                   aria-hidden
                 >
-                  <span className="rounded-md bg-[color:color-mix(in_oklab,var(--r)_12%,transparent)] px-2 py-1 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[color:var(--r)] opacity-80">
+                  <span className="rounded-md bg-[color:color-mix(in_oklab,var(--r)_12%,transparent)] px-2 py-1 text-sn-xs font-bold uppercase tracking-[0.12em] text-[color:var(--r)] opacity-80">
                     Blind spot zone
                   </span>
                 </div>
@@ -391,7 +391,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
                       style={{ background: item.color }}
                       aria-hidden
                     />
-                    <span className="text-[11.5px] font-medium text-[color:var(--t2)]">
+                    <span className="text-sn-xs font-medium text-[color:var(--t2)]">
                       {item.label}
                     </span>
                   </div>
@@ -412,7 +412,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
             detail={
               flagFilter === 'blind'
                 ? `Nothing needs intervention right now: confidence and competence are aligned across all ${rows.length} scored reps.`
-                : 'Pairs appear once survey and roleplay scores are available.'
+                : 'Pairs appear once survey and practice scores are available.'
             }
           />
         </PeoplePanel>
@@ -460,6 +460,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
           totalItems={paged.totalItems}
           pageSize={paged.pageSize}
           onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         >
           {paged.slice.map((row, i) => (
             <TeamTableDataRow key={row.id} index={i}>
@@ -495,7 +496,7 @@ export function ConfidenceCompetenceGapTab({ model }: { model: PeopleReadinessMo
               <TeamTableCell compact>
                 <span
                   className={cn(
-                    'text-[15px] font-bold tabular-nums',
+                    'text-sn-base font-bold tabular-nums',
                     row.gapSize >= 15
                       ? 'text-[color:var(--r)]'
                       : row.gapSize >= 8

@@ -77,8 +77,8 @@ export function ProgressLoadingState({
         <CenterIcon className="size-9 text-[color:var(--blue)]" strokeWidth={1.5} aria-hidden />
       </div>
       <div className="text-center">
-        <p className="text-[20px] font-semibold text-[color:var(--t1)]">{title}</p>
-        <p className="mt-1.5 text-[14px] text-[color:var(--t2)]">{label}</p>
+        <p className="text-sn-lg font-semibold text-[color:var(--t1)]">{title}</p>
+        <p className="mt-1.5 text-sn-base text-[color:var(--t2)]">{label}</p>
       </div>
       <div className="h-1.5 w-80 max-w-full overflow-hidden rounded-full bg-[color:var(--line2)]">
         <div
@@ -86,7 +86,7 @@ export function ProgressLoadingState({
           style={{ width: `${value}%` }}
         />
       </div>
-      <p className="text-[13px] tabular-nums text-[color:var(--t3)]">{value}%</p>
+      <p className="text-sn-sm tabular-nums text-[color:var(--t3)]">{value}%</p>
       {checklistSteps && checklistSteps.length > 0 ? (
         <CourseBuildChecklist steps={checklistSteps} activeStepIndex={activeChecklistIndex} />
       ) : null}

@@ -29,8 +29,8 @@ function EmbeddedSettingsPanel({
   return (
     <div className={cn(SETTINGS_PANEL, 'overflow-hidden')}>
       <div className="border-b border-[color:var(--line2)] px-5 py-4">
-        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
-        <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{description}</p>
+        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</p>
+        <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">{description}</p>
       </div>
       {children}
     </div>
@@ -96,7 +96,7 @@ export function TeamInvitesWorkspace({
 
         {paywallNotice}
 
-        <p className="text-[11px] leading-relaxed text-[color:var(--t3)]">
+        <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
           Need invite history or advanced member management?{' '}
           <Link href="/team/invite" className="font-medium text-[color:var(--blue)] hover:underline">
             Open team workspace
@@ -117,20 +117,20 @@ export function TeamInvitesWorkspace({
       {showHeader ? (
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[color:var(--line)] pb-5">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-[color:var(--t3)]">
+            <p className="text-sn-xs font-bold uppercase tracking-widest text-[color:var(--t3)]">
               Organization
             </p>
             <h2 className="mt-1 text-[1.4rem] font-bold tracking-tight text-[color:var(--t1)]">
               Invite teammates
             </h2>
-            <p className="mt-1 text-[13px] text-[color:var(--t2)]">
+            <p className="mt-1 text-sn-sm text-[color:var(--t2)]">
               Send email invites with login credentials. New members appear on your roster after they
               accept.
             </p>
           </div>
           <Link
             href="/team"
-            className="inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+            className="inline-flex items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
           >
             View team
             <ChevronRight className="size-3.5" />

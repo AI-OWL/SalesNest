@@ -143,13 +143,14 @@ function BranchRepsRoster({
       totalItems={paged.totalItems}
       pageSize={paged.pageSize}
       onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
       minWidthClass="min-w-[560px]"
     >
       {paged.slice.map((rep, i) => (
         <TeamTableDataRow key={rep.id} index={i}>
           <TeamTableCell compact>
             <p className="font-medium text-[color:var(--t1)]">{rep.name}</p>
-            <p className={cn('mt-0.5 text-[12px]', PR.faint)}>{tenureLabel(rep.tenureDays)}</p>
+            <p className={cn('mt-0.5 text-sn-xs', PR.faint)}>{tenureLabel(rep.tenureDays)}</p>
           </TeamTableCell>
           <TeamTableCell compact>
             <StatusChip
@@ -214,7 +215,7 @@ function StatusChip({ status }: { status: RowStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold',
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sn-xs font-bold',
         meta.className,
       )}
     >
@@ -303,10 +304,10 @@ function CurrentBranchMixPanel({
             </PieChart>
           </ResponsiveContainer>
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-            <p className="text-[22px] font-bold tabular-nums leading-none tracking-[-0.03em] text-[color:var(--t1)]">
+            <p className="text-sn-xl font-bold tabular-nums leading-none tracking-[-0.03em] text-[color:var(--t1)]">
               {bucket.total}
             </p>
-            <p className={cn('mt-1 text-[11px] font-semibold uppercase tracking-[0.06em]', PR.faint)}>
+            <p className={cn('mt-1 text-sn-xs font-semibold uppercase tracking-[0.06em]', PR.faint)}>
               reps
             </p>
           </div>
@@ -339,13 +340,13 @@ function CurrentBranchMixPanel({
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold text-[color:var(--t1)]">{BAND[item.band].label}</p>
-                <p className={cn('text-[12px]', PR.faint)}>
+                <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{BAND[item.band].label}</p>
+                <p className={cn('text-sn-xs', PR.faint)}>
                   {item.count} rep{item.count === 1 ? '' : 's'}
                 </p>
               </div>
               <p
-                className="text-[16px] font-bold tabular-nums tracking-[-0.02em]"
+                className="text-sn-md font-bold tabular-nums tracking-[-0.02em]"
                 style={{ color: item.color }}
               >
                 {item.pct}%
@@ -389,10 +390,10 @@ export function RepReadinessDistributionTab({ model }: { model: PeopleReadinessM
   return (
     <div className={cn('relative', PR.gapCards)}>
       <div>
-        <h2 className={cn('text-[15px] font-semibold tracking-normal', PR.text)}>
+        <h2 className={cn('text-sn-base font-semibold tracking-normal', PR.text)}>
           Rep readiness
         </h2>
-        <p className={cn('mt-0.5 text-[12.5px]', PR.dim)}>
+        <p className={cn('mt-0.5 text-sn-sm', PR.dim)}>
           Learners at {activeBranchName}. Tap a band to filter the roster.
         </p>
       </div>

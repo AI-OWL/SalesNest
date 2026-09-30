@@ -105,7 +105,7 @@ function KpiTile({
       />
 
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+        <p className="text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
           {label}
         </p>
         <span
@@ -126,12 +126,12 @@ function KpiTile({
           {value}
         </p>
         {suffix && (
-          <span className="mb-0.5 text-[13px] font-semibold text-[color:var(--t1)]">{suffix}</span>
+          <span className="mb-0.5 text-sn-sm font-semibold text-[color:var(--t1)]">{suffix}</span>
         )}
       </div>
 
       {sub && (
-        <p className="mt-2 text-[12px] text-[color:var(--t1)]">{sub}</p>
+        <p className="mt-2 text-sn-xs text-[color:var(--t1)]">{sub}</p>
       )}
     </motion.article>
   );
@@ -169,7 +169,7 @@ function SkillCard({
 
       {/* Header: label + delta */}
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">
           {label}
         </p>
         {delta != null && Math.abs(delta) >= 0.5 && (
@@ -188,11 +188,11 @@ function SkillCard({
 
       {/* Score + out of 100 */}
       <div className="mt-2 flex items-end gap-1">
-        <p className="text-[32px] font-black leading-none tabular-nums tracking-tight text-[color:var(--t1)]">
+        <p className="text-sn-2xl font-black leading-none tabular-nums tracking-tight text-[color:var(--t1)]">
           {score > 0 ? score.toFixed(0) : '0'}
         </p>
         {score > 0 && (
-          <span className="mb-0.5 text-[11px] font-semibold text-[color:var(--t1)]">/100</span>
+          <span className="mb-0.5 text-sn-xs font-semibold text-[color:var(--t1)]">/100</span>
         )}
       </div>
 
@@ -228,11 +228,11 @@ function SkillCard({
 function SectionTitle({ children, meta }: { children: React.ReactNode; meta?: string }) {
   return (
     <div className="flex items-center justify-between">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">
         {children}
       </p>
       {meta && (
-        <span className="text-[11px] text-[color:var(--t2)]">{meta}</span>
+        <span className="text-sn-xs text-[color:var(--t2)]">{meta}</span>
       )}
     </div>
   );
@@ -308,12 +308,12 @@ export default function PersonalSkillsAnalyticsView() {
               <div className="mb-3 flex items-center gap-1.5">
                 <Link
                   href="/analytics"
-                  className="flex items-center gap-1 text-[11px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+                  className="flex items-center gap-1 text-sn-xs text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
                 >
                   Analytics
                 </Link>
                 <ChevronRight className="size-3 text-[color:var(--t2)]" />
-                <span className="text-[11px] font-medium text-[color:var(--t2)]">Skills</span>
+                <span className="text-sn-xs font-medium text-[color:var(--t2)]">Skills</span>
               </div>
               <h1 className="text-[clamp(1.5rem,3vw,2rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
                 Skill Analytics
@@ -322,7 +322,7 @@ export default function PersonalSkillsAnalyticsView() {
             <button
               onClick={() => refetch()}
               disabled={isRefetching}
-              className="inline-flex items-center gap-2 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:rgba(255,255,255,0.12)] hover:text-[color:var(--t1)] disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:border-[color:rgba(255,255,255,0.12)] hover:text-[color:var(--t1)] disabled:opacity-40"
             >
               <RefreshCw className={cn('size-3.5', isRefetching && 'animate-spin')} />
               Refresh
@@ -331,7 +331,7 @@ export default function PersonalSkillsAnalyticsView() {
 
           {/* ── Error banner ── */}
           {error && (
-            <div className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--blue)_30%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)] px-4 py-3 text-[13px] text-[color:var(--blue)]">
+            <div className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--blue)_30%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)] px-4 py-3 text-sn-sm text-[color:var(--blue)]">
               Failed to load skill data.{' '}
               <button onClick={() => refetch()} className="font-semibold underline underline-offset-2">
                 Retry
@@ -355,16 +355,16 @@ export default function PersonalSkillsAnalyticsView() {
               >
                 <BarChart2 className="size-9 text-[color:var(--blue)]" />
               </div>
-              <h3 className="text-[17px] font-bold text-[color:var(--t1)]">
+              <h3 className="text-sn-md font-bold text-[color:var(--t1)]">
                 Your Skill Profile is waiting
               </h3>
-              <p className="mx-auto mt-2.5 max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mx-auto mt-2.5 max-w-sm text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 Complete 3 practice calls to unlock your personalised 8-axis skill breakdown and
                 track your progress over time.
               </p>
               <button
                 onClick={() => router.push('/training')}
-                className="mt-7 inline-flex items-center gap-2 rounded-[9px] px-6 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+                className="mt-7 inline-flex items-center gap-2 rounded-[9px] px-6 py-2.5 text-sn-sm font-semibold text-white transition-opacity hover:opacity-90"
                 style={{ background: 'var(--blue)' }}
               >
                 <Zap className="size-4" />
@@ -432,17 +432,17 @@ export default function PersonalSkillsAnalyticsView() {
                       >
                         <Target className="size-3.5 text-[color:var(--blue)]" />
                       </span>
-                      <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">
+                      <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">
                         Skill Radar
                       </h2>
                     </div>
                     {data?.previous && (
-                      <span className="rounded-[4px] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] text-[color:var(--t2)]">
+                      <span className="rounded-[4px] bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs text-[color:var(--t2)]">
                         vs last session
                       </span>
                     )}
                   </div>
-                  <p className="mb-5 ml-8 text-[12px] text-[color:var(--t2)]">
+                  <p className="mb-5 ml-8 text-sn-xs text-[color:var(--t2)]">
                     8-axis performance snapshot
                   </p>
                   <SkillRadar data={data} loading={isLoading} compact />
@@ -461,9 +461,9 @@ export default function PersonalSkillsAnalyticsView() {
                       >
                         <BarChart2 className="size-3.5 text-[color:var(--blue)]" />
                       </span>
-                      <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">All Skills</h2>
+                      <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">All Skills</h2>
                     </div>
-                    <span className="text-[11px] text-[color:var(--t2)]">ranked by score</span>
+                    <span className="text-sn-xs text-[color:var(--t2)]">ranked by score</span>
                   </div>
 
                   {sortedKeys.map((key, i) => {
@@ -486,7 +486,7 @@ export default function PersonalSkillsAnalyticsView() {
                           {i + 1}
                         </span>
 
-                        <span className="w-[76px] shrink-0 text-[12px] font-medium text-[color:var(--t2)]">
+                        <span className="w-[76px] shrink-0 text-sn-xs font-medium text-[color:var(--t2)]">
                           {SKILL_LABELS_SHORT[key]}
                         </span>
 
@@ -503,7 +503,7 @@ export default function PersonalSkillsAnalyticsView() {
 
                         {/* Score */}
                         <span
-                          className="w-8 shrink-0 text-right text-[13px] font-black tabular-nums text-[color:var(--t1)]"
+                          className="w-8 shrink-0 text-right text-sn-sm font-black tabular-nums text-[color:var(--t1)]"
                         >
                           {score > 0 ? score.toFixed(0) : '0'}
                         </span>
@@ -511,13 +511,13 @@ export default function PersonalSkillsAnalyticsView() {
                         {/* Delta */}
                         {delta != null && Math.abs(delta) >= 0.5 ? (
                           <span
-                            className="w-9 shrink-0 text-right text-[10px] font-semibold tabular-nums"
+                            className="w-9 shrink-0 text-right text-sn-xs font-semibold tabular-nums"
                             style={{ color: 'var(--blue)' }}
                           >
                             {delta > 0 ? '+' : ''}{delta.toFixed(1)}
                           </span>
                         ) : (
-                          <span className="w-9 shrink-0 text-right text-[10px] text-[color:var(--t3)]">0</span>
+                          <span className="w-9 shrink-0 text-right text-sn-xs text-[color:var(--t3)]">0</span>
                         )}
                       </motion.div>
                     );
@@ -571,7 +571,7 @@ export default function PersonalSkillsAnalyticsView() {
                         />
                         <div className="mb-3 flex items-center gap-2.5">
                           <span
-                            className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-[13px] font-black"
+                            className="flex size-8 shrink-0 items-center justify-center rounded-[8px] text-sn-sm font-black"
                             style={{
                               background: 'color-mix(in oklab, var(--blue) 14%, transparent)',
                               color: 'var(--blue)',
@@ -580,11 +580,11 @@ export default function PersonalSkillsAnalyticsView() {
                           >
                             {tip.score.toFixed(0)}
                           </span>
-                          <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+                          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
                             {tip.label}
                           </p>
                         </div>
-                        <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+                        <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
                           {tip.tip}
                         </p>
                       </motion.div>
@@ -608,11 +608,11 @@ export default function PersonalSkillsAnalyticsView() {
                         >
                           <TrendingUp className="size-3.5 text-[color:var(--blue)]" />
                         </span>
-                        <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">
+                        <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">
                           Skill History
                         </h2>
                       </div>
-                      <p className="ml-8 text-[12px] text-[color:var(--t2)]">
+                      <p className="ml-8 text-sn-xs text-[color:var(--t2)]">
                         {data.history.length} session{data.history.length !== 1 ? 's' : ''} tracked
                       </p>
                     </div>
@@ -623,7 +623,7 @@ export default function PersonalSkillsAnalyticsView() {
                           <button
                             key={key}
                             onClick={() => toggleSkill(key)}
-                            className="rounded-[5px] border px-2.5 py-1 text-[10px] font-semibold transition-all"
+                            className="rounded-[5px] border px-2.5 py-1 text-sn-xs font-semibold transition-all"
                             style={
                               isActive
                                 ? {
@@ -689,8 +689,8 @@ export default function PersonalSkillsAnalyticsView() {
                     <Icon className="size-5 text-[color:var(--blue)]" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</p>
-                    <p className="mt-0.5 text-[12px] leading-snug text-[color:var(--t2)]">{desc}</p>
+                    <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</p>
+                    <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)]">{desc}</p>
                   </div>
                   <ChevronRight className="size-4 shrink-0 text-[color:var(--t2)] transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-[color:var(--t1)]" />
                 </button>

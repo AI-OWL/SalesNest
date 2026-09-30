@@ -404,7 +404,7 @@ def build_crm_insights(
     if not has_integrations:
         headline = (
             "No integrations connected. "
-            "Connect a CRM for Company DNA or workspace tools for knowledge sync."
+            "Connect a CRM for Company Information or workspace tools for knowledge sync."
         )
     elif data.sync_errors > 0:
         err_word = "error" if data.sync_errors == 1 else "errors"
@@ -414,12 +414,12 @@ def build_crm_insights(
         )
     elif data.connected_crms > 0 and not has_dna:
         headline = (
-            "CRM is connected but Company DNA is empty. "
+            "CRM is connected but Company Information is empty. "
             "Run a deal sync from Settings → Integrations."
         )
     elif has_dna:
         headline = (
-            f"Company DNA enriched with {_fmt_int(data.deals_in_dna)} deals and "
+            f"Company Information enriched with {_fmt_int(data.deals_in_dna)} deals and "
             f"{_fmt_int(data.objections_in_dna)} objections from CRM."
         )
     else:
@@ -527,7 +527,7 @@ def build_onboarding_insights(
     worst_gap = min(gap_items, key=lambda g: g.get("score", 0)) if gap_items else None
 
     if not gaps:
-        headline = "Complete Company DNA to unlock area scores and gap analysis."
+        headline = "Complete Company Information to unlock area scores and gap analysis."
     elif not ready:
         headline = (
             f"Org not training ready. DNA at {round(overall)}%, "

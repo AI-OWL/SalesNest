@@ -405,7 +405,7 @@ def _inject_industry_into_voice_persona(
     user_id_str: str,
     session_metadata: Optional[Dict[str, Any]] = None,
 ) -> None:
-    """Prepend sector + Company DNA context to prospect backstory."""
+    """Prepend sector + Company Information context to prospect backstory."""
     from app.features.company_dna.voice_dna_context import load_voice_dna_dict_for_user
 
     try:

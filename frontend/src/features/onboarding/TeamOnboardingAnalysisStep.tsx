@@ -65,7 +65,7 @@ export function TeamOnboardingAnalysisStep({
   const phaseTitle = analyzing
     ? 'Analyzing your documents'
     : activePipelinePhase === 'saving'
-      ? 'Structuring your Company DNA'
+      ? 'Structuring your Company Information'
       : activePipelinePhase === 'scoring'
         ? 'Scoring your profile'
         : setupComplete
@@ -78,7 +78,7 @@ export function TeamOnboardingAnalysisStep({
     ? undefined
     : setupComplete
       ? ready
-        ? `Company DNA is at ${DNA_REVIEW_COMPLETENESS_THRESHOLD}%+. Continue to review, or add optional details below.`
+        ? `Company Information is at ${DNA_REVIEW_COMPLETENESS_THRESHOLD}%+. Continue to review, or add optional details below.`
         : `You're at ${dnaPct}%. Fill what's missing below to reach ${DNA_REVIEW_COMPLETENESS_THRESHOLD}%.`
       : `You're at ${dnaPct}%. Add the missing details below.`;
 

@@ -50,12 +50,12 @@ const KPI_TILE = cn(
 
 const NAV_LINK = cn(
   'inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3',
-  'text-[12px] font-semibold text-[color:var(--t1)] transition-colors',
+  'text-sn-xs font-semibold text-[color:var(--t1)] transition-colors',
   'hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)]',
 );
 
 const NAV_LINK_GHOST = cn(
-  'inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)]',
+  'inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)]',
   'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]',
 );
 
@@ -199,9 +199,9 @@ export function SalesRepProfilePage() {
                     <p className="text-[clamp(2.25rem,4.5vw,3rem)] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
                       {level}
                     </p>
-                    <p className="mt-1 text-[11px] font-medium text-[color:var(--t2)]">current level</p>
+                    <p className="mt-1 text-sn-xs font-medium text-[color:var(--t2)]">current level</p>
                     {g ? (
-                      <p className="mt-1 text-[12px] font-semibold text-[color:var(--blue)]">
+                      <p className="mt-1 text-sn-xs font-semibold text-[color:var(--blue)]">
                         {xpPct}% to level {level + 1}
                       </p>
                     ) : null}
@@ -214,7 +214,7 @@ export function SalesRepProfilePage() {
                           style={{ width: `${xpPct}%` }}
                         />
                       </div>
-                      <div className="mt-1.5 flex justify-between text-[10px] tabular-nums text-[color:var(--t3)]">
+                      <div className="mt-1.5 flex justify-between text-sn-xs tabular-nums text-[color:var(--t3)]">
                         <span>{g.xp_in_level.toLocaleString()} XP</span>
                         <span>{g.xp_to_next.toLocaleString()} to go</span>
                       </div>
@@ -234,10 +234,10 @@ export function SalesRepProfilePage() {
                   </AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+                  <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
                     Your progress
                   </p>
-                  <p className="mt-1 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">
+                  <p className="mt-1 text-sn-base font-semibold leading-snug text-[color:var(--t1)]">
                     {(g?.xp_total ?? 0).toLocaleString()} total XP
                     {streakDays > 0 ? (
                       <>
@@ -253,10 +253,10 @@ export function SalesRepProfilePage() {
                 </div>
                 {userRank != null && userRank > 0 ? (
                   <div className="hidden shrink-0 text-right sm:block">
-                    <p className="text-[36px] font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)]">
+                    <p className="text-sn-2xl font-bold leading-none tracking-[-0.04em] text-[color:var(--t1)]">
                       #{userRank}
                     </p>
-                    <p className="mt-1 text-[11px] text-[color:var(--t2)]">team rank</p>
+                    <p className="mt-1 text-sn-xs text-[color:var(--t2)]">team rank</p>
                   </div>
                 ) : null}
               </div>
@@ -315,7 +315,7 @@ export function SalesRepProfilePage() {
                     <article key={item.name} className={KPI_TILE}>
                       <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                         <div className="flex items-start justify-between gap-3">
-                          <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+                          <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
                             {item.name}
                           </dt>
                           <div
@@ -334,7 +334,7 @@ export function SalesRepProfilePage() {
                           </dd>
                           <span
                             className={cn(
-                              'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
+                              'inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold tabular-nums ring-1 ring-inset ring-[color:var(--line2)]',
                               item.deltaClass,
                             )}
                           >
@@ -345,7 +345,7 @@ export function SalesRepProfilePage() {
                       <div className="border-t border-[color:color-mix(in_oklab,white_10%,transparent)]">
                         <Link
                           href={item.href}
-                          className="flex items-center justify-end px-5 py-3 text-[13px] font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
+                          className="flex items-center justify-end px-5 py-3 text-sn-sm font-medium text-[color:var(--blue)] transition-colors duration-200 hover:bg-white/[0.04]"
                         >
                           {item.cta} →
                         </Link>
@@ -363,8 +363,8 @@ export function SalesRepProfilePage() {
                   <TrendingUp className="size-[18px]" aria-hidden />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Practice calendar</h2>
-                  <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+                  <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Practice calendar</h2>
+                  <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
                     {activity
                       ? `${activity.total_active_days} active days · Longest streak ${activity.max_streak} days`
                       : 'Daily logins and training over the past year'}
@@ -380,7 +380,7 @@ export function SalesRepProfilePage() {
               ) : (
                 <div className="py-10 text-center">
                   <BarChart3 className="mx-auto mb-3 h-8 w-8 text-[color:var(--t3)]" aria-hidden />
-                  <p className="text-[13px] text-[color:var(--t2)]">
+                  <p className="text-sn-sm text-[color:var(--t2)]">
                     {activityLoading
                       ? 'Loading activity…'
                       : 'No activity yet. Complete a practice call to start your calendar.'}
@@ -400,15 +400,15 @@ export function SalesRepProfilePage() {
             <section id="achievements" aria-label="Achievements" className="pb-4">
               <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                  <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                     Achievements
                   </p>
-                  <h2 className="mt-1 text-[15px] font-semibold text-[color:var(--t1)]">Badges & milestones</h2>
-                  <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+                  <h2 className="mt-1 text-sn-base font-semibold text-[color:var(--t1)]">Badges & milestones</h2>
+                  <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
                     {unlockedCount} of {achievements.length} unlocked
                   </p>
                 </div>
-                <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold tabular-nums text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--line2)]">
+                <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold tabular-nums text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--line2)]">
                   {unlockedCount}/{achievements.length}
                 </span>
               </div>
@@ -416,7 +416,7 @@ export function SalesRepProfilePage() {
               {achievements.length === 0 ? (
                 <div className={cn(SURFACE, 'p-10 text-center')}>
                   <Award className="mx-auto mb-3 h-8 w-8 text-[color:var(--t3)]" aria-hidden />
-                  <p className="text-[13px] text-[color:var(--t2)]">
+                  <p className="text-sn-sm text-[color:var(--t2)]">
                     No badges yet — finish practice sessions to earn your first milestone.
                   </p>
                 </div>
@@ -434,7 +434,7 @@ export function SalesRepProfilePage() {
 
                   return (
                     <div key={category} className="mb-6 last:mb-0">
-                      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                      <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
                         {LABELS[category] ?? category}
                       </p>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -464,7 +464,7 @@ export function SalesRepProfilePage() {
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-start justify-between gap-2">
-                                  <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">
+                                  <p className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">
                                     {achievement.title}
                                   </p>
                                   {achievement.unlocked ? (
@@ -474,12 +474,12 @@ export function SalesRepProfilePage() {
                                     />
                                   ) : null}
                                 </div>
-                                <p className="mt-0.5 text-[11px] leading-relaxed text-[color:var(--t2)]">
+                                <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                                   {achievement.description}
                                 </p>
                                 {achievement.max_progress > 0 ? (
                                   <div className="mt-2.5">
-                                    <div className="mb-1 flex justify-between text-[10px] tabular-nums text-[color:var(--t3)]">
+                                    <div className="mb-1 flex justify-between text-sn-xs tabular-nums text-[color:var(--t3)]">
                                       <span>Progress</span>
                                       <span>
                                         {achievement.progress} / {achievement.max_progress}
@@ -506,7 +506,7 @@ export function SalesRepProfilePage() {
                                 {achievement.xp_reward > 0 ? (
                                   <p
                                     className={cn(
-                                      'mt-2 text-[10px] font-medium',
+                                      'mt-2 text-sn-xs font-medium',
                                       achievement.unlocked
                                         ? 'text-[color:var(--blue)]'
                                         : 'text-[color:var(--t3)]',

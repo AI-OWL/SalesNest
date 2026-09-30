@@ -221,7 +221,7 @@ export function CoachChat({ callId, compact = false }: Props) {
             <button
               key={p}
               onClick={() => sendMessage(p)}
-              className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-full border transition-all hover:border-primary/50 hover:text-foreground"
+              className="flex items-center gap-1 text-sn-xs px-2.5 py-1 rounded-full border transition-all hover:border-primary/50 hover:text-foreground"
               style={{ borderColor: 'var(--sn-border-md)', color: 'var(--sn-text-2)' }}
             >
               {p}

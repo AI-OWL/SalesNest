@@ -70,7 +70,7 @@ export function ActiveQuestion({
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className={cn('space-y-4', className)}
     >
-      <h2 className="text-base font-semibold leading-snug tracking-tight text-foreground sm:text-[17px]">
+      <h2 className="text-base font-semibold leading-snug tracking-tight text-foreground sm:text-sn-md">
         {question.question}
       </h2>
 

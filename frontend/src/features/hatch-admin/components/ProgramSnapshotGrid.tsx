@@ -48,12 +48,12 @@ function oneLineInsight(
   switch (key) {
     case 'companyResearch':
       return d.has_company_dna
-        ? `Company DNA at ${d.dna_overall_pct ?? 0}% — refresh ICP notes before the next campaign push.`
-        : 'Add buyer context so research and scenarios stay aligned with deals.';
+        ? `Company Information at ${d.dna_overall_pct ?? 0}%. Refresh prospect notes before the next push.`
+        : 'Add who you sell to so research and scenarios stay aligned with deals.';
     case 'course':
       return modules > 0
         ? `${d.new_hire_course_title || d.course_summary.title?.trim() || 'New hire course'} — ${modules}/${d.new_hire_module_target ?? 13} modules with DNA-backed content.`
-        : `Building ${d.new_hire_course_title || `${d.organization_name || 'client'} new hire course`} (${d.new_hire_module_target ?? 13} modules) from Company DNA.`;
+        : `Building ${d.new_hire_course_title || `${d.organization_name || 'client'} new hire course`} (${d.new_hire_module_target ?? 13} modules) from Company Information.`;
     case 'teamProgress':
       return t.total_enrolled > 0
         ? `${t.in_progress} active learners—spot stalls before week-end reviews.`
@@ -93,7 +93,7 @@ export function ProgramSnapshotGrid({ dashboard }: { dashboard: EnhancedDashboar
 
   return (
     <div>
-      <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">Program map</p>
+      <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">Program map</p>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => {
           const Icon = item.icon;
@@ -112,8 +112,8 @@ export function ProgramSnapshotGrid({ dashboard }: { dashboard: EnhancedDashboar
                   <Icon className="h-4 w-4" aria-hidden />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-400">{item.label}</p>
-                  <p className="mt-1 truncate text-[12px] leading-snug text-zinc-300" title={insight}>
+                  <p className="text-sn-xs font-bold uppercase tracking-wide text-zinc-400">{item.label}</p>
+                  <p className="mt-1 truncate text-sn-xs leading-snug text-zinc-300" title={insight}>
                     {insight}
                   </p>
                 </div>

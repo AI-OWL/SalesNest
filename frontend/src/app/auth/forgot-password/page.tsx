@@ -98,14 +98,14 @@ export default function ForgotPasswordPage() {
             <button
               type="button"
               onClick={() => setNoAccountWithEmail(false)}
-              className="w-full text-center text-[11px] font-medium text-[color:var(--brand)] hover:text-[color:var(--brand-hover)] hover:underline"
+              className="w-full text-center text-sn-xs font-medium text-[color:var(--brand)] hover:text-[color:var(--brand-hover)] hover:underline"
             >
               Try another email
             </button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-2">
-            <p className="text-start text-[11px] text-[color:var(--text-subhead)]">Work email</p>
+            <p className="text-start text-sn-xs text-[color:var(--text-subhead)]">Work email</p>
             <div className="relative">
               <Input
                 id="reset-email"
@@ -137,7 +137,7 @@ export default function ForgotPasswordPage() {
         )}
 
         {!success ? (
-          <p className="text-center text-[10px] leading-snug text-[color:var(--text-40)]">
+          <p className="text-center text-sn-xs leading-snug text-[color:var(--text-40)]">
             Remember your password?{' '}
             <Link
               href="/auth/login"

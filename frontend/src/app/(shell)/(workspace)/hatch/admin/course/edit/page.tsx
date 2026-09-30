@@ -50,11 +50,11 @@ function CourseEditWithAiInner() {
   if (!course) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <p className="mb-4 text-[14px] text-[color:var(--t2)]">No course found to edit.</p>
+        <p className="mb-4 text-sn-base text-[color:var(--t2)]">No course found to edit.</p>
         <button
           type="button"
           onClick={() => router.push('/library')}
-          className="inline-flex h-9 items-center rounded-lg bg-[color:var(--s2)] px-4 text-[13px] font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+          className="inline-flex h-9 items-center rounded-lg bg-[color:var(--s2)] px-4 text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
         >
           Back to Library
         </button>
@@ -65,12 +65,12 @@ function CourseEditWithAiInner() {
   const hatchAssistHidden = detailOpen;
 
   return (
-    <div className="space-y-7 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div className="space-y-7 antialiased">
       <header>
         <button
           type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
+          className="inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back
@@ -78,13 +78,13 @@ function CourseEditWithAiInner() {
 
         <div className="mt-5 flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+            <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
               {hatchAssistHidden ? 'Module editor' : 'Hatch Assist'}
             </p>
-            <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+            <h1 className="mb-2 text-sn-xl font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
               Edit with Hatch
             </h1>
-            <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+            <p className="text-sn-sm leading-snug text-[color:var(--t2)]">
               {hatchAssistHidden
                 ? 'Review lessons and regenerate content. Close the panel to use Hatch Assist again.'
                 : 'Review your course structure, reorder modules, or open a module for lesson details.'}
@@ -93,7 +93,7 @@ function CourseEditWithAiInner() {
           <button
             type="button"
             onClick={() => setEnrollOpen(true)}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-white transition-opacity duration-150 hover:opacity-90"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-sm font-semibold text-white transition-opacity duration-150 hover:opacity-90"
           >
             <UserPlus className="size-4" aria-hidden="true" />
             Assign

@@ -101,7 +101,7 @@ interface WizardState {
   successWeak: string
   successStrong: string
   generateFormat: GenerateFormat
-  /** Company context Q&A (optional — supplements Company DNA). */
+  /** Company context Q&A (optional — supplements Company Information). */
   ctxProduct: string
   ctxProspect: string
   ctxObjections: string
@@ -150,22 +150,22 @@ const SKILL_FOCUS_OPTIONS = [
   'Pricing defense',
   'Product knowledge',
   'Closing',
-  'Follow-up',
+  'Follow up',
   'Confidence',
   'Active listening',
 ]
 
 const FORMAT_OPTIONS: { id: GenerateFormat; label: string; desc: string }[] = [
   { id: 'quiz', label: 'Quiz', desc: 'Knowledge checks' },
-  { id: 'roleplay', label: 'Roleplay', desc: 'Live voice practice' },
-  { id: 'drill', label: 'Written drill', desc: 'Typed response reps' },
-  { id: 'all', label: 'All of them', desc: 'Quiz + roleplay + drill' },
+  { id: 'roleplay', label: 'Practice', desc: 'Live voice practice' },
+  { id: 'drill', label: 'Written drill', desc: 'Typed responses' },
+  { id: 'all', label: 'All of them', desc: 'Knowledge check, practice, and written drill' },
 ]
 
 const STEPS = [
   { short: 'Audience', full: 'Who is this for?' },
   { short: 'Details', full: 'Name & goal' },
-  { short: 'Scope', full: 'Course scope' },
+  { short: 'Scope', full: 'Training scope' },
   { short: 'Topics', full: 'Practice topics' },
   { short: 'Review', full: 'Review & generate' },
 ]
@@ -206,7 +206,7 @@ const TEAM_OPTIONS = [
 // ─── DNA topic suggestions ────────────────────────────────────────────────────
 
 /**
- * Returns short, fixed-label chips derived from which Company DNA fields are
+ * Returns short, fixed-label chips derived from which Company Information fields are
  * populated. Never surfaces raw DNA text as a chip label.
  */
 function buildSuggestions(dna?: CompanyDnaWire): string[] {
@@ -240,7 +240,7 @@ function StepStrip({ step, total }: { step: number; total: number }) {
                 {/* Circle */}
                 <span
                   className={cn(
-                    'flex size-7 items-center justify-center rounded-full text-[11px] font-bold ring-2',
+                    'flex size-7 items-center justify-center rounded-full text-sn-xs font-bold ring-2',
                     done
                       ? 'bg-[color:var(--blue)] text-white ring-[color:var(--bb)]'
                       : active
@@ -253,7 +253,7 @@ function StepStrip({ step, total }: { step: number; total: number }) {
                 {/* Label */}
                 <span
                   className={cn(
-                    'text-[11px] font-medium',
+                    'text-sn-xs font-medium',
                     active ? 'text-[color:var(--t1)]' : done ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
                   )}
                 >
@@ -276,7 +276,7 @@ function StepStrip({ step, total }: { step: number; total: number }) {
 
       {/* Mobile: thin progress bar */}
       <div className="flex items-center gap-3 sm:hidden">
-        <span className="text-[12px] font-medium text-[color:var(--t2)]">
+        <span className="text-sn-xs font-medium text-[color:var(--t2)]">
           Step {step + 1} of {total}
         </span>
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[color:var(--line2)]">
@@ -285,7 +285,7 @@ function StepStrip({ step, total }: { step: number; total: number }) {
             style={{ width: `${((step + 1) / total) * 100}%` }}
           />
         </div>
-        <span className="text-[12px] text-[color:var(--t3)]">{STEPS[step].short}</span>
+        <span className="text-sn-xs text-[color:var(--t3)]">{STEPS[step].short}</span>
       </div>
     </div>
   )
@@ -309,10 +309,10 @@ function ScopeAdjustmentCard({
         'border-[color:var(--line2)] bg-[color:var(--s2)] hover:border-[color:var(--blue)] hover:bg-[color:var(--s3)]',
       )}
     >
-      <span className="text-[13px] font-semibold text-[color:var(--t1)]">{option.label}</span>
-      <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">{option.description}</p>
+      <span className="text-sn-sm font-semibold text-[color:var(--t1)]">{option.label}</span>
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">{option.description}</p>
       <div
-        className="mt-1 flex flex-wrap items-center gap-2 rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-[11px] tabular-nums"
+        className="mt-1 flex flex-wrap items-center gap-2 rounded-[var(--r-md)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2 text-sn-xs tabular-nums"
         aria-label={`Preview: ${option.beforeLabel} becomes ${option.afterLabel}`}
       >
         <span className="font-medium text-[color:var(--t3)]">{option.beforeLabel}</span>
@@ -348,12 +348,12 @@ function AudienceCard({
       <span className="mt-0.5 text-2xl leading-none" aria-hidden>{option.icon}</span>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[14px] font-semibold text-[color:var(--t1)]">{option.label}</span>
-          <span className="rounded-full bg-[color:var(--bt)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[color:var(--blue)]">
+          <span className="text-sn-base font-semibold text-[color:var(--t1)]">{option.label}</span>
+          <span className="rounded-full bg-[color:var(--bt)] px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--blue)]">
             {option.tag}
           </span>
         </div>
-        <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">{option.desc}</p>
+        <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">{option.desc}</p>
       </div>
       {selected && (
         <span className="ml-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]">
@@ -388,10 +388,10 @@ function TeamCard({
     >
       <span className="text-2xl leading-none" aria-hidden>{option.icon}</span>
       <div>
-        <p className={cn('text-[13px] font-semibold', selected ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)]')}>
+        <p className={cn('text-sn-sm font-semibold', selected ? 'text-[color:var(--t1)]' : 'text-[color:var(--t2)]')}>
           {option.label}
         </p>
-        <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">{option.desc}</p>
+        <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{option.desc}</p>
       </div>
     </button>
   )
@@ -431,8 +431,8 @@ function CounterRow({
     >
       {/* Left: label + hint */}
       <div className="min-w-0">
-        <p className="text-[14px] font-medium text-[color:var(--t1)]">{label}</p>
-        <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">{hint}</p>
+        <p className="text-sn-base font-medium text-[color:var(--t1)]">{label}</p>
+        <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{hint}</p>
       </div>
 
       {/* Right: − value unit + */}
@@ -442,20 +442,20 @@ function CounterRow({
           disabled={value <= min}
           aria-label={`Decrease ${label}`}
           onClick={() => onChange(Math.max(min, value - 1))}
-          className="flex size-8 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] text-[15px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--t3)] hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex size-8 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] text-sn-base font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--t3)] hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-30"
         >
           −
         </button>
         <span className="w-16 text-center">
-          <span className="text-[20px] font-bold tabular-nums text-[color:var(--t1)]">{value}</span>
-          <span className="ml-1 text-[12px] text-[color:var(--t3)]">{unit}</span>
+          <span className="text-sn-lg font-bold tabular-nums text-[color:var(--t1)]">{value}</span>
+          <span className="ml-1 text-sn-xs text-[color:var(--t3)]">{unit}</span>
         </span>
         <button
           type="button"
           disabled={value >= max}
           aria-label={`Increase ${label}`}
           onClick={() => onChange(Math.min(max, value + 1))}
-          className="flex size-8 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] text-[15px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--t3)] hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-30"
+          className="flex size-8 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] text-sn-base font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--t3)] hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-30"
         >
           +
         </button>
@@ -488,7 +488,7 @@ function TopicPill({
       aria-pressed={selected}
       title={disabled ? disabledHint : undefined}
       className={cn(
-        'flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-all duration-150',
+        'flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sn-xs font-medium transition-all duration-150',
         selected
           ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
           : 'border-[color:var(--line2)] bg-transparent text-[color:var(--t2)] hover:border-[color:var(--line2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
@@ -508,15 +508,15 @@ function ReviewRow({ label, value, onEdit }: { label: string; value: string; onE
   return (
     <div className="flex items-start justify-between gap-4 border-b border-[color:var(--line)] py-3.5 last:border-0">
       <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">{label}</p>
-        <p className={cn('mt-0.5 text-[13px] leading-relaxed', value ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]')}>
+        <p className="text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">{label}</p>
+        <p className={cn('mt-0.5 text-sn-sm leading-relaxed', value ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]')}>
           {value || '0'}
         </p>
       </div>
       <button
         type="button"
         onClick={onEdit}
-        className="shrink-0 rounded-[var(--r-md)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
+        className="shrink-0 rounded-[var(--r-md)] px-2.5 py-1 text-sn-xs font-medium text-[color:var(--blue)] transition-colors hover:bg-[color:var(--bt)]"
       >
         Edit
       </button>
@@ -596,26 +596,26 @@ function CourseGenerationFailed({
         <AlertTriangle className="size-10 text-[color:var(--r)]" strokeWidth={2.5} aria-hidden />
       </div>
       <div className="max-w-lg space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--r)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--r)]">
           Generation failed
         </p>
-        <h2 className="text-[24px] font-semibold tracking-tight text-[color:var(--t1)]">
+        <h2 className="text-sn-xl font-semibold tracking-tight text-[color:var(--t1)]">
           We couldn&apos;t finish your course
         </h2>
-        <p className="text-left text-[14px] leading-relaxed text-[color:var(--t2)]">{message}</p>
+        <p className="text-left text-sn-base leading-relaxed text-[color:var(--t2)]">{message}</p>
       </div>
       <div className="flex w-full max-w-lg flex-col gap-3 sm:flex-row sm:justify-center">
         <button
           type="button"
           onClick={onBackToCourses}
-          className="flex flex-1 items-center justify-center rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+          className="flex flex-1 items-center justify-center rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-sn-base font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
         >
           Back to courses
         </button>
         <button
           type="button"
           onClick={onTryAgain}
-          className="flex flex-1 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3 text-[14px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+          className="flex flex-1 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3 text-sn-base font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
         >
           Try again
         </button>
@@ -666,19 +666,19 @@ function CourseGenerationComplete({
       <div className="max-w-md space-y-2">
         <p
           className={cn(
-            'text-[11px] font-semibold uppercase tracking-[0.12em]',
+            'text-sn-xs font-semibold uppercase tracking-[0.12em]',
             isSuccess ? 'text-[color:var(--blue)]' : 'text-[color:var(--r)]',
           )}
         >
           {copy.eyebrow}
         </p>
-        <h2 className="text-[24px] font-semibold tracking-tight text-[color:var(--t1)]">{copy.title}</h2>
-        <p className="text-[14px] leading-relaxed text-[color:var(--t2)]">
+        <h2 className="text-sn-xl font-semibold tracking-tight text-[color:var(--t1)]">{copy.title}</h2>
+        <p className="text-sn-base leading-relaxed text-[color:var(--t2)]">
           {copy.body(courseName, moduleCount, modulesWithLessons)}
         </p>
       </div>
       {warning ? (
-        <div className="w-full max-w-lg rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3 text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <div className="w-full max-w-lg rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3 text-left text-sn-sm leading-relaxed text-[color:var(--t2)]">
           {warning}
         </div>
       ) : null}
@@ -689,7 +689,7 @@ function CourseGenerationComplete({
               type="button"
               disabled={openingCourse}
               onClick={onOpenCourse}
-              className="flex flex-1 items-center justify-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-[14px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-wait disabled:opacity-70"
+              className="flex flex-1 items-center justify-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-3 text-sn-base font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-wait disabled:opacity-70"
             >
               {openingCourse ? 'Opening course…' : 'Open course'}
               {!openingCourse ? <ArrowRight className="size-4" aria-hidden /> : null}
@@ -699,7 +699,7 @@ function CourseGenerationComplete({
             type="button"
             onClick={onBackToLibrary}
             className={cn(
-              'flex flex-1 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3 text-[14px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+              'flex flex-1 items-center justify-center rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-3 text-sn-base font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
               !canOpenCourse && 'bg-[color:var(--blue)] text-white hover:bg-[color:var(--blue-h)] hover:text-white',
             )}
           >
@@ -707,7 +707,7 @@ function CourseGenerationComplete({
           </button>
         </div>
         {canOpenCourse && !isSuccess ? (
-          <p className="text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
+          <p className="text-center text-sn-xs leading-relaxed text-[color:var(--t3)]">
             Open the course to generate lessons on empty modules. Regenerate is available inside the course editor.
           </p>
         ) : null}
@@ -719,11 +719,11 @@ function CourseGenerationComplete({
 // ─── Shared input / textarea ──────────────────────────────────────────────────
 
 const fieldBase =
-  'w-full rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[14px] text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]'
+  'w-full rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-sn-base text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]'
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">
+    <p className="mb-1.5 text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">
       {children}
     </p>
   )
@@ -734,7 +734,7 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
 function StepHeading({ title }: { title: string; sub?: string }) {
   return (
     <div className="mb-6">
-      <h2 className="text-[22px] font-bold tracking-tight text-[color:var(--t1)]">{title}</h2>
+      <h2 className="text-sn-xl font-bold tracking-tight text-[color:var(--t1)]">{title}</h2>
     </div>
   )
 }
@@ -811,7 +811,7 @@ function applyStandardNewHireDefaults(
         : suggestedCourseName(companyName, 'new_hire', ''),
     courseGoal:
       p.courseGoal.trim() ||
-      'Ramp new hires from Company DNA through live-call readiness with voice checks on every module.',
+      'Ramp new hires from Company Information through live-call readiness with voice checks on every module.',
     expectations:
       p.expectations.trim() ||
       'Run discovery and handle top objections on live calls without manager support.',
@@ -928,7 +928,7 @@ export function CourseCreationWizard({
   })
   const suggestions = buildSuggestions(dna)
 
-  // Seed practice topics from Company DNA when the user reaches the topics step
+  // Seed practice topics from Company Information when the user reaches the topics step
   useEffect(() => {
     if (step !== 3) return
     setState((p) => {
@@ -964,7 +964,7 @@ export function CourseCreationWizard({
     setNewHireScopeMode('standard')
   }, [searchParams, initialAudience, dna?.company_name])
 
-  // Post-onboarding: land in wizard with Sales Ramp defaults (uses answers already in Company DNA)
+  // Post-onboarding: land in wizard with Sales Ramp defaults (uses answers already in Company Information)
   useEffect(() => {
     if (searchParams.get('from') !== 'onboarding') return
     setShowCustomAudience(false)
@@ -978,7 +978,7 @@ export function CourseCreationWizard({
     if (!brandNewHire || newHireScopeMode !== 'standard') return
     if (onboardingKickoffRef.current) return
     onboardingKickoffRef.current = true
-    setOnboardingRampNote('Building your Sales Ramp from Company DNA…')
+    setOnboardingRampNote('Building your Sales Ramp from Company Information…')
     void ensureNewHireProgram().then((ensured) => {
       if (!ensured.ok) {
         setOnboardingRampNote(null)
@@ -1338,7 +1338,7 @@ export function CourseCreationWizard({
       state.learningFocus.length > 0 && `Topics: ${state.learningFocus.join(', ')}`,
       state.successStrong && `A strong response sounds like: ${state.successStrong}`,
       state.successWeak && `A weak response sounds like: ${state.successWeak}`,
-      `Practice format: ${state.generateFormat === 'all' ? 'quiz, roleplay, and written drill' : state.generateFormat}`,
+      `Practice format: ${state.generateFormat === 'all' ? 'knowledge check, practice, and written drill' : state.generateFormat === 'roleplay' ? 'practice' : state.generateFormat === 'quiz' ? 'knowledge check' : 'written drill'}`,
       state.extraNotes && `Notes: ${state.extraNotes}`,
     ].filter(Boolean).join('\n')
 
@@ -1474,7 +1474,7 @@ export function CourseCreationWizard({
           <button
             type="button"
             onClick={() => { upd('audienceType', 'custom'); setShowCustomAudience(true) }}
-            className="flex items-center gap-2 rounded-[var(--r-xl)] border border-dashed border-[color:var(--line2)] px-5 py-4 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:border-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]"
+            className="flex items-center gap-2 rounded-[var(--r-xl)] border border-dashed border-[color:var(--line2)] px-5 py-4 text-sn-sm font-medium text-[color:var(--t3)] transition-colors hover:border-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t2)]"
           >
             <Plus className="size-4" aria-hidden />
             Add custom audience
@@ -1550,15 +1550,15 @@ export function CourseCreationWizard({
                     : 'border-[color:var(--line2)] bg-[color:var(--s2)] hover:bg-[color:var(--s3)]',
                 )}
               >
-                <p className="text-[13px] font-semibold text-[color:var(--t1)]">{opt.label}</p>
-                <p className="text-[11px] text-[color:var(--t3)]">{opt.desc}</p>
+                <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{opt.label}</p>
+                <p className="text-sn-xs text-[color:var(--t3)]">{opt.desc}</p>
               </button>
             ))}
           </div>
         </div>
         <div>
           <FieldLabel>Selling situation</FieldLabel>
-          <p className="-mt-1 mb-2 text-[11px] text-[color:var(--t3)]">
+          <p className="-mt-1 mb-2 text-sn-xs text-[color:var(--t3)]">
             Which conversations should reps practice? Pick any that apply.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -1570,7 +1570,7 @@ export function CourseCreationWizard({
                   type="button"
                   onClick={() => toggleInList('sellingSituations', s)}
                   className={cn(
-                    'rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors',
+                    'rounded-full border px-3.5 py-1.5 text-sn-xs font-medium transition-colors',
                     on
                       ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
                       : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:bg-[color:var(--s3)]',
@@ -1584,7 +1584,7 @@ export function CourseCreationWizard({
         </div>
         <div>
           <FieldLabel>Skill focus</FieldLabel>
-          <p className="-mt-1 mb-2 text-[11px] text-[color:var(--t3)]">Which skills should this lesson build?</p>
+          <p className="-mt-1 mb-2 text-sn-xs text-[color:var(--t3)]">Which skills should this lesson build?</p>
           <div className="flex flex-wrap gap-2">
             {SKILL_FOCUS_OPTIONS.map((s) => {
               const on = state.skillFocus.includes(s)
@@ -1594,7 +1594,7 @@ export function CourseCreationWizard({
                   type="button"
                   onClick={() => toggleInList('skillFocus', s)}
                   className={cn(
-                    'rounded-full border px-3.5 py-1.5 text-[12px] font-medium transition-colors',
+                    'rounded-full border px-3.5 py-1.5 text-sn-xs font-medium transition-colors',
                     on
                       ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
                       : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:bg-[color:var(--s3)]',
@@ -1620,21 +1620,21 @@ export function CourseCreationWizard({
           <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-2 duration-200">
             <StepHeading
               title="Standard new hire program"
-              sub="Your org’s Sales Ramp — a fixed 13 module path from Company DNA through voice readiness."
+              sub="Your org’s Sales Ramp — a fixed 13 module path from Company Information through voice readiness."
             />
             <div className="rounded-[var(--r-xl)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-5 py-4">
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">
                 Included in Sales Ramp
               </p>
-              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-[color:var(--t2)]">
-                <li>Company DNA, role, ICP, product, objections, and methodology</li>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                <li>Company Information, role, ICP, product, objections, and methodology</li>
                 <li>Learning reads, examples, guided practice, and a voice check per module</li>
-                <li>Content generated from your Company DNA — edit any module after creation</li>
+                <li>Content generated from your Company Information — edit any module after creation</li>
               </ul>
             </div>
             <div className="flex items-center gap-3 rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
               <Layers className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-              <p className="text-[13px] text-[color:var(--t2)]">
+              <p className="text-sn-sm text-[color:var(--t2)]">
                 <span className="font-semibold text-[color:var(--t1)]">
                   {STANDARD_NEW_HIRE_MODULE_COUNT} modules
                 </span>
@@ -1642,10 +1642,10 @@ export function CourseCreationWizard({
               </p>
             </div>
             <div className="rounded-[var(--r-xl)] border border-dashed border-[color:var(--line2)] bg-[color:var(--s1)] p-4">
-              <p className="text-[12px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">
                 Optional adjustments
               </p>
-              <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+              <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
                 Need something different? Pick an option below — each shows what changes before you continue.
               </p>
               <div className="mt-3 grid gap-2 sm:grid-cols-1">
@@ -1680,7 +1680,7 @@ export function CourseCreationWizard({
               applyStandardNewHireDefaults(setState, dna?.company_name)
               setNewHireScopeMode('standard')
             }}
-            className="self-start text-[13px] font-medium text-[color:var(--blue)] hover:underline"
+            className="self-start text-sn-sm font-medium text-[color:var(--blue)] hover:underline"
           >
             ← Use standard {STANDARD_NEW_HIRE_MODULE_COUNT}-module Sales Ramp instead
           </button>
@@ -1719,7 +1719,7 @@ export function CourseCreationWizard({
 
         <div className="flex items-center gap-3 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3">
           <Layers className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-          <p className="text-[13px] text-[color:var(--t2)]">
+          <p className="text-sn-sm text-[color:var(--t2)]">
             <span className="font-semibold text-[color:var(--t1)]">
               {state.numModules * state.lessonsPerModule} lessons
             </span>
@@ -1743,19 +1743,19 @@ export function CourseCreationWizard({
         <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-200">
           {/* Heading with a live "X / 5 selected" counter next to the subtitle */}
           <div className="mb-6">
-            <h2 className="text-[22px] font-bold tracking-tight text-[color:var(--t1)]">
+            <h2 className="text-sn-xl font-bold tracking-tight text-[color:var(--t1)]">
               What should reps practice?
             </h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
-              <p className="max-w-[52ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
-                Pick {TOPIC_SELECT_MIN} to {TOPIC_SELECT_MAX} skill areas for lessons and roleplay drills.
+              <p className="max-w-[52ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                Pick {TOPIC_SELECT_MIN} to {TOPIC_SELECT_MAX} skill areas for lessons and practice.
               </p>
               <span
                 role="status"
                 aria-live="polite"
                 title={atTopicMax ? topicLimitHint : undefined}
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold tabular-nums transition-colors',
+                  'inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-sn-xs font-semibold tabular-nums transition-colors',
                   atTopicMax
                     ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--blue)]'
                     : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]',
@@ -1765,7 +1765,7 @@ export function CourseCreationWizard({
               </span>
             </div>
             {atTopicMax && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[color:var(--t3)]">
+              <p className="mt-1.5 flex items-center gap-1.5 text-sn-xs text-[color:var(--t3)]">
                 <Dna className="size-3 text-[color:var(--blue)]" aria-hidden />
                 {topicLimitHint}
               </p>
@@ -1777,8 +1777,8 @@ export function CourseCreationWizard({
             {suggestions.length > 0 && (
               <div className="flex items-center gap-1.5 pb-0.5">
                 <Dna className="size-3 text-[color:var(--blue)]" aria-hidden />
-                <span className="text-[11px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">
-                  Suggested from your Company DNA
+                <span className="text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">
+                  Suggested from your Company Information
                 </span>
               </div>
             )}
@@ -1803,7 +1803,7 @@ export function CourseCreationWizard({
                   type="button"
                   onClick={() => toggleTopic(f)}
                   aria-pressed
-                  className="flex items-center gap-1.5 rounded-full border border-[color:var(--blue)] bg-[color:var(--bt)] px-3.5 py-1.5 text-[12px] font-medium text-[color:var(--t1)] transition-colors hover:opacity-80"
+                  className="flex items-center gap-1.5 rounded-full border border-[color:var(--blue)] bg-[color:var(--bt)] px-3.5 py-1.5 text-sn-xs font-medium text-[color:var(--t1)] transition-colors hover:opacity-80"
                 >
                   {f}
                   <X className="size-3 opacity-60" aria-hidden />
@@ -1844,7 +1844,7 @@ export function CourseCreationWizard({
                     setTopicInput('')
                   }
                 }}
-                className="flex items-center gap-1.5 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex items-center gap-1.5 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Plus className="size-4" aria-hidden />
                 Add
@@ -1870,14 +1870,14 @@ export function CourseCreationWizard({
 
           <div className="border-t border-[color:var(--line)]" />
 
-          {/* Company context — supplements Company DNA for this lesson */}
+          {/* Company context — supplements Company Information for this lesson */}
           <div className="flex flex-col gap-3">
             <FieldLabel>
               Company context{' '}
-              <span className="font-normal text-[color:var(--t3)]">— optional, pulls from Company DNA otherwise</span>
+              <span className="font-normal text-[color:var(--t3)]">— optional, pulls from Company Information otherwise</span>
             </FieldLabel>
             <div>
-              <p className="mb-1 text-[11px] text-[color:var(--t3)]">What product, service, or offer should this reference?</p>
+              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">What product, service, or offer should this reference?</p>
               <input
                 value={state.ctxProduct}
                 onChange={(e) => upd('ctxProduct', e.target.value)}
@@ -1887,7 +1887,7 @@ export function CourseCreationWizard({
               />
             </div>
             <div>
-              <p className="mb-1 text-[11px] text-[color:var(--t3)]">What prospect type should reps practice with?</p>
+              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">What prospect type should reps practice with?</p>
               <input
                 value={state.ctxProspect}
                 onChange={(e) => upd('ctxProspect', e.target.value)}
@@ -1897,7 +1897,7 @@ export function CourseCreationWizard({
               />
             </div>
             <div>
-              <p className="mb-1 text-[11px] text-[color:var(--t3)]">What objections or questions should be included?</p>
+              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">What objections or questions should be included?</p>
               <textarea
                 value={state.ctxObjections}
                 onChange={(e) => upd('ctxObjections', e.target.value)}
@@ -1908,7 +1908,7 @@ export function CourseCreationWizard({
               />
             </div>
             <div>
-              <p className="mb-1 text-[11px] text-[color:var(--t3)]">Any phrases reps should use or avoid?</p>
+              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">Any phrases reps should use or avoid?</p>
               <textarea
                 value={state.ctxPhrases}
                 onChange={(e) => upd('ctxPhrases', e.target.value)}
@@ -1929,7 +1929,7 @@ export function CourseCreationWizard({
               <span className="font-normal text-[color:var(--t3)]">— optional, sharpens grading</span>
             </FieldLabel>
             <div>
-              <p className="mb-1 text-[11px] text-[color:var(--t3)]">What a STRONG response sounds like</p>
+              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">What a STRONG response sounds like</p>
               <textarea
                 value={state.successStrong}
                 onChange={(e) => upd('successStrong', e.target.value)}
@@ -1940,7 +1940,7 @@ export function CourseCreationWizard({
               />
             </div>
             <div>
-              <p className="mb-1 text-[11px] text-[color:var(--t3)]">What a WEAK response sounds like</p>
+              <p className="mb-1 text-sn-xs text-[color:var(--t3)]">What a WEAK response sounds like</p>
               <textarea
                 value={state.successWeak}
                 onChange={(e) => upd('successWeak', e.target.value)}
@@ -1968,8 +1968,8 @@ export function CourseCreationWizard({
                       : 'border-[color:var(--line2)] bg-[color:var(--s2)] hover:bg-[color:var(--s3)]',
                   )}
                 >
-                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">{f.label}</p>
-                  <p className="text-[11px] text-[color:var(--t3)]">{f.desc}</p>
+                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{f.label}</p>
+                  <p className="text-sn-xs text-[color:var(--t3)]">{f.desc}</p>
                 </button>
               ))}
             </div>
@@ -2054,15 +2054,15 @@ export function CourseCreationWizard({
         {dna && (
           <div className="flex items-start gap-3 rounded-[var(--r-xl)] border border-[color:var(--bb)] bg-[color:var(--bt)] p-4">
             <Dna className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-            <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Lessons pull from your Company DNA — product, ICP, objections, competitors, and methodology — so content fits{' '}
+            <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
+              Lessons pull from your Company Information — product, ICP, objections, competitors, and methodology — so content fits{' '}
               <span className="font-semibold text-[color:var(--t1)]">{dna.company_name}</span>.
             </p>
           </div>
         )}
 
         {error && (
-          <div className="rounded-[var(--r-lg)] border border-[color:var(--rb,rgba(255,69,58,0.30))] bg-[color:var(--rt)] px-4 py-3 text-[13px] text-[color:var(--r)]">
+          <div className="rounded-[var(--r-lg)] border border-[color:var(--rb,rgba(255,69,58,0.30))] bg-[color:var(--rt)] px-4 py-3 text-sn-sm text-[color:var(--r)]">
             {error}
           </div>
         )}
@@ -2093,10 +2093,10 @@ export function CourseCreationWizard({
               <ArrowLeft className="size-4" aria-hidden />
             </button>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
                 Library
               </p>
-              <h1 className="text-[18px] font-bold tracking-tight text-[color:var(--t1)]">
+              <h1 className="text-sn-lg font-bold tracking-tight text-[color:var(--t1)]">
                 Create lesson
               </h1>
             </div>
@@ -2125,7 +2125,7 @@ export function CourseCreationWizard({
           {onboardingRampNote && !building && !completedCourseId && !fatalGenerationError ? (
             <div className="mb-6 flex items-start gap-3 rounded-[var(--r-lg)] border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3">
               <Dna className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
-              <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{onboardingRampNote}</p>
+              <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{onboardingRampNote}</p>
             </div>
           ) : null}
 
@@ -2148,7 +2148,7 @@ export function CourseCreationWizard({
             <button
               type="button"
               onClick={step === 0 ? handleClose : () => setStep((s) => Math.max(0, s - 1) as WizardStep)}
-              className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+              className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
             >
               <ArrowLeft className="size-4" aria-hidden />
               {step === 0 ? 'Cancel' : 'Back'}
@@ -2159,7 +2159,7 @@ export function CourseCreationWizard({
                 type="button"
                 disabled={!canProceed()}
                 onClick={advance}
-                className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Continue
                 <ArrowRight className="size-4" aria-hidden />
@@ -2168,7 +2168,7 @@ export function CourseCreationWizard({
               <button
                 type="button"
                 onClick={() => void generate()}
-                className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-[13px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-all hover:bg-[color:var(--blue-h)] hover:shadow-[0_4px_20px_rgba(79,142,247,0.38)]"
+                className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-sn-sm font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-all hover:bg-[color:var(--blue-h)] hover:shadow-[0_4px_20px_rgba(79,142,247,0.38)]"
               >
                 <Layers className="size-4" aria-hidden />
                 Generate course

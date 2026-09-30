@@ -65,7 +65,7 @@ export function CoursesProgressMatrixPanel({
       ) : (
         <>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-[11px]">
+            <table className="w-full min-w-[640px] border-collapse text-sn-xs">
               <thead>
                 <tr>
                   <th className="sticky left-0 z-10 bg-[color:var(--s1)] px-2 py-2 text-left font-medium text-[color:var(--t2)]">
@@ -120,7 +120,7 @@ export function CoursesProgressMatrixPanel({
               </tbody>
             </table>
           </div>
-          <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-[color:var(--t2)]">
+          <div className="mt-3 flex flex-wrap gap-3 text-sn-xs text-[color:var(--t2)]">
             <LegendSwatch className={TONE_BG.green} label="Passed" />
             <LegendSwatch className={TONE_BG.blue} label="In progress" />
             <LegendSwatch className={TONE_BG.amber} label="Passed · low score" />

@@ -16,7 +16,7 @@ export function skillMatrixScoreClass(score: number): string {
 /** Matrix table cell (fixed height, centered). */
 export function skillMatrixCellClass(score: number): string {
   return cn(
-    'flex h-8 items-center justify-center rounded-lg text-[10px] font-bold',
+    'flex h-8 items-center justify-center rounded-lg text-sn-xs font-bold',
     skillMatrixScoreClass(score),
   );
 }

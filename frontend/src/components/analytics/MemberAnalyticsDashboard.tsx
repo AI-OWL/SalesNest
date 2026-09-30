@@ -356,7 +356,7 @@ function ChartTooltip({
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] shadow-xl">
+    <div className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-sn-xs shadow-xl">
       {label ? <p className="mb-1 text-[color:var(--t3)]">{label}</p> : null}
       {payload.map((p) => (
         <p key={p.name} className="font-medium text-[color:var(--t1)]">
@@ -392,7 +392,7 @@ function Panel({ title, subtitle, icon: Icon, children, className, compact }: Pa
           <h3
             className={cn(
               'font-semibold text-[color:var(--t1)]',
-              compact ? 'text-[12px]' : 'text-[14px]',
+              compact ? 'text-sn-xs' : 'text-sn-base',
             )}
           >
             {title}
@@ -401,7 +401,7 @@ function Panel({ title, subtitle, icon: Icon, children, className, compact }: Pa
             <p
               className={cn(
                 'text-[color:var(--t2)]',
-                compact ? 'mt-0.5 text-[10px]' : 'mt-0.5 text-[12px]',
+                compact ? 'mt-0.5 text-sn-xs' : 'mt-0.5 text-sn-xs',
               )}
             >
               {subtitle}
@@ -427,7 +427,7 @@ function EmptyChart({
     <div
       className={cn(
         'flex items-center justify-center text-center text-[color:var(--t3)]',
-        tall ? 'h-[128px] text-[12px]' : compact ? 'h-[88px] text-[12px]' : 'h-[180px] text-[12px]',
+        tall ? 'h-[128px] text-sn-xs' : compact ? 'h-[88px] text-sn-xs' : 'h-[180px] text-sn-xs',
       )}
     >
       {message}
@@ -449,7 +449,7 @@ function BottleneckTreemap({ nodes, compact }: { nodes: TreemapNode[]; compact?:
             style={{ backgroundColor: node.fill, flexBasis }}
             title={`${node.name}: ${node.size}`}
           >
-            <span className="line-clamp-2 text-[10px] font-medium leading-tight text-white">{node.name}</span>
+            <span className="line-clamp-2 text-sn-xs font-medium leading-tight text-white">{node.name}</span>
           </div>
         );
       })}
@@ -751,7 +751,7 @@ export function MemberAnalyticsDashboard({
                   key={s.name}
                   className={cn(
                     'flex items-center justify-between gap-2',
-                    panelCompact ? 'text-[10px]' : 'text-[12px]',
+                    panelCompact ? 'text-sn-xs' : 'text-sn-xs',
                   )}
                 >
                   <span className="flex items-center gap-1.5 text-[color:var(--t2)]">
@@ -815,7 +815,7 @@ export function MemberAnalyticsDashboard({
 
         <Panel title="Daily login activity" subtitle="Past 7 days · time of day" icon={Activity} compact={compact}>
           <div className={cn('space-y-1.5', compact && 'scale-[0.92] origin-top-left')}>
-            <div className="grid grid-cols-[2rem_repeat(6,1fr)] gap-1 text-[10px] text-[color:var(--t3)]">
+            <div className="grid grid-cols-[2rem_repeat(6,1fr)] gap-1 text-sn-xs text-[color:var(--t3)]">
               <span />
               {HOUR_SLOTS.map((h) => (
                 <span key={h} className="text-center">
@@ -825,7 +825,7 @@ export function MemberAnalyticsDashboard({
             </div>
             {DAY_LABELS.map((day, di) => (
               <div key={day} className="grid grid-cols-[2rem_repeat(6,1fr)] gap-1">
-                <span className="text-[10px] text-[color:var(--t3)]">{day}</span>
+                <span className="text-sn-xs text-[color:var(--t3)]">{day}</span>
                 {HOUR_SLOTS.map((_, hi) => {
                   const v = loginGrid[di]?.[hi] ?? 0;
                   const opacity = v === 0 ? 0.08 : 0.15 + (v / maxHeat) * 0.75;
@@ -879,10 +879,10 @@ export function MemberAnalyticsDashboard({
                 <p className="text-[clamp(2rem,4vw,2.75rem)] font-bold tabular-nums tracking-[-0.04em] text-[color:var(--t1)]">
                   {avgScore != null ? `${avgScore}%` : `${completionPct}%`}
                 </p>
-                <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+                <p className="mt-2 text-sn-sm text-[color:var(--t2)]">
                   {avgScore != null ? 'Average session score' : 'Overall completion'}
                 </p>
-                <p className="mt-4 text-[12px] text-[color:var(--t3)]">
+                <p className="mt-4 text-sn-xs text-[color:var(--t3)]">
                   {memberDetail?.completed_modules ?? memberRep?.completed_modules ?? 0} of{' '}
                   {memberDetail?.total_modules ?? memberRep?.total_modules ?? 0} modules done
                   {memberDetail?.total_time_spent_seconds
@@ -895,10 +895,10 @@ export function MemberAnalyticsDashboard({
                 <p className="text-[clamp(2rem,4vw,2.75rem)] font-bold tabular-nums tracking-[-0.04em] text-[color:var(--t1)]">
                   {recentActive}
                 </p>
-                <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+                <p className="mt-2 text-sn-sm text-[color:var(--t2)]">
                   active members of {enrolledCount} enrolled
                 </p>
-                <p className="mt-4 text-[12px] text-[color:var(--t3)]">
+                <p className="mt-4 text-sn-xs text-[color:var(--t3)]">
                   {Math.round((recentActive / Math.max(1, enrolledCount)) * 100)}% team engagement this week
                 </p>
               </>
@@ -919,17 +919,17 @@ export function MemberAnalyticsDashboard({
                 </span>
                 {achievement ? (
                   <>
-                    <p className="text-[13px] font-semibold text-emerald-400">Completed</p>
-                    <p className="mt-1 max-w-[20ch] text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
+                    <p className="text-sn-sm font-semibold text-emerald-400">Completed</p>
+                    <p className="mt-1 max-w-[20ch] text-sn-base font-semibold leading-snug text-[color:var(--t1)]">
                       {achievement.title}
                     </p>
-                    <p className="mt-2 text-[28px] font-bold tabular-nums text-[color:var(--t1)]">{achievement.pct}%</p>
+                    <p className="mt-2 text-sn-xl font-bold tabular-nums text-[color:var(--t1)]">{achievement.pct}%</p>
                   </>
                 ) : (
                   <>
-                    <p className="text-[13px] font-semibold text-[color:var(--t2)]">In progress</p>
-                    <p className="mt-2 text-[28px] font-bold tabular-nums text-[color:var(--t1)]">{completionPct}%</p>
-                    <p className="mt-1 text-[12px] text-[color:var(--t3)]">Keep going — first module completion coming up</p>
+                    <p className="text-sn-sm font-semibold text-[color:var(--t2)]">In progress</p>
+                    <p className="mt-2 text-sn-xl font-bold tabular-nums text-[color:var(--t1)]">{completionPct}%</p>
+                    <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Keep going — first module completion coming up</p>
                   </>
                 )}
               </>
@@ -938,9 +938,9 @@ export function MemberAnalyticsDashboard({
                 <span className="mb-3 flex size-12 items-center justify-center rounded-full bg-emerald-500/15 ring-1 ring-emerald-500/30">
                   <Trophy className="size-6 text-emerald-400" />
                 </span>
-                <p className="text-[13px] font-semibold text-emerald-400">Team average</p>
-                <p className="mt-2 text-[28px] font-bold tabular-nums text-[color:var(--t1)]">{completionPct}%</p>
-                <p className="mt-1 text-[12px] text-[color:var(--t3)]">Across all enrolled members</p>
+                <p className="text-sn-sm font-semibold text-emerald-400">Team average</p>
+                <p className="mt-2 text-sn-xl font-bold tabular-nums text-[color:var(--t1)]">{completionPct}%</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Across all enrolled members</p>
               </>
             )}
           </div>

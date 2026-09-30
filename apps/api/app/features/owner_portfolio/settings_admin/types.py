@@ -107,7 +107,7 @@ ROLE_PERMISSION_SUMMARY: dict[str, dict[str, list[str]]] = {
         ],
         "cannot": [
             "invite users",
-            "edit Company DNA",
+            "edit Company Information",
             "view other reps' data beyond what their manager shares",
             "access billing or integrations",
         ],

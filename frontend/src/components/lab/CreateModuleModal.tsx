@@ -197,7 +197,7 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
               </div>
             ))}
           </div>
-          <p className="text-center text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <p className="text-center text-sn-xs font-semibold uppercase tracking-wide text-muted-foreground">
             {STEPS[step]}
           </p>
 
@@ -255,7 +255,7 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {(
                   [
-                    { id: 'dna' as const, label: 'From Company DNA', hint: 'Recommended', featured: true },
+                    { id: 'dna' as const, label: 'From Company Information', hint: 'Recommended', featured: true },
                     { id: 'wizard' as const, label: 'Hatch', hint: 'Guided questions', featured: false },
                     { id: 'upload' as const, label: 'Upload document', hint: 'PDF / Doc / Text', featured: false },
                     { id: 'manual' as const, label: 'Start from scratch', hint: 'Blank canvas', featured: false },
@@ -285,7 +285,7 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
                       </span>
                     ) : null}
                     <span className="text-foreground">{o.label}</span>
-                    <span className="text-[11px] font-normal text-muted-foreground">{o.hint}</span>
+                    <span className="text-sn-xs font-normal text-muted-foreground">{o.hint}</span>
                   </button>
                 ))}
               </div>
@@ -384,7 +384,7 @@ export function CreateModuleModal({ open, onOpenChange, entry, onCreated }: Crea
                       }}
                       className="h-9 border-0 bg-transparent px-0 text-sm font-semibold focus-visible:ring-0"
                     />
-                    <span className="shrink-0 rounded-md border border-border px-2 py-0.5 text-[10px] font-bold uppercase text-muted-foreground">
+                    <span className="shrink-0 rounded-md border border-border px-2 py-0.5 text-sn-xs font-bold uppercase text-muted-foreground">
                       {row.type}
                     </span>
                   </li>

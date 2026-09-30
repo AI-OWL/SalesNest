@@ -265,7 +265,7 @@ export default function HatchTeamProgressPage() {
             key={k.label}
             className={hatchElevatedCard('p-3')}
           >
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-sn-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {k.label}
             </p>
             <p className="mt-1 text-lg font-semibold text-foreground truncate" title={k.value}>
@@ -414,7 +414,7 @@ export default function HatchTeamProgressPage() {
           </p>
         </div>
         <div className="rounded-xl border border-border overflow-hidden">
-          <table className="w-full text-sm">
+          <table className="sn-table-05 w-full text-sm">
             <thead className="bg-muted/40 text-muted-foreground text-xs uppercase">
               <tr>
                 <th className="text-left p-3">Rep</th>
@@ -469,7 +469,7 @@ export default function HatchTeamProgressPage() {
                       : '0'}
                     </td>
                     <td className="p-3">
-                      <span className={cn('text-[11px] font-medium px-2 py-0.5 rounded-full', b.className)}>
+                      <span className={cn('text-sn-xs font-medium px-2 py-0.5 rounded-full', b.className)}>
                         {b.label}
                       </span>
                     </td>
@@ -605,7 +605,7 @@ export default function HatchTeamProgressPage() {
                               <span className="truncate font-medium">{m.module_title}</span>
                               <span className="text-muted-foreground shrink-0 text-xs capitalize">{m.status}</span>
                             </div>
-                            <span className="text-[11px] text-muted-foreground">{voiceLabel}</span>
+                            <span className="text-sn-xs text-muted-foreground">{voiceLabel}</span>
                           </li>
                         );
                       })}

@@ -44,13 +44,13 @@ function Stat({
 }) {
   return (
     <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-      <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+      <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
         {label}
       </p>
-      <p className="mt-1 text-[18px] font-semibold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]">
+      <p className="mt-1 text-sn-lg font-semibold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]">
         {value}
       </p>
-      {hint ? <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{hint}</p> : null}
     </div>
   );
 }
@@ -66,7 +66,7 @@ function Section({
 }) {
   return (
     <section className="space-y-2.5">
-      <h3 className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+      <h3 className="inline-flex items-center gap-1.5 text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
         <Icon className="size-3.5" aria-hidden />
         {title}
       </h3>
@@ -90,16 +90,16 @@ function RooftopReport({ row }: { row: RooftopRankRow }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[13px] text-[color:var(--t2)]">{row.brand}</p>
-          <p className="mt-1 text-[12px] text-[color:var(--t3)]">Rank #{row.rank} · {row.risk}</p>
+          <p className="text-sn-sm text-[color:var(--t2)]">{row.brand}</p>
+          <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Rank #{row.rank} · {row.risk}</p>
         </div>
         <div className="text-right">
-          <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
             Readiness
           </p>
           <p
             className={cn(
-              'text-[28px] font-semibold tabular-nums tracking-[-0.03em]',
+              'text-sn-xl font-semibold tabular-nums tracking-[-0.03em]',
               readinessTone(row.readinessAvg) === 'red'
                 ? 'text-[color:var(--r)]'
                 : 'text-[color:var(--t1)]',
@@ -124,7 +124,7 @@ function RooftopReport({ row }: { row: RooftopRankRow }) {
       </div>
 
       <Section title="What this means" icon={TrendingUp}>
-        <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
           {row.moduleCompletionPct >= 75 && (row.quizAvg == null || row.quizAvg >= 70)
             ? `${row.store} is among the stronger rooftops on training completion and scores. Use it as a playbook source for lagging stores.`
             : row.moduleCompletionPct < 50
@@ -140,8 +140,8 @@ function ManagerReport({ row }: { row: ManagerRankRow }) {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-[13px] text-[color:var(--t2)]">{row.store}</p>
-        <p className="mt-1 text-[12px] text-[color:var(--t3)]">Rank #{row.rank}</p>
+        <p className="text-sn-sm text-[color:var(--t2)]">{row.store}</p>
+        <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Rank #{row.rank}</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Pending reviews" value={String(row.pendingReviews)} />
@@ -159,7 +159,7 @@ function ManagerReport({ row }: { row: ManagerRankRow }) {
         <Stat label="Status" value={row.disengaged ? 'Needs attention' : 'On track'} />
       </div>
       <Section title="Coaching signal" icon={UserCog}>
-        <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
           {row.disengaged
             ? `${row.name} shows lag or bottleneck friction. Clear the oldest pending reviews and confirm weekly coaching cadence.`
             : row.lagLabel
@@ -176,11 +176,11 @@ function SalesRepReport({ row }: { row: SalesRepRankRow }) {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[13px] text-[color:var(--t2)]">
+          <p className="text-sn-sm text-[color:var(--t2)]">
             {row.store}
             {row.region ? ` · ${row.region}` : ''}
           </p>
-          <p className="mt-1 text-[12px] text-[color:var(--t3)]">Rank #{row.rank}</p>
+          <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Rank #{row.rank}</p>
         </div>
         <ToneChip
           tone={row.band === 'green' ? 'green' : row.band === 'yellow' ? 'amber' : 'red'}
@@ -194,13 +194,13 @@ function SalesRepReport({ row }: { row: SalesRepRankRow }) {
       </div>
       <Section title="Skill focus" icon={Target}>
         {row.weakSkills.length === 0 ? (
-          <p className="text-[13px] text-[color:var(--t2)]">No weak objection categories flagged.</p>
+          <p className="text-sn-sm text-[color:var(--t2)]">No weak objection categories flagged.</p>
         ) : (
           <ul className="space-y-1.5">
             {row.weakSkills.map((s) => (
               <li
                 key={s}
-                className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[13px] text-[color:var(--t1)]"
+                className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-sn-sm text-[color:var(--t1)]"
               >
                 {s}
               </li>
@@ -210,7 +210,7 @@ function SalesRepReport({ row }: { row: SalesRepRankRow }) {
       </Section>
       {row.pinpointer ? (
         <Section title="Pinpointer" icon={GraduationCap}>
-          <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{row.pinpointer}</p>
+          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{row.pinpointer}</p>
         </Section>
       ) : null}
     </div>
@@ -221,17 +221,17 @@ function UserReport({ row }: { row: UserRankRow }) {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-[13px] capitalize text-[color:var(--t2)]">
+        <p className="text-sn-sm capitalize text-[color:var(--t2)]">
           {row.role === 'salesrep' ? 'Sales rep' : row.role} · {row.store}
         </p>
-        <p className="mt-1 text-[12px] text-[color:var(--t3)]">Rank #{row.rank}</p>
+        <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Rank #{row.rank}</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Performance score" value={fmtNum(row.score)} />
         <Stat label="Role" value={row.role === 'salesrep' ? 'Sales rep' : row.role} />
       </div>
       <Section title="Summary" icon={Users}>
-        <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{row.detail}</p>
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{row.detail}</p>
       </Section>
     </div>
   );
@@ -248,7 +248,7 @@ function RampReport({ row }: { row: RampStoreRow }) {
         <Stat label="Avg readiness" value={fmtNum(row.avgReadiness)} />
       </div>
       <Section title="Time to floor" icon={Clock3}>
-        <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
           {row.avgDaysToFloor == null
             ? 'Not enough onboarding completions to estimate time-to-floor yet.'
             : row.avgDaysToFloor <= 45
@@ -263,7 +263,7 @@ function RampReport({ row }: { row: RampStoreRow }) {
 function RoiReport({ row }: { row: TrainingRoiRow }) {
   return (
     <div className="space-y-6">
-      <p className="text-[13px] text-[color:var(--t2)]">{row.brand}</p>
+      <p className="text-sn-sm text-[color:var(--t2)]">{row.brand}</p>
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Training completion" value={fmtPct(row.trainingCompletionPct)} />
         <Stat label="Avg rep score" value={fmtNum(row.avgRepScore)} />
@@ -281,7 +281,7 @@ function RoiReport({ row }: { row: TrainingRoiRow }) {
         <Stat label="ROI index" value={fmtNum(row.roiIndex)} hint="Completion × close composite" />
       </div>
       <Section title="Training vs conversion" icon={TrendingUp}>
-        <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
           {row.closeRate == null
             ? 'Close-rate CRM metrics are not wired for this store yet. Training completion is shown from LMS only.'
             : row.trainingCompletionPct >= 70 && row.closeRate >= 20
@@ -323,7 +323,7 @@ function SkillStoreReport({
         />
       </div>
       <Section title="Skill gap" icon={Target}>
-        <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
           {strongest && weakest
             ? `${storeName} is strong on ${strongest} but weak on ${weakest}. Clone the strong module pattern into the weak category, then assign roleplay drills to the bottom quartile.`
             : `Not enough objection attempts yet at ${storeName} to call a clear strength/weakness pair.`}
@@ -399,7 +399,7 @@ export function LeaderboardReportDrawer({
       subtitle={subtitle}
       widthClassName="max-w-2xl"
     >
-      <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+      <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1.5 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
         <Icon className="size-3.5" aria-hidden />
         Full report
       </div>

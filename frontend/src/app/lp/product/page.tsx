@@ -4,7 +4,7 @@ import { BrainCircuit, Mic2, BarChart3, Library, Plug, Users } from 'lucide-reac
 const features = [
   {
     icon: BrainCircuit,
-    title: 'Company DNA',
+    title: 'Company Information',
     href: '/lp/product/company-dna',
     body: 'Build a report card from websites, documents, and CRM context so every module is grounded in your actual product and buyers.',
   },
@@ -47,7 +47,7 @@ export default function MarketingProductPage() {
         <p className="section-eyebrow">Product</p>
         <h1 className="lp-h1">Hatch sales training built from your real company context</h1>
         <p className="lp-lead">
-          SalesNest helps teams turn Company DNA into modules, voice practice, and manager ready proof of readiness.
+          SalesNest helps teams turn Company Information into modules, voice practice, and manager ready proof of readiness.
         </p>
       </header>
 

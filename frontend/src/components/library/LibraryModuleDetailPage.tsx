@@ -75,7 +75,7 @@ function formatShortDate(iso: string): string {
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-/** Matches workspace / Company DNA content rail — uses full main column width. */
+/** Matches workspace / Company Information content rail — uses full main column width. */
 const MODULE_PAGE_GUTTER = 'mx-auto w-full max-w-[1400px] px-6 sm:px-8 lg:px-10'
 
 /** Borderless slabs — depth from `--bg` via inset highlight + soft drop shadow (workspace rails). */
@@ -192,12 +192,12 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
             <BookOpen className="size-7 text-[color:var(--t3)]" aria-hidden />
           </div>
           <div>
-            <p className="text-[17px] font-semibold text-[color:var(--t1)]">We couldn’t open this course</p>
-            <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{err ?? 'Course not found'}</p>
+            <p className="text-sn-md font-semibold text-[color:var(--t1)]">We couldn’t open this course</p>
+            <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">{err ?? 'Course not found'}</p>
           </div>
           <Link
             href="/library"
-            className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-5 py-2.5 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
+            className="inline-flex items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-5 py-2.5 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
           >
             <ArrowLeft className="size-4" aria-hidden />
             Back to library
@@ -214,7 +214,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
     <div className="sn-library-page w-full bg-[color:var(--bg)]">
       <div className="w-full">
         <div className={`${MODULE_PAGE_GUTTER} pb-16 pt-5 sm:pb-20 sm:pt-7`}>
-          <nav className="mb-5 flex flex-wrap items-center gap-1.5 text-[12px] text-[color:var(--t3)]" aria-label="Breadcrumb">
+          <nav className="mb-5 flex flex-wrap items-center gap-1.5 text-sn-xs text-[color:var(--t3)]" aria-label="Breadcrumb">
             <Link href="/library" className="inline-flex items-center gap-1 font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]">
               <Library className="size-3.5 shrink-0 opacity-80" aria-hidden />
               Library
@@ -234,24 +234,24 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                   <ArrowLeft className="size-[18px]" strokeWidth={2} aria-hidden />
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">Training course</p>
-                  <h1 className="mt-1.5 text-[26px] font-semibold leading-[1.15] tracking-[-0.03em] text-[color:var(--t1)] sm:text-[30px]">
+                  <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">Training course</p>
+                  <h1 className="mt-1.5 text-sn-xl font-semibold leading-[1.15] tracking-[-0.03em] text-[color:var(--t1)] sm:text-sn-xl">
                     {mod.title}
                   </h1>
-                  <p className="mt-3 max-w-[min(100%,52rem)] text-[14px] leading-relaxed text-[color:var(--t2)] lg:max-w-[60rem]">
+                  <p className="mt-3 max-w-[min(100%,52rem)] text-sn-base leading-relaxed text-[color:var(--t2)] lg:max-w-[60rem]">
                     {purposeCopy(mod)}
                   </p>
 
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <span className="inline-flex items-center rounded-full bg-[color:var(--s2)] px-3 py-1 text-[11px] font-medium text-[color:var(--t2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                    <span className="inline-flex items-center rounded-full bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-medium text-[color:var(--t2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
                       {mod.type_label}
                     </span>
-                    <span className="inline-flex items-center rounded-full bg-[color:var(--s2)] px-3 py-1 text-[11px] font-medium text-[color:var(--t2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                    <span className="inline-flex items-center rounded-full bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-medium text-[color:var(--t2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
                       {CATEGORY_LABEL[mod.category] ?? mod.category}
                     </span>
                     <span
                       className={cn(
-                        'inline-flex items-center rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide',
+                        'inline-flex items-center rounded-full px-3 py-1 text-sn-xs font-semibold uppercase tracking-wide',
                         statusBadgeStyles(mod.status),
                       )}
                     >
@@ -260,7 +260,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                     {mod.track_id ? (
                       <Link
                         href={`/library/tracks/${encodeURIComponent(mod.track_id)}`}
-                        className="inline-flex items-center gap-1 rounded-full bg-[color:var(--s2)] px-3 py-1 text-[11px] font-medium text-[color:var(--blue)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors hover:bg-[color:var(--bt)]"
+                        className="inline-flex items-center gap-1 rounded-full bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-medium text-[color:var(--blue)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-colors hover:bg-[color:var(--bt)]"
                       >
                         <Layers className="size-3" aria-hidden />
                         View track
@@ -275,7 +275,7 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                   href={hatchEditor}
                   title={LIBRARY_COURSE_EDITOR_OPEN_TITLE}
                   aria-label={libraryCourseEditorOpenAriaLabel()}
-                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-4 py-2.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
                 >
                   <PenLine className="size-4 shrink-0 opacity-95" aria-hidden />
                   {LIBRARY_COURSE_EDITOR_LABEL}
@@ -285,36 +285,36 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
 
             <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:gap-4">
               <div className={cn('px-4 py-3.5 lg:px-5 lg:py-4', MODULE_STAT_WELL)}>
-                <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                <div className="flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
                   <BookOpen className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                   Lessons
                 </div>
-                <p className="mt-2 text-[24px] font-semibold tabular-nums leading-none text-[color:var(--t1)]">{mod.lesson_count}</p>
-                <p className="mt-1 text-[11px] text-[color:var(--t3)]">In this course</p>
+                <p className="mt-2 text-sn-xl font-semibold tabular-nums leading-none text-[color:var(--t1)]">{mod.lesson_count}</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t3)]">In this course</p>
               </div>
               <div className={cn('px-4 py-3.5 lg:px-5 lg:py-4', MODULE_STAT_WELL)}>
-                <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                <div className="flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
                   <Clock className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                   Seat time
                 </div>
-                <p className="mt-2 text-[24px] font-semibold tabular-nums leading-none text-[color:var(--t1)]">{mod.estimated_minutes}</p>
-                <p className="mt-1 text-[11px] text-[color:var(--t3)]">Minutes est.</p>
+                <p className="mt-2 text-sn-xl font-semibold tabular-nums leading-none text-[color:var(--t1)]">{mod.estimated_minutes}</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Minutes est.</p>
               </div>
               <div className={cn('px-4 py-3.5 lg:px-5 lg:py-4', MODULE_STAT_WELL)}>
-                <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                <div className="flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
                   <Users className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                   Assigned
                 </div>
-                <p className="mt-2 text-[24px] font-semibold tabular-nums leading-none text-[color:var(--t1)]">{assigned}</p>
-                <p className="mt-1 text-[11px] text-[color:var(--t3)]">{assigned === 0 ? 'Not assigned yet' : 'Reps on this course'}</p>
+                <p className="mt-2 text-sn-xl font-semibold tabular-nums leading-none text-[color:var(--t1)]">{assigned}</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t3)]">{assigned === 0 ? 'Not assigned yet' : 'Reps on this course'}</p>
               </div>
               <div className={cn('px-4 py-3.5 lg:px-5 lg:py-4', MODULE_STAT_WELL)}>
-                <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+                <div className="flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
                   <CalendarDays className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                   Updated
                 </div>
-                <p className="mt-2 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{formatShortDate(mod.updated_at)}</p>
-                <p className="mt-1 text-[11px] text-[color:var(--t3)]">Created {formatShortDate(mod.created_at)}</p>
+                <p className="mt-2 text-sn-base font-semibold leading-snug text-[color:var(--t1)]">{formatShortDate(mod.updated_at)}</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Created {formatShortDate(mod.created_at)}</p>
               </div>
             </div>
           </header>
@@ -323,8 +323,8 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
             {mod.built_from_dna_at ? (
               <div className="flex gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_14px_36px_-22px_rgba(0,0,0,0.55)] sm:px-5">
                 <div>
-                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">Built from Company DNA</p>
-                  <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Built from Company Information</p>
+                  <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                     Snapshot {new Date(mod.built_from_dna_at).toLocaleString()} — this course keeps that context until you regenerate from the library.
                   </p>
                 </div>
@@ -335,8 +335,8 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
               <div className="flex gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--a)_12%,var(--s2))] px-4 py-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_14px_36px_-22px_rgba(0,0,0,0.55)] sm:px-5">
                 <AlertTriangle className="mt-0.5 size-5 shrink-0 text-[color:var(--a)]" aria-hidden />
                 <div>
-                  <p className="text-[13px] font-semibold text-[color:var(--t1)]">Company DNA has changed since this was built</p>
-                  <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Company Information has changed since this was built</p>
+                  <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                     Regenerate from the library editor when you are ready so drills match your latest profile.
                   </p>
                 </div>
@@ -348,26 +348,26 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
             <section className={cn('p-5 sm:p-7 xl:col-span-5', MODULE_PRIMARY_SLAB)}>
             <div className="flex flex-col gap-1 border-b border-[color:var(--line)] pb-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">What reps practice</h2>
-                <p className="mt-1 text-[16px] font-semibold text-[color:var(--t1)]">Course summary</p>
+                <h2 className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">What reps practice</h2>
+                <p className="mt-1 text-sn-md font-semibold text-[color:var(--t1)]">Course summary</p>
               </div>
               {!hasLessons && mod.status === 'draft' ? (
-                <p className="text-[12px] text-[color:var(--t3)]">No lesson list yet — start in Hatch</p>
+                <p className="text-sn-xs text-[color:var(--t3)]">No lesson list yet — start in Hatch</p>
               ) : null}
             </div>
-            <p className="mt-5 text-[15px] leading-relaxed text-[color:var(--t2)]">{mod.description || 'No short description was added. Add one in Hatch so managers know what this course covers.'}</p>
+            <p className="mt-5 text-sn-base leading-relaxed text-[color:var(--t2)]">{mod.description || 'No short description was added. Add one in Hatch so managers know what this course covers.'}</p>
           </section>
 
             <section className={cn('p-5 sm:p-7 xl:col-span-7', MODULE_PRIMARY_SLAB)}>
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">Lesson plan</h2>
-                <p className="mt-1 text-[16px] font-semibold text-[color:var(--t1)]">
+                <h2 className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">Lesson plan</h2>
+                <p className="mt-1 text-sn-md font-semibold text-[color:var(--t1)]">
                   {hasLessons ? `${mod.lessons.length} lesson${mod.lessons.length === 1 ? '' : 's'}` : 'Structure coming next'}
                 </p>
               </div>
               {hasLessons ? (
-                <p className="text-[12px] text-[color:var(--t3)]">Order and duration as reps will see them</p>
+                <p className="text-sn-xs text-[color:var(--t3)]">Order and duration as reps will see them</p>
               ) : null}
             </div>
 
@@ -376,35 +376,35 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                 <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] xl:mx-0">
                   <Layers className="size-6 text-[color:var(--blue)]" aria-hidden />
                 </div>
-                <p className="mt-4 text-[15px] font-semibold text-[color:var(--t1)]">No lessons in this course yet</p>
-                <p className="mx-auto mt-2 max-w-[44ch] text-[13px] leading-relaxed text-[color:var(--t2)] xl:mx-0 xl:max-w-[52ch]">
+                <p className="mt-4 text-sn-base font-semibold text-[color:var(--t1)]">No lessons in this course yet</p>
+                <p className="mx-auto mt-2 max-w-[44ch] text-sn-sm leading-relaxed text-[color:var(--t2)] xl:mx-0 xl:max-w-[52ch]">
                   Hatch is where lessons, activities, and course wiring live. Open the editor to add your first block, or return to the library to duplicate a template.
                 </p>
-                <ol className="mx-auto mt-6 max-w-md space-y-3 text-left text-[13px] text-[color:var(--t2)] xl:mx-0 xl:max-w-none">
+                <ol className="mx-auto mt-6 max-w-md space-y-3 text-left text-sn-sm text-[color:var(--t2)] xl:mx-0 xl:max-w-none">
                   <li className="flex gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">1</span>
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-sn-xs font-bold text-[color:var(--blue)]">1</span>
                     <span>Open <strong className="font-semibold text-[color:var(--t1)]">{LIBRARY_COURSE_EDITOR_LABEL}</strong> for this course.</span>
                   </li>
                   <li className="flex gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">2</span>
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-sn-xs font-bold text-[color:var(--blue)]">2</span>
                     <span>Add lessons (voice drills, reading, scored steps) and estimated time.</span>
                   </li>
                   <li className="flex gap-3">
-                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-[11px] font-bold text-[color:var(--blue)]">3</span>
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] text-sn-xs font-bold text-[color:var(--blue)]">3</span>
                     <span>Connect this course to a program so assignments and reporting light up.</span>
                   </li>
                 </ol>
                 <div className="mt-8 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:justify-center xl:justify-start">
                   <Link
                     href={hatchEditor}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
                   >
                     <PenLine className="size-4" aria-hidden />
                     Add lessons with Hatch AI
                   </Link>
                   <Link
                     href="/library"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-5 py-2.5 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-5 py-2.5 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] hover:bg-[color:var(--bt)]"
                   >
                     Browse library
                   </Link>
@@ -418,12 +418,12 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
                     className={cn(MODULE_LESSON_ROW, 'flex items-center justify-between gap-3 px-4 py-3.5 text-left')}
                   >
                     <div className="min-w-0">
-                      <p className="text-[14px] font-medium text-[color:var(--t1)]">
+                      <p className="text-sn-base font-medium text-[color:var(--t1)]">
                         {i + 1}. {lesson.title}
                       </p>
-                      <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">{lessonTypeLabel(lesson.type)}</p>
+                      <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{lessonTypeLabel(lesson.type)}</p>
                     </div>
-                    <span className="shrink-0 rounded-md bg-[color:var(--s3)] px-2 py-1 text-[11px] font-medium tabular-nums text-[color:var(--t2)]">
+                    <span className="shrink-0 rounded-md bg-[color:var(--s3)] px-2 py-1 text-sn-xs font-medium tabular-nums text-[color:var(--t2)]">
                       {lesson.duration_minutes} min
                     </span>
                   </li>
@@ -435,37 +435,37 @@ export function LibraryModuleDetailPage({ moduleId }: { moduleId: string }) {
 
           {assigned > 0 ? (
             <section className={cn('mt-6 px-5 py-4 sm:px-6', MODULE_SECONDARY_SLAB)}>
-              <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Assigned reps</h3>
+              <h3 className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Assigned reps</h3>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {mod.assigned_reps.map((r) => (
                   <li
                     key={r.id}
-                    className="inline-flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] py-1 pl-1 pr-3 text-[12px] font-medium text-[color:var(--t1)]"
+                    className="inline-flex items-center gap-2 rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] py-1 pl-1 pr-3 text-sn-xs font-medium text-[color:var(--t1)]"
                   >
-                    <span className="flex size-7 items-center justify-center rounded-full bg-[color:var(--bt)] text-[10px] font-bold text-[color:var(--blue)]" aria-hidden>
+                    <span className="flex size-7 items-center justify-center rounded-full bg-[color:var(--bt)] text-sn-xs font-bold text-[color:var(--blue)]" aria-hidden>
                       {r.initials}
                     </span>
                     <span className="max-w-[12rem] truncate">{r.name}</span>
-                    <span className="tabular-nums text-[11px] text-[color:var(--t3)]">{r.completion_pct}%</span>
+                    <span className="tabular-nums text-sn-xs text-[color:var(--t3)]">{r.completion_pct}%</span>
                   </li>
                 ))}
               </ul>
             </section>
           ) : mod.status !== 'archived' ? (
-            <p className="mt-6 text-center text-[12px] text-[color:var(--t3)]">Assign reps from Hatch once this course is on a published path.</p>
+            <p className="mt-6 text-center text-sn-xs text-[color:var(--t3)]">Assign reps from Hatch once this course is on a published path.</p>
           ) : null}
 
           <div className="mt-10 flex flex-col-reverse gap-2 border-t border-[color:var(--line)] pt-8 sm:flex-row sm:items-center sm:justify-between">
             <Link
               href="/library"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-transparent py-2.5 text-[13px] font-semibold text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-transparent py-2.5 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
             >
               <ArrowLeft className="size-4" aria-hidden />
               Back to library
             </Link>
             <Link
               href={hatchEditor}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
             >
               Continue in Hatch
               <ChevronRight className="size-4" aria-hidden />

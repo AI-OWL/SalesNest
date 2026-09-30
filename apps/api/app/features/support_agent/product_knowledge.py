@@ -2,7 +2,7 @@
 Curated product help knowledge base (global, not tenant-specific).
 
 Retrieved by lightweight lexical scoring for low latency (no vector round-trip).
-Tenant RAG (Company DNA + org facts) is layered on top in context_builder.
+Tenant RAG (Company Information + org facts) is layered on top in context_builder.
 """
 
 from __future__ import annotations
@@ -73,13 +73,13 @@ ARTICLES: tuple[HelpArticle, ...] = (
     ),
     HelpArticle(
         id="company-dna",
-        title="Company DNA",
+        title="Company Information",
         audience="admin",
         path_hints=("/companydna", "/hatch/setup/dna"),
-        keywords=("dna", "company dna", "insights", "icp", "generate"),
+        keywords=("dna", "Company Information", "insights", "icp", "generate"),
         body=(
-            "Company DNA captures your product, ICP, objections, and competitors. "
-            "Admins open Company DNA to review or regenerate. "
+            "Company Information captures your product, ICP, objections, and competitors. "
+            "Admins open Company Information to review or regenerate. "
             "DNA grounds Hatch module generation and support answers for your org only."
         ),
     ),

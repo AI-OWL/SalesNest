@@ -25,8 +25,8 @@ const OAUTH_PROVIDERS = new Set<CallCaptureProviderId>(['google_meet', 'zoom', '
 
 const STEPS = [
   { title: 'Link your tools', body: 'Connect Google Meet, Zoom, Webex, or your phone.' },
-  { title: 'Paste meeting link', body: 'Copy the Meet link and send our bot to join the call.' },
-  { title: 'Review your call', body: 'After the call, read your AI coaching summary in Call coaching.' },
+  { title: 'Paste meeting link', body: 'Copy the meeting link and have SalesNest join the conversation.' },
+  { title: 'Review the conversation', body: 'Afterward, read coaching notes in Call coaching.' },
 ] as const
 
 function ConnectionCard({
@@ -57,19 +57,19 @@ function ConnectionCard({
     >
       <div className="space-y-2">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-[15px] font-semibold text-[color:var(--t1)]">{title}</h3>
+          <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">{title}</h3>
           {comingSoon ? (
-            <span className="shrink-0 rounded-full bg-[color:var(--s3)] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
+            <span className="shrink-0 rounded-full bg-[color:var(--s3)] px-2.5 py-0.5 text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t3)]">
               Soon
             </span>
           ) : connected ? (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[color:color-mix(in_oklab,#30d158_12%,var(--s3))] px-2.5 py-0.5 text-[10px] font-semibold text-[#30d158]">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[color:color-mix(in_oklab,#30d158_12%,var(--s3))] px-2.5 py-0.5 text-sn-xs font-semibold text-[#30d158]">
               <CheckCircle2 className="size-3" aria-hidden />
               Linked
             </span>
           ) : null}
         </div>
-        <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{tagline}</p>
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{tagline}</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -260,7 +260,7 @@ export function CallConnectPage({
 
   if (loading) {
     return (
-      <div className={cn('flex items-center gap-2 text-[13px] text-[color:var(--t2)]', className)}>
+      <div className={cn('flex items-center gap-2 text-sn-sm text-[color:var(--t2)]', className)}>
         <Loader2 className="size-4 animate-spin" />
         Loading…
       </div>
@@ -279,14 +279,14 @@ export function CallConnectPage({
               {CALL_CAPTURE_LINK.pageTitle}
             </h1>
           </div>
-          <p className="max-w-xl text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <p className="max-w-xl text-sn-base leading-relaxed text-[color:var(--t2)]">
             {CALL_CAPTURE_LINK.pageSubtitle}
           </p>
         </header>
       ) : null}
 
       {error ? (
-        <p className="rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-[13px] text-red-400">
+        <p className="rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sn-sm text-red-400">
           {error}
         </p>
       ) : null}
@@ -298,11 +298,11 @@ export function CallConnectPage({
               key={step.title}
               className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-4"
             >
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t3)]">
                 Step {i + 1}
               </p>
-              <p className="mt-1 text-[14px] font-medium text-[color:var(--t1)]">{step.title}</p>
-              <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">{step.body}</p>
+              <p className="mt-1 text-sn-base font-medium text-[color:var(--t1)]">{step.title}</p>
+              <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">{step.body}</p>
             </div>
           ))}
         </div>
@@ -314,7 +314,7 @@ export function CallConnectPage({
         <section className="space-y-4">
           <div className="flex items-center gap-2">
             <Video className="size-4 text-[color:var(--t3)]" aria-hidden />
-            <h2 className="text-[13px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+            <h2 className="text-sn-sm font-semibold uppercase tracking-wider text-[color:var(--t3)]">
               Video meetings
             </h2>
           </div>
@@ -328,7 +328,7 @@ export function CallConnectPage({
         <section className="space-y-4">
           <div className="flex items-center gap-2">
             <Phone className="size-4 text-[color:var(--t3)]" aria-hidden />
-            <h2 className="text-[13px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+            <h2 className="text-sn-sm font-semibold uppercase tracking-wider text-[color:var(--t3)]">
               Phone
             </h2>
           </div>
@@ -338,7 +338,7 @@ export function CallConnectPage({
         </section>
       ) : null}
 
-      <p className="flex items-start gap-2 text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="flex items-start gap-2 text-sn-xs leading-relaxed text-[color:var(--t3)]">
         <Clock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         Your connections are only for you — not shared with the whole company. Call notes are stored
         securely.

@@ -272,7 +272,7 @@ function getScreenTitle(screen: Screen | undefined): string | undefined {
     return `Situation brief · ${screen.payload.stageTitle}`;
   if (screen.type === "read") return screen.payload.title;
   if (screen.type === "read_personality_types") return screen.payload.title;
-  if (screen.type === "note_icp_verify") return "ICP checkpoint";
+  if (screen.type === "note_icp_verify") return "Prospect check";
   if (screen.type === "note_personality_adapt") return "Personality mindset";
   if (screen.type === "quiz") return "Quiz";
   if (screen.type === "module_assessment") return "Module assessment";

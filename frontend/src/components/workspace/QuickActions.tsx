@@ -27,12 +27,12 @@ export function QuickActions() {
   return (
     <>
       <section
-        className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]"
+        className="overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased"
         aria-label="Quick actions"
       >
         <div className="border-b border-[color:var(--line)] px-[18px] pb-2.5 pt-3">
-          <p className="text-[10px] font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Quick actions</p>
-          <h2 className="mt-0.5 text-[13px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Start something</h2>
+          <p className="text-sn-xs font-medium uppercase tracking-[0.04em] text-[color:var(--t3)]">Quick actions</p>
+          <h2 className="mt-0.5 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">Start something</h2>
         </div>
 
         <div className="grid grid-cols-3">
@@ -45,11 +45,11 @@ export function QuickActions() {
               <IconLines className="text-[color:var(--t2)]" />
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-px">
-              <span className="text-[10px] font-medium uppercase leading-none tracking-[0.04em] text-[color:var(--t3)]">
+              <span className="text-sn-xs font-medium uppercase leading-none tracking-[0.04em] text-[color:var(--t3)]">
                 From day one
               </span>
-              <span className="truncate text-[12px] font-medium text-[color:var(--t1)]">New hire onboarding</span>
-              <span className="truncate text-[11px] text-[color:var(--t3)]">Structured ramp for new reps</span>
+              <span className="truncate text-sn-xs font-medium text-[color:var(--t1)]">New hire onboarding</span>
+              <span className="truncate text-sn-xs text-[color:var(--t3)]">Structured ramp for new reps</span>
             </span>
             <IconChevron className="size-[11px] shrink-0 text-[color:var(--t3)]" />
           </button>
@@ -63,11 +63,11 @@ export function QuickActions() {
               <Target className="size-[13px] text-[color:var(--t2)]" strokeWidth={2} aria-hidden />
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-px">
-              <span className="text-[10px] font-medium uppercase leading-none tracking-[0.04em] text-[color:var(--t3)]">
+              <span className="text-sn-xs font-medium uppercase leading-none tracking-[0.04em] text-[color:var(--t3)]">
                 Targeted
               </span>
-              <span className="truncate text-[12px] font-medium text-[color:var(--t1)]">Experienced reps</span>
-              <span className="truncate text-[11px] text-[color:var(--t3)]">Objections and competitive drills</span>
+              <span className="truncate text-sn-xs font-medium text-[color:var(--t1)]">Experienced reps</span>
+              <span className="truncate text-sn-xs text-[color:var(--t3)]">Objections and competitive drills</span>
             </span>
             <IconChevron className="size-[11px] shrink-0 text-[color:var(--t3)]" />
           </button>
@@ -81,11 +81,11 @@ export function QuickActions() {
               <Sparkles className="size-[13px] text-[color:var(--blue)]" strokeWidth={2} aria-hidden />
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-px">
-              <span className="text-[10px] font-medium uppercase leading-none tracking-[0.04em] text-[color:var(--blue)]">
+              <span className="text-sn-xs font-medium uppercase leading-none tracking-[0.04em] text-[color:var(--blue)]">
                 AI-assisted
               </span>
-              <span className="truncate text-[12px] font-medium text-[color:var(--t1)]">Create custom module</span>
-              <span className="truncate text-[11px] text-[color:var(--t3)]">From Company DNA or a wizard</span>
+              <span className="truncate text-sn-xs font-medium text-[color:var(--t1)]">Create custom module</span>
+              <span className="truncate text-sn-xs text-[color:var(--t3)]">From Company Information or a wizard</span>
             </span>
             <IconChevron className="size-[11px] shrink-0 text-[color:var(--t3)]" />
           </button>

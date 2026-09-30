@@ -105,11 +105,11 @@ function MetricRow({
   const inner = (
     <>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-[13px] font-medium text-[color:var(--t1)]">
+        <span className="flex items-center gap-2 text-sn-sm font-medium text-[color:var(--t1)]">
           <Icon className="size-3.5 text-[color:var(--blue)]" aria-hidden />
           {label}
         </span>
-        <span className={cn('text-[13px] font-bold tabular-nums', scoreTone(score))}>{score}</span>
+        <span className={cn('text-sn-sm font-bold tabular-nums', scoreTone(score))}>{score}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-[color:var(--s2)]">
         <div
@@ -147,10 +147,10 @@ function CoachingPendingState() {
       <div className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-[color:var(--bb)] bg-[color:var(--blue)]/10 text-[color:var(--blue)]">
         <Sparkles className="size-7" strokeWidth={1.75} aria-hidden />
       </div>
-      <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+      <h2 className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
         Coaching is still processing
       </h2>
-      <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="mt-2 max-w-sm text-sn-sm leading-relaxed text-[color:var(--t2)]">
         AI analysis usually lands within a minute after hang up. Keep this page open; scores
         will appear here automatically. You can read the conversation below while you wait.
       </p>
@@ -164,10 +164,10 @@ function CoachingEmptyState() {
       <div className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]">
         <Target className="size-7" strokeWidth={1.75} aria-hidden />
       </div>
-      <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+      <h2 className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
         No coaching scores yet
       </h2>
-      <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="mt-2 max-w-sm text-sn-sm leading-relaxed text-[color:var(--t2)]">
         This session doesn&apos;t have scored feedback. Short calls or incomplete sessions may skip analysis — try another
         practice run when you&apos;re ready.
       </p>
@@ -190,7 +190,7 @@ function InsightList({
     <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-4')}>
       <h3
         className={cn(
-          'mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em]',
+          'mb-3 flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-[0.08em]',
           isStrength ? 'text-emerald-400' : 'text-amber-400',
         )}
       >
@@ -199,7 +199,7 @@ function InsightList({
       </h3>
       <ul className="space-y-2.5">
         {items.map((item, idx) => (
-          <li key={idx} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[color:var(--t1)]">
+          <li key={idx} className="flex items-start gap-2.5 text-sn-sm leading-relaxed text-[color:var(--t1)]">
             {isStrength ? (
               <Check className="mt-0.5 size-4 shrink-0 text-emerald-400" aria-hidden />
             ) : (
@@ -287,7 +287,7 @@ function CoachingSection({
       />
       <div className="grid gap-4 sm:grid-cols-2">
         <article className={cn(ENTERPRISE_SURFACE_PANEL, 'flex flex-col justify-center px-5 py-6 text-center sm:py-8')}>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
             Overall score
           </p>
           <p
@@ -298,15 +298,15 @@ function CoachingSection({
           >
             {overall}
           </p>
-          <p className="mt-1 text-[12px] text-[color:var(--t2)]">out of 100</p>
+          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">out of 100</p>
         </article>
 
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'space-y-4 px-4 py-4')}>
           <div>
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+            <h3 className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
               Performance breakdown
             </h3>
-            <p className="mt-1 text-[11px] text-[color:var(--t3)]">
+            <p className="mt-1 text-sn-xs text-[color:var(--t3)]">
               Tap a dimension to see why you got that score.
             </p>
           </div>
@@ -330,11 +330,11 @@ function CoachingSection({
 
       {(coaching.improvements?.length ?? 0) > 0 || (coaching.next_steps?.length ?? 0) > 0 ? (
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-4')}>
-          <h3 className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+          <h3 className="mb-2 flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
             <Mic className="size-3.5" aria-hidden />
             {PRACTICE_AGAIN_WITH_HATCH}
           </h3>
-          <p className="mb-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mb-3 text-sn-sm leading-relaxed text-[color:var(--t2)]">
             Run another live session and focus on these areas from your feedback, not pen and paper drills.
           </p>
           {(coaching.improvements?.length ?? 0) > 0 ? (
@@ -342,7 +342,7 @@ function CoachingSection({
               {coaching.improvements!.map((item, idx) => (
                 <li
                   key={idx}
-                  className="flex items-start gap-2.5 text-[13px] leading-relaxed text-[color:var(--t1)]"
+                  className="flex items-start gap-2.5 text-sn-sm leading-relaxed text-[color:var(--t1)]"
                 >
                   <Target className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden />
                   {item}
@@ -355,7 +355,7 @@ function CoachingSection({
               {coaching.next_steps!.map((step, idx) => (
                 <li
                   key={idx}
-                  className="text-[13px] leading-relaxed text-[color:var(--t2)] before:mr-2 before:font-bold before:text-[color:var(--blue)] before:content-['→']"
+                  className="text-sn-sm leading-relaxed text-[color:var(--t2)] before:mr-2 before:font-bold before:text-[color:var(--blue)] before:content-['→']"
                 >
                   {step}
                 </li>
@@ -367,7 +367,7 @@ function CoachingSection({
               type="button"
               onClick={onPracticeAgain}
               disabled={practiceDisabled}
-              className="h-10 w-full rounded-lg bg-[color:var(--blue)] text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-auto sm:px-6 disabled:opacity-50"
+              className="h-10 w-full rounded-lg bg-[color:var(--blue)] text-sn-sm font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-auto sm:px-6 disabled:opacity-50"
             >
               <Mic className="mr-2 size-4" aria-hidden />
               {practiceAgainBusy ? 'Opening scenario…' : PRACTICE_AGAIN_WITH_HATCH}
@@ -376,17 +376,17 @@ function CoachingSection({
         </div>
       ) : onPracticeAgain ? (
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'px-4 py-4')}>
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+          <h3 className="mb-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
             {PRACTICE_AGAIN_WITH_HATCH}
           </h3>
-          <p className="mb-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mb-3 text-sn-sm leading-relaxed text-[color:var(--t2)]">
             Run another live session on a scenario matched to your areas to improve.
           </p>
           <Button
             type="button"
             onClick={onPracticeAgain}
             disabled={practiceDisabled}
-            className="h-10 w-full rounded-lg bg-[color:var(--blue)] text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-auto sm:px-6 disabled:opacity-50"
+            className="h-10 w-full rounded-lg bg-[color:var(--blue)] text-sn-sm font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-auto sm:px-6 disabled:opacity-50"
           >
             <Mic className="mr-2 size-4" aria-hidden />
             {practiceAgainBusy ? 'Opening scenario…' : PRACTICE_AGAIN_WITH_HATCH}
@@ -423,13 +423,13 @@ export function SessionReviewView({
         <div className="min-w-0 flex-1 space-y-4">
           <Link
             href={backHref}
-            className="inline-flex w-fit items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
+            className="inline-flex w-fit items-center gap-1.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
           >
             <ArrowLeft className="size-3.5 shrink-0" aria-hidden />
             {backLabel}
           </Link>
           <div className="space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
               Practice history
             </p>
             <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
@@ -438,25 +438,25 @@ export function SessionReviewView({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {durationSeconds > 0 ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-semibold text-[color:var(--t2)]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-semibold text-[color:var(--t2)]">
                 <Clock3 className="size-3.5 text-[color:var(--blue)]" aria-hidden />
                 {formatDuration(durationSeconds)} on call
               </span>
             ) : null}
-            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-semibold text-[color:var(--t2)]">
+            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-semibold text-[color:var(--t2)]">
               {messages.length} message{messages.length !== 1 ? 's' : ''}
             </span>
             {overall != null ? (
               <span
                 className={cn(
-                  'inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-bold tabular-nums',
+                  'inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-bold tabular-nums',
                   scoreTone(overall),
                 )}
               >
                 {overall}% overall
               </span>
             ) : pending ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--bb)] bg-[color:var(--blue)]/10 px-3 py-1 text-[11px] font-semibold text-[color:var(--blue)]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--bb)] bg-[color:var(--blue)]/10 px-3 py-1 text-sn-xs font-semibold text-[color:var(--blue)]">
                 <Sparkles className="size-3 w-3 animate-pulse" aria-hidden />
                 Analysing…
               </span>
@@ -466,14 +466,14 @@ export function SessionReviewView({
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Link
             href={backHref}
-            className="inline-flex h-9 items-center rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            className="inline-flex h-9 items-center rounded-lg bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
           >
             All sessions
           </Link>
           {fullAnalysisHref ? (
             <Link
               href={fullAnalysisHref}
-              className="inline-flex h-9 items-center rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+              className="inline-flex h-9 items-center rounded-lg bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
             >
               Full analysis
             </Link>
@@ -483,7 +483,7 @@ export function SessionReviewView({
               type="button"
               onClick={onPracticeAgain}
               disabled={practiceAgainBusy || (ready && !practiceAgainReady)}
-              className="h-9 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)] disabled:opacity-50"
+              className="h-9 rounded-lg bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-white hover:bg-[color:var(--blue-h)] disabled:opacity-50"
             >
               {practiceAgainBusy ? 'Opening…' : PRACTICE_AGAIN_WITH_HATCH}
             </Button>
@@ -494,7 +494,7 @@ export function SessionReviewView({
       <section aria-labelledby="coaching-feedback-heading" className="space-y-4">
         <h2
           id="coaching-feedback-heading"
-          className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]"
+          className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]"
         >
           Coaching feedback
         </h2>
@@ -513,7 +513,7 @@ export function SessionReviewView({
       <section id="conversation" aria-labelledby="conversation-heading" className="space-y-3 scroll-mt-6">
         <h2
           id="conversation-heading"
-          className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]"
+          className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]"
         >
           Conversation
         </h2>

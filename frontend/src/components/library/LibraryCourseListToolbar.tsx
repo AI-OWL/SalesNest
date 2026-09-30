@@ -36,7 +36,7 @@ export function LibraryCourseSearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-full w-full rounded-xl border-0 bg-transparent py-0 pl-10 pr-3 text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+        className="h-full w-full rounded-xl border-0 bg-transparent py-0 pl-10 pr-3 text-sn-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
         aria-label={placeholder}
       />
     </div>
@@ -75,7 +75,7 @@ export function LibraryCourseListToolbar({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[color:var(--t3)]">
+        <span className="mr-1 text-sn-xs font-bold uppercase tracking-wider text-[color:var(--t3)]">
           Audience
         </span>
         <div className="flex flex-wrap gap-1.5">
@@ -87,7 +87,7 @@ export function LibraryCourseListToolbar({
                 key={opt.key}
                 type="button"
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[12px] font-medium transition-all',
+                  'inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sn-xs font-medium transition-all',
                   on
                     ? 'bg-[color:var(--bt)] text-[color:var(--blue)] ring-1 ring-[color:var(--bb)]'
                     : 'bg-[color:var(--s2)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s3)]',
@@ -96,7 +96,7 @@ export function LibraryCourseListToolbar({
               >
                 {opt.label}
                 {typeof count === 'number' ? (
-                  <span className="text-[10px] opacity-70">({count})</span>
+                  <span className="text-sn-xs opacity-70">({count})</span>
                 ) : null}
               </button>
             )
@@ -105,7 +105,7 @@ export function LibraryCourseListToolbar({
       </div>
 
       {showResultsCount && totalInView > 0 ? (
-      <div className="flex flex-wrap items-center justify-between gap-3 text-[12px] text-[color:var(--t2)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sn-xs text-[color:var(--t2)]">
         <span>
           {filteredCount === totalInView
             ? `${filteredCount} course${filteredCount === 1 ? '' : 's'}`

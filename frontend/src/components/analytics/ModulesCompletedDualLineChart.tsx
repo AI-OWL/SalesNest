@@ -146,7 +146,7 @@ export function ModulesCompletedDualLineChart({
   return (
     <div className={cn('relative w-full', className)}>
       {/* Legend — top row */}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-4 text-[12px] sm:mb-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4 text-sn-xs sm:mb-5">
         <div className="flex flex-wrap items-center gap-6">
           <div className="flex items-center gap-2">
             <span className="size-2.5 shrink-0 rounded-full border-2 border-[color:var(--blue)] bg-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]" />
@@ -159,7 +159,7 @@ export function ModulesCompletedDualLineChart({
             <span className="font-semibold tabular-nums text-[color:var(--t1)]">{lastB}</span>
           </div>
         </div>
-        <p className="text-[11px] text-[color:var(--t3)]">Hover a point for per rep breakdown</p>
+        <p className="text-sn-xs text-[color:var(--t3)]">Hover a point for per rep breakdown</p>
       </div>
 
       <div className="relative min-h-[260px] w-full sm:min-h-[300px]">
@@ -314,16 +314,16 @@ export function ModulesCompletedDualLineChart({
               transform: 'translateX(-50%)',
             }}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t2)]">
               {hoverRow.label}
             </p>
-            <p className="mt-1 text-[13px] font-semibold text-[color:var(--t1)]">
+            <p className="mt-1 text-sn-sm font-semibold text-[color:var(--t1)]">
               <span className="font-normal text-[color:var(--t2)]">Completed </span>
               {hoverRow.completed}
               <span className="font-normal text-[color:var(--t2)]"> · Pace </span>
               {hoverRow.benchmark}
             </p>
-            <ul className="mt-2 max-h-[140px] space-y-1 overflow-y-auto border-t border-[color:var(--line2)] pt-2 text-[11px]">
+            <ul className="mt-2 max-h-[140px] space-y-1 overflow-y-auto border-t border-[color:var(--line2)] pt-2 text-sn-xs">
               {hoverRow.byRep.map((r) => (
                 <li key={r.name} className="flex justify-between gap-3 text-[color:var(--t1)]">
                   <span className="min-w-0 truncate text-[color:var(--t2)]">{r.name}</span>

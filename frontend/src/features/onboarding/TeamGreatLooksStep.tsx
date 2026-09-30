@@ -231,17 +231,17 @@ export function TeamGreatLooksStep({
       <div className="w-full shrink-0 pb-6 sm:pb-7">
         <button
           type="button"
-          className="mb-1 inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+          className="mb-1 inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
           onClick={goPrevQuestion}
           disabled={busy}
         >
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
           {reviewEditBackLabel(returnToFinalReview)}
         </button>
-        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-[13px] font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-[14px]">
+        <h1 className="mt-1.5 min-h-[1.25rem] w-full text-sn-sm font-semibold uppercase leading-normal tracking-[0.1em] text-black dark:text-[color:var(--t1)] sm:min-h-[1.35rem] sm:text-sn-base">
           Training customization
         </h1>
-        <p className="mt-4 w-full max-w-4xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-[14px] sm:leading-relaxed">
+        <p className="mt-4 w-full max-w-4xl text-sn-sm leading-relaxed text-[color:var(--t2)] sm:mt-5 sm:text-sn-base sm:leading-relaxed">
           Optional now — tell us how top reps work so drills feel native. You can refine modules anytime after DNA is
           generated.
         </p>
@@ -250,7 +250,7 @@ export function TeamGreatLooksStep({
             type="button"
             onClick={onSkip}
             disabled={busy}
-            className="mt-3 text-[12px] font-medium text-[color:var(--onb-blue)] underline-offset-2 hover:underline disabled:opacity-50"
+            className="mt-3 text-sn-xs font-medium text-[color:var(--onb-blue)] underline-offset-2 hover:underline disabled:opacity-50"
           >
             Skip for now — customize training later
           </button>
@@ -287,13 +287,13 @@ export function TeamGreatLooksStep({
               questionTotal={QUESTION_COUNT}
               sectionHint="this section"
             />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
+            <span className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">
               {meta.microLabel}
             </span>
           </div>
 
           <h2 className={onbWizardQuestionTitle}>{meta.title}</h2>
-          <p className="mt-1.5 max-w-prose text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-1.5 max-w-prose text-sn-sm leading-relaxed text-[color:var(--t2)]">
             {meta.hint}
           </p>
 
@@ -301,7 +301,7 @@ export function TeamGreatLooksStep({
             {wizardIndex === 0 ? (
               <div className="space-y-4">
                 <div className="relative">
-                  <label htmlFor="b4-top" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                  <label htmlFor="b4-top" className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]">
                     Behaviors
                   </label>
                   {suggestionContext ? (
@@ -333,7 +333,7 @@ export function TeamGreatLooksStep({
                   )}
                 </div>
                 <div className="relative">
-                  <label htmlFor="b4-metrics" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                  <label htmlFor="b4-metrics" className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]">
                     Measured on
                   </label>
                   {suggestionContext ? (
@@ -395,7 +395,7 @@ export function TeamGreatLooksStep({
             {wizardIndex === 2 ? (
               <div className="space-y-4">
                 <div className="relative">
-                  <label htmlFor="b4-win" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                  <label htmlFor="b4-win" className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]">
                     Won / success (optional)
                   </label>
                   <textarea
@@ -409,7 +409,7 @@ export function TeamGreatLooksStep({
                   <OnboardingWordCount text={winStory} />
                 </div>
                 <div className="relative">
-                  <label htmlFor="b4-loss" className="mb-1.5 block text-[11px] font-medium text-[color:var(--t2)]">
+                  <label htmlFor="b4-loss" className="mb-1.5 block text-sn-xs font-medium text-[color:var(--t2)]">
                     Lost / miss (optional)
                   </label>
                   <textarea
@@ -428,13 +428,13 @@ export function TeamGreatLooksStep({
           </>
           ) : (
             <div className="pb-1 text-left">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
                 Ready to continue
               </p>
               <h2 className="mt-2 text-[1.35rem] font-semibold leading-snug tracking-[-0.025em] text-black dark:text-[color:var(--t1)] sm:text-[1.45rem]">
                 Review what &quot;great&quot; looks like
               </h2>
-              <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
+              <p className="mt-2 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)] sm:text-sn-base">
                 Each card shows the question and your answer. Tap edit on a card to change it, then continue when it
                 reflects your team.
               </p>
@@ -464,7 +464,7 @@ export function TeamGreatLooksStep({
 
         <div className="shrink-0 bg-[color:var(--s2)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] sm:px-5 sm:pt-4 sm:pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
           {attempted && blockedReason ? (
-            <p className="mb-2 text-[11px] font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
+            <p className="mb-2 text-sn-xs font-medium leading-snug text-[color:var(--r,#ef4444)]" role="alert">
               {blockedReason}
             </p>
           ) : null}

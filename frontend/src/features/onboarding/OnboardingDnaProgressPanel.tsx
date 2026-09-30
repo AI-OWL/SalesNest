@@ -94,12 +94,12 @@ export function OnboardingDnaProgressPanel({
       <div className="space-y-5 px-5 py-6 sm:px-7 sm:py-7">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 space-y-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
-              {analyzing ? 'Setup progress' : 'Company DNA'}
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+              {analyzing ? 'Setup progress' : 'Company Information'}
             </p>
-            <p className="text-[15px] font-medium text-[color:var(--t1)]">{statusLine}</p>
+            <p className="text-sn-base font-medium text-[color:var(--t1)]">{statusLine}</p>
             {detailLine ? (
-              <p className="text-[13px] text-[color:var(--t2)]">{detailLine}</p>
+              <p className="text-sn-sm text-[color:var(--t2)]">{detailLine}</p>
             ) : null}
           </div>
           <div className="shrink-0 text-right">
@@ -110,7 +110,7 @@ export function OnboardingDnaProgressPanel({
                 {displayPct}%
               </p>
             )}
-            <p className="mt-1 text-[11px] text-[color:var(--t2)]">
+            <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
               {analyzing
                 ? pipelinePhase === 'scoring'
                   ? 'Scoring'
@@ -146,7 +146,7 @@ export function OnboardingDnaProgressPanel({
             ) : null}
           </div>
           {!analyzing ? (
-            <div className="flex justify-between text-[11px] text-[color:var(--t3)]">
+            <div className="flex justify-between text-sn-xs text-[color:var(--t3)]">
               <span>0%</span>
               <span>{DNA_REVIEW_COMPLETENESS_THRESHOLD}%</span>
               <span>100%</span>
@@ -156,7 +156,7 @@ export function OnboardingDnaProgressPanel({
 
         {/* Errors — always visible when setup fails */}
         {setupError || (failed && !analyzing) ? (
-          <p className="rounded-xl border border-[hsl(var(--destructive)/0.25)] bg-[hsl(var(--destructive)/0.06)] px-4 py-3 text-[13px] text-[hsl(var(--destructive))]" role="alert">
+          <p className="rounded-xl border border-[hsl(var(--destructive)/0.25)] bg-[hsl(var(--destructive)/0.06)] px-4 py-3 text-sn-sm text-[hsl(var(--destructive))]" role="alert">
             {setupError ?? 'Document analysis failed. Try again or upload a different file.'}
           </p>
         ) : null}
@@ -165,13 +165,13 @@ export function OnboardingDnaProgressPanel({
         {!analyzing && ready ? (
           <div className="flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.06] px-4 py-3.5">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" aria-hidden />
-            <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Your profile has enough context to continue. Review what we extracted, make any edits, accept the
               terms, then enter your workspace.
               {enhancementFields.length > 0 ? (
                 <>
                   {' '}
-                  You can also add optional details below — or finish them later on your Company DNA page.
+                  You can also add optional details below — or finish them later on your Company Information page.
                 </>
               ) : null}
             </p>
@@ -181,7 +181,7 @@ export function OnboardingDnaProgressPanel({
         {/* Required gaps — below 80% */}
         {!analyzing && belowThreshold && gapFields.length > 0 ? (
           <div className="space-y-3 border-t border-[color:var(--line2)] pt-5">
-            <p className="text-[14px] font-medium text-[color:var(--t1)]">What&apos;s still missing</p>
+            <p className="text-sn-base font-medium text-[color:var(--t1)]">What&apos;s still missing</p>
             {onGapSubmit ? (
               <OnboardingInteractiveGapList
                 fields={gapFields.slice(0, 8)}
@@ -194,7 +194,7 @@ export function OnboardingDnaProgressPanel({
               <OnboardingMissingFieldsList fields={gapFields.slice(0, 8)} />
             )}
             {gapFields.length > 8 ? (
-              <p className="text-[12px] text-[color:var(--t3)]">
+              <p className="text-sn-xs text-[color:var(--t3)]">
                 + {gapFields.length - 8} more after you fill the items above
               </p>
             ) : null}
@@ -205,11 +205,11 @@ export function OnboardingDnaProgressPanel({
         {!analyzing && ready && enhancementFields.length > 0 ? (
           <div className="space-y-3 border-t border-[color:var(--line2)] pt-5">
             <div className="space-y-1">
-              <p className="text-[14px] font-medium text-[color:var(--t1)]">
+              <p className="text-sn-base font-medium text-[color:var(--t1)]">
                 Strengthen your DNA <span className="font-normal text-[color:var(--t3)]">(optional)</span>
               </p>
-              <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
-                Add more context for sharper courses. Skip anytime — unanswered items stay on your Company DNA
+              <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
+                Add more context for sharper courses. Skip anytime — unanswered items stay on your Company Information
                 page for later.
               </p>
             </div>

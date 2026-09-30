@@ -219,7 +219,7 @@ export function ArenaCall({ screen, onComplete }: ArenaCallProps) {
                 <Waveform speaking={prospectSpeaking} colorVar={stageAccentVar} bars={32} />
             </div>
             <p className={cn(
-                "text-[10px] font-black tracking-[0.2em] uppercase pt-4 transition-colors",
+                "text-sn-xs font-black tracking-[0.2em] uppercase pt-4 transition-colors",
                 prospectSpeaking ? "text-hatchFlow-accent" : "text-muted-foreground"
             )}>
                 {prospectSpeaking ? `${name} is speaking...` : "Signal Active"}

@@ -91,14 +91,14 @@ export function PracticeResultsExperience({
         <button
           type="button"
           onClick={onBack}
-          className="mb-8 inline-flex items-center gap-2 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)]"
+          className="mb-8 inline-flex items-center gap-2 text-sn-sm font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t1)]"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Back to Training Hub
         </button>
 
         <header className="mb-10">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">
             Practice analysis
           </p>
           <h1 className="mt-2 text-[clamp(1.5rem,4vw,2rem)] font-semibold tracking-tight">How you did</h1>
@@ -112,7 +112,7 @@ export function PracticeResultsExperience({
 
         {scoringError && !isGenerating ? (
           <div className="mb-8 flex flex-col gap-3 rounded-xl bg-red-500/8 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-[14px] text-red-200">{scoringError}</p>
+            <p className="text-sn-base text-red-200">{scoringError}</p>
             <Button
               variant="outline"
               size="sm"
@@ -128,13 +128,13 @@ export function PracticeResultsExperience({
           <section className="mb-14 space-y-8">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div>
-                <p className="text-[12px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
+                <p className="text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t3)]">
                   Overall score
                 </p>
                 <p className="mt-1 text-[3rem] font-semibold tabular-nums leading-none" style={{ color: tier.color }}>
                   {overall}
                 </p>
-                <p className="mt-2 text-[14px] text-[color:var(--t2)]">{tier.label}</p>
+                <p className="mt-2 text-sn-base text-[color:var(--t2)]">{tier.label}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 {transcript.length > 0 ? (
@@ -153,7 +153,7 @@ export function PracticeResultsExperience({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {SCORE_LABELS.map(({ key, label }) => (
                 <div key={key} className="rounded-xl bg-[color:var(--s2)]/70 px-4 py-3">
-                  <p className="text-[11px] text-[color:var(--t3)]">{label}</p>
+                  <p className="text-sn-xs text-[color:var(--t3)]">{label}</p>
                   <p className="mt-1 text-xl font-semibold tabular-nums">{Math.round(scores[key] ?? 0)}</p>
                 </div>
               ))}
@@ -161,16 +161,16 @@ export function PracticeResultsExperience({
 
             <div className="grid gap-8 sm:grid-cols-2">
               <div>
-                <h2 className="text-[12px] font-semibold uppercase tracking-wide text-emerald-300/90">Strengths</h2>
-                <ul className="mt-3 space-y-2 text-[15px] leading-relaxed text-[color:var(--t2)]">
+                <h2 className="text-sn-xs font-semibold uppercase tracking-wide text-emerald-300/90">Strengths</h2>
+                <ul className="mt-3 space-y-2 text-sn-base leading-relaxed text-[color:var(--t2)]">
                   {(scoreData.strengths.length ? scoreData.strengths : ['No strengths listed yet.']).map((item, i) => (
                     <li key={i}>{item}</li>
                   ))}
                 </ul>
               </div>
               <div>
-                <h2 className="text-[12px] font-semibold uppercase tracking-wide text-amber-300/90">Grow next</h2>
-                <ul className="mt-3 space-y-2 text-[15px] leading-relaxed text-[color:var(--t2)]">
+                <h2 className="text-sn-xs font-semibold uppercase tracking-wide text-amber-300/90">Grow next</h2>
+                <ul className="mt-3 space-y-2 text-sn-base leading-relaxed text-[color:var(--t2)]">
                   {(scoreData.improvements.length ? scoreData.improvements : ['No growth areas listed yet.']).map((item, i) => (
                     <li key={i}>{item}</li>
                   ))}
@@ -180,8 +180,8 @@ export function PracticeResultsExperience({
 
             {scoreData.next_steps.length > 0 ? (
               <div className="rounded-xl bg-[color:var(--s2)]/50 px-5 py-4">
-                <h2 className="text-[12px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">Next steps</h2>
-                <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-[15px] text-[color:var(--t2)]">
+                <h2 className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">Next steps</h2>
+                <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sn-base text-[color:var(--t2)]">
                   {scoreData.next_steps.slice(0, 4).map((step, i) => (
                     <li key={i}>{step}</li>
                   ))}
@@ -190,7 +190,7 @@ export function PracticeResultsExperience({
             ) : null}
 
             {userTurns + aiTurns > 0 ? (
-              <p className="text-[13px] text-[color:var(--t3)]">
+              <p className="text-sn-sm text-[color:var(--t3)]">
                 {userTurns} of your turns · {aiTurns} from {customerName}
               </p>
             ) : null}
@@ -199,10 +199,10 @@ export function PracticeResultsExperience({
 
         <section className="space-y-6">
           <div>
-            <h2 className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+            <h2 className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
               Conversation & coaching
             </h2>
-            <p className="mt-2 text-[14px] text-[color:var(--t2)]">
+            <p className="mt-2 text-sn-base text-[color:var(--t2)]">
               Full transcript with suggested corrections on your lines.
             </p>
           </div>

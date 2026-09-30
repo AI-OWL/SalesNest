@@ -11,7 +11,7 @@ from app.features.company_dna.role_impact_module import (
 def test_is_role_impact_module():
     assert is_role_impact_module("Your Role and Impact")
     assert is_role_impact_module("your role & impact")
-    assert not is_role_impact_module("Company DNA")
+    assert not is_role_impact_module("Company Information")
 
 
 @pytest.mark.asyncio

@@ -1,5 +1,5 @@
 """
-Company DNA context for Training Hub voice practice.
+Company Information context for Training Hub voice practice.
 
 Grounds prospect bots in what the trainee's company sells, who they sell to,
 and typical objections — without the bot adopting the employer identity.
@@ -163,7 +163,7 @@ def build_voice_dna_digest(
         body = body[: _VOICE_DNA_MAX - 1] + "…"
 
     return (
-        "## Company DNA (the sales rep's employer — NOT your identity)\n"
+        "## Company Information (the sales rep's employer — NOT your identity)\n"
         "The human trainee works for this company. You are their customer or prospect.\n"
         "Use this only to ask realistic questions, objections, and comparisons.\n"
         "Never say you work for this company or pitch their product.\n\n" + body
@@ -177,7 +177,7 @@ def stamp_voice_dna_metadata(
     focus_area_id: Optional[str] = None,
     scenario_focus_ids: Optional[List[str]] = None,
 ) -> dict:
-    """Attach Company DNA digest to training session metadata for voice bots."""
+    """Attach Company Information digest to training session metadata for voice bots."""
     meta = dict(metadata or {})
     if focus_area_id:
         meta["dna_focus_id"] = focus_area_id

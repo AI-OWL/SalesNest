@@ -278,8 +278,8 @@ function PracticeVolTooltip({ active, payload }: { active?: boolean; payload?: {
   if (!row) return null;
   return (
     <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
-      <p className="mb-1 text-[11px] font-semibold text-[color:var(--t2)]">{new Date(row.startMs).toLocaleDateString()}</p>
-      <p className="text-[13px] font-bold text-[color:var(--t1)]">{row.count} session{row.count !== 1 ? 's' : ''}</p>
+      <p className="mb-1 text-sn-xs font-semibold text-[color:var(--t2)]">{new Date(row.startMs).toLocaleDateString()}</p>
+      <p className="text-sn-sm font-bold text-[color:var(--t1)]">{row.count} session{row.count !== 1 ? 's' : ''}</p>
     </div>
   );
 }
@@ -298,7 +298,7 @@ function PracticeVolumeChart({ data }: { data: PracticeVolPoint[]; timeframeLabe
   const sum = data.reduce((a, d) => a + d.count, 0);
   if (!data.length || sum === 0) {
     return (
-      <p className="px-4 py-10 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="px-4 py-10 text-center text-sn-sm leading-relaxed text-[color:var(--t2)]">
         No sessions in this range yet.
       </p>
     );
@@ -356,9 +356,9 @@ function ScoreTrendTooltip({ active, payload }: { active?: boolean; payload?: { 
   if (!row) return null;
   return (
     <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
-      <p className="mb-1 text-[11px] text-[color:var(--t2)]">{row.tipDate}</p>
-      <p className="text-[12px] text-[color:var(--t2)]">Single call: <span className="font-bold text-[color:var(--t1)]">{row.raw}</span></p>
-      <p className="text-[12px] text-[color:var(--t2)]">{row.idx >= 5 ? '5-call avg' : `Avg (${row.idx} call${row.idx !== 1 ? 's' : ''})`}: <span className="font-bold text-[color:var(--blue)]">{row.roll}</span></p>
+      <p className="mb-1 text-sn-xs text-[color:var(--t2)]">{row.tipDate}</p>
+      <p className="text-sn-xs text-[color:var(--t2)]">Single call: <span className="font-bold text-[color:var(--t1)]">{row.raw}</span></p>
+      <p className="text-sn-xs text-[color:var(--t2)]">{row.idx >= 5 ? '5-call avg' : `Avg (${row.idx} call${row.idx !== 1 ? 's' : ''})`}: <span className="font-bold text-[color:var(--blue)]">{row.roll}</span></p>
     </div>
   );
 }
@@ -366,7 +366,7 @@ function ScoreTrendTooltip({ active, payload }: { active?: boolean; payload?: { 
 function ScoreTrendChart({ series }: { series: ScoreTrendPoint[] }) {
   if (series.length < 2) {
     return (
-      <p className="px-4 py-10 text-center text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="px-4 py-10 text-center text-sn-sm leading-relaxed text-[color:var(--t2)]">
         Need two scored calls to show a trend.
       </p>
     );
@@ -402,7 +402,7 @@ function ScoreTrendChart({ series }: { series: ScoreTrendPoint[] }) {
           <Line type="monotone" dataKey="roll" name="Rolling avg" stroke="var(--blue)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: 'var(--blue)', strokeWidth: 2, stroke: 'var(--s1)' }} />
         </ComposedChart>
       </ResponsiveContainer>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[12px] text-[color:var(--t2)]">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-sn-xs text-[color:var(--t2)]">
         <span>
           <span className="text-[color:var(--t2)]">Bars</span> = each call · <span className="text-[color:var(--blue)] font-semibold">Line</span> = rolling average (last 5)
         </span>
@@ -435,12 +435,12 @@ function PersonaMatrix({ personas }: { personas: PersonaCompatibilityItem[] }) {
     <div className="space-y-3">
       {personas.map((p) => (
         <div key={p.disc ?? p.name} className="flex items-center gap-3">
-          <span className="min-w-0 shrink-0 text-[12px] leading-snug text-[color:var(--t2)] sm:w-[172px]">{p.name}</span>
+          <span className="min-w-0 shrink-0 text-sn-xs leading-snug text-[color:var(--t2)] sm:w-[172px]">{p.name}</span>
           <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)] dark:bg-[color:var(--s3)]">
             <div className="absolute left-0 top-0 h-full rounded-full transition-all" style={{ width: `${p.score}%`, background: barColor(p.score), opacity: 0.85 }} />
           </div>
-          <span className="w-8 shrink-0 text-right text-[12px] font-bold text-[color:var(--t1)]">{p.score}</span>
-          <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold', pillClass(p.score))}>
+          <span className="w-8 shrink-0 text-right text-sn-xs font-bold text-[color:var(--t1)]">{p.score}</span>
+          <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-sn-xs font-bold', pillClass(p.score))}>
             {p.label}
           </span>
         </div>
@@ -466,7 +466,7 @@ function FrictionCloud({ objections, variant = 'default' }: { objections: Fricti
         };
   return (
     <div className="space-y-4">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
         Common objections
       </p>
       <div className="flex flex-wrap gap-2">
@@ -474,7 +474,7 @@ function FrictionCloud({ objections, variant = 'default' }: { objections: Fricti
           <span
             key={o.text}
             className={cn(
-              'rounded-md border px-3 py-1.5 text-[12px] font-medium',
+              'rounded-md border px-3 py-1.5 text-sn-xs font-medium',
               pillClass[o.severity],
             )}
           >
@@ -482,7 +482,7 @@ function FrictionCloud({ objections, variant = 'default' }: { objections: Fricti
           </span>
         ))}
       </div>
-      <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
         Phrases that appeared more often when scores were lower — useful cues for your next practice focus.
       </p>
     </div>
@@ -501,7 +501,7 @@ function GoldenPatterns({
   if (variant === 'neutral') {
     return (
       <div className="space-y-4">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
           Recurring patterns
         </p>
         <ul className="space-y-2">
@@ -511,15 +511,15 @@ function GoldenPatterns({
               className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-4 py-3.5"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{p.title}</p>
+                <p className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">{p.title}</p>
                 {p.badge ? (
-                  <span className="shrink-0 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                  <span className="shrink-0 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
                     {p.badge}
                   </span>
                 ) : null}
               </div>
               {p.body ? (
-                <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{p.body}</p>
+                <p className="mt-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">{p.body}</p>
               ) : null}
             </li>
           ))}
@@ -534,9 +534,9 @@ function GoldenPatterns({
           key={p.title}
           className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-4 py-3.5 dark:border-[color:var(--line)] dark:bg-[color:var(--s3)]/40"
         >
-          <p className="text-[13px] font-semibold text-amber-800 dark:text-amber-300">✦ {p.title}</p>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{p.body}</p>
-          <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-700/80 dark:text-amber-400/70">
+          <p className="text-sn-sm font-semibold text-amber-800 dark:text-amber-300">✦ {p.title}</p>
+          <p className="mt-1.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">{p.body}</p>
+          <span className="mt-2 inline-flex items-center gap-1 text-sn-xs font-bold uppercase tracking-wider text-amber-700/80 dark:text-amber-400/70">
             ⭐ {p.badge}
           </span>
         </div>
@@ -567,11 +567,11 @@ function AiWeakThemesList({ themes }: { themes: InsightAiWeakTheme[] }) {
           className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-4 py-3.5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{t.label}</p>
+            <p className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">{t.label}</p>
             <span
               className={cn(
                 REP_ANALYTICS_DELTA_PILL_CLASS,
-                'py-0.5 text-[10px] font-medium',
+                'py-0.5 text-sn-xs font-medium',
                 sevBadgeClass[t.severity] ?? sevBadgeClass.warm,
               )}
             >
@@ -579,7 +579,7 @@ function AiWeakThemesList({ themes }: { themes: InsightAiWeakTheme[] }) {
             </span>
           </div>
           {t.why ? (
-            <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{t.why}</p>
+            <p className="mt-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">{t.why}</p>
           ) : null}
         </li>
       ))}
@@ -596,12 +596,12 @@ function AiStrengthThemesList({ themes }: { themes: InsightAiStrengthTheme[] }) 
           className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-4 py-3.5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
-            <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{t.title}</p>
+            <p className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">{t.title}</p>
             {t.badge ? (
               <span
                 className={cn(
                   REP_ANALYTICS_DELTA_PILL_CLASS,
-                  'py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300/90',
+                  'py-0.5 text-sn-xs font-medium text-emerald-700 dark:text-emerald-300/90',
                 )}
               >
                 {t.badge}
@@ -609,7 +609,7 @@ function AiStrengthThemesList({ themes }: { themes: InsightAiStrengthTheme[] }) 
             ) : null}
           </div>
           {t.body ? (
-            <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">{t.body}</p>
+            <p className="mt-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">{t.body}</p>
           ) : null}
         </li>
       ))}
@@ -687,9 +687,9 @@ function InsightCoachPanelLoading({ kind }: { kind: InsightModalKey }) {
           aria-hidden
         />
         <div className="min-w-0">
-          <p className="text-[14px] font-semibold leading-snug text-[color:var(--t1)]">{copy.title}</p>
-          <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{copy.body}</p>
-          <p className="mt-2 text-[11px] text-[color:var(--t2)]/85">Usually just a few seconds.</p>
+          <p className="text-sn-base font-semibold leading-snug text-[color:var(--t1)]">{copy.title}</p>
+          <p className="mt-1.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">{copy.body}</p>
+          <p className="mt-2 text-sn-xs text-[color:var(--t2)]/85">Usually just a few seconds.</p>
         </div>
       </div>
       <div className="mt-4 space-y-2">
@@ -708,21 +708,21 @@ function StyleFitCoachSnippet({ insight }: { insight: InsightAiResponse }) {
   return (
     <div className="rounded-xl border border-[color:var(--blue)]/20 bg-[color:var(--blue)]/5 px-4 py-3.5">
       {insight.headline ? (
-        <p className="text-[15px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+        <p className="text-sn-base font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
           {insight.headline}
         </p>
       ) : null}
       {insight.summary ? (
-        <p className="mt-1.5 text-[13px] leading-snug text-[color:var(--t2)]">{insight.summary}</p>
+        <p className="mt-1.5 text-sn-sm leading-snug text-[color:var(--t2)]">{insight.summary}</p>
       ) : null}
       {actions.length > 0 ? (
         <div className="mt-3 space-y-2">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
             How to improve
           </p>
           <ul className="space-y-1.5">
             {actions.map((action, i) => (
-              <li key={`${i}-${action.slice(0, 24)}`} className="flex items-start gap-2 text-[13px] leading-snug text-[color:var(--t1)]">
+              <li key={`${i}-${action.slice(0, 24)}`} className="flex items-start gap-2 text-sn-sm leading-snug text-[color:var(--t1)]">
                 <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
                 <span>{action}</span>
               </li>
@@ -737,7 +737,7 @@ function StyleFitCoachSnippet({ insight }: { insight: InsightAiResponse }) {
 // ─── Empty state ──────────────────────────────────────────────────────────────
 
 function EmptyInsight({ message }: { message: string }) {
-  return <p className="py-8 text-center text-[12px] text-[color:var(--t2)]">{message}</p>;
+  return <p className="py-8 text-center text-sn-xs text-[color:var(--t2)]">{message}</p>;
 }
 
 type InsightAiResponse = {
@@ -1004,10 +1004,10 @@ export default function HatchLearnAnalyticsPage() {
                     Course
                     <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
                   </Link>
-                  <Link href="/hatch/learn/leaderboard" className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]">
+                  <Link href="/hatch/learn/leaderboard" className="inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]">
                     Leaderboard
                   </Link>
-                  <Link href="/hatch/learn/history" className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]">
+                  <Link href="/hatch/learn/history" className="inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]">
                     History
                   </Link>
                 </>
@@ -1023,7 +1023,7 @@ export default function HatchLearnAnalyticsPage() {
 
             {/* ── KPI tiles (same shell as Learning Analytics / B2B program view) ─ */}
             <section aria-label="Summary metrics">
-              <p className="mb-3 text-[12px] text-[color:var(--t2)]">
+              <p className="mb-3 text-sn-xs text-[color:var(--t2)]">
                 {dateRange.mode === 'all'
                   ? 'Showing all saved practice'
                   : `Showing ${analyticsRangeMetricsCaption(dateRange).toLowerCase()} · compared to ${comparisonLead}`}
@@ -1031,7 +1031,7 @@ export default function HatchLearnAnalyticsPage() {
               <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
                 {[
                   {
-                    name: 'Simulations completed',
+                    name: 'Practice completed',
                     value: String(completedPeriodSessions.length),
                     change: sessionChange,
                     deltaClass: sessionDeltaClass,
@@ -1068,7 +1068,7 @@ export default function HatchLearnAnalyticsPage() {
                     <article key={item.name} className={REP_ANALYTICS_KPI_TILE_CLASS}>
                       <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                         <div className="flex items-start justify-between gap-3">
-                          <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+                          <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
                             {item.name}
                           </dt>
                           <div
@@ -1101,8 +1101,8 @@ export default function HatchLearnAnalyticsPage() {
                 aria-label="Getting started"
                 className="rounded-[12px] border border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-5 py-5 sm:px-6"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Getting started</p>
-                <h2 className="mt-1 text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Getting started</p>
+                <h2 className="mt-1 text-sn-md font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
                   Practice to fill in this report
                 </h2>
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -1116,7 +1116,7 @@ export default function HatchLearnAnalyticsPage() {
                   </Link>
                   <Link
                     href={REP_HOME_PROGRAMS_PATH}
-                    className="inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
+                    className="inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
                   >
                     Training course
                   </Link>
@@ -1130,8 +1130,8 @@ export default function HatchLearnAnalyticsPage() {
               className={cn(REP_ANALYTICS_SECTION_SHELF_CLASS, 'px-5 pb-7 pt-6 sm:px-7')}
             >
               <div className="mb-5">
-                <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Your skill snapshot</h2>
-                <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Your skill snapshot</h2>
+                <p className="mt-1 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   Eight skills that shape how your calls go. Tap a bar on the left to see coaching on the right.
                 </p>
               </div>
@@ -1157,7 +1157,7 @@ export default function HatchLearnAnalyticsPage() {
                   className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)] sm:mt-0"
                   aria-hidden
                 />
-                <p className="text-[12px] leading-snug text-[color:var(--t2)]">
+                <p className="text-sn-xs leading-snug text-[color:var(--t2)]">
                   Deep dives on buyer style, weak spots, and wins. Tap a topic. Real data, real fixes.
                 </p>
               </div>
@@ -1169,7 +1169,7 @@ export default function HatchLearnAnalyticsPage() {
                   type="button"
                   onClick={() => setInsightModal('styleFit')}
                   className={cn(
-                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-0 sm:py-2 sm:pl-3 sm:pr-4',
+                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-sn-sm font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-0 sm:py-2 sm:pl-3 sm:pr-4',
                     insightModal === 'styleFit'
                       ? 'bg-[color:var(--s2)] text-[color:var(--blue)] shadow-sm sm:bg-transparent sm:shadow-none'
                       : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--blue)] sm:hover:bg-transparent',
@@ -1182,7 +1182,7 @@ export default function HatchLearnAnalyticsPage() {
                   type="button"
                   onClick={() => setInsightModal('weakSpots')}
                   className={cn(
-                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
+                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-sn-sm font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
                     insightModal === 'weakSpots'
                       ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm sm:bg-transparent sm:shadow-none'
                       : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 sm:hover:bg-transparent',
@@ -1195,7 +1195,7 @@ export default function HatchLearnAnalyticsPage() {
                   type="button"
                   onClick={() => setInsightModal('strengths')}
                   className={cn(
-                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-[13px] font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
+                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-sn-sm font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
                     insightModal === 'strengths'
                       ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm sm:bg-transparent sm:shadow-none'
                       : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 sm:hover:bg-transparent',
@@ -1208,7 +1208,7 @@ export default function HatchLearnAnalyticsPage() {
 
             <Dialog open={insightModal != null} onOpenChange={(open) => { if (!open) setInsightModal(null); }}>
               <DialogContent
-                overlayClassName="bg-black/60 backdrop-blur-md"
+                placement="right"
                 className={cn(
                   'max-h-[min(88vh,720px)] max-w-[min(calc(100%-2rem),640px)] gap-0 overflow-y-auto p-0 sm:max-w-[720px]',
                   'border bg-[color:var(--s1)] text-[color:var(--t1)] shadow-xl',
@@ -1235,10 +1235,10 @@ export default function HatchLearnAnalyticsPage() {
                         <AlertTriangle className="size-5 text-amber-500/90" strokeWidth={2} />
                       </div>
                       <div className="min-w-0 space-y-1.5">
-                        <DialogTitle className="text-left text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                        <DialogTitle className="text-left text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                           Growth areas
                         </DialogTitle>
-                        <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+                        <DialogDescription className="text-left text-sn-sm leading-relaxed text-[color:var(--t2)]">
                           Where your practice scores tend to slip, and which objections often show up alongside them —
                           so you know what to work on next.
                         </DialogDescription>
@@ -1246,20 +1246,20 @@ export default function HatchLearnAnalyticsPage() {
                     </div>
                   ) : insightModal === 'strengths' ? (
                     <div className="min-w-0 space-y-1.5 pr-8">
-                      <DialogTitle className="text-left text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                      <DialogTitle className="text-left text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                         Your strengths
                       </DialogTitle>
-                      <DialogDescription className="text-left text-[13px] leading-relaxed text-[color:var(--t2)]">
+                      <DialogDescription className="text-left text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         What your debriefs say you do well, again and again — patterns you can lean on with confidence on
                         your next calls.
                       </DialogDescription>
                     </div>
                   ) : (
                     <>
-                      <DialogTitle className="text-left text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+                      <DialogTitle className="text-left text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
                         How you show up by buyer style
                       </DialogTitle>
-                      <DialogDescription className="text-left text-[13px] leading-snug text-[color:var(--t2)]">
+                      <DialogDescription className="text-left text-sn-sm leading-snug text-[color:var(--t2)]">
                         Your DISC averages — plus a quick tip on where to add reps.
                       </DialogDescription>
                     </>
@@ -1271,7 +1271,7 @@ export default function HatchLearnAnalyticsPage() {
                       <InsightCoachPanelLoading kind={insightModal} />
                     ) : null}
                     {insightAiError && !insightAiPending ? (
-                      <p className={cn(HATCH_ERROR_ALERT_BANNER_CLASS, 'text-[12px]')}>
+                      <p className={cn(HATCH_ERROR_ALERT_BANNER_CLASS, 'text-sn-xs')}>
                         We couldn’t finish your personalized coaching just now. Try closing this panel and opening it again in a moment.
                       </p>
                     ) : null}
@@ -1307,19 +1307,19 @@ export default function HatchLearnAnalyticsPage() {
                             : 'What you’re great at';
                         return (
                         <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+                          <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
                             {coachEyebrow}
                           </p>
                           {insightAi.headline ? (
-                            <h3 className="mt-2 text-[15px] font-semibold leading-snug text-[color:var(--t1)]">
+                            <h3 className="mt-2 text-sn-base font-semibold leading-snug text-[color:var(--t1)]">
                               {insightAi.headline}
                             </h3>
                           ) : null}
                           {showSummary ? (
-                            <p className="mt-2 text-[13px] leading-relaxed text-[color:var(--t2)]">{insightAi.summary}</p>
+                            <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">{insightAi.summary}</p>
                           ) : null}
                           {insightAi.bullets && insightAi.bullets.length > 0 ? (
-                            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[12px] leading-snug text-[color:var(--t2)]">
+                            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sn-xs leading-snug text-[color:var(--t2)]">
                               {insightAi.bullets.map((b, i) => (
                                 <li key={`${i}-${b.slice(0, 40)}`}>{b}</li>
                               ))}
@@ -1327,7 +1327,7 @@ export default function HatchLearnAnalyticsPage() {
                           ) : null}
                           {insightModal === 'weakSpots' && nWeak > 0 ? (
                             <div className="mt-4 border-t border-[color:var(--line2)] pt-4">
-                              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                              <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                                 Themes to focus on
                               </p>
                               <div className="mt-3">
@@ -1337,7 +1337,7 @@ export default function HatchLearnAnalyticsPage() {
                           ) : null}
                           {insightModal === 'strengths' && nStrong > 0 ? (
                             <div className="mt-4 border-t border-[color:var(--line2)] pt-4">
-                              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                              <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                                 Standout patterns
                               </p>
                               <div className="mt-3">
@@ -1346,12 +1346,12 @@ export default function HatchLearnAnalyticsPage() {
                             </div>
                           ) : null}
                           {insightAi.error === 'openai_not_configured' ? (
-                            <p className="mt-3 text-[12px] leading-snug text-amber-200/95">
+                            <p className="mt-3 text-sn-xs leading-snug text-amber-200/95">
                               Personalized coaching isn’t available in this workspace yet. You can still use the details below from your saved practice.
                             </p>
                           ) : null}
                           {insightAi.error === 'llm_failed' ? (
-                            <p className="mt-2 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                            <p className="mt-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                               We couldn’t tailor this view just now. The practice details below are still yours to use — try opening this again in a little bit.
                             </p>
                           ) : null}
@@ -1364,12 +1364,12 @@ export default function HatchLearnAnalyticsPage() {
                     <>
                       {personaData?.personas?.length ? (
                         <>
-                          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                          <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
                             Your scores by style
                           </p>
                           <PersonaMatrix personas={personaData.personas} />
                           {personaData.personas.length === 1 && (
-                            <p className="mt-3 text-[12px] leading-snug text-[color:var(--t2)]">
+                            <p className="mt-3 text-sn-xs leading-snug text-[color:var(--t2)]">
                               Practice with more DISC profiles to compare styles.
                             </p>
                           )}
@@ -1407,7 +1407,7 @@ export default function HatchLearnAnalyticsPage() {
                   )}
                   <p
                     className={cn(
-                      'mt-6 border-t pt-4 text-[11px] leading-relaxed text-[color:var(--t2)]',
+                      'mt-6 border-t pt-4 text-sn-xs leading-relaxed text-[color:var(--t2)]',
                       insightModal === 'weakSpots' || insightModal === 'strengths'
                         ? 'border-[color:var(--line2)]'
                         : 'border-[color:var(--line)]',
@@ -1436,8 +1436,8 @@ export default function HatchLearnAnalyticsPage() {
                       <CalendarDays className="size-[18px]" aria-hidden />
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Practice rhythm</h2>
-                      <p className="mt-1 text-[12px] text-[color:var(--t2)]">How often you ran simulations — consistency matters as much as peak scores.</p>
+                      <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Practice rhythm</h2>
+                      <p className="mt-1 text-sn-xs text-[color:var(--t2)]">How often you practiced. Consistency matters as much as peak scores.</p>
                     </div>
                   </div>
                   <div className="relative min-h-0 flex-1 -mx-5 sm:-mx-6">
@@ -1451,8 +1451,8 @@ export default function HatchLearnAnalyticsPage() {
                       <BarChart3 className="size-[18px]" aria-hidden />
                     </div>
                     <div className="min-w-0">
-                      <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Score signal</h2>
-                      <p className="mt-1 text-[12px] text-[color:var(--t2)]">Each bar is one call; the line smooths the last five so you see real improvement, not noise.</p>
+                      <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Score signal</h2>
+                      <p className="mt-1 text-sn-xs text-[color:var(--t2)]">Each bar is one call; the line smooths the last five so you see real improvement, not noise.</p>
                     </div>
                   </div>
                   <ScoreTrendChart series={scoreTrend} />

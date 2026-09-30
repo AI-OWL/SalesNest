@@ -120,7 +120,7 @@ export function MemberSearchPicker({
           placeholder={loading ? 'Loading your team…' : 'Search team members'}
           disabled={loading}
           className={cn(
-            'h-10 w-full rounded-[10px] bg-transparent pl-10 text-[13px] font-medium text-[color:var(--t1)] outline-none',
+            'h-10 w-full rounded-[10px] bg-transparent pl-10 text-sn-sm font-medium text-[color:var(--t1)] outline-none',
             'placeholder:font-normal placeholder:text-[color:var(--t3)]',
             (selected && !focused && !hasQuery) || loading ? 'pr-10' : 'pr-3',
             'disabled:cursor-wait disabled:opacity-70',
@@ -151,7 +151,7 @@ export function MemberSearchPicker({
       </div>
 
       {loadError ? (
-        <p className="mt-1.5 text-[11px] text-[color:var(--r)]">{loadError}</p>
+        <p className="mt-1.5 text-sn-xs text-[color:var(--r)]">{loadError}</p>
       ) : null}
 
       {showPanel ? (
@@ -173,14 +173,14 @@ export function MemberSearchPicker({
                   setFocused(false);
                 }}
                 className={cn(
-                  'mb-1 flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 text-left text-[13px] transition-colors',
+                  'mb-1 flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 text-left text-sn-sm transition-colors',
                   !selectedId
                     ? 'bg-[color:var(--bt)] text-[color:var(--t1)]'
                     : 'text-[color:var(--t2)] hover:bg-[color:var(--s4)]',
                 )}
               >
                 <span className="font-semibold">Team overview</span>
-                <span className="text-[11px] text-[color:var(--t3)]">All members</span>
+                <span className="text-sn-xs text-[color:var(--t3)]">All members</span>
               </button>
             ) : null}
 
@@ -206,10 +206,10 @@ export function MemberSearchPicker({
                     <User className="size-4 text-[color:var(--t2)]" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-semibold text-[color:var(--t1)]">
+                    <span className="block truncate text-sn-sm font-semibold text-[color:var(--t1)]">
                       {member.name}
                     </span>
-                    <span className="mt-0.5 block truncate text-[11px] text-[color:var(--t3)]">
+                    <span className="mt-0.5 block truncate text-sn-xs text-[color:var(--t3)]">
                       {member.progressPercent}% complete
                       {member.teamLabel ? ` · ${member.teamLabel}` : ''}
                     </span>
@@ -220,7 +220,7 @@ export function MemberSearchPicker({
 
             {members.length === 0 ? (
               <div className="px-3 py-5 text-center">
-                <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+                <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
                   No team members in analytics yet.
                 </p>
                 {onboardingReady && onboardingPhase && onboardingPhase !== 'active' ? (
@@ -236,7 +236,7 @@ export function MemberSearchPicker({
                 ) : null}
               </div>
             ) : hasQuery && filtered.length === 0 ? (
-              <p className="px-3 py-6 text-center text-[12px] text-[color:var(--t3)]">
+              <p className="px-3 py-6 text-center text-sn-xs text-[color:var(--t3)]">
                 No members match &ldquo;{query.trim()}&rdquo;
               </p>
             ) : null}

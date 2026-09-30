@@ -47,7 +47,7 @@ function ActivityTypeTag({ type }: { type: string }) {
   const label = type.charAt(0).toUpperCase() + type.slice(1);
   const cls = ACTIVITY_TYPE_BADGES[type.toLowerCase()] ?? 'border border-border bg-muted/50 text-muted-foreground';
   return (
-    <span className={cn('rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide', cls)}>
+    <span className={cn('rounded-full px-2.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide', cls)}>
       {label}
     </span>
   );
@@ -147,7 +147,7 @@ function FloorModuleRow({
       </div>
 
       <div className={cn('flex min-w-0 flex-1 flex-col gap-1 px-4 py-2', isLeft ? 'items-start' : 'items-end text-right')}>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Module {index + 1}{ps === 'in_progress' ? ' · In Progress' : ''}
         </p>
         <button
@@ -175,7 +175,7 @@ function FloorModuleRow({
         )}
         <p
           className={cn(
-            'mt-0.5 text-[11px] font-semibold',
+            'mt-0.5 text-sn-xs font-semibold',
             isCompleted ? 'text-emerald-600 dark:text-emerald-400' :
             ps === 'in_progress' ? 'text-amber-600 dark:text-amber-400' :
             isLocked ? 'text-muted-foreground/50' :
@@ -206,7 +206,7 @@ function ActiveModuleActivities({ module }: { module: ModuleSummary }) {
       <div className="flex items-center justify-between border-b border-border/80 px-4 py-3">
         <p className="text-sm font-bold text-foreground">{module.title} activities</p>
         {totalBlocks > 0 && (
-          <span className="rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-[10px] font-semibold text-muted-foreground tabular-nums">
+          <span className="rounded-full border border-border/60 bg-muted/40 px-2.5 py-0.5 text-sn-xs font-semibold text-muted-foreground tabular-nums">
             {blocksCompleted} / {totalBlocks} done
           </span>
         )}
@@ -224,14 +224,14 @@ function ActiveModuleActivities({ module }: { module: ModuleSummary }) {
               ACTIVITY_STATUS_BADGES[isDone ? 'done' : activity.type] ??
               'border border-border/40 bg-muted/30 text-muted-foreground';
             const badgeLabel =
-              isDone ? 'Done' : activity.type === 'roleplay' ? 'Hatch roleplay' : activity.type.charAt(0).toUpperCase() + activity.type.slice(1);
+              isDone ? 'Done' : activity.type === 'roleplay' ? 'Hatch practice' : activity.type.charAt(0).toUpperCase() + activity.type.slice(1);
             return (
               <div key={activity.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className={cn('h-2.5 w-2.5 shrink-0 rounded-full', dotColor)} />
                   <p className={cn('truncate text-sm', isDone ? 'text-muted-foreground line-through' : 'text-foreground')}>{activity.title}</p>
                 </div>
-                <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold', badgeCls)}>
+                <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-sn-xs font-semibold', badgeCls)}>
                   {badgeLabel}
                 </span>
               </div>
@@ -265,7 +265,7 @@ export function SalesFloorMap({
 
   return (
     <div className="mt-2">
-      <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">
+      <p className="mb-4 text-sn-xs font-bold uppercase tracking-[0.22em] text-muted-foreground">
         The Sales Floor · {modules.length} Rooms
       </p>
 

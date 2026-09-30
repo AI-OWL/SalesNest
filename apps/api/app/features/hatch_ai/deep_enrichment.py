@@ -1,5 +1,5 @@
 """
-Multi-agent Company DNA enrichment pipeline.
+Multi-agent Company Information enrichment pipeline.
 
 Specialized agents run in parallel, each scraping different sources (or pulling CRM)
 with focused extraction prompts. A MergeAgent combines all outputs into

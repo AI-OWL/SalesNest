@@ -70,7 +70,7 @@ export function StoresTab({
     <div className="space-y-4">
       <div className={cn(PANEL, 'flex flex-wrap items-center gap-2')}>
         <Building2 className="size-4 text-[color:var(--blue)]" aria-hidden />
-        <p className="text-[13px] text-[color:var(--t1)]">
+        <p className="text-sn-sm text-[color:var(--t1)]">
           <span className="font-semibold tabular-nums">
             {data.stores.filter((s) => s.status !== 'archived').length}
           </span>{' '}
@@ -87,7 +87,7 @@ export function StoresTab({
         <div className="ml-auto flex flex-wrap gap-2">
           <button
             type="button"
-            className="rounded-xl border border-[color:var(--line2)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)]"
+            className="rounded-xl border border-[color:var(--line2)] px-3 py-2 text-sn-xs font-semibold text-[color:var(--t1)]"
             onClick={() => setRegionsOpen(true)}
           >
             Manage regions
@@ -141,7 +141,7 @@ export function StoresTab({
             {label}
           </button>
         ))}
-        <label className="inline-flex items-center gap-2 text-[12px] text-[color:var(--t2)]">
+        <label className="inline-flex items-center gap-2 text-sn-xs text-[color:var(--t2)]">
           <input
             type="checkbox"
             checked={showArchived}
@@ -152,7 +152,7 @@ export function StoresTab({
       </div>
 
       <div className={TABLE_WRAP}>
-        <table className="w-full min-w-[720px] border-collapse">
+        <table className="sn-table-05 w-full min-w-[720px] border-collapse">
           <thead className="border-b border-[color:var(--line2)] bg-[color:var(--s2)]">
             <tr>
               <th className={TH}>Store Name</th>
@@ -183,7 +183,7 @@ export function StoresTab({
             })}
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-[13px] text-[color:var(--t3)]">
+                <td colSpan={6} className="px-3 py-8 text-center text-sn-sm text-[color:var(--t3)]">
                   No stores match these filters.
                 </td>
               </tr>
@@ -294,7 +294,7 @@ function StoreRow({
           <td colSpan={6} className="px-4 py-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+                <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
                   Store name
                 </label>
                 <input
@@ -304,7 +304,7 @@ function StoreRow({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+                <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
                   Address / location
                 </label>
                 <input
@@ -314,7 +314,7 @@ function StoreRow({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+                <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
                   Region
                 </label>
                 <OwnerSelect
@@ -330,14 +330,14 @@ function StoreRow({
                   className="w-full"
                 />
                 {regionNote ? (
-                  <p className="mt-1 text-[11px] text-[color:var(--a)]">
+                  <p className="mt-1 text-sn-xs text-[color:var(--a)]">
                     This will regroup {store.name} under the selected region in all benchmarking
                     views.
                   </p>
                 ) : null}
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+                <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
                   Franchise / brand tags
                 </label>
                 <input
@@ -348,7 +348,7 @@ function StoreRow({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+                <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
                   Status
                 </label>
                 <OwnerSelect
@@ -364,7 +364,7 @@ function StoreRow({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+                <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
                   Assigned admin
                 </label>
                 <OwnerSelect
@@ -376,7 +376,7 @@ function StoreRow({
                   ]}
                   className="w-full"
                 />
-                <p className="mt-1 text-[11px] text-[color:var(--t3)]">
+                <p className="mt-1 text-sn-xs text-[color:var(--t3)]">
                   Full user management lives in Users & Roles.
                 </p>
               </div>
@@ -393,14 +393,14 @@ function StoreRow({
             </div>
             {store.status !== 'archived' ? (
               <div className={DANGER_ZONE}>
-                <p className="text-[13px] font-semibold text-[color:var(--r)]">Archive store</p>
-                <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+                <p className="text-sn-sm font-semibold text-[color:var(--r)]">Archive store</p>
+                <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
                   Removes this location from active portfolio and benchmarking views. Historical
                   data remains in Reports & Exports.
                 </p>
                 <button
                   type="button"
-                  className="mt-3 rounded-xl bg-[color:var(--r)] px-3 py-2 text-[12px] font-semibold text-white"
+                  className="mt-3 rounded-xl bg-[color:var(--r)] px-3 py-2 text-sn-xs font-semibold text-white"
                   onClick={() => setConfirmArchive(true)}
                 >
                   Archive store
@@ -481,7 +481,7 @@ function AddStoreDialog({
           }}
         >
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+            <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
               Store name *
             </label>
             <input
@@ -492,7 +492,7 @@ function AddStoreDialog({
             />
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+            <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
               Address
             </label>
             <input
@@ -502,7 +502,7 @@ function AddStoreDialog({
             />
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+            <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
               Region (optional)
             </label>
             <OwnerSelect
@@ -524,7 +524,7 @@ function AddStoreDialog({
             ) : null}
           </div>
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-[color:var(--t2)]">
+            <label className="mb-1 block text-sn-xs font-medium text-[color:var(--t2)]">
               Initial admin (optional)
             </label>
             <OwnerSelect
@@ -540,7 +540,7 @@ function AddStoreDialog({
           <DialogFooter>
             <button
               type="button"
-              className="rounded-xl border border-[color:var(--line2)] px-4 py-2 text-[13px]"
+              className="rounded-xl border border-[color:var(--line2)] px-4 py-2 text-sn-sm"
               onClick={() => onOpenChange(false)}
             >
               Cancel
@@ -621,7 +621,7 @@ function RegionsDialog({
             </DialogDescription>
           </DialogHeader>
           {regions.length === 0 ? (
-            <p className="text-[13px] text-[color:var(--t2)]">
+            <p className="text-sn-sm text-[color:var(--t2)]">
               No regions defined yet. Add a region when creating or editing a store.
             </p>
           ) : (
@@ -649,14 +649,14 @@ function RegionsDialog({
                   ) : (
                     <>
                       <div>
-                        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{r.name}</p>
-                        <p className="text-[12px] text-[color:var(--t3)]">
+                        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{r.name}</p>
+                        <p className="text-sn-xs text-[color:var(--t3)]">
                           {r.store_count} store{r.store_count === 1 ? '' : 's'}
                         </p>
                       </div>
                       <button
                         type="button"
-                        className="text-[12px] font-semibold text-[color:var(--blue)]"
+                        className="text-sn-xs font-semibold text-[color:var(--blue)]"
                         onClick={() => {
                           setRenameId(r.id);
                           setRenameValue(r.name);
@@ -673,7 +673,7 @@ function RegionsDialog({
 
           {regions.length >= 2 ? (
             <div className="mt-4 space-y-2 border-t border-[color:var(--line2)] pt-4">
-              <p className="text-[12px] font-semibold text-[color:var(--t1)]">Merge regions</p>
+              <p className="text-sn-xs font-semibold text-[color:var(--t1)]">Merge regions</p>
               <div className="flex flex-wrap gap-2">
                 <OwnerSelect
                   value={mergeSource}
@@ -698,7 +698,7 @@ function RegionsDialog({
                 <button
                   type="button"
                   disabled={!mergeSource || !mergeTarget}
-                  className="rounded-xl border border-[color:var(--a)]/40 px-3 py-2 text-[12px] font-semibold text-[color:var(--a)]"
+                  className="rounded-xl border border-[color:var(--a)]/40 px-3 py-2 text-sn-xs font-semibold text-[color:var(--a)]"
                   onClick={() => setConfirmMerge(true)}
                 >
                   Merge

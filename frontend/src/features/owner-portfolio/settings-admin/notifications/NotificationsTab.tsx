@@ -55,7 +55,7 @@ const TRIGGER_DESC: Record<string, string> = {
   store_health_change: 'When a rooftop moves into yellow or red',
   turnover_risk: 'When drop off or retention risk is flagged',
   manager_disengagement: 'When coaching lag at a store is high',
-  dna_staleness: 'When Company DNA is stale or weak',
+  dna_staleness: 'When Company Information is stale or weak',
   pending_approvals: 'When a DNA or module approval is still waiting',
   weekly_digest: 'Scheduled portfolio digest email and inbox rollup',
   benchmark_update: 'When peer comparison data refreshes (not sent until that feed exists)',
@@ -233,7 +233,7 @@ export function NotificationsTab({
                       </p>
                     </div>
                     <div className="flex shrink-0 flex-col items-center gap-1">
-                      <span className="text-[10px] font-bold tracking-wide text-muted-foreground">
+                      <span className="text-sn-xs font-bold tracking-wide text-muted-foreground">
                         ON
                       </span>
                       <Switch
@@ -358,7 +358,7 @@ export function NotificationsTab({
       <div className="sticky bottom-4 flex justify-end">
         <button
           type="button"
-          className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2 text-[13px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s4)] disabled:opacity-50"
+          className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-2 text-sn-sm font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s4)] disabled:opacity-50"
           disabled={save.isPending}
           onClick={() => save.mutate()}
         >

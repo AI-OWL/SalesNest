@@ -128,16 +128,16 @@ export function CourseStructurePanel({
       )}
     >
       <div className="shrink-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t3)]">
           Current structure
         </p>
-        <h2 className="mt-0.5 text-[15px] font-semibold text-[color:var(--t1)]">{course.title}</h2>
+        <h2 className="mt-0.5 text-sn-base font-semibold text-[color:var(--t1)]">{course.title}</h2>
         {course.description ? (
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">{course.description}</p>
+          <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">{course.description}</p>
         ) : null}
       </div>
 
-      <p className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[color:var(--t3)]">
+      <p className="shrink-0 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t3)]">
         {displayModules.length} {displayModules.length === 1 ? 'module' : 'modules'}
         {reorderHint ? (
           <span className="ml-2 font-normal normal-case tracking-normal text-[color:var(--t3)]">
@@ -181,7 +181,7 @@ export function CourseStructurePanel({
         ))}
 
         {displayModules.length === 0 && !creating ? (
-          <p className="py-6 text-center text-[13px] text-[color:var(--t2)]">No modules yet.</p>
+          <p className="py-6 text-center text-sn-sm text-[color:var(--t2)]">No modules yet.</p>
         ) : null}
       </div>
 
@@ -198,10 +198,10 @@ export function CourseStructurePanel({
             }}
             placeholder="What needs to be done?"
             disabled={saving}
-            className="w-full border-0 bg-transparent text-[15px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+            className="w-full border-0 bg-transparent text-sn-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
           />
           <div className="mt-3 flex items-center justify-between">
-            <p className="text-[11px] text-[color:var(--t3)]">Enter to create module · Esc to cancel</p>
+            <p className="text-sn-xs text-[color:var(--t3)]">Enter to create module · Esc to cancel</p>
             <button
               type="button"
               disabled={!newTitle.trim() || saving}
@@ -216,7 +216,7 @@ export function CourseStructurePanel({
       ) : (
         <button
           type="button"
-          className="flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-[14px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+          className="flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-sn-base font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
           onClick={startCreate}
         >
           <Plus className="size-4 text-[color:var(--blue)]" aria-hidden="true" />
@@ -293,18 +293,18 @@ function ModuleRow({
         className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-3 text-left transition-colors hover:bg-[color:var(--s3)]"
         onClick={onSelect}
       >
-        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--bt)] text-[12px] font-bold text-[color:var(--blue)]">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-[color:var(--bt)] text-sn-xs font-bold text-[color:var(--blue)]">
           {index + 1}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[color:var(--t1)]">
+        <span className="min-w-0 flex-1 truncate text-sn-sm font-medium text-[color:var(--t1)]">
           {m.title}
         </span>
-        <span className="shrink-0 text-[11px] tabular-nums text-[color:var(--t3)]">
+        <span className="shrink-0 text-sn-xs tabular-nums text-[color:var(--t3)]">
           {m.content_blocks.length}b
         </span>
         <span
           className={cn(
-            'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+            'inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-sn-xs font-semibold uppercase',
             moduleStatusStyle(m.status),
           )}
         >

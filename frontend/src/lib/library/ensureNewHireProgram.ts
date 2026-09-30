@@ -17,10 +17,10 @@ function formatEnsureNewHireError(raw: string | null | undefined): string {
       'Try again, and contact support if it keeps failing.'
     )
   }
-  if (/complete company dna|prefilled|dna first/i.test(t)) {
+  if (/complete Company Information|prefilled|dna first/i.test(t)) {
     return (
-      'Company DNA needs more content before we can build the standard Sales Ramp. ' +
-      'Open Company DNA, add your product and buyer context, then try again.'
+      'Company Information needs more content before we can build the standard Sales Ramp. ' +
+      'Open Company Information, add your product and buyer context, then try again.'
     )
   }
   if (/rate limit|429/i.test(t)) {
@@ -29,7 +29,7 @@ function formatEnsureNewHireError(raw: string | null | undefined): string {
   return t.length > 240 ? `${t.slice(0, 237)}…` : t
 }
 
-/** Create or refresh the org Sales Ramp (new-hire) Hatch course scaffolding from Company DNA. */
+/** Create or refresh the org Sales Ramp (new-hire) Hatch course scaffolding from Company Information. */
 export async function ensureNewHireProgram(opts?: {
   /** Wizard display name — applied on create / refresh instead of the slug title. */
   displayTitle?: string

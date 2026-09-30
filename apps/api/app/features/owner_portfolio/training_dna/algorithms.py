@@ -1,4 +1,4 @@
-"""Pure algorithms for Training & Company DNA (freshness, flags, heatmap)."""
+"""Pure algorithms for Training & Company Information (freshness, flags, heatmap)."""
 
 from __future__ import annotations
 

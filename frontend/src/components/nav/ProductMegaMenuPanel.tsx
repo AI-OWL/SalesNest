@@ -208,7 +208,7 @@ export function ProductMegaMenuPanel({ onNavigate }: { onNavigate: () => void })
 
       <div className="w-full shrink-0 p-6 lg:w-auto lg:p-8 lg:pl-4 lg:pr-8">
       <aside className="landing-mega-platform-panel mx-auto flex w-full max-w-[360px] flex-col p-5 sm:p-6 lg:mx-0">
-        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.28em] text-[#4f8ef7]">
+        <p className="font-mono text-sn-xs font-medium uppercase tracking-[0.28em] text-[#4f8ef7]">
           THE SALESNEST PLATFORM
         </p>
         <h3 className="mt-3 text-xl font-extrabold leading-snug tracking-[-0.03em] text-[color:var(--text)]">

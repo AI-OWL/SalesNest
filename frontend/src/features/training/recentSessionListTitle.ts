@@ -24,6 +24,9 @@ export function recentSessionListTitle(s: RecentSessionTitleInput): string {
   const apiName = trimStr(s.lead_display_name)
   const persona = trimStr(s.persona_name)
 
+  if (meta.mode === 'uploaded_call') {
+    return scenarioTitle || 'Uploaded call'
+  }
   if (isPlayground) {
     return scenarioTitle || persona || 'Hatch Practice Session'
   }

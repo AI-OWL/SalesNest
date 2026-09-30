@@ -130,7 +130,7 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
 
   if (loading) {
     return (
-      <div className={cn('flex items-center gap-2 text-[13px] text-[color:var(--t2)]', className)}>
+      <div className={cn('flex items-center gap-2 text-sn-sm text-[color:var(--t2)]', className)}>
         <Loader2 className="size-4 animate-spin" />
         Loading coaching signals…
       </div>
@@ -149,27 +149,27 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
     >
       <div className="flex items-center gap-2 border-b border-[color:var(--line)] px-5 py-3">
         <AlertTriangle className="size-4 text-amber-400" />
-        <h3 className="text-[14px] font-semibold text-[color:var(--t1)]">Needs attention</h3>
-        <span className="ml-auto text-[11px] text-[color:var(--t3)]">{alerts.length} open</span>
+        <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">Needs attention</h3>
+        <span className="ml-auto text-sn-xs text-[color:var(--t3)]">{alerts.length} open</span>
       </div>
 
       {activeJob ? (
         <div className="border-b border-[color:var(--line)] px-5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[12px] font-medium text-[color:var(--t1)]">
+              <p className="text-sn-xs font-medium text-[color:var(--t1)]">
                 {activeJob.status === 'complete'
                   ? 'Course generated'
                   : activeJob.status === 'failed'
                     ? 'Course generation failed'
                     : 'Generating training course…'}
               </p>
-              <p className="truncate text-[11px] text-[color:var(--t3)]">{activeJob.alertTitle}</p>
+              <p className="truncate text-sn-xs text-[color:var(--t3)]">{activeJob.alertTitle}</p>
               {activeJob.stepLabel && activeJob.status === 'running' ? (
-                <p className="text-[11px] text-[color:var(--t2)]">{activeJob.stepLabel}</p>
+                <p className="text-sn-xs text-[color:var(--t2)]">{activeJob.stepLabel}</p>
               ) : null}
               {activeJob.error ? (
-                <p className="text-[11px] text-red-400">{activeJob.error}</p>
+                <p className="text-sn-xs text-red-400">{activeJob.error}</p>
               ) : null}
             </div>
             {activeJob.status === 'complete' && activeJob.courseId ? (
@@ -180,7 +180,7 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
                 </Link>
               </Button>
             ) : activeJob.status === 'queued' || activeJob.status === 'running' ? (
-              <div className="flex items-center gap-2 text-[11px] text-[color:var(--t3)]">
+              <div className="flex items-center gap-2 text-sn-xs text-[color:var(--t3)]">
                 <Loader2 className="size-3.5 animate-spin" />
                 {activeJob.progressPct > 0 ? `${activeJob.progressPct}%` : 'Starting…'}
               </div>
@@ -197,7 +197,7 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
         </div>
       ) : null}
 
-      {error ? <p className="px-5 py-2 text-[12px] text-red-400">{error}</p> : null}
+      {error ? <p className="px-5 py-2 text-sn-xs text-red-400">{error}</p> : null}
 
       {alerts.length ? (
         <ul className="divide-y divide-[color:var(--line)]">
@@ -208,19 +208,19 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
               <li key={alert.id} className="px-5 py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-[13px] font-medium text-[color:var(--t1)]">{alert.title}</p>
+                    <p className="text-sn-sm font-medium text-[color:var(--t1)]">{alert.title}</p>
                     {alert.summary ? (
-                      <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                      <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                         {alert.summary}
                       </p>
                     ) : null}
                     {alert.suggested_focus ? (
-                      <p className="mt-1 text-[11px] text-[color:var(--t3)]">
+                      <p className="mt-1 text-sn-xs text-[color:var(--t3)]">
                         Focus: {alert.suggested_focus}
                       </p>
                     ) : null}
                     {alert.evidence?.length ? (
-                      <ul className="mt-2 space-y-1 text-[11px] text-[color:var(--t3)]">
+                      <ul className="mt-2 space-y-1 text-sn-xs text-[color:var(--t3)]">
                         {alert.evidence.slice(0, 3).map((ev, i) => (
                           <li key={i} className="truncate">
                             {ev.channel ? `[${ev.channel}] ` : ''}
@@ -230,7 +230,7 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
                       </ul>
                     ) : null}
                     {completed ? (
-                      <p className="mt-2 text-[11px]">
+                      <p className="mt-2 text-sn-xs">
                         <Link
                           href={`/library/courses/${completed.courseId}`}
                           className="inline-flex items-center gap-1 text-[color:var(--blue)] hover:underline"
@@ -279,7 +279,7 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
           })}
         </ul>
       ) : (
-        <p className="px-5 py-4 text-[12px] text-[color:var(--t3)]">
+        <p className="px-5 py-4 text-sn-xs text-[color:var(--t3)]">
           No open coaching signals. Check notifications for recent alerts.
         </p>
       )}

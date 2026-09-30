@@ -39,8 +39,8 @@ const RAG_FIELD_LABELS: Record<string, string> = {
 
 const PULL_TOPICS = [
   { icon: Building2, label: 'Company overview' },
-  { icon: Package, label: 'Products & pricing' },
-  { icon: Target, label: 'Ideal customers' },
+  { icon: Package, label: 'Products & Services' },
+  { icon: Target, label: 'Ideal prospects' },
   { icon: ShieldAlert, label: 'Objections & competitors' },
   { icon: GitBranch, label: 'Sales process' },
   { icon: Users, label: 'Team & culture' },
@@ -149,11 +149,11 @@ export function OnboardingDataPullingPanel({
           <div className="flex items-center gap-3">
             <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[color:var(--onb-blue)]" aria-hidden />
             <div>
-              <h3 className="text-[15px] font-semibold text-[color:var(--t1)]">Sit back and relax</h3>
-              <p className="text-[13px] text-[color:var(--t2)]">We&apos;ll move you forward when ready.</p>
+              <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">Sit back and relax</h3>
+              <p className="text-sn-sm text-[color:var(--t2)]">We&apos;ll move you forward when ready.</p>
             </div>
           </div>
-          <p className="shrink-0 text-[13px] tabular-nums text-[color:var(--t2)]">
+          <p className="shrink-0 text-sn-sm tabular-nums text-[color:var(--t2)]">
             <span className="text-[color:var(--t3)]">Est. </span>
             <span className="font-medium text-[color:var(--t1)]">{etaLabel}</span>
           </p>
@@ -182,7 +182,7 @@ export function OnboardingDataPullingPanel({
                 ) : (
                   <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-[color:var(--line2)]" aria-hidden />
                 )}
-                <span className="truncate text-[12px] font-medium text-[color:var(--t1)]">{label}</span>
+                <span className="truncate text-sn-xs font-medium text-[color:var(--t1)]">{label}</span>
               </div>
             );
           })}
@@ -191,7 +191,7 @@ export function OnboardingDataPullingPanel({
         <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--bg)] px-4 py-3.5">
           <div className="flex items-center gap-2.5">
             <TopicIcon className="h-4 w-4 shrink-0 text-[color:var(--onb-blue)]" aria-hidden />
-            <p className="text-[14px] font-medium text-[color:var(--t1)]">
+            <p className="text-sn-base font-medium text-[color:var(--t1)]">
               Pulling: {currentTopic.label}
             </p>
           </div>
@@ -201,14 +201,14 @@ export function OnboardingDataPullingPanel({
               pulledFields.map((item) => (
                 <span
                   key={item.id}
-                  className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[12px] text-[color:var(--t1)]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs text-[color:var(--t1)]"
                 >
                   <CheckCircle2 className="h-3 w-3 text-emerald-500" aria-hidden />
                   {item.label}
                 </span>
               ))
             ) : (
-              <span className="text-[13px] text-[color:var(--t3)]">Scanning your uploads…</span>
+              <span className="text-sn-sm text-[color:var(--t3)]">Scanning your uploads…</span>
             )}
           </div>
         </div>

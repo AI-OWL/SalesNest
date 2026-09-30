@@ -44,7 +44,7 @@ export function IndustryContextBadge() {
 
   return (
     <div
-      className="inline-flex max-w-[min(100vw-2rem,340px)] min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-semibold sm:min-h-[42px] sm:px-4 sm:text-[15px]"
+      className="inline-flex max-w-[min(100vw-2rem,340px)] min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-2 text-sn-base font-semibold sm:min-h-[42px] sm:px-4 sm:text-sn-base"
       style={{
         borderColor: 'var(--sn-dash-gold-border, var(--border))',
         background: 'var(--sn-dash-gold-bg, var(--muted))',
@@ -60,7 +60,7 @@ export function IndustryContextBadge() {
         </span>
       )}
       <span className="truncate font-medium">{line ?? activeContext.label}</span>
-      <span className="hidden text-[11px] font-normal text-muted-foreground sm:inline">· locked</span>
+      <span className="hidden text-sn-xs font-normal text-muted-foreground sm:inline">· locked</span>
     </div>
   )
 }

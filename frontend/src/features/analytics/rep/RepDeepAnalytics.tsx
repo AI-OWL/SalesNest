@@ -137,7 +137,7 @@ export function ConsistencyHeatmapCard({
       {weeks.length > 0 ? (
         <div className="space-y-3">
           {hovered ? (
-            <p className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-2 text-[12px] text-[color:var(--t1)]">
+            <p className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-2 text-sn-xs text-[color:var(--t1)]">
               <span className="font-semibold">
                 {hovered.date
                   ? new Date(`${hovered.date}T12:00:00`).toLocaleDateString(undefined, {
@@ -153,7 +153,7 @@ export function ConsistencyHeatmapCard({
                 : `${hovered.count} session${hovered.count === 1 ? '' : 's'}`}
             </p>
           ) : (
-            <p className="text-[11px] text-[color:var(--t2)]">Hover any square for the day and session count.</p>
+            <p className="text-sn-xs text-[color:var(--t2)]">Hover any square for the day and session count.</p>
           )}
           <div className="flex gap-[3px] overflow-x-auto pb-1">
             {weeks.map((week, wi) => (
@@ -174,7 +174,7 @@ export function ConsistencyHeatmapCard({
               </div>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[color:var(--t2)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sn-xs text-[color:var(--t2)]">
             <span>
               <span className="font-semibold text-[color:var(--t1)]">{totalSessions}</span> sessions ·{' '}
               <span className="font-semibold text-[color:var(--t1)]">{activeDays}</span> active days
@@ -248,29 +248,29 @@ export function ModuleBreakdownCard({
                 className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="min-w-0 truncate text-[13px] font-semibold text-[color:var(--t1)]">{mod.label}</p>
-                  <span className={cn('shrink-0 text-[13px] font-bold tabular-nums', scoreTextTone(mod.score))}>
+                  <p className="min-w-0 truncate text-sn-sm font-semibold text-[color:var(--t1)]">{mod.label}</p>
+                  <span className={cn('shrink-0 text-sn-sm font-bold tabular-nums', scoreTextTone(mod.score))}>
                     {mod.score}
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {mod.breakdown.quiz_score != null ? (
-                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
                       Quiz {mod.breakdown.quiz_score}
                     </span>
                   ) : null}
                   {mod.breakdown.activity_score != null ? (
-                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
                       Activity {mod.breakdown.activity_score}
                     </span>
                   ) : null}
                   {mod.breakdown.voice_score != null ? (
-                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
                       Voice {mod.breakdown.voice_score}
                     </span>
                   ) : null}
                   {!hasBreakdown ? (
-                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-medium text-[color:var(--t2)]">
+                    <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
                       Completed
                     </span>
                   ) : null}
@@ -280,7 +280,7 @@ export function ModuleBreakdownCard({
           })}
           <Link
             href={REP_HOME_PROGRAMS_PATH}
-            className="inline-flex items-center gap-1 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+            className="inline-flex items-center gap-1 text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
           >
             Open course
             <ChevronRight className="size-3.5" aria-hidden />

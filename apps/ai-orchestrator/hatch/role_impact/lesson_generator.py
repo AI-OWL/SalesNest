@@ -1,5 +1,5 @@
 """
-Generate Module 2 — Your Role and Impact screens from Company DNA + role/KPI pedagogy.
+Generate Module 2 — Your Role and Impact screens from Company Information + role/KPI pedagogy.
 
 One structured LLM call produces lessons, examples, quizzes, and certification;
 falls back to wireframe-aligned heuristics when LLM fails.
@@ -298,7 +298,7 @@ async def generate_role_impact_bundle(organization_id: UUID) -> Dict[str, Any]:
 
     system = lesson_writer_system("role_impact")
 
-    user = f"""COMPANY DNA:
+    user = f"""Company Information:
 {full_ctx[:10000]}
 
 Return JSON matching this structure:

@@ -98,7 +98,7 @@ export function PageHeader({
     <div className="min-w-0 flex-1">
       <span
         className={cn(
-          'block text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]',
+          'block text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]',
           relaxedTitleSpacing ? 'mb-3' : 'mb-1.5',
           layout === 'default' && 'font-medium tracking-[0.08em]',
         )}
@@ -107,10 +107,10 @@ export function PageHeader({
       </span>
       <h1
         className={cn(
-          'font-bold leading-tight tracking-[-0.04em] text-[color:var(--t1)]',
+          'sn-page-title text-[color:var(--t1)]',
           layout === 'stacked'
-            ? 'text-[26px] leading-[1.15] tracking-[-0.03em] sm:text-[28px]'
-            : 'text-[28px]',
+            ? 'leading-[1.15]'
+            : '',
           relaxedTitleSpacing ? 'mb-4' : 'mb-2.5',
         )}
       >

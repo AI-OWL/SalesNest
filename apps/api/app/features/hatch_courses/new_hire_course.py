@@ -67,9 +67,9 @@ def _flow(*blocks: str) -> List[str]:
 NEW_HIRE_COURSE_META = {
     "title": "New Hire Onboarding",
     "description": (
-        "A 13-module path from Company DNA through live readiness. Each module includes "
+        "A 13-module path from Company Information through live readiness. Each module includes "
         "learning content, good and bad examples, guided practice, and a voice check you "
-        "must pass before the next module unlocks. Content is generated from your Company DNA "
+        "must pass before the next module unlocks. Content is generated from your Company Information "
         "and web sources."
     ),
     "library_audience": "new_hire",
@@ -80,7 +80,7 @@ NEW_HIRE_COURSE_META = {
 NEW_HIRE_MODULE_SPECS: List[Dict[str, Any]] = [
     {
         "order_index": 1,
-        "title": "Company DNA",
+        "title": "Company Information",
         "description": (
             "Who the company is, what you sell, how you communicate, and how to explain "
             "the business clearly to a buyer."

@@ -463,6 +463,19 @@ class VoiceLiveRepRow(BaseModel):
     volume_over_time: list[VoiceLiveDayPoint] = []
 
 
+class AnalyticsConversationRow(BaseModel):
+    """One practice conversation a manager can open from an analytics report."""
+
+    session_id: str
+    rep_name: Optional[str] = None
+    title: str = "Practice"
+    prospect_name: Optional[str] = None
+    practiced_at: Optional[datetime] = None
+    score: Optional[float] = None
+    why: str = ""
+    improve: str = ""
+
+
 class VoiceLiveAnalyticsResponse(BaseModel):
     """Org-scoped training-hub practice snapshot. No live-call capture. No VAD/latency."""
 
@@ -489,6 +502,7 @@ class VoiceLiveAnalyticsResponse(BaseModel):
     per_rep: list[VoiceLiveRepRow] = []
     assigned_scenarios: list[VoiceAssignedScenarioRow] = []
     coaching_command: Optional[VoiceCoachingCommand] = None
+    recent_conversations: list[AnalyticsConversationRow] = []
     range_days: int = 30
     summary: Optional[VoiceSummaryResponse] = None
     section_insight: Optional[AdminSectionInsightResponse] = None

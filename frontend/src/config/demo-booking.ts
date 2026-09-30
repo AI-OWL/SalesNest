@@ -6,6 +6,9 @@
 
 export const CAL_NAMESPACE = 'demo' as const
 
+/** Public booking path used in CI and production when the env var is unset. */
+const DEFAULT_CAL_LINK = 'info-salesnest/demo'
+
 export const CAL_CONFIG = {
   layout: 'month_view' as const,
   hideEventTypeDetails: false,
@@ -56,7 +59,7 @@ export function getCalLink(): string | null {
   const legacy = process.env.NEXT_PUBLIC_DEMO_BOOKING_URL?.trim()
   if (legacy) return normalizeCalLink(legacy)
 
-  return null
+  return DEFAULT_CAL_LINK
 }
 
 export function isDemoBookingConfigured(): boolean {

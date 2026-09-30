@@ -57,7 +57,7 @@ export function FilterRow({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search courses…"
-            className="min-w-0 flex-1 border-0 bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+            className="min-w-0 flex-1 border-0 bg-transparent text-sn-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
           />
         </div>
 
@@ -71,7 +71,7 @@ export function FilterRow({
                 role="radio"
                 aria-checked={on}
                 className={cn(
-                  'rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors duration-150',
+                  'rounded-lg border px-3 py-2 text-sn-sm font-medium transition-colors duration-150',
                   on
                     ? 'border-[color:var(--bb)] bg-[color:var(--bt)] text-[color:var(--blue)]'
                     : 'border-[color:var(--line)] bg-[color:var(--s3)] text-[color:var(--t2)] hover:border-[color:var(--line2)] hover:text-[color:var(--t1)]',
@@ -87,7 +87,7 @@ export function FilterRow({
         <div className="relative shrink-0 lg:ml-auto" ref={rootRef}>
           <button
             type="button"
-            className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 text-[13px] font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)]"
+            className="flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3.5 text-sn-sm font-semibold text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)]"
             onClick={() => setOpen((v) => !v)}
           >
             <ArrowDownUp className="size-3.5 shrink-0 text-[color:var(--t2)]" aria-hidden />
@@ -108,7 +108,7 @@ export function FilterRow({
                     key={k}
                     type="button"
                     className={cn(
-                      'flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2.5 text-left text-[14px] transition-colors',
+                      'flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2.5 text-left text-sn-base transition-colors',
                       sel ? 'bg-[color:var(--bt)] font-medium text-[color:var(--blue)]' : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]',
                     )}
                     onClick={() => {

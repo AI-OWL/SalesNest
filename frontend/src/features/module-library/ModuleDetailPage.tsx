@@ -81,7 +81,7 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
         <p className="text-sm" style={{ color: 'var(--ml-t3)' }}>
           {err || 'Module not found'}
         </p>
-        <Link href="/library" className="text-[13px] font-medium" style={{ color: 'var(--ml-blue)' }}>
+        <Link href="/library" className="text-sn-sm font-medium" style={{ color: 'var(--ml-blue)' }}>
           ← Back to library
         </Link>
       </div>
@@ -104,15 +104,15 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
           actions={
             <>
               <span
-                className="rounded px-2 py-0.5 text-[10px] font-semibold"
+                className="rounded px-2 py-0.5 text-sn-xs font-semibold"
                 style={{ background: badge.bg, color: badge.fg }}
               >
                 {badge.label}
               </span>
-              <button type="button" className="btn-ghost text-[11px] font-medium">
+              <button type="button" className="btn-ghost text-sn-xs font-medium">
                 Preview
               </button>
-              <button type="button" className="btn-primary text-[11px] font-semibold">
+              <button type="button" className="btn-primary text-sn-xs font-semibold">
                 Publish
               </button>
             </>
@@ -120,7 +120,7 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
         />
         <div className="flex min-h-0 flex-1 overflow-hidden">
         <div className="ml-body min-h-0 flex-1 overflow-y-auto border-r" style={{ borderColor: 'var(--ml-line)' }}>
-          <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.03em]" style={{ color: 'var(--ml-t3)' }}>
+          <p className="mb-3 text-sn-xs font-medium uppercase tracking-[0.03em]" style={{ color: 'var(--ml-t3)' }}>
             Lessons
           </p>
           <ul className="space-y-2">
@@ -131,18 +131,18 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
                 style={{ borderColor: 'var(--ml-line)', background: 'var(--ml-s2)' }}
               >
                 <GripVertical className="h-4 w-4 shrink-0 cursor-grab opacity-50" aria-hidden />
-                <span className="w-6 text-[11px] tabular-nums" style={{ color: 'var(--ml-t3)' }}>
+                <span className="w-6 text-sn-xs tabular-nums" style={{ color: 'var(--ml-t3)' }}>
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium" style={{ color: 'var(--ml-t1)' }}>
+                  <p className="truncate text-sn-sm font-medium" style={{ color: 'var(--ml-t1)' }}>
                     {b.block_type.replace(/_/g, ' ')}
                   </p>
-                  <p className="text-[10px]" style={{ color: 'var(--ml-t3)' }}>
+                  <p className="text-sn-xs" style={{ color: 'var(--ml-t3)' }}>
                     {blockKindLabel(b.block_type)}
                   </p>
                 </div>
-                <span className="text-[10px]" style={{ color: 'var(--ml-t3)' }}>
+                <span className="text-sn-xs" style={{ color: 'var(--ml-t3)' }}>
                   ~2 min
                 </span>
                 <button type="button" className="shrink-0 p-1" style={{ color: 'var(--ml-t2)' }} aria-label="Lesson menu">
@@ -153,7 +153,7 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
           </ul>
           <button
             type="button"
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-[10px] border border-dashed py-3 text-[12px] font-medium transition-colors"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-[10px] border border-dashed py-3 text-sn-xs font-medium transition-colors"
             style={{ borderColor: 'var(--ml-bb)', color: 'var(--ml-blue)', background: 'transparent' }}
             onClick={() => router.push(libraryModuleEditorHref(moduleId))}
           >
@@ -165,24 +165,24 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
           <div className="mb-3 flex flex-col gap-2">
             <Link
               href={`/hatch/admin/course/modules/${moduleId}`}
-              className="block rounded-[7px] py-2 text-center text-[11px] font-semibold text-white"
+              className="block rounded-[7px] py-2 text-center text-sn-xs font-semibold text-white"
               style={{ background: 'var(--ml-blue)' }}
             >
               Open in editor
             </Link>
             <button
               type="button"
-              className="rounded-[7px] border py-2 text-[11px] font-medium"
+              className="rounded-[7px] border py-2 text-sn-xs font-medium"
               style={{ borderColor: 'var(--ml-line2)', color: 'var(--ml-t2)' }}
             >
               Save draft
             </button>
           </div>
-          <label className="mb-1 block text-[10px] font-medium uppercase tracking-wide" style={{ color: 'var(--ml-t3)' }}>
+          <label className="mb-1 block text-sn-xs font-medium uppercase tracking-wide" style={{ color: 'var(--ml-t3)' }}>
             Category
           </label>
           <select
-            className="mb-4 w-full rounded-lg border px-2 py-2 text-[12px]"
+            className="mb-4 w-full rounded-lg border px-2 py-2 text-sn-xs"
             style={{ borderColor: 'var(--ml-line)', background: 'var(--ml-s2)', color: 'var(--ml-t1)' }}
             defaultValue={accentKeyForModule(labMod)}
           >
@@ -193,21 +193,21 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
             <option value="closing">Closing</option>
             <option value="custom">Custom</option>
           </select>
-          <p className="mb-4 text-[11px]" style={{ color: 'var(--ml-t3)' }}>
+          <p className="mb-4 text-sn-xs" style={{ color: 'var(--ml-t3)' }}>
             Est. duration ~{labMod.estimatedMins} min · {labMod.sectionCount} lessons
           </p>
-          <p className="mb-1 text-[10px] font-medium uppercase tracking-wide" style={{ color: 'var(--ml-t3)' }}>
+          <p className="mb-1 text-sn-xs font-medium uppercase tracking-wide" style={{ color: 'var(--ml-t3)' }}>
             Track
           </p>
-          <p className="mb-4 text-[12px]" style={{ color: 'var(--ml-t1)' }}>
+          <p className="mb-4 text-sn-xs" style={{ color: 'var(--ml-t1)' }}>
             {moduleTypeLabel(labMod)}
           </p>
-          <p className="text-[11px]" style={{ color: 'var(--ml-t3)' }}>
+          <p className="text-sn-xs" style={{ color: 'var(--ml-t3)' }}>
             Last edited {new Date(labMod.lastUpdatedAt).toLocaleString()}
           </p>
           <button
             type="button"
-            className="mt-6 flex w-full items-center justify-between border-t pt-4 text-left text-[11px] font-medium"
+            className="mt-6 flex w-full items-center justify-between border-t pt-4 text-left text-sn-xs font-medium"
             style={{ borderColor: 'var(--ml-line)', color: 'var(--ml-t2)' }}
             onClick={() => setDangerOpen((o) => !o)}
           >
@@ -218,12 +218,12 @@ export function ModuleDetailPage({ moduleId }: { moduleId: string }) {
             <div className="mt-3 space-y-2">
               <button
                 type="button"
-                className="w-full rounded-lg border py-2 text-[11px] font-medium"
+                className="w-full rounded-lg border py-2 text-sn-xs font-medium"
                 style={{ borderColor: 'var(--ml-line)', color: 'var(--ml-t2)' }}
               >
                 Archive module
               </button>
-              <button type="button" className="w-full rounded-lg py-2 text-[11px] font-medium text-red-400">
+              <button type="button" className="w-full rounded-lg py-2 text-sn-xs font-medium text-red-400">
                 Delete module
               </button>
             </div>

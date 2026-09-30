@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 
 /** Dense, readable controls — avoids oversized “hero” inputs on long setup forms. */
 const surfaceBase =
-  'w-full rounded-lg border border-input bg-background text-[13px] leading-snug text-foreground shadow-sm placeholder:text-muted-foreground ' +
+  'w-full rounded-lg border border-input bg-background text-sn-sm leading-snug text-foreground shadow-sm placeholder:text-muted-foreground ' +
   'transition-colors ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ' +
   'disabled:cursor-not-allowed disabled:opacity-50';
@@ -26,7 +26,7 @@ export const SetupSurfaceTextarea = React.forwardRef<HTMLTextAreaElement, SetupS
     <textarea
       ref={ref}
       rows={rows}
-      className={cn(surfaceBase, 'min-h-[88px] resize-y px-3 py-2 text-[13px] leading-relaxed', className)}
+      className={cn(surfaceBase, 'min-h-[88px] resize-y px-3 py-2 text-sn-sm leading-relaxed', className)}
       {...props}
     />
   ),

@@ -87,10 +87,10 @@ export function AnalyticsScopePicker({
           aria-label="Analytics scope: team or member"
         >
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[13px] font-semibold leading-tight text-[color:var(--t1)]">
+            <span className="block truncate text-sn-sm font-semibold leading-tight text-[color:var(--t1)]">
               {triggerTitle}
             </span>
-            <span className="mt-0.5 block truncate text-[11px] font-medium text-[color:var(--t3)]">{triggerSubtitle}</span>
+            <span className="mt-0.5 block truncate text-sn-xs font-medium text-[color:var(--t3)]">{triggerSubtitle}</span>
           </span>
           <ChevronDown className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
         </button>
@@ -101,7 +101,7 @@ export function AnalyticsScopePicker({
         className="w-[min(100vw-2rem,22rem)] gap-0 overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-xl ring-0"
       >
         <div className="border-b border-[color:var(--line2)] px-3 py-2.5">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+          <p className="mb-2 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
             Team or person
           </p>
           <div className="relative">
@@ -114,7 +114,7 @@ export function AnalyticsScopePicker({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search teams or people"
               className={cn(
-                'h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-[13px] text-[color:var(--t1)] placeholder:text-[color:var(--t3)]',
+                'h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm text-[color:var(--t1)] placeholder:text-[color:var(--t3)]',
                 'focus-visible:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] focus-visible:ring-[color:color-mix(in_oklab,var(--blue)_25%,transparent)]',
               )}
               autoComplete="off"
@@ -136,7 +136,7 @@ export function AnalyticsScopePicker({
                     setQuery('');
                   }}
                   className={cn(
-                    'flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left text-[13px] transition-colors duration-150',
+                    'flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left text-sn-sm transition-colors duration-150',
                     selected
                       ? 'bg-white/[0.08] text-[color:var(--t1)]'
                       : 'text-[color:var(--t2)] hover:bg-white/[0.05] hover:text-[color:var(--t1)]',
@@ -164,7 +164,7 @@ export function AnalyticsScopePicker({
                   setQuery('');
                 }}
                 className={cn(
-                  'flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left text-[13px] transition-colors duration-150',
+                  'flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2.5 text-left text-sn-sm transition-colors duration-150',
                   selected
                     ? 'bg-white/[0.08] text-[color:var(--t1)]'
                     : 'text-[color:var(--t2)] hover:bg-white/[0.05] hover:text-[color:var(--t1)]',
@@ -175,14 +175,14 @@ export function AnalyticsScopePicker({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-[color:var(--t1)]">{row.name}</span>
-                  <span className="mt-0.5 block truncate text-[11px] text-[color:var(--t3)]">{tl}</span>
+                  <span className="mt-0.5 block truncate text-sn-xs text-[color:var(--t3)]">{tl}</span>
                 </span>
                 {selected ? <Check className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden /> : null}
               </button>
             );
           })}
           {filtered.length === 0 ? (
-            <p className="px-2.5 py-8 text-center text-[12px] text-[color:var(--t3)]">No matches</p>
+            <p className="px-2.5 py-8 text-center text-sn-xs text-[color:var(--t3)]">No matches</p>
           ) : null}
         </div>
       </PopoverContent>

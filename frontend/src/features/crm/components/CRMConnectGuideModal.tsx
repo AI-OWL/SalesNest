@@ -49,13 +49,13 @@ export function CRMConnectGuideModal({
       <div className="flex max-h-[min(85vh,720px)] flex-col">
         <div className="flex items-start justify-between gap-4 border-b border-[color:var(--line2)] px-6 py-5">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
               Connection guide
             </p>
             <h2 id="crm-connect-guide-title" className="mt-1 text-lg font-semibold tracking-tight text-[color:var(--t1)]">
               {guide.title}
             </h2>
-            <p id="crm-connect-guide-summary" className={cn('mt-2 text-[13px] leading-relaxed', DNA_CARD_MUTED)}>
+            <p id="crm-connect-guide-summary" className={cn('mt-2 text-sn-sm leading-relaxed', DNA_CARD_MUTED)}>
               {guide.summary}
             </p>
           </div>
@@ -71,14 +71,14 @@ export function CRMConnectGuideModal({
 
         <div className="sn-scrollbar-none flex-1 overflow-y-auto px-6 py-5">
           <section className="mb-6">
-            <h3 className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-[color:var(--t1)]">
+            <h3 className="mb-3 flex items-center gap-2 text-sn-sm font-semibold text-[color:var(--t1)]">
               <BookOpen className="size-4 text-[color:var(--blue)]" aria-hidden />
               How to connect
             </h3>
             <ol className="space-y-3">
               {guide.steps.map((step, index) => (
-                <li key={step} className="flex gap-3 text-[13px] leading-relaxed">
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-[11px] font-bold tabular-nums text-[color:var(--t1)]">
+                <li key={step} className="flex gap-3 text-sn-sm leading-relaxed">
+                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[color:var(--s3)] text-sn-xs font-bold tabular-nums text-[color:var(--t1)]">
                     {index + 1}
                   </span>
                   <span className={cn('pt-0.5', DNA_CARD_MUTED)}>{renderStepText(step)}</span>
@@ -88,12 +88,12 @@ export function CRMConnectGuideModal({
           </section>
 
           <section className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
-            <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
+            <h3 className="mb-2 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t2)]">
               What gets synced
             </h3>
             <ul className="space-y-1.5">
               {guide.whatSyncs.map((line) => (
-                <li key={line} className={cn('flex items-start gap-2 text-[13px] leading-snug', DNA_CARD_MUTED)}>
+                <li key={line} className={cn('flex items-start gap-2 text-sn-sm leading-snug', DNA_CARD_MUTED)}>
                   <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-[color:var(--g)]" aria-hidden />
                   {line}
                 </li>
@@ -103,13 +103,13 @@ export function CRMConnectGuideModal({
 
           {guide.tips && guide.tips.length > 0 ? (
             <section className="rounded-xl border border-[color:color-mix(in_oklab,var(--blue)_20%,var(--line2))] bg-[color:var(--bt)]/40 p-4">
-              <h3 className="mb-2 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-[color:var(--blue)]">
+              <h3 className="mb-2 flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--blue)]">
                 <Lightbulb className="size-3.5" aria-hidden />
                 Tips
               </h3>
               <ul className="space-y-2">
                 {guide.tips.map((tip) => (
-                  <li key={tip} className={cn('text-[13px] leading-snug', DNA_CARD_MUTED)}>
+                  <li key={tip} className={cn('text-sn-sm leading-snug', DNA_CARD_MUTED)}>
                     {tip}
                   </li>
                 ))}

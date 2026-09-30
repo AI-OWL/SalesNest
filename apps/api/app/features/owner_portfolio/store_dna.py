@@ -1,4 +1,4 @@
-"""Store-scoped Company DNA completion.
+"""Store-scoped Company Information completion.
 
 Copy is always a new independent ``company_dna`` row per destination org
 (new primary key, no FK / source_dna_id). Editing one store later must not

@@ -21,7 +21,7 @@ type Props = {
 
 function SectionRule({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[13px] font-semibold text-[color:var(--t1)]">{children}</p>
+    <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{children}</p>
   );
 }
 
@@ -85,8 +85,8 @@ function DirectionCard({
           <Icon className="h-5 w-5" strokeWidth={2} aria-hidden />
         </div>
         <div className="min-w-0 pt-0.5">
-          <span className="block text-[13px] font-semibold text-[color:var(--t1)]">{title}</span>
-          <span className="mt-1 block text-[12px] leading-relaxed text-[color:var(--t3)]">{description}</span>
+          <span className="block text-sn-sm font-semibold text-[color:var(--t1)]">{title}</span>
+          <span className="mt-1 block text-sn-xs leading-relaxed text-[color:var(--t3)]">{description}</span>
         </div>
       </div>
     </label>
@@ -105,7 +105,7 @@ export function CallDirectionSelector({
   return (
     <fieldset className={cn('space-y-2', className)}>
       <SectionRule>Practice call type</SectionRule>
-      <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">
+      <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
         Outbound: you call the scenario persona (they answer the phone). Inbound: the persona calls you (they open
         with their reason).
       </p>

@@ -181,7 +181,7 @@ export function PredictThenRevealCheckpoint({
               correct && cpSurfaceSuccess,
             )}
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t2)]">
               {correct ? 'Right' : 'Actually'}
             </p>
             <p className="mt-2">{config.reveal || teach}</p>

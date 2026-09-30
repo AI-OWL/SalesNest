@@ -1,5 +1,5 @@
 """
-Shared pipeline: Company DNA → OpenAI scaffolding → draft Hatch course modules.
+Shared pipeline: Company Information → OpenAI scaffolding → draft Hatch course modules.
 Used by the synchronous API path and by the SQS worker.
 """
 
@@ -26,7 +26,7 @@ async def execute_dna_course_module_generation(org_id: UUID, user_id: UUID) -> D
     admin = HatchAdminService()
     dna_model = admin.get_company_dna(org_id)
     if not dna_model or dna_model.is_prefilled:
-        raise ValueError("Complete Company DNA first")
+        raise ValueError("Complete Company Information first")
 
     cfg = admin.get_or_create_config(org_id)
     dna_dict = dna_model.model_dump(mode="json")

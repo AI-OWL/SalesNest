@@ -161,7 +161,7 @@ function DnaPageHeader({
 
   return (
     <header className="flex flex-col gap-3">
-      <p className={DNA_PAGE_EYEBROW}>Company DNA</p>
+      <p className={DNA_PAGE_EYEBROW}>Company Information</p>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           {showBack ? (
@@ -173,9 +173,9 @@ function DnaPageHeader({
           ) : null}
           <div className="min-w-0">
             <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
-              Company DNA
+              Company Information
             </h1>
-            <p className="mt-1 max-w-[72ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <p className="mt-1 max-w-[72ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
               {dna.company_name}{dna.industry ? ` · ${dna.industry}` : ''}
             </p>
           </div>
@@ -184,7 +184,7 @@ function DnaPageHeader({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button"
-                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white transition hover:opacity-90">
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-sn-xs font-semibold text-white transition hover:opacity-90">
                 <Plus className="size-3.5" aria-hidden />
                 Add source
                 <ChevronDown className="size-3.5 opacity-90" aria-hidden />
@@ -193,17 +193,17 @@ function DnaPageHeader({
             <DropdownMenuContent align="end"
               className="min-w-[12.5rem] border border-[color:var(--line2)] bg-[color:var(--s2)] p-1.5 shadow-lg">
               <DropdownMenuItem
-                className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-[13px] font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
+                className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-sn-sm font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
                 onSelect={() => onPickAddSource('url')}>
                 <Link2 className="size-4 text-[color:var(--blue)]" aria-hidden />URL
               </DropdownMenuItem>
               <DropdownMenuItem
-                className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-[13px] font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
+                className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-sn-sm font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
                 onSelect={() => onPickAddSource('file')}>
                 <FileText className="size-4 text-[#fbbf24]" aria-hidden />Document upload
               </DropdownMenuItem>
               <DropdownMenuItem
-                className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-[13px] font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
+                className="flex cursor-pointer items-center gap-2.5 rounded-md py-2.5 pl-3 pr-3 text-sn-sm font-medium text-[color:var(--t1)] focus:bg-[color:var(--s3)] data-[highlighted]:bg-[color:var(--s3)]"
                 onSelect={() => onPickAddSource('integrations')}>
                 <Plug className="size-4 text-[#c4a5f5]" aria-hidden />Integrations
               </DropdownMenuItem>
@@ -212,7 +212,7 @@ function DnaPageHeader({
 
           <button type="button" onClick={onRefresh} disabled={isRefreshing}
             className="inline-flex size-9 items-center justify-center rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] transition hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
-            title="Import latest CRM data and refresh Company DNA" aria-label="Refresh Company DNA">
+            title="Import latest CRM data and refresh Company Information" aria-label="Refresh Company Information">
             <RefreshCw className={cn('size-3.5', isRefreshing && 'animate-spin')} aria-hidden />
           </button>
 
@@ -220,7 +220,7 @@ function DnaPageHeader({
       </div>
 
       <div className="max-w-xl">
-        <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-medium text-[color:var(--t2)]">
+        <div className="mb-1.5 flex items-center justify-between gap-2 text-sn-xs font-medium text-[color:var(--t2)]">
           <span>Profile strength</span>
           <span className="tabular-nums font-semibold text-[color:var(--blue)]">{score}%</span>
         </div>
@@ -261,7 +261,7 @@ function DocSection({
             <Icon className={prominentHeader ? 'size-5 sm:size-[22px]' : 'size-3.5'} aria-hidden />
           </span>
           <div className="min-w-0 pt-0.5 sm:pt-0">
-            <h2 className={cn('font-semibold tracking-tight text-[color:var(--t1)]', prominentHeader ? 'text-[15px] sm:text-[16px]' : 'text-[14px]')}>
+            <h2 className={cn('font-semibold tracking-tight text-[color:var(--t1)]', prominentHeader ? 'text-sn-base sm:text-sn-md' : 'text-sn-base')}>
               {title}
             </h2>
           </div>
@@ -286,7 +286,7 @@ function DocDivider() {
 function Chip({ children, color = 'default' }: { children: ReactNode; color?: 'default' | 'amber' | 'blue' }) {
   return (
     <span className={cn(
-      'inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-medium leading-none',
+      'inline-flex items-center rounded-full px-2.5 py-1 text-sn-xs font-medium leading-none',
       color === 'amber'   && 'bg-amber-500/10 text-amber-400',
       color === 'blue'    && 'bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))] text-[color:var(--blue)]',
       color === 'default' && 'bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -300,7 +300,7 @@ function StatBox({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
       <p className={DNA_LABEL_UPPER}>{label}</p>
-      <p className="mt-1 text-[14px] font-semibold text-[color:var(--t1)]">{value}</p>
+      <p className="mt-1 text-sn-base font-semibold text-[color:var(--t1)]">{value}</p>
     </div>
   )
 }
@@ -309,15 +309,15 @@ function CompetitorCard({ c }: { c: { name: string; intel_score: number; our_dif
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[13px] font-semibold text-[color:var(--t1)]">{c.name}</p>
-        <span className="text-[11px] tabular-nums text-[color:var(--t2)]">{c.intel_score}%</span>
+        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{c.name}</p>
+        <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">{c.intel_score}%</span>
       </div>
       <div className="mt-2.5 h-[3px] w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t1)_8%,transparent)]">
         <div className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500"
           style={{ width: `${Math.min(100, c.intel_score)}%` }} />
       </div>
       {c.our_differentiator ? (
-        <p className="mt-2.5 text-[12px] leading-snug text-[color:var(--t2)]">
+        <p className="mt-2.5 text-sn-xs leading-snug text-[color:var(--t2)]">
           <span className="font-medium text-[color:var(--t2)]">Our edge · </span>
           {truncate(c.our_differentiator, 90)}
         </p>
@@ -330,9 +330,9 @@ function ObjectionCard({ o }: { o: { text: string; frequency: string; ai_respons
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-medium leading-snug text-[color:var(--t1)]">{o.text}</p>
+        <p className="text-sn-sm font-medium leading-snug text-[color:var(--t1)]">{o.text}</p>
         <span className={cn(
-          'shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold',
+          'shrink-0 rounded-full px-2 py-0.5 text-sn-xs font-semibold',
           o.frequency === 'very_common' && 'bg-red-500/10 text-red-400',
           o.frequency === 'common'      && 'bg-amber-500/10 text-amber-400',
           o.frequency === 'occasional'  && 'bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -341,7 +341,7 @@ function ObjectionCard({ o }: { o: { text: string; frequency: string; ai_respons
         </span>
       </div>
       {o.ai_response ? (
-        <p className="mt-2 text-[12px] leading-snug text-[color:var(--t2)]">{truncate(o.ai_response, 100)}</p>
+        <p className="mt-2 text-sn-xs leading-snug text-[color:var(--t2)]">{truncate(o.ai_response, 100)}</p>
       ) : null}
     </div>
   )
@@ -456,7 +456,7 @@ function SourceCard({
           <IconComp className={cn('size-4', style.iconColor)} aria-hidden />
         </span>
         <div className="flex items-center gap-1.5">
-          <span className={cn('rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide', style.badgeBg, style.badgeText)}>
+          <span className={cn('rounded-md px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide', style.badgeBg, style.badgeText)}>
             {style.label}
           </span>
           {canRemove ? (
@@ -483,14 +483,14 @@ function SourceCard({
 
       {/* Name */}
       <p
-        className="truncate text-[13px] font-medium leading-snug text-[color:var(--t1)]"
+        className="truncate text-sn-sm font-medium leading-snug text-[color:var(--t1)]"
         title={fi.name || 'Untitled'}
       >
         {fi.name || 'Untitled'}
       </p>
 
       {/* Meta */}
-      <div className="flex items-center gap-1.5 text-[11px] text-[color:var(--t2)]">
+      <div className="flex items-center gap-1.5 text-sn-xs text-[color:var(--t2)]">
         <span className="truncate">{origin ?? detail}</span>
         {fi.page_count ? (
           <>
@@ -564,8 +564,8 @@ function SourcesEmptyState({
               <IconComp className={cn('size-4', c.iconColor)} aria-hidden />
             </span>
             <div>
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">{c.label}</p>
-              <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t2)]">{c.sub}</p>
+              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{c.label}</p>
+              <p className="mt-1.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">{c.sub}</p>
             </div>
           </button>
         )
@@ -628,7 +628,7 @@ function SourcesList({
             aria-selected={filter === t.key}
             onClick={() => setFilter(t.key)}
             className={cn(
-              'inline-flex h-8 items-center gap-2 rounded-lg px-3 text-[12px] font-medium transition duration-150',
+              'inline-flex h-8 items-center gap-2 rounded-lg px-3 text-sn-xs font-medium transition duration-150',
               filter === t.key
                 ? 'bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]'
                 : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
@@ -636,7 +636,7 @@ function SourcesList({
           >
             {t.label}
             <span className={cn(
-              'rounded-md px-1.5 py-0.5 text-[10px] font-semibold tabular-nums',
+              'rounded-md px-1.5 py-0.5 text-sn-xs font-semibold tabular-nums',
               filter === t.key
                 ? 'bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s3))] text-[color:var(--blue)]'
                 : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -653,8 +653,8 @@ function SourcesList({
       {/* Card grid */}
       {filtered.length === 0 ? (
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'border-dashed px-5 py-10 text-center')}>
-          <p className="text-[13px] font-medium text-[color:var(--t1)]">Nothing in this filter yet</p>
-          <p className="mx-auto mt-1.5 max-w-sm text-[12.5px] text-[color:var(--t2)]">
+          <p className="text-sn-sm font-medium text-[color:var(--t1)]">Nothing in this filter yet</p>
+          <p className="mx-auto mt-1.5 max-w-sm text-sn-sm text-[color:var(--t2)]">
             Try another tab or add a URL, file, or CRM connection above.
           </p>
         </div>
@@ -685,18 +685,18 @@ function SourcesList({
             type="button"
             disabled={safePage <= 0}
             onClick={() => setPage(p => Math.max(0, p - 1))}
-            className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             ← Prev
           </button>
-          <p className="text-[12px] tabular-nums text-[color:var(--t2)]">
+          <p className="text-sn-xs tabular-nums text-[color:var(--t2)]">
             Page {safePage + 1} of {totalPages}
           </p>
           <button
             type="button"
             disabled={safePage >= totalPages - 1}
             onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))}
-            className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--t1)] transition hover:bg-[color:var(--s3)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             Next →
           </button>
@@ -729,8 +729,8 @@ function DnaCanvas({
               <Database className="size-4" aria-hidden />
             </span>
             <div>
-              <h2 className="text-[14px] font-semibold tracking-tight text-[color:var(--t1)]">Sources</h2>
-              <p className="text-[12px] text-[color:var(--t2)]">Websites, files, and CRM data powering this profile</p>
+              <h2 className="text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">Sources</h2>
+              <p className="text-sn-xs text-[color:var(--t2)]">Websites, files, and CRM data powering this profile</p>
             </div>
           </div>
 
@@ -738,7 +738,7 @@ function DnaCanvas({
             <button
               type="button"
               onClick={() => onAdd('url')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)] hover:text-[color:var(--blue)]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sn-xs font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)] hover:text-[color:var(--blue)]"
             >
               <Link2 className="size-3.5 opacity-70" aria-hidden />
               URL
@@ -746,7 +746,7 @@ function DnaCanvas({
             <button
               type="button"
               onClick={() => onAdd('file')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)] hover:text-[color:var(--blue)]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sn-xs font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)] hover:text-[color:var(--blue)]"
             >
               <FileText className="size-3.5 opacity-70" aria-hidden />
               Upload
@@ -754,7 +754,7 @@ function DnaCanvas({
             <button
               type="button"
               onClick={onConnectCrm}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[12px] font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)] hover:text-[color:var(--blue)]"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sn-xs font-medium text-[color:var(--t1)] transition hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)] hover:text-[color:var(--blue)]"
             >
               <Plug className="size-3.5 opacity-70" aria-hidden />
               CRM
@@ -790,7 +790,7 @@ function ToastStack({ items, onDismiss }: {
     <div className="pointer-events-none fixed bottom-[max(1.5rem,env(safe-area-inset-bottom,0px))] right-[max(1.5rem,env(safe-area-inset-right,0px))] z-[120] flex flex-col gap-2">
       {items.map(t => (
         <div key={t.id} role="status"
-          className="pointer-events-auto flex max-w-[min(360px,calc(100vw-2rem))] items-start gap-2.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[13px] text-[color:var(--t1)] shadow-[0_12px_40px_-12px_rgba(0,0,0,0.75)]">
+          className="pointer-events-auto flex max-w-[min(360px,calc(100vw-2rem))] items-start gap-2.5 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-sn-sm text-[color:var(--t1)] shadow-[0_12px_40px_-12px_rgba(0,0,0,0.75)]">
           <span className={
             t.kind === 'success' ? 'mt-1 size-1.5 shrink-0 rounded-full bg-[#30D158]'
             : t.kind === 'error' ? 'mt-1 size-1.5 shrink-0 rounded-full bg-[#FF453A]'
@@ -798,7 +798,7 @@ function ToastStack({ items, onDismiss }: {
           } aria-hidden />
           <p className="min-w-0 flex-1">{t.text}</p>
           <button type="button" onClick={() => onDismiss(t.id)}
-            className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]">
+            className="shrink-0 rounded-md px-1.5 py-0.5 text-sn-xs font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]">
             Dismiss
           </button>
         </div>
@@ -923,15 +923,15 @@ export function CompanyDnaPageClient() {
           detail?.kind === 'file'
             ? `Document analysis complete.${strengthNote}${
                 detail.sectionDetails?.some((d) => d.applied)
-                  ? ' Check “What you sell” / ICP cards for updates.'
+                  ? ' Check Products & Services and Prospects for updates.'
                   : ''
               }`
             : detail?.kind === 'paste'
-              ? `Notes saved to Company DNA.${strengthNote}`
+              ? `Notes saved to Company Information.${strengthNote}`
               : `Website analysis complete.${strengthNote}`
         pushToast(headline, 'success')
       } else {
-        pushToast('Source saved. Refreshing Company DNA…', 'success')
+        pushToast('Source saved. Refreshing Company Information…', 'success')
       }
       void syncDnaQueries()
     },
@@ -950,7 +950,7 @@ export function CompanyDnaPageClient() {
           return
         }
         qc.setQueryData(companyDnaQueryKeys.workspace, r.data)
-        pushToast('Source removed from Company DNA.', 'success')
+        pushToast('Source removed from Company Information.', 'success')
         await syncDnaQueries()
       } catch (e) {
         pushToast(e instanceof Error ? e.message : 'Could not remove that source.', 'error')
@@ -968,7 +968,7 @@ export function CompanyDnaPageClient() {
       if (kickoff.error) {
         pushToast(kickoff.error, 'error')
       } else {
-        pushToast('CRM import started. Refreshing Company DNA…', 'info')
+        pushToast('CRM import started. Refreshing Company Information…', 'info')
         const startedAt = Date.now()
         while (Date.now() - startedAt < CRM_REFRESH_MAX_WAIT_MS) {
           await delay(CRM_REFRESH_POLL_INTERVAL_MS)
@@ -979,7 +979,7 @@ export function CompanyDnaPageClient() {
             break
           }
           if (status.data?.status === 'complete') {
-            pushToast('CRM import complete. Company DNA updated.', 'success')
+            pushToast('CRM import complete. Company Information updated.', 'success')
             break
           }
         }
@@ -1050,7 +1050,7 @@ export function CompanyDnaPageClient() {
     const key = `sn_dna_ready_ack_${ts}`
     let show = true
     try { if (sessionStorage.getItem(key) === '1') show = false; else sessionStorage.setItem(key, '1') } catch {}
-    if (show) pushToast('Your Company DNA is ready.', 'success')
+    if (show) pushToast('Your Company Information is ready.', 'success')
     const qs = new URLSearchParams(searchParams.toString())
     qs.delete('dna_ready'); qs.delete('dna_ts')
     router.replace(`${pathname}${qs.toString() ? `?${qs}` : ''}`, { scroll: false })
@@ -1061,28 +1061,28 @@ export function CompanyDnaPageClient() {
   if (isPending && !dna) return <CompanyDnaEmbeddedLoading />
 
   if (isError || !dna) {
-    const msg = error instanceof Error ? error.message : 'Could not load Company DNA.'
+    const msg = error instanceof Error ? error.message : 'Could not load Company Information.'
     return (
       <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
           <header className="flex flex-col gap-3">
-            <p className={DNA_PAGE_EYEBROW}>Company DNA</p>
+            <p className={DNA_PAGE_EYEBROW}>Company Information</p>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">Company DNA</h1>
-                <p className="mt-1 max-w-[72ch] text-[13px] leading-relaxed text-[color:var(--t2)]">Complete onboarding to generate your profile.</p>
+                <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">Company Information</h1>
+                <p className="mt-1 max-w-[72ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">Complete onboarding to generate your profile.</p>
               </div>
             </div>
           </header>
           <div className="py-10">
-            <p className="text-[13px] text-[color:var(--t2)]">{msg}</p>
+            <p className="text-sn-sm text-[color:var(--t2)]">{msg}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" onClick={() => setAddOpen(true)}
-                className="rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90">
+                className="rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-sn-xs font-semibold text-white hover:opacity-90">
                 Add sources
               </button>
               <button type="button" onClick={() => void refreshFromCrm()}
-                className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-[12px] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]">
+                className="rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-sn-xs font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]">
                 Retry
               </button>
             </div>
@@ -1156,7 +1156,7 @@ export function CompanyDnaPageClient() {
             />
           </section>
 
-          <p className="flex items-start gap-1.5 text-[12px] leading-snug text-[color:var(--t3)]">
+          <p className="flex items-start gap-1.5 text-sn-xs leading-snug text-[color:var(--t3)]">
             <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden="true" />
             <span>
               Profile strength rises when you add sources and answer gap questions. Sources

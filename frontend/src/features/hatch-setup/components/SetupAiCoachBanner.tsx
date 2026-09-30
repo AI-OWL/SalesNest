@@ -19,8 +19,8 @@ export function SetupAiCoachBanner({ children, className }: { children: ReactNod
     >
       <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">Guidance</p>
-        <p className="text-[13px] leading-relaxed text-foreground/90 sm:text-sm">{children}</p>
+        <p className="text-sn-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">Guidance</p>
+        <p className="text-sn-sm leading-relaxed text-foreground/90 sm:text-sm">{children}</p>
       </div>
     </div>
   );

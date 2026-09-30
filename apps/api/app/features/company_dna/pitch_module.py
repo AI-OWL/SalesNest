@@ -1,5 +1,5 @@
 """
-Module 4 — Your Pitch: intro overview grounded in Company DNA + approved messaging.
+Module 4 — Your Pitch: intro overview grounded in Company Information + approved messaging.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def _heuristic_intro(name: str) -> Dict[str, Any]:
     return {
         "title": "Your",
         "titleAccent": "Pitch",
-        "subtitle": f"Open strong and earn the conversation — grounded in {name}'s Company DNA.",
+        "subtitle": f"Open strong and earn the conversation — grounded in {name}'s Company Information.",
         "body": (
             "In this module you'll practice introducing yourself, stating value in buyer "
             "language, and opening conversations that feel natural—not scripted."
@@ -105,8 +105,8 @@ async def build_pitch_intro_payload(
         return _heuristic_intro(name)
 
     system = """You write Module 4 (Your Pitch) overview for sales onboarding.
-Return ONLY valid JSON. Use Company DNA for product/value specifics."""
-    user = f"""COMPANY DNA:
+Return ONLY valid JSON. Use Company Information for product/value specifics."""
+    user = f"""Company Information:
 {ctx[:10000]}
 
 Return JSON:

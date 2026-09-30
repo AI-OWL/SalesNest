@@ -75,10 +75,10 @@ export function OwnerLocationSetupPage() {
   if (!unitId) {
     return (
       <div className={cn(ENTERPRISE_PAGE_TYPOGRAPHY, 'mx-auto max-w-xl px-5 py-16')}>
-        <p className="text-[14px] text-[color:var(--t2)]">No branch selected.</p>
+        <p className="text-sn-base text-[color:var(--t2)]">No branch selected.</p>
         <button
           type="button"
-          className="mt-4 text-[14px] font-medium text-[color:var(--blue)]"
+          className="mt-4 text-sn-base font-medium text-[color:var(--blue)]"
           onClick={() => router.push('/owner')}
         >
           Back to portfolio
@@ -136,10 +136,10 @@ export function OwnerLocationSetupPage() {
                 <Dna className="size-5" aria-hidden />
               </span>
               <span>
-                <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+                <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
                   I’ll set it up
                 </span>
-                <span className="mt-1.5 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <span className="mt-1.5 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   Open Sense onboarding for this branch — upload documents, analyze, and review DNA
                   the same way store admins do.
                 </span>
@@ -155,17 +155,17 @@ export function OwnerLocationSetupPage() {
               <UserPlus className="size-5" aria-hidden />
             </span>
             <div>
-              <p className="text-[15px] font-semibold text-[color:var(--t1)]">
+              <p className="text-sn-base font-semibold text-[color:var(--t1)]">
                 Invite a branch admin
               </p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 They get Admin access to this branch only, then go through onboarding in the admin
                 panel.
               </p>
             </div>
             {inviteSent ? (
               <div className="space-y-3">
-                <p className="rounded-[8px] bg-[color:var(--gt)] px-3 py-2 text-[13px] text-[color:var(--g)]">
+                <p className="rounded-[8px] bg-[color:var(--gt)] px-3 py-2 text-sn-sm text-[color:var(--g)]">
                   Invite sent. They’ll finish branch onboarding after signing in.
                 </p>
                 <button
@@ -194,7 +194,7 @@ export function OwnerLocationSetupPage() {
                   className={SETTINGS_INPUT_CLASS}
                 />
                 {invite.isError && (
-                  <p className="text-[13px] text-red-400">
+                  <p className="text-sn-sm text-red-400">
                     {invite.error instanceof Error ? invite.error.message : 'Could not send invite'}
                   </p>
                 )}
@@ -219,7 +219,7 @@ export function OwnerLocationSetupPage() {
               type="button"
               onClick={() => void setupMyself()}
               disabled={activate.isPending}
-              className="text-left text-[13px] font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--t1)] hover:underline"
+              className="text-left text-sn-sm font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--t1)] hover:underline"
             >
               Prefer to onboard yourself? Start Sense onboarding instead
             </button>
@@ -234,14 +234,14 @@ export function OwnerLocationSetupPage() {
               await assignStoreDna({ organization_id: unitId, dna_setup_mode: 'later' });
               router.push('/owner');
             }}
-            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            className="inline-flex items-center gap-1.5 text-sn-base font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
           >
             Decide later
           </button>
           <button
             type="button"
             onClick={() => router.push('/owner')}
-            className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+            className="inline-flex items-center gap-1.5 text-sn-base font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
           >
             <Building2 className="size-3.5" aria-hidden />
             Back to portfolio

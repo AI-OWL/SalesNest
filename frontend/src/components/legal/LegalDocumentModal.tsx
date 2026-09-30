@@ -54,7 +54,7 @@ function SectionBlock({
       <div className="mb-3 flex items-start gap-3">
         <span
           className={cn(
-            'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums',
+            'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-sn-xs font-semibold tabular-nums',
             isAuth
               ? 'sn-legal-modal-index'
               : 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[color:var(--blue)]',
@@ -66,7 +66,7 @@ function SectionBlock({
         <div className="min-w-0 space-y-1">
           <h3
             className={cn(
-              'text-[15px] font-semibold leading-snug tracking-tight',
+              'text-sn-base font-semibold leading-snug tracking-tight',
               isAuth ? 'text-[color:var(--text)]' : 'text-[color:var(--t1)]',
             )}
           >
@@ -75,7 +75,7 @@ function SectionBlock({
           {lead ? (
             <p
               className={cn(
-                'text-[14px] leading-relaxed',
+                'text-sn-base leading-relaxed',
                 isAuth ? 'text-[color:var(--text-subhead)]' : 'text-[color:var(--t2)]',
               )}
             >
@@ -91,7 +91,7 @@ function SectionBlock({
             <li
               key={item.slice(0, 64)}
               className={cn(
-                'relative pl-4 text-[14px] leading-[1.65] before:absolute before:left-0 before:top-[0.55em] before:size-1.5 before:rounded-full',
+                'relative pl-4 text-sn-base leading-[1.65] before:absolute before:left-0 before:top-[0.55em] before:size-1.5 before:rounded-full',
                 isAuth
                   ? 'text-[color:var(--text-subhead)] before:bg-[color:var(--brand)]'
                   : 'text-[color:var(--t2)] before:bg-[color:var(--blue)]',
@@ -109,7 +109,7 @@ function SectionBlock({
             <p
               key={paragraph.slice(0, 64)}
               className={cn(
-                'text-[14px] leading-[1.65]',
+                'text-sn-base leading-[1.65]',
                 isAuth ? 'text-[color:var(--text-subhead)]' : 'text-[color:var(--t2)]',
               )}
             >
@@ -167,7 +167,7 @@ export function LegalDocumentModal({
         >
           <p
             className={cn(
-              'mb-2 text-[11px] font-semibold uppercase tracking-[0.14em]',
+              'mb-2 text-sn-xs font-semibold uppercase tracking-[0.14em]',
               isAuth ? 'text-[color:var(--brand-soft)]' : 'text-[color:var(--blue)]',
             )}
           >
@@ -178,7 +178,7 @@ export function LegalDocumentModal({
               <li
                 key={item}
                 className={cn(
-                  'flex gap-2 text-[13px] leading-snug sm:text-[14px]',
+                  'flex gap-2 text-sn-sm leading-snug sm:text-sn-base',
                   isAuth ? 'text-[color:var(--text)]' : 'text-[color:var(--t1)]',
                 )}
               >

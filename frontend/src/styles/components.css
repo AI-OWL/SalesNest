@@ -252,7 +252,7 @@
   color: var(--t2);
 }
 
-/* Company DNA attention: only the dot (see Sidebar) — row uses normal .sn-ni / .on */
+/* Company Information attention: only the dot (see Sidebar) — row uses normal .sn-ni / .on */
 
 .sn-ni__dna-dot {
   width: 6px;
@@ -724,7 +724,7 @@
   --reaviz-gridline-stroke: color-mix(in oklab, var(--line) 72%, transparent);
 }
 
-/* Company DNA create — analysis orb (tokens only) */
+/* Company Information create — analysis orb (tokens only) */
 @keyframes dna-orb-breathe {
   0%,
   100% {
@@ -778,4 +778,35 @@
 .sn-data-table thead th [class*='--t1'],
 .sn-data-table tbody td [class*='--t1'] {
   color: inherit;
+}
+
+/* table-05 chrome for raw HTML tables and shared shells */
+.sn-table-05 th {
+  height: 3rem;
+  padding: 0 1rem;
+  text-align: left;
+  vertical-align: middle;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  color: var(--muted-foreground);
+}
+
+.sn-table-05 td {
+  padding: 1rem;
+  vertical-align: middle;
+}
+
+.sn-table-05 tbody tr {
+  border-bottom: 1px solid var(--line2);
+  transition: background-color 150ms ease;
+}
+
+.sn-table-05 tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.sn-table-05 tbody tr:hover {
+  background: color-mix(in oklab, var(--s2) 50%, transparent);
 }

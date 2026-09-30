@@ -1014,18 +1014,18 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
   const activeDef = getCategoryDef(activeCategory);
 
   return (
-    <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full min-w-0 flex-1 flex-col overflow-x-hidden bg-[color:var(--bg)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div className="sn-dashboard sn-dashboard-readable relative flex min-h-full min-w-0 flex-1 flex-col overflow-x-hidden bg-[color:var(--bg)] antialiased">
       <div className="relative mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-7 pb-7 pt-0 gap-[14px]">
 
         <header className="flex w-full min-w-0 shrink-0 items-start justify-between gap-4 bg-[color:var(--bg)] pb-8 pt-7">
           <div className="min-w-0 flex-1">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+            <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
               Library
             </p>
-            <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+            <h1 className="mb-2 text-sn-xl font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
               Sales library
             </h1>
-            <p className="text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+            <p className="text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
               {libraryTab === 'programs'
                 ? 'Training programs assigned to you — open a program to browse modules.'
                 : 'Talk tracks, battlecards, and proven scripts you can grab before any call.'}
@@ -1059,7 +1059,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
                   type="button"
                   onClick={() => setLibraryTab(tab.id)}
                   className={cn(
-                    '-mb-px border-b-2 px-4 pb-2.5 text-[13px] font-semibold transition-colors',
+                    '-mb-px border-b-2 px-4 pb-2.5 text-sn-sm font-semibold transition-colors',
                     on
                       ? 'border-[color:var(--blue)] text-[color:var(--blue)]'
                       : 'border-transparent text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -1133,7 +1133,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
                   Based on your recent practice sessions, these resources might help you most right now.
                 </p>
               </div>
-              <span className="hidden shrink-0 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider sm:inline-flex"
+              <span className="hidden shrink-0 rounded-full px-2.5 py-1 text-sn-xs font-bold uppercase tracking-wider sm:inline-flex"
                 style={{ backgroundColor: BRAND_BLUE_SUBTLE, color: BRAND_TEXT }}>
                 Soon
               </span>
@@ -1148,7 +1148,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
           {/* Sidebar */}
           <aside className="lg:sticky lg:top-6 lg:w-64 lg:shrink-0">
             <div className="rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] p-3">
-              <p className="section-label px-3 pb-2 pt-1 !text-[10px] !tracking-[0.15em]">
+              <p className="section-label px-3 pb-2 pt-1 !text-sn-xs !tracking-[0.15em]">
                 Categories
               </p>
               <nav className="flex flex-col gap-0.5">
@@ -1198,7 +1198,7 @@ export function SalesRepLibraryPage({ initialCourses = [] }: SalesRepLibraryPage
             <div className="mt-4 rounded-2xl border border-dashed border-border bg-muted/20 p-4">
               <p className="text-xs font-semibold text-foreground">Tip</p>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                Press <kbd className="rounded border border-border bg-card px-1 py-0.5 text-[10px] font-mono">/</kbd> from anywhere to jump to search.
+                Press <kbd className="rounded border border-border bg-card px-1 py-0.5 text-sn-xs font-mono">/</kbd> from anywhere to jump to search.
               </p>
             </div>
           </aside>
@@ -1275,7 +1275,7 @@ function LibraryCard({ item, onClick }: { item: LibraryItem; onClick: () => void
         <div className={cn('flex h-7 w-7 shrink-0 items-center justify-center rounded-md', cat.bg)}>
           <Icon className={cn('h-3.5 w-3.5', cat.text)} />
         </div>
-        <span className={cn('text-[10px] font-bold uppercase tracking-wider', cat.text)}>
+        <span className={cn('text-sn-xs font-bold uppercase tracking-wider', cat.text)}>
           {cat.short}
         </span>
       </div>
@@ -1291,13 +1291,13 @@ function LibraryCard({ item, onClick }: { item: LibraryItem; onClick: () => void
           {item.tags.slice(0, 3).map((tag) => (
             <span
               key={tag}
-              className="inline-flex rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
+              className="inline-flex rounded-full border border-border bg-muted/40 px-2 py-0.5 text-sn-xs font-medium text-muted-foreground"
             >
               {tag}
             </span>
           ))}
           {item.tags.length > 3 && (
-            <span className="inline-flex rounded-full px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+            <span className="inline-flex rounded-full px-2 py-0.5 text-sn-xs font-medium text-muted-foreground">
               +{item.tags.length - 3}
             </span>
           )}
@@ -1439,7 +1439,7 @@ function DetailPanel({ item, onClose }: { item: LibraryItem; onClose: () => void
               <Icon className={cn('h-5 w-5', cat.text)} />
             </div>
             <div className="min-w-0">
-              <span className={cn('text-[10px] font-bold uppercase tracking-wider', cat.text)}>
+              <span className={cn('text-sn-xs font-bold uppercase tracking-wider', cat.text)}>
                 {cat.short}
               </span>
               <h2 className="text-lg font-bold text-foreground line-clamp-2">{item.title}</h2>
@@ -1490,7 +1490,7 @@ function DetailPanel({ item, onClose }: { item: LibraryItem; onClose: () => void
         <div className="flex-1 overflow-y-auto px-6 py-6">
           {item.source && (
             <div className="mb-5 flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">From</span>
+              <span className="text-sn-xs font-bold uppercase tracking-wider text-muted-foreground">From</span>
               <span className="text-xs font-semibold text-foreground">{item.source.label}</span>
               {item.source.kind === 'module' && (
                 <button className="ml-auto inline-flex items-center gap-1 text-xs font-semibold" style={{ color: BRAND_TEXT }}>
@@ -1506,7 +1506,7 @@ function DetailPanel({ item, onClose }: { item: LibraryItem; onClose: () => void
 
           {item.tags.length > 0 && (
             <div className="mt-6 border-t border-border pt-5">
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Tags</p>
+              <p className="mb-2 text-sn-xs font-bold uppercase tracking-wider text-muted-foreground">Tags</p>
               <div className="flex flex-wrap gap-1.5">
                 {item.tags.map((tag) => (
                   <span

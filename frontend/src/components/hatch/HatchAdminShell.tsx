@@ -18,7 +18,7 @@ import {
  */
 /**
  * Routes rendered inside this shell with command-center chrome (no canvas padding).
- * Includes library + company DNA so owners match the wide owner-portfolio layout
+ * Includes library + Company Information so owners match the wide owner-portfolio layout
  * instead of the nested Hatch max-width gutters.
  */
 const INNER_APP_CANVAS_PATH =
@@ -26,7 +26,7 @@ const INNER_APP_CANVAS_PATH =
 /** Command-center pages own their own inner scroll. Owner pages scroll in this shell. */
 const VIEWPORT_LOCKED_PATH = /^\/(dashboard|workspace)(\/|$)/;
 
-/** Company DNA/checklist are used on Hatch admin, DNA, and library — not on every owner page. */
+/** Company Information/checklist are used on Hatch admin, DNA, and library — not on every owner page. */
 const DNA_PREFETCH_PATH =
   /^\/(hatch\/admin|companydna|company-dna|library)(\/|$)/;
 

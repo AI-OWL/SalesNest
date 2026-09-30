@@ -44,11 +44,11 @@ type Props = {
 function MetricTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/30 px-3.5 py-3">
-      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
-      <p className="mt-1 text-[20px] font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">{label}</p>
+      <p className="mt-1 text-sn-lg font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
         {value}
       </p>
-      {hint ? <p className="mt-1 text-[11px] text-[color:var(--t2)]">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-sn-xs text-[color:var(--t2)]">{hint}</p> : null}
     </div>
   );
 }
@@ -57,7 +57,7 @@ function Section({ title, subtitle, children }: { title: string; subtitle?: stri
   return (
     <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-4 sm:p-5')}>
       <div className="mb-3">
-        <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</h3>
+        <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</h3>
       </div>
       {children}
     </section>
@@ -118,10 +118,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent
-        className="flex max-h-[min(90vh,820px)] w-[calc(100%-2rem)] max-w-xl flex-col gap-0 overflow-hidden border-[color:var(--line2)] bg-[color:var(--s1)] p-0 sm:max-w-xl"
-        overlayClassName="bg-black/60 backdrop-blur-md"
-      >
+      <DialogContent placement="right" className="bg-[color:var(--s1)]">
         <div className="shrink-0 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-5 sm:px-6">
           <DialogHeader className="space-y-3 text-left">
             <div className="flex items-start gap-3 pr-8">
@@ -129,10 +126,10 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
                 <UserRound className="size-5 text-[color:var(--blue)]" aria-hidden />
               </div>
               <div className="min-w-0 flex-1">
-                <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                   {rep.name}
                 </DialogTitle>
-                <DialogDescription className="mt-1 text-[13px] text-[color:var(--t2)]">
+                <DialogDescription className="mt-1 text-sn-sm text-[color:var(--t2)]">
                   Voice training breakdown for the selected period.
                 </DialogDescription>
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -164,21 +161,21 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
 
             {rep.weakestSkill ? (
               <div className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:var(--bt)]/25 px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
                   Focus area
                 </p>
-                <p className="mt-1 text-[14px] font-semibold leading-snug text-[color:var(--t1)]">
+                <p className="mt-1 text-sn-base font-semibold leading-snug text-[color:var(--t1)]">
                   {rep.weakestSkill}
                 </p>
                 {rep.weakestScore != null ? (
-                  <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">Score {rep.weakestScore}</p>
+                  <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">Score {rep.weakestScore}</p>
                 ) : null}
               </div>
             ) : null}
 
             {completionPct != null ? (
               <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-4 py-3">
-                <div className="flex items-center justify-between gap-2 text-[12px]">
+                <div className="flex items-center justify-between gap-2 text-sn-xs">
                   <span className="font-semibold text-[color:var(--t1)]">Completion rate</span>
                   <span className="tabular-nums text-[color:var(--t2)]">{completionPct}%</span>
                 </div>
@@ -186,7 +183,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
                   <ProgressBar value={completionPct} tone={completionPct >= 80 ? 'info' : 'amber'} size="sm" />
                 </div>
                 {payload.abandoned_sessions > 0 || (payload.dropped_sessions ?? 0) > 0 ? (
-                  <p className="mt-2 text-[11px] text-[color:var(--t2)]">
+                  <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
                     {payload.abandoned_sessions > 0
                       ? `${payload.abandoned_sessions} abandoned with duration`
                       : null}
@@ -223,7 +220,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
                   {bands
                     .filter((b) => b.count > 0)
                     .map((b) => (
-                      <div key={b.key} className="flex items-center justify-between text-[12px]">
+                      <div key={b.key} className="flex items-center justify-between text-sn-xs">
                         <span className="text-[color:var(--t2)]">{b.label}</span>
                         <span className="tabular-nums font-medium text-[color:var(--t1)]">
                           {b.count} ({b.pct}%)
@@ -239,7 +236,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
                 <ul className="space-y-3">
                   {skills.slice(0, 6).map((skill) => (
                     <li key={skill.label}>
-                      <div className="flex items-center justify-between gap-2 text-[12px]">
+                      <div className="flex items-center justify-between gap-2 text-sn-xs">
                         <span className="min-w-0 font-medium leading-snug text-[color:var(--t1)]">
                           {skill.label}
                         </span>
@@ -262,17 +259,17 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
                 title="Recommended drill"
                 subtitle="Assign a Training Hub scenario matched to this rep's weakest skill."
               >
-                <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+                <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                   {queueRow.alreadyAssigned && queueRow.assignedScenarioTitle
                     ? `Already assigned: ${queueRow.assignedScenarioTitle}`
                     : queueRow.matchedScenario?.title ??
                       queueRow.recommendedStarter ??
-                      'Generate a scenario from your Company DNA starters.'}
+                      'Generate a scenario from your Company Information starters.'}
                 </p>
                 <button
                   type="button"
                   onClick={() => router.push(TRAINING_HUB_PATH)}
-                  className="mt-3 inline-flex h-9 items-center rounded-[10px] bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white hover:opacity-90"
+                  className="mt-3 inline-flex h-9 items-center rounded-[10px] bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-white hover:opacity-90"
                 >
                   Assign practice
                 </button>

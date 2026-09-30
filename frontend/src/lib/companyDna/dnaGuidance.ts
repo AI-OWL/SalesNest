@@ -1,7 +1,7 @@
 import type { CompanyDnaWire, HealthScores, ProfileStrengthDimension } from '@/types/companyDna';
 
 /**
- * Company DNA readiness — single source of truth for workspace UI.
+ * Company Information readiness — single source of truth for workspace UI.
  *
  * Thresholds (keep in sync across wallet badge, resume strip, and deep links):
  * - **Profile ready** (`phase === 'ready'`): `health_scores.overall` ≥ {@link DNA_READY_OVERALL_PCT},

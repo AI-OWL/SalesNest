@@ -17,7 +17,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
     id: 'hubspot',
     title: 'Connect HubSpot',
     summary:
-      'Use OAuth with a HubSpot admin account. SalesNest reads deals and contacts to pull pipeline stages, lost-deal reasons, and objection context into Company DNA.',
+      'Use OAuth with a HubSpot admin account. SalesNest reads deals and contacts to pull pipeline stages, lost-deal reasons, and objection context into Company Information.',
     steps: [
       'Sign in to HubSpot with an account that can authorize apps (Super Admin or a user with App Marketplace access).',
       'On this page, click **+ Connect CRM** on the HubSpot card.',
@@ -28,7 +28,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
     whatSyncs: [
       'Open and closed deals with stages and amounts',
       'Lost-deal reasons mapped to objection drills',
-      'Pipeline highlights for Company DNA coaching context',
+      'Pipeline highlights for Company Information coaching context',
     ],
     tips: [
       'If sync returns zero deals, confirm closed/lost deals exist in HubSpot and that your portal granted deal read access.',
@@ -45,7 +45,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
       'Click **+ Connect CRM** on the Salesforce card.',
       'Log in on the Salesforce screen and approve access (`api`, `refresh_token`).',
       'After redirect, SalesNest starts the first **deal sync** — keep this tab open until complete.',
-      'Use **Sync now** on the card to refresh opportunities and objections in Company DNA.',
+      'Use **Sync now** on the card to refresh opportunities and objections in Company Information.',
     ],
     whatSyncs: [
       'Opportunity stages, amounts, and close outcomes',
@@ -67,7 +67,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
       'On the Follow Up Boss card here, click **+ Connect CRM** — an API key field appears.',
       'Paste the key (format `fub-…`) and click **Submit key**.',
       'After a successful connection, run **Sync now** to pull contacts into SalesNest.',
-      'Review Company DNA onboarding steps to see FUB-sourced context alongside manual answers.',
+      'Review Company Information onboarding steps to see FUB-sourced context alongside manual answers.',
     ],
     whatSyncs: [
       'Contacts and lead activity from Follow Up Boss',
@@ -86,7 +86,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
     steps: [
       'This connector is not available yet.',
       'Use **Request an integration** at the bottom of this page to tell us your Gmail / Google Workspace setup.',
-      'Until then, add email snippets manually under Company DNA or connect HubSpot/Salesforce for deal context.',
+      'Until then, add email snippets manually under Company Information or connect HubSpot/Salesforce for deal context.',
     ],
     whatSyncs: ['Not available yet'],
     comingSoon: true,
@@ -98,7 +98,7 @@ const GUIDES: Record<ConnectGuideId, CrmConnectGuide> = {
     steps: [
       'This connector is not available yet.',
       'Request Pipedrive via **Don\'t see your CRM?** so we can prioritize your workspace.',
-      'Connect HubSpot or Salesforce today if you need pipeline sync in Company DNA.',
+      'Connect HubSpot or Salesforce today if you need pipeline sync in Company Information.',
     ],
     whatSyncs: ['Not available yet'],
     comingSoon: true,

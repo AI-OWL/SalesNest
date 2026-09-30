@@ -1,4 +1,4 @@
-"""Profile strength gap analysis and guided LLM fill for Company DNA."""
+"""Profile strength gap analysis and guided LLM fill for Company Information."""
 
 from __future__ import annotations
 
@@ -338,7 +338,7 @@ def _patch_from_llm_payload(raw: dict, wire: CompanyDnaWire) -> CompanyDnaPatch:
     return CompanyDnaPatch.model_validate(patch_data)
 
 
-_SYSTEM = """You help a sales leader strengthen their Company DNA profile in SalesNest.
+_SYSTEM = """You help a sales leader strengthen their Company Information profile in SalesNest.
 You receive COMPANY_DNA (existing answers — never ask them to repeat what is already clear) and GAPS (what is weak).
 
 Your job each turn:
@@ -394,7 +394,7 @@ async def run_profile_strength_step(
             ProfileStrengthStepResponse(
                 complete=True,
                 headline="Profile is at 100%",
-                subline="Your Company DNA covers all core dimensions.",
+                subline="Your Company Information covers all core dimensions.",
                 assistant_message="Nothing left to fill.",
                 overall=gaps.overall,
                 remaining=0,

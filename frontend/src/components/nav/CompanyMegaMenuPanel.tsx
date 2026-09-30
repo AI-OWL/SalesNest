@@ -137,7 +137,7 @@ export function CompanyMegaMenuPanel({ onNavigate }: { onNavigate: () => void })
         <aside className="landing-mega-company-panel relative mx-auto flex w-full max-w-[360px] flex-col overflow-hidden p-5 sm:p-6 lg:mx-0">
           <CompanyPurposeWave />
           <div className="relative z-[1]">
-            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.28em] text-[#4f8ef7]">
+            <p className="font-mono text-sn-xs font-medium uppercase tracking-[0.28em] text-[#4f8ef7]">
               OUR PURPOSE
             </p>
             <h3 className="mt-3 text-xl font-extrabold leading-snug tracking-[-0.03em] text-[color:var(--text)]">

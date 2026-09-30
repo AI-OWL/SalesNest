@@ -124,7 +124,7 @@ def _load_targets(
 
 
 def _pick_sample_targets(targets: List[Dict[str, Any]], n: int = 3) -> List[Dict[str, Any]]:
-    """Prefer one rich (≥24 pts), one mid, one thin (Company DNA / ≤12 pts)."""
+    """Prefer one rich (≥24 pts), one mid, one thin (Company Information / ≤12 pts)."""
     if not targets:
         return []
     ranked = sorted(
@@ -136,7 +136,7 @@ def _pick_sample_targets(targets: List[Dict[str, Any]], n: int = 3) -> List[Dict
         (
             r
             for r in reversed(ranked)
-            if "company dna" in (r.get("title") or "").lower()
+            if "Company Information" in (r.get("title") or "").lower()
             or int(r.get("taught_points_count") or 0) <= 12
         ),
         None,

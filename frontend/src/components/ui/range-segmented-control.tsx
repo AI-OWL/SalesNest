@@ -41,7 +41,7 @@ export function RangeSegmentedControl({
             onClick={() => onChange(option.value)}
             aria-pressed={active}
             className={cn(
-              'min-w-[82px] rounded-[12px] px-4 py-2.5 text-[13px] font-semibold leading-none tracking-[-0.02em] transition-colors duration-150',
+              'min-w-[82px] rounded-[12px] px-4 py-2.5 text-sn-sm font-semibold leading-none tracking-[-0.02em] transition-colors duration-150',
               active
                 ? 'bg-[color:color-mix(in_oklab,var(--blue)_30%,var(--s1)_70%)] text-[color:var(--blue)]'
                 : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',

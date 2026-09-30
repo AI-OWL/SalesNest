@@ -169,15 +169,12 @@ export function DocumentScenarioReviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        overlayClassName="bg-black/50 backdrop-blur-[2px]"
-        className="flex max-h-[min(90vh,700px)] w-full flex-col gap-0 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-2xl sm:max-w-[540px]"
-      >
+      <DialogContent placement="right">
         <DialogHeader className="shrink-0 space-y-1 px-6 pb-1 pt-5 text-left">
-          <DialogTitle className="pr-8 text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+          <DialogTitle className="pr-8 text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
             {multi ? 'Review scenarios' : dialogTitle}
           </DialogTitle>
-          <p className="text-[13px] text-[color:var(--t3)]">
+          <p className="text-sn-sm text-[color:var(--t3)]">
             {multi ? (
               <>
                 <span className="font-medium text-[color:var(--t2)]">
@@ -200,7 +197,7 @@ export function DocumentScenarioReviewDialog({
                 onChange={(e) => updateCurrent({ included: e.target.checked })}
                 className="size-4 accent-[color:var(--blue)]"
               />
-              <span className="text-[13px] leading-snug text-[color:var(--t2)]">
+              <span className="text-sn-sm leading-snug text-[color:var(--t2)]">
                 Include this scenario when creating
               </span>
             </label>
@@ -213,7 +210,7 @@ export function DocumentScenarioReviewDialog({
               onChange={(v) => updateCurrent({ title: v })}
             />
             <Field
-              label="Buyer name"
+              label="Prospect name"
               value={current.personaName}
               onChange={(v) => updateCurrent({ personaName: v })}
             />
@@ -244,14 +241,14 @@ export function DocumentScenarioReviewDialog({
           />
         </div>
 
-        <div className="shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-4">
+        <div className="sticky bottom-0 shrink-0 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-4">
           <div className="flex items-center gap-2">
             {multi && !isFirst ? (
               <button
                 type="button"
                 onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
                 disabled={confirming}
-                className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] disabled:opacity-50"
+                className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sn-sm font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] disabled:opacity-50"
               >
                 <ChevronLeft className="size-4" aria-hidden />
                 Back
@@ -261,7 +258,7 @@ export function DocumentScenarioReviewDialog({
                 type="button"
                 onClick={() => onOpenChange(false)}
                 disabled={confirming}
-                className="inline-flex h-10 items-center justify-center rounded-xl px-4 text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center rounded-xl px-4 text-sn-sm font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -274,7 +271,7 @@ export function DocumentScenarioReviewDialog({
                 type="button"
                 onClick={() => setActiveIndex((i) => Math.min(drafts.length - 1, i + 1))}
                 disabled={confirming}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
               >
                 Next
                 <ChevronRight className="size-4" aria-hidden />
@@ -284,7 +281,7 @@ export function DocumentScenarioReviewDialog({
                 type="button"
                 onClick={() => void handleConfirm()}
                 disabled={confirming || !canConfirm}
-                className="inline-flex h-10 min-w-[140px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-10 min-w-[140px] items-center justify-center rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
               >
                 {confirming ? (
                   <>
@@ -299,7 +296,7 @@ export function DocumentScenarioReviewDialog({
           </div>
 
           {multi ? (
-            <p className="mt-2.5 text-center text-[12px] text-[color:var(--t3)]">
+            <p className="mt-2.5 text-center text-sn-xs text-[color:var(--t3)]">
               {includedCount} of {drafts.length} selected
               {!isLast ? ' · Continue to review the rest' : ''}
             </p>
@@ -324,11 +321,11 @@ function Field({
   hint?: string;
 }) {
   const className =
-    'mt-1.5 w-full rounded-xl border border-transparent bg-[color:var(--s3)] px-3.5 py-2.5 text-[13px] text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:color-mix(in_oklab,var(--blue)_35%,transparent)] focus:bg-[color:var(--s2)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_12%,transparent)]';
+    'mt-1.5 w-full rounded-xl border border-transparent bg-[color:var(--s3)] px-3.5 py-2.5 text-sn-sm text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:color-mix(in_oklab,var(--blue)_35%,transparent)] focus:bg-[color:var(--s2)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_12%,transparent)]';
 
   return (
     <label className="block">
-      <span className="text-[12px] font-medium text-[color:var(--t2)]">
+      <span className="text-sn-xs font-medium text-[color:var(--t2)]">
         {label}
         {hint ? <span className="font-normal text-[color:var(--t3)]"> · {hint}</span> : null}
       </span>

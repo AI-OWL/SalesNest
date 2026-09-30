@@ -99,10 +99,10 @@ export function ModuleEditorStepsSidebar({
             </button>
           ) : null}
           <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
             {addPopoverOpen ? 'Add lesson' : 'Lessons'}
           </p>
-          <p className="truncate text-[11px] text-[color:var(--t3)]">
+          <p className="truncate text-sn-xs text-[color:var(--t3)]">
             {addPopoverOpen
               ? 'Choose a lesson type'
               : `${moduleTitle} · ${steps.length} ${steps.length === 1 ? 'lesson' : 'lessons'}`}
@@ -151,7 +151,7 @@ export function ModuleEditorStepsSidebar({
                     />
                   ))}
                   {steps.length === 0 ? (
-                    <li className="px-3 py-8 text-center text-[13px] text-[color:var(--t2)]">
+                    <li className="px-3 py-8 text-center text-sn-sm text-[color:var(--t2)]">
                       No lessons yet
                     </li>
                   ) : null}
@@ -222,11 +222,11 @@ function SortableStepRow({
         className="flex min-w-0 flex-1 items-center gap-2 px-1 py-2.5 pr-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--blue)]"
         aria-current={active ? 'true' : undefined}
       >
-        <span className="w-5 shrink-0 text-[11px] tabular-nums text-[color:var(--t3)]">
+        <span className="w-5 shrink-0 text-sn-xs tabular-nums text-[color:var(--t3)]">
           {index + 1}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium text-[color:var(--t1)]">
+          <span className="block truncate text-sn-sm font-medium text-[color:var(--t1)]">
             {title}
           </span>
           <StepTypePill blockType={step.block_type} className="mt-1" />

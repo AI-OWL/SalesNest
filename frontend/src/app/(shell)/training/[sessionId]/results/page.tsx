@@ -258,6 +258,7 @@ function AISessionDebriefSection({
   userTurns,
   aiTurns,
   onPracticeWithBot,
+  practiceCtaLabel,
 }: {
   scores: SessionScores;
   overall: number;
@@ -267,6 +268,7 @@ function AISessionDebriefSection({
   userTurns: number;
   aiTurns: number;
   onPracticeWithBot?: () => void;
+  practiceCtaLabel?: string;
 }) {
   const { strongest, stretch } = computeSkillSpread(scores);
   const overallIconShell =
@@ -298,10 +300,10 @@ function AISessionDebriefSection({
       <div>
         <div className="flex items-center gap-2.5">
           <Brain className="h-5 w-5 shrink-0 text-[color:var(--blue)]" aria-hidden />
-          <h2 className="text-[17px] font-semibold text-[color:var(--t1)]">Your debrief</h2>
+          <h2 className="text-sn-md font-semibold text-[color:var(--t1)]">Your debrief</h2>
         </div>
         {paragraphs.length > 0 ? (
-          <ul className="mt-4 space-y-3 text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <ul className="mt-4 space-y-3 text-sn-base leading-relaxed text-[color:var(--t2)]">
             {paragraphs.slice(0, 3).map((p, i) => {
               const parts = p.split(/\*\*(.+?)\*\*/g);
               return (
@@ -371,10 +373,10 @@ function AISessionDebriefSection({
                 <ThumbsUp className="size-[18px]" aria-hidden />
               </span>
               <div className="min-w-0">
-                <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                   What landed
                 </h3>
-                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Stuff you did well on this call</p>
+                <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">Stuff you did well on this call</p>
               </div>
             </div>
             {landedItems.length ? (
@@ -387,12 +389,12 @@ function AISessionDebriefSection({
                     <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
                       <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
                     </span>
-                    <span className="text-[13px] leading-relaxed text-[color:var(--t1)]">{s}</span>
+                    <span className="text-sn-sm leading-relaxed text-[color:var(--t1)]">{s}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-4 text-[13px] leading-relaxed text-[color:var(--t3)]">
+              <p className="mt-4 text-sn-sm leading-relaxed text-[color:var(--t3)]">
                 Hatch is still thinking. Run another practice and we will call out what clicked.
               </p>
             )}
@@ -408,10 +410,10 @@ function AISessionDebriefSection({
                 <TrendingUp className="size-[18px]" aria-hidden />
               </span>
               <div className="min-w-0">
-                <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                   Level up next
                 </h3>
-                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Easy wins for your next rep</p>
+                <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">Easy wins for your next rep</p>
               </div>
             </div>
             {levelUpItems.length ? (
@@ -424,12 +426,12 @@ function AISessionDebriefSection({
                     <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
                       <Target className="size-3.5" aria-hidden />
                     </span>
-                    <span className="text-[13px] leading-relaxed text-[color:var(--t1)]">{s}</span>
+                    <span className="text-sn-sm leading-relaxed text-[color:var(--t1)]">{s}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="mt-4 text-[13px] leading-relaxed text-[color:var(--t3)]">
+              <p className="mt-4 text-sn-sm leading-relaxed text-[color:var(--t3)]">
                 Nothing flagged yet. Nice problem to have.
               </p>
             )}
@@ -448,10 +450,10 @@ function AISessionDebriefSection({
               <ThumbsUp className="size-[18px]" aria-hidden />
             </span>
             <div className="min-w-0">
-              <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+              <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                 What landed
               </h3>
-              <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Stuff you did well on this call</p>
+              <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">Stuff you did well on this call</p>
             </div>
           </div>
           <div className="col-start-2 row-start-1 mb-1.5 flex items-start gap-3">
@@ -464,10 +466,10 @@ function AISessionDebriefSection({
               <TrendingUp className="size-[18px]" aria-hidden />
             </span>
             <div className="min-w-0">
-              <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+              <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                 Level up next
               </h3>
-              <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">Easy wins for your next rep</p>
+              <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">Easy wins for your next rep</p>
             </div>
           </div>
 
@@ -482,12 +484,12 @@ function AISessionDebriefSection({
                     <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
                       <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
                     </span>
-                    <span className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+                    <span className="text-sn-sm leading-relaxed text-[color:var(--t1)]">
                       {landedItems[i]}
                     </span>
                   </div>
                 ) : i === 0 && landedItems.length === 0 ? (
-                  <p className="text-[13px] leading-relaxed text-[color:var(--t3)]">
+                  <p className="text-sn-sm leading-relaxed text-[color:var(--t3)]">
                     Hatch is still thinking. Run another practice and we will call out what clicked.
                   </p>
                 ) : null}
@@ -501,12 +503,12 @@ function AISessionDebriefSection({
                     <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
                       <Target className="size-3.5" aria-hidden />
                     </span>
-                    <span className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+                    <span className="text-sn-sm leading-relaxed text-[color:var(--t1)]">
                       {levelUpItems[i]}
                     </span>
                   </div>
                 ) : i === 0 && levelUpItems.length === 0 ? (
-                  <p className="text-[13px] leading-relaxed text-[color:var(--t3)]">
+                  <p className="text-sn-sm leading-relaxed text-[color:var(--t3)]">
                     Nothing flagged yet. Nice problem to have.
                   </p>
                 ) : null}
@@ -541,10 +543,10 @@ function AISessionDebriefSection({
                     <Compass className="size-[18px]" aria-hidden />
                   </span>
                   <div className="min-w-0">
-                    <h3 className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+                    <h3 className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                       Try this next
                     </h3>
-                    <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
+                    <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
                       Three small moves for your next call
                     </p>
                   </div>
@@ -557,10 +559,10 @@ function AISessionDebriefSection({
                         key={i}
                         className="flex gap-3 rounded-xl bg-[color:var(--bg)]/55 px-3.5 py-3 backdrop-blur-sm dark:bg-[color:var(--bg)]/35"
                       >
-                        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]/15 text-[11px] font-bold tabular-nums text-[color:var(--blue)]">
+                        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-[color:var(--blue)]/15 text-sn-xs font-bold tabular-nums text-[color:var(--blue)]">
                           {i + 1}
                         </span>
-                        <span className="text-[13px] leading-relaxed text-[color:var(--t1)]">{s}</span>
+                        <span className="text-sn-sm leading-relaxed text-[color:var(--t1)]">{s}</span>
                       </li>
                     ))}
                 </ol>
@@ -570,9 +572,9 @@ function AISessionDebriefSection({
                   <Button
                     type="button"
                     onClick={onPracticeWithBot}
-                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-white hover:bg-[color:var(--blue-h)] lg:mt-auto"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-white hover:bg-[color:var(--blue-h)] lg:mt-auto"
                   >
-                    {PRACTICE_AGAIN_WITH_HATCH}
+                    {practiceCtaLabel || PRACTICE_AGAIN_WITH_HATCH}
                     <ArrowRight className="size-4" aria-hidden />
                   </Button>
                 </div>
@@ -611,7 +613,8 @@ function hatchReturnPathFromModuleIdQuery(raw: string | null): string | null {
 
 function backLabelForReturnTo(safeReturnTo: string | null): string | null {
   if (!safeReturnTo) return 'Back to Training';
-  if (safeReturnTo.includes('/history')) return 'Back to practice history';
+  if (safeReturnTo.includes('/training/analyze')) return 'Back to call analysis';
+  if (safeReturnTo.includes('/history')) return 'Back to history';
   if (safeReturnTo.includes('/hatch/learn/modules')) return null;
   return 'Back';
 }
@@ -946,6 +949,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   const sessionMeta = session?.metadata as Record<string, unknown> | undefined;
+  const isUploadedCall = sessionMeta?.mode === 'uploaded_call';
   const isScenarioPractice = sessionMeta?.mode === 'scenario_practice';
   const isPlayground = sessionMeta?.mode === 'playground';
   const isHatchModuleAssessment =
@@ -1018,10 +1022,36 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     [transcript, userTurnCoaching],
   );
 
+  const whatHappened =
+    typeof scoreData?.metrics?.what_happened === 'string' ? scoreData.metrics.what_happened.trim() : '';
+
+  const handleDownloadPdf = async () => {
+    try {
+      const token = await getToken();
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const response = await fetch(`${apiBase}/api/training/sessions/${sessionId}/analysis.pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) {
+        setScoringError('The PDF is not ready yet. Wait for the analysis to finish, then try again.');
+        return;
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = `call-analysis-${sessionId}.pdf`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setScoringError('Could not download the PDF.');
+    }
+  };
+
   const handleDownloadTranscript = () => {
     if (!transcript.length) return;
     const txt = transcript
-      .map(m => `[${fmt(m.timestamp)}] ${m.speaker === 'user' ? 'You' : 'Hatch Persona'}: ${m.text}`)
+      .map(m => `[${fmt(m.timestamp)}] ${m.speaker === 'user' ? 'You' : customerName}: ${m.text}`)
       .join('\n\n');
     const blob = new Blob([txt], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -1051,7 +1081,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
       <div className="sn-dashboard-readable flex min-h-[70vh] items-center justify-center bg-[color:var(--bg)] px-6 py-20 sm:px-10">
         <div className="max-w-md rounded-2xl bg-[color:var(--s2)]/70 p-8 text-center">
           <h2 className="mb-3 text-xl font-semibold text-[color:var(--t1)]">Couldn&apos;t load results</h2>
-          <p className="mb-6 text-[14px] text-[color:var(--t2)]">{loadError || 'Session not found'}</p>
+          <p className="mb-6 text-sn-base text-[color:var(--t2)]">{loadError || 'Session not found'}</p>
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             {safeReturnTo && backLabelForReturnTo(safeReturnTo) ? (
               <Button
@@ -1095,18 +1125,34 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               <button
                 type="button"
                 onClick={() => router.push(safeReturnTo || '/training')}
-                className="mb-3 flex items-center gap-2 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
+                className="mb-3 flex items-center gap-2 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" />
                 {backLabelForReturnTo(safeReturnTo)}
               </button>
             ) : null}
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Hatch practice</p>
+            <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+              {isUploadedCall ? 'Call analysis' : 'Hatch practice'}
+            </p>
             <h1 className="text-[clamp(1.375rem,3vw,1.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-[color:var(--t1)]">
-              Your practice analysis
+              {isUploadedCall ? 'Your call analysis' : 'Your practice analysis'}
             </h1>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {scoreData ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void handleDownloadPdf()}
+                className={cn(
+                  'rounded-lg border-[color:var(--line2)] bg-[color:var(--s2)]/70 font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s3)]',
+                  'dark:border-transparent dark:bg-[color:var(--s2)]/70 dark:hover:bg-[color:var(--s3)]',
+                )}
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Download PDF
+              </Button>
+            ) : null}
             {transcript.length > 0 && (
               <Button
                 type="button"
@@ -1154,7 +1200,11 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
         {isGenerating && (
           <div className="flex items-center gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3">
             <div className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-            <span className="text-[13px] font-medium text-[color:var(--t2)]">Hatch is chewing on your call. Almost there…</span>
+            <span className="text-sn-sm font-medium text-[color:var(--t2)]">
+              {isUploadedCall
+                ? 'Hatch is reading the full transcript. Almost there…'
+                : 'Hatch is chewing on your call. Almost there…'}
+            </span>
           </div>
         )}
 
@@ -1192,9 +1242,48 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             userTurns={userTurns}
             aiTurns={aiTurns}
             onPracticeWithBot={() => {
-              router.push(practiceAgainHref);
+              router.push(isUploadedCall ? '/training/analyze' : practiceAgainHref);
             }}
+            practiceCtaLabel={isUploadedCall ? 'Analyze another call' : undefined}
           />
+        )}
+
+        {(whatHappened || userTurnCoaching.length > 0) && (
+          <section className="space-y-6">
+            {whatHappened ? (
+              <div>
+                <h2 className="text-sn-md font-semibold text-[color:var(--t1)]">What happened</h2>
+                <p className="mt-3 max-w-3xl text-sn-base leading-relaxed text-[color:var(--t2)]">{whatHappened}</p>
+              </div>
+            ) : null}
+            {userTurnCoaching.length > 0 ? (
+              <div>
+                <h2 className="text-sn-md font-semibold text-[color:var(--t1)]">What to say instead</h2>
+                <ul className="mt-3 space-y-3">
+                  {userTurnCoaching.map((item, index) => (
+                    <li key={index} className="rounded-xl bg-[color:var(--s2)]/70 px-4 py-3">
+                      <p className="text-sn-sm text-[color:var(--t2)]">
+                        <span className="font-semibold text-[color:var(--t1)]">Said. </span>
+                        {item.user_said}
+                      </p>
+                      {item.what_was_wrong ? (
+                        <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
+                          <span className="font-semibold text-[color:var(--t1)]">What happened. </span>
+                          {item.what_was_wrong}
+                        </p>
+                      ) : null}
+                      {item.better_approach ? (
+                        <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
+                          <span className="font-semibold text-[color:var(--t1)]">Say this. </span>
+                          {item.better_approach}
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </section>
         )}
 
         <PracticeTranscriptReplay
@@ -1237,10 +1326,10 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               </Button>
               <Button
                 type="button"
-                onClick={() => router.push(practiceAgainHref)}
+                onClick={() => router.push(isUploadedCall ? '/training/analyze' : practiceAgainHref)}
                 className="rounded-lg bg-[color:var(--blue)] font-semibold text-white hover:bg-[color:var(--blue-h)]"
               >
-                {PRACTICE_AGAIN_WITH_HATCH}
+                {isUploadedCall ? 'Analyze another call' : PRACTICE_AGAIN_WITH_HATCH}
               </Button>
             </>
           )}

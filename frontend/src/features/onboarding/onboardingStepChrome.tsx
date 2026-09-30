@@ -106,8 +106,8 @@ export function OnboardingConfirmRow({
         className="mt-0.5"
       />
       <span className="min-w-0 space-y-0.5">
-        <span className="block text-[14px] font-medium text-[color:var(--t1)]">{title}</span>
-        <span className="block text-[13px] leading-relaxed text-[color:var(--t2)]">{description}</span>
+        <span className="block text-sn-base font-medium text-[color:var(--t1)]">{title}</span>
+        <span className="block text-sn-sm leading-relaxed text-[color:var(--t2)]">{description}</span>
       </span>
     </label>
   );

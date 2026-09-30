@@ -49,11 +49,11 @@ export function OwnerNoBranchesEmpty({ className }: { className?: string }) {
             <Dna className="size-5" aria-hidden />
           </span>
           <span>
-            <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+            <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
               I’ll onboard this branch
             </span>
-            <span className="mt-1.5 block text-[13px] leading-relaxed text-[color:var(--t2)]">
-              Create the branch, then go through document upload and Company DNA — the same Sense
+            <span className="mt-1.5 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
+              Create the branch, then go through document upload and Company Information — the same Sense
               onboarding path store admins use.
             </span>
           </span>
@@ -72,10 +72,10 @@ export function OwnerNoBranchesEmpty({ className }: { className?: string }) {
             <UserPlus className="size-5" aria-hidden />
           </span>
           <span>
-            <span className="block text-[15px] font-semibold text-[color:var(--t1)]">
+            <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
               Invite a branch admin
             </span>
-            <span className="mt-1.5 block text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <span className="mt-1.5 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Skip self-setup. Create the rooftop and invite an admin who will complete onboarding
               in the admin panel for that branch only.
             </span>
@@ -83,7 +83,7 @@ export function OwnerNoBranchesEmpty({ className }: { className?: string }) {
           <span
             className={cn(
               'mt-1 inline-flex h-9 items-center rounded-xl border border-[color:var(--line2)] px-3.5',
-              'text-[13px] font-semibold text-[color:var(--t1)]',
+              'text-sn-sm font-semibold text-[color:var(--t1)]',
             )}
           >
             Create & invite admin
@@ -91,7 +91,7 @@ export function OwnerNoBranchesEmpty({ className }: { className?: string }) {
         </button>
       </div>
 
-      <p className="mt-6 flex items-center gap-2 text-[13px] text-[color:var(--t3)]">
+      <p className="mt-6 flex items-center gap-2 text-sn-sm text-[color:var(--t3)]">
         <Building2 className="size-3.5" aria-hidden />
         You can always add more stores from Stores in the sidebar.
       </p>

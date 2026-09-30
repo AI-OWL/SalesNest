@@ -62,7 +62,7 @@ export function CriticalGapRow({ gap, onChoose }: CriticalGapRowProps) {
           title={gap.priority === 'high' ? 'High priority' : gap.priority === 'medium' ? 'Medium' : 'Low'}
           aria-hidden
         />
-        <span className="min-w-0 flex-1 text-[14px] font-medium text-[color:var(--t1)]">{gap.title}</span>
+        <span className="min-w-0 flex-1 text-sn-base font-medium text-[color:var(--t1)]">{gap.title}</span>
         {open ? (
           <ChevronDown className="size-4 shrink-0 text-slate-500" aria-hidden />
         ) : (
@@ -72,13 +72,13 @@ export function CriticalGapRow({ gap, onChoose }: CriticalGapRowProps) {
 
       {open ? (
         <div className="pb-4 pl-7 pr-2 pt-0">
-          <p className="text-[13px] leading-relaxed text-slate-400">{gap.description}</p>
+          <p className="text-sn-sm leading-relaxed text-slate-400">{gap.description}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {actions.map(({ key, label }) => (
               <button
                 key={key}
                 type="button"
-                className="rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_92%,transparent)] px-3 py-2 text-[12px] font-semibold text-white transition hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
+                className="rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_92%,transparent)] px-3 py-2 text-sn-xs font-semibold text-white transition hover:brightness-110 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
                 onClick={() => onChoose(key)}
               >
                 {label}

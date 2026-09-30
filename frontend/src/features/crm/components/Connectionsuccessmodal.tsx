@@ -32,7 +32,7 @@ export function ConnectionSuccessModal({
 
         <div className="mb-6 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 text-left">
           <p className="text-sm leading-relaxed text-[color:var(--t2)]">
-            Deal and objection sync will begin shortly. Pipeline data feeds Company DNA for coaching.
+            Deal and objection sync will begin shortly. Pipeline data feeds Company Information for coaching.
           </p>
         </div>
 

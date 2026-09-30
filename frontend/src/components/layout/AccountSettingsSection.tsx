@@ -65,13 +65,13 @@ const ProfileTriggerExpanded = forwardRef<
       )}
       <div className="min-w-0 flex-1 overflow-hidden">
         <p
-          className="line-clamp-2 break-words text-[13px] font-semibold leading-snug text-foreground"
+          className="line-clamp-2 break-words text-sn-sm font-semibold leading-snug text-foreground"
           title={displayName}
         >
           {displayName}
         </p>
         <p
-          className="mt-0.5 truncate text-[11px] leading-tight"
+          className="mt-0.5 truncate text-sn-xs leading-tight"
           style={{ color: 'var(--sn-text-2)' }}
           title={roleLabel}
         >

@@ -45,7 +45,7 @@ import { cn } from '@/lib/utils';
 import { REP_HOME_PRIMARY_BTN } from '@/features/home/repHomePageChrome';
 
 const NAV_LINK_GHOST = cn(
-  'inline-flex h-8 items-center rounded-lg px-3 text-[12px] font-semibold text-[color:var(--t2)]',
+  'inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)]',
   'transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]',
 );
 
@@ -208,8 +208,8 @@ export function RepHomeProgramsPage() {
             className={cn(ENTERPRISE_SURFACE_PANEL, 'px-6 py-10 text-center')}
             role="alert"
           >
-            <p className="text-[14px] font-semibold text-[color:var(--t1)]">Could not load your courses</p>
-            <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+            <p className="text-sn-base font-semibold text-[color:var(--t1)]">Could not load your courses</p>
+            <p className="mt-2 text-sn-sm text-[color:var(--t2)]">
               Check your connection and try again.
             </p>
             <button
@@ -241,13 +241,13 @@ export function RepHomeProgramsPage() {
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--blue)] shadow-[0_1px_12px_rgba(0,0,0,0.15)]">
                 <BookOpen className="h-7 w-7" strokeWidth={1.5} aria-hidden />
               </div>
-              <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+              <p className="mt-5 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
                 Getting started
               </p>
               <h2 className="mt-1.5 text-[clamp(1.125rem,2.4vw,1.35rem)] font-semibold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
                 No assigned courses yet
               </h2>
-              <p className="mt-3 max-w-[42ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+              <p className="mt-3 max-w-[42ch] text-sn-base leading-relaxed text-[color:var(--t2)]">
                 Waiting for your admin to add you? No worries! Your lessons will show up here soon. In the meantime, go
                 push some buttons and practice in the Training Hub.
               </p>
@@ -269,7 +269,7 @@ export function RepHomeProgramsPage() {
                     <article key={item.name} className={KPI_TILE}>
                       <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                         <div className="flex items-start justify-between gap-3">
-                          <dt className="min-w-0 flex-1 text-[13px] font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
+                          <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
                             {item.name}
                           </dt>
                           <div
@@ -286,7 +286,7 @@ export function RepHomeProgramsPage() {
                           <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
                             {item.value}
                           </dd>
-                          <span className="inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]">
+                          <span className="inline-flex shrink-0 items-center rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]">
                             {item.change}
                           </span>
                         </div>
@@ -323,7 +323,7 @@ export function RepHomeProgramsPage() {
                         setPage(1);
                       }}
                       className={cn(
-                        'inline-flex h-8 items-center rounded-full border px-3.5 text-[12px] font-semibold transition-[border-color,background-color,color,box-shadow] duration-150',
+                        'inline-flex h-8 items-center rounded-full border px-3.5 text-sn-xs font-semibold transition-[border-color,background-color,color,box-shadow] duration-150',
                         active
                           ? 'border-[color:var(--bb)] bg-[color:var(--blue)]/14 text-[color:var(--blue)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_25%,transparent)]'
                           : 'border-[color:var(--line2)] bg-[color:var(--s2)]/90 text-[color:var(--t2)] hover:border-[color:rgba(255,255,255,0.14)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
@@ -334,7 +334,7 @@ export function RepHomeProgramsPage() {
                   );
                 })}
               </div>
-              <p className="shrink-0 text-[12px] tabular-nums text-[color:var(--t2)]">
+              <p className="shrink-0 text-sn-xs tabular-nums text-[color:var(--t2)]">
                 {totalItems} course{totalItems === 1 ? '' : 's'}
               </p>
             </div>
@@ -368,7 +368,7 @@ export function RepHomeProgramsPage() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--blue)]">
                     <BookOpen className="h-6 w-6" strokeWidth={1.5} />
                   </div>
-                  <p className="max-w-sm text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  <p className="max-w-sm text-sn-sm leading-relaxed text-[color:var(--t2)]">
                     No courses match this filter.
                   </p>
                   <button

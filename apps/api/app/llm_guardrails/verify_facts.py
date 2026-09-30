@@ -96,7 +96,7 @@ async def verify_or_retry(
 
 
 def context_from_sources(*blobs: Optional[str]) -> list[str]:
-    """Build retrieved-context blocks from company DNA / source documents."""
+    """Build retrieved-context blocks from Company Information / source documents."""
     out: list[str] = []
     for blob in blobs:
         text = (blob or "").strip()

@@ -91,7 +91,7 @@ export function CheckpointShell({
       data-checkpoint="universal"
     >
       <header className="mb-7">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
           {eyebrow}
         </p>
         <h2 className="mt-2 text-[1.65rem] font-semibold leading-snug tracking-tight text-[color:var(--t1)] sm:text-[1.85rem]">
@@ -103,7 +103,7 @@ export function CheckpointShell({
 
       {status === 'wrong' && showRetryHint !== false ? (
         <p
-          className="mt-6 text-[15px] font-semibold leading-snug text-[color:var(--r)]"
+          className="mt-6 text-sn-base font-semibold leading-snug text-[color:var(--r)]"
           role="status"
         >
           Not quite. Try again.

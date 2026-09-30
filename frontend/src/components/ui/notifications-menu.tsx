@@ -155,7 +155,7 @@ export function SalesNestInboxNotificationRow({
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                   <span
                     className={cn(
-                      'text-[11px] uppercase tracking-[0.06em]',
+                      'text-sn-xs uppercase tracking-[0.06em]',
                       !isRead
                         ? 'font-semibold text-[color:var(--t2)]'
                         : 'font-medium text-[color:var(--t3)]',
@@ -166,7 +166,7 @@ export function SalesNestInboxNotificationRow({
                 </div>
                 <p
                   className={cn(
-                    'mt-0.5 text-[17px] leading-snug tracking-[-0.02em]',
+                    'mt-0.5 text-sn-md leading-snug tracking-[-0.02em]',
                     !isRead
                       ? 'font-bold text-[color:var(--t1)]'
                       : 'font-normal text-[color:var(--t2)]',
@@ -178,7 +178,7 @@ export function SalesNestInboxNotificationRow({
               <div className="hidden shrink-0 text-right md:block">
                 <p
                   className={cn(
-                    'text-[13px] tabular-nums',
+                    'text-sn-sm tabular-nums',
                     !isRead
                       ? 'font-semibold text-[color:var(--t2)]'
                       : 'font-normal text-[color:var(--t3)]',
@@ -186,7 +186,7 @@ export function SalesNestInboxNotificationRow({
                 >
                   {relativeTimeLabel}
                 </p>
-                <p className="mt-0.5 text-[12px] tabular-nums text-[color:var(--t3)]">
+                <p className="mt-0.5 text-sn-xs tabular-nums text-[color:var(--t3)]">
                   {absoluteTimeLabel}
                 </p>
               </div>
@@ -208,7 +208,7 @@ export function SalesNestInboxNotificationRow({
             {notification.body ? (
               <p
                 className={cn(
-                  'line-clamp-2 text-[13px] leading-relaxed sm:text-sm',
+                  'line-clamp-2 text-sn-sm leading-relaxed sm:text-sm',
                   !isRead
                     ? 'font-medium text-[color:var(--t1)]'
                     : 'font-normal text-[color:var(--t3)]',
@@ -220,7 +220,7 @@ export function SalesNestInboxNotificationRow({
 
             <div
               className={cn(
-                'flex items-center gap-1.5 text-[12px] tabular-nums md:hidden',
+                'flex items-center gap-1.5 text-sn-xs tabular-nums md:hidden',
                 !isRead ? 'font-semibold text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
               )}
             >
@@ -232,7 +232,7 @@ export function SalesNestInboxNotificationRow({
             </div>
 
             {notification.action_label ? (
-              <span className="inline-flex items-center gap-0.5 pt-0.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors duration-200 group-hover:text-[color:var(--t1)]">
+              <span className="inline-flex items-center gap-0.5 pt-0.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors duration-200 group-hover:text-[color:var(--t1)]">
                 {notification.action_label}
                 <ChevronRight
                   className="size-3.5 text-[color:var(--t3)] transition-[transform,color] duration-200 group-hover:translate-x-0.5 group-hover:text-[color:var(--t1)]"
@@ -278,13 +278,13 @@ export function SalesNestInboxNotificationRow({
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
                   {formatTypeLabel(notification.type)}
                 </p>
-                <DialogTitle className="mt-1 text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+                <DialogTitle className="mt-1 text-sn-md font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
                   {humanizeNotificationText(notification.title)}
                 </DialogTitle>
-                <p className="mt-1.5 text-[12px] tabular-nums text-[color:var(--t3)]">
+                <p className="mt-1.5 text-sn-xs tabular-nums text-[color:var(--t3)]">
                   {absoluteTimeLabel}
                   <span className="mx-1.5 text-[color:var(--line2)]" aria-hidden>
                     ·
@@ -297,7 +297,7 @@ export function SalesNestInboxNotificationRow({
 
           {notification.body ? (
             <div className="px-5 py-4">
-              <DialogDescription className="text-[14px] leading-[1.6] text-[color:var(--t2)]">
+              <DialogDescription className="text-sn-base leading-[1.6] text-[color:var(--t2)]">
                 {humanizeNotificationText(notification.body)}
               </DialogDescription>
             </div>
@@ -307,7 +307,7 @@ export function SalesNestInboxNotificationRow({
             {notification.action_url ? (
               <Button
                 type="button"
-                className="h-10 w-full rounded-[10px] border-0 bg-[color:var(--blue)] text-[13px] font-semibold text-white shadow-none hover:bg-[color:var(--blue-h)]"
+                className="h-10 w-full rounded-[10px] border-0 bg-[color:var(--blue)] text-sn-sm font-semibold text-white shadow-none hover:bg-[color:var(--blue-h)]"
                 onClick={() => {
                   if (!isRead) onRead(notification.id);
                   setOpenModal(false);
@@ -323,7 +323,7 @@ export function SalesNestInboxNotificationRow({
               <Button
                 type="button"
                 variant="ghost"
-                className="h-9 rounded-[10px] px-3 text-[13px] font-medium text-[color:var(--blue)] hover:bg-[color:var(--blue)]/10 hover:text-[color:var(--blue-h)]"
+                className="h-9 rounded-[10px] px-3 text-sn-sm font-medium text-[color:var(--blue)] hover:bg-[color:var(--blue)]/10 hover:text-[color:var(--blue-h)]"
                 onClick={() => {
                   handleToggleRead();
                 }}
@@ -333,7 +333,7 @@ export function SalesNestInboxNotificationRow({
               <Button
                 type="button"
                 variant="ghost"
-                className="h-9 rounded-[10px] px-3 text-[13px] font-medium text-[color:var(--blue)] hover:bg-[color:var(--blue)]/10 hover:text-[color:var(--blue-h)]"
+                className="h-9 rounded-[10px] px-3 text-sn-sm font-medium text-[color:var(--blue)] hover:bg-[color:var(--blue)]/10 hover:text-[color:var(--blue-h)]"
                 onClick={() => setOpenModal(false)}
               >
                 Close

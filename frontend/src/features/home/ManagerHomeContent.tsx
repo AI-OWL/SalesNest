@@ -677,7 +677,7 @@ export function ManagerHomeContent() {
               >
                 {welcomeHeading}
               </h1>
-              <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-primary/35 bg-primary/12 px-3 py-1.5 text-[12px] font-semibold uppercase tracking-wide text-primary sm:text-[13px]">
+              <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-primary/35 bg-primary/12 px-3 py-1.5 text-sn-xs font-semibold uppercase tracking-wide text-primary sm:text-sn-sm">
                 <Sparkles className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden />
                 AI coaching
               </span>
@@ -690,7 +690,7 @@ export function ManagerHomeContent() {
               <div className="flex shrink-0 flex-col items-stretch gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
                 <IndustryContextBadge />
                 <div
-                  className="flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-semibold tabular-nums sm:min-h-[42px] sm:px-4 sm:text-[15px]"
+                  className="flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-2 text-sn-base font-semibold tabular-nums sm:min-h-[42px] sm:px-4 sm:text-sn-base"
                   style={{
                     borderColor: 'var(--sn-dash-streak-border)',
                     color: 'var(--sn-dash-streak)',
@@ -704,7 +704,7 @@ export function ManagerHomeContent() {
                   </span>
                 </div>
                 <div
-                  className="flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-2 text-[14px] font-semibold tabular-nums sm:min-h-[42px] sm:px-4 sm:text-[15px]"
+                  className="flex min-h-[40px] items-center gap-2 rounded-full border px-3.5 py-2 text-sn-base font-semibold tabular-nums sm:min-h-[42px] sm:px-4 sm:text-sn-base"
                   style={{
                     borderColor: 'var(--sn-dash-gold-border)',
                     color: 'var(--sn-dash-text-xp)',
@@ -782,7 +782,7 @@ export function ManagerHomeContent() {
               <CardContent className="space-y-5 px-5 pb-6 pt-5 sm:px-6">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <div className="rounded-xl border border-emerald-500/35 bg-gradient-to-br from-emerald-500/12 to-transparent p-4 dark:from-emerald-500/12">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800/90 dark:text-emerald-200/85">
+                    <p className="text-sn-xs font-semibold uppercase tracking-wide text-emerald-800/90 dark:text-emerald-200/85">
                       Skill health
                     </p>
                     <p className="mt-2 text-3xl font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
@@ -793,7 +793,7 @@ export function ManagerHomeContent() {
                     </p>
                   </div>
                   <div className="rounded-xl border border-sky-500/35 bg-gradient-to-br from-sky-500/12 to-transparent p-4 dark:from-sky-500/12">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-sky-800/90 dark:text-sky-200/85">
+                    <p className="text-sn-xs font-semibold uppercase tracking-wide text-sky-800/90 dark:text-sky-200/85">
                       This week
                     </p>
                     <p className="mt-2 text-3xl font-bold tabular-nums text-sky-700 dark:text-sky-300">
@@ -802,7 +802,7 @@ export function ManagerHomeContent() {
                     <p className="mt-1.5 text-xs leading-snug text-muted-foreground">Sessions logged in the streak window.</p>
                   </div>
                   <div className="rounded-xl border border-amber-500/35 bg-gradient-to-br from-amber-500/12 to-transparent p-4 dark:from-amber-500/12 sm:col-span-2 xl:col-span-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-900/85 dark:text-amber-200/85">
+                    <p className="text-sn-xs font-semibold uppercase tracking-wide text-amber-900/85 dark:text-amber-200/85">
                       Board position
                     </p>
                     <p className="mt-2 text-3xl font-bold tabular-nums text-amber-700 dark:text-amber-300">
@@ -814,13 +814,13 @@ export function ManagerHomeContent() {
                   </div>
                 </div>
                 <div>
-                  <p className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <p className="mb-3 flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
                     Signals we are watching
                   </p>
                   <ul className="space-y-3">
                     {coachingBrief.bullets.map((ins, i) => (
-                      <li key={i} className="flex gap-3 text-[13px] leading-relaxed">
+                      <li key={i} className="flex gap-3 text-sn-sm leading-relaxed">
                         <span
                           className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
                           style={{
@@ -871,14 +871,14 @@ export function ManagerHomeContent() {
                   style={{ gridTemplateColumns: '1fr 1px 1fr 1px 1fr' }}
                 >
                   <div className="flex flex-col items-center px-5 pb-4">
-                    <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">{totalSessions}</p>
+                    <p className="text-sn-xl font-bold tabular-nums leading-tight text-foreground">{totalSessions}</p>
                     <p className="mt-1 text-xs font-normal" style={{ color: 'var(--sn-text-2)' }}>
                       Sessions
                     </p>
                   </div>
                   <div className="w-px self-stretch bg-border" aria-hidden />
                   <div className="flex flex-col items-center px-5 pb-4">
-                    <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">
+                    <p className="text-sn-xl font-bold tabular-nums leading-tight text-foreground">
                       {avgScore > 0 ? `${Math.round(avgScore)}%` : '0'}
                     </p>
                     <p className="mt-1 text-xs font-normal" style={{ color: 'var(--sn-text-2)' }}>
@@ -887,7 +887,7 @@ export function ManagerHomeContent() {
                   </div>
                   <div className="w-px self-stretch bg-border" aria-hidden />
                   <div className="flex flex-col items-center px-5 pb-4">
-                    <p className="text-[28px] font-bold tabular-nums leading-tight text-foreground">
+                    <p className="text-sn-xl font-bold tabular-nums leading-tight text-foreground">
                       {rank > 0 ? `#${rank}` : '0'}
                     </p>
                     <p className="mt-1 text-xs font-normal" style={{ color: 'var(--sn-text-2)' }}>
@@ -895,7 +895,7 @@ export function ManagerHomeContent() {
                     </p>
                     {rank > 0 && (
                       <span
-                        className="mt-1.5 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold"
+                        className="mt-1.5 inline-flex items-center rounded-full border px-2 py-0.5 text-sn-xs font-semibold"
                         style={{
                           background: 'var(--sn-dash-gold-bg)',
                           borderColor: 'rgba(245, 166, 35, 0.25)',
@@ -948,7 +948,7 @@ export function ManagerHomeContent() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-foreground">Focus area</p>
-                        <p className="mt-px text-[13px] font-normal" style={{ color: 'var(--sn-text-2)' }}>
+                        <p className="mt-px text-sn-sm font-normal" style={{ color: 'var(--sn-text-2)' }}>
                           Current average:{' '}
                           <strong className="font-semibold text-foreground">
                             {skillAverage > 0 ? `${skillAverage}%` : '0'}
@@ -1070,7 +1070,7 @@ export function ManagerHomeContent() {
                           </span>
                         )}
                         <div
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
+                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sn-xs font-bold"
                           style={{
                             background: isYou
                               ? 'linear-gradient(135deg, var(--sn-dash-brand) 0%, #ff8c69 100%)'
@@ -1085,7 +1085,7 @@ export function ManagerHomeContent() {
                           {p.name}
                           {isYou && (
                             <span
-                              className="ml-1.5 inline-flex items-center rounded-full border px-1.5 py-px align-middle text-[10px] font-bold leading-normal"
+                              className="ml-1.5 inline-flex items-center rounded-full border px-1.5 py-px align-middle text-sn-xs font-bold leading-normal"
                               style={{
                                 verticalAlign: 'middle',
                                 background: 'var(--sn-dash-brand-subtle)',
@@ -1098,7 +1098,7 @@ export function ManagerHomeContent() {
                           )}
                         </span>
                         <span
-                          className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground"
+                          className="shrink-0 text-sn-sm font-semibold tabular-nums text-foreground"
                           style={{ fontVariantNumeric: 'tabular-nums' }}
                         >
                           {p.xp.toLocaleString()} XP
@@ -1118,13 +1118,13 @@ export function ManagerHomeContent() {
                 <div className="mt-3 px-6 pb-5 pt-2">
                   <div className="flex items-center gap-2">
                     <Lightbulb className="h-4 w-4 shrink-0 text-primary" aria-hidden />
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <span className="text-sn-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       How you compare
                     </span>
                   </div>
                   <ul className="mt-2.5 space-y-2.5">
                     {leaderboardBoardInsights.map((line, i) => (
-                      <li key={i} className="text-[13px] leading-snug text-muted-foreground">
+                      <li key={i} className="text-sn-sm leading-snug text-muted-foreground">
                         <span className="font-semibold text-foreground">{line.kicker}. </span>
                         {line.text}
                       </li>
@@ -1185,7 +1185,7 @@ export function ManagerHomeContent() {
                       <ChevronRight className="h-[13px] w-[13px]" strokeWidth={2} aria-hidden />
                     </button>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-amber-100">
+                  <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-sn-xs font-bold text-amber-100">
                     {streakWeekOffset === 0 ? (
                       <>
                         <Flame className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
@@ -1205,12 +1205,12 @@ export function ManagerHomeContent() {
                 <div className="flex items-start gap-2.5 rounded-xl border border-cyan-600/25 bg-gradient-to-br from-cyan-500/12 to-transparent px-3 py-2.5 dark:border-cyan-500/30 dark:from-cyan-500/15">
                   <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-cyan-600 dark:text-cyan-400" aria-hidden />
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-cyan-800/90 dark:text-cyan-200/80">
+                    <p className="text-sn-xs font-semibold uppercase tracking-wide text-cyan-800/90 dark:text-cyan-200/80">
                       Week window
                     </p>
                     <p className="text-sm font-semibold text-slate-900 dark:text-cyan-50">{streakWeekRangeLabel}</p>
                     {streakWeekOffset === 0 && daysLeftThisWeek != null && daysLeftThisWeek > 0 && (
-                      <p className="mt-1 text-[11px] text-cyan-800/80 dark:text-cyan-200/70">
+                      <p className="mt-1 text-sn-xs text-cyan-800/80 dark:text-cyan-200/70">
                         {daysLeftThisWeek} day{daysLeftThisWeek === 1 ? '' : 's'} left in this week
                       </p>
                     )}
@@ -1222,19 +1222,19 @@ export function ManagerHomeContent() {
                     <p className="text-xl font-bold tabular-nums leading-none text-emerald-700 dark:text-emerald-300">
                       {streakWeekActiveCount}
                     </p>
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-800/85 dark:text-emerald-200/80">
+                    <p className="mt-1 text-sn-xs font-semibold uppercase tracking-wide text-emerald-800/85 dark:text-emerald-200/80">
                       Active days
                     </p>
-                    <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">Habit ring</p>
+                    <p className="mt-1.5 text-sn-xs leading-tight text-muted-foreground">Habit ring</p>
                   </div>
                   <div className="rounded-lg border border-sky-500/35 bg-gradient-to-br from-sky-500/12 to-transparent px-2 py-2.5 text-center dark:from-sky-500/15">
                     <p className="text-xl font-bold tabular-nums leading-none text-sky-700 dark:text-sky-300">
                       {streakWeekPracticeStats.sessions}
                     </p>
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-sky-800/85 dark:text-sky-200/85">
+                    <p className="mt-1 text-sn-xs font-semibold uppercase tracking-wide text-sky-800/85 dark:text-sky-200/85">
                       Sessions
                     </p>
-                    <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">Volume</p>
+                    <p className="mt-1.5 text-sn-xs leading-tight text-muted-foreground">Volume</p>
                   </div>
                   <div className="rounded-lg border border-violet-500/35 bg-gradient-to-br from-violet-500/12 to-transparent px-2 py-2.5 text-center dark:from-violet-500/15">
                     <p className="text-xl font-bold tabular-nums leading-none text-violet-700 dark:text-violet-300">
@@ -1242,10 +1242,10 @@ export function ManagerHomeContent() {
                         ? `${(streakWeekPracticeStats.minutes / 60).toFixed(1)}h`
                         : `${streakWeekPracticeStats.minutes}m`}
                     </p>
-                    <p className="mt-1 text-[10px] font-semibold uppercase tracking-wide text-violet-800/85 dark:text-violet-200/85">
+                    <p className="mt-1 text-sn-xs font-semibold uppercase tracking-wide text-violet-800/85 dark:text-violet-200/85">
                       Practice
                     </p>
-                    <p className="mt-1.5 text-[10px] leading-tight text-muted-foreground">Time in reps</p>
+                    <p className="mt-1.5 text-sn-xs leading-tight text-muted-foreground">Time in reps</p>
                   </div>
                 </div>
 
@@ -1253,13 +1253,13 @@ export function ManagerHomeContent() {
                   <div className="flex gap-2">
                     <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-fuchsia-600 dark:text-fuchsia-400" aria-hidden />
                     <div className="min-w-0">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-fuchsia-900/90 dark:text-fuchsia-200/90">
+                      <p className="text-sn-xs font-semibold uppercase tracking-wide text-fuchsia-900/90 dark:text-fuchsia-200/90">
                         AI rhythm note
                       </p>
                       <p className="text-xs leading-relaxed text-muted-foreground">{streakWeekTip}</p>
                     </div>
                   </div>
-                  <p className="pt-2 text-[11px] leading-relaxed text-muted-foreground/95">
+                  <p className="pt-2 text-sn-xs leading-relaxed text-muted-foreground/95">
                     {weeklyRhythmSubtitle}
                   </p>
                 </div>
@@ -1270,8 +1270,8 @@ export function ManagerHomeContent() {
                       <span
                         className={
                           day.isActive
-                            ? 'text-[10px] font-semibold text-emerald-700 dark:text-emerald-300'
-                            : 'text-[10px] font-medium text-muted-foreground'
+                            ? 'text-sn-xs font-semibold text-emerald-700 dark:text-emerald-300'
+                            : 'text-sn-xs font-medium text-muted-foreground'
                         }
                       >
                         {day.label}
@@ -1300,7 +1300,7 @@ export function ManagerHomeContent() {
                   ))}
                 </div>
 
-                <p className="mt-auto pt-3 text-center text-[11px] font-semibold text-cyan-700 transition-colors hover:text-cyan-600 dark:text-cyan-400 dark:hover:text-cyan-300">
+                <p className="mt-auto pt-3 text-center text-sn-xs font-semibold text-cyan-700 transition-colors hover:text-cyan-600 dark:text-cyan-400 dark:hover:text-cyan-300">
                   Tap for full weekly intelligence →
                 </p>
                 </div>

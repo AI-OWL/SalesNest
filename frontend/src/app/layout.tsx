@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
-import { Inter, Plus_Jakarta_Sans, Syne, DM_Sans, JetBrains_Mono } from 'next/font/google'
+import { Inter, JetBrains_Mono, Newsreader } from 'next/font/google'
 import '@/styles/sn-tokens-v3.css'
 import './globals.css'
 import NextTopLoader from 'nextjs-toploader'
@@ -13,28 +13,16 @@ const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-inter',
-  weight: ['300', '400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700'],
 })
 
-const plusJakarta = Plus_Jakarta_Sans({
+const newsreader = Newsreader({
   subsets: ['latin'],
   display: 'swap',
-  variable: '--font-plus-jakarta',
-  weight: ['500', '600', '700', '800'],
-})
-
-const syne = Syne({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-syne',
-  weight: ['700', '800'],
-})
-
-const dmSans = DM_Sans({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-dm-sans',
-  weight: ['300', '400', '500', '600'],
+  variable: '--font-newsreader',
+  style: ['normal', 'italic'],
+  weight: ['500'],
+  adjustFontFallback: false,
 })
 
 const cosmosMono = JetBrains_Mono({
@@ -80,9 +68,7 @@ export default function RootLayout({
       lang="en"
       className={cn(
         inter.variable,
-        plusJakarta.variable,
-        syne.variable,
-        dmSans.variable,
+        newsreader.variable,
         cosmosMono.variable,
         'font-sans',
       )}

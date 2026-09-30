@@ -53,7 +53,7 @@ export default function SettingsPage() {
           <div className="relative flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:gap-8">
             <ProgressRing completed={checklist.completed_count} total={checklist.total_count} />
             <div className="min-w-0 flex-1">
-              <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">Setup progress</p>
+              <p className="text-sn-xs font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">Setup progress</p>
               <h2 className="mt-1 text-lg font-semibold tracking-tight text-foreground">
                 {checklist.all_completed
                   ? 'Setup complete'
@@ -81,7 +81,7 @@ export default function SettingsPage() {
             aria-hidden
           />
           <div className="relative border-b border-border/60 px-5 py-4 dark:border-white/10 md:px-6">
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">Checklist</p>
+            <p className="text-sn-xs font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">Checklist</p>
             <h2 className="mt-0.5 text-base font-semibold text-foreground">Setup checklist</h2>
           </div>
           <div className="relative divide-y divide-border/60 dark:divide-white/10">
@@ -114,7 +114,7 @@ export default function SettingsPage() {
             aria-hidden
           />
           <div className="relative border-b border-border/60 px-5 py-4 dark:border-white/10 md:px-6">
-            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">Shortcuts</p>
+            <p className="text-sn-xs font-bold uppercase tracking-[0.12em] text-[var(--sn-red)]">Shortcuts</p>
             <h2 className="mt-0.5 text-base font-semibold text-foreground">Quick actions</h2>
           </div>
           <div className="relative space-y-2 p-5 md:p-6">

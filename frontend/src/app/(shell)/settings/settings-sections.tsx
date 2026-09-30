@@ -171,7 +171,7 @@ function NotificationPushRow({
         )}
       </div>
       <div className="flex flex-col items-center gap-1 shrink-0">
-        <span className="text-[10px] font-bold text-muted-foreground tracking-wide">PUSH</span>
+        <span className="text-sn-xs font-bold text-muted-foreground tracking-wide">PUSH</span>
         <Toggle checked={pushEnabled} onChange={onPushChange} disabled={locked} />
       </div>
     </div>

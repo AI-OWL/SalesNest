@@ -220,7 +220,7 @@ export function PipelineView({
 
                   {/* Block count */}
                   {module.blocks.length > 0 && (
-                    <p className="mt-1 text-[10px] text-muted-foreground">
+                    <p className="mt-1 text-sn-xs text-muted-foreground">
                       {module.blocks.length} block{module.blocks.length !== 1 ? 's' : ''}
                     </p>
                   )}

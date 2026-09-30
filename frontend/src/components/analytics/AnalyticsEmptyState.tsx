@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 const WORKSPACE_CTA_CLASS =
-  '[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-[14px]';
+  '[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-sn-base';
 
 const GET_STARTED_BANNER = cn(
   'rounded-2xl border border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))]',
@@ -92,7 +92,7 @@ function resolveSetupSteps(
     {
       id: 'course',
       title: hasCourse ? 'Assign a course' : 'Create and assign a course',
-      detail: 'Build from Company DNA or pick from the Library, then enroll reps on a course.',
+      detail: 'Build from Company Information or pick from the Library, then enroll reps on a course.',
       href: hasCourse ? '/library?tab=courses' : '/library/create?cohort=new_hire&from=analytics',
       linkLabel: hasCourse ? 'Assign course' : 'Create course',
       status: courseStatus,
@@ -132,7 +132,7 @@ function SetupStepIndicator({
       ) : (
         <span
           className={cn(
-            'text-[12px] font-semibold',
+            'text-sn-xs font-semibold',
             step.status === 'current' ? 'text-[color:var(--blue)]' : 'text-[color:var(--t3)]',
           )}
         >
@@ -162,23 +162,23 @@ function SetupChecklist({
   return (
     <section aria-label="Setup checklist" className="min-w-0">
       <div className="mb-3">
-        <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+        <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
           Before data appears
         </p>
-        <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+        <h3 className="mt-0.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
           Setup checklist
         </h3>
-        <p className="mt-2 max-w-[min(100%,64ch)] text-[12px] leading-relaxed text-[color:var(--t2)]">
+        <p className="mt-2 max-w-[min(100%,64ch)] text-sn-xs leading-relaxed text-[color:var(--t2)]">
           Complete these steps in order. Each link takes you to the right place in the product.
         </p>
       </div>
 
       <div className="overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]">
         <div className="flex items-center justify-between gap-3 border-b border-[color:var(--line2)] px-4 py-3 sm:px-5">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">Your progress</p>
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Your progress</p>
           <span
             className={cn(
-              'shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+              'shrink-0 rounded-full px-2.5 py-0.5 text-sn-xs font-semibold',
               allDone
                 ? 'bg-[color:color-mix(in_oklab,var(--g)_12%,var(--s2))] text-[color:var(--g)]'
                 : 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[color:var(--blue)]',
@@ -195,7 +195,7 @@ function SetupChecklist({
               <div className="min-w-0 flex-1 pt-0.5">
                 <p
                   className={cn(
-                    'text-[13px] font-semibold leading-snug',
+                    'text-sn-sm font-semibold leading-snug',
                     step.status === 'done' &&
                       'text-[color:var(--t2)] line-through decoration-[color:var(--line2)]',
                     step.status === 'current' && 'text-[color:var(--t1)]',
@@ -204,13 +204,13 @@ function SetupChecklist({
                 >
                   {step.title}
                 </p>
-                <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                   {step.detail}
                 </p>
                 <Link
                   href={step.href}
                   className={cn(
-                    'mt-2 inline-flex items-center gap-1 text-[12px] font-semibold transition-colors',
+                    'mt-2 inline-flex items-center gap-1 text-sn-xs font-semibold transition-colors',
                     step.status === 'current'
                       ? 'text-[color:var(--blue)] hover:underline'
                       : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -242,7 +242,7 @@ function PreviewKpiTile({
   return (
     <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.18)]">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[11px] font-medium leading-snug text-[color:var(--t2)]">{label}</p>
+        <p className="text-sn-xs font-medium leading-snug text-[color:var(--t2)]">{label}</p>
         <div
           className={cn(
             'flex size-7 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset',
@@ -252,7 +252,7 @@ function PreviewKpiTile({
           <Icon className="size-3.5" strokeWidth={2} aria-hidden />
         </div>
       </div>
-      <p className="mt-2.5 text-[22px] font-semibold tabular-nums tracking-tight text-[color:color-mix(in_oklab,var(--t1)_30%,var(--t3))]">
+      <p className="mt-2.5 text-sn-xl font-semibold tabular-nums tracking-tight text-[color:color-mix(in_oklab,var(--t1)_30%,var(--t3))]">
         {ghostValue}
       </p>
       <div className="mt-2.5 h-1 w-14 rounded-full bg-[color:var(--line2)]" />
@@ -298,7 +298,7 @@ function OverviewPreviewMock() {
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4 shadow-[0_2px_10px_rgba(0,0,0,0.14)]">
-          <p className="text-[12px] font-medium text-[color:var(--t2)]">Completion trend</p>
+          <p className="text-sn-xs font-medium text-[color:var(--t2)]">Completion trend</p>
           <svg viewBox="0 0 240 72" className="mt-3 h-[72px] w-full" aria-hidden>
             <defs>
               <linearGradient id="analytics-preview-fill" x1="0" y1="0" x2="0" y2="1">
@@ -322,7 +322,7 @@ function OverviewPreviewMock() {
         </div>
 
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4 shadow-[0_2px_10px_rgba(0,0,0,0.14)]">
-          <p className="text-[12px] font-medium text-[color:var(--t2)]">Progress heatmap</p>
+          <p className="text-sn-xs font-medium text-[color:var(--t2)]">Progress heatmap</p>
           <div className="mt-3 grid grid-cols-8 gap-1">
             {heatmapOpacities.map((opacity, i) => (
               <div
@@ -376,19 +376,19 @@ function SkillsPreviewMock() {
       </div>
 
       <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s3)] p-4 shadow-[0_2px_10px_rgba(0,0,0,0.14)]">
-        <p className="text-[12px] font-medium text-[color:var(--t2)]">Rep skill scores</p>
+        <p className="text-sn-xs font-medium text-[color:var(--t2)]">Rep skill scores</p>
         <ul className="mt-3 space-y-3">
           {reps.map((rep) => (
             <li key={rep.name} className="flex items-center gap-3">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[10px] font-semibold text-[color:var(--blue)] ring-1 ring-[color:var(--line2)]">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-sn-xs font-semibold text-[color:var(--blue)] ring-1 ring-[color:var(--line2)]">
                 {rep.initials}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <span className="truncate text-[12px] font-medium text-[color:color-mix(in_oklab,var(--t1)_35%,var(--t3))]">
+                  <span className="truncate text-sn-xs font-medium text-[color:color-mix(in_oklab,var(--t1)_35%,var(--t3))]">
                     {rep.name}
                   </span>
-                  <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[color:color-mix(in_oklab,var(--t1)_30%,var(--t3))]">
+                  <span className="shrink-0 text-sn-xs font-semibold tabular-nums text-[color:color-mix(in_oklab,var(--t1)_30%,var(--t3))]">
                     {rep.score}
                   </span>
                 </div>
@@ -417,13 +417,13 @@ function AnalyticsPreviewSection({ variant }: { variant: 'overview' | 'skills' }
           <PreviewIcon className="size-4 text-[color:var(--blue)]" aria-hidden />
         </span>
         <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
             Preview
           </p>
-          <h3 className="mt-0.5 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
+          <h3 className="mt-0.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-base">
             {variant === 'skills' ? 'What team skill analytics looks like' : 'What your dashboard will look like'}
           </h3>
-          <p className="mt-1 text-[12px] text-[color:var(--t3)]">
+          <p className="mt-1 text-sn-xs text-[color:var(--t3)]">
             Sample layout — your real numbers replace this automatically.
           </p>
         </div>
@@ -433,7 +433,7 @@ function AnalyticsPreviewSection({ variant }: { variant: 'overview' | 'skills' }
         className="relative overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] p-4 shadow-[0_2px_14px_rgba(0,0,0,0.2)] sm:p-5"
         aria-hidden
       >
-        <span className="absolute right-4 top-4 z-[1] rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+        <span className="absolute right-4 top-4 z-[1] rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-2.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">
           Sample
         </span>
         <div className="pointer-events-none select-none pt-1">
@@ -482,13 +482,13 @@ export function AnalyticsEmptyState({
   return (
     <div className="page-enter flex flex-col gap-[14px]">
       <section aria-label="Get started" className={GET_STARTED_BANNER}>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
           Get started
         </p>
         <h2 className="mt-2 text-[clamp(1.25rem,2.5vw,1.5rem)] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
           {heading}
         </h2>
-        <p className="mt-2 max-w-[48ch] text-[14px] leading-relaxed text-[color:var(--t2)]">
+        <p className="mt-2 max-w-[48ch] text-sn-base leading-relaxed text-[color:var(--t2)]">
           {body}
         </p>
         <div className="mt-5">

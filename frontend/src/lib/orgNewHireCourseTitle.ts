@@ -87,7 +87,7 @@ export function resolveOrgDisplayName(input: {
   profile?: { onboarding_data?: unknown; full_name?: string | null } | null;
   companyDnaName?: string | null;
   fallback?: string;
-  /** Prefer live Company DNA over generic organizationName (welcome step). */
+  /** Prefer live Company Information over generic organizationName (welcome step). */
   preferDnaName?: boolean;
 }): string {
   const profileName = orgDisplayNameFromProfile(input.profile);

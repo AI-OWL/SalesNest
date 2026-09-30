@@ -129,7 +129,7 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
               }}
               centerContent={
                 <div className="text-center">
-                  <p className="text-[18px] font-semibold tabular-nums leading-none text-[color:var(--t1)]">
+                  <p className="text-sn-lg font-semibold tabular-nums leading-none text-[color:var(--t1)]">
                     {onTrackPct}%
                   </p>
                   <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
@@ -153,7 +153,7 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
                     type="button"
                     onClick={() => setFocused(health)}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sn-xs font-medium transition-colors',
                       active
                         ? 'border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--t1)]'
                         : 'border-[color:var(--line2)] bg-[color:var(--s2)]/30 text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -165,7 +165,7 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
                       aria-hidden
                     />
                     {bucket!.label}
-                    <ToneChip tone={BUCKET_TONE[health]} className="ml-0.5 min-h-0 px-1.5 py-0 text-[10px]">
+                    <ToneChip tone={BUCKET_TONE[health]} className="ml-0.5 min-h-0 px-1.5 py-0 text-sn-xs">
                       {count}
                     </ToneChip>
                   </button>
@@ -174,11 +174,11 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
             </div>
 
             <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-3 py-2.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
                 {focusLabel}
               </p>
               {visibleLessons.length === 0 ? (
-                <p className="mt-1.5 text-[12px] text-[color:var(--t2)]">No lessons in this bucket.</p>
+                <p className="mt-1.5 text-sn-xs text-[color:var(--t2)]">No lessons in this bucket.</p>
               ) : (
                 <ul className="mt-1.5 space-y-1">
                   {visibleLessons.slice(0, 5).map((lesson) => (
@@ -187,19 +187,19 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
                         <button
                           type="button"
                           onClick={() => onSelectLesson(lesson.moduleId)}
-                          className="block w-full truncate text-left text-[12px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
+                          className="block w-full truncate text-left text-sn-xs text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
                         >
                           {lesson.title}
                         </button>
                       ) : (
-                        <span className="block truncate text-[12px] text-[color:var(--t2)]">
+                        <span className="block truncate text-sn-xs text-[color:var(--t2)]">
                           {lesson.title}
                         </span>
                       )}
                     </li>
                   ))}
                   {hiddenCount > 0 ? (
-                    <li className="text-[11px] text-[color:var(--t2)]">+{hiddenCount} more</li>
+                    <li className="text-sn-xs text-[color:var(--t2)]">+{hiddenCount} more</li>
                   ) : null}
                 </ul>
               )}

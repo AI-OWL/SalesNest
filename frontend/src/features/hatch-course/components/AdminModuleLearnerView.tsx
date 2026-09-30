@@ -219,7 +219,7 @@ export function AdminModuleLearnerView({
             <p className="text-xs font-semibold text-foreground tracking-tight">
               Edit this {activeScreen?.type === 'intro' ? 'intro' : 'read'} screen
             </p>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-sn-xs text-muted-foreground">
               Changes save back to the underlying content block.
             </p>
           </div>

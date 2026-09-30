@@ -49,7 +49,7 @@ function resumeCopyHeuristic(dna: CompanyDnaWire): { headline: string; detail: s
 
   if (src.total === 0) {
     return {
-      headline: 'Pick up Company DNA where you left off',
+      headline: 'Pick up Company Information where you left off',
       detail: 'Add a website, document, or CRM link so practice matches how you sell.',
     }
   }
@@ -85,7 +85,7 @@ function resumeCopyHeuristic(dna: CompanyDnaWire): { headline: string; detail: s
   }
 
   return {
-    headline: 'Keep Company DNA fresh',
+    headline: 'Keep Company Information fresh',
     detail: 'Review sources and weak pillars so modules stay on brand.',
   }
 }
@@ -99,13 +99,13 @@ function resumeCopyFromBackend(dna: CompanyDnaWire, suggestions: ModuleSuggestio
     const detail =
       (blocked.blocker && blocked.blocker.trim()) ||
       (blocked.reason && blocked.reason.trim()) ||
-      'Open Company DNA to finish this area.'
+      'Open Company Information to finish this area.'
     return { headline: blocked.title.trim() || 'Module idea blocked', detail }
   }
 
   if (dna.stale_draft_hint) {
     return {
-      headline: 'Update Company DNA after recent changes',
+      headline: 'Update Company Information after recent changes',
       detail: 'Review sources and health scores so module ideas stay accurate.',
     }
   }
@@ -118,7 +118,7 @@ function resumeCopyFromBackend(dna: CompanyDnaWire, suggestions: ModuleSuggestio
   return resumeCopyHeuristic(dna)
 }
 
-/** Deep-link into Company DNA so “Continue” opens the right section. */
+/** Deep-link into Company Information so “Continue” opens the right section. */
 export function companyDnaContinueHref(dna: CompanyDnaWire, _suggestions: ModuleSuggestion[]): string {
   // Module blockers are reflected in banner copy; the CTA always targets the next DNA gap or source.
   return companyDnaContinueHrefFromWire(dna)
@@ -132,10 +132,10 @@ export type CompanyDnaResumeStripProps = {
 }
 
 /**
- * Slim status row: live DNA health %, backend-driven “what’s left”, link into Company DNA at the right anchor.
+ * Slim status row: live DNA health %, backend-driven “what’s left”, link into Company Information at the right anchor.
  * Rendered at the top of the shell scroll column so it remains reachable on long pages (workspace, library, etc.).
  */
-/** Creation / editor flows — DNA strip is distracting here; use Settings or Company DNA nav instead. */
+/** Creation / editor flows — DNA strip is distracting here; use Settings or Company Information nav instead. */
 function isFocusedCreationRoute(pathname: string): boolean {
   if (pathname.startsWith('/library/create') || pathname.startsWith('/library/new')) return true
   if (pathname.startsWith('/hatch/admin/course/create')) return true
@@ -231,18 +231,18 @@ export function CompanyDnaResumeStrip({
           >
             <X className="size-3.5" strokeWidth={2} aria-hidden />
           </button>
-          <p className="text-[11px] font-semibold leading-snug text-[color:var(--t1)]">{headline}</p>
-          <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-[color:var(--t2)]">{detail}</p>
+          <p className="text-sn-xs font-semibold leading-snug text-[color:var(--t1)]">{headline}</p>
+          <p className="mt-0.5 line-clamp-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">{detail}</p>
         </div>
         <div className="mt-2.5 flex min-w-0 items-center gap-2">
           <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
             <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${overall}%` }} />
           </div>
-          <span className="shrink-0 text-[10px] font-semibold tabular-nums text-[color:var(--t2)]">{overall}%</span>
+          <span className="shrink-0 text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">{overall}%</span>
           <Link
             href={continueHref}
             prefetch
-            className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[color:var(--blue)] px-2 py-1 text-[10px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[color:var(--blue)] px-2 py-1 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
           >
             Continue
             <ChevronRight className="size-3 opacity-90" aria-hidden />
@@ -273,8 +273,8 @@ export function CompanyDnaResumeStrip({
         </button>
         <div className="min-w-0 flex-1 sm:min-w-0 sm:pr-2">
           <div className="min-w-0">
-            <p className="text-balance break-words text-[12px] font-semibold leading-snug text-[color:var(--t1)]">{headline}</p>
-            <p className="mt-0.5 text-[11px] leading-relaxed text-[color:var(--t2)]">{detail}</p>
+            <p className="text-balance break-words text-sn-xs font-semibold leading-snug text-[color:var(--t1)]">{headline}</p>
+            <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">{detail}</p>
           </div>
         </div>
 
@@ -283,11 +283,11 @@ export function CompanyDnaResumeStrip({
             <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
               <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${overall}%` }} />
             </div>
-            <span className="shrink-0 text-[12px] font-semibold tabular-nums text-[color:var(--t1)]">{overall}%</span>
+            <span className="shrink-0 text-sn-xs font-semibold tabular-nums text-[color:var(--t1)]">{overall}%</span>
           </div>
           <Link
             href={continueHref}
-            className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
           >
             Continue
             <ChevronRight className="size-3.5 opacity-90" aria-hidden />

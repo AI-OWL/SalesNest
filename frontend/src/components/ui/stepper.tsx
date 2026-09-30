@@ -346,7 +346,7 @@ function StepperIndicator({
       data-slot="stepper-indicator"
       data-state={state}
       className={cn(
-        'relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[color:var(--line2)] bg-[color:var(--s4)] text-[11px] font-semibold tabular-nums text-[color:var(--t2)]',
+        'relative flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[color:var(--line2)] bg-[color:var(--s4)] text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]',
         'data-[state=completed]:border-[color:var(--bb)] data-[state=completed]:bg-[color:var(--blue)] data-[state=completed]:text-white',
         'data-[state=active]:border-[color:var(--bb)] data-[state=active]:bg-[color:var(--bt)] data-[state=active]:text-[color:var(--blue)]',
         className,
@@ -382,7 +382,7 @@ function StepperTitle({ children, className }: React.ComponentProps<'h3'>) {
       data-slot="stepper-title"
       data-state={state}
       className={cn(
-        'text-[13px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)] data-[state=inactive]:text-[color:var(--t2)]',
+        'text-sn-sm font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)] data-[state=inactive]:text-[color:var(--t2)]',
         className,
       )}
     >
@@ -395,7 +395,7 @@ function StepperDescription({ children, className }: React.ComponentProps<'div'>
   return (
     <div
       data-slot="stepper-description"
-      className={cn('text-[11px] leading-relaxed text-[color:var(--t2)] sm:text-[12px]', className)}
+      className={cn('text-sn-xs leading-relaxed text-[color:var(--t2)] sm:text-sn-xs', className)}
     >
       {children}
     </div>

@@ -24,7 +24,7 @@ export const PR = {
   radiusLg: 'rounded-[14px]',
   pad: 'px-6 py-[22px]',
   gapCards: 'space-y-4',
-  ease: 'transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[cubic-bezier(.2,.7,.2,1)]',
+  ease: 'transition-[transform,border-color,background-color,box-shadow] duration-200 ease-&lsqb;cubic-bezier(.2,.7,.2,1)&rsqb;',
 } as const;
 
 export type PrTone = 'neutral' | 'blue' | 'green' | 'amber' | 'red';
@@ -98,7 +98,7 @@ export function PeopleAvatarStack({
   const shown = names.slice(0, max);
   const extra = names.length - shown.length;
   if (names.length === 0) {
-    return <span className={cn('text-[12px]', PR.faint)}>No named reps</span>;
+    return <span className={cn('text-sn-xs', PR.faint)}>No named reps</span>;
   }
   return (
     <div className="flex items-center">
@@ -181,7 +181,7 @@ export function PeopleRankedList({
 }) {
   return (
     <div className={className}>
-      <p className={cn('mb-3 text-[12px]', PR.faint)}>{caption}</p>
+      <p className={cn('mb-3 text-sn-xs', PR.faint)}>{caption}</p>
       <ul className="space-y-1">{children}</ul>
     </div>
   );
@@ -219,17 +219,17 @@ export function PeopleRankedRow({
           selected && 'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s4))]',
         )}
       >
-        <span className={cn('text-center text-[12px] tabular-nums', PR.faint)}>{rank}</span>
+        <span className={cn('text-center text-sn-xs tabular-nums', PR.faint)}>{rank}</span>
         <div className="min-w-0">
-          <p className={cn('truncate text-[13px] font-semibold', PR.text)}>{title}</p>
+          <p className={cn('truncate text-sn-sm font-semibold', PR.text)}>{title}</p>
           {subtitle ? (
-            <p className={cn('mt-0.5 truncate text-[11.5px]', PR.faint)}>{subtitle}</p>
+            <p className={cn('mt-0.5 truncate text-sn-xs', PR.faint)}>{subtitle}</p>
           ) : null}
         </div>
         <div className="min-w-0">{bar}</div>
         <div
           className={cn(
-            'text-right text-[13px] font-bold tabular-nums',
+            'text-right text-sn-sm font-bold tabular-nums',
             TONE_VALUE[flagTone],
           )}
         >
@@ -257,7 +257,7 @@ export function PeopleComparisonStrip({
       )}
     >
       <Icon className={cn('mt-0.5 size-4 shrink-0 stroke-[1.6]', PR.dim)} aria-hidden />
-      <p className={cn('text-[13px] leading-snug', PR.dim)}>{children}</p>
+      <p className={cn('text-sn-sm leading-snug', PR.dim)}>{children}</p>
     </div>
   );
 }
@@ -279,9 +279,9 @@ export function PeopleEmptyState({
         className="size-9 stroke-[1.4] text-[color:var(--t2)] opacity-45"
         aria-hidden
       />
-      <p className={cn('mt-4 text-[14px] font-semibold', PR.text)}>{title}</p>
+      <p className={cn('mt-4 text-sn-base font-semibold', PR.text)}>{title}</p>
       {detail ? (
-        <p className={cn('mt-1.5 max-w-sm text-[12.5px] leading-relaxed', PR.faint)}>
+        <p className={cn('mt-1.5 max-w-sm text-sn-sm leading-relaxed', PR.faint)}>
           {detail}
         </p>
       ) : null}
@@ -306,7 +306,7 @@ export function PeopleFilterChip({
       type="button"
       onClick={onClick}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-semibold',
+        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sn-xs font-semibold',
         PR.ease,
         active
           ? 'border-[color:color-mix(in_oklab,var(--blue)_35%,transparent)] bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--blue)]'
@@ -351,7 +351,7 @@ export function PeopleToggleGroup<T extends string>({
             aria-selected={active}
             onClick={() => onChange(opt.id)}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-[12px] font-semibold',
+              'inline-flex items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-sn-xs font-semibold',
               PR.ease,
               active
                 ? 'bg-[color:var(--blue)] text-white shadow-[0_2px_8px_color-mix(in_oklab,var(--blue)_30%,transparent)]'
@@ -390,13 +390,13 @@ export function PeopleHeadlineStat({
       >
         <p
           className={cn(
-            'text-[18px] font-bold tracking-[-0.02em] tabular-nums text-[color:var(--t1)]',
+            'text-sn-lg font-bold tracking-[-0.02em] tabular-nums text-[color:var(--t1)]',
             valueClassName,
           )}
         >
           {value}
         </p>
-        <p className={cn('text-[12.5px] leading-snug', PR.dim)}>{label}</p>
+        <p className={cn('text-sn-sm leading-snug', PR.dim)}>{label}</p>
       </div>
     );
   }
@@ -405,14 +405,14 @@ export function PeopleHeadlineStat({
     <div className="mb-5">
       <p
         className={cn(
-          'text-[32px] font-bold tracking-[-0.03em] tabular-nums',
+          'text-sn-2xl font-bold tracking-[-0.03em] tabular-nums',
           PR.text,
           valueClassName,
         )}
       >
         {value}
       </p>
-      <p className={cn('mt-1.5 max-w-xl text-[13.5px] leading-snug', PR.dim)}>{label}</p>
+      <p className={cn('mt-1.5 max-w-xl text-sn-sm leading-snug', PR.dim)}>{label}</p>
     </div>
   );
 }
@@ -458,16 +458,16 @@ export function PeopleBandAccentRow({
       <span className="h-12 w-[4px] shrink-0 rounded-r-full" style={{ background: accent }} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className={cn('text-[13px] font-semibold', PR.text)}>{title}</p>
+          <p className={cn('text-sn-sm font-semibold', PR.text)}>{title}</p>
           <p
-            className="text-[22px] font-bold tracking-[-0.02em] tabular-nums"
+            className="text-sn-xl font-bold tracking-[-0.02em] tabular-nums"
             style={{ color: empty ? 'var(--t3)' : accent }}
           >
             {empty ? '0' : `${pct}%`}
           </p>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <p className={cn('text-[12px]', PR.faint)}>
+          <p className={cn('text-sn-xs', PR.faint)}>
             {empty ? 'No reps in this band' : countLabel}
           </p>
           {!empty && avatars ? <PeopleAvatarStack names={avatars} /> : null}

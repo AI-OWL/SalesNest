@@ -221,7 +221,7 @@ function StatItem({
         ) : null}
         <span className={cn('text-base font-semibold tabular-nums', ent ? 'text-[color:var(--t1)]' : 'text-card-foreground')}>{value}</span>
       </div>
-      <span className={cn('text-[10px] uppercase tracking-wide', ent ? 'text-[color:var(--t3)]' : 'text-muted-foreground')}>{label}</span>
+      <span className={cn('text-sn-xs uppercase tracking-wide', ent ? 'text-[color:var(--t3)]' : 'text-muted-foreground')}>{label}</span>
     </div>
   )
 }

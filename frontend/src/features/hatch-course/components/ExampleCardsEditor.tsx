@@ -76,7 +76,7 @@ export function ExampleCardsEditor({ cards, onChange }: ExampleCardsEditorProps)
       <button
         type="button"
         onClick={addCard}
-        className={cn(editorDashedAddBtnClass, 'py-10 text-center text-[15px]')}
+        className={cn(editorDashedAddBtnClass, 'py-10 text-center text-sn-base')}
       >
         Click to add the first example
       </button>
@@ -86,7 +86,7 @@ export function ExampleCardsEditor({ cards, onChange }: ExampleCardsEditorProps)
   return (
     <div className="space-y-1">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <p className="text-[12px] text-[color:var(--t3)]">
+        <p className="text-sn-xs text-[color:var(--t3)]">
           {cards.length} {cards.length === 1 ? 'example' : 'examples'} — edit inline below
         </p>
         <button type="button" onClick={addCard} className={editorGhostBtnClass}>
@@ -99,7 +99,7 @@ export function ExampleCardsEditor({ cards, onChange }: ExampleCardsEditorProps)
         {cards.map((card, index) => (
           <li key={index} className="space-y-3 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
                 Example {index + 1}
               </p>
               <button

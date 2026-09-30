@@ -38,13 +38,13 @@ export function JsonContentEditor({
     try {
       const parsed = JSON.parse(text) as unknown
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        setError('Content must be a JSON object.')
+        setError('This content needs to be one set of lesson details.')
         return
       }
       setError(null)
       void onSave(parsed as Record<string, unknown>)
     } catch {
-      setError('Invalid JSON. Check formatting and try again.')
+      setError('This content could not be read. Check the formatting and try again.')
     }
   }
 
@@ -53,15 +53,15 @@ export function JsonContentEditor({
   return (
     <div className="space-y-4 rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4">
       <EditorField
-        label="Advanced content (JSON)"
+        label="Advanced lesson content"
         hint={
           isEmpty
-            ? 'No structured fields for this step type yet — edit raw JSON or regenerate the module.'
+            ? 'No fields for this step yet. Edit the lesson details below, or rebuild the module.'
             : 'Edit fields directly. Save when finished.'
         }
       >
         <EditorExpandableTextarea
-          className={`${editorTextareaClass} rounded-lg bg-[color:var(--s3)] px-3 py-3 font-mono text-[13px] leading-relaxed ring-1 ring-inset ring-[color:var(--line2)] focus-within:ring-[color:var(--blue)]`}
+          className={`${editorTextareaClass} rounded-lg bg-[color:var(--s3)] px-3 py-3 font-mono text-sn-sm leading-relaxed ring-1 ring-inset ring-[color:var(--line2)] focus-within:ring-[color:var(--blue)]`}
           rows={20}
           spellCheck={false}
           value={text}
@@ -79,12 +79,12 @@ export function JsonContentEditor({
             }
             if (error) setError(null)
           }}
-          modalTitle="Advanced content (JSON)"
+          modalTitle="Advanced lesson content"
           modalDescription="Edit fields directly. Save when finished."
         />
       </EditorField>
       {error ? (
-        <p className="text-[13px] text-[color:var(--r)]" role="alert">
+        <p className="text-sn-sm text-[color:var(--r)]" role="alert">
           {error}
         </p>
       ) : null}

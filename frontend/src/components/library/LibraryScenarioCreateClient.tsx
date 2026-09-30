@@ -29,7 +29,7 @@ type Step = 0 | 1 | 2;
 const ACCEPT = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 const fieldBase =
-  'w-full rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-[14px] text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]';
+  'w-full rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3 text-sn-base text-[color:var(--t1)] outline-none transition-colors placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]';
 
 export function LibraryScenarioCreateClient() {
   const router = useRouter();
@@ -203,10 +203,10 @@ export function LibraryScenarioCreateClient() {
               <ArrowLeft className="size-4" aria-hidden />
             </button>
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
                 Training Hub
               </p>
-              <h1 className="text-[18px] font-bold tracking-tight text-[color:var(--t1)]">Create scenario</h1>
+              <h1 className="text-sn-lg font-bold tracking-tight text-[color:var(--t1)]">Create scenario</h1>
             </div>
           </div>
           <button
@@ -227,7 +227,7 @@ export function LibraryScenarioCreateClient() {
           </div>
 
           {error ? (
-            <div className="mb-6 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--rt)] px-4 py-3 text-[13px] text-[color:var(--r)]">
+            <div className="mb-6 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--rt)] px-4 py-3 text-sn-sm text-[color:var(--r)]">
               {error}
             </div>
           ) : null}
@@ -266,7 +266,7 @@ export function LibraryScenarioCreateClient() {
                           setError(null);
                         }}
                         className={cn(
-                          'rounded-full border px-3.5 py-1.5 text-left text-[12px] font-medium transition-all duration-150',
+                          'rounded-full border px-3.5 py-1.5 text-left text-sn-xs font-medium transition-all duration-150',
                           selected
                             ? 'border-[color:var(--blue)] bg-[color:var(--bt)] text-[color:var(--t1)]'
                             : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:border-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -291,9 +291,9 @@ export function LibraryScenarioCreateClient() {
                     rows={7}
                     maxLength={2000}
                     placeholder="e.g. skeptical CFO at a logistics company, stalling on signature after a strong demo…"
-                    className="w-full resize-none bg-transparent text-[15px] leading-relaxed text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+                    className="w-full resize-none bg-transparent text-sn-base leading-relaxed text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
                   />
-                  <p className="mt-2 text-right text-[11px] tabular-nums text-[color:var(--t3)]">
+                  <p className="mt-2 text-right text-sn-xs tabular-nums text-[color:var(--t3)]">
                     {prompt.trim().length} / 2000
                   </p>
                 </div>
@@ -313,8 +313,8 @@ export function LibraryScenarioCreateClient() {
                   <div className="flex items-center gap-3 rounded-[var(--r-xl)] border border-[color:var(--blue)] bg-[color:var(--bt)] px-5 py-4">
                     <FileText className="size-5 shrink-0 text-[color:var(--blue)]" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14px] font-semibold text-[color:var(--t1)]">{file.name}</p>
-                      <p className="text-[12px] text-[color:var(--t2)]">
+                      <p className="truncate text-sn-base font-semibold text-[color:var(--t1)]">{file.name}</p>
+                      <p className="text-sn-xs text-[color:var(--t2)]">
                         {(file.size / 1024).toFixed(0)} KB · we’ll read this when you continue
                       </p>
                     </div>
@@ -345,10 +345,10 @@ export function LibraryScenarioCreateClient() {
                       <Upload className="size-4" aria-hidden />
                     </span>
                     <span>
-                      <span className="block text-[14px] font-semibold text-[color:var(--t1)]">
+                      <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
                         Attach a PDF or Word brief
                       </span>
-                      <span className="mt-0.5 block text-[12px] text-[color:var(--t3)]">
+                      <span className="mt-0.5 block text-sn-xs text-[color:var(--t3)]">
                         Optional · drop a file here or click to browse · up to 10 MB
                       </span>
                     </span>
@@ -366,7 +366,7 @@ export function LibraryScenarioCreateClient() {
                 {draft.document_summary ? (
                   <div className="mb-5 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
                     <FieldLabel>From your document</FieldLabel>
-                    <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">{draft.document_summary}</p>
+                    <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{draft.document_summary}</p>
                   </div>
                 ) : null}
                 <div className="space-y-4">
@@ -384,7 +384,7 @@ export function LibraryScenarioCreateClient() {
                     />
                   </div>
                   <div>
-                    <FieldLabel>Buyer name</FieldLabel>
+                    <FieldLabel>Prospect name</FieldLabel>
                     <input value={personaName} onChange={(e) => setPersonaName(e.target.value)} className={fieldBase} />
                   </div>
                   <div>
@@ -395,7 +395,7 @@ export function LibraryScenarioCreateClient() {
                       rows={3}
                       className={cn(fieldBase, 'resize-y')}
                     />
-                    <p className="mt-1.5 text-[12px] text-[color:var(--t3)]">What the prospect might say first.</p>
+                    <p className="mt-1.5 text-sn-xs text-[color:var(--t3)]">What the prospect might say first.</p>
                   </div>
                   <div>
                     <FieldLabel>Situation brief</FieldLabel>
@@ -434,7 +434,7 @@ export function LibraryScenarioCreateClient() {
                   title="Who should practice this?"
                   sub="Assign teammates. The scenario appears first on their Practice page."
                 />
-                <p className="mb-5 text-[14px] text-[color:var(--t2)]">
+                <p className="mb-5 text-sn-base text-[color:var(--t2)]">
                   <span className="font-semibold text-[color:var(--t1)]">{title.trim() || draft?.title}</span>
                   {personaName.trim() ? ` · ${personaName.trim()}` : ''}
                 </p>
@@ -467,7 +467,7 @@ export function LibraryScenarioCreateClient() {
               if (step === 0) close();
               else setStep((s) => Math.max(0, s - 1) as Step);
             }}
-            className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-[13px] font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+            className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
           >
             <ArrowLeft className="size-4" aria-hidden />
             {step === 0 ? 'Cancel' : 'Back'}
@@ -480,7 +480,7 @@ export function LibraryScenarioCreateClient() {
                 if (step === 0) void generateDraft();
                 else setStep(2);
               }}
-              className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {building ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -496,7 +496,7 @@ export function LibraryScenarioCreateClient() {
               type="button"
               disabled={assigneeIds.length === 0 || createMutation.isPending}
               onClick={() => createMutation.mutate(assigneeIds)}
-              className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-[13px] font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-all hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex shrink-0 items-center gap-2 rounded-[var(--r-lg)] bg-[color:var(--blue)] px-6 py-2.5 text-sn-sm font-semibold text-white shadow-[0_4px_16px_rgba(79,142,247,0.28)] transition-all hover:bg-[color:var(--blue-h)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               {createMutation.isPending ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -524,7 +524,7 @@ function StepStrip({ step, total }: { step: number; total: number }) {
               <div className="flex flex-col items-center gap-1.5">
                 <span
                   className={cn(
-                    'flex size-7 items-center justify-center rounded-full text-[11px] font-bold ring-2',
+                    'flex size-7 items-center justify-center rounded-full text-sn-xs font-bold ring-2',
                     done || active
                       ? 'bg-[color:var(--blue)] text-white ring-[color:var(--bb)]'
                       : 'bg-[color:var(--s3)] text-[color:var(--t2)] ring-transparent',
@@ -534,7 +534,7 @@ function StepStrip({ step, total }: { step: number; total: number }) {
                 </span>
                 <span
                   className={cn(
-                    'text-[11px] font-medium',
+                    'text-sn-xs font-medium',
                     active ? 'text-[color:var(--t1)]' : done ? 'text-[color:var(--t2)]' : 'text-[color:var(--t3)]',
                   )}
                 >
@@ -554,7 +554,7 @@ function StepStrip({ step, total }: { step: number; total: number }) {
         })}
       </ol>
       <div className="flex items-center gap-3 sm:hidden">
-        <span className="text-[12px] font-medium text-[color:var(--t2)]">
+        <span className="text-sn-xs font-medium text-[color:var(--t2)]">
           Step {step + 1} of {total}
         </span>
         <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[color:var(--line2)]">
@@ -563,7 +563,7 @@ function StepStrip({ step, total }: { step: number; total: number }) {
             style={{ width: `${((step + 1) / total) * 100}%` }}
           />
         </div>
-        <span className="text-[12px] text-[color:var(--t3)]">{STEPS[step].short}</span>
+        <span className="text-sn-xs text-[color:var(--t3)]">{STEPS[step].short}</span>
       </div>
     </div>
   );
@@ -572,13 +572,13 @@ function StepStrip({ step, total }: { step: number; total: number }) {
 function StepHeading({ title }: { title: string; sub?: string }) {
   return (
     <div className="mb-6">
-      <h2 className="text-[22px] font-bold tracking-tight text-[color:var(--t1)]">{title}</h2>
+      <h2 className="text-sn-xl font-bold tracking-tight text-[color:var(--t1)]">{title}</h2>
     </div>
   );
 }
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-widest text-[color:var(--t3)]">{children}</p>
+    <p className="mb-1.5 text-sn-xs font-semibold uppercase tracking-widest text-[color:var(--t3)]">{children}</p>
   );
 }

@@ -342,7 +342,7 @@ export default function AnimatedDropdown({
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{item.label}</span>
                 {item.sublabel ? (
-                  <span className="block truncate text-[11px] text-[color:var(--t2)]">
+                  <span className="block truncate text-sn-xs text-[color:var(--t2)]">
                     {item.sublabel}
                   </span>
                 ) : null}
@@ -428,7 +428,7 @@ export default function AnimatedDropdown({
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
             'disabled:pointer-events-none disabled:opacity-50',
             variant === 'plain'
-              ? 'h-9 bg-transparent px-2 py-2 text-[13px] text-[color:var(--t1)] hover:bg-[color:var(--s3)]'
+              ? 'h-9 bg-transparent px-2 py-2 text-sn-sm text-[color:var(--t1)] hover:bg-[color:var(--s3)]'
               : cn(
                   showTriggerSublabel ? 'min-h-10 py-2' : 'h-10 py-2',
                   'border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-[color:var(--t1)]',
@@ -445,11 +445,11 @@ export default function AnimatedDropdown({
               <SelectedIcon className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
             ) : null}
             <span className="min-w-0 flex-1 text-left">
-              <span className="block truncate text-[13px] font-semibold leading-tight">
+              <span className="block truncate text-sn-sm font-semibold leading-tight">
                 {selected?.label ?? placeholder}
               </span>
               {showTriggerSublabel && selected?.sublabel && variant !== 'plain' ? (
-                <span className="mt-0.5 block truncate text-[11px] font-normal leading-tight text-[color:var(--t2)]">
+                <span className="mt-0.5 block truncate text-sn-xs font-normal leading-tight text-[color:var(--t2)]">
                   {selected.sublabel}
                 </span>
               ) : null}

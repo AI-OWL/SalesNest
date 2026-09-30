@@ -17,7 +17,7 @@ export function LiveGauges({ items }: { items: GaugeItem[] }) {
             key={item.key}
             className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/40 px-4 py-3"
           >
-            <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t2)]">
+            <p className="text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t2)]">
               {item.label}
             </p>
             <div className="mt-1 flex items-start justify-between gap-2">
@@ -27,7 +27,7 @@ export function LiveGauges({ items }: { items: GaugeItem[] }) {
               </p>
               <span
                 className={cn(
-                  'rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                  'rounded-md px-1.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide',
                   item.status === 'crit' && 'bg-[color:var(--r)]/15 text-[color:var(--r)]',
                   item.status === 'warn' && 'bg-[color:var(--a)]/15 text-[color:var(--a)]',
                   item.status === 'ok' && 'bg-[color:var(--g)]/15 text-[color:var(--g)]',
@@ -50,7 +50,7 @@ export function LiveGauges({ items }: { items: GaugeItem[] }) {
                 style={{ width: `${pct}%` }}
               />
             </div>
-            <p className="mt-2 text-[12px] text-[color:var(--t2)]">{item.insight_text}</p>
+            <p className="mt-2 text-sn-xs text-[color:var(--t2)]">{item.insight_text}</p>
           </div>
         );
       })}
@@ -72,7 +72,7 @@ export function IncidentTimeline({
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between text-[11px] text-[color:var(--t2)]">
+      <div className="flex justify-between text-sn-xs text-[color:var(--t2)]">
         <span>{windowDays}d ago</span>
         <span>Now</span>
       </div>
@@ -101,7 +101,7 @@ export function IncidentTimeline({
       <ul className="space-y-2">
         {items.slice(0, 5).map((item) => (
           <li key={item.id} className="flex items-start gap-2 text-sm text-[color:var(--t1)]">
-            <span className="shrink-0 rounded-md border border-[color:var(--line)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[color:var(--t2)]">
+            <span className="shrink-0 rounded-md border border-[color:var(--line)] px-1.5 py-0.5 text-sn-xs font-semibold uppercase text-[color:var(--t2)]">
               {item.severity}
             </span>
             <span className="min-w-0 truncate">{item.title}</span>

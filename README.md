@@ -20,7 +20,7 @@ This repository is a **monorepo**: web app, API, shared packages, and infrastruc
 ## What the system does (high level)
 
 1. **Reps** log in (Supabase Auth), run **voice or text training** with AI buyer personas, and complete **Hatch** courses.
-2. **Admins** configure Company DNA, courses, teams, and CRM connections (HubSpot, Salesforce, etc.).
+2. **Admins** configure Company Information, courses, teams, and CRM connections (HubSpot, Salesforce, etc.).
 3. The **API** (`apps/api`) handles auth, business logic, WebSockets, and integrations.
 4. The **frontend** (`frontend`) is the Next.js app reps and admins use in the browser.
 5. **Postgres** (Supabase) stores profiles, sessions, courses, CRM connections, and analytics.

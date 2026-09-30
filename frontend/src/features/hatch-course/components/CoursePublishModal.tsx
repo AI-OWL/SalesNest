@@ -38,7 +38,7 @@ function getChecklist(course: Course): ChecklistItemResult[] {
     {
       label: 'Course has modules',
       passed: hasModules,
-      hint: hasModules ? undefined : 'Add modules from the curriculum before publishing.',
+      hint: hasModules ? undefined : 'Add modules before publishing.',
     },
     {
       label: 'Every module has all lessons with content',
@@ -88,10 +88,10 @@ export function CoursePublishModal({
           <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-[color:var(--bt)] text-[color:var(--blue)]">
             <CheckCircle2 className="size-5" aria-hidden />
           </div>
-          <DialogTitle className="text-[22px] font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
+          <DialogTitle className="text-sn-xl font-semibold tracking-[-0.025em] text-[color:var(--t1)]">
             Publish course
           </DialogTitle>
-          <DialogDescription className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <DialogDescription className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
             <span className="font-medium text-[color:var(--t1)]">{course.title}</span>
             {' · '}
             {course.modules.length} module{course.modules.length !== 1 ? 's' : ''}
@@ -99,7 +99,7 @@ export function CoursePublishModal({
         </DialogHeader>
 
         <div className="px-6 pb-6 sm:px-7">
-          <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+          <h3 className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
             Readiness check
           </h3>
           <ul className="space-y-2">
@@ -114,9 +114,9 @@ export function CoursePublishModal({
                   <XCircle className="mt-0.5 size-4.5 shrink-0 text-[color:var(--r)]" />
                 )}
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-[color:var(--t1)]">{item.label}</p>
+                  <p className="text-sn-sm font-medium text-[color:var(--t1)]">{item.label}</p>
                   {!item.passed && item.hint ? (
-                    <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+                    <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
                       {item.hint}
                     </p>
                   ) : null}
@@ -127,7 +127,7 @@ export function CoursePublishModal({
 
           <div className="mt-4 flex items-start gap-3 rounded-xl bg-[color:var(--at)] px-4 py-3.5">
             <AlertTriangle className="mt-0.5 size-4.5 shrink-0 text-[color:var(--a)]" />
-            <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+            <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
               Publishing makes this course available to assign. The previous live version is
               archived, and enrolled reps move to this version.
             </p>
@@ -139,14 +139,14 @@ export function CoursePublishModal({
             variant="ghost"
             onClick={onClose}
             disabled={publishing}
-            className="h-9 rounded-lg px-4 text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]"
+            className="h-9 rounded-lg px-4 text-sn-sm font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)]"
           >
             Cancel
           </Button>
           <Button
             onClick={onPublish}
             disabled={!allPassed || publishing}
-            className="h-9 min-w-[118px] rounded-lg bg-[color:var(--blue)] px-4 text-[13px] font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
+            className="h-9 min-w-[118px] rounded-lg bg-[color:var(--blue)] px-4 text-sn-sm font-semibold text-[color:var(--color-primary-text)] hover:opacity-90"
           >
             {publishing ? (
               <>

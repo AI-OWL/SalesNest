@@ -43,7 +43,7 @@ function formatDurationMinutes(moduleCount: number): string {
 }
 
 const pillClass =
-  'rounded-md border border-[color:var(--line)] bg-[color:var(--s4)] px-2 py-0.5 text-[11px] font-medium text-[color:var(--t1)]'
+  'rounded-md border border-[color:var(--line)] bg-[color:var(--s4)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t1)]'
 
 function statusBadge(status: string | undefined) {
   const s = (status || 'draft').toLowerCase()
@@ -232,24 +232,24 @@ export function LibraryCourseGridCard({
         enrollment ? (
           <div className="flex items-start justify-between gap-2">
             {enrollment.pathNumber ? (
-              <span className="font-mono text-[10px] font-semibold tabular-nums tracking-widest text-[color:var(--t2)]">
+              <span className="font-mono text-sn-xs font-semibold tabular-nums tracking-widest text-[color:var(--t2)]">
                 {enrollment.pathNumber}
               </span>
             ) : (
               <span />
             )}
             {enrollmentDone ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)] shadow-sm backdrop-blur-md">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)] shadow-sm backdrop-blur-md">
                 <CheckCircle2 className="h-3 w-3" strokeWidth={2.5} aria-hidden />
                 Done
               </span>
             ) : enrollmentActive ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)] shadow-sm backdrop-blur-md">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)] shadow-sm backdrop-blur-md">
                 <span className="size-1.5 rounded-full bg-[color:var(--blue)]" aria-hidden />
                 Active
               </span>
             ) : enrollmentPrevious ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--t2)] shadow-sm backdrop-blur-md">
+              <span className="inline-flex items-center gap-1 rounded-md border border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s1)_92%,transparent)] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--t2)] shadow-sm backdrop-blur-md">
                 Previous
               </span>
             ) : null}
@@ -390,7 +390,7 @@ export function LibraryCourseGridCard({
       footerSlot={
         enrollment ? (
           enrollmentPrevious ? (
-            <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+            <p className="text-sn-sm leading-snug text-[color:var(--t2)]">
               Not completed — replaced by a newer assigned program.
             </p>
           ) : (

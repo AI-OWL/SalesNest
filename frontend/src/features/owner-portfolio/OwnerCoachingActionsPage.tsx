@@ -87,10 +87,10 @@ export function OwnerCoachingActionsPage() {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
-          <p className="text-[15px] font-semibold text-[color:var(--t1)]">
+          <p className="text-sn-base font-semibold text-[color:var(--t1)]">
             Could not load Coaching & Actions
           </p>
-          <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+          <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
             {(coaching.error as Error)?.message ?? 'Please try again.'}
           </p>
         </div>

@@ -16,7 +16,7 @@ export function PillTag({
     <span
       className={cn(
         'inline-flex items-center gap-1.5 rounded-[20px] border border-border bg-muted/50 px-[14px] py-2',
-        'text-[13px] font-medium leading-tight text-foreground',
+        'text-sn-sm font-medium leading-tight text-foreground',
         className,
       )}
     >

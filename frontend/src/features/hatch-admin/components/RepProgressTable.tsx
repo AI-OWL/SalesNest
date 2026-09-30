@@ -139,14 +139,14 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
     return (
       <div className="px-[18px] py-10 text-center">
         <Users className="mx-auto mb-3 h-9 w-9" style={{ color: 'var(--t3)' }} aria-hidden />
-        <p className="text-[12px]" style={{ color: 'var(--t3)' }}>No reps enrolled yet.</p>
+        <p className="text-sn-xs" style={{ color: 'var(--t3)' }}>No reps enrolled yet.</p>
       </div>
     );
   }
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[560px] text-sm [font-family:var(--font-inter),system-ui,sans-serif]">
+      <table className="sn-table-05 w-full min-w-[560px] text-sm">
         <thead>
           <tr className="border-b border-[color:var(--line)]" style={{ background: 'var(--s3)' }}>
             <th className="px-[18px] py-2.5 text-left">
@@ -154,7 +154,7 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
                 type="button"
                 onClick={() => handleSort('name')}
                 className={cn(
-                  'flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors duration-150',
+                  'flex items-center gap-1 text-sn-xs font-semibold uppercase tracking-[0.1em] transition-colors duration-150',
                   sortField === 'name' ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)] hover:text-[color:var(--t1)]',
                 )}
               >
@@ -162,10 +162,10 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
                 <SortIcon field="name" />
               </button>
             </th>
-            <th className="px-[18px] py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+            <th className="px-[18px] py-2.5 text-left text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
               Email
             </th>
-            <th className="px-[18px] py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+            <th className="px-[18px] py-2.5 text-left text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
               Status
             </th>
             <th className="px-[18px] py-2.5 text-left">
@@ -173,7 +173,7 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
                 type="button"
                 onClick={() => handleSort('progress')}
                 className={cn(
-                  'flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors duration-150',
+                  'flex items-center gap-1 text-sn-xs font-semibold uppercase tracking-[0.1em] transition-colors duration-150',
                   sortField === 'progress' ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)] hover:text-[color:var(--t1)]',
                 )}
               >
@@ -181,7 +181,7 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
                 <SortIcon field="progress" />
               </button>
             </th>
-            <th className="px-[18px] py-2.5 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
+            <th className="px-[18px] py-2.5 text-left text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]">
               Enrolled
             </th>
           </tr>
@@ -200,22 +200,22 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
                 <td className="px-[18px] py-2.5">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <span
-                      className="flex size-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+                      className="flex size-7 shrink-0 items-center justify-center rounded-full text-sn-xs font-bold"
                       style={{ background: 'rgba(79,142,247,0.12)', color: 'var(--blue)' }}
                     >
                       {initials}
                     </span>
-                    <span className="truncate text-[12px] font-medium" style={{ color: 'var(--t1)' }}>
+                    <span className="truncate text-sn-xs font-medium" style={{ color: 'var(--t1)' }}>
                       {rep.full_name || 'Unnamed'}
                     </span>
                   </div>
                 </td>
                 <td className="px-[18px] py-2.5">
-                  <span className="text-[12px]" style={{ color: 'var(--t2)' }}>{rep.email || '0'}</span>
+                  <span className="text-sn-xs" style={{ color: 'var(--t2)' }}>{rep.email || '0'}</span>
                 </td>
                 <td className="px-[18px] py-2.5">
                   <span
-                    className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"
+                    className="inline-flex items-center rounded-full px-2 py-0.5 text-sn-xs font-medium"
                     style={{
                       background: statusStyle.bg,
                       color: statusStyle.color,
@@ -233,13 +233,13 @@ export function RepProgressTable({ reps: repsProp, onRepClick = () => {} }: RepP
                         style={{ width: `${Math.min(rep.progress_percent, 100)}%`, background: fillColor }}
                       />
                     </div>
-                    <span className="w-10 text-right text-[11px] tabular-nums" style={{ color: 'var(--t2)' }}>
+                    <span className="w-10 text-right text-sn-xs tabular-nums" style={{ color: 'var(--t2)' }}>
                       {Math.round(rep.progress_percent)}%
                     </span>
                   </div>
                 </td>
                 <td className="px-[18px] py-2.5">
-                  <span className="text-[12px]" style={{ color: 'var(--t2)' }}>{formatDate(rep.enrolled_at)}</span>
+                  <span className="text-sn-xs" style={{ color: 'var(--t2)' }}>{formatDate(rep.enrolled_at)}</span>
                 </td>
               </tr>
             );

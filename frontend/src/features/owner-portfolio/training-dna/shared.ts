@@ -91,7 +91,7 @@ export function trendArrow(delta: number): { symbol: string; className: string; 
 export { MiniSpark } from './MiniSpark';
 
 export const DNA_CHIP =
-  'inline-flex h-8 items-center rounded-full px-3 text-[12.5px] font-medium transition-colors';
+  'inline-flex h-8 items-center rounded-full px-3 text-sn-sm font-medium transition-colors';
 
 export const DNA_CHIP_ON =
   'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm ring-1 ring-[color:var(--line2)]';

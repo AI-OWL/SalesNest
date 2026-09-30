@@ -66,7 +66,7 @@ export function StatsTicker() {
 
         <div className="relative grid w-full grid-cols-1 items-center gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
           <div className="z-20 hidden md:block">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[color:var(--sn-partner-caption)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.24em] text-[color:var(--sn-partner-caption)]">
               Trusted partners
             </p>
           </div>

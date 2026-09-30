@@ -1,5 +1,5 @@
 """
-Your Role and Impact — Module 2 intro (overview) grounded in Company DNA + role expectations.
+Your Role and Impact — Module 2 intro (overview) grounded in Company Information + role expectations.
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def _heuristic_intro(name: str, ctx: str) -> Dict[str, Any]:
     return {
         "title": "Your Role",
         "titleAccent": "and Impact",
-        "subtitle": "Grounded in your Company DNA and sales ramp expectations.",
+        "subtitle": "Grounded in your Company Information and sales ramp expectations.",
         "body": (
             "In this module, you'll connect your day-to-day work to customer outcomes "
             f"and revenue at {name}."
@@ -121,7 +121,7 @@ async def build_role_impact_intro_payload(
 
     system = """You write Module 2 (Your Role and Impact) overview copy for sales onboarding.
 Return ONLY valid JSON. Use company context for specifics. Sound like enablement, not generic AI."""
-    user = f"""COMPANY DNA CONTEXT:
+    user = f"""Company Information CONTEXT:
 {ctx[:10000]}
 
 Return JSON:

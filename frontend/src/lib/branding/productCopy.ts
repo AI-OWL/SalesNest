@@ -7,10 +7,10 @@ import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 
 export const PRODUCT_NAME = 'SalesNest';
 
-/** Footer / disclaimer for AI-generated training content. */
+/** Footer notice for AI prepared training, plus the copyright line. */
 export const AI_CONTENT_DISCLAIMER = {
-  label: workspaceCopy.aiDisclaimer.label,
   body: workspaceCopy.aiDisclaimer.body,
+  copyright: workspaceCopy.aiDisclaimer.copyright,
 } as const;
 
 export const LIBRARY_PROGRAM_LABEL = 'training course';

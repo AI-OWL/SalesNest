@@ -201,7 +201,7 @@ export function hasCrmEnrichmentOnDna(dna: CompanyDnaWire | null | undefined): b
 export type DnaFieldOrigin = 'crm' | 'dna'
 
 /**
- * Unify onboarding draft fields with Company DNA wire for card display + EditDrawer.
+ * Unify onboarding draft fields with Company Information wire for card display + EditDrawer.
  * Draft text wins when present; DNA fills blanks (and appends unique list items).
  */
 export function mergeStepValuesForDisplay(

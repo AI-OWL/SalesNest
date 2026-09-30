@@ -105,8 +105,8 @@ export function LiveLessonPreview({
     >
       <div className="flex h-16 shrink-0 items-center justify-between gap-2 px-6">
         <div>
-          <p className="text-[13px] font-medium text-[color:var(--t1)]">Preview</p>
-          <p className="text-[11px] text-[color:var(--t3)]">
+          <p className="text-sn-sm font-medium text-[color:var(--t1)]">Preview</p>
+          <p className="text-sn-xs text-[color:var(--t3)]">
             {interactive ? 'Click through like a learner · updates as you type' : 'Updates as you type'}
           </p>
         </div>

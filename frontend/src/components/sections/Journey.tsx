@@ -1,7 +1,8 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { BarChart3, BookOpenCheck, BrainCircuit, FileText, Mic2, Rocket, ShieldCheck, Users } from 'lucide-react'
+import { BarChart3, BookOpenCheck, BrainCircuit, ChevronLeft, ChevronRight, FileText, Mic2, Rocket, ShieldCheck, Users } from 'lucide-react'
 import { fadeUp, staggerContainer, viewportOnce } from '@/lib/animations'
 import styles from './Journey.module.css'
 
@@ -11,15 +12,15 @@ const useCases = [
     label: 'New hire ramp',
     title: 'Get reps ready before they touch pipeline',
     problem: 'New hires learn from scattered decks, shadowing, and manager memory.',
-    how: ['Build modules from Company DNA', 'Assign ramp paths by role', 'Track readiness before live calls'],
+    how: ['Build modules from Company Information', 'Assign ramp paths by role', 'Track readiness before live calls'],
     outcome: 'Ramp faster',
   },
   {
     icon: Mic2,
-    label: 'Hatch roleplay',
+    label: 'Hatch practice',
     title: 'Let reps practice the moments that lose deals',
-    problem: 'Discovery, pricing, and objection handling get practiced on real buyers.',
-    how: ['Simulate buyer personas', 'Score voice practice', 'Retry weak moments until confident'],
+    problem: 'Discovery, pricing, and objection handling get practiced on real prospects.',
+    how: ['Practice with prospect personas', 'Score voice practice', 'Retry weak moments until confident'],
     outcome: 'Train with clarity',
   },
   {
@@ -40,10 +41,10 @@ const useCases = [
   },
   {
     icon: BrainCircuit,
-    label: 'Company DNA',
-    title: 'Keep training specific to your product and buyers',
-    problem: 'Generic enablement content does not match your ICP, objections, or proof.',
-    how: ['Ingest URLs and documents', 'Connect CRM context', 'Generate a reusable report card'],
+    label: 'Company Information',
+    title: 'Keep training specific to your products and prospects',
+    problem: 'Generic training does not match your ideal prospects, objections, or proof.',
+    how: ['Add your website and documents', 'Connect your CRM', 'Build a company snapshot'],
     outcome: 'Stay on brand',
   },
   {
@@ -60,7 +61,7 @@ const flow = [
   {
     icon: BrainCircuit,
     title: 'Build Your Standard',
-    body: 'Add your playbooks, products, processes, buyer profiles, and real sales conversations.',
+    body: 'Add your playbooks, products, processes, prospect profiles, and real sales conversations.',
   },
   {
     icon: BookOpenCheck,
@@ -79,10 +80,26 @@ const flow = [
   },
 ]
 
-/** Duplicated for seamless CSS loop (translateX -50%). */
-const marqueeUseCases = [...useCases, ...useCases]
+function cardsPerView(width: number) {
+  if (width >= 1100) return 3
+  if (width >= 700) return 2
+  return 1
+}
 
 export function Journey() {
+  const [page, setPage] = useState(0)
+  const [perPage, setPerPage] = useState(3)
+
+  useEffect(() => {
+    const sync = () => setPerPage(cardsPerView(window.innerWidth))
+    sync()
+    window.addEventListener('resize', sync)
+    return () => window.removeEventListener('resize', sync)
+  }, [])
+
+  const pageCount = Math.max(1, Math.ceil(useCases.length / perPage))
+  const current = Math.min(page, pageCount - 1)
+  const visible = useCases.slice(current * perPage, current * perPage + perPage)
   return (
     <section className={styles.section} id="journey">
       <div className={styles.container}>
@@ -95,7 +112,7 @@ export function Journey() {
         >
           <motion.p
             variants={fadeUp}
-            className="font-[family-name:var(--font-mono)] text-[10px] font-medium uppercase tracking-[0.32em] text-[#4f8ef7]"
+            className="font-[family-name:var(--font-mono)] text-sn-xs font-medium uppercase tracking-[0.32em] text-[#4f8ef7]"
           >
             How SalesNest works
           </motion.p>
@@ -132,17 +149,13 @@ export function Journey() {
           ))}
         </motion.div>
 
-        <motion.div
-          variants={fadeUp}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
-          className={styles.marqueeViewport}
-          aria-label="SalesNest use cases"
-        >
-          <div className={styles.marqueeTrack}>
-            {marqueeUseCases.map(({ icon: Icon, label, title, problem, how, outcome }, index) => (
-              <article key={`${label}-${index}`} className={styles.card}>
+        <div className={styles.carousel} aria-label="SalesNest use cases" aria-live="polite">
+          <div
+            className={styles.carouselTrack}
+            style={{ gridTemplateColumns: `repeat(${perPage}, minmax(0, 1fr))` }}
+          >
+            {visible.map(({ icon: Icon, label, title, problem, how, outcome }) => (
+              <article key={label} className={styles.card}>
                 <div className={styles.cardTop}>
                   <span className={styles.cardIcon}>
                     <Icon size={18} aria-hidden />
@@ -161,7 +174,39 @@ export function Journey() {
               </article>
             ))}
           </div>
-        </motion.div>
+          {pageCount > 1 ? (
+            <nav className={styles.pager} aria-label="Use case pages">
+              <button
+                type="button"
+                onClick={() => setPage(current - 1)}
+                disabled={current === 0}
+                aria-label="Previous use cases"
+              >
+                <ChevronLeft size={18} aria-hidden />
+              </button>
+              <div className={styles.dots}>
+                {Array.from({ length: pageCount }, (_, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    onClick={() => setPage(index)}
+                    aria-label={`Use cases page ${index + 1}`}
+                    aria-current={index === current ? 'page' : undefined}
+                    className={index === current ? styles.dotOn : styles.dot}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPage(current + 1)}
+                disabled={current === pageCount - 1}
+                aria-label="Next use cases"
+              >
+                <ChevronRight size={18} aria-hidden />
+              </button>
+            </nav>
+          ) : null}
+        </div>
       </div>
     </section>
   )

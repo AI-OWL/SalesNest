@@ -63,7 +63,7 @@ export function OpsQueryState({
   return (
     <div className="relative">
       {isFetching && hasData ? (
-        <div className="pointer-events-none absolute right-5 top-0 z-10 text-[10px] uppercase tracking-wide text-[color:var(--t2)] sm:right-8">
+        <div className="pointer-events-none absolute right-5 top-0 z-10 text-sn-xs uppercase tracking-wide text-[color:var(--t2)] sm:right-8">
           Updating…
         </div>
       ) : null}

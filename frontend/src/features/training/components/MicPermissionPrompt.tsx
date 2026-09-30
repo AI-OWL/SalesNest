@@ -32,14 +32,14 @@ const CARD_SHELL = cn(
 
 const PRIMARY_BTN = cn(
   'inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl',
-  'bg-[color:var(--blue)] px-5 text-[14px] font-semibold text-white',
+  'bg-[color:var(--blue)] px-5 text-sn-base font-semibold text-white',
   'shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)]',
   'transition-[opacity,transform] hover:opacity-95 active:scale-[0.99]',
   'disabled:cursor-not-allowed disabled:opacity-50',
 );
 
 const GHOST_BTN = cn(
-  'mt-3 w-full text-[13px] font-medium text-[color:var(--t2)]',
+  'mt-3 w-full text-sn-sm font-medium text-[color:var(--t2)]',
   'transition-colors hover:text-[color:var(--t1)] disabled:opacity-50',
 );
 
@@ -87,10 +87,10 @@ export function MicPermissionPrompt({
         <div className="relative mx-auto flex size-14 items-center justify-center rounded-2xl bg-red-500/10 ring-1 ring-inset ring-red-500/25">
           <MicOff className="size-7 text-red-600 dark:text-red-400" aria-hidden />
         </div>
-        <h2 className="relative mt-5 text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+        <h2 className="relative mt-5 text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
           Microphone blocked
         </h2>
-        <p className="relative mt-2 text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="relative mt-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">
           Allow mic access in your browser&apos;s site settings, then try again.
         </p>
         <div className="relative mt-6 space-y-2">
@@ -116,13 +116,13 @@ export function MicPermissionPrompt({
         </span>
       </div>
 
-      <p className="relative mt-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+      <p className="relative mt-4 text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
         Before you dial
       </p>
-      <h2 className="relative mt-1.5 text-[20px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
+      <h2 className="relative mt-1.5 text-sn-lg font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
         Allow microphone
       </h2>
-      <p className="relative mx-auto mt-2 max-w-[28ch] text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="relative mx-auto mt-2 max-w-[28ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
         Your browser will ask once. We only use your mic for this practice call.
       </p>
 
@@ -130,7 +130,7 @@ export function MicPermissionPrompt({
 
       {preparing ? (
         <p
-          className="relative mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-[color:var(--s3)] px-3 py-1.5 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]"
+          className="relative mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-[color:var(--s3)] px-3 py-1.5 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-inset ring-[color:var(--line2)]"
           role="status"
         >
           <Loader2 className="size-3.5 animate-spin" aria-hidden />
@@ -171,7 +171,7 @@ export function VoiceSessionConnecting({ label = 'Connecting…' }: { label?: st
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
       <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-      <p className="mt-4 text-[15px] font-medium text-[color:var(--t1)]">{label}</p>
+      <p className="mt-4 text-sn-base font-medium text-[color:var(--t1)]">{label}</p>
     </div>
   );
 }

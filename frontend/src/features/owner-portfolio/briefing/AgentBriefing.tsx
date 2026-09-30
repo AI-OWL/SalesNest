@@ -54,7 +54,7 @@ export function AgentBriefing() {
     queryKey: briefingKey,
     queryFn: async () => {
       const res = await fetchAgentBriefing();
-      if (res.error || !res.data) throw new Error(res.error || 'Could not load Agent Briefing');
+      if (res.error || !res.data) throw new Error(res.error || 'Briefing couldn\'t be loaded. Try again.');
       return res.data;
     },
   });
@@ -118,10 +118,10 @@ export function AgentBriefing() {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-8 text-center')}>
-          <p className="text-[15px] font-semibold text-[color:var(--t1)]">
-            Could not load Agent Briefing
+          <p className="text-sn-base font-semibold text-[color:var(--t1)]">
+            Briefing couldn&apos;t be loaded. Try again.
           </p>
-          <p className="mt-1.5 text-[13px] text-[color:var(--t2)]">
+          <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
             {(briefing.error as Error)?.message ?? 'Please try again.'}
           </p>
         </div>
@@ -171,7 +171,7 @@ export function AgentBriefing() {
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
         eyebrow="Executive Suite"
-        title="Agent Briefing"
+        title="Briefing"
         subtitle={`Flags and approvals for ${data.group_name}.`}
       />
 
@@ -222,7 +222,7 @@ export function AgentBriefing() {
             tabs={SECTION_TABS}
             active={tab}
             onChange={setTab}
-            ariaLabel="Agent Briefing sections"
+            ariaLabel="Briefing sections"
             className="overflow-x-auto"
           />
         }

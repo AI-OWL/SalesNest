@@ -31,12 +31,12 @@ export const COACH_PANEL_WIDTH = 400;
 /** Pin the chat rail from the bottom of the lesson nav to the top of the footer. */
 export const COACH_PANEL_RAIL_CLASS =
   'fixed z-[40] overflow-visible border-l bg-[color:var(--bg)] ' +
-  'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]';
+  'transition-[width] duration-200 ease-&lsqb;cubic-bezier(0.25,0.1,0.25,1)&rsqb;';
 
 /** In-flow width slot so lesson content is not covered by the fixed panel. */
 export const COACH_PANEL_PLACEHOLDER_CLASS =
   'shrink-0 self-stretch bg-[color:var(--bg)] ' +
-  'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]';
+  'transition-[width] duration-200 ease-&lsqb;cubic-bezier(0.25,0.1,0.25,1)&rsqb;';
 
 export function coachPanelRailStyle(open: boolean): CSSProperties {
   return {
@@ -137,7 +137,7 @@ function ChatMessageBubble({
     >
       <div
         className={cn(
-          'max-w-[88%] min-w-0 break-words px-3.5 py-2 text-[14px] leading-[1.5]',
+          'max-w-[88%] min-w-0 break-words px-3.5 py-2 text-sn-base leading-[1.5]',
           isUser
             ? cn(
                 'rounded-[18px] bg-[color:color-mix(in_oklab,var(--blue)_18%,var(--s2))]',
@@ -169,7 +169,7 @@ function TypingDots() {
       aria-label="Tutor is thinking"
       aria-live="polite"
     >
-      <span className="text-[13px] leading-none text-[color:var(--t3)]">Thinking</span>
+      <span className="text-sn-sm leading-none text-[color:var(--t3)]">Thinking</span>
       <span className="inline-flex items-center gap-1">
         {[0, 1, 2].map((i) => (
           <span
@@ -757,7 +757,7 @@ export function CoachTranscriptPanel({
         >
           <div className="mt-auto flex flex-col pb-8">
             {thread.length === 0 && !showTyping ? (
-              <p className="px-1 pb-1 text-[13px] leading-relaxed text-[color:var(--t3)]">
+              <p className="px-1 pb-1 text-sn-sm leading-relaxed text-[color:var(--t3)]">
                 Ask me anything about this screen.
               </p>
             ) : null}
@@ -874,21 +874,21 @@ export function CoachTranscriptPanel({
           </div>
         </div>
         {speech.error ? (
-          <p className="mt-0.5 px-1 text-[11px] leading-snug text-[color:hsl(var(--destructive))]">
+          <p className="mt-0.5 px-1 text-sn-xs leading-snug text-[color:hsl(var(--destructive))]">
             {speech.error}
           </p>
         ) : (
-          <p className="mt-0.5 px-1 text-center text-[11px] leading-snug text-[color:var(--t3)]">
+          <p className="mt-0.5 px-1 text-center text-sn-xs leading-snug text-[color:var(--t3)]">
             {speech.listening ? (
               <>Speak naturally. I&apos;ll answer out loud, then keep listening.</>
             ) : (
               <>
                 to type{' '}
-                <kbd className="mx-0.5 rounded border border-[color:var(--line2)] px-1 py-px font-sans text-[10px]">
+                <kbd className="mx-0.5 rounded border border-[color:var(--line2)] px-1 py-px font-sans text-sn-xs">
                   /
                 </kbd>{' '}
                 · for voice{' '}
-                <kbd className="mx-0.5 rounded border border-[color:var(--line2)] px-1 py-px font-sans text-[10px]">
+                <kbd className="mx-0.5 rounded border border-[color:var(--line2)] px-1 py-px font-sans text-sn-xs">
                   v
                 </kbd>
               </>

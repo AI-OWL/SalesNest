@@ -20,8 +20,8 @@ export type TNoteType =
   | 'rotate-ccw';
 
 const sizes = {
-  small: 'min-h-[34px] px-2 py-1.5 text-[13px]',
-  medium: 'min-h-10 px-3 py-2 text-[14px]',
+  small: 'min-h-[34px] px-2 py-1.5 text-sn-sm',
+  medium: 'min-h-10 px-3 py-2 text-sn-base',
   large: 'min-h-12 px-3 py-[11px] text-base',
 } as const;
 
@@ -172,7 +172,7 @@ export function Note({
   return (
     <div
       className={cn(
-        'box-border flex w-full min-w-0 grow items-start justify-between gap-3 rounded-md border font-sans leading-6 [font-family:var(--font-inter),system-ui,sans-serif]',
+        'box-border flex w-full min-w-0 grow items-start justify-between gap-3 rounded-md border font-sans leading-6',
         sizes[size],
         variant === 'workspace'
           ? workspaceTone(type, fill)
@@ -201,7 +201,7 @@ export function Note({
           ) : null}
           <div
             className={cn(
-              'text-slot min-w-0 text-[13px] leading-snug [&_strong]:text-inherit',
+              'text-slot min-w-0 text-sn-sm leading-snug [&_strong]:text-inherit',
               variant === 'workspace'
                 ? 'text-[color:var(--t2)] [&_.text-accent-ws]:font-semibold [&_.text-accent-ws]:text-[color:var(--a)]'
                 : 'text-slate-300 [&_strong]:text-slate-100',

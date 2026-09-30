@@ -80,9 +80,9 @@ export function TeamOnboardingFinalReview({
       return (
         <div className="mx-auto flex min-h-[40vh] w-full max-w-4xl flex-1 flex-col items-center justify-center gap-4 px-4 py-12 sm:px-6">
           <Loader2 className="h-10 w-10 shrink-0 animate-spin text-[color:var(--onb-blue)]" aria-hidden />
-          <p className="text-center text-[15px] font-medium text-black dark:text-[color:var(--t1)]">Generating your Company DNA…</p>
-          <p className="max-w-sm text-center text-[13px] text-[color:var(--t2)]">
-            This usually takes a few seconds. You can refine everything on the Company DNA page next.
+          <p className="text-center text-sn-base font-medium text-black dark:text-[color:var(--t1)]">Generating your Company Information…</p>
+          <p className="max-w-sm text-center text-sn-sm text-[color:var(--t2)]">
+            This usually takes a few seconds. You can refine everything on the Company Information page next.
           </p>
         </div>
       );
@@ -92,7 +92,7 @@ export function TeamOnboardingFinalReview({
       <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] sm:px-6">
         <button
           type="button"
-          className="mb-3 inline-flex w-fit items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+          className="mb-3 inline-flex w-fit items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
           onClick={() => {
             if (busy) return;
             setPhase('tabs');
@@ -103,13 +103,13 @@ export function TeamOnboardingFinalReview({
           <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
           Back to review
         </button>
-        <h1 className="text-[13px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">Almost done</h1>
+        <h1 className="text-sn-sm font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">Almost done</h1>
         <p className="mt-2 text-[1.25rem] font-semibold leading-snug text-black dark:text-[color:var(--t1)] sm:text-[1.35rem]">
           Anything else we should know?
         </p>
-        <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
-          Optional — add context or a document. We keep this compact for a fast first pass of your Company DNA. You can
-          refine everything later on the Company DNA page.
+        <p className="mt-2 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)] sm:text-sn-base">
+          Optional — add context or a document. We keep this compact for a fast first pass of your Company Information. You can
+          refine everything later on the Company Information page.
         </p>
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-stretch sm:gap-4">
@@ -140,7 +140,7 @@ export function TeamOnboardingFinalReview({
 
         {wantsExtras === true ? (
           <div className="mt-6 min-h-0 flex-1 space-y-4 overflow-y-auto rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] p-4 sm:p-5">
-            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
+            <label className="block text-sn-xs font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
               Notes
             </label>
             <Textarea
@@ -150,7 +150,7 @@ export function TeamOnboardingFinalReview({
               disabled={busy}
               maxLength={8000}
               placeholder="Policies, positioning nuance, regions, or anything that did not fit the earlier steps…"
-              className={cn(onbQuizInputCls(false), 'min-h-[120px] resize-y text-[14px]')}
+              className={cn(onbQuizInputCls(false), 'min-h-[120px] resize-y text-sn-base')}
             />
             <div>
               <input
@@ -164,7 +164,7 @@ export function TeamOnboardingFinalReview({
                 type="button"
                 disabled={busy}
                 onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-2 rounded-xl bg-[color:var(--s3)] px-4 py-2.5 text-[13px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-colors hover:bg-[color:var(--s4)]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[color:var(--s3)] px-4 py-2.5 text-sn-sm font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] transition-colors hover:bg-[color:var(--s4)]"
               >
                 <FileUp className="h-4 w-4 shrink-0" aria-hidden />
                 {closingFile ? `Attached: ${closingFile.name}` : 'Attach PDF or DOCX (optional)'}
@@ -182,7 +182,7 @@ export function TeamOnboardingFinalReview({
                   Generating…
                 </>
               ) : (
-                <>Generate Company DNA &amp; finish</>
+                <>Generate Company Information &amp; finish</>
               )}
             </button>
           </div>
@@ -195,7 +195,7 @@ export function TeamOnboardingFinalReview({
     <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col overflow-hidden px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] sm:px-6">
       <button
         type="button"
-        className="mb-3 inline-flex w-fit items-center gap-1.5 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+        className="mb-3 inline-flex w-fit items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
         onClick={() => {
           if (idx > 0) setIdx((i) => Math.max(0, i - 1));
           else onBack();
@@ -205,11 +205,11 @@ export function TeamOnboardingFinalReview({
         <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
         Back
       </button>
-      <h1 className="text-[13px] font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">Final review</h1>
-      <p className="mt-2 text-[15px] font-semibold text-black dark:text-[color:var(--t1)] sm:text-[16px]">
+      <h1 className="text-sn-sm font-semibold uppercase tracking-[0.1em] text-black dark:text-[color:var(--t1)]">Final review</h1>
+      <p className="mt-2 text-sn-base font-semibold text-black dark:text-[color:var(--t1)] sm:text-sn-md">
         Step {idx + 1} of {sections.length}
       </p>
-      <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--t2)] sm:text-[14px]">
+      <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)] sm:text-sn-base">
         Each block shows what you entered. Use the pencil to edit a field — you will return here after saving. When every
         section looks right, continue.
       </p>
@@ -223,7 +223,7 @@ export function TeamOnboardingFinalReview({
             aria-selected={i === idx}
             onClick={() => setIdx(i)}
             className={cn(
-              'rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors',
+              'rounded-full px-2.5 py-1 text-sn-xs font-medium transition-colors',
               i === idx
                 ? 'bg-[color:var(--onb-blue)] text-white'
                 : 'bg-[color:var(--s3)] text-[color:var(--t2)] ring-1 ring-[color:var(--line)] hover:bg-[color:var(--s4)]',
@@ -248,10 +248,10 @@ export function TeamOnboardingFinalReview({
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
+                        <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-black dark:text-[color:var(--t1)]">
                           {row.label}
                         </p>
-                        <p className="mt-1.5 whitespace-pre-wrap break-words text-[14px] font-medium leading-relaxed text-[color:var(--t1)]">
+                        <p className="mt-1.5 whitespace-pre-wrap break-words text-sn-base font-medium leading-relaxed text-[color:var(--t1)]">
                           {row.value.trim() ? row.value : '—'}
                         </p>
                       </div>
@@ -272,12 +272,12 @@ export function TeamOnboardingFinalReview({
                 ))}
               </ul>
             ) : (
-              <div className="mt-3 whitespace-pre-wrap break-words text-[14px] leading-relaxed text-[color:var(--t1)]">
+              <div className="mt-3 whitespace-pre-wrap break-words text-sn-base leading-relaxed text-[color:var(--t1)]">
                 {current.body?.trim() ? current.body : '— No answers yet for this section.'}
               </div>
             )}
 
-            <label className="mt-6 block text-[11px] font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
+            <label className="mt-6 block text-sn-xs font-semibold uppercase tracking-[0.12em] text-black dark:text-[color:var(--t1)]">
               Add detail for this section (optional)
             </label>
             <Textarea
@@ -286,7 +286,7 @@ export function TeamOnboardingFinalReview({
               rows={3}
               placeholder="Anything else reviewers should know for this block…"
               disabled={busy}
-              className={cn(onbQuizInputCls(false), 'mt-2 min-h-[88px] resize-y text-[14px]')}
+              className={cn(onbQuizInputCls(false), 'mt-2 min-h-[88px] resize-y text-sn-base')}
             />
           </>
         ) : null}
@@ -297,7 +297,7 @@ export function TeamOnboardingFinalReview({
           type="button"
           disabled={idx === 0 || busy}
           onClick={() => setIdx((i) => Math.max(0, i - 1))}
-          className="inline-flex h-11 min-w-[96px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-[14px] font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] disabled:opacity-35"
+          className="inline-flex h-11 min-w-[96px] items-center justify-center gap-1.5 rounded-2xl bg-[color:var(--s3)] px-4 text-sn-base font-semibold text-[color:var(--t1)] ring-1 ring-[color:rgba(255,255,255,0.08)] disabled:opacity-35"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Previous

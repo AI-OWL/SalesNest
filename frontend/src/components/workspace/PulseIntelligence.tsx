@@ -21,7 +21,7 @@ const DOT: Record<PulseIntelRow['dot'], string> = {
 const PRI: Record<PulseIntelRow['dot'], number> = { r: 0, a: 1, b: 2, g: 3 };
 
 const pulseCardClass =
-  'overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased [font-family:var(--font-inter),system-ui,sans-serif] shadow-[0_1px_0_rgba(255,255,255,0.04)]';
+  'overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased shadow-[0_1px_0_rgba(255,255,255,0.04)]';
 
 /** Matches `RecentActivityFeed` / dashboard-activities list motion. */
 const pulseItemVariants = {
@@ -36,7 +36,7 @@ export function PulseIntelligence({
   className,
 }: {
   rows: PulseIntelRow[];
-  /** Stretch to match a sibling column (e.g. Company DNA). */
+  /** Stretch to match a sibling column (e.g. Company Information). */
   fillHeight?: boolean;
   className?: string;
 }) {
@@ -61,9 +61,9 @@ export function PulseIntelligence({
         aria-label="Incident report"
       >
         <header className="shrink-0 border-b border-[color:var(--line)] bg-[color:var(--s3)]/25 px-[18px] pb-2.5 pt-3.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">Operations</p>
-          <h2 className="mt-1 text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">Incident report</h2>
-          <p className="mt-1 text-[11px] leading-snug text-[color:var(--t3)]">Sample mix · response health</p>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">Operations</p>
+          <h2 className="mt-1 text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">Incident report</h2>
+          <p className="mt-1 text-sn-xs leading-snug text-[color:var(--t3)]">Sample mix · response health</p>
         </header>
         <div className={cn('min-h-0 flex-1 px-0', fillHeight && 'flex min-h-0 flex-col overflow-hidden')}>
           <IncidentBarChart
@@ -78,20 +78,20 @@ export function PulseIntelligence({
       <section className={cn(pulseCardClass, fillHeight && 'flex min-h-0 flex-1 flex-col')} aria-label="Pulse intelligence">
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[color:var(--line)] bg-[color:var(--s3)]/25 px-[18px] pb-3.5 pt-4">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
               Pulse intelligence
             </p>
             <h2 className="mt-1.5 text-lg font-semibold leading-tight tracking-[-0.02em] text-[color:var(--t1)]">
               What changed this week
             </h2>
-            <p className="mt-1 max-w-[42ch] text-[11px] leading-snug text-[color:var(--t3)]">
+            <p className="mt-1 max-w-[42ch] text-sn-xs leading-snug text-[color:var(--t3)]">
               Highlights from your program — act on these first.
             </p>
           </div>
           <button
             type="button"
             onClick={() => router.push('/notifications')}
-            className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[11px] font-medium text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--blue)]"
+            className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-sn-xs font-medium text-[color:var(--blue)] transition-colors hover:text-[color:var(--blue-h)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--blue)]"
           >
             View all →
           </button>
@@ -105,7 +105,7 @@ export function PulseIntelligence({
           )}
         >
           {sorted.length === 0 ? (
-            <p className="py-5 text-[12px] leading-relaxed text-[color:var(--t3)]">No pulse signals yet.</p>
+            <p className="py-5 text-sn-xs leading-relaxed text-[color:var(--t3)]">No pulse signals yet.</p>
           ) : (
             <motion.div
               layout
@@ -131,8 +131,8 @@ export function PulseIntelligence({
                       aria-hidden
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold leading-snug text-[color:var(--t1)]">{row.title}</p>
-                      <p className="mt-1.5 text-[12px] leading-relaxed text-[color:var(--t3)]">{row.subtitle}</p>
+                      <p className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">{row.title}</p>
+                      <p className="mt-1.5 text-sn-xs leading-relaxed text-[color:var(--t3)]">{row.subtitle}</p>
                     </div>
                   </motion.div>
                 ))}

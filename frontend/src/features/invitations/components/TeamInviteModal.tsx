@@ -234,7 +234,7 @@ export function TeamInviteModal({
                 type="button"
                 onClick={handleEmailSubmit}
                 disabled={sending || allEmails.length === 0}
-                className="mt-3 flex h-11 w-full items-center justify-center rounded-lg border-0 bg-[#4f8ef7] text-[15px] font-medium text-white shadow-none transition-all hover:bg-[#3d7de0] active:scale-[0.99] disabled:opacity-40"
+                className="mt-3 flex h-11 w-full items-center justify-center rounded-lg border-0 bg-[#4f8ef7] text-sn-base font-medium text-white shadow-none transition-all hover:bg-[#3d7de0] active:scale-[0.99] disabled:opacity-40"
               >
                 <Mail className="mr-2 h-4 w-4 shrink-0" />
                 Send invites

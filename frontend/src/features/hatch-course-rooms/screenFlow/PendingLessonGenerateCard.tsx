@@ -212,7 +212,7 @@ export function PendingLessonGenerateCard({
       style={{ fontFamily: fontApp }}
       data-pending-lesson-generate
     >
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t2)]">
         Content missing
       </p>
       <p className="mt-2 text-sm leading-relaxed text-[color:var(--t1)]">
@@ -225,7 +225,7 @@ export function PendingLessonGenerateCard({
         onClick={() => void handleGenerate()}
         disabled={busy}
         className={cn(
-          'mt-4 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-[13px] font-semibold',
+          'mt-4 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sn-sm font-semibold',
           'bg-[color:var(--blue)] text-white transition-opacity',
           busy ? 'opacity-70' : 'hover:opacity-90',
         )}

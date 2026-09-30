@@ -97,31 +97,28 @@ export function AdminAssignScenarioDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        overlayClassName="bg-black/60 backdrop-blur-sm"
-        className="gap-0 overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-0 text-[color:var(--t1)] shadow-2xl sm:max-w-[min(calc(100vw-1.5rem),540px)]"
-      >
+      <DialogContent placement="right">
         <div className="border-b border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-6 py-5 pr-12">
           <DialogHeader className="space-y-2 text-left">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
               Assign to reps
             </p>
             <DialogTitle className="text-[1.25rem] font-semibold leading-snug tracking-tight">
               {scenario?.title ? displayTitle(scenario.title) : 'Choose teammates'}
             </DialogTitle>
-            <DialogDescription className="max-w-md text-[13px] leading-relaxed text-[color:var(--t2)]">
+            <DialogDescription className="max-w-md text-sn-sm leading-relaxed text-[color:var(--t2)]">
               Select who should practice this scenario. If a rep already completed it, their score
               shows on the right.
             </DialogDescription>
           </DialogHeader>
         </div>
 
-        <div className="sn-scrollbar-none max-h-[min(54vh,460px)] overflow-y-auto px-6 py-5">
+        <div className="px-6 py-5">
           {!canAssign ? (
             <div className="rounded-xl bg-[color:var(--s3)] p-4 ring-1 ring-[color:var(--line2)]">
-              <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 This card isn’t stored in your workspace yet, so it can’t be assigned. Generate
-                scenarios from Company DNA, then assign those cards.
+                scenarios from Company Information, then assign those cards.
               </p>
             </div>
           ) : (
@@ -141,7 +138,7 @@ export function AdminAssignScenarioDialog({
           )}
 
           {assignMutation.isError ? (
-            <p className="mt-3 text-[13px] text-[color:var(--r)]" role="alert">
+            <p className="mt-3 text-sn-sm text-[color:var(--r)]" role="alert">
               {assignMutation.error instanceof Error
                 ? assignMutation.error.message
                 : 'Could not assign this scenario'}
@@ -149,8 +146,8 @@ export function AdminAssignScenarioDialog({
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-[color:var(--line2)] bg-[color:var(--s3)]/50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[12px] text-[color:var(--t3)]">
+        <div className="sticky bottom-0 flex flex-col gap-3 border-t border-[color:var(--line2)] bg-[color:var(--s2)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sn-xs text-[color:var(--t3)]">
             {canAssign ? `${selectedIds.length} selected` : 'You can generate scenarios from Training Hub'}
           </p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-2">
@@ -158,7 +155,7 @@ export function AdminAssignScenarioDialog({
               type="button"
               onClick={() => onOpenChange(false)}
               disabled={assignMutation.isPending}
-              className="inline-flex h-10 items-center justify-center rounded-xl px-5 text-[13px] font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-xl px-5 text-sn-sm font-medium text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-50"
             >
               Back
             </button>
@@ -167,7 +164,7 @@ export function AdminAssignScenarioDialog({
                 type="button"
                 disabled={selectedIds.length === 0 || assignMutation.isPending}
                 onClick={() => assignMutation.mutate(selectedIds)}
-                className="inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-[13px] font-semibold text-white shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-xl bg-[color:var(--blue)] px-5 text-sn-sm font-semibold text-white shadow-[0_8px_24px_-8px_rgba(79,142,247,0.55)] transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {assignMutation.isPending ? (
                   <>

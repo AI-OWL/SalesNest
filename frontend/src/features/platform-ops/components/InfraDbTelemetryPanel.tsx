@@ -35,7 +35,7 @@ function SourcePill({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        'rounded-md px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide',
+        'rounded-md px-2 py-0.5 text-sn-xs font-medium uppercase tracking-wide',
         live
           ? 'bg-[color:color-mix(in_oklab,hsl(var(--success))_18%,transparent)] text-[color:hsl(var(--success))]'
           : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -71,7 +71,7 @@ export function InfraDbTelemetryPanel() {
     >
       {data ? (
         <div className="space-y-8">
-          <div className="flex flex-wrap items-center gap-3 text-[12px] text-[color:var(--t2)]">
+          <div className="flex flex-wrap items-center gap-3 text-sn-xs text-[color:var(--t2)]">
             <span>
               Database <span className="font-medium text-[color:var(--t1)]">{data.database_name || '—'}</span>
             </span>
@@ -94,15 +94,15 @@ export function InfraDbTelemetryPanel() {
           <section className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/40 p-4">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="text-sm font-semibold text-[color:var(--t1)]">Cost per hit</h2>
-              <p className="text-[12px] text-[color:var(--t3)]">
+              <p className="text-sn-xs text-[color:var(--t3)]">
                 Plan MTD {money(data.plan_mtd_usd)} · {money(data.cost_per_1k_hits_usd, 4)} / 1K hits
               </p>
             </div>
-            <p className="text-[28px] font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
+            <p className="text-sn-xl font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
               {money(data.cost_per_hit_usd, 6)}
-              <span className="ml-2 text-[13px] font-medium text-[color:var(--t2)]">per txn hit</span>
+              <span className="ml-2 text-sn-sm font-medium text-[color:var(--t2)]">per txn hit</span>
             </p>
-            <p className="mt-2 text-[13px] text-[color:var(--t2)]">
+            <p className="mt-2 text-sn-sm text-[color:var(--t2)]">
               Attribution = Supabase plan MTD ÷ (commits + rollbacks) since stats reset
               {data.stats_reset_at
                 ? ` (${new Date(data.stats_reset_at).toLocaleString()})`
@@ -114,11 +114,11 @@ export function InfraDbTelemetryPanel() {
           <section className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/40 p-4">
             <div className="mb-3 flex items-baseline justify-between gap-2">
               <h2 className="text-sm font-semibold text-[color:var(--t1)]">Top tables</h2>
-              <p className="text-[12px] text-[color:var(--t3)]">Reads vs writes</p>
+              <p className="text-sn-xs text-[color:var(--t3)]">Reads vs writes</p>
             </div>
             <div className="mb-4 h-64 w-full">
               {tableBars.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-[13px] text-[color:var(--t3)]">
+                <div className="flex h-full items-center justify-center text-sn-sm text-[color:var(--t3)]">
                   No table stats yet.
                 </div>
               ) : (
@@ -197,7 +197,7 @@ export function InfraDbTelemetryPanel() {
             <h2 className="mb-1 text-sm font-semibold text-[color:var(--t1)]">
               IP clients (sampled)
             </h2>
-            <p className="mb-3 text-[12px] text-[color:var(--t3)]">
+            <p className="mb-3 text-sn-xs text-[color:var(--t3)]">
               Accumulated from live sessions while the API process runs. Pooler may collapse many
               clients behind one IP.
             </p>
@@ -211,7 +211,7 @@ export function InfraDbTelemetryPanel() {
           {data.assumptions.length > 0 ? (
             <section>
               <h2 className="mb-2 text-sm font-semibold text-[color:var(--t1)]">Assumptions</h2>
-              <ul className="space-y-1.5 text-[12px] leading-relaxed text-[color:var(--t3)]">
+              <ul className="space-y-1.5 text-sn-xs leading-relaxed text-[color:var(--t3)]">
                 {data.assumptions.map((line) => (
                   <li key={line} className="flex gap-2">
                     <span className="mt-1.5 size-1 shrink-0 rounded-full bg-[color:var(--t3)]" />
@@ -240,7 +240,7 @@ function DbKpiCard({ kpi }: { kpi: DbKpi }) {
 function RateCard({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s2)]/40 px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wide text-[color:var(--t3)]">{label}</p>
+      <p className="text-sn-xs uppercase tracking-wide text-[color:var(--t3)]">{label}</p>
       <p className="mt-1 text-xl font-semibold tabular-nums text-[color:var(--t1)]">
         {value.toLocaleString(undefined, { maximumFractionDigits: 2 })}
       </p>
@@ -259,7 +259,7 @@ function ClientTable({
 }) {
   if (rows.length === 0) {
     return (
-      <p className="rounded-xl border border-dashed border-[color:var(--line2)] px-4 py-6 text-[13px] text-[color:var(--t3)]">
+      <p className="rounded-xl border border-dashed border-[color:var(--line2)] px-4 py-6 text-sn-sm text-[color:var(--t3)]">
         {empty}
       </p>
     );
@@ -282,7 +282,7 @@ function ClientTable({
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.id}>
-            <TableCell className="font-mono text-[12px] font-medium">{row.client_ip}</TableCell>
+            <TableCell className="font-mono text-sn-xs font-medium">{row.client_ip}</TableCell>
             <TableCell className="text-[color:var(--t2)]">{row.db_user || '—'}</TableCell>
             <TableCell className="max-w-[140px] truncate text-[color:var(--t2)]">
               {row.application_name || '—'}
@@ -294,10 +294,10 @@ function ClientTable({
             {showHits ? (
               <TableCell className="tabular-nums">{money(row.est_cost_usd, 4)}</TableCell>
             ) : null}
-            <TableCell className="max-w-[280px] truncate font-mono text-[11px] text-[color:var(--t3)]">
+            <TableCell className="max-w-[280px] truncate font-mono text-sn-xs text-[color:var(--t3)]">
               {row.query_preview || '—'}
             </TableCell>
-            <TableCell className="whitespace-nowrap text-[12px] text-[color:var(--t3)]">
+            <TableCell className="whitespace-nowrap text-sn-xs text-[color:var(--t3)]">
               {row.last_seen ? new Date(row.last_seen).toLocaleString() : '—'}
             </TableCell>
           </TableRow>

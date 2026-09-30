@@ -69,7 +69,7 @@ export function OnboardingRagProgress({ state }: { state: RagIngestState }) {
             <Loader2 className="h-3.5 w-3.5 animate-spin text-[color:var(--onb-blue)]" aria-hidden />
           )}
         </span>
-        <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-[color:var(--t1)]">
+        <span className="min-w-0 flex-1 truncate text-sn-xs font-medium text-[color:var(--t1)]">
           {labelWithCount}
         </span>
         <button

@@ -47,7 +47,7 @@ type ReviewFilter = 'all' | 'ready' | 'active'
 function CallStatusBadge({ session }: { session: UnifiedSession }) {
   if (session.state === 'LIVE') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-300">
+      <span className="inline-flex items-center gap-1.5 text-sn-xs font-semibold text-sky-300">
         <Loader2 className="size-3.5 animate-spin" aria-hidden />
         In call
       </span>
@@ -55,7 +55,7 @@ function CallStatusBadge({ session }: { session: UnifiedSession }) {
   }
   if (session.state === 'PROCESSING') {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-violet-300">
+      <span className="inline-flex items-center gap-1.5 text-sn-xs font-semibold text-violet-300">
         <Loader2 className="size-3.5 animate-spin" aria-hidden />
         Processing
       </span>
@@ -63,14 +63,14 @@ function CallStatusBadge({ session }: { session: UnifiedSession }) {
   }
   if (session.state === 'RELEASED_TO_ADMIN') {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[color:var(--blue)]">
+      <span className="inline-flex items-center gap-1 text-sn-xs font-semibold text-[color:var(--blue)]">
         <span className="size-2 rounded-full bg-[color:var(--blue)]" aria-hidden />
         Released
       </span>
     )
   }
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#30d158]">
+    <span className="inline-flex items-center gap-1 text-sn-xs font-semibold text-[#30d158]">
       <span className="size-2 rounded-full bg-[#30d158]" aria-hidden />
       Ready to review
     </span>
@@ -113,17 +113,17 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
           </span>
           <div className="min-w-0">
             <p className="truncate font-medium text-[color:var(--t1)]">{callInsightTitle(session)}</p>
-            <p className="truncate text-[11px] text-[color:var(--t3)]">
+            <p className="truncate text-sn-xs text-[color:var(--t3)]">
               {meta?.label ?? 'Call'}
               {preview && !isActive ? ` · ${preview}` : ''}
             </p>
           </div>
         </div>
       </TeamTableCell>
-      <TeamTableCell className="whitespace-nowrap text-[12px] text-[color:var(--t2)]">
+      <TeamTableCell className="whitespace-nowrap text-sn-xs text-[color:var(--t2)]">
         {when || '0'}
       </TeamTableCell>
-      <TeamTableCell className="whitespace-nowrap text-[12px] tabular-nums text-[color:var(--t2)]">
+      <TeamTableCell className="whitespace-nowrap text-sn-xs tabular-nums text-[color:var(--t2)]">
         {duration ?? '0'}
       </TeamTableCell>
       <TeamTableCell>
@@ -131,25 +131,25 @@ function CallReviewTableRow({ session, showRep }: { session: UnifiedSession; sho
       </TeamTableCell>
       <TeamTableCell className="text-center">
         {score != null && !isActive ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-[11px] font-bold tabular-nums text-[color:var(--t1)]">
+          <span className="inline-flex items-center gap-1 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 py-0.5 text-sn-xs font-bold tabular-nums text-[color:var(--t1)]">
             <Sparkles className="size-3 text-violet-300" aria-hidden />
             {score}
           </span>
         ) : (
-          <span className="text-[11px] text-[color:var(--t3)]">0</span>
+          <span className="text-sn-xs text-[color:var(--t3)]">0</span>
         )}
       </TeamTableCell>
       <TeamTableCell className="text-right">
         {canReview ? (
           <Link
             href={`/home/call-insights/${session.id}`}
-            className="inline-flex items-center gap-1 rounded-md border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-2.5 py-1.5 text-[11px] font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))]"
+            className="inline-flex items-center gap-1 rounded-md border border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-2.5 py-1.5 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))]"
           >
             Review
             <ArrowRight className="size-3 opacity-70" aria-hidden />
           </Link>
         ) : (
-          <span className="text-[11px] text-[color:var(--t3)]">0</span>
+          <span className="text-sn-xs text-[color:var(--t3)]">0</span>
         )}
       </TeamTableCell>
     </tr>
@@ -250,7 +250,7 @@ export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: bool
       className={cn(
         embedded
           ? 'space-y-6'
-          : 'mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-0 [font-family:var(--font-inter),system-ui,sans-serif]',
+          : 'mx-auto w-full max-w-[1400px] space-y-6 px-7 pb-10 pt-0',
       )}
     >
       <CallCoachingStatsStrip
@@ -268,7 +268,7 @@ export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: bool
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search calls…"
-              className="h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3 text-[13px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
+              className="h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 pr-3 text-sn-sm text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus-visible:border-[color:var(--blue)] focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/20"
             />
           </div>
           <div className="inline-flex items-center gap-0.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] p-0.5">
@@ -284,7 +284,7 @@ export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: bool
                 type="button"
                 onClick={() => setReviewFilter(f.id)}
                 className={cn(
-                  'rounded-[8px] px-3 py-1.5 text-[12px] font-semibold transition-colors',
+                  'rounded-[8px] px-3 py-1.5 text-sn-xs font-semibold transition-colors',
                   reviewFilter === f.id
                     ? 'bg-[color:var(--blue)] text-white'
                     : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)]',
@@ -299,7 +299,7 @@ export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: bool
           type="button"
           disabled={refreshing}
           onClick={() => void load({ silent: true })}
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 text-[13px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-60"
+          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:opacity-60"
         >
           {refreshing ? (
             <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -331,11 +331,12 @@ export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: bool
           }
           icon={ClipboardList}
           count={filteredSessions.length}
-          pageSize={REVIEWS_PAGE_SIZE}
+          pageSize={reviewsPagination.pageSize}
           currentPage={reviewsPagination.page}
           totalPages={reviewsPagination.totalPages}
           totalItems={filteredSessions.length}
           onPageChange={reviewsPagination.setPage}
+          onPageSizeChange={reviewsPagination.setPageSize}
           minWidth={isAdmin ? '980px' : '880px'}
           thead={
             <TeamTableHeadRow>
@@ -357,7 +358,7 @@ export function CallCoachingReviewsPanel({ embedded = false }: { embedded?: bool
             <tr>
               <TeamTableCell
                 colSpan={isAdmin ? 7 : 6}
-                className="py-12 text-center text-[13px] text-[color:var(--t2)]"
+                className="py-12 text-center text-sn-sm text-[color:var(--t2)]"
               >
                 {reviewFilter === 'ready'
                   ? 'No calls ready to review right now.'

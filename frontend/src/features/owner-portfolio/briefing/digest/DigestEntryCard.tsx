@@ -63,7 +63,7 @@ export function DigestEntryCard({
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] text-[color:var(--t2)]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sn-sm text-[color:var(--t2)]">
             <span className="font-semibold text-[color:var(--t1)]">{entry.store_name}</span>
             <span className="text-[color:var(--t3)]" aria-hidden>·</span>
             <span>{topic.label}</span>
@@ -78,17 +78,17 @@ export function DigestEntryCard({
 
           <h3
             className={cn(
-              'mt-1.5 text-[15px] leading-snug tracking-[-0.015em] text-[color:var(--t1)]',
+              'mt-1.5 text-sn-base leading-snug tracking-[-0.015em] text-[color:var(--t1)]',
               unread ? 'font-semibold' : 'font-medium',
             )}
           >
             {entry.headline}
           </h3>
-          <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-[color:var(--t1)]/75">
+          <p className="mt-1 max-w-3xl text-sn-sm leading-relaxed text-[color:var(--t1)]/75">
             {entry.detail_line}
           </p>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sn-sm">
             <p className="text-[color:var(--t2)]">
               {metric.label}
               <span className="mx-1.5 text-[color:var(--t3)]">·</span>
@@ -105,7 +105,7 @@ export function DigestEntryCard({
 
           <button
             type="button"
-            className="mt-3 inline-flex items-center gap-1 text-[12.5px] font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
+            className="mt-3 inline-flex items-center gap-1 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--t1)]"
             onClick={() => {
               setExpanded((v) => !v);
               if (unread) onAct('mark_read');
@@ -129,11 +129,11 @@ export function DigestEntryCard({
                 className="overflow-hidden"
               >
                 <div className="mt-2 space-y-2">
-                  <p className="text-[13px] leading-relaxed text-[color:var(--t1)]/85">
+                  <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]/85">
                     {entry.trigger_explanation}
                   </p>
                   {sourceEntries.length > 0 ? (
-                    <dl className="grid gap-1 text-[12.5px]">
+                    <dl className="grid gap-1 text-sn-sm">
                       {sourceEntries.map(([k, v]) => (
                         <div key={k} className="flex flex-wrap gap-x-2">
                           <dt className="text-[color:var(--t2)]">{humanizeKey(k)}</dt>

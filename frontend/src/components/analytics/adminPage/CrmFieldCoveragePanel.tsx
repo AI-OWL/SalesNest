@@ -86,12 +86,12 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
           <div className="flex items-start gap-3">
             <IconWell icon={ShieldAlert} shell={WORKSPACE_KPI_ICON_SHELL.amber} />
             <div className="min-w-0">
-              <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+              <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
                 No CRM field objections yet
               </p>
               <p className={cn('mt-1.5 max-w-[52ch]', A_META)}>
                 {connectedCrms > 0
-                  ? 'Run a deal sync so objections land in Company DNA — coverage % appears here once texts exist.'
+                  ? 'Run a deal sync so objections land in Company Information — coverage % appears here once texts exist.'
                   : 'Connect a CRM and sync deals to measure training coverage against real field pushback.'}
               </p>
             </div>
@@ -109,7 +109,7 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
                   <div className="text-center">
                     <p
                       className={cn(
-                        'text-[18px] font-semibold tabular-nums tracking-[-0.03em]',
+                        'text-sn-lg font-semibold tabular-nums tracking-[-0.03em]',
                         stats.coveragePct < 50
                           ? 'text-[color:var(--a)]'
                           : 'text-[color:var(--t1)]',
@@ -125,7 +125,7 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
               />
             </div>
             <div className="min-w-0 flex-1 space-y-2">
-              <div className="flex items-center justify-between gap-2 text-[12.5px]">
+              <div className="flex items-center justify-between gap-2 text-sn-sm">
                 <span className="inline-flex items-center gap-2 text-[color:var(--t2)]">
                   <ShieldCheck className="size-3.5 text-[color:var(--g)]" aria-hidden />
                   Matched scenarios
@@ -134,7 +134,7 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
                   {stats.covered}
                 </span>
               </div>
-              <div className="flex items-center justify-between gap-2 text-[12.5px]">
+              <div className="flex items-center justify-between gap-2 text-sn-sm">
                 <span className="inline-flex items-center gap-2 text-[color:var(--t2)]">
                   <ShieldAlert className="size-3.5 text-[color:var(--a)]" aria-hidden />
                   Uncovered gaps
@@ -148,7 +148,7 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
                 tone={stats.coveragePct < 50 ? 'amber' : 'green'}
                 size="sm"
               />
-              <p className="text-[11px] text-[color:var(--t3)]">
+              <p className="text-sn-xs text-[color:var(--t3)]">
                 {stats.gaps > 0
                   ? `${stats.gaps} field objection${stats.gaps === 1 ? '' : 's'} still need a Training Hub drill.`
                   : 'Every extracted objection has a matching scenario.'}
@@ -163,7 +163,7 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
                 <li key={`${o.rank}-${i}-${o.text.slice(0, 20)}`}>
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12.5px] font-medium text-[color:var(--t1)]">
+                      <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                         {o.text}
                       </p>
                       <div className="mt-1 flex items-center gap-2">
@@ -176,7 +176,7 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
                             }}
                           />
                         </div>
-                        <span className="shrink-0 text-[10.5px] text-[color:var(--t3)]">
+                        <span className="shrink-0 text-sn-xs text-[color:var(--t3)]">
                           {o.scenario_exists
                             ? o.scenario_title ?? 'Matched'
                             : o.gap_action}
@@ -195,7 +195,7 @@ export function CrmFieldCoveragePanel({ objections, connectedCrms, className }: 
                           {Math.round(o.team_avg_score)}
                         </ToneChip>
                       ) : (
-                        <span className="text-[11px] tabular-nums text-[color:var(--t3)]">
+                        <span className="text-sn-xs tabular-nums text-[color:var(--t3)]">
                           {ADMIN_EMPTY}
                         </span>
                       )}

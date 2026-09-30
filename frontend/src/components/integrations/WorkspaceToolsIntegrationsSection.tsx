@@ -227,7 +227,7 @@ export function WorkspaceToolsIntegrationsSection({
     return (
       <div
         className={cn(
-          'flex items-center justify-center gap-2 py-12 text-[13px] text-[color:var(--t2)]',
+          'flex items-center justify-center gap-2 py-12 text-sn-sm text-[color:var(--t2)]',
           isOnboarding ? 'px-6' : 'px-7',
         )}
       >
@@ -258,7 +258,7 @@ export function WorkspaceToolsIntegrationsSection({
         compactTiles={isOnboarding}
         belowGrid={
           isOnboarding ? undefined : (
-            <p className="pb-2 text-[11px] text-[color:var(--t3)]">
+            <p className="pb-2 text-sn-xs text-[color:var(--t3)]">
               After connecting, data is structured and analyzed in parallel. Flagged issues notify admins for review.
             </p>
           )

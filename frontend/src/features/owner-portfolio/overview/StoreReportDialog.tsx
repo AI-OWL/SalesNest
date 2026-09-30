@@ -25,13 +25,13 @@ function Stat({
 }) {
   return (
     <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-      <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+      <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
         {label}
       </p>
-      <p className="mt-1 text-[18px] font-semibold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]">
+      <p className="mt-1 text-sn-lg font-semibold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]">
         {value}
       </p>
-      {hint ? <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">{hint}</p> : null}
+      {hint ? <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{hint}</p> : null}
     </div>
   );
 }
@@ -47,7 +47,7 @@ function Section({
 }) {
   return (
     <section className="space-y-2.5">
-      <h3 className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
+      <h3 className="inline-flex items-center gap-1.5 text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
         <Icon className="size-3.5" aria-hidden />
         {title}
       </h3>
@@ -63,24 +63,24 @@ function ReportBody({ report }: { report: StoreReport }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-[13px] text-[color:var(--t2)]">
+          <p className="text-sn-sm text-[color:var(--t2)]">
             {[report.brand, place].filter(Boolean).join(' · ')}
           </p>
-          <p className="mt-1 text-[12px] text-[color:var(--t3)]">{formatAsOf(report.as_of)}</p>
+          <p className="mt-1 text-sn-xs text-[color:var(--t3)]">{formatAsOf(report.as_of)}</p>
         </div>
         <div className="text-right">
-          <p className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
             Health
           </p>
           <p
             className={cn(
-              'text-[28px] font-semibold tabular-nums tracking-[-0.03em]',
+              'text-sn-xl font-semibold tabular-nums tracking-[-0.03em]',
               report.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
             )}
           >
             {report.health_score}
           </p>
-          <p className="text-[12px] text-[color:var(--t3)]">
+          <p className="text-sn-xs text-[color:var(--t3)]">
             7-day {report.trend_7d > 0 ? '+' : ''}
             {report.trend_7d}%
           </p>
@@ -95,7 +95,7 @@ function ReportBody({ report }: { report: StoreReport }) {
       </div>
 
       <Section title="Performance" icon={TrendingUp}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-[13px]">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-sn-sm">
           <div>
             <p className="text-[color:var(--t3)]">Avg quiz</p>
             <p className="font-medium tabular-nums text-[color:var(--t1)]">
@@ -131,16 +131,16 @@ function ReportBody({ report }: { report: StoreReport }) {
           <Stat label="Flagged" value={String(report.flagged_reps)} />
         </div>
         <div className="rounded-lg border border-[color:var(--line2)] px-3 py-2.5">
-          <p className="text-[11px] text-[color:var(--t3)]">Branch manager</p>
+          <p className="text-sn-xs text-[color:var(--t3)]">Branch manager</p>
           {report.manager ? (
-            <p className="mt-0.5 text-[14px] font-medium text-[color:var(--t1)]">
+            <p className="mt-0.5 text-sn-base font-medium text-[color:var(--t1)]">
               {report.manager.full_name || report.manager.email}
-              <span className="ml-2 text-[12px] font-normal text-[color:var(--t3)]">
+              <span className="ml-2 text-sn-xs font-normal text-[color:var(--t3)]">
                 {report.manager.email}
               </span>
             </p>
           ) : (
-            <p className="mt-0.5 text-[14px] text-[color:var(--t2)]">No manager assigned</p>
+            <p className="mt-0.5 text-sn-base text-[color:var(--t2)]">No manager assigned</p>
           )}
         </div>
         {report.team.length > 0 ? (
@@ -148,12 +148,12 @@ function ReportBody({ report }: { report: StoreReport }) {
             {report.team.map((p) => (
               <li
                 key={p.id}
-                className="flex items-center justify-between gap-2 text-[13px]"
+                className="flex items-center justify-between gap-2 text-sn-sm"
               >
                 <span className="min-w-0 truncate text-[color:var(--t1)]">
                   {p.full_name || p.email}
                 </span>
-                <span className="shrink-0 text-[11px] uppercase tracking-wide text-[color:var(--t3)]">
+                <span className="shrink-0 text-sn-xs uppercase tracking-wide text-[color:var(--t3)]">
                   {p.role}
                   {p.training_status ? ` · ${p.training_status.replace('_', ' ')}` : ''}
                 </span>
@@ -184,10 +184,10 @@ function ReportBody({ report }: { report: StoreReport }) {
         {report.trainees.length > 0 ? (
           <ul className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-[color:var(--line2)] px-3 py-2">
             {report.trainees.map((t, i) => (
-              <li key={`${t.name}-${i}`} className="text-[13px]">
+              <li key={`${t.name}-${i}`} className="text-sn-sm">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-[color:var(--t1)]">{t.name}</span>
-                  <span className="text-[11px] text-[color:var(--t3)]">
+                  <span className="text-sn-xs text-[color:var(--t3)]">
                     {t.status.replace('_', ' ')}
                     {t.days_in_ramp != null ? ` · ${t.days_in_ramp}d` : ''}
                   </span>
@@ -198,14 +198,14 @@ function ReportBody({ report }: { report: StoreReport }) {
                     style={{ width: `${Math.min(100, t.progress_pct)}%` }}
                   />
                 </div>
-                <p className="mt-0.5 text-[11px] text-[color:var(--t3)]">
+                <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
                   {t.modules_done}/{t.modules_total || '0'} modules · {Math.round(t.progress_pct)}%
                 </p>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-[color:var(--t3)]">
+          <p className="text-sn-sm text-[color:var(--t3)]">
             No active enrollments yet — {report.new_hires_active} new hire
             {report.new_hires_active !== 1 ? 's' : ''} tracked via overlay metrics.
           </p>
@@ -222,8 +222,8 @@ function ReportBody({ report }: { report: StoreReport }) {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[13px] font-medium text-[color:var(--t1)]">{r.risk_type}</p>
-                    <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">{r.root_cause}</p>
+                    <p className="text-sn-sm font-medium text-[color:var(--t1)]">{r.risk_type}</p>
+                    <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">{r.root_cause}</p>
                   </div>
                 </div>
               </li>
@@ -237,14 +237,14 @@ function ReportBody({ report }: { report: StoreReport }) {
           {report.analysis.map((line) => (
             <li
               key={line}
-              className="border-l-2 border-[color:var(--line2)] pl-3 text-[13px] leading-snug text-[color:var(--t2)]"
+              className="border-l-2 border-[color:var(--line2)] pl-3 text-sn-sm leading-snug text-[color:var(--t2)]"
             >
               {line}
             </li>
           ))}
         </ul>
         {report.dna_completion_pct != null || report.dna_days_ago != null ? (
-          <p className="text-[12px] text-[color:var(--t3)]">
+          <p className="text-sn-xs text-[color:var(--t3)]">
             DNA{' '}
             {report.dna_completion_pct != null
               ? `${Math.round(report.dna_completion_pct)}% complete`
@@ -292,13 +292,13 @@ export function StoreReportDialog({
       widthClassName="max-w-2xl"
     >
       {report.isLoading ? null : report.error || !report.data ? (
-        <p className="text-[14px] text-[color:var(--t2)]">
+        <p className="text-sn-base text-[color:var(--t2)]">
           Could not load this branch report. Try again.
         </p>
       ) : (
         <div className="space-y-5 pb-6">
           <ReportBody report={report.data} />
-          <p className="inline-flex items-center gap-1.5 text-[12px] text-[color:var(--t3)]">
+          <p className="inline-flex items-center gap-1.5 text-sn-xs text-[color:var(--t3)]">
             <UserPlus className="size-3.5" aria-hidden />
             Invite or message managers from Team &amp; Managers
           </p>

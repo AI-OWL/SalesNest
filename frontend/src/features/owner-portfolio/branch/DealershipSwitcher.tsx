@@ -51,7 +51,7 @@ export function DealershipSwitcher({
           onClick={() => setAddOpen(true)}
           className={cn(
             'inline-flex h-10 items-center gap-2 rounded-[10px] border border-[color:var(--line2)]',
-            'bg-[color:var(--s2)] px-3 text-[13px] font-medium text-[color:var(--t2)]',
+            'bg-[color:var(--s2)] px-3 text-sn-sm font-medium text-[color:var(--t2)]',
             'dark:border-[color:rgba(255,255,255,0.14)] dark:bg-[color:var(--s3)]',
             'hover:border-[color:var(--blue)]/40 hover:text-[color:var(--t1)] transition-colors',
           )}

@@ -30,7 +30,7 @@ function PasswordRule({ met, label }: { met: boolean; label: string }) {
   return (
     <li
       className={cn(
-        'flex items-center gap-1.5 text-[11px] transition-colors',
+        'flex items-center gap-1.5 text-sn-xs transition-colors',
         met ? 'text-[color:var(--onb-blue)]' : 'text-[color:var(--t3)]',
       )}
     >
@@ -225,16 +225,16 @@ function RequiredPasswordChangeContent() {
                     <KeyRound className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[11px] font-medium uppercase tracking-wide text-[color:var(--t3)]">
+                    <p className="text-sn-xs font-medium uppercase tracking-wide text-[color:var(--t3)]">
                       Signed in as
                     </p>
-                    <p className="truncate text-[13px] font-medium text-[color:var(--t1)]">{userEmail}</p>
+                    <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{userEmail}</p>
                   </div>
                 </div>
               ) : null}
 
               {isLocalMode ? (
-                <div className="mb-4 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[12px] text-amber-700">
+                <div className="mb-4 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-sn-xs text-amber-700">
                   Required password change is not available in local development mode.
                 </div>
               ) : null}
@@ -246,7 +246,7 @@ function RequiredPasswordChangeContent() {
               ) : (
                 <form id="password-change-form" onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label htmlFor="new-password" className="text-[12px] font-medium text-[color:var(--t2)]">
+                    <label htmlFor="new-password" className="text-sn-xs font-medium text-[color:var(--t2)]">
                       New password
                     </label>
                     <div className="relative">
@@ -274,7 +274,7 @@ function RequiredPasswordChangeContent() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label htmlFor="confirm-password" className="text-[12px] font-medium text-[color:var(--t2)]">
+                    <label htmlFor="confirm-password" className="text-sn-xs font-medium text-[color:var(--t2)]">
                       Confirm password
                     </label>
                     <div className="relative">
@@ -307,7 +307,7 @@ function RequiredPasswordChangeContent() {
                   </ul>
 
                   {error ? (
-                    <div className="rounded-md border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 text-[12px] text-red-600">
+                    <div className="rounded-md border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 text-sn-xs text-red-600">
                       {error}
                     </div>
                   ) : null}
@@ -334,7 +334,7 @@ function RequiredPasswordChangeContent() {
                       'Continue'
                     )}
                   </Button>
-                  <p className="text-center text-[11px] leading-relaxed text-[color:var(--t3)]">
+                  <p className="text-center text-sn-xs leading-relaxed text-[color:var(--t3)]">
                     Your password is encrypted and never shared with your team admin.
                   </p>
                 </div>

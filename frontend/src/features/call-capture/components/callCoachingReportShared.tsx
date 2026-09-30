@@ -60,10 +60,10 @@ export function InsightBullets({
 
   return (
     <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>
-      <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">{title}</h2>
+      <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</h2>
       <ul className="mt-3 space-y-2.5">
         {items.map((item) => (
-          <li key={item} className={cn('flex items-start gap-2.5 text-[13px] leading-relaxed', REPORT_BODY)}>
+          <li key={item} className={cn('flex items-start gap-2.5 text-sn-sm leading-relaxed', REPORT_BODY)}>
             <Sparkles className={cn('mt-0.5 size-3.5 shrink-0', iconClass)} aria-hidden />
             {item}
           </li>
@@ -86,7 +86,7 @@ export function ParticipantChip({
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold',
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sn-xs font-semibold',
         isRep
           ? 'border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] text-[color:var(--blue)]'
           : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)]',
@@ -110,7 +110,7 @@ export function ReportEmptyState({
     <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6')}>
       <div className="flex items-start gap-3">
         {icon}
-        <p className={cn('text-[13px]', REPORT_BODY)}>{message}</p>
+        <p className={cn('text-sn-sm', REPORT_BODY)}>{message}</p>
       </div>
     </section>
   )
@@ -121,7 +121,7 @@ export function TranscriptRetryButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+      className="inline-flex items-center gap-1.5 text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
     >
       Try fetching transcript again
     </button>

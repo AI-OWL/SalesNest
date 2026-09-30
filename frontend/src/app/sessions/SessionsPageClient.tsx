@@ -76,12 +76,12 @@ export default function SessionsPageClient({
               <>
                 <button
                   type="button"
-                  className="btn-ghost hidden text-[11px] font-medium sm:inline-flex"
+                  className="btn-ghost hidden text-sn-xs font-medium sm:inline-flex"
                   onClick={() => exportRef.current()}
                 >
                   Export CSV
                 </button>
-                <button type="button" className="btn-primary text-[11px] font-semibold" onClick={() => router.push('/training')}>
+                <button type="button" className="btn-primary text-sn-xs font-semibold" onClick={() => router.push('/training')}>
                   Start session
                 </button>
               </>

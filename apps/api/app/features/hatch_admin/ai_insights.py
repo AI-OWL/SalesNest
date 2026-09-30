@@ -1,6 +1,6 @@
 """
 Hatch AI Insights Generator - Uses OpenAI to generate industry-specific
-objections and insights from Company DNA data.
+objections and insights from Company Information data.
 
 Uses the same Chat Completions path as `app.features.hatch_ai.llm.openai_chat_json`
 (gpt-4o-mini + json_object). Avoids invalid model ids / reasoning-only params that
@@ -18,12 +18,12 @@ logger = logging.getLogger(__name__)
 class HatchInsightsGenerator:
     """
     Generates industry-specific objections and sales insights from
-    Company DNA using OpenAI.
+    Company Information using OpenAI.
     """
 
     async def generate_insights(self, dna_data: Dict) -> Tuple[List[dict], dict]:
         """
-        Generate objections and insights from Company DNA.
+        Generate objections and insights from Company Information.
 
         Args:
             dna_data: Dict with company_name, industry, company_description,

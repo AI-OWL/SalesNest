@@ -55,10 +55,10 @@ function SkillScoreBarRow({
       )}
     >
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2 text-[12px]">
+        <div className="flex items-center justify-between gap-2 text-sn-xs">
           <span className="min-w-0 truncate font-medium text-[color:var(--t1)]">{meta.name}</span>
           <span className="flex shrink-0 items-center gap-2">
-            <span className={cn('text-[10px] font-semibold', vibe.className)}>{vibe.label}</span>
+            <span className={cn('text-sn-xs font-semibold', vibe.className)}>{vibe.label}</span>
             <span className={cn('font-bold tabular-nums', scoreTextTone(row.score))}>{row.score}</span>
           </span>
         </div>
@@ -151,18 +151,18 @@ export function RepSkillFocusCard({
 
       <div className="flex flex-1 flex-col gap-5">
         <div className="space-y-1">
-          <h3 className="text-[16px] font-semibold leading-tight text-[color:var(--t1)]">{meta.name}</h3>
-          <p className="text-[12px] leading-snug text-[color:var(--t2)]">{meta.tagline}</p>
+          <h3 className="text-sn-md font-semibold leading-tight text-[color:var(--t1)]">{meta.name}</h3>
+          <p className="text-sn-xs leading-snug text-[color:var(--t2)]">{meta.tagline}</p>
         </div>
 
         <div className="flex items-end justify-between gap-4 border-b border-[color:var(--line)] pb-4">
           <div className="flex items-baseline gap-1.5">
-            <span className="text-[32px] font-bold tabular-nums leading-none text-[color:var(--t1)]">
+            <span className="text-sn-2xl font-bold tabular-nums leading-none text-[color:var(--t1)]">
               {row.score}
             </span>
-            <span className="text-[12px] text-[color:var(--t3)]">/ 100</span>
+            <span className="text-sn-xs text-[color:var(--t3)]">/ 100</span>
           </div>
-          <span className={cn('rounded-full px-2.5 py-0.5 text-[10px] font-medium', vibe.badgeClass)}>
+          <span className={cn('rounded-full px-2.5 py-0.5 text-sn-xs font-medium', vibe.badgeClass)}>
             {vibe.label}
           </span>
         </div>
@@ -179,17 +179,17 @@ export function RepSkillFocusCard({
           >
             <div className="flex items-center justify-between gap-3">
               <RepScoreBar score={row.score} className="flex-1" />
-              <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[color:var(--t2)]">
+              <span className="shrink-0 text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">
                 {row.score}%
               </span>
             </div>
-            <p className="mt-1.5 text-[10px] text-[color:var(--t3)]">
+            <p className="mt-1.5 text-sn-xs text-[color:var(--t3)]">
               {tipOpen ? 'Hide tip' : 'Tap bar for a quick tip'}
             </p>
           </button>
 
           {tipOpen ? (
-            <p className="border-l-2 border-[color:var(--blue)] pl-3 text-[13px] leading-snug text-[color:var(--t1)]">
+            <p className="border-l-2 border-[color:var(--blue)] pl-3 text-sn-sm leading-snug text-[color:var(--t1)]">
               {meta.fix}
             </p>
           ) : null}
@@ -197,14 +197,14 @@ export function RepSkillFocusCard({
 
         {movers.length > 0 ? (
           <div className="mt-auto space-y-2 border-t border-[color:var(--line)] pt-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
               Biggest moves this week
             </p>
             <ul className="space-y-1.5">
               {movers.slice(0, 3).map((m) => (
                 <li
                   key={m.key}
-                  className="flex items-center justify-between gap-3 text-[12px] text-[color:var(--t2)]"
+                  className="flex items-center justify-between gap-3 text-sn-xs text-[color:var(--t2)]"
                 >
                   <span className="min-w-0 truncate">{plainSkillLabel(m.key)}</span>
                   <span
@@ -225,7 +225,7 @@ export function RepSkillFocusCard({
           href="/training"
           className={cn(
             repAnalyticsUi.interactive,
-            'mt-auto inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[12px] font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-fit',
+            'mt-auto inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-xs font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-fit',
           )}
         >
           Practice {meta.name.toLowerCase()}

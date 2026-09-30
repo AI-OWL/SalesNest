@@ -57,7 +57,7 @@ UPLOAD_SECTION_BY_ID = {section["id"]: section for section in UPLOAD_SECTIONS}
 DNA_FIELD_REASONS: Dict[str, str] = {
     "Company name": "Used to personalize training, reports, and workspace branding.",
     "Company description": "Gives AI context on your positioning and value story.",
-    "Company one-pager": "A concise overview accelerates Company DNA autofill.",
+    "Company one-pager": "A concise overview accelerates Company Information autofill.",
     "Website": "Helps verify your brand and pull public positioning context.",
     "Industry": "Aligns scenarios and benchmarks to your market.",
     "Product description": "Powers product-specific roleplay prompts and talk tracks.",
@@ -72,7 +72,7 @@ DNA_FIELD_REASONS: Dict[str, str] = {
 }
 
 CHECKLIST_REASONS: Dict[str, str] = {
-    "company_dna": "Company DNA powers AI roleplays tailored to your product and ICP.",
+    "company_dna": "Company Information powers AI roleplays tailored to your product and ICP.",
     "sales_outcomes": "Defined outcomes help us measure ramp success and tailor scenarios.",
     "product_context": "Product context ensures training reflects what your team actually sells.",
     "completion_rules": "Completion rules set expectations for when reps are ready to sell.",
@@ -150,7 +150,7 @@ def _gap_items_from_dna(pipeline: ClientPipelineOut) -> List[OnboardingGapItemOu
                 question=f"Provide: {normalized}",
                 reason=DNA_FIELD_REASONS.get(
                     normalized,
-                    "This Company DNA field is required to finish onboarding setup.",
+                    "This Company Information field is required to finish onboarding setup.",
                 ),
                 category="dna",
             )

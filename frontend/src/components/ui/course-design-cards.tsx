@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse } from '@/features/hatch-admin/types/commandCenterTypes';
@@ -18,6 +18,7 @@ import {
   type TeamTrainingProgressStage,
   type TrainingProgressRep,
 } from '@/features/team/teamTrainingProgress';
+import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
 import { workspaceEmptyStateCopy } from '@/lib/workspace/workspaceOnboardingCta';
@@ -114,15 +115,15 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
     <article className="flex min-h-[268px] min-w-0 flex-col rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] sm:min-h-[276px]">
       <div className="flex min-h-0 flex-1 flex-col px-4 pb-2 pt-4">
         {/* Sole bright anchor per card — everything else stays in grey tiers */}
-        <h3 className="text-[15px] font-semibold leading-tight tracking-[-0.02em] text-[color:color-mix(in_oklab\,var(--t1)_76%\,var(--t2)_24%)] sm:text-base">
+        <h3 className="text-sn-base font-semibold leading-tight tracking-[-0.02em] text-[color:color-mix(in_oklab\,var(--t1)_76%\,var(--t2)_24%)] sm:text-base">
           {data.title}
         </h3>
-        <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-[12px] font-normal leading-relaxed text-[color:var(--t2)]">
+        <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-sn-xs font-normal leading-relaxed text-[color:var(--t2)]">
           {data.description}
         </p>
         {/* Label + bar + value on one band (bar sits “in” the progress row) */}
-        <div className="mt-5 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
-          <span className="shrink-0 text-[10px] font-medium uppercase tracking-[0.1em] text-[color:var(--t3)]">
+        <div className="mt-5 flex flex-col gap-2">
+          <span className="text-sn-xs font-medium text-[color:var(--t3)]">
             Progress
           </span>
           <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -137,7 +138,7 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
                 aria-label={`${data.title} progress ${p}%`}
               />
             </div>
-            <span className="shrink-0 text-[13px] font-medium tabular-nums text-[color:color-mix(in_oklab\,var(--t2)_28%\,var(--t1)_72%)]">
+            <span className="shrink-0 text-sn-sm font-medium tabular-nums text-[color:color-mix(in_oklab\,var(--t2)_28%\,var(--t1)_72%)]">
               {p}%
             </span>
           </div>
@@ -151,19 +152,19 @@ export function CourseDesignCard({ data }: { data: CourseDesignCardData }) {
                 {m.src ? (
                   <Image src={m.src} alt={m.alt} width={32} height={32} className="size-8 object-cover opacity-95" />
                 ) : (
-                  <span className="flex size-8 items-center justify-center bg-[color:var(--s4)] text-[11px] font-medium text-[color:color-mix(in_oklab\,var(--t2)_20%\,var(--t1)_80%)]">
+                  <span className="flex size-8 items-center justify-center bg-[color:var(--s4)] text-sn-xs font-medium text-[color:color-mix(in_oklab\,var(--t2)_20%\,var(--t1)_80%)]">
                     {m.initials}
                   </span>
                 )}
               </li>
             ))}
           </ul>
-          <p className="min-w-0 max-w-[58%] truncate text-right text-[11px] font-normal leading-snug text-[color:var(--t2)]">{data.metaLine}</p>
+          <p className="min-w-0 max-w-[58%] truncate text-right text-sn-xs font-normal leading-snug text-[color:var(--t2)]">{data.metaLine}</p>
         </div>
         <Link
           href={data.cta.href}
           className={cn(
-            'group inline-flex w-full items-center justify-center gap-2 rounded-[9px] px-3 py-2.5 text-center text-[12px] font-normal text-[color:var(--t2)]',
+            'group inline-flex w-full items-center justify-center gap-2 rounded-[9px] px-3 py-2.5 text-center text-sn-xs font-normal text-[color:var(--t2)]',
             /* Neutral base; hover = theme primary blue (same hue as --blue via --blue-h), no gray shift */
             'border-0 bg-[color:var(--s4)] transition-[background-color,color] duration-150 ease-out',
             'hover:bg-[color:var(--color-primary-hover)] hover:text-[color:var(--color-primary-text,var(--t1))]',
@@ -198,44 +199,58 @@ export function CourseDesignCardsRow({
   className,
   emptyActionPhase = null,
 }: CourseDesignCardsRowProps) {
+  const pageSize = 4;
+  const [page, setPage] = useState(1);
   const hasRepGroupingData = items.some((d) => d.repCount > 0);
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = items.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const emptyCopy = emptyActionPhase
     ? emptyActionPhase === 'invite_team'
       ? workspaceEmptyStateCopy('invite_team')
       : workspaceEmptyStateCopy('assign_course')
     : null;
   return (
-    <section aria-label="Team training progress" className={cn('min w-0 pt-5 sm:pt-8', className)}>
+    <section aria-label="Team training progress" className={cn('w-full min-w-0 pt-5 sm:pt-8', className)}>
       <header className="mb-3">
-        <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-[color:var(--t3)]">
+        <p className="text-sn-xs font-medium uppercase tracking-[0.12em] text-[color:var(--t3)]">
           {workspaceCopy.repProgress.eyebrow}
         </p>
-        <h2 className="mt-1.5 text-[14px] font-semibold tracking-[-0.02em] text-[color:color-mix(in_oklab\,var(--t1)_76%\,var(--t2)_24%)] sm:text-[15px]">
+        <h2 className="mt-1.5 text-sn-base font-semibold tracking-[-0.02em] text-[color:color-mix(in_oklab\,var(--t1)_76%\,var(--t2)_24%)] sm:text-sn-base">
           {workspaceCopy.repProgress.title}
         </h2>
-        <p className="mt-2 max-w-[64ch] text-[12px] leading-relaxed text-[color:var(--t2)]">
+        <p className="mt-2 max-w-[64ch] text-sn-xs leading-relaxed text-[color:var(--t2)]">
           {workspaceCopy.repProgress.sub}
         </p>
       </header>
       {hasRepGroupingData ? (
-        <div className="grid grid-cols-1 gap-4 [grid-auto-rows:1fr] sm:grid-cols-2 lg:grid-cols-4">
-          {items.map((d) => (
-            <CourseDesignCard key={d.id} data={d} />
-          ))}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 [grid-auto-rows:1fr] sm:grid-cols-2 lg:grid-cols-4">
+            {pageItems.map((d) => (
+              <CourseDesignCard key={d.id} data={d} />
+            ))}
+          </div>
+          <DataTablePagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={items.length}
+            itemsPerPage={pageSize}
+            onPageChange={setPage}
+          />
         </div>
       ) : (
         <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
-          <p className="text-[13px] font-semibold text-[color:var(--t1)]">
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
             {emptyCopy?.title || workspaceCopy.repProgress.emptyTitle}
           </p>
-          <p className="mt-1 text-[12px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
             {emptyCopy?.description || workspaceCopy.repProgress.emptySub}
           </p>
           <WorkspaceOnboardingEmptyActions
             phase={emptyActionPhase}
             variant="repProgress"
             assignHref="/library?tab=courses"
-            className="mt-4 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-2.5 [&_a]:text-[13px]"
+            className="mt-4 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-2.5 [&_a]:text-sn-sm"
           />
         </div>
       )}

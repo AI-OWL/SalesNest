@@ -67,7 +67,7 @@ export function OnboardingMultiSelectOptions({
   return (
     <div className={cn('flex flex-col gap-3', className)}>
       {selectionHint ? (
-        <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">{selectionHint}</p>
+        <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">{selectionHint}</p>
       ) : null}
       <div className="flex flex-col gap-2.5" role="group" aria-label="Selectable options">
         {options.map((opt) => {
@@ -80,7 +80,7 @@ export function OnboardingMultiSelectOptions({
               disabled={disabled}
               onClick={() => toggle(opt.id)}
               className={cn(
-                'flex w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3.5 text-left text-[14px] font-medium transition-[border-color,background-color,color,opacity]',
+                'flex w-full items-center justify-between gap-3 rounded-xl border-2 px-4 py-3.5 text-left text-sn-base font-medium transition-[border-color,background-color,color,opacity]',
                 isOn
                   ? 'border-[color:color-mix(in_oklab,var(--onb-blue)_55%,var(--line)_45%)] bg-[color:color-mix(in_oklab,var(--s4)_72%,transparent)] text-[color:var(--t1)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]'
                   : 'border-[color:var(--line)] bg-[color:color-mix(in_oklab,var(--s3)_85%,transparent)] text-[color:var(--t2)] hover:border-[color:color-mix(in_oklab,var(--onb-blue)_38%,var(--line)_62%)] hover:bg-[color:var(--s4)]/60',
@@ -107,7 +107,7 @@ export function OnboardingMultiSelectOptions({
 
       {showCustom ? (
         <div className="mt-1">
-          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
+          <label className="block text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">
             {customLabel}
           </label>
           <textarea
@@ -117,11 +117,11 @@ export function OnboardingMultiSelectOptions({
             rows={3}
             placeholder={customPlaceholder}
             className={cn(
-              'mt-2 w-full resize-y rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/90 px-3 py-2.5 text-[13px] leading-relaxed text-[color:var(--t1)] placeholder:text-[color:var(--t3)]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--onb-blue)]/35 disabled:opacity-45',
+              'mt-2 w-full resize-y rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/90 px-3 py-2.5 text-sn-sm leading-relaxed text-[color:var(--t1)] placeholder:text-[color:var(--t3)]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--onb-blue)]/35 disabled:opacity-45',
             )}
           />
           {customHint ? (
-            <p className="mt-1.5 text-[11px] leading-snug text-[color:var(--t3)]">{customHint}</p>
+            <p className="mt-1.5 text-sn-xs leading-snug text-[color:var(--t3)]">{customHint}</p>
           ) : null}
         </div>
       ) : null}

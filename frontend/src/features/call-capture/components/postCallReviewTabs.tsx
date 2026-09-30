@@ -52,8 +52,8 @@ export function DimensionBar({
       )}
     >
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-[13px] font-medium text-[color:var(--t1)]">{label}</h3>
-        <span className="text-[13px] font-semibold tabular-nums" style={{ color: barColor }}>
+        <h3 className="text-sn-sm font-medium text-[color:var(--t1)]">{label}</h3>
+        <span className="text-sn-sm font-semibold tabular-nums" style={{ color: barColor }}>
           {score}
         </span>
       </div>
@@ -63,7 +63,7 @@ export function DimensionBar({
           style={{ width: `${Math.min(100, score)}%`, background: barColor }}
         />
       </div>
-      <p className={cn('text-[12px] leading-relaxed', REPORT_BODY)}>{insight}</p>
+      <p className={cn('text-sn-xs leading-relaxed', REPORT_BODY)}>{insight}</p>
     </article>
   )
 }
@@ -94,9 +94,9 @@ export function PerformanceTab({
             variant === 'manager' ? 'pt-2' : cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6'),
           )}
         >
-          <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">Key moments</h2>
+          <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">Key moments</h2>
           {variant !== 'manager' ? (
-            <p className={cn('mt-1 text-[12px]', REPORT_MUTED)}>
+            <p className={cn('mt-1 text-sn-xs', REPORT_MUTED)}>
               Specific timestamps where something went well, needed work, or is worth repeating.
             </p>
           ) : null}
@@ -120,13 +120,13 @@ export function PerformanceTab({
                 >
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     {moment.timestampLabel ? (
-                      <span className={cn('font-mono text-[10px] font-semibold', REPORT_CAPTION)}>
+                      <span className={cn('font-mono text-sn-xs font-semibold', REPORT_CAPTION)}>
                         {moment.timestampLabel}
                       </span>
                     ) : null}
                     <span
                       className={cn(
-                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+                        'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-sn-xs font-bold uppercase tracking-wide',
                         styles.badge,
                       )}
                     >
@@ -134,9 +134,9 @@ export function PerformanceTab({
                       {momentTypeLabel(moment.type)}
                     </span>
                   </div>
-                  <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">{moment.label}</h3>
+                  <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">{moment.label}</h3>
                   {moment.coaching_note ? (
-                    <p className={cn('mt-2 text-[12px] leading-relaxed', REPORT_BODY)}>{moment.coaching_note}</p>
+                    <p className={cn('mt-2 text-sn-xs leading-relaxed', REPORT_BODY)}>{moment.coaching_note}</p>
                   ) : null}
                 </article>
               )
@@ -176,13 +176,13 @@ export function HatchModuleCard({ suggestion }: { suggestion: HatchModuleSuggest
     <section className="rounded-xl border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--blue)]">
+          <p className="flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
             <BookOpen className="size-3.5" aria-hidden />
             Recommended Hatch module
           </p>
-          <h3 className="mt-2 text-[15px] font-semibold text-[color:var(--t1)]">{suggestion.title}</h3>
-          <p className={cn('mt-1 text-[12px]', REPORT_MUTED)}>{suggestion.reason}</p>
-          <p className={cn('mt-2 text-[11px]', REPORT_CAPTION)}>~{suggestion.durationMin} min</p>
+          <h3 className="mt-2 text-sn-base font-semibold text-[color:var(--t1)]">{suggestion.title}</h3>
+          <p className={cn('mt-1 text-sn-xs', REPORT_MUTED)}>{suggestion.reason}</p>
+          <p className={cn('mt-2 text-sn-xs', REPORT_CAPTION)}>~{suggestion.durationMin} min</p>
         </div>
         <Button asChild className="shrink-0 rounded-[10px]">
           <Link href={href}>Start module</Link>
@@ -210,21 +210,21 @@ export function ImprovementsTab({
         {points.map((point, i) => (
           <article key={i} className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6')}>
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <span className="inline-flex size-6 items-center justify-center rounded-full bg-[color:var(--s2)] text-[11px] font-bold text-[color:var(--t1)]">
+              <span className="inline-flex size-6 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-bold text-[color:var(--t1)]">
                 {i + 1}
               </span>
-              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+              <span className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t2)]">
                 {point.dimensionLabel}
               </span>
             </div>
-            <h3 className="text-[15px] font-semibold text-[color:var(--t1)]">{point.title}</h3>
-            <p className={cn('mt-2 text-[13px] leading-relaxed', REPORT_BODY)}>{point.explanation}</p>
+            <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">{point.title}</h3>
+            <p className={cn('mt-2 text-sn-sm leading-relaxed', REPORT_BODY)}>{point.explanation}</p>
             <div className="mt-4 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-4 py-3">
-              <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300">
+              <p className="flex items-center gap-1.5 text-sn-xs font-semibold uppercase tracking-wide text-emerald-300">
                 <Lightbulb className="size-3" aria-hidden />
                 Try this instead
               </p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-emerald-50/95">{point.alternative}</p>
+              <p className="mt-1.5 text-sn-sm leading-relaxed text-emerald-50/95">{point.alternative}</p>
             </div>
           </article>
         ))}
@@ -255,7 +255,7 @@ export function TrendsTab({
   if (!hasHistory) {
     return (
       <section className={cn(ENTERPRISE_SURFACE_STATIC, 'p-6')}>
-        <p className={cn('text-[13px]', REPORT_BODY)}>{emptyMessage}</p>
+        <p className={cn('text-sn-sm', REPORT_BODY)}>{emptyMessage}</p>
       </section>
     )
   }
@@ -269,16 +269,16 @@ export function TrendsTab({
           <section key={row.key} className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5')}>
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[13px] font-semibold text-[color:var(--t1)]">{row.label}</h3>
-                <p className={cn('mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold', trendClass(row.trend))}>
+                <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">{row.label}</h3>
+                <p className={cn('mt-0.5 flex items-center gap-1.5 text-sn-xs font-semibold', trendClass(row.trend))}>
                   <TrendIcon trend={row.trend} />
                   {trendLabel(row.trend)}
                 </p>
               </div>
               <div className="text-right">
-                <span className={cn('text-[10px]', REPORT_CAPTION)}>Last {row.points.length} calls</span>
+                <span className={cn('text-sn-xs', REPORT_CAPTION)}>Last {row.points.length} calls</span>
                 {teamAvg != null ? (
-                  <p className={cn('mt-0.5 text-[10px] font-semibold tabular-nums', REPORT_MUTED)}>
+                  <p className={cn('mt-0.5 text-sn-xs font-semibold tabular-nums', REPORT_MUTED)}>
                     Team avg: {teamAvg}
                   </p>
                 ) : null}

@@ -78,9 +78,9 @@ function InventoryRow({
   return (
     <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <p className="min-w-0 flex-1 text-[13px] font-semibold text-[color:var(--t1)]">{item.title}</p>
+        <p className="min-w-0 flex-1 text-sn-sm font-semibold text-[color:var(--t1)]">{item.title}</p>
         <div className="flex shrink-0 items-center gap-1.5">
-          <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+          <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t2)]">
             {item.pipeline}
           </span>
           {showRemove ? (
@@ -106,17 +106,17 @@ function InventoryRow({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-1.5 block truncate text-[12px] font-medium text-[color:var(--blue)] hover:underline"
+          className="mt-1.5 block truncate text-sn-xs font-medium text-[color:var(--blue)] hover:underline"
         >
           {item.url}
         </a>
       ) : null}
       {item.excerpt ? (
-        <p className={cn('mt-2 text-[12px] leading-relaxed', DNA_CARD_MUTED)}>
+        <p className={cn('mt-2 text-sn-xs leading-relaxed', DNA_CARD_MUTED)}>
           {truncate(item.excerpt, 320)}
         </p>
       ) : null}
-      <p className={cn('mt-2 text-[11px]', DNA_CARD_MUTED)}>
+      <p className={cn('mt-2 text-sn-xs', DNA_CARD_MUTED)}>
         {item.origin === 'onboarding' ? 'Collected during onboarding' : 'Saved in DNA library'}
         {typeof item.charCount === 'number' ? ` · ${item.charCount.toLocaleString()} characters` : ''}
       </p>
@@ -131,12 +131,12 @@ function DrawerEmpty({ message, actionLabel, onAction }: {
 }) {
   return (
     <div className="rounded-xl border border-dashed border-[color:var(--line2)] px-4 py-10 text-center">
-      <p className={cn('text-[13px] leading-relaxed', DNA_CARD_MUTED)}>{message}</p>
+      <p className={cn('text-sn-sm leading-relaxed', DNA_CARD_MUTED)}>{message}</p>
       {actionLabel && onAction ? (
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-[12px] font-semibold text-white hover:opacity-90"
+          className="mt-4 rounded-lg bg-[color:var(--blue)] px-4 py-2 text-sn-xs font-semibold text-white hover:opacity-90"
         >
           {actionLabel}
         </button>
@@ -198,7 +198,7 @@ export function DnaMetricDetailDrawer({
     body = (
       <div className="space-y-4">
         <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
-          <div className="mb-2 flex items-center justify-between text-[12px]">
+          <div className="mb-2 flex items-center justify-between text-sn-xs">
             <span className={DNA_CARD_MUTED}>Overall</span>
             <span className="font-semibold tabular-nums text-[color:var(--t1)]">{gaps.overall}%</span>
           </div>
@@ -206,9 +206,9 @@ export function DnaMetricDetailDrawer({
             <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${gaps.overall}%` }} />
           </div>
           {gaps.remaining > 0 ? (
-            <p className={cn('mt-2 text-[12px]', DNA_CARD_MUTED)}>{gaps.remaining}% left to reach 100%.</p>
+            <p className={cn('mt-2 text-sn-xs', DNA_CARD_MUTED)}>{gaps.remaining}% left to reach 100%.</p>
           ) : (
-            <p className={cn('mt-2 text-[12px]', DNA_CARD_MUTED)}>Your profile is complete.</p>
+            <p className={cn('mt-2 text-sn-xs', DNA_CARD_MUTED)}>Your profile is complete.</p>
           )}
         </div>
 
@@ -220,11 +220,11 @@ export function DnaMetricDetailDrawer({
                 className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-[13px] font-medium text-[color:var(--t1)]">{g.label}</p>
-                  <span className="text-[12px] font-semibold tabular-nums text-[color:var(--t2)]">{g.score}%</span>
+                  <p className="text-sn-sm font-medium text-[color:var(--t1)]">{g.label}</p>
+                  <span className="text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">{g.score}%</span>
                 </div>
                 {g.missing[0] ? (
-                  <p className={cn('mt-1 text-[12px] leading-snug', DNA_CARD_MUTED)}>{g.missing[0]}</p>
+                  <p className={cn('mt-1 text-sn-xs leading-snug', DNA_CARD_MUTED)}>{g.missing[0]}</p>
                 ) : null}
               </li>
             ))}
@@ -238,7 +238,7 @@ export function DnaMetricDetailDrawer({
               handleClose()
               window.setTimeout(onStartGuided, 300)
             }}
-            className="w-full rounded-lg bg-[color:var(--blue)] py-2.5 text-[13px] font-semibold text-white hover:opacity-90"
+            className="w-full rounded-lg bg-[color:var(--blue)] py-2.5 text-sn-sm font-semibold text-white hover:opacity-90"
           >
             Answer questions to improve
           </button>
@@ -340,10 +340,10 @@ export function DnaMetricDetailDrawer({
                 <Icon className="size-5 text-[color:var(--t1)]" aria-hidden />
               </span>
               <div>
-                <h2 id="dna-metric-drawer-title" className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+                <h2 id="dna-metric-drawer-title" className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
                   {meta.title}
                 </h2>
-                <p className={cn('mt-0.5 text-[12px] leading-snug', DNA_CARD_MUTED)}>{meta.subtitle}</p>
+                <p className={cn('mt-0.5 text-sn-xs leading-snug', DNA_CARD_MUTED)}>{meta.subtitle}</p>
               </div>
             </div>
             <button

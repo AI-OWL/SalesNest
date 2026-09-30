@@ -99,7 +99,7 @@ export function RepPerformanceDateRangeControl({
           repAnalyticsUi.interactive,
           'inline-flex h-9 min-w-[168px] items-center justify-between gap-2 rounded-[10px]',
           'border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-3',
-          'text-[13px] font-medium text-[color:var(--t1)]',
+          'text-sn-sm font-medium text-[color:var(--t1)]',
           'transition-colors hover:border-[color:rgba(16,24,40,0.16)] hover:bg-[color:var(--s1)] dark:hover:border-[color:rgba(255,255,255,0.12)] dark:hover:bg-[color:var(--s3)]',
           open && 'border-[color:var(--blue)]/30 bg-[color:var(--blue)]/[0.06]',
         )}
@@ -133,7 +133,7 @@ export function RepPerformanceDateRangeControl({
                   }}
                   className={cn(
                     repAnalyticsUi.interactive,
-                    'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-[13px]',
+                    'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sn-sm',
                     allActive
                       ? 'bg-[color:var(--blue)]/[0.1] font-semibold text-[color:var(--blue)]'
                       : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/60',
@@ -153,7 +153,7 @@ export function RepPerformanceDateRangeControl({
                       onClick={() => selectPreset(opt.days)}
                       className={cn(
                         repAnalyticsUi.interactive,
-                        'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-[13px]',
+                        'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sn-sm',
                         active
                           ? 'bg-[color:var(--blue)]/[0.1] font-semibold text-[color:var(--blue)]'
                           : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/60',
@@ -171,7 +171,7 @@ export function RepPerformanceDateRangeControl({
                   onClick={openCustom}
                   className={cn(
                     repAnalyticsUi.interactive,
-                    'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-[13px]',
+                    'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sn-sm',
                     customActive
                       ? 'bg-[color:var(--blue)]/[0.1] font-semibold text-[color:var(--blue)]'
                       : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/60',
@@ -184,38 +184,38 @@ export function RepPerformanceDateRangeControl({
             </ul>
           ) : (
             <div className="p-4">
-              <p className="text-[12px] font-medium text-[color:var(--t2)]">Pick your dates</p>
+              <p className="text-sn-xs font-medium text-[color:var(--t2)]">Pick your dates</p>
               <div className="mt-3 grid grid-cols-2 gap-2.5">
                 <label className="flex flex-col gap-1">
-                  <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">From</span>
+                  <span className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">From</span>
                   <input
                     type="date"
                     value={draftStart}
                     max={draftEnd || isoDateOnly(new Date())}
                     onChange={(e) => setDraftStart(e.target.value)}
-                    className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-[12px] text-[color:var(--t1)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30"
+                    className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-sn-xs text-[color:var(--t1)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
-                  <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">To</span>
+                  <span className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">To</span>
                   <input
                     type="date"
                     value={draftEnd}
                     min={draftStart || undefined}
                     max={isoDateOnly(new Date())}
                     onChange={(e) => setDraftEnd(e.target.value)}
-                    className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-[12px] text-[color:var(--t1)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30"
+                    className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-sn-xs text-[color:var(--t1)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30"
                   />
                 </label>
               </div>
               {customTooLong ? (
-                <p className="mt-2 text-[11px] text-amber-400/90">Maximum range is 365 days.</p>
+                <p className="mt-2 text-sn-xs text-amber-400/90">Maximum range is 365 days.</p>
               ) : null}
               <div className="mt-3 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setCustomMode(false)}
-                  className="rounded-lg px-3 py-1.5 text-[12px] text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+                  className="rounded-lg px-3 py-1.5 text-sn-xs text-[color:var(--t2)] hover:text-[color:var(--t1)]"
                 >
                   Back
                 </button>
@@ -223,7 +223,7 @@ export function RepPerformanceDateRangeControl({
                   type="button"
                   onClick={applyCustom}
                   disabled={!draftStart || !draftEnd || customTooLong}
-                  className="rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-[12px] font-semibold text-white disabled:opacity-50"
+                  className="rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-sn-xs font-semibold text-white disabled:opacity-50"
                 >
                   Apply
                 </button>

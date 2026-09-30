@@ -69,7 +69,7 @@ export function LibraryModulePagination({
       aria-label="Course list pagination"
     >
       <div className="min-w-0 space-y-0.5">
-        <p className="text-[13px] leading-snug text-[color:var(--t2)]">
+        <p className="text-sn-sm leading-snug text-[color:var(--t2)]">
           Showing{' '}
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">
             {start}–{end}
@@ -112,7 +112,7 @@ export function LibraryModulePagination({
               item === 'ellipsis' ? (
                 <span
                   key={`e-${i}`}
-                  className="inline-flex min-w-8 select-none items-center justify-center text-[13px] font-medium text-[color:var(--t3)]"
+                  className="inline-flex min-w-8 select-none items-center justify-center text-sn-sm font-medium text-[color:var(--t3)]"
                   aria-hidden
                 >
                   …
@@ -125,7 +125,7 @@ export function LibraryModulePagination({
                   aria-current={item === current ? 'page' : undefined}
                   onClick={() => onPageChange(item)}
                   className={cn(
-                    'inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg px-2 text-[13px] font-semibold tabular-nums transition-colors',
+                    'inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sn-sm font-semibold tabular-nums transition-colors',
                     item === current
                       ? 'bg-[color:var(--s3)] text-[color:var(--t1)] ring-1 ring-[color:var(--blue)]'
                       : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',

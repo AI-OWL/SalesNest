@@ -11,7 +11,7 @@ type LibraryTabsProps = {
 }
 
 const TABS: { key: LibraryMainTab; label: string }[] = [
-  { key: 'courses', label: 'Courses' },
+  { key: 'courses', label: 'Training' },
   { key: 'live', label: 'Live' },
   { key: 'drafts', label: 'Drafts' },
   { key: 'archived', label: 'Archived' },
@@ -32,7 +32,7 @@ export function LibraryTabs({ counts, activeTab, onTabChange }: LibraryTabsProps
               role="tab"
               aria-selected={active}
               className={cn(
-                'relative flex items-center gap-2 rounded-t-lg px-3 py-3 text-[14px] transition-colors duration-150 sm:px-3.5',
+                'relative flex items-center gap-2 rounded-t-lg px-3 py-3 text-sn-base transition-colors duration-150 sm:px-3.5',
                 active
                   ? 'font-semibold text-[color:var(--t1)] after:pointer-events-none after:absolute after:inset-x-1 after:bottom-0 after:h-0.5 after:rounded-full after:bg-[color:var(--blue)]'
                   : 'font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -42,7 +42,7 @@ export function LibraryTabs({ counts, activeTab, onTabChange }: LibraryTabsProps
               <span>{t.label}</span>
               <span
                 className={cn(
-                  'inline-flex min-h-[1.35rem] min-w-[1.35rem] items-center justify-center rounded-md px-1.5 text-[11px] font-bold tabular-nums',
+                  'inline-flex min-h-[1.35rem] min-w-[1.35rem] items-center justify-center rounded-md px-1.5 text-sn-xs font-bold tabular-nums',
                   active
                     ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
                     : zero

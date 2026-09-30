@@ -24,7 +24,7 @@ export function DnaFieldLabel({
     <Label
       htmlFor={htmlFor}
       className={cn(
-        'flex flex-wrap items-baseline gap-x-1.5 gap-y-0 text-[13.5px] font-semibold leading-snug tracking-tight text-foreground',
+        'flex flex-wrap items-baseline gap-x-1.5 gap-y-0 text-sn-sm font-semibold leading-snug tracking-tight text-foreground',
         className,
       )}
     >
@@ -35,7 +35,7 @@ export function DnaFieldLabel({
         </span>
       ) : null}
       {optional ? (
-        <span className="text-[13px] font-normal text-muted-foreground">(optional)</span>
+        <span className="text-sn-sm font-normal text-muted-foreground">(optional)</span>
       ) : null}
       {required ? <span className="sr-only">(required)</span> : null}
     </Label>

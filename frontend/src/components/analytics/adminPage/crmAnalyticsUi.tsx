@@ -48,19 +48,38 @@ export function buildCrmMetrics(data: CrmIntegrationsAnalyticsPayload): AdminMet
         summary.connectedCrms > 0
           ? WORKSPACE_KPI_ICON_SHELL.emerald
           : WORKSPACE_KPI_ICON_SHELL.orange,
+      report: {
+        why: 'CRMs linked to this workspace.',
+        parts: [
+          { label: 'CRMs', value: String(summary.connectedCrms) },
+          { label: 'Other tools', value: String(data.connected_workspaces) },
+        ],
+        ramp:
+          summary.connectedCrms > 0
+            ? 'The CRM is connected. Check the last update.'
+            : 'Connect the CRM so practice uses real deals.',
+      },
     },
     {
-      title: 'Deals in DNA',
+      title: 'Deals in Company Information',
       value: summary.dealsInDna.toLocaleString(),
       caption:
         summary.dealsInDna > 0
-          ? 'From last CRM sync / enrichment'
-          : 'Run a deal sync to populate',
+          ? 'From the last CRM update'
+          : 'Update deals to fill this in',
       icon: Briefcase,
       iconShell:
         summary.dealsInDna > 0
           ? WORKSPACE_KPI_ICON_SHELL.sky
           : WORKSPACE_KPI_ICON_SHELL.neutral,
+      report: {
+        why: 'Deals brought into company knowledge.',
+        parts: [{ label: 'Deals', value: summary.dealsInDna.toLocaleString() }],
+        ramp:
+          summary.dealsInDna > 0
+            ? 'Use these deals in the next practice.'
+            : 'Update deals from the CRM.',
+      },
     },
     {
       title: 'Field objections',
@@ -78,6 +97,19 @@ export function buildCrmMetrics(data: CrmIntegrationsAnalyticsPayload): AdminMet
           : fieldObjs > 0
             ? WORKSPACE_KPI_ICON_SHELL.violet
             : WORKSPACE_KPI_ICON_SHELL.neutral,
+      report: {
+        why: 'Objections taken from deal notes.',
+        parts: [
+          { label: 'Objections', value: String(fieldObjs) },
+          { label: 'No scenario yet', value: String(uncovered) },
+        ],
+        ramp:
+          uncovered > 0
+            ? 'Add a scenario for each objection that has no practice.'
+            : fieldObjs > 0
+              ? 'Each objection has a scenario.'
+              : 'Update deals so objections can show up here.',
+      },
     },
     {
       title: 'Sync success',
@@ -96,6 +128,20 @@ export function buildCrmMetrics(data: CrmIntegrationsAnalyticsPayload): AdminMet
           : (summary.syncSuccessRate ?? 100) >= 90
             ? WORKSPACE_KPI_ICON_SHELL.emerald
             : WORKSPACE_KPI_ICON_SHELL.amber,
+      report: {
+        why: 'Share of CRM updates that finished.',
+        parts: [
+          {
+            label: 'Landed',
+            value: summary.syncSuccessRate == null ? ADMIN_EMPTY : `${summary.syncSuccessRate}%`,
+          },
+          { label: 'Failed', value: String(summary.syncErrors) },
+        ],
+        ramp:
+          summary.syncErrors > 0
+            ? 'Retry the failed CRM update.'
+            : 'Updates are landing. No action needed.',
+      },
     },
   ];
 }
@@ -132,10 +178,10 @@ export function CrmAnalyticsHeader({
     <div className={ADMIN_DENSE_STACK}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
-          <p className="text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+          <p className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             CRM · <span className="font-medium text-[color:var(--t2)]">{period}</span>
           </p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-[color:var(--t2)]">
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sn-sm text-[color:var(--t2)]">
             {microBits.map((bit, i) => (
               <span key={`${bit}-${i}`} className="inline-flex items-center gap-2">
                 {i > 0 ? <span aria-hidden>·</span> : null}

@@ -13,7 +13,7 @@ const Table = React.forwardRef<
     <table
       ref={ref}
       className={cn(
-        'sn-data-table w-full caption-bottom border-collapse text-sm',
+        'sn-data-table sn-table-05 w-full caption-bottom border-collapse text-sm',
         TABLE_BODY_TEXT_CLASS,
         className,
       )}
@@ -130,11 +130,10 @@ const TableHead = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <th
     ref={ref}
-    className={cn(
-      'h-11 px-4 text-left align-middle text-[11px] font-semibold uppercase tracking-[0.07em]',
+      className={cn(
+      'h-12 px-4 text-left align-middle text-sm font-medium normal-case tracking-normal text-muted-foreground',
       '[&:has([role=checkbox])]:pr-0',
       className,
-      TABLE_BODY_TEXT_CLASS,
     )}
     {...props}
   />
@@ -148,8 +147,7 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      // Branches body baseline
-      'px-4 py-3.5 align-middle text-[15px] tracking-[-0.01em] [&:has([role=checkbox])]:pr-0',
+      'p-4 align-middle text-sm tracking-[-0.01em] [&:has([role=checkbox])]:pr-0',
       className,
       TABLE_BODY_TEXT_CLASS,
     )}

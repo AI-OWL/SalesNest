@@ -8,9 +8,11 @@ import { PainPoints } from '@/components/sections/PainPoints'
 import { Journey } from '@/components/sections/Journey'
 import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
+import { ConnectSystemsSection } from '@/components/sections/ConnectSystemsSection'
 import { PricingClose } from '@/components/sections/PricingClose'
 import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
+import { useLandingSectionSnap } from '@/hooks/useLandingSectionSnap'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
 
 type CosmosLandingPageProps = {
@@ -19,6 +21,7 @@ type CosmosLandingPageProps = {
 
 export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
   useReveal('.obsidian-cosmos .reveal')
+  useLandingSectionSnap(true)
 
   useEffect(() => {
     const root = document.documentElement
@@ -36,39 +39,39 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
 
       <div className="cosmos-viewport-scroller">
         <main className="cosmos-main">
-          {/* ── SECTION 1: Hero + product preview ── */}
-          {/* No CosmosFlowBoundary here — hero owns its full viewport */}
-          <HeroSection3D subtitle={heroSubtitle} />
-
-          <hr className="section-divider" />
-
-          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
-            <PainPoints />
-          </CosmosFlowBoundary>
-
-          <hr className="section-divider" />
-
-          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
-            <Journey />
-          </CosmosFlowBoundary>
-
-          <hr className="section-divider" />
-
-          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
-            <VoiceShowcase />
-          </CosmosFlowBoundary>
-
-          <hr className="section-divider" />
-
-          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
-            <TestimonialsSection />
-          </CosmosFlowBoundary>
-
-          <hr className="section-divider" />
-
-          <CosmosFlowBoundary gridAccent chromeWeight="soft" snap={false}>
-            <PricingClose />
-          </CosmosFlowBoundary>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <HeroSection3D subtitle={heroSubtitle} />
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <PainPoints />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <Journey />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <VoiceShowcase />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <TestimonialsSection />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <ConnectSystemsSection />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <PricingClose />
+            </CosmosFlowBoundary>
+          </div>
         </main>
       </div>
       </div>

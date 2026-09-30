@@ -103,16 +103,16 @@ function TenureTooltip({
   const row = payload[0]!.payload;
   return (
     <div className="min-w-[176px] rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 py-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
-      <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[color:var(--t1)]">
+      <p className="flex items-center gap-1.5 text-sn-sm font-semibold text-[color:var(--t1)]">
         <span
           className="size-2.5 rounded-full ring-2 ring-[color:var(--s3)]"
           style={{ background: row.color }}
           aria-hidden
         />
         {row.legend}
-        <span className={cn('ml-0.5 text-[11px] font-medium', PR.faint)}>({row.label})</span>
+        <span className={cn('ml-0.5 text-sn-xs font-medium', PR.faint)}>({row.label})</span>
       </p>
-      <p className={cn('mt-1.5 text-[12.5px]', PR.dim)}>
+      <p className={cn('mt-1.5 text-sn-sm', PR.dim)}>
         <>
           Avg tenure{' '}
           <span className="font-semibold tabular-nums text-[color:var(--t1)]">
@@ -293,10 +293,10 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
   return (
     <div className={PR.gapCards}>
       <div>
-        <h2 className={cn('text-[15px] font-semibold tracking-[-0.02em]', PR.text)}>
+        <h2 className={cn('text-sn-base font-semibold tracking-[-0.02em]', PR.text)}>
           Turnover risk / retention signals
         </h2>
-        <p className={cn('mt-0.5 max-w-3xl text-[12.5px]', PR.dim)}>
+        <p className={cn('mt-0.5 max-w-3xl text-sn-sm', PR.dim)}>
           Early warning list for reps at {branchName}: declining engagement and readiness
           before they leave.
         </p>
@@ -316,10 +316,10 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
               className="size-10 stroke-[1.4] text-[color:var(--t2)] opacity-50"
               aria-hidden
             />
-            <p className={cn('mt-4 text-[15px] font-semibold', PR.text)}>
+            <p className={cn('mt-4 text-sn-base font-semibold', PR.text)}>
               No reps currently flagged
             </p>
-            <p className={cn('mt-1.5 max-w-md text-[13px] leading-relaxed', PR.faint)}>
+            <p className={cn('mt-1.5 max-w-md text-sn-sm leading-relaxed', PR.faint)}>
               Nothing needs intervention at this branch right now: engagement and readiness
               trends are stable across all {branchReps.length} reps.
             </p>
@@ -364,6 +364,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             totalItems={paged.totalItems}
             pageSize={paged.pageSize}
             onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
           >
             {paged.slice.map((row, i) => (
               <TeamTableDataRow
@@ -384,7 +385,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
                 <TeamTableCell compact>
                   <span
                     className={cn(
-                      'text-[15px] font-bold tabular-nums',
+                      'text-sn-base font-bold tabular-nums',
                       riskScoreClass(row.riskScore),
                     )}
                   >
@@ -396,7 +397,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
                     {row.contributingFactors.slice(0, 2).map((f) => (
                       <li
                         key={f}
-                        className="flex gap-2 text-[12.5px] leading-snug text-[color:var(--t2)]"
+                        className="flex gap-2 text-sn-sm leading-snug text-[color:var(--t2)]"
                       >
                         <span
                           className="mt-[7px] size-1 shrink-0 rounded-full bg-[color:var(--a)]"
@@ -406,13 +407,13 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
                       </li>
                     ))}
                     {row.contributingFactors.length > 2 ? (
-                      <li className="pl-3 text-[11.5px] font-medium text-[color:var(--t2)]">
+                      <li className="pl-3 text-sn-xs font-medium text-[color:var(--t2)]">
                         +{row.contributingFactors.length - 2} more
                       </li>
                     ) : null}
                   </ul>
                 </TeamTableCell>
-                <TeamTableCell compact className="max-w-[280px] text-[12.5px] text-[color:var(--t1)]">
+                <TeamTableCell compact className="max-w-[280px] text-sn-sm text-[color:var(--t1)]">
                   {row.suggestedAction}
                 </TeamTableCell>
               </TeamTableDataRow>
@@ -423,18 +424,18 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             <PeoplePanel className={cn(PR.radiusLg)}>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className={cn('text-[11px] font-semibold uppercase tracking-[0.07em]', PR.faint)}>
+                  <p className={cn('text-sn-xs font-semibold uppercase tracking-[0.07em]', PR.faint)}>
                     Rep detail
                   </p>
-                  <h3 className={cn('mt-0.5 text-[16px] font-semibold tracking-[-0.02em]', PR.text)}>
+                  <h3 className={cn('mt-0.5 text-sn-md font-semibold tracking-[-0.02em]', PR.text)}>
                     {selected.name}
                   </h3>
-                  <p className={cn('mt-0.5 text-[12.5px]', PR.dim)}>{branchName}</p>
+                  <p className={cn('mt-0.5 text-sn-sm', PR.dim)}>{branchName}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <span
                     className={cn(
-                      'text-[15px] font-bold tabular-nums',
+                      'text-sn-base font-bold tabular-nums',
                       riskScoreClass(selected.riskScore),
                     )}
                   >
@@ -452,14 +453,14 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
               </div>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
-                  <p className={cn('mb-2 text-[11px] font-semibold uppercase tracking-[0.06em]', PR.faint)}>
+                  <p className={cn('mb-2 text-sn-xs font-semibold uppercase tracking-[0.06em]', PR.faint)}>
                     Contributing factors
                   </p>
                   <ul className="space-y-2">
                     {selected.contributingFactors.map((f) => (
                       <li
                         key={f}
-                        className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--t1)_8%,transparent)] px-3 py-2.5 text-[13px] text-[color:var(--t1)]"
+                        className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--t1)_8%,transparent)] px-3 py-2.5 text-sn-sm text-[color:var(--t1)]"
                       >
                         {f}
                       </li>
@@ -467,10 +468,10 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
                   </ul>
                 </div>
                 <div>
-                  <p className={cn('mb-2 text-[11px] font-semibold uppercase tracking-[0.06em]', PR.faint)}>
+                  <p className={cn('mb-2 text-sn-xs font-semibold uppercase tracking-[0.06em]', PR.faint)}>
                     Suggested action
                   </p>
-                  <div className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--blue)_20%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_7%,var(--s3))] px-3.5 py-3 text-[13px] leading-snug text-[color:var(--t1)]">
+                  <div className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--blue)_20%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_7%,var(--s3))] px-3.5 py-3 text-sn-sm leading-snug text-[color:var(--t1)]">
                     {selected.suggestedAction}
                   </div>
                 </div>
@@ -488,7 +489,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
             title="Retention correlation"
             subtitle={`Readiness band vs average program tenure at ${branchName}.`}
           />
-          <p className={cn('mt-3 text-[12.5px] leading-relaxed', PR.dim)}>
+          <p className={cn('mt-3 text-sn-sm leading-relaxed', PR.dim)}>
             Built from Hatch enrollment tenure for the {branchReps.length} learners on this
             rooftop. Bands with no reps are omitted.
           </p>
@@ -639,7 +640,7 @@ export function TurnoverRiskTab({ model }: { model: PeopleReadinessModel }) {
                     style={{ background: b.color }}
                     aria-hidden
                   />
-                  <span className="text-[11.5px] font-medium text-[color:var(--t2)]">
+                  <span className="text-sn-xs font-medium text-[color:var(--t2)]">
                     {b.legend}
                   </span>
                 </div>

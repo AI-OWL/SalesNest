@@ -16,10 +16,10 @@ logger = logging.getLogger(__name__)
 
 # Display titles → skill-scope sentence (also used by hatch_curriculum_digest.j2).
 MODULE_SKILL_SCOPE: dict[str, str] = {
-    "Company DNA": (
+    "Company Information": (
         "accurately explain the company — what it does, who it serves, and how it helps customers"
     ),
-    "Company DNA — Overview": (
+    "Company Information — Overview": (
         "accurately explain the company — what it does, who it serves, and how it helps customers"
     ),
     "Your Role and Impact": (
@@ -256,7 +256,7 @@ def is_trainee_facing_brief(text: str) -> bool:
     return not any(n in lower for n in _BOT_AUDIENCE_FRAMING)
 
 _TITLE_TO_KEY: Tuple[Tuple[str, str], ...] = (
-    ("company dna", "company_dna"),
+    ("Company Information", "company_dna"),
     ("company info", "company_dna"),
     ("company overview", "company_dna"),
     ("role and impact", "role_impact"),

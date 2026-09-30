@@ -39,18 +39,18 @@ function SummaryBadges({ summary }: { summary: TeamConnectionStatusResponse['sum
   if (summary.required_count === 0) return null
   return (
     <div className="flex flex-wrap gap-2">
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:color-mix(in_oklab,#30d158_35%,var(--line2))] bg-[color:color-mix(in_oklab,#30d158_8%,var(--s2))] px-2.5 py-1 text-[11px] font-semibold text-[#30d158]">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:color-mix(in_oklab,#30d158_35%,var(--line2))] bg-[color:color-mix(in_oklab,#30d158_8%,var(--s2))] px-2.5 py-1 text-sn-xs font-semibold text-[#30d158]">
         <CheckCircle2 className="size-3" aria-hidden />
         {summary.fully_connected} fully connected
       </span>
       {summary.partial > 0 ? (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:color-mix(in_oklab,#fbbf24_35%,var(--line2))] bg-[color:color-mix(in_oklab,#fbbf24_8%,var(--s2))] px-2.5 py-1 text-[11px] font-semibold text-amber-300">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:color-mix(in_oklab,#fbbf24_35%,var(--line2))] bg-[color:color-mix(in_oklab,#fbbf24_8%,var(--s2))] px-2.5 py-1 text-sn-xs font-semibold text-amber-300">
           <AlertCircle className="size-3" aria-hidden />
           {summary.partial} partial
         </span>
       ) : null}
       {summary.none_connected > 0 ? (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:color-mix(in_oklab,#ff453a_35%,var(--line2))] bg-[color:color-mix(in_oklab,#ff453a_8%,var(--s2))] px-2.5 py-1 text-[11px] font-semibold text-[#ff6b6b]">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[color:color-mix(in_oklab,#ff453a_35%,var(--line2))] bg-[color:color-mix(in_oklab,#ff453a_8%,var(--s2))] px-2.5 py-1 text-sn-xs font-semibold text-[#ff6b6b]">
           <MinusCircle className="size-3" aria-hidden />
           {summary.none_connected} not connected
         </span>
@@ -95,7 +95,7 @@ export function TeamWorkspaceConnectionStatus({ embedded = false }: { embedded?:
         id="team-workspace-status"
         className={cn(
           embedded ? panelShell : '',
-          'flex items-center justify-center gap-2 py-12 text-[13px] text-[color:var(--t2)]',
+          'flex items-center justify-center gap-2 py-12 text-sn-sm text-[color:var(--t2)]',
           !embedded && 'border-t border-[color:var(--line)] px-7',
         )}
       >
@@ -111,7 +111,7 @@ export function TeamWorkspaceConnectionStatus({ embedded = false }: { embedded?:
         id="team-workspace-status"
         className={cn(
           embedded ? panelShell : '',
-          'px-5 py-8 text-[13px] text-[#ff6b6b]',
+          'px-5 py-8 text-sn-sm text-[#ff6b6b]',
           !embedded && 'border-t border-[color:var(--line)] px-7',
         )}
       >
@@ -128,8 +128,8 @@ export function TeamWorkspaceConnectionStatus({ embedded = false }: { embedded?:
     return (
       <section id="team-workspace-status" className={embedded ? panelShell : 'scroll-mt-24 border-t border-[color:var(--line)] px-7 pb-10 pt-8'}>
         <div className="border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
-          <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Workspace connections</h2>
-          <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+          <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Workspace connections</h2>
+          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
             Connect workspace tools in{' '}
             <Link href="/settings/integrations" className="font-medium text-[color:var(--blue)] hover:underline">
               Integrations
@@ -145,8 +145,8 @@ export function TeamWorkspaceConnectionStatus({ embedded = false }: { embedded?:
     return (
       <section id="team-workspace-status" className={embedded ? panelShell : 'scroll-mt-24 border-t border-[color:var(--line)] px-7 pb-10 pt-8'}>
         <div className="px-5 py-8 sm:px-6">
-          <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">Workspace connections</h2>
-          <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+          <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Workspace connections</h2>
+          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
             No sales reps on this team yet. Invite reps to see their connection status.
           </p>
         </div>
@@ -163,11 +163,12 @@ export function TeamWorkspaceConnectionStatus({ embedded = false }: { embedded?:
         description="Track which reps have connected the tools your team requires."
         icon={Plug}
         count={members.length}
-        pageSize={CONNECTIONS_PAGE_SIZE}
-        currentPage={connectionsPagination.page}
-        totalPages={connectionsPagination.totalPages}
-        totalItems={members.length}
-        onPageChange={connectionsPagination.setPage}
+          pageSize={connectionsPagination.pageSize}
+          currentPage={connectionsPagination.page}
+          totalPages={connectionsPagination.totalPages}
+          totalItems={members.length}
+          onPageChange={connectionsPagination.setPage}
+          onPageSizeChange={connectionsPagination.setPageSize}
         minWidth="640px"
         headerExtra={<SummaryBadges summary={summary} />}
         thead={
@@ -191,7 +192,7 @@ export function TeamWorkspaceConnectionStatus({ embedded = false }: { embedded?:
             <TeamTableCell>
               <p className="truncate font-medium text-[color:var(--t1)]">{member.full_name}</p>
               {member.email ? (
-                <p className="truncate text-[11px] text-[color:var(--t3)]">{member.email}</p>
+                <p className="truncate text-sn-xs text-[color:var(--t3)]">{member.email}</p>
               ) : null}
             </TeamTableCell>
             {required_providers.map((prov) => {
@@ -207,14 +208,14 @@ export function TeamWorkspaceConnectionStatus({ embedded = false }: { embedded?:
             })}
             <TeamTableCell className="text-right">
               {member.is_fully_connected ? (
-                <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#30d158]">
+                <span className="inline-flex items-center gap-1 text-sn-xs font-semibold text-[#30d158]">
                   <CheckCircle2 className="size-3.5" aria-hidden />
                   All set
                 </span>
               ) : member.connected_count === 0 ? (
-                <span className="text-[12px] font-semibold text-[#ff6b6b]">None</span>
+                <span className="text-sn-xs font-semibold text-[#ff6b6b]">None</span>
               ) : (
-                <span className="text-[12px] font-semibold text-amber-300">
+                <span className="text-sn-xs font-semibold text-amber-300">
                   {member.connected_count}/{summary.required_count}
                 </span>
               )}

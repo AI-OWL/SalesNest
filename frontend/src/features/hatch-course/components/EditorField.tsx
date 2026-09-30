@@ -11,7 +11,7 @@ export function EditorField({ label, hint, children }: EditorFieldProps) {
   return (
     <div className="space-y-1.5">
       <label className={editorFieldLabel}>{label}</label>
-      {hint ? <p className="text-[12px] leading-relaxed text-[color:var(--t3)]">{hint}</p> : null}
+      {hint ? <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">{hint}</p> : null}
       {children}
     </div>
   )

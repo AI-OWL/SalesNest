@@ -172,15 +172,15 @@ export function FloatingAiAssistant({
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="truncate text-[15px] font-semibold tracking-tight text-[color:var(--t1)]">
+                  <p className="truncate text-sn-base font-semibold tracking-tight text-[color:var(--t1)]">
                     {title}
                   </p>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-sn-xs font-medium text-emerald-400">
                     <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
                     Online
                   </span>
                 </div>
-                <p className="truncate text-[11px] text-[color:var(--t2)]">{subtitle}</p>
+                <p className="truncate text-sn-xs text-[color:var(--t2)]">{subtitle}</p>
               </div>
             </div>
             <button
@@ -202,7 +202,7 @@ export function FloatingAiAssistant({
               >
                 <div
                   className={cn(
-                    'max-w-[88%] px-3.5 py-2.5 text-[13px] leading-relaxed',
+                    'max-w-[88%] px-3.5 py-2.5 text-sn-sm leading-relaxed',
                     m.role === 'user'
                       ? 'rounded-2xl rounded-br-md bg-[color:var(--blue)] text-white shadow-sm'
                       : 'rounded-2xl rounded-bl-md border border-[color:var(--line)] bg-[color:var(--s4)] text-[color:var(--t1)] shadow-sm',
@@ -228,7 +228,7 @@ export function FloatingAiAssistant({
           {/* Composer */}
           <div className="border-t border-[color:var(--line2)] bg-[color:var(--s1)]/80 px-4 pb-4 pt-3 backdrop-blur-sm">
             {footerControls ? <div className="mb-2">{footerControls}</div> : null}
-            {error ? <p className="mb-2 text-[11px] text-destructive">{error}</p> : null}
+            {error ? <p className="mb-2 text-sn-xs text-destructive">{error}</p> : null}
 
             <div className="relative overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s3)]">
               <textarea
@@ -237,22 +237,22 @@ export function FloatingAiAssistant({
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
                 rows={3}
-                className="w-full resize-none border-none bg-transparent px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t2)]"
+                className="w-full resize-none border-none bg-transparent px-4 py-3 text-sn-sm leading-relaxed text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t2)]"
                 placeholder={placeholder}
                 style={{ scrollbarWidth: 'none' }}
               />
               <div className="flex items-center justify-between gap-3 px-3 pb-3">
-                <div className="flex items-center gap-1.5 text-[10px] text-[color:var(--t2)]">
+                <div className="flex items-center gap-1.5 text-sn-xs text-[color:var(--t2)]">
                   <Info className="size-3 shrink-0" aria-hidden />
                   <span>
-                    <kbd className="rounded border border-[color:var(--line2)] bg-[color:var(--s2)] px-1 py-0.5 font-mono text-[10px]">
+                    <kbd className="rounded border border-[color:var(--line2)] bg-[color:var(--s2)] px-1 py-0.5 font-mono text-sn-xs">
                       Enter
                     </kbd>{' '}
                     send · Shift+Enter new line
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] tabular-nums text-[color:var(--t2)]">
+                  <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">
                     {charCount}/{maxChars}
                   </span>
                   <button

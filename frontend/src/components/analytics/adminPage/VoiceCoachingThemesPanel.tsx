@@ -114,11 +114,11 @@ export function VoiceCoachingThemesPanel({
         height="md"
         footer={
           <ul className="space-y-1">
-            <li className="pb-1 text-[11px] font-medium text-[color:var(--t2)]">
+            <li className="pb-1 text-sn-xs font-medium text-[color:var(--t2)]">
               Reps on this theme
             </li>
             {focusReps.length === 0 ? (
-              <li className="text-[12px] text-[color:var(--t2)]">No reps tagged yet.</li>
+              <li className="text-sn-xs text-[color:var(--t2)]">No reps tagged yet.</li>
             ) : (
               focusReps.map((rep) => (
                 <li key={rep.userId}>
@@ -130,11 +130,11 @@ export function VoiceCoachingThemesPanel({
                       A_FOCUS,
                     )}
                   >
-                    <span className="truncate text-[12.5px] font-medium text-[color:var(--t1)]">
+                    <span className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                       {rep.name}
                     </span>
                     <span
-                      className="shrink-0 text-[12.5px] font-semibold tabular-nums"
+                      className="shrink-0 text-sn-sm font-semibold tabular-nums"
                       style={{
                         color:
                           rep.avgScore == null ? 'var(--t3)' : scoreFill(rep.avgScore),

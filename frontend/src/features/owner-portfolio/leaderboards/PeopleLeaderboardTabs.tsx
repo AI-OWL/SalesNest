@@ -21,7 +21,7 @@ function RankCell({ rank }: { rank: number }) {
   return (
     <span
       className={cn(
-        'inline-flex size-7 items-center justify-center rounded-md text-[12px] font-bold tabular-nums',
+        'inline-flex size-7 items-center justify-center rounded-md text-sn-xs font-bold tabular-nums',
         rankBadgeClass(rank),
       )}
     >
@@ -51,7 +51,7 @@ function SearchBox({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-[12.5px] shadow-none"
+        className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-sm shadow-none"
         aria-label={label}
       />
     </div>
@@ -77,7 +77,7 @@ export function ManagersLeaderboardTab({
 
   return (
     <div className="space-y-5">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         Managers ranked by engagement and review responsiveness. Select a manager for the full
         performance report.
       </p>
@@ -122,6 +122,7 @@ export function ManagersLeaderboardTab({
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[860px]"
       >
         {paged.slice.map((row, i) => (
@@ -206,7 +207,7 @@ export function SalesRepsLeaderboardTab({
 
   return (
     <div className="space-y-5">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         Sales reps ranked by quiz performance and readiness band. Select a rep for the full skill
         report.
       </p>
@@ -251,6 +252,7 @@ export function SalesRepsLeaderboardTab({
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[900px]"
       >
         {paged.slice.map((row, i) => (
@@ -323,7 +325,7 @@ export function UsersLeaderboardTab({
 
   return (
     <div className="space-y-5">
-      <p className="text-[12.5px] text-[color:var(--t2)]">
+      <p className="text-sn-sm text-[color:var(--t2)]">
         Combined ranking of managers and sales reps by performance score. Select anyone for the full
         report.
       </p>
@@ -367,6 +369,7 @@ export function UsersLeaderboardTab({
         totalItems={paged.totalItems}
         pageSize={paged.pageSize}
         onPageChange={paged.setPage}
+        onPageSizeChange={paged.setPageSize}
         minWidthClass="min-w-[820px]"
       >
         {paged.slice.map((row, i) => (

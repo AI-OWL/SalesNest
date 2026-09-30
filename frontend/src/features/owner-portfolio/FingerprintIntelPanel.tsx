@@ -137,7 +137,7 @@ function SignalCard({
 
           <div className="min-w-0 flex-1">
             {/* Pinpointer headline */}
-            <p className="text-[13px] font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
+            <p className="text-sn-sm font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
               {pinpointer}
             </p>
             <p className={cn('mt-1', A_META)}>{meta}</p>
@@ -148,7 +148,7 @@ function SignalCard({
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
-              className="flex shrink-0 items-center gap-1 text-[11px] text-[color:var(--t3)] hover:text-[color:var(--t2)]"
+              className="flex shrink-0 items-center gap-1 text-sn-xs text-[color:var(--t3)] hover:text-[color:var(--t2)]"
               aria-label={expanded ? 'Collapse details' : 'Expand details'}
             >
               <motion.span animate={{ rotate: expanded ? 90 : 0 }} transition={{ duration: 0.15 }}>
@@ -165,7 +165,7 @@ function SignalCard({
               <span
                 key={f}
                 className={cn(
-                  'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium',
+                  'inline-flex items-center rounded-full px-2 py-0.5 text-sn-xs font-medium',
                   t.chip,
                 )}
               >
@@ -200,7 +200,7 @@ function AllClear({ label }: { label: string }) {
   return (
     <div className="flex flex-col items-center gap-2 py-10 text-center">
       <BadgeCheck className="size-8 text-[color:var(--g)]" aria-hidden />
-      <p className="text-[13px] font-medium text-[color:var(--t2)]">{label}</p>
+      <p className="text-sn-sm font-medium text-[color:var(--t2)]">{label}</p>
       <p className={A_META}>No signals to surface right now.</p>
     </div>
   );
@@ -250,17 +250,17 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h2 className="text-[15px] font-bold tracking-[-0.02em] text-[color:var(--t1)]">
+              <h2 className="text-sn-base font-bold tracking-[-0.02em] text-[color:var(--t1)]">
                 Intelligence Pinpointers
               </h2>
               {totalCritical > 0 && (
-                <span className="flex items-center gap-1 rounded-full bg-[color:var(--rt)] px-2 py-0.5 text-[10px] font-bold text-[color:var(--r)]">
+                <span className="flex items-center gap-1 rounded-full bg-[color:var(--rt)] px-2 py-0.5 text-sn-xs font-bold text-[color:var(--r)]">
                   <AlertOctagon className="size-2.5" aria-hidden />
                   {totalCritical} critical
                 </span>
               )}
             </div>
-            <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">
+            <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
               Raw telemetry → executive decisions. Three signal families, one action each.
             </p>
           </div>
@@ -278,7 +278,7 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'flex items-center gap-1.5 rounded-[8px] px-3 py-2 text-[12px] font-medium transition-colors',
+                  'flex items-center gap-1.5 rounded-[8px] px-3 py-2 text-sn-xs font-medium transition-colors',
                   active
                     ? 'bg-[color:var(--blue)] text-white'
                     : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
@@ -319,7 +319,7 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
               className="flex flex-col gap-3"
             >
               {/* Legend */}
-              <div className="mb-1 flex items-center gap-3 text-[11px] text-[color:var(--t3)]">
+              <div className="mb-1 flex items-center gap-3 text-sn-xs text-[color:var(--t3)]">
                 <Gauge className="size-3.5 shrink-0" aria-hidden />
                 <span>
                   <strong className="text-[color:var(--t2)]">Rote Compliance vs. Operational Readiness</strong>
@@ -360,7 +360,7 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
               transition={{ duration: 0.18 }}
               className="flex flex-col gap-3"
             >
-              <div className="mb-1 flex items-center gap-3 text-[11px] text-[color:var(--t3)]">
+              <div className="mb-1 flex items-center gap-3 text-sn-xs text-[color:var(--t3)]">
                 <Clock className="size-3.5 shrink-0" aria-hidden />
                 <span>
                   <strong className="text-[color:var(--t2)]">Manager Enablement Friction Index</strong>
@@ -400,7 +400,7 @@ export function FingerprintIntelPanel({ data }: { data: FingerprintData }) {
               transition={{ duration: 0.18 }}
               className="flex flex-col gap-3"
             >
-              <div className="mb-1 flex items-center gap-3 text-[11px] text-[color:var(--t3)]">
+              <div className="mb-1 flex items-center gap-3 text-sn-xs text-[color:var(--t3)]">
                 <TrendingDown className="size-3.5 shrink-0" aria-hidden />
                 <span>
                   <strong className="text-[color:var(--t2)]">Product Line Execution Gap</strong>
@@ -446,10 +446,10 @@ function Stat({ label, value, tone }: { label: string; value: string; tone: Anal
   const t = TONE[tone];
   return (
     <div className="flex flex-col gap-0.5">
-      <span className="text-[10px] font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]">
+      <span className="text-sn-xs font-medium uppercase tracking-[0.05em] text-[color:var(--t3)]">
         {label}
       </span>
-      <span className={cn('text-[15px] font-bold tabular-nums tracking-[-0.03em]', t.fg)}>
+      <span className={cn('text-sn-base font-bold tabular-nums tracking-[-0.03em]', t.fg)}>
         {value}
       </span>
     </div>

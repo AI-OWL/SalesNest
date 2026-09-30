@@ -93,7 +93,7 @@ function OptionGrid({
             type="button"
             onClick={() => toggle(option)}
             className={cn(
-              'group flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-[13px] leading-snug transition-all duration-150',
+              'group flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left text-sn-sm leading-snug transition-all duration-150',
               isSelected
                 ? 'border-[color:color-mix(in_oklab,var(--blue)_45%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] text-[color:var(--t1)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_20%,transparent)]'
                 : 'border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t2)] hover:border-[color:color-mix(in_oklab,var(--blue)_25%,var(--line2))] hover:bg-[color:var(--s3)]',
@@ -174,12 +174,12 @@ function PersonalSetupContent() {
             <span className="flex size-8 items-center justify-center rounded-lg bg-[color:var(--blue)] shadow-[0_2px_12px_color-mix(in_oklab,var(--blue)_40%,transparent)]">
               <Zap className="size-4 text-white" aria-hidden />
             </span>
-            <span className="text-[14px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            <span className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
               SalesNest
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
-            <span className="rounded-full bg-[color:var(--blue)] px-2.5 py-1 text-[10px] font-semibold text-white">
+          <div className="flex items-center gap-2 text-sn-xs font-medium uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            <span className="rounded-full bg-[color:var(--blue)] px-2.5 py-1 text-sn-xs font-semibold text-white">
               Step 2
             </span>
             <span className="hidden sm:inline">of 2</span>
@@ -194,10 +194,10 @@ function PersonalSetupContent() {
           <span className="mx-auto mb-4 flex size-11 items-center justify-center rounded-2xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_22%,transparent)]">
             <Target className="size-5" aria-hidden />
           </span>
-          <h1 className="text-balance text-[26px] font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t1)] sm:text-[28px]">
+          <h1 className="text-balance text-sn-xl font-semibold leading-tight tracking-[-0.03em] text-[color:var(--t1)] sm:text-sn-xl">
             Tell us about your goals
           </h1>
-          <p className="mx-auto mt-2 max-w-md text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mx-auto mt-2 max-w-md text-sn-base leading-relaxed text-[color:var(--t2)]">
             A quick setup so your AI coach can personalize practice and feedback to what matters
             most to you.
           </p>
@@ -208,7 +208,7 @@ function PersonalSetupContent() {
             <div key={s.key} className="flex items-center gap-2">
               <span
                 className={cn(
-                  'flex size-7 items-center justify-center rounded-full text-[11px] font-semibold transition-colors',
+                  'flex size-7 items-center justify-center rounded-full text-sn-xs font-semibold transition-colors',
                   i < step
                     ? 'bg-[#30d158] text-white'
                     : i === step
@@ -234,13 +234,13 @@ function PersonalSetupContent() {
 
         <div className={cn(ENTERPRISE_SURFACE_PANEL, 'mt-8 p-5 sm:p-6')}>
           <div className="mb-5 border-b border-[color:var(--line2)] pb-5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
               {currentStep.title}
             </p>
-            <h2 className="mt-1 text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+            <h2 className="mt-1 text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
               {currentStep.description}
             </h2>
-            <p className="mt-2 text-[12px] text-[color:var(--t3)]">
+            <p className="mt-2 text-sn-xs text-[color:var(--t3)]">
               Select all that apply · {selectedCount} selected
             </p>
           </div>
@@ -254,13 +254,13 @@ function PersonalSetupContent() {
           />
 
           {error ? (
-            <p className="mt-4 rounded-lg border border-[color:color-mix(in_oklab,#ff453a_35%,var(--line2))] bg-[color:color-mix(in_oklab,#ff453a_8%,var(--s2))] px-3 py-2 text-[13px] text-[#ff6b6b]">
+            <p className="mt-4 rounded-lg border border-[color:color-mix(in_oklab,#ff453a_35%,var(--line2))] bg-[color:color-mix(in_oklab,#ff453a_8%,var(--s2))] px-3 py-2 text-sn-sm text-[#ff6b6b]">
               {error}
             </p>
           ) : null}
         </div>
 
-        <p className="mt-5 text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
+        <p className="mt-5 text-center text-sn-xs leading-relaxed text-[color:var(--t3)]">
           You can update these preferences later from your profile settings.
         </p>
       </main>
@@ -272,7 +272,7 @@ function PersonalSetupContent() {
             variant="ghost"
             disabled={step === 0 || submitting}
             onClick={() => setStep(step - 1)}
-            className="h-10 gap-1.5 px-3 text-[13px] text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+            className="h-10 gap-1.5 px-3 text-sn-sm text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
           >
             <ArrowLeft className="size-4" aria-hidden />
             Back
@@ -281,7 +281,7 @@ function PersonalSetupContent() {
             type="button"
             disabled={!canContinue}
             onClick={() => void handleNext()}
-            className="h-11 min-w-[160px] gap-2 rounded-xl border-0 bg-[color:var(--blue)] px-5 text-[14px] font-semibold text-white shadow-[0_4px_20px_color-mix(in_oklab,var(--blue)_35%,transparent)] hover:opacity-95 disabled:opacity-40"
+            className="h-11 min-w-[160px] gap-2 rounded-xl border-0 bg-[color:var(--blue)] px-5 text-sn-base font-semibold text-white shadow-[0_4px_20px_color-mix(in_oklab,var(--blue)_35%,transparent)] hover:opacity-95 disabled:opacity-40"
           >
             {submitting ? (
               <>

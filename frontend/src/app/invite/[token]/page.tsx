@@ -59,7 +59,7 @@ function inviteTokenFromParams(tokenParam: string | string[] | undefined): strin
 
 function InviteShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[color:var(--bg)] px-4 py-10 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[color:var(--bg)] px-4 py-10 antialiased">
       <div className="mb-8 flex items-center justify-center">
         <SalesNestLogo variant="full" priority className="text-lg sm:text-xl" />
       </div>
@@ -287,14 +287,14 @@ export default function InviteLandingPage() {
       <InviteShell>
         <div className="w-full max-w-[400px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-8 text-center">
           <XCircle className="mx-auto size-12 text-[color:var(--r)]" aria-hidden />
-          <h1 className="mt-4 text-[20px] font-semibold text-[color:var(--t1)]">
+          <h1 className="mt-4 text-sn-lg font-semibold text-[color:var(--t1)]">
             {alreadyAccepted ? 'Invitation already accepted' : 'Invalid invitation'}
           </h1>
-          <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">
             {ERROR_MESSAGES[errorKey] || 'This invitation link is invalid.'}
           </p>
           {alreadyAccepted ? (
-            <p className="mt-3 text-[13px] text-[color:var(--t3)]">
+            <p className="mt-3 text-sn-sm text-[color:var(--t3)]">
               Sign in with the account that received this invite, or ask your admin to resend one.
             </p>
           ) : null}
@@ -312,13 +312,13 @@ export default function InviteLandingPage() {
       <InviteShell>
         <div className="w-full max-w-[400px] rounded-2xl border border-[color:var(--gb)] bg-[color:var(--gt)] p-8 text-center">
           <CheckCircle className="mx-auto size-12 text-[color:var(--g)]" aria-hidden />
-          <h1 className="mt-4 text-[20px] font-semibold text-[color:var(--t1)]">Welcome aboard</h1>
-          <p className="mt-2 text-[14px] text-[color:var(--t2)]">
+          <h1 className="mt-4 text-sn-lg font-semibold text-[color:var(--t1)]">Welcome aboard</h1>
+          <p className="mt-2 text-sn-base text-[color:var(--t2)]">
             You&apos;ve joined {validation.organization_name}. Redirecting…
           </p>
           <Button
             variant="gradient"
-            className="mt-6 h-11 w-full text-[14px] font-semibold"
+            className="mt-6 h-11 w-full text-sn-base font-semibold"
             onClick={() => router.replace(continueHref)}
           >
             Continue
@@ -333,13 +333,13 @@ export default function InviteLandingPage() {
     return (
       <InviteShell>
         <div className="w-full max-w-[440px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 sm:p-8">
-          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">
+          <p className="text-center text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">
             Team invitation
           </p>
-          <h1 className="mt-2 text-center text-[24px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
+          <h1 className="mt-2 text-center text-sn-xl font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
             Wrong account
           </h1>
-          <p className="mt-3 text-center text-[14px] leading-relaxed text-[color:var(--t2)]">
+          <p className="mt-3 text-center text-sn-base leading-relaxed text-[color:var(--t2)]">
             This invite is for{' '}
             <span className="font-semibold text-[color:var(--t1)]">{validation.email}</span>, but
             you&apos;re signed in as{' '}
@@ -348,7 +348,7 @@ export default function InviteLandingPage() {
           <div className="mt-6 space-y-2.5">
             <Button
               variant="gradient"
-              className="h-11 w-full text-[14px] font-semibold"
+              className="h-11 w-full text-sn-base font-semibold"
               onClick={handleSwitchAccount}
             >
               <LogOut className="mr-2 size-4 opacity-90" aria-hidden />
@@ -387,25 +387,25 @@ export default function InviteLandingPage() {
   return (
     <InviteShell>
       <div className="w-full max-w-[440px] rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-6 sm:p-8">
-        <p className="text-center text-[11px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">
+        <p className="text-center text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">
           Team invitation
         </p>
-        <h1 className="mt-2 text-center text-[24px] font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
+        <h1 className="mt-2 text-center text-sn-xl font-semibold tracking-[-0.03em] text-[color:var(--t1)]">
           You&apos;re invited
         </h1>
-        <p className="mt-2 text-center text-[14px] text-[color:var(--t2)]">
+        <p className="mt-2 text-center text-sn-base text-[color:var(--t2)]">
           {validation.inviter_name
             ? `${validation.inviter_name} invited you to join`
             : 'You have been invited to join'}
         </p>
-        <p className="mt-1 text-center text-[18px] font-semibold text-[color:var(--t1)]">
+        <p className="mt-1 text-center text-sn-lg font-semibold text-[color:var(--t1)]">
           {validation.organization_name}
         </p>
-        <p className="mt-2 text-center text-[13px] text-[color:var(--t3)]">
+        <p className="mt-2 text-center text-sn-sm text-[color:var(--t3)]">
           Role: <span className="text-[color:var(--t2)]">{roleLabel(validation.role)}</span>
         </p>
         {validation.email ? (
-          <p className="mt-3 flex items-center justify-center gap-2 text-center text-[13px] text-[color:var(--t2)]">
+          <p className="mt-3 flex items-center justify-center gap-2 text-center text-sn-sm text-[color:var(--t2)]">
             <Mail className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
             <span>
               Invited as{' '}
@@ -423,7 +423,7 @@ export default function InviteLandingPage() {
 
           <Button
             variant="gradient"
-            className="h-11 w-full text-[14px] font-semibold"
+            className="h-11 w-full text-sn-base font-semibold"
             disabled={accepting}
             onClick={handleAcceptInvitation}
           >
@@ -431,7 +431,7 @@ export default function InviteLandingPage() {
             {!accepting ? <ArrowRight className="ml-1 size-4" aria-hidden /> : null}
           </Button>
 
-          <p className="text-center text-[12px] leading-relaxed text-[color:var(--t3)]">
+          <p className="text-center text-sn-xs leading-relaxed text-[color:var(--t3)]">
             You&apos;ll sign in next, set your password, connect your workspace tools, then land on your
             dashboard.
           </p>

@@ -69,14 +69,14 @@ function lessonLabels(
 /** Muted hierarchy — avoids harsh full `--t1` on large dark surfaces. */
 const TXT = {
   title: 'text-[color:var(--t1)]',
-  sectionTitle: 'text-[17px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]',
+  sectionTitle: 'text-sn-md font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]',
   heading: 'text-[color:color-mix(in_oklab,var(--t1)_76%,var(--t2))]',
   body: 'text-[color:color-mix(in_oklab,var(--t1)_50%,var(--t2))]',
-  description: 'text-[13px] leading-[1.6] text-[color:color-mix(in_oklab,var(--t2)_92%,var(--t3))]',
+  description: 'text-sn-sm leading-[1.6] text-[color:color-mix(in_oklab,var(--t2)_92%,var(--t3))]',
   descriptionLabel:
-    'text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:color-mix(in_oklab,var(--t2)_65%,var(--t3))]',
+    'text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:color-mix(in_oklab,var(--t2)_65%,var(--t3))]',
   meta: 'text-[color:var(--t2)]',
-  sectionMeta: 'text-[12px] text-[color:color-mix(in_oklab,var(--t2)_85%,var(--t3))]',
+  sectionMeta: 'text-sn-xs text-[color:color-mix(in_oklab,var(--t2)_85%,var(--t3))]',
   subtle: 'text-[color:color-mix(in_oklab,var(--t2)_55%,var(--t3))]',
   lesson: 'text-[color:color-mix(in_oklab,var(--t1)_62%,var(--t2))]',
   lessonHover: 'group-hover:text-[color:color-mix(in_oklab,var(--t1)_82%,var(--t2))]',
@@ -95,7 +95,7 @@ const PANEL = cn(
 
 function StatChip({ label }: { label: string }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[12px] font-medium text-[color:var(--t2)] ring-1 ring-inset ring-white/[0.04]">
+    <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-inset ring-white/[0.04]">
       {label}
     </span>
   );
@@ -112,7 +112,7 @@ function SectionStatusBadge({
 }) {
   if (done) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400/90 ring-1 ring-inset ring-emerald-500/20">
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-sn-xs font-semibold text-emerald-400/90 ring-1 ring-inset ring-emerald-500/20">
         <Check className="size-3" aria-hidden />
         Complete
       </span>
@@ -120,14 +120,14 @@ function SectionStatusBadge({
   }
   if (inProgress) {
     return (
-      <span className="rounded-full bg-[color:var(--blue)]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--blue)]/25">
+      <span className="rounded-full bg-[color:var(--blue)]/12 px-2.5 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)] ring-1 ring-inset ring-[color:var(--blue)]/25">
         In progress
       </span>
     );
   }
   if (locked) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--s2)] px-2.5 py-0.5 text-[11px] font-semibold text-[color:var(--t3)] ring-1 ring-inset ring-white/[0.06]">
+      <span className="inline-flex items-center gap-1 rounded-full bg-[color:var(--s2)] px-2.5 py-0.5 text-sn-xs font-semibold text-[color:var(--t3)] ring-1 ring-inset ring-white/[0.06]">
         <Lock className="size-3" aria-hidden />
         Locked
       </span>
@@ -270,11 +270,10 @@ export function HatchLearnCourseLanding({
     <div
       className={cn(
         'sn-dashboard-readable mx-auto w-full max-w-[min(100%,72rem)] pb-16',
-        '[font-family:var(--font-inter),ui-sans-serif,system-ui,sans-serif]',
       )}
     >
       {backHref ? (
-        <nav className="mb-5 flex flex-wrap items-center gap-2 text-[12px]" aria-label="Breadcrumb">
+        <nav className="mb-5 flex flex-wrap items-center gap-2 text-sn-xs" aria-label="Breadcrumb">
           <Link
             href={backHref}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--bb)] hover:text-[color:var(--t1)]"
@@ -290,7 +289,7 @@ export function HatchLearnCourseLanding({
       ) : null}
 
       <header className={cn(PANEL, 'overflow-hidden p-6 sm:p-8')}>
-        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-[color:var(--blue)]">
+        <p className="mb-3 text-sn-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--blue)]">
           Course overview
         </p>
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
@@ -302,7 +301,7 @@ export function HatchLearnCourseLanding({
             {courseDesc ? (
               <div className="max-w-[42rem] rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-4 py-3.5">
                 <p className={cn('mb-1.5', TXT.descriptionLabel)}>About this course</p>
-                <p className={cn('text-[14px] leading-relaxed', TXT.description)}>{courseDesc}</p>
+                <p className={cn('text-sn-base leading-relaxed', TXT.description)}>{courseDesc}</p>
               </div>
             ) : null}
 
@@ -323,17 +322,17 @@ export function HatchLearnCourseLanding({
           <div className="w-full shrink-0 rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 lg:w-[min(100%,280px)]">
             <div className="flex items-end justify-between gap-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
                   Your progress
                 </p>
-                <p className="mt-1 text-[15px] font-medium text-[color:var(--t1)]">
+                <p className="mt-1 text-sn-base font-medium text-[color:var(--t1)]">
                   {lessonProgress.totalLessons > 0
                     ? `${lessonProgress.completedLessons} of ${lessonProgress.totalLessons} lessons`
                     : `${lessonProgress.completedModules} of ${lessonProgress.totalModules} modules`}
                 </p>
-                <p className="mt-1 text-[28px] font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--blue)]">
+                <p className="mt-1 text-sn-xl font-semibold tabular-nums leading-none tracking-[-0.04em] text-[color:var(--blue)]">
                   {progressPct}
-                  <span className="text-[16px] text-[color:var(--t3)]">%</span>
+                  <span className="text-sn-md text-[color:var(--t3)]">%</span>
                 </p>
               </div>
               <div
@@ -373,7 +372,7 @@ export function HatchLearnCourseLanding({
               <Button
                 type="button"
                 size="lg"
-                className="mt-5 h-11 w-full rounded-xl bg-[color:var(--blue)] text-[14px] font-semibold text-white shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--blue)_55%,transparent)] hover:bg-[color:var(--blue-h)]"
+                className="mt-5 h-11 w-full rounded-xl bg-[color:var(--blue)] text-sn-base font-semibold text-white shadow-[0_8px_24px_-8px_color-mix(in_oklab,var(--blue)_55%,transparent)] hover:bg-[color:var(--blue-h)]"
                 onClick={() => onOpenModule(startModuleId)}
               >
                 {progressPct > 0 ? 'Continue course' : 'Start course'}
@@ -384,7 +383,7 @@ export function HatchLearnCourseLanding({
       </header>
 
       {focusedModule ? (
-        <p className="mt-6 text-[13px] text-[color:var(--t2)]">
+        <p className="mt-6 text-sn-sm text-[color:var(--t2)]">
           Viewing section{' '}
           <span className="font-semibold text-[color:var(--t1)]">{focusedModule.title}</span>
           {' — '}open a lesson below or start practice when ready.
@@ -394,24 +393,24 @@ export function HatchLearnCourseLanding({
       <section className="mt-8">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">
               Curriculum
             </p>
-            <h2 className="mt-1 text-[18px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            <h2 className="mt-1 text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
               Sections & lessons
             </h2>
           </div>
           <div className="flex gap-2">
             <button
               type="button"
-              className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-[12px] font-semibold text-[color:var(--blue)] transition-colors hover:border-[color:var(--bb)]"
+              className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:border-[color:var(--bb)]"
               onClick={expandAll}
             >
               Expand all
             </button>
             <button
               type="button"
-              className="rounded-lg border border-[color:var(--line2)] bg-transparent px-3 py-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
+              className="rounded-lg border border-[color:var(--line2)] bg-transparent px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
               onClick={collapseAll}
             >
               Collapse all
@@ -497,14 +496,14 @@ export function HatchLearnCourseLanding({
                       )}
                       aria-hidden
                     />
-                    <span className="w-6 shrink-0 text-center text-[12px] font-semibold tabular-nums text-[color:var(--t3)]">
+                    <span className="w-6 shrink-0 text-center text-sn-xs font-semibold tabular-nums text-[color:var(--t3)]">
                       {idx + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="text-[16px] font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
+                      <span className="text-sn-md font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
                         {mod.title}
                       </span>
-                      <span className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-[color:var(--t2)]">
+                      <span className="mt-2 flex flex-wrap items-center gap-2 text-sn-xs text-[color:var(--t2)]">
                         <span>{sectionLessons > 0 ? `${sectionLessons} lessons` : 'No lessons yet'}</span>
                         <SectionStatusBadge
                           done={done}
@@ -540,7 +539,7 @@ export function HatchLearnCourseLanding({
                     {mod.description?.trim() ? (
                       <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3.5">
                         <p className={cn('mb-1.5', TXT.descriptionLabel)}>Section overview</p>
-                        <p className={cn('text-[14px] leading-relaxed', TXT.description)}>{mod.description.trim()}</p>
+                        <p className={cn('text-sn-base leading-relaxed', TXT.description)}>{mod.description.trim()}</p>
                       </div>
                     ) : null}
 
@@ -551,7 +550,7 @@ export function HatchLearnCourseLanding({
                         ))}
                       </div>
                     ) : q?.isError ? (
-                      <p className="py-2 text-[14px] text-destructive">Couldn&apos;t load lessons.</p>
+                      <p className="py-2 text-sn-base text-destructive">Couldn&apos;t load lessons.</p>
                     ) : visibleLessons.length > 0 ? (
                       <div className="overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s3)] shadow-sm">
                         <ul className="divide-y divide-[color:var(--line2)]">
@@ -597,7 +596,7 @@ export function HatchLearnCourseLanding({
                                   <span
                                     className={cn(
                                       'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
-                                      'bg-[color:var(--s3)] text-[11px] font-semibold tabular-nums',
+                                      'bg-[color:var(--s3)] text-sn-xs font-semibold tabular-nums',
                                       lessonDone
                                         ? 'text-emerald-500/90'
                                         : 'text-[color:color-mix(in_oklab,var(--t2)_80%,var(--t3))]',
@@ -611,7 +610,7 @@ export function HatchLearnCourseLanding({
                                     <span className="flex items-start justify-between gap-3">
                                       <span
                                         className={cn(
-                                          'text-[14px] font-medium leading-snug',
+                                          'text-sn-base font-medium leading-snug',
                                           detail ? TXT.heading : TXT.lesson,
                                           !detail && TXT.lessonHover,
                                         )}
@@ -620,7 +619,7 @@ export function HatchLearnCourseLanding({
                                       </span>
                                       <span
                                         className={cn(
-                                          'mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em]',
+                                          'mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-sn-xs font-semibold uppercase tracking-[0.04em]',
                                           practice
                                             ? 'bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:color-mix(in_oklab,var(--blue)_80%,var(--t2))]'
                                             : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
@@ -632,7 +631,7 @@ export function HatchLearnCourseLanding({
                                     {detail ? (
                                       <p
                                         className={cn(
-                                          'mt-1.5 text-[13px] leading-[1.45] line-clamp-2',
+                                          'mt-1.5 text-sn-sm leading-[1.45] line-clamp-2',
                                           TXT.meta,
                                         )}
                                       >
@@ -663,7 +662,7 @@ export function HatchLearnCourseLanding({
                         </ul>
 
                         <div className="border-t border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s3))] px-4 py-2.5">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">
+                          <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">
                             Section practice
                           </p>
                         </div>
@@ -695,10 +694,10 @@ export function HatchLearnCourseLanding({
                             />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className={cn('text-[14px] font-medium', TXT.heading, TXT.lessonHover)}>
+                            <span className={cn('text-sn-base font-medium', TXT.heading, TXT.lessonHover)}>
                               Voice training
                             </span>
-                            <p className={cn('mt-0.5 text-[12px]', TXT.meta)}>
+                            <p className={cn('mt-0.5 text-sn-xs', TXT.meta)}>
                               Practice what you learned in this section
                             </p>
                           </span>
@@ -718,7 +717,7 @@ export function HatchLearnCourseLanding({
                         disabled={!sectionUnlocked}
                         onClick={() => sectionUnlocked && onOpenModule(mod.id, { focus: 'voice' })}
                         className={cn(
-                          'text-[14px] font-medium',
+                          'text-sn-base font-medium',
                           sectionUnlocked
                             ? 'text-[color:var(--blue)] hover:underline'
                             : 'cursor-not-allowed text-[color:var(--t3)]',

@@ -48,10 +48,10 @@ function CoachingTip({ row }: { row: PracticeTranscriptCoaching }) {
   return (
     <div className="mt-3 w-full max-w-lg rounded-2xl border border-amber-400/20 bg-amber-500/8 px-4 py-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
       <div className="mb-2 flex items-center gap-2 text-amber-200/90">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.08em]">Hatch tip</p>
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.08em]">Hatch tip</p>
       </div>
       {wrong ? (
-        <p className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
           <span className="font-medium text-amber-100/95">Try this instead of that: </span>
           {wrong}
         </p>
@@ -59,7 +59,7 @@ function CoachingTip({ row }: { row: PracticeTranscriptCoaching }) {
       {better ? (
         <p
           className={cn(
-            'text-[14px] font-medium leading-relaxed text-[color:var(--t1)]',
+            'text-sn-base font-medium leading-relaxed text-[color:var(--t1)]',
             wrong ? 'mt-2' : '',
           )}
         >
@@ -87,8 +87,8 @@ function TranscriptMessageList({
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[color:var(--s3)] text-[color:var(--t3)]">
           <MessageCircle className="h-5 w-5" aria-hidden />
         </div>
-        <p className="mt-4 text-[15px] font-semibold text-[color:var(--t1)]">Nothing to replay yet</p>
-        <p className="mt-2 max-w-md text-[13px] leading-relaxed text-[color:var(--t3)]">
+        <p className="mt-4 text-sn-base font-semibold text-[color:var(--t1)]">Nothing to replay yet</p>
+        <p className="mt-2 max-w-md text-sn-sm leading-relaxed text-[color:var(--t3)]">
           Once the call saves, you will see a simple chat style replay here with coaching tips under your lines.
         </p>
       </div>
@@ -98,7 +98,7 @@ function TranscriptMessageList({
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       {showCoachingHint ? (
-        <p className="rounded-2xl border border-[color:var(--blue)]/15 bg-[color:var(--blue)]/8 px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t2)]">
+        <p className="rounded-2xl border border-[color:var(--blue)]/15 bg-[color:var(--blue)]/8 px-4 py-3 text-sn-sm leading-relaxed text-[color:var(--t2)]">
           Hatch will drop quick tips under your lines as soon as analysis finishes.
         </p>
       ) : null}
@@ -127,7 +127,7 @@ function TranscriptMessageList({
               <div className={cn('min-w-0 max-w-[min(100%,34rem)]', isUser && 'text-right')}>
                 <div
                   className={cn(
-                    'mb-1.5 flex items-center gap-2 text-[11px]',
+                    'mb-1.5 flex items-center gap-2 text-sn-xs',
                     isUser ? 'justify-end' : 'justify-start',
                   )}
                 >
@@ -137,7 +137,7 @@ function TranscriptMessageList({
 
                 <div
                   className={cn(
-                    'rounded-2xl px-4 py-3 text-left text-[15px] leading-[1.65] shadow-[0_16px_40px_-32px_rgba(0,0,0,0.95)]',
+                    'rounded-2xl px-4 py-3 text-left text-sn-base leading-[1.65] shadow-[0_16px_40px_-32px_rgba(0,0,0,0.95)]',
                     isUser
                       ? 'rounded-br-md bg-[color:var(--blue)] text-white'
                       : 'rounded-bl-md border border-white/[0.07] bg-[color:var(--s2)] text-[color:var(--t1)]',
@@ -202,15 +202,15 @@ export function PracticeTranscriptReplay({
             <MessageCircle className="h-4.5 w-4.5" aria-hidden />
           </span>
           <div className="min-w-0">
-            <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+            <h3 className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
               Call replay
             </h3>
-            <p className="mt-0.5 text-[12px] leading-relaxed text-[color:var(--t3)]">
+            <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t3)]">
               Read what you and {personaName} said, one line at a time
             </p>
           </div>
           {count > 0 ? (
-            <span className="hidden rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-[11px] font-medium text-[color:var(--t2)] sm:inline-flex">
+            <span className="hidden rounded-full bg-[color:var(--s3)] px-2.5 py-1 text-sn-xs font-medium text-[color:var(--t2)] sm:inline-flex">
               {count} {count === 1 ? 'line' : 'lines'}
             </span>
           ) : null}

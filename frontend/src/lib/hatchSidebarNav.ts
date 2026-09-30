@@ -7,11 +7,11 @@ export type HatchProgramAdminNavItem = {
   match: 'exact' | 'prefix' | 'admin-course' | 'lab';
 };
 
-/** Order: Command Center → Intelligence Hub → Company DNA → The Lab → team → people → onboarding → config */
+/** Order: Command Center → Intelligence Hub → Company Information → The Lab → team → people → onboarding → config */
 export const HATCH_PROGRAM_ADMIN_NAV: readonly HatchProgramAdminNavItem[] = [
   { key: 'overview', label: 'Command Center', href: '/workspace', match: 'exact' },
   { key: 'companyResearch', label: 'Intelligence Hub', href: '/hatch/company-research', match: 'prefix' },
-  { key: 'companyDna', label: 'Company DNA', href: '/hatch/admin/company-dna', match: 'prefix' },
+  { key: 'companyDna', label: 'Company Information', href: '/hatch/admin/company-dna', match: 'prefix' },
   { key: 'course', label: 'Module', href: '/library', match: 'lab' },
   { key: 'teamProgress', label: 'Team overview', href: '/hatch/team-progress', match: 'prefix' },
   { key: 'programTeam', label: 'Program Team', href: '/hatch/admin/team', match: 'prefix' },

@@ -24,7 +24,7 @@ export function SessionsChart({ days, fillHeight }: { days: SessionDayDatum[]; f
   return (
     <section
       className={cn(
-        'overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased [font-family:var(--font-inter),system-ui,sans-serif]',
+        'overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] antialiased',
         fillHeight && 'flex h-full min-h-0 flex-col',
       )}
       aria-label="Sessions this week"
@@ -44,7 +44,7 @@ export function SessionsChart({ days, fillHeight }: { days: SessionDayDatum[]; f
           emphasisIndex={todayI}
           className="max-w-none border-[color:var(--line2)] bg-[color:var(--s3)]/90 text-[color:var(--t1)] shadow-none [&_.text-muted-foreground]:text-[color:var(--t3)]"
         />
-        <p className="mt-3 text-[11px] leading-snug text-[color:var(--t3)]">
+        <p className="mt-3 text-sn-xs leading-snug text-[color:var(--t3)]">
           Bars scale to this week’s peak; highlighted day is today (workspace week).
         </p>
       </div>

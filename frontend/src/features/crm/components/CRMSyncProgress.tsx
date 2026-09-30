@@ -68,7 +68,7 @@ export function CRMSyncProgress({ provider, progress, className }: CRMSyncProgre
 
       {isComplete ? (
         <p className="mt-1 text-xs text-[color:var(--t2)]">
-          {progress.deals_fetched ?? 0} deals · {progress.objections_found ?? 0} objections in Company DNA
+          {progress.deals_fetched ?? 0} deals · {progress.objections_found ?? 0} objections in Company Information
         </p>
       ) : null}
     </div>

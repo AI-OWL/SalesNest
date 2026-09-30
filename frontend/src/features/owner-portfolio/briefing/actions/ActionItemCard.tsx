@@ -23,18 +23,18 @@ function DiffPreview({ before, after }: { before: string; after: string }) {
     <div className="rounded-lg bg-[color:var(--s2)]/50 px-3 py-2 ring-1 ring-[color:var(--line2)]">
       <div className="grid gap-2 sm:grid-cols-2 sm:gap-3">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
             Current
           </p>
-          <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-[color:var(--t2)] line-through decoration-[color:var(--t2)]/35">
+          <p className="mt-0.5 line-clamp-2 text-sn-xs leading-snug text-[color:var(--t2)] line-through decoration-[color:var(--t2)]/35">
             {before}
           </p>
         </div>
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
             Proposed
           </p>
-          <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-[color:var(--t1)]">
+          <p className="mt-0.5 line-clamp-2 text-sn-xs leading-snug text-[color:var(--t1)]">
             {after}
           </p>
         </div>
@@ -49,7 +49,7 @@ function ModulePushPreview({ data }: { data: Record<string, unknown> }) {
   const summary = String(data.module_summary || '');
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2 text-sn-sm">
         <span className="inline-flex items-center gap-1.5 font-medium text-[color:var(--t1)]">
           <Store className="size-3.5 text-[color:var(--t2)]" aria-hidden />
           {source}
@@ -62,7 +62,7 @@ function ModulePushPreview({ data }: { data: Record<string, unknown> }) {
         ) : null}
       </div>
       {summary ? (
-        <p className="mt-1 line-clamp-2 text-[12px] leading-snug text-[color:var(--t2)]">
+        <p className="mt-1 line-clamp-2 text-sn-xs leading-snug text-[color:var(--t2)]">
           {summary}
         </p>
       ) : null}
@@ -157,16 +157,16 @@ export function ActionItemCard({
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-            <span className="text-[12px] font-semibold text-[color:var(--t1)]">
+            <span className="text-sn-xs font-semibold text-[color:var(--t1)]">
               {item.store_name}
             </span>
             <span className="text-[color:var(--t3)]" aria-hidden>
               ·
             </span>
-            <span className="text-[12px] text-[color:var(--t2)]">{type.label}</span>
+            <span className="text-sn-xs text-[color:var(--t2)]">{type.label}</span>
 
             {item.is_bulk_approvable && !decided ? (
-              <span className="inline-flex items-center rounded-full bg-[color:var(--s2)] px-1.5 py-0.5 text-[10.5px] font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)]">
+              <span className="inline-flex items-center rounded-full bg-[color:var(--s2)] px-1.5 py-0.5 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)]">
                 Low risk
               </span>
             ) : null}
@@ -175,7 +175,7 @@ export function ActionItemCard({
               {decided ? (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 text-[12px] font-semibold',
+                    'inline-flex items-center gap-1 text-sn-xs font-semibold',
                     approved
                       ? 'text-[color:var(--g)]'
                       : declined
@@ -195,7 +195,7 @@ export function ActionItemCard({
               ) : expiry ? (
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 text-[12px] tabular-nums',
+                    'inline-flex items-center gap-1 text-sn-xs tabular-nums',
                     expiry.urgent
                       ? 'font-medium text-[color:var(--a)]'
                       : 'text-[color:var(--t2)]',
@@ -208,10 +208,10 @@ export function ActionItemCard({
             </div>
           </div>
 
-          <h3 className="mt-1 text-[14px] font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
+          <h3 className="mt-1 text-sn-base font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
             {item.headline}
           </h3>
-          <p className="mt-0.5 line-clamp-2 max-w-3xl text-[12.5px] leading-snug text-[color:var(--t1)]/75">
+          <p className="mt-0.5 line-clamp-2 max-w-3xl text-sn-sm leading-snug text-[color:var(--t1)]/75">
             {item.reason_line}
           </p>
 
@@ -227,7 +227,7 @@ export function ActionItemCard({
           ) : null}
 
           {item.impact_estimate ? (
-            <p className="mt-2 inline-flex max-w-full items-start gap-1.5 rounded-md bg-[color:color-mix(in_oklab,var(--g)_8%,transparent)] px-2 py-1 text-[12px] leading-snug text-[color:var(--g)]">
+            <p className="mt-2 inline-flex max-w-full items-start gap-1.5 rounded-md bg-[color:color-mix(in_oklab,var(--g)_8%,transparent)] px-2 py-1 text-sn-xs leading-snug text-[color:var(--g)]">
               <Check className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               <span>{item.impact_estimate.label}</span>
             </p>
@@ -235,7 +235,7 @@ export function ActionItemCard({
 
           {decided ? (
             item.decided_at ? (
-              <p className="mt-2 text-[12px] text-[color:var(--t2)]">
+              <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
                 Decided{' '}
                 {new Date(item.decided_at).toLocaleDateString(undefined, {
                   month: 'short',

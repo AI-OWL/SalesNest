@@ -153,17 +153,17 @@ function ModuleCard({
         />
       </div>
       <div className="px-4 pb-3 pt-[14px]">
-        <p className="mb-[5px] text-[10px] font-medium uppercase tracking-[0.05em]" style={{ color: 'var(--ml-t3)' }}>
+        <p className="mb-[5px] text-sn-xs font-medium uppercase tracking-[0.05em]" style={{ color: 'var(--ml-t3)' }}>
           {moduleTypeLabel(m)}
         </p>
-        <p className="mb-1 text-[13px] font-semibold leading-tight tracking-[-0.015em]" style={{ color: 'var(--ml-t1)' }}>
+        <p className="mb-1 text-sn-sm font-semibold leading-tight tracking-[-0.015em]" style={{ color: 'var(--ml-t1)' }}>
           {m.title}
         </p>
-        <p className="mb-[10px] line-clamp-2 text-[11px] font-normal leading-snug" style={{ color: 'var(--ml-t3)' }}>
+        <p className="mb-[10px] line-clamp-2 text-sn-xs font-normal leading-snug" style={{ color: 'var(--ml-t3)' }}>
           {moduleDescription(m)}
         </p>
-        <div className="flex flex-wrap items-center gap-2 text-[10px]" style={{ color: 'var(--ml-t3)' }}>
-          <span className="rounded px-[7px] py-0.5 text-[10px] font-semibold" style={{ background: badge.bg, color: badge.fg }}>
+        <div className="flex flex-wrap items-center gap-2 text-sn-xs" style={{ color: 'var(--ml-t3)' }}>
+          <span className="rounded px-[7px] py-0.5 text-sn-xs font-semibold" style={{ background: badge.bg, color: badge.fg }}>
             {badge.label}
           </span>
           <span className="h-[3px] w-[3px] shrink-0 rounded-full bg-[var(--ml-t3)]" aria-hidden />
@@ -179,7 +179,7 @@ function ModuleCard({
       >
         <div className="flex min-w-0 flex-1 items-center">
           {reps.length === 0 ? (
-            <span className="text-[10px]" style={{ color: 'var(--ml-t3)' }}>
+            <span className="text-sn-xs" style={{ color: 'var(--ml-t3)' }}>
               Not assigned yet
             </span>
           ) : (
@@ -205,7 +205,7 @@ function ModuleCard({
                   </span>
                 ))}
               </div>
-              <span className="ml-2 text-[10px]" style={{ color: 'var(--ml-t3)' }}>
+              <span className="ml-2 text-sn-xs" style={{ color: 'var(--ml-t3)' }}>
                 {reps.length} reps
               </span>
             </>
@@ -224,7 +224,7 @@ function ModuleCard({
           {m.status === 'live' ? (
             <button
               type="button"
-              className="rounded-[5px] px-[10px] py-1 text-[10px] font-semibold text-white transition-colors"
+              className="rounded-[5px] px-[10px] py-1 text-sn-xs font-semibold text-white transition-colors"
               style={{ background: 'var(--ml-blue)' }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.background = 'var(--ml-bd)';
@@ -240,7 +240,7 @@ function ModuleCard({
           {m.status === 'draft' || m.status === 'in_review' ? (
             <button
               type="button"
-              className="rounded-[5px] border px-[10px] py-1 text-[10px] font-semibold transition-colors"
+              className="rounded-[5px] border px-[10px] py-1 text-sn-xs font-semibold transition-colors"
               style={{
                 background: 'var(--ml-s3)',
                 borderColor: 'var(--ml-line2)',
@@ -254,7 +254,7 @@ function ModuleCard({
           {m.status === 'archived' ? (
             <button
               type="button"
-              className="rounded-[5px] border px-[10px] py-1 text-[10px] font-semibold transition-colors"
+              className="rounded-[5px] border px-[10px] py-1 text-sn-xs font-semibold transition-colors"
               style={{
                 background: 'transparent',
                 borderColor: 'var(--ml-line2)',
@@ -316,17 +316,17 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
     <div className="sn-module-library ml-shell">
       <header className="ml-topbar">
         <div>
-          <p className="mb-px text-[10px] font-medium uppercase tracking-[0.07em]" style={{ color: 'var(--ml-blue)' }}>
+          <p className="mb-px text-sn-xs font-medium uppercase tracking-[0.07em]" style={{ color: 'var(--ml-blue)' }}>
             Module library
           </p>
-          <h1 className="text-[15px] font-semibold tracking-[-0.02em]" style={{ color: 'var(--ml-t1)' }}>
+          <h1 className="text-sn-base font-semibold tracking-[-0.02em]" style={{ color: 'var(--ml-t1)' }}>
             Build, manage & assign training content
           </h1>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="rounded-[7px] border px-[13px] py-[6px] text-[11px] font-medium transition-colors"
+            className="rounded-[7px] border px-[13px] py-[6px] text-sn-xs font-medium transition-colors"
             style={{ borderColor: 'var(--ml-line2)', color: 'var(--ml-t2)', background: 'transparent' }}
             onMouseEnter={(e) => {
               e.currentTarget.style.background = 'var(--ml-s2)';
@@ -339,7 +339,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
           </button>
           <button
             type="button"
-            className="rounded-[7px] px-[14px] py-[6px] text-[11px] font-semibold text-white transition-colors"
+            className="rounded-[7px] px-[14px] py-[6px] text-sn-xs font-semibold text-white transition-colors"
             style={{ background: 'var(--ml-blue)' }}
             onMouseEnter={(e) => {
               e.currentTarget.style.background = 'var(--ml-bd)';
@@ -368,7 +368,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
             key={id}
             type="button"
             onClick={() => setMainTab(id)}
-            className="mr-[22px] border-b-2 pb-[11px] pt-[11px] text-[12px] transition-colors duration-150"
+            className="mr-[22px] border-b-2 pb-[11px] pt-[11px] text-sn-xs transition-colors duration-150"
             style={{
               borderBottomColor: mainTab === id ? 'var(--ml-blue)' : 'transparent',
               color: mainTab === id ? 'var(--ml-blue)' : 'var(--ml-t3)',
@@ -379,7 +379,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
             {label}
             {showBadge ? (
               <span
-                className="ml-[5px] rounded px-[5px] py-px text-[10px] font-semibold"
+                className="ml-[5px] rounded px-[5px] py-px text-sn-xs font-semibold"
                 style={{ background: 'var(--ml-bt)', color: 'var(--ml-blue)' }}
               >
                 {count}
@@ -398,15 +398,15 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
             >
               <LayoutGrid className="h-[22px] w-[22px]" style={{ color: 'var(--ml-t3)' }} />
             </div>
-            <p className="mb-1.5 text-[18px] font-bold tracking-[-0.03em]" style={{ color: 'var(--ml-t1)' }}>
+            <p className="mb-1.5 text-sn-lg font-bold tracking-[-0.03em]" style={{ color: 'var(--ml-t1)' }}>
               No modules yet
             </p>
-            <p className="mb-6 max-w-[360px] text-[13px]" style={{ color: 'var(--ml-t3)' }}>
+            <p className="mb-6 max-w-[360px] text-sn-sm" style={{ color: 'var(--ml-t3)' }}>
               Create your first module to start assigning training to your reps.
             </p>
             <button
               type="button"
-              className="rounded-[7px] px-[14px] py-[6px] text-[11px] font-semibold text-white"
+              className="rounded-[7px] px-[14px] py-[6px] text-sn-xs font-semibold text-white"
               style={{ background: 'var(--ml-blue)' }}
               onClick={() => setCreateOpen(true)}
             >
@@ -425,7 +425,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder="Search modules…"
-                  className="min-w-0 flex-1 border-0 bg-transparent text-[12px] outline-none focus:ring-0"
+                  className="min-w-0 flex-1 border-0 bg-transparent text-sn-xs outline-none focus:ring-0"
                   style={{ color: 'var(--ml-t1)' }}
                   aria-label="Search modules"
                 />
@@ -436,7 +436,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                     key={p.id}
                     type="button"
                     onClick={() => setPill(p.id)}
-                    className="shrink-0 rounded-[6px] border px-3 py-[5px] text-[11px] font-medium transition-colors"
+                    className="shrink-0 rounded-[6px] border px-3 py-[5px] text-sn-xs font-medium transition-colors"
                     style={{
                       borderColor: pill === p.id ? 'var(--ml-bb)' : 'var(--ml-line)',
                       background: pill === p.id ? 'var(--ml-bt)' : 'transparent',
@@ -452,7 +452,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                 <button
                   type="button"
                   onClick={() => setSortOpen((o) => !o)}
-                  className="flex items-center gap-[5px] rounded-[6px] border px-[11px] py-[5px] text-[11px] font-medium"
+                  className="flex items-center gap-[5px] rounded-[6px] border px-[11px] py-[5px] text-sn-xs font-medium"
                   style={{ borderColor: 'var(--ml-line)', color: 'var(--ml-t2)', background: 'transparent' }}
                 >
                   <ArrowUpDown className="h-3 w-3" />
@@ -473,7 +473,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                       <button
                         key={k}
                         type="button"
-                        className="block w-full px-3 py-2 text-left text-[11px] transition-colors hover:bg-[var(--ml-s2)]"
+                        className="block w-full px-3 py-2 text-left text-sn-xs transition-colors hover:bg-[var(--ml-s2)]"
                         style={{ color: sort === k ? 'var(--ml-blue)' : 'var(--ml-t1)' }}
                         onClick={() => {
                           setSort(k);
@@ -489,13 +489,13 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
             </div>
 
             {emptyFiltered ? (
-              <p className="py-16 text-center text-[13px]" style={{ color: 'var(--ml-t3)' }}>
+              <p className="py-16 text-center text-sn-sm" style={{ color: 'var(--ml-t3)' }}>
                 No modules match these filters.
               </p>
             ) : (
               <>
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-[11px] font-medium tracking-[0.03em]" style={{ color: 'var(--ml-t3)' }}>
+                  <span className="text-sn-xs font-medium tracking-[0.03em]" style={{ color: 'var(--ml-t3)' }}>
                     {mainTab === 'all'
                       ? 'All modules'
                       : mainTab === 'live'
@@ -506,7 +506,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                             ? 'Modules by track'
                             : 'Archived modules'}
                   </span>
-                  <button type="button" className="text-[11px] font-medium" style={{ color: 'var(--ml-blue)' }}>
+                  <button type="button" className="text-sn-xs font-medium" style={{ color: 'var(--ml-blue)' }}>
                     View activity
                   </button>
                 </div>
@@ -534,7 +534,7 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                     >
                       <Plus className="h-4 w-4" />
                     </span>
-                    <span className="text-[12px] font-medium" style={{ color: 'var(--ml-t3)' }}>
+                    <span className="text-sn-xs font-medium" style={{ color: 'var(--ml-t3)' }}>
                       Create new lesson
                     </span>
                   </button>
@@ -545,10 +545,10 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
             {showTracks && !emptyFiltered ? (
               <section className="mb-6 flex flex-col gap-2">
                 <div className="mb-1 flex items-center justify-between">
-                  <span className="text-[11px] font-medium tracking-[0.03em]" style={{ color: 'var(--ml-t3)' }}>
+                  <span className="text-sn-xs font-medium tracking-[0.03em]" style={{ color: 'var(--ml-t3)' }}>
                     Learning tracks
                   </span>
-                  <Link href="/hatch/admin/curriculum" className="text-[11px] font-medium" style={{ color: 'var(--ml-blue)' }}>
+                  <Link href="/hatch/admin/curriculum" className="text-sn-xs font-medium" style={{ color: 'var(--ml-blue)' }}>
                     Manage curriculum
                   </Link>
                 </div>
@@ -574,10 +574,10 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                       <LineChart className="h-4 w-4" style={{ color: 'var(--ml-blue)' }} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="mb-0.5 text-[13px] font-semibold tracking-[-0.01em]" style={{ color: 'var(--ml-t1)' }}>
+                      <p className="mb-0.5 text-sn-sm font-semibold tracking-[-0.01em]" style={{ color: 'var(--ml-t1)' }}>
                         {t.name}
                       </p>
-                      <p className="text-[11px]" style={{ color: 'var(--ml-t3)' }}>
+                      <p className="text-sn-xs" style={{ color: 'var(--ml-t3)' }}>
                         {t.moduleCount} modules · {t.lessonCount} lessons · Assigned to {t.assignedReps} reps
                       </p>
                     </div>
@@ -586,17 +586,17 @@ export function ModuleLibraryExperience({ modules }: { modules: LabModule[] }) {
                         <div className="h-[3px] w-[72px] rounded-sm" style={{ background: 'var(--ml-s4)' }}>
                           <div className="h-full rounded-sm" style={{ width: `${t.completionPct}%`, background: 'var(--ml-blue)' }} />
                         </div>
-                        <span className="text-[11px] font-semibold tabular-nums" style={{ color: 'var(--ml-blue)' }}>
+                        <span className="text-sn-xs font-semibold tabular-nums" style={{ color: 'var(--ml-blue)' }}>
                           {t.completionPct}%
                         </span>
                       </div>
-                      <span className="text-[11px]" style={{ color: 'var(--ml-t3)' }}>
+                      <span className="text-sn-xs" style={{ color: 'var(--ml-t3)' }}>
                         avg completion
                       </span>
                     </div>
                     <button
                       type="button"
-                      className="shrink-0 rounded-[6px] border px-3 py-[5px] text-[10px] font-semibold transition-colors"
+                      className="shrink-0 rounded-[6px] border px-3 py-[5px] text-sn-xs font-semibold transition-colors"
                       style={{ borderColor: 'var(--ml-line2)', color: 'var(--ml-t2)', background: 'transparent' }}
                       onClick={(e) => {
                         e.stopPropagation();

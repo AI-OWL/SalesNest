@@ -186,7 +186,7 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
         onBack={handlePageBack}
         actions={
           isAdmin ? undefined : (
-            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-[11px] font-semibold capitalize text-[color:var(--t2)]">
+            <span className="inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-1 text-sn-xs font-semibold capitalize text-[color:var(--t2)]">
               {sessionStateLabel(session.state)}
             </span>
           )
@@ -213,19 +213,19 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
                 : 'border-[color:var(--line2)] bg-[color:var(--s3)]',
             )}
           >
-            <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">Approval control room</h2>
+            <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">Approval control room</h2>
             {released ? (
-              <div className="mt-3 flex items-center gap-2 text-[13px] text-emerald-300">
+              <div className="mt-3 flex items-center gap-2 text-sn-sm text-emerald-300">
                 <CheckCircle2 className="size-4" />
                 Released to dashboard for admin review.
               </div>
             ) : (
               <>
-                <label className="mt-3 block text-[11px] text-[color:color-mix(in_oklab,var(--t2)_68%,var(--t1)_32%)]">
+                <label className="mt-3 block text-sn-xs text-[color:color-mix(in_oklab,var(--t2)_68%,var(--t1)_32%)]">
                   Add manager context notes (optional)
                 </label>
                 <textarea
-                  className="mt-1 w-full rounded-lg border border-[color:var(--line)] bg-[color:var(--s1)] px-3 py-2 text-[13px] text-[color:var(--t1)]"
+                  className="mt-1 w-full rounded-lg border border-[color:var(--line)] bg-[color:var(--s1)] px-3 py-2 text-sn-sm text-[color:var(--t1)]"
                   rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -244,7 +244,7 @@ export function CallInsightReviewPage({ sessionId }: { sessionId: string }) {
           </section>
         ) : null}
 
-        {error ? <p className="text-[12px] text-red-400">{error}</p> : null}
+        {error ? <p className="text-sn-xs text-red-400">{error}</p> : null}
       </div>
     </div>
   )

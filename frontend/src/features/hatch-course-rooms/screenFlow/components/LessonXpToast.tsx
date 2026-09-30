@@ -37,7 +37,7 @@ export function LessonXpToast() {
             className="flex flex-col items-end gap-1.5"
           >
             {combo ? (
-              <span className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[color:var(--a)]">
+              <span className="text-sn-xs font-extrabold uppercase tracking-[0.18em] text-[color:var(--a)]">
                 Combo
               </span>
             ) : null}
@@ -51,10 +51,10 @@ export function LessonXpToast() {
                     'shadow-[0_4px_0_0_color-mix(in_oklab,var(--g)_72%,black)]',
                   )}
                 >
-                  <span className="text-[17px] font-black tabular-nums leading-none">
+                  <span className="text-sn-md font-black tabular-nums leading-none">
                     {signed(scoreDelta)}
                   </span>
-                  <span className="text-[11px] font-bold uppercase tracking-wide opacity-90">
+                  <span className="text-sn-xs font-bold uppercase tracking-wide opacity-90">
                     score
                   </span>
                 </span>
@@ -62,26 +62,26 @@ export function LessonXpToast() {
 
               {miss ? (
                 <span className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[color:var(--r)] px-4 text-white shadow-[0_4px_0_0_color-mix(in_oklab,var(--r)_72%,black)]">
-                  <span className="text-[17px] font-black tabular-nums leading-none">
+                  <span className="text-sn-md font-black tabular-nums leading-none">
                     {xpDelta !== 0 ? signed(xpDelta) : 'Miss'}
                   </span>
                   {xpDelta !== 0 ? (
-                    <span className="text-[11px] font-bold uppercase tracking-wide opacity-90">
+                    <span className="text-sn-xs font-bold uppercase tracking-wide opacity-90">
                       XP
                     </span>
                   ) : null}
                 </span>
               ) : xpDelta !== 0 ? (
                 <span className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[color:var(--a)] px-4 text-white shadow-[0_4px_0_0_color-mix(in_oklab,var(--a)_72%,black)]">
-                  <span className="text-[17px] font-black tabular-nums leading-none">
+                  <span className="text-sn-md font-black tabular-nums leading-none">
                     {signed(xpDelta)}
                   </span>
-                  <span className="text-[11px] font-bold uppercase tracking-wide opacity-90">
+                  <span className="text-sn-xs font-bold uppercase tracking-wide opacity-90">
                     XP
                   </span>
                 </span>
               ) : toast.label ? (
-                <span className="inline-flex h-11 items-center rounded-full bg-[color:var(--g)] px-4 text-[15px] font-extrabold text-white shadow-[0_4px_0_0_color-mix(in_oklab,var(--g)_72%,black)]">
+                <span className="inline-flex h-11 items-center rounded-full bg-[color:var(--g)] px-4 text-sn-base font-extrabold text-white shadow-[0_4px_0_0_color-mix(in_oklab,var(--g)_72%,black)]">
                   {toast.label}
                 </span>
               ) : null}

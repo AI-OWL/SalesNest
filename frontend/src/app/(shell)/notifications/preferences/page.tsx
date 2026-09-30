@@ -69,7 +69,7 @@ export default function NotificationPreferencesPage() {
           <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, 'space-y-6')}>
             <Link
               href="/notifications"
-              className="inline-flex w-fit items-center gap-2 text-[13px] font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:text-[color:var(--t1)]"
+              className="inline-flex w-fit items-center gap-2 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:text-[color:var(--t1)]"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />
               Back to notifications

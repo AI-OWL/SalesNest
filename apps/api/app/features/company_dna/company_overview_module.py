@@ -1,5 +1,5 @@
 """
-Company DNA — Overview module: intro payload grounded in web + DNA context.
+Company Information — Overview module: intro payload grounded in web + DNA context.
 
 Matches the product wireframe: what you'll learn, learning outcomes, certification preview.
 
@@ -35,9 +35,9 @@ def is_company_overview_module(module_title: str) -> bool:
         return True
     return t.lower() in (
         "company info",
-        "company dna",
-        "company dna — overview",
-        "company dna - overview",
+        "Company Information",
+        "Company Information — overview",
+        "Company Information - overview",
     )
 
 
@@ -84,13 +84,13 @@ def _heuristic_intro(company_name: str, ctx: str) -> Dict[str, Any]:
     cert = _default_cert_criteria()
     subtitle_bits = []
     if "WEBSITE:" in ctx:
-        subtitle_bits.append("Grounded in your website and Company DNA sources.")
+        subtitle_bits.append("Grounded in your website and Company Information sources.")
     elif "WEB SOURCES" in ctx:
-        subtitle_bits.append("Grounded in ingested web sources and Company DNA.")
+        subtitle_bits.append("Grounded in ingested web sources and Company Information.")
     else:
-        subtitle_bits.append("Grounded in your Company DNA profile.")
+        subtitle_bits.append("Grounded in your Company Information profile.")
     return {
-        "title": "Company DNA",
+        "title": "Company Information",
         "titleAccent": "Overview",
         "subtitle": " ".join(subtitle_bits),
         "body": (
@@ -133,7 +133,7 @@ async def build_company_overview_intro_payload(
     company_name: str | None = None,
 ) -> Dict[str, Any]:
     """
-    Build intro screen JSON for the Company DNA — Overview module.
+    Build intro screen JSON for the Company Information — Overview module.
     Uses full DNA + web context; LLM polishes copy when API key is available.
     """
     ctx = build_full_generation_context(organization_id)
@@ -152,12 +152,12 @@ async def build_company_overview_intro_payload(
     system = """You write module overview copy for sales onboarding. Return ONLY valid JSON.
 Use the company's real details from context — no generic AI filler, no buzzwords.
 Sound like an enablement manager briefing a new hire."""
-    user = f"""COMPANY DNA + WEB CONTEXT:
+    user = f"""Company Information + WEB CONTEXT:
 {ctx[:10000]}
 
-Return JSON for the Company DNA — Overview intro screen:
+Return JSON for the Company Information — Overview intro screen:
 {{
-  "title": "Company DNA",
+  "title": "Company Information",
   "titleAccent": "Overview",
   "subtitle": "one sentence — mention website/DNA sources when present in context",
   "body": "2 sentences welcoming the rep",

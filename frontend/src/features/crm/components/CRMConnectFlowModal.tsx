@@ -134,14 +134,14 @@ export function CRMConnectFlowModal({
       <div className="flex max-h-[min(90vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-2xl">
         <div className="flex items-start justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--blue)]">
               CRM connected
             </p>
             <h2 id="crm-connect-flow-title" className="mt-1 text-lg font-bold tracking-tight text-[color:var(--t1)]">
               Pulling pipeline data from {label}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-[color:var(--t2)]">
-              Deals, closed-lost reasons, and buyer language feed Company DNA — not individual contacts.
+              Deals, closed-lost reasons, and buyer language feed Company Information — not individual contacts.
             </p>
           </div>
           <button
@@ -229,7 +229,7 @@ export function CRMConnectFlowModal({
 
               {preview?.objection_previews?.length ? (
                 <div className="mt-3">
-                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t2)]">
+                  <p className="mb-1.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t2)]">
                     Sample objections
                   </p>
                   <ul className="space-y-1.5">
@@ -250,7 +250,7 @@ export function CRMConnectFlowModal({
               ) : null}
 
               {preview && !previewLoading ? (
-                <p className="mt-2 text-[11px] text-[color:var(--t2)]">
+                <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
                   {preview.lost_deals_count} lost · {preview.won_deals_count} won ·{' '}
                   {preview.open_deals_count} open (last 90 days)
                 </p>
@@ -258,7 +258,7 @@ export function CRMConnectFlowModal({
 
               {syncFailed ? (
                 <p className="mt-2 text-xs text-destructive">
-                  {syncProgress?.message ?? 'Deal sync failed. Retry from Company DNA or Integrations.'}
+                  {syncProgress?.message ?? 'Deal sync failed. Retry from Company Information or Integrations.'}
                 </p>
               ) : null}
             </section>
@@ -279,7 +279,7 @@ export function CRMConnectFlowModal({
             {syncDone || syncFailed || !supportsDeals ? 'Done' : 'Continue in background'}
           </Button>
           <Button type="button" className="flex-1" asChild>
-            <Link href="/companydna">View Company DNA</Link>
+            <Link href="/companydna">View Company Information</Link>
           </Button>
         </div>
       </div>

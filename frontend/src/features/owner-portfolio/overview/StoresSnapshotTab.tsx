@@ -45,7 +45,7 @@ function SnapshotManagerCell({ store }: { store: StoreSnapshot }) {
     <Link
       href={inviteManagerHref(store.dealership_id)}
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex max-w-full items-center gap-1 truncate text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+      className="inline-flex max-w-full items-center gap-1 truncate text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
     >
       <UserPlus className="size-3.5 shrink-0" aria-hidden />
       Invite manager
@@ -84,22 +84,22 @@ function StoresTable({
         <Table containerClassName="overflow-visible" className="min-w-[720px]">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-12 min-w-[150px] px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              <TableHead className="h-12 min-w-[150px] px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                 Store
               </TableHead>
-              <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                 Health
               </TableHead>
-              <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                 7-day
               </TableHead>
-              <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                 Modules
               </TableHead>
-              <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                 Flagged
               </TableHead>
-              <TableHead className="h-12 px-4 text-[13px] font-semibold text-[color:var(--t1)]">
+              <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
                 Manager
               </TableHead>
             </TableRow>
@@ -121,10 +121,10 @@ function StoresTable({
                 >
                   <TableCell className="px-4 py-3.5">
                     <div className="min-w-0">
-                      <p className="truncate text-[15px] font-semibold text-[color:var(--t1)]">
+                      <p className="truncate text-sn-base font-semibold text-[color:var(--t1)]">
                         {s.dealership_name}
                       </p>
-                      <p className="mt-0.5 truncate text-[13px] text-[color:var(--t1)]/75">
+                      <p className="mt-0.5 truncate text-sn-sm text-[color:var(--t1)]/75">
                         {[s.city, s.region].filter(Boolean).join(', ') || s.region}
                       </p>
                     </div>
@@ -135,7 +135,7 @@ function StoresTable({
                     ) : (
                       <span
                         className={cn(
-                          'text-[15px] font-semibold tabular-nums',
+                          'text-sn-base font-semibold tabular-nums',
                           s.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
                         )}
                       >
@@ -143,17 +143,17 @@ function StoresTable({
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
+                  <TableCell className="px-4 py-3.5 text-sn-base tabular-nums text-[color:var(--t1)]">
                     {s.trend_7d > 0 ? '+' : ''}
                     {s.trend_7d}
                   </TableCell>
-                  <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
+                  <TableCell className="px-4 py-3.5 text-sn-base tabular-nums text-[color:var(--t1)]">
                     {Math.round(s.module_completion_pct)}%
                   </TableCell>
-                  <TableCell className="px-4 py-3.5 text-[15px] tabular-nums text-[color:var(--t1)]">
+                  <TableCell className="px-4 py-3.5 text-sn-base tabular-nums text-[color:var(--t1)]">
                     {s.flagged_reps}
                   </TableCell>
-                  <TableCell className="max-w-[11rem] px-4 py-3.5 text-[15px] text-[color:var(--t1)]">
+                  <TableCell className="max-w-[11rem] px-4 py-3.5 text-sn-base text-[color:var(--t1)]">
                     <SnapshotManagerCell store={s} />
                   </TableCell>
                 </AnimatedTableRow>
@@ -267,7 +267,7 @@ export function StoresSnapshotTab({
           <button
             type="button"
             onClick={clearFilters}
-            className="text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+            className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
           >
             Clear filters
           </button>
@@ -301,7 +301,7 @@ export function StoresSnapshotTab({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search store, city, manager…"
-            className="w-full bg-transparent text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+            className="w-full bg-transparent text-sn-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
             aria-label="Search stores"
           />
           {query ? (
@@ -328,7 +328,7 @@ export function StoresSnapshotTab({
               type="button"
               onClick={() => setSort(id)}
               className={cn(
-                'rounded-[8px] px-3 py-1.5 text-[13px] font-medium transition-colors',
+                'rounded-[8px] px-3 py-1.5 text-sn-sm font-medium transition-colors',
                 sort === id
                   ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
                   : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -348,7 +348,7 @@ export function StoresSnapshotTab({
             type="button"
             onClick={() => setView('table')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+              'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-sn-xs font-medium transition-colors',
               view === 'table'
                 ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
                 : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
@@ -362,7 +362,7 @@ export function StoresSnapshotTab({
             type="button"
             onClick={() => setView('grid')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-[12px] font-medium transition-colors',
+              'inline-flex items-center gap-1.5 rounded-[8px] px-2.5 py-1.5 text-sn-xs font-medium transition-colors',
               view === 'grid'
                 ? 'bg-[color:var(--sn-nav-active-bg)] text-[color:var(--sn-nav-active-fg)]'
                 : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',

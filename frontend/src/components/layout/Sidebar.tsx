@@ -624,7 +624,7 @@ export function Sidebar() {
     if (role === 'salesrep') {
       return [
         { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
-        { label: 'Courses', href: '/home/programs', icon: BookOpen },
+        { label: 'Training', href: '/home/programs', icon: BookOpen },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
         { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
       ];
@@ -641,7 +641,7 @@ export function Sidebar() {
             { label: 'Branches', href: '/owner/locations', icon: MapPin },
             { label: 'Portfolio Health', href: '/owner', icon: LayoutDashboard },
             {
-              label: 'Agent Briefing',
+              label: 'Briefing',
               href: '/owner/briefing',
               icon: Inbox,
               badge: briefingUnreadCount > 0 ? briefingUnreadCount : undefined,
@@ -676,7 +676,7 @@ export function Sidebar() {
               icon: 'modulesLines' as const,
               badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
             },
-            { label: 'Company DNA Editor', href: '/companydna', icon: Dna },
+            { label: 'Company Information Editor', href: '/companydna', icon: Dna },
           ],
         },
       ];
@@ -685,12 +685,12 @@ export function Sidebar() {
     // ── Admin nav ─────────────────────────────────────────────────────────
     const items: NavItem[] = [];
     if (canCreateModules) {
-      items.push({ label: 'New lesson', href: '/library/create', icon: Plus, variant: 'cta' as const });
+      items.push({ label: 'New Course', href: '/library/create', icon: Plus, variant: 'cta' as const });
     }
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Team', href: '/team', icon: Users },
-      { label: 'Company DNA', href: '/companydna', icon: Dna },
+      { label: 'Company Information', href: '/companydna', icon: Dna },
       {
         label: 'Library',
         href: '/library',

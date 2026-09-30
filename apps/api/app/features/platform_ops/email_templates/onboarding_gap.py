@@ -51,8 +51,8 @@ ONBOARDING_GAP_BODY_HTML = """<!DOCTYPE html>
               <p style="margin:0 0 20px;font-size:15px;color:#6b7280;line-height:1.6;">
                 Thanks for starting onboarding for <strong style="color:#111827;">{{org_name}}</strong>.
                 Your workspace is <strong style="color:#111827;">{{progress_pct}}%</strong> complete
-                (Company DNA {{dna_score}}%, checklist {{checklist_pct}}%).
-                To finish building your Company DNA and training setup, we still need the following:
+                (Company Information {{dna_score}}%, checklist {{checklist_pct}}%).
+                To finish building your Company Information and training setup, we still need the following:
               </p>
 
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;margin:0 0 28px;">

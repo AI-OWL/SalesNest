@@ -8,7 +8,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 
-# --- Company DNA ---
+# --- Company Information ---
 
 
 # --- AI Company Analyzer ---
@@ -53,7 +53,7 @@ class ExtractDocumentResponse(BaseModel):
     source_type: str  # "pdf" or "text"
 
 
-# --- Company DNA ---
+# --- Company Information ---
 
 
 class CompanyDnaCreate(BaseModel):

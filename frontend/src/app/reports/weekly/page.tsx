@@ -94,7 +94,7 @@ function StatCard({
       <div className="absolute inset-x-0 top-0 h-[2px] rounded-t-[12px] bg-[color:var(--blue)]" />
 
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.09em] text-[color:var(--t2)]">
           {label}
         </p>
         <span
@@ -109,22 +109,22 @@ function StatCard({
       </div>
 
       <div className="flex items-end gap-1">
-        <p className="text-[28px] font-black leading-none tabular-nums tracking-tight text-[color:var(--t1)]">
+        <p className="text-sn-xl font-black leading-none tabular-nums tracking-tight text-[color:var(--t1)]">
           {value}
         </p>
         {suffix && (
-          <span className="mb-0.5 text-[13px] font-semibold text-[color:var(--t1)]">{suffix}</span>
+          <span className="mb-0.5 text-sn-sm font-semibold text-[color:var(--t1)]">{suffix}</span>
         )}
       </div>
 
-      {sub && <p className="mt-2 text-[12px] text-[color:var(--t1)]">{sub}</p>}
+      {sub && <p className="mt-2 text-sn-xs text-[color:var(--t1)]">{sub}</p>}
     </motion.div>
   );
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[color:var(--t3)]">
+    <p className="text-sn-xs font-semibold uppercase tracking-[0.09em] text-[color:var(--t3)]">
       {children}
     </p>
   );
@@ -204,7 +204,7 @@ function WeeklyReportInner() {
               <button
                 type="button"
                 onClick={() => router.back()}
-                className="mb-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
+                className="mb-3 inline-flex items-center gap-1.5 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors duration-150 hover:text-[color:var(--blue)]"
               >
                 <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 Back
@@ -225,7 +225,7 @@ function WeeklyReportInner() {
                   <h1 className="text-[clamp(1.4rem,3vw,1.875rem)] font-bold tracking-[-0.04em] text-[color:var(--t1)]">
                     Weekly Performance
                   </h1>
-                  <p className="mt-0.5 text-[13px] text-[color:var(--t2)]">
+                  <p className="mt-0.5 text-sn-sm text-[color:var(--t2)]">
                     {weekLabel}
                   </p>
                 </div>
@@ -235,7 +235,7 @@ function WeeklyReportInner() {
             <button
               onClick={() => refetch()}
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:rgba(255,255,255,0.12)] hover:text-[color:var(--t1)] disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-3.5 py-2 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:border-[color:rgba(255,255,255,0.12)] hover:text-[color:var(--t1)] disabled:opacity-40"
             >
               <RefreshCw className={cn('size-3.5', loading && 'animate-spin')} />
               Refresh
@@ -246,18 +246,18 @@ function WeeklyReportInner() {
           {loading && (
             <div className="flex flex-col items-center justify-center gap-3 py-20">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-[color:color-mix(in_oklab,var(--blue)_35%,transparent)] border-t-[color:var(--blue)]" />
-              <p className="text-[13px] text-[color:var(--t3)]">Loading your week…</p>
+              <p className="text-sn-sm text-[color:var(--t3)]">Loading your week…</p>
             </div>
           )}
 
           {/* ── Error ── */}
           {!loading && sessionsError && (
             <div className={cn(ENTERPRISE_SURFACE_PANEL, 'flex flex-col items-center gap-4 px-8 py-14 text-center')}>
-              <p className="text-[14px] font-semibold text-[color:var(--t1)]">Could not load this week&apos;s data</p>
-              <p className="text-[13px] text-[color:var(--t2)]">Check your connection and try again.</p>
+              <p className="text-sn-base font-semibold text-[color:var(--t1)]">Could not load this week&apos;s data</p>
+              <p className="text-sn-sm text-[color:var(--t2)]">Check your connection and try again.</p>
               <button
                 onClick={() => router.refresh()}
-                className="inline-flex items-center gap-2 rounded-[8px] bg-[color:var(--blue)] px-5 py-2 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+                className="inline-flex items-center gap-2 rounded-[8px] bg-[color:var(--blue)] px-5 py-2 text-sn-sm font-semibold text-white transition-opacity hover:opacity-90"
               >
                 <RefreshCw className="size-3.5" /> Retry
               </button>
@@ -314,7 +314,7 @@ function WeeklyReportInner() {
                   <div className="absolute inset-y-0 left-0 w-[4px] rounded-l-[12px] bg-[color:var(--blue)]" />
                   <div className="flex items-center gap-4 pl-2">
                     <span
-                      className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-[18px] font-black"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-sn-lg font-black"
                       style={{
                         background: 'color-mix(in oklab, var(--blue) 12%, transparent)',
                         outline: '1px solid color-mix(in oklab, var(--blue) 28%, transparent)',
@@ -324,10 +324,10 @@ function WeeklyReportInner() {
                       🔥
                     </span>
                     <div>
-                      <p className="text-[14px] font-bold text-[color:var(--t1)]">
+                      <p className="text-sn-base font-bold text-[color:var(--t1)]">
                         {streak}-day practice streak
                       </p>
-                      <p className="mt-0.5 text-[12px] text-[color:var(--t2)]">
+                      <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                         Keep going — consistency compounds your skill growth.
                       </p>
                     </div>
@@ -353,7 +353,7 @@ function WeeklyReportInner() {
                   >
                     <Sparkles className="size-3.5 text-[color:var(--t2)]" />
                   </span>
-                  <h2 className="text-[13px] font-semibold text-[color:var(--t1)]">
+                  <h2 className="text-sn-sm font-semibold text-[color:var(--t1)]">
                     This week&apos;s focus
                   </h2>
                 </div>
@@ -370,7 +370,7 @@ function WeeklyReportInner() {
                     >
                       1
                     </span>
-                    <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+                    <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">
                       {weeklySessions.length === 0
                         ? 'No practice yet this week — start a short session to build momentum.'
                         : `You logged ${weeklySessions.length} practice ${weeklySessions.length === 1 ? 'session' : 'sessions'} this week. Keep stacking reps for compounding gains.`}
@@ -387,7 +387,7 @@ function WeeklyReportInner() {
                     >
                       2
                     </span>
-                    <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+                    <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">
                       Review your skill radar to identify which axes need the most attention this week.
                     </p>
                   </li>
@@ -403,7 +403,7 @@ function WeeklyReportInner() {
                       >
                         3
                       </span>
-                      <p className="text-[13px] leading-relaxed text-[color:var(--t1)]">
+                      <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">
                         Your average score is <span className="font-semibold text-[color:var(--t1)]">{avgScore}/100</span>.
                         {avgScore >= 75
                           ? ' Strong performance — aim for consistency.'
@@ -419,7 +419,7 @@ function WeeklyReportInner() {
                 <div className="mt-5 flex flex-wrap gap-2 border-t border-[color:var(--line2)] pt-5">
                   <Link
                     href="/training"
-                    className="inline-flex items-center gap-2 rounded-[8px] px-4 py-2 text-[12px] font-semibold text-white transition-opacity hover:opacity-90"
+                    className="inline-flex items-center gap-2 rounded-[8px] px-4 py-2 text-sn-xs font-semibold text-white transition-opacity hover:opacity-90"
                     style={{ background: 'var(--blue)' }}
                   >
                     <Zap className="size-3.5" />
@@ -427,7 +427,7 @@ function WeeklyReportInner() {
                   </Link>
                   <Link
                     href="/analytics/skills"
-                    className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                    className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
                   >
                     <TrendingUp className="size-3.5 text-[color:var(--blue)]" />
                     Skills analytics
@@ -435,7 +435,7 @@ function WeeklyReportInner() {
                   </Link>
                   <Link
                     href="/team"
-                    className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                    className="inline-flex items-center gap-1.5 rounded-[8px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
                   >
                     All sessions
                   </Link>
@@ -486,11 +486,11 @@ function WeeklyReportInner() {
                             }}
                           />
 
-                          <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-[color:var(--t1)]">
+                          <span className="min-w-0 flex-1 truncate text-sn-sm font-medium text-[color:var(--t1)]">
                             {title}
                           </span>
 
-                          <div className="flex shrink-0 items-center gap-3 text-[11px] text-[color:var(--t3)]">
+                          <div className="flex shrink-0 items-center gap-3 text-sn-xs text-[color:var(--t3)]">
                             {dur && <span className="tabular-nums">{dur}</span>}
                             {dateStr && <span>{dateStr}</span>}
                             <ArrowUpRight className="size-3.5 opacity-0 transition-opacity group-hover:opacity-60" />
@@ -519,13 +519,13 @@ function WeeklyReportInner() {
                   >
                     <Mic className="size-7 text-[color:var(--blue)]" />
                   </div>
-                  <h3 className="text-[15px] font-bold text-[color:var(--t1)]">No sessions yet this week</h3>
-                  <p className="mx-auto mt-2 max-w-xs text-[13px] leading-relaxed text-[color:var(--t2)]">
+                  <h3 className="text-sn-base font-bold text-[color:var(--t1)]">No sessions yet this week</h3>
+                  <p className="mx-auto mt-2 max-w-xs text-sn-sm leading-relaxed text-[color:var(--t2)]">
                     Even one 5-minute practice call moves the needle. Start building your streak today.
                   </p>
                   <Link
                     href="/training"
-                    className="mt-6 inline-flex items-center gap-2 rounded-[8px] px-5 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90"
+                    className="mt-6 inline-flex items-center gap-2 rounded-[8px] px-5 py-2.5 text-sn-sm font-semibold text-white transition-opacity hover:opacity-90"
                     style={{ background: 'var(--blue)' }}
                   >
                     <Zap className="size-4" />

@@ -37,7 +37,7 @@ DEFAULT_FEATURE_FLAGS: List[Dict[str, str]] = [
     {
         "flag_key": "dna_enrich",
         "label": "DNA enrichment",
-        "description": "Company DNA build and enrichment pipeline",
+        "description": "Company Information build and enrichment pipeline",
     },
     {
         "flag_key": "sales_ramp",

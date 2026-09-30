@@ -72,7 +72,7 @@ export function CompanyMissionValuesLesson({
             ) : sections.length === 0 ? (
               <p className="text-sm text-[color:var(--t3)]">
                 {variant === "admin"
-                  ? "Content will appear here after generation from your Company DNA."
+                  ? "Content will appear here after generation from your Company Information."
                   : "Lesson content is being prepared."}
               </p>
             ) : null}

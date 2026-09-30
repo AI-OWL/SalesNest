@@ -69,7 +69,7 @@ export function ModuleLibraryAssignModal({
           </button>
         </div>
         <div className="px-[18px] py-[14px]">
-          <p className="mb-[14px] text-[11px] leading-normal text-muted-foreground">
+          <p className="mb-[14px] text-sn-xs leading-normal text-muted-foreground">
             Select reps to assign this module to. They will receive a notification.
           </p>
           <div className="mb-3 flex h-[34px] items-center gap-[7px] rounded-lg border border-[color:var(--sn-border-md)] bg-[color:var(--sn-bg-elevated)] px-3">
@@ -102,12 +102,12 @@ export function ModuleLibraryAssignModal({
                       });
                     }}
                   >
-                    <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-[color:var(--sn-bg-elevated)] text-[10px] font-bold text-[color:var(--pri)]">
+                    <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-[color:var(--sn-bg-elevated)] text-sn-xs font-bold text-[color:var(--pri)]">
                       {r.initials}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs font-medium">{r.name}</span>
-                      <span className="block text-[10px] text-muted-foreground">{r.subtitle}</span>
+                      <span className="block text-sn-xs text-muted-foreground">{r.subtitle}</span>
                     </span>
                     <span
                       className={cn(

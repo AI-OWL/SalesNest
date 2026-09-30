@@ -61,8 +61,8 @@ export function TeamMemberCrudDialogs({
               <Shield className="size-5" aria-hidden />
             </div>
             <div className="space-y-1">
-              <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em]">Change role</DialogTitle>
-              <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em]">Change role</DialogTitle>
+              <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 Update access level for{' '}
                 <span className="font-medium text-[color:var(--t1)]">{memberLabel(roleTarget)}</span>.
               </DialogDescription>
@@ -81,8 +81,8 @@ export function TeamMemberCrudDialogs({
                     : 'border-[color:var(--line2)] bg-[color:var(--s1)] hover:border-[color:var(--line)] hover:bg-[color:var(--s3)]',
                 )}
               >
-                <p className="text-[13px] font-semibold capitalize">{r === 'rep' ? 'Sales rep' : 'Admin'}</p>
-                <p className="mt-0.5 text-[11px] leading-snug text-[color:var(--t2)]">
+                <p className="text-sn-sm font-semibold capitalize">{r === 'rep' ? 'Sales rep' : 'Admin'}</p>
+                <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)]">
                   {r === 'rep' ? 'Practice, connect apps' : 'Full team management'}
                 </p>
               </button>
@@ -111,8 +111,8 @@ export function TeamMemberCrudDialogs({
               <UserMinus className="size-5" aria-hidden />
             </div>
             <div className="space-y-1">
-              <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em]">Remove from team</DialogTitle>
-              <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em]">Remove from team</DialogTitle>
+              <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 This person will lose access to your workspace. Their SalesNest account is not deleted.
               </DialogDescription>
             </div>
@@ -120,20 +120,20 @@ export function TeamMemberCrudDialogs({
 
           <div className="space-y-3 px-6 pb-6">
             <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-3.5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
                 Member
               </p>
-              <p className="mt-1 text-[15px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+              <p className="mt-1 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                 {memberLabel(removeTarget)}
               </p>
               {removeTarget?.email ? (
-                <p className="mt-0.5 text-[12px] text-[color:var(--t3)]">{removeTarget.email}</p>
+                <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{removeTarget.email}</p>
               ) : null}
             </div>
 
             <div className="flex gap-2.5 rounded-xl border border-[color:color-mix(in_oklab,var(--r)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_8%,var(--s1))] px-3.5 py-3">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[color:var(--r)]" aria-hidden />
-              <p className="text-[12px] leading-relaxed text-[color:var(--t2)]">
+              <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
                 They can be re-invited later. Any assigned training and workspace data stays with your org.
               </p>
             </div>

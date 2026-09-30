@@ -7,7 +7,7 @@ Doors, in order:
 2. Fast checks — deterministic Python (word counts, 4 options, 5 quiz questions,
    voice prompt must include objection triggers + scenario goals).
 3. Fact judge — gpt-4o scores gpt-4o-mini drafts on grounding, relevance, and
-   safety/policy vs retrieved Company DNA. Below 0.95 → one constrained retry
+   safety/policy vs retrieved Company Information. Below 0.95 → one constrained retry
    (tighter DNA, temperature 0), then a graceful fallback.
 
 If a door fails, the content does not reach a learner or the video renderer.

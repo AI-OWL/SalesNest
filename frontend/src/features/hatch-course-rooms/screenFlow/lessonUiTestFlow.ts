@@ -102,7 +102,7 @@ export const lessonUiTestFlow: ModuleFlowConfig = {
         title: "Lesson block UI test",
         body: "Walk through every Hatch lesson block type with mock data. Use Skip in the footer to move on without finishing activities — same shell as the sales rep course experience.",
         whatYoullDo: [
-          "Read blocks (standard + Company DNA layouts)",
+          "Read blocks (standard + Company Information layouts)",
           "Quizzes, notes, and interactive activities",
           "Arena stages and module assessment screens",
         ],

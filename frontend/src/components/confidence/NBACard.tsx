@@ -114,7 +114,7 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
       >
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="section-label text-muted-foreground">Your next action</span>
-          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${urgency.badge}`}>
+          <span className={`text-sn-xs font-semibold px-2 py-0.5 rounded-full border ${urgency.badge}`}>
             {urgency.label}
           </span>
         </div>
@@ -143,7 +143,7 @@ export function NBACard({ nba: propNba, sessionId, onComplete }: NBACardProps) {
           <p className="text-sm font-semibold text-foreground leading-snug">
             {nba.action_label}
           </p>
-          <p className="text-[12px] text-muted-foreground mt-1 line-clamp-2 leading-snug">
+          <p className="text-sn-xs text-muted-foreground mt-1 line-clamp-2 leading-snug">
             {nba.reason}
           </p>
         </div>

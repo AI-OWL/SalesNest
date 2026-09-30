@@ -29,7 +29,7 @@ export function SpotTheShiftCheckpoint({
 
   return (
     <div className="border-t border-[color:var(--line2)] pt-6" style={{ fontFamily: fontApp }}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--t2)]">
         Checkpoint
       </p>
       <h3 className="mt-2 text-lg font-semibold tracking-tight text-[color:var(--t1)]">

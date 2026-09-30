@@ -182,6 +182,6 @@ def integrations_tab_payload(
         "has_any_connected": len(connected) > 0,
         "empty_cta": (
             "Connect HubSpot or Salesforce to feed real deal and objection data "
-            "into Company DNA and rep readiness scoring."
+            "into Company Information and rep readiness scoring."
         ),
     }

@@ -38,7 +38,6 @@ export function useHatchCommandCenterData() {
   const [teamAnalyticsReady, setTeamAnalyticsReady] = useState(false);
   const [enrolledProgressReps, setEnrolledProgressReps] = useState<HatchRepProgressRow[]>([]);
   const [workspaceDataVersion, setWorkspaceDataVersion] = useState(0);
-  const [loadTimedOut, setLoadTimedOut] = useState(false);
   const loadStartedRef = useRef(false);
   const softTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -67,31 +66,19 @@ export function useHatchCommandCenterData() {
     }
 
     const state = useHatchAdminStore.getState();
-    if (state.enhancedDashboard || state.dashboard) {
-      setLoadTimedOut(false);
-      return;
-    }
+    if (state.enhancedDashboard || state.dashboard) return;
     if (loadStartedRef.current && state.initialized && !state.error && !state.dashboardLoading) {
       return;
     }
 
     loadStartedRef.current = true;
-    setLoadTimedOut(false);
-
     void useHatchAdminStore.getState().fetchEnhancedDashboard();
 
     if (softTimeoutRef.current) clearTimeout(softTimeoutRef.current);
     softTimeoutRef.current = setTimeout(() => {
       const s = useHatchAdminStore.getState();
-      if (s.enhancedDashboard || s.dashboard) {
-        setLoadTimedOut(false);
-        return;
-      }
-      // Stop blocking the UI; keep trying basic in background.
-      setLoadTimedOut(true);
-      if (!s.dashboard) {
-        void s.fetchDashboard();
-      }
+      if (s.enhancedDashboard || s.dashboard || s.dashboardLoading) return;
+      void s.fetchDashboard();
     }, DASHBOARD_SOFT_TIMEOUT_MS);
 
     return () => {
@@ -101,10 +88,6 @@ export function useHatchCommandCenterData() {
       }
     };
   }, [authReady, enhancedDashboard, dashboard, initialized, error, dashboardLoading]);
-
-  useEffect(() => {
-    if (enhancedDashboard || dashboard) setLoadTimedOut(false);
-  }, [enhancedDashboard, dashboard]);
 
   const refetchWorkspaceData = useCallback(async () => {
     const [taRes, progRes] = await Promise.all([
@@ -150,7 +133,6 @@ export function useHatchCommandCenterData() {
   const hasDashboard = Boolean(enhancedDashboard || dashboard);
   const showSkeleton =
     !hasDashboard &&
-    !loadTimedOut &&
     (dashboardLoading || !authReady || (!initialized && !error));
 
   return {
@@ -158,13 +140,9 @@ export function useHatchCommandCenterData() {
     enhancedDashboard,
     loading: showSkeleton,
     initialized,
-    error:
-      authReady && !hasDashboard && !showSkeleton
-        ? error || (loadTimedOut ? 'Workspace is taking longer than usual to load.' : null)
-        : null,
+    error: authReady && !hasDashboard && !showSkeleton ? error : null,
     fetchEnhancedDashboard: async () => {
       loadStartedRef.current = false;
-      setLoadTimedOut(false);
       await useHatchAdminStore.getState().fetchEnhancedDashboard({ force: true });
     },
     industryLine,

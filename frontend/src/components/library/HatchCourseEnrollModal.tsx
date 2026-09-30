@@ -192,7 +192,7 @@ export function HatchCourseEnrollModal({
 
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <h2 id="hatch-enroll-modal-title" className="text-[17px] font-semibold tracking-tight text-[color:var(--t1)]">
+            <h2 id="hatch-enroll-modal-title" className="text-sn-md font-semibold tracking-tight text-[color:var(--t1)]">
               Assign course
             </h2>
             {courseOptions && courseOptions.length > 1 ? (
@@ -203,7 +203,7 @@ export function HatchCourseEnrollModal({
                 <Select value={selectedCourseId} onValueChange={setSelectedCourseId}>
                   <SelectTrigger
                     id="hatch-enroll-course"
-                    className="h-10 w-full border-[color:var(--line2)] bg-[color:var(--s3)] text-[14px] font-medium text-[color:var(--t1)]"
+                    className="h-10 w-full border-[color:var(--line2)] bg-[color:var(--s3)] text-sn-base font-medium text-[color:var(--t1)]"
                   >
                     <SelectValue placeholder="Select a course…" />
                   </SelectTrigger>
@@ -217,7 +217,7 @@ export function HatchCourseEnrollModal({
                 </Select>
               </div>
             ) : (
-              <p className="mt-0.5 truncate text-[14px] text-[color:var(--t2)]" title={activeCourseTitle}>
+              <p className="mt-0.5 truncate text-sn-base text-[color:var(--t2)]" title={activeCourseTitle}>
                 {activeCourseTitle}
               </p>
             )}
@@ -247,7 +247,7 @@ export function HatchCourseEnrollModal({
                 value={searchRep}
                 onChange={(e) => setSearchRep(e.target.value)}
                 placeholder="Search by name…"
-                className="h-10 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] pl-9 pr-3 text-[14px] text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]"
+                className="h-10 w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] pl-9 pr-3 text-sn-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:color-mix(in_oklab,var(--blue)_20%,transparent)]"
               />
             </div>
           ) : null}
@@ -278,10 +278,10 @@ export function HatchCourseEnrollModal({
                         aria-pressed={selected}
                         onClick={() => toggle(rep.id)}
                       >
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-[11px] font-semibold text-[color:var(--blue)]">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold text-[color:var(--blue)]">
                           {rep.initials}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-[color:var(--t1)]">
+                        <span className="min-w-0 flex-1 truncate text-sn-base font-medium text-[color:var(--t1)]">
                           {rep.name}
                         </span>
                         <span
@@ -311,7 +311,7 @@ export function HatchCourseEnrollModal({
             <div
               role="status"
               className={cn(
-                'flex shrink-0 items-start gap-2 rounded-lg border px-3 py-2.5 text-[13px] leading-relaxed',
+                'flex shrink-0 items-start gap-2 rounded-lg border px-3 py-2.5 text-sn-sm leading-relaxed',
                 summary.toLowerCase().includes('fail')
                   ? 'border-[color:color-mix(in_oklab,var(--r)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_10%,var(--s3))] text-[color:var(--t1)]'
                   : 'border-[color:color-mix(in_oklab,var(--g)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_10%,var(--s3))] text-[color:var(--t1)]',
@@ -324,7 +324,7 @@ export function HatchCourseEnrollModal({
             </div>
           ) : null}
           {lastResults && lastResults.some((x) => x.outcome !== 'enrolled' && x.outcome !== 'reactivated') ? (
-            <ul className="max-h-20 shrink-0 space-y-0.5 overflow-y-auto text-[12px] leading-snug text-[color:var(--t2)]">
+            <ul className="max-h-20 shrink-0 space-y-0.5 overflow-y-auto text-sn-xs leading-snug text-[color:var(--t2)]">
               {lastResults
                 .filter((x) => x.outcome !== 'enrolled' && x.outcome !== 'reactivated')
                 .map((r) => (
@@ -342,13 +342,13 @@ export function HatchCourseEnrollModal({
             type="button"
             disabled={selectedRepIds.length === 0 || submitting || allReps.length === 0}
             aria-describedby="hatch-enroll-sr-hint"
-            className="w-full rounded-lg bg-[color:var(--blue)] px-5 py-2.5 text-[13px] font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="w-full rounded-lg bg-[color:var(--blue)] px-5 py-2.5 text-sn-sm font-semibold text-[color:var(--color-primary-text)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
             onClick={() => void submit()}
           >
             {submitting ? <Loader2 className="mx-auto size-4 animate-spin" aria-hidden /> : assignLabel}
           </button>
           {allReps.length === 0 ? (
-            <p className="text-center text-[12px] text-[color:var(--t2)]">
+            <p className="text-center text-sn-xs text-[color:var(--t2)]">
               Need help?{' '}
               <Link href="/team" className="font-medium text-[color:var(--blue)] hover:underline">
                 View team

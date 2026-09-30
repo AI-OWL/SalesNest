@@ -55,7 +55,7 @@ const PAGE_SCROLL = cn(
   'gap-0 px-0 pb-12 pt-0 sm:pt-0 sm:pb-14',
 )
 const BTN_PRIMARY =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-[13px] font-semibold text-[color:var(--color-primary-text)] outline-none transition-opacity duration-150 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)] disabled:opacity-50'
+  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-sm font-semibold text-[color:var(--color-primary-text)] outline-none transition-opacity duration-150 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--bg)] disabled:opacity-50'
 
 function CourseDetailShell({ children }: { children: ReactNode }) {
   return <div className={PAGE_SHELL}>{children}</div>
@@ -63,7 +63,7 @@ function CourseDetailShell({ children }: { children: ReactNode }) {
 
 function StatChip({ icon, label }: { icon: ReactNode; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] tracking-[-0.01em] text-[color:var(--t2)]">
+    <span className="inline-flex items-center gap-1.5 text-sn-sm tracking-[-0.01em] text-[color:var(--t2)]">
       <span className="text-[color:var(--t3)]" aria-hidden="true">
         {icon}
       </span>
@@ -226,11 +226,11 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
     return (
       <CourseDetailShell>
         <div className={cn(PAGE_SCROLL, 'flex flex-col items-center justify-center gap-3 text-center')}>
-          <p className="text-[17px] font-semibold text-[color:var(--t1)]">We couldn’t open this course</p>
-          <p className="max-w-md text-[14px] leading-relaxed text-[color:var(--t2)]">{errLine}</p>
+          <p className="text-sn-md font-semibold text-[color:var(--t1)]">We couldn’t open this course</p>
+          <p className="max-w-md text-sn-base leading-relaxed text-[color:var(--t2)]">{errLine}</p>
           <Link
             href={backHref}
-            className="mt-2 text-[13px] font-semibold text-[color:var(--blue)] hover:underline"
+            className="mt-2 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
           >
             ← Back to courses
           </Link>
@@ -246,11 +246,11 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
   return (
     <CourseDetailShell>
       <div className={PAGE_SCROLL}>
-        <header className="shrink-0 antialiased [font-family:var(--font-inter),system-ui,sans-serif]">
+        <header className="shrink-0 antialiased">
           <div className={cn('mx-auto w-full px-7 pb-0 pt-7', WORKSPACE_CONTENT_MAX)}>
             <Link
               href={backHref}
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t2)]"
+              className="inline-flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t3)] transition-colors duration-150 hover:text-[color:var(--t2)]"
             >
               <ArrowLeft className="size-3.5" aria-hidden="true" />
               Courses
@@ -258,13 +258,13 @@ export function LibraryCourseDetailRepClient({ courseId }: { courseId: string })
 
             <div className="mt-5 flex items-start justify-between gap-6 pb-4">
               <div className="min-w-0 flex-1">
-                <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+                <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
                   {isNewHire ? 'Sales ramp program' : 'Training program'}
                 </p>
-                <h1 className="mb-2 text-[30px] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+                <h1 className="mb-2 text-sn-xl font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
                   {data.title}
                 </h1>
-                <p className="mb-3 max-w-2xl text-[13px] font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
+                <p className="mb-3 max-w-2xl text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--t2)]">
                   {description}
                 </p>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

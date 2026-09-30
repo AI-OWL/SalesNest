@@ -45,7 +45,7 @@ export function TimelineProgress({ steps, className }: { steps: TimelineStep[]; 
                 —
               </span>
             )}
-            <span className="line-clamp-3 w-full text-balance text-[10px] font-semibold uppercase leading-snug tracking-wide">
+            <span className="line-clamp-3 w-full text-balance text-sn-xs font-semibold uppercase leading-snug tracking-wide">
               {display(s)}
             </span>
           </div>

@@ -2,7 +2,7 @@
 Build role-filtered, org-scoped RAG context for one support turn.
 
 Sources (all filtered by AuthContext.org_id):
-  - Company DNA (public vs full by role)
+  - Company Information (public vs full by role)
   - Tenant facts (own enrollments / org team / billing / integrations)
   - Product help articles (lexical retrieval)
 """
@@ -60,7 +60,9 @@ def _dna_public(dna: CompanyDna) -> ContextChunk:
         f"Website: {dna.company_website or 'n/a'}",
         f"Product: {_trunc(dna.product_description or dna.company_description, 400)}",
     ]
-    return ContextChunk(source="company_dna", title="Company DNA (public)", text="\n".join(parts))
+    return ContextChunk(
+        source="company_dna", title="Company Information (public)", text="\n".join(parts)
+    )
 
 
 def _dna_full(dna: CompanyDna) -> ContextChunk:
@@ -77,7 +79,9 @@ def _dna_full(dna: CompanyDna) -> ContextChunk:
         f"Winning patterns: {_trunc(dna.winning_patterns, 300)}",
         f"DNA health (admin): overall={health.get('overall', 'n/a')}",
     ]
-    return ContextChunk(source="company_dna", title="Company DNA (admin)", text="\n".join(parts))
+    return ContextChunk(
+        source="company_dna", title="Company Information (admin)", text="\n".join(parts)
+    )
 
 
 def _own_enrollments(db: Session, org_id: UUID, user_id: UUID) -> ContextChunk:

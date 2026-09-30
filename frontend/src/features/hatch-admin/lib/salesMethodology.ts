@@ -1,4 +1,4 @@
-/** Preset frameworks shown before Custom / mixed in Company DNA. */
+/** Preset frameworks shown before Custom / mixed in Company Information. */
 export const PRESET_METHODOLOGIES = [
   'MEDDIC',
   'Challenger Sale',

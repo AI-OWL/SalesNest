@@ -162,7 +162,7 @@ docker logs backend --tail 50 | grep -i livekit
 
 **If agent can’t load scenario:** `VOICE_AGENT_INTERNAL_SECRET` mismatch between API and worker.
 
-**If the bot speaks as the dealership:** Company DNA is injected as the *rep’s* company. Redeploy API after prompt/sector framing fixes; confirm role lock in agent-config system prompt.
+**If the bot speaks as the dealership:** Company Information is injected as the *rep’s* company. Redeploy API after prompt/sector framing fixes; confirm role lock in agent-config system prompt.
 
 ---
 

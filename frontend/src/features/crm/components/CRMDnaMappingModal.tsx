@@ -64,11 +64,11 @@ export function CRMDnaMappingModal({
       <div className="flex max-h-[min(85vh,680px)] flex-col">
         <div className="flex items-start justify-between gap-4 border-b border-[color:var(--line2)] px-6 py-5">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
+            <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">
               CRM data mapping
             </p>
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-[color:var(--t1)]">{profile.title}</h2>
-            <p className={cn('mt-2 text-[13px] leading-relaxed', DNA_CARD_MUTED)}>{profile.summary}</p>
+            <p className={cn('mt-2 text-sn-sm leading-relaxed', DNA_CARD_MUTED)}>{profile.summary}</p>
           </div>
           <button
             type="button"
@@ -83,39 +83,39 @@ export function CRMDnaMappingModal({
         {connection ? (
           <div className="grid grid-cols-3 gap-2 border-b border-[color:var(--line2)] px-6 py-4">
             <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-              <p className={cn('text-[10px] font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Last sync</p>
-              <p className="mt-0.5 text-[13px] font-semibold text-[color:var(--t1)]">
+              <p className={cn('text-sn-xs font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Last sync</p>
+              <p className="mt-0.5 text-sn-sm font-semibold text-[color:var(--t1)]">
                 {formatTimeAgo(connection.last_sync_at)}
               </p>
             </div>
             {supportsDeals ? (
               <>
                 <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-                  <p className={cn('text-[10px] font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Deals</p>
-                  <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">{dealsCount}</p>
+                  <p className={cn('text-sn-xs font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Deals</p>
+                  <p className="mt-0.5 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">{dealsCount}</p>
                 </div>
                 <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-                  <p className={cn('text-[10px] font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>
+                  <p className={cn('text-sn-xs font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>
                     Objections
                   </p>
-                  <p className="mt-0.5 text-[13px] font-semibold tabular-nums text-[color:var(--t1)]">
+                  <p className="mt-0.5 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
                     {objectionsCount}
                   </p>
                 </div>
               </>
             ) : (
               <div className="col-span-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-                <p className={cn('text-[10px] font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Sync focus</p>
-                <p className="mt-0.5 text-[13px] font-semibold text-[color:var(--t1)]">Contacts & activity</p>
+                <p className={cn('text-sn-xs font-medium uppercase tracking-wider', DNA_CARD_MUTED)}>Sync focus</p>
+                <p className="mt-0.5 text-sn-sm font-semibold text-[color:var(--t1)]">Contacts & activity</p>
               </div>
             )}
           </div>
         ) : null}
 
         <div className="sn-scrollbar-none flex-1 overflow-y-auto px-6 py-5">
-          <h3 className="mb-3 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-[color:var(--t2)]">
+          <h3 className="mb-3 flex items-center gap-2 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t2)]">
             <Database className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-            What maps into Company DNA
+            What maps into Company Information
           </h3>
           <ul className="space-y-2.5">
             {profile.rows.map((row) => (
@@ -132,12 +132,12 @@ export function CRMDnaMappingModal({
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-[12px] font-medium text-[color:var(--t2)]">{row.crmSource}</p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-[13px] font-semibold text-[color:var(--t1)]">
+                    <p className="text-sn-xs font-medium text-[color:var(--t2)]">{row.crmSource}</p>
+                    <p className="mt-0.5 flex items-center gap-1.5 text-sn-sm font-semibold text-[color:var(--t1)]">
                       <ArrowRight className="size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
                       {row.companyDnaTarget}
                     </p>
-                    <p className={cn('mt-1 text-[12px] leading-snug', DNA_CARD_MUTED)}>{row.detail}</p>
+                    <p className={cn('mt-1 text-sn-xs leading-snug', DNA_CARD_MUTED)}>{row.detail}</p>
                   </div>
                 </div>
               </li>
@@ -157,7 +157,7 @@ export function CRMDnaMappingModal({
               size="sm"
               className="rounded-lg shadow-none"
             >
-              <Link href="/companydna">View Company DNA</Link>
+              <Link href="/companydna">View Company Information</Link>
             </Button>
             {onSyncNow ? (
               <Button

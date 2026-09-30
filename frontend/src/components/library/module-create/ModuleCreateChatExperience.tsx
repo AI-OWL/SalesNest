@@ -51,7 +51,7 @@ type DnaGapAction = { key: string; text: string; href: string; label: string }
 const DNA_APP_PATH = '/company-dna'
 const dnaHref = (hash: string) => `${DNA_APP_PATH}${hash}`
 
-/** One row per gap with a deep link into Company DNA (hashes handled on that page). */
+/** One row per gap with a deep link into Company Information (hashes handled on that page). */
 function buildDnaGapActions(wire: CompanyDnaWire | undefined): DnaGapAction[] {
   const fillGaps = dnaHref('#company-dna-fill-gaps')
   const sources = dnaHref('#company-dna-sources')
@@ -60,9 +60,9 @@ function buildDnaGapActions(wire: CompanyDnaWire | undefined): DnaGapAction[] {
     return [
       {
         key: 'no-wire',
-        text: 'Company DNA has not been loaded yet — open your profile to add data, or attach notes in the bar below.',
+        text: 'Company Information has not been loaded yet — open your profile to add data, or attach notes in the bar below.',
         href: fillGaps,
-        label: 'Open Company DNA',
+        label: 'Open Company Information',
       },
     ]
   }
@@ -112,28 +112,28 @@ function DnaGapShortcutList({
   if (items.length === 0) return null
   return (
     <div className="mt-1 w-full max-w-[min(100%,52rem)] space-y-2">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Improve Company DNA</p>
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Improve Company Information</p>
       <ul className="space-y-2">
         {items.map((a) => (
           <li
             key={a.key}
             className="flex flex-col gap-2 rounded-xl bg-[color:var(--s3)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
           >
-            <span className="min-w-0 text-[14px] leading-snug text-[color:var(--t1)]">{a.text}</span>
+            <span className="min-w-0 text-sn-base leading-snug text-[color:var(--t1)]">{a.text}</span>
             <button
               type="button"
               onClick={() => onAction(a)}
-              className="inline-flex shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] px-4 py-2 text-[13px] font-semibold text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] transition-colors hover:bg-[color:var(--s4)]"
+              className="inline-flex shrink-0 items-center justify-center rounded-full bg-[color:var(--bt)] px-4 py-2 text-sn-sm font-semibold text-[color:var(--blue)] ring-1 ring-[color:var(--bb)] transition-colors hover:bg-[color:var(--s4)]"
             >
               {a.label}
             </button>
           </li>
         ))}
       </ul>
-      <p className="text-center text-[12px] leading-snug text-[color:var(--t3)]">
+      <p className="text-center text-sn-xs leading-snug text-[color:var(--t3)]">
         Prefer the full workspace?{' '}
         <Link href="/companydna" className="font-medium text-[color:var(--blue)] underline-offset-2 hover:underline">
-          Open Company DNA
+          Open Company Information
         </Link>
       </p>
     </div>
@@ -146,7 +146,7 @@ function pulledDnaSummary(wire: CompanyDnaWire): string[] {
   const o = wire.health_scores?.overall
   if (typeof o === 'number') lines.push(`DNA health: ${Math.round(o)}%`)
   if ((wire.product_description || '').trim()) lines.push('Product / offer')
-  if ((wire.icp?.description || '').trim()) lines.push('ICP & buyers')
+  if ((wire.icp?.description || '').trim()) lines.push('Prospects')
   if (wire.value_propositions?.filter(Boolean).length) lines.push('Value props')
   if (wire.objections?.length) lines.push(`Objections (${wire.objections.length})`)
   if (wire.competitors?.length) lines.push(`Competitors (${wire.competitors.length})`)
@@ -155,10 +155,10 @@ function pulledDnaSummary(wire: CompanyDnaWire): string[] {
 }
 
 const DNA_PIPELINE_LABELS = [
-  'Connecting to your workspace',
-  'Loading Company DNA profile',
-  'Mapping product, ICP, and proof points',
-  'Checking coverage gaps for this coach',
+  'Connecting to your company',
+  'Loading Company Information',
+  'Mapping products, prospects, and proof',
+  'Checking what is still missing',
 ] as const
 
 const stepEase = [0.22, 1, 0.36, 1] as const
@@ -183,13 +183,13 @@ function coachNextStepsCopy(userTurns: number): string {
 function VoiceEnablementNote() {
   return (
     <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s3)]/60 px-4 py-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">After you publish</p>
-      <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">After you publish</p>
+      <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
         End-of-module voice practice is turned on by default for new Hatch modules (you can disable it per module in
         admin metadata). Owners track drill gaps and heatmaps below. Arena-style modules skip the extra gate so the
         adaptive loop is not doubled up.
       </p>
-      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[color:var(--t3)]">
+      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sn-xs text-[color:var(--t3)]">
         <Link href="/hatch/team-progress" className="font-medium text-[color:var(--blue)] underline-offset-2 hover:underline">
           Team overview & heatmap
         </Link>
@@ -207,9 +207,9 @@ function VoiceEnablementNote() {
 function DnaPipelineRail({ activeIndex }: { activeIndex: number }) {
   return (
     <div className="pl-0">
-      <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-[color:var(--t3)]">Pulling context</p>
-      <p className="mt-2 max-w-[min(100%,52rem)] text-[13px] leading-relaxed text-[color:var(--t2)]">
-        Loading your workspace and Company DNA so the coach can ask focused questions. Nothing is published yet—your
+      <p className="text-sn-xs font-medium uppercase tracking-[0.14em] text-[color:var(--t3)]">Pulling context</p>
+      <p className="mt-2 max-w-[min(100%,52rem)] text-sn-sm leading-relaxed text-[color:var(--t2)]">
+        Loading your workspace and Company Information so the coach can ask focused questions. Nothing is published yet—your
         module appears in <span className="font-medium text-[color:var(--t1)]">Course library</span> only after you
         finish and save.
       </p>
@@ -221,7 +221,7 @@ function DnaPipelineRail({ activeIndex }: { activeIndex: number }) {
             <li key={label} className="flex items-start gap-2.5">
               <span
                 className={cn(
-                  'mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full text-[10px]',
+                  'mt-0.5 flex size-[18px] shrink-0 items-center justify-center rounded-full text-sn-xs',
                   done
                     ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
                     : current
@@ -231,7 +231,7 @@ function DnaPipelineRail({ activeIndex }: { activeIndex: number }) {
               >
                 {done ? <Check className="size-3" strokeWidth={2.5} aria-hidden /> : current ? <Loader2 className="size-3 animate-spin" aria-hidden /> : null}
               </span>
-              <p className={cn('text-[14px] leading-snug', done ? 'text-[color:var(--t2)]' : current ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]')}>{label}</p>
+              <p className={cn('text-sn-base leading-snug', done ? 'text-[color:var(--t2)]' : current ? 'text-[color:var(--t1)]' : 'text-[color:var(--t3)]')}>{label}</p>
             </li>
           )
         })}
@@ -265,8 +265,8 @@ function AssistantTurn({ children }: { children: ReactNode }) {
   return (
     <div className="flex justify-start">
       <div className="w-full max-w-[min(100%,52rem)] pr-2 sm:pr-4">
-        <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Coach</p>
-        <div className="text-[15px] leading-[1.65] tracking-[-0.01em] text-[color:var(--t1)] [&_strong]:font-semibold [&_strong]:text-[color:var(--t1)]">{children}</div>
+        <p className="mb-2.5 text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">Coach</p>
+        <div className="text-sn-base leading-[1.65] tracking-[-0.01em] text-[color:var(--t1)] [&_strong]:font-semibold [&_strong]:text-[color:var(--t1)]">{children}</div>
       </div>
     </div>
   )
@@ -305,7 +305,7 @@ function AssistantProse({ text }: { text: string }) {
       blocks.push(
         <ul key={key()} className="my-1 list-none space-y-2.5 py-0.5">
           {items.map((item, j) => (
-            <li key={j} className="flex gap-3 text-[15px] leading-[1.55] text-[color:var(--t1)]">
+            <li key={j} className="flex gap-3 text-sn-base leading-[1.55] text-[color:var(--t1)]">
               <span className="mt-[0.55em] size-1.5 shrink-0 rounded-full bg-[color:var(--blue)]" aria-hidden />
               <span className="min-w-0">{renderInlineBold(item)}</span>
             </li>
@@ -317,7 +317,7 @@ function AssistantProse({ text }: { text: string }) {
 
     if (isSectionHeadingLine(t)) {
       blocks.push(
-        <p key={key()} className="mb-1 mt-4 text-[14px] font-semibold leading-snug text-[color:var(--t1)] first:mt-0">
+        <p key={key()} className="mb-1 mt-4 text-sn-base font-semibold leading-snug text-[color:var(--t1)] first:mt-0">
           {renderInlineBold(t)}
         </p>,
       )
@@ -326,7 +326,7 @@ function AssistantProse({ text }: { text: string }) {
     }
 
     blocks.push(
-      <p key={key()} className="text-[15px] leading-[1.65] text-[color:var(--t1)]">
+      <p key={key()} className="text-sn-base leading-[1.65] text-[color:var(--t1)]">
         {renderInlineBold(t)}
       </p>,
     )
@@ -343,8 +343,8 @@ function AssistantProse({ text }: { text: string }) {
 function UserTurn({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col items-end gap-1.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">You</p>
-      <div className="max-w-[min(92%,36rem)] rounded-2xl bg-[color:var(--s3)] px-4 py-2.5 text-[15px] leading-[1.55] tracking-[-0.01em] text-[color:var(--t1)]">
+      <p className="text-sn-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--t3)]">You</p>
+      <div className="max-w-[min(92%,36rem)] rounded-2xl bg-[color:var(--s3)] px-4 py-2.5 text-sn-base leading-[1.55] tracking-[-0.01em] text-[color:var(--t1)]">
         {children}
       </div>
     </div>
@@ -370,7 +370,7 @@ function OptionChip({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'rounded-full border-0 px-3.5 py-2 text-left text-[14px] leading-snug transition-[background-color,box-shadow] duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-45',
+        'rounded-full border-0 px-3.5 py-2 text-left text-sn-base leading-snug transition-[background-color,box-shadow] duration-200 ease-out disabled:cursor-not-allowed disabled:opacity-45',
         selected
           ? 'bg-[color:var(--bt)] text-[color:var(--t1)] shadow-[inset_0_0_0_1px_rgba(79,142,247,0.5)]'
           : 'bg-[color:var(--s3)]/80 text-[color:var(--t1)] hover:bg-[color:var(--s4)]',
@@ -575,7 +575,7 @@ export function ModuleCreateChatExperience({
       void queryClient.invalidateQueries({ queryKey: ['company-dna', 'sidebar'] })
       if (dna) setDnaGapActions(buildDnaGapActions(dna))
       else void queryClient.refetchQueries({ queryKey: companyDnaQueryKeys.workspace })
-      pushToast('Company DNA updated — your workspace profile and this coach use the latest data.', 'success')
+      pushToast('Company Information updated — your workspace profile and this coach use the latest data.', 'success')
     },
     [pushToast, queryClient],
   )
@@ -700,7 +700,7 @@ export function ModuleCreateChatExperience({
     setDnaGapActions(gapActions)
 
     const summaryLines = dnaQuery.isError
-      ? ['Company DNA did not load. Notes and files below still apply for this session.']
+      ? ['Company Information did not load. Notes and files below still apply for this session.']
       : pulledDnaSummary(wire!)
 
     const gapsLead =
@@ -709,7 +709,7 @@ export function ModuleCreateChatExperience({
         : '**Continue** when you are ready (optional file or notes below).'
 
     const assistantCopy = [
-      '**Company DNA** we will use:',
+      '**Company Information** we will use:',
       summaryLines.map((l) => `• ${l}`).join('\n'),
       '',
       gapsLead,
@@ -750,7 +750,7 @@ export function ModuleCreateChatExperience({
     appendBubble('user', t.length > 200 ? `${t.slice(0, 200)}…` : t)
     setComposer('')
     void queryClient.invalidateQueries({ queryKey: companyDnaQueryKeys.workspace })
-    pushToast('Added to this session. Saved Company DNA is unchanged.', 'success')
+    pushToast('Added to this session. Saved Company Information is unchanged.', 'success')
   }
 
   const goPlanning = () => {
@@ -1128,7 +1128,7 @@ export function ModuleCreateChatExperience({
           <ChevronLeft className="size-5" aria-hidden />
         </button>
         <div className="min-w-0 flex-1">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-medium">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sn-xs font-medium">
             <button
               type="button"
               onClick={onCancel}
@@ -1141,12 +1141,12 @@ export function ModuleCreateChatExperience({
             </span>
             <span className="text-[color:var(--t3)]">New lesson</span>
           </nav>
-          <h1 className="mt-0.5 truncate text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[18px]">
+          <h1 className="mt-0.5 truncate text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-sn-lg">
             Hatch
           </h1>
         </div>
         <div className="flex flex-col items-end gap-2 text-right">
-          <p className="text-[11px] font-medium tracking-[0.12em] text-[color:var(--t3)]">
+          <p className="text-sn-xs font-medium tracking-[0.12em] text-[color:var(--t3)]">
             {surface === 'dna' || surface === 'planning'
               ? 'Setup'
               : surface === 'coach'
@@ -1160,12 +1160,12 @@ export function ModuleCreateChatExperience({
                     : 'Review'}
           </p>
           {surface === 'coach' && !sufficient ? (
-            <p className="text-[12px] font-medium text-[color:var(--t2)]">
+            <p className="text-sn-xs font-medium text-[color:var(--t2)]">
               {bootstrapLoading ? 'Preparing questions…' : `Signals ${userTurns + 1} / ${HATCH_MAX_STEPS}`}
             </p>
           ) : surface === 'ready' ? (
             <div className="flex flex-col items-end gap-2">
-              <p className="max-w-[14rem] text-[11px] leading-snug text-[color:var(--t3)] sm:max-w-none sm:text-[12px] sm:text-[color:var(--t2)]">
+              <p className="max-w-[14rem] text-sn-xs leading-snug text-[color:var(--t3)] sm:max-w-none sm:text-sn-xs sm:text-[color:var(--t2)]">
                 Review audience and depth, then generate your Hatch course.
               </p>
               <button
@@ -1173,7 +1173,7 @@ export function ModuleCreateChatExperience({
                 onClick={() =>
                   document.getElementById(`${uid}-generate-draft`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                 }
-                className="rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-[13px] font-semibold text-white shadow-md transition-opacity hover:opacity-90"
+                className="rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-sn-sm font-semibold text-white shadow-md transition-opacity hover:opacity-90"
               >
                 Generate course
               </button>
@@ -1183,7 +1183,7 @@ export function ModuleCreateChatExperience({
         <button
           type="button"
           onClick={onCancel}
-          className="shrink-0 rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--line2)] hover:text-[color:var(--t1)]"
+          className="shrink-0 rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2 text-sn-xs font-medium text-[color:var(--t2)] transition-colors hover:border-[color:var(--line2)] hover:text-[color:var(--t1)]"
         >
           Cancel
         </button>
@@ -1197,14 +1197,14 @@ export function ModuleCreateChatExperience({
           )}
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-[56ch] text-[13px] leading-snug">
+            <p className="max-w-[56ch] text-sn-sm leading-snug">
               You have a <span className="font-semibold">saved coach session</span> on this device. Continue where you left
               off, or discard it.
             </p>
             <div className="flex shrink-0 flex-wrap gap-2">
               <button
                 type="button"
-                className="rounded-lg bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-95"
+                className="rounded-lg bg-[color:var(--blue)] px-3 py-2 text-sn-xs font-semibold text-white hover:opacity-95"
                 onClick={() => {
                   const d = loadLibraryChatDraft()
                   if (d) applyLoadedDraft(d)
@@ -1214,7 +1214,7 @@ export function ModuleCreateChatExperience({
               </button>
               <button
                 type="button"
-                className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2 text-[12px] font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+                className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s3)] px-3 py-2 text-sn-xs font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)]"
                 onClick={() => {
                   clearLibraryChatDraft()
                   setResumeBannerVisible(false)
@@ -1241,22 +1241,22 @@ export function ModuleCreateChatExperience({
 
           {surface === 'coach' && !sufficient ? (
             <div className="rounded-xl bg-[color:var(--s3)]/50 px-4 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">What happens next</p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">{coachNextStepsCopy(userTurns)}</p>
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">What happens next</p>
+              <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">{coachNextStepsCopy(userTurns)}</p>
             </div>
           ) : null}
 
           {surface === 'ready' ? (
             <div className="rounded-xl bg-[color:var(--bt)]/22 px-4 py-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">You are on Review and generate</p>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[color:var(--t2)]">
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--blue)]">You are on Review and generate</p>
+              <p className="mt-1.5 text-sn-sm leading-relaxed text-[color:var(--t2)]">
                 Scroll to the outline, tap <span className="font-medium text-[color:var(--t1)]">Edit outline</span> for the
                 full editor, pick depth, then generate — or jump straight to the editor with the button.
               </p>
               <button
                 type="button"
                 onClick={() => focusProgramOutline()}
-                className="mt-3 w-full rounded-full bg-[color:var(--blue)] px-4 py-3 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 sm:w-auto"
+                className="mt-3 w-full rounded-full bg-[color:var(--blue)] px-4 py-3 text-sn-base font-semibold text-white shadow-md transition-opacity hover:opacity-90 sm:w-auto"
               >
                 Review program outline
               </button>
@@ -1289,7 +1289,7 @@ export function ModuleCreateChatExperience({
                 <div className="flex items-center justify-end">
                   <button
                     type="button"
-                    className="text-[13px] text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
+                    className="text-sn-sm text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)]"
                     disabled={bootstrapLoading}
                     onClick={() => void finalizePlanning('standard', 'Skip — default depth', composer.trim())}
                   >
@@ -1312,8 +1312,8 @@ export function ModuleCreateChatExperience({
             ) : showCoachCard && p ? (
               <motion.div key={`coach-step-${hatchMessages.length}`} className="space-y-4" {...stepMotion}>
                 <div className="rounded-2xl bg-[color:var(--s2)]/40 px-4 py-3 sm:px-5 sm:py-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Your move</p>
-                  <p className="mt-1.5 text-[13px] leading-snug text-[color:var(--t2)]">
+                  <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Your move</p>
+                  <p className="mt-1.5 text-sn-sm leading-snug text-[color:var(--t2)]">
                     {p.uiKind === 'interstitial'
                       ? 'Checkpoint — open the full outline next. Use the blue button below or Continue in the bar.'
                       : p.uiKind === 'multi_select'
@@ -1336,10 +1336,10 @@ export function ModuleCreateChatExperience({
                   </div>
                 ) : null}
                 {p.uiKind === 'free_text' && p.subline ? (
-                  <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{p.subline}</p>
+                  <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">{p.subline}</p>
                 ) : null}
                 {p.uiKind === 'interstitial' && p.question ? (
-                  <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">{p.question}</p>
+                  <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">{p.question}</p>
                 ) : null}
                 {p.uiKind === 'interstitial' ? (
                   <div className="mt-4">
@@ -1347,11 +1347,11 @@ export function ModuleCreateChatExperience({
                       type="button"
                       disabled={submitting}
                       onClick={() => void submitCoachTurn()}
-                      className="w-full rounded-full bg-[color:var(--blue)] px-5 py-3 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+                      className="w-full rounded-full bg-[color:var(--blue)] px-5 py-3 text-sn-base font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
                     >
                       Continue to review outline
                     </button>
-                    <p className="mt-2 text-center text-[11px] text-[color:var(--t3)] sm:text-left">
+                    <p className="mt-2 text-center text-sn-xs text-[color:var(--t3)] sm:text-left">
                       Same as Continue in the bar — opens the outline you can edit before generate.
                     </p>
                   </div>
@@ -1364,7 +1364,7 @@ export function ModuleCreateChatExperience({
                       return (
                         <OptionChip key={opt.id} selected={sel} onClick={() => toggleOption(opt.id)} disabled={submitting} className="sm:max-w-[calc(50%-0.25rem)]">
                           <span className="block font-medium">{opt.title}</span>
-                          {opt.subtitle ? <span className="mt-0.5 block text-[13px] font-normal text-[color:var(--t3)]">{opt.subtitle}</span> : null}
+                          {opt.subtitle ? <span className="mt-0.5 block text-sn-sm font-normal text-[color:var(--t3)]">{opt.subtitle}</span> : null}
                         </OptionChip>
                       )
                     })}
@@ -1389,7 +1389,7 @@ export function ModuleCreateChatExperience({
                               {opt.title}
                             </span>
                             {opt.subtitle ? (
-                              <span className="text-[13px] font-normal text-[color:var(--t3)]">{opt.subtitle}</span>
+                              <span className="text-sn-sm font-normal text-[color:var(--t3)]">{opt.subtitle}</span>
                             ) : null}
                           </span>
                         </OptionChip>
@@ -1418,8 +1418,8 @@ export function ModuleCreateChatExperience({
             ) : surface === 'ready' ? (
               <motion.div key="ready" ref={reviewAnchorRef} className="space-y-6 scroll-mt-8 pt-4" {...stepMotion}>
                 <AssistantTurn>
-                  <p className="text-[17px] font-semibold text-[color:var(--t1)]">Review before generate</p>
-                  <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
+                  <p className="text-sn-md font-semibold text-[color:var(--t1)]">Review before generate</p>
+                  <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">
                     Scan the overview, then open <span className="font-medium text-[color:var(--t1)]">Edit outline</span> for
                     the full editor, coach refresh, and raw bullets. When it looks right, pick depth and generate — your draft
                     appears in the <span className="font-medium text-[color:var(--t1)]">library</span> for assign & analytics.
@@ -1431,8 +1431,8 @@ export function ModuleCreateChatExperience({
                 <div className="space-y-8">
                   <section className="space-y-3">
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Primary audience</p>
-                      <p className="mt-1 text-[12px] leading-snug text-[color:var(--t3)]">
+                      <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Primary audience</p>
+                      <p className="mt-1 text-sn-xs leading-snug text-[color:var(--t3)]">
                         Shown on the library course card. Pick the closest match.
                       </p>
                     </div>
@@ -1449,15 +1449,15 @@ export function ModuleCreateChatExperience({
                     <button
                       type="button"
                       onClick={() => setOutlineModalOpen(true)}
-                      className="rounded-full bg-[color:var(--s3)]/90 px-5 py-2.5 text-[14px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
+                      className="rounded-full bg-[color:var(--s3)]/90 px-5 py-2.5 text-sn-base font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s4)]"
                     >
                       Edit outline
                     </button>
-                    <span className="text-[12px] text-[color:var(--t3)]">Opens full screen editor · coach refine · raw text</span>
+                    <span className="text-sn-xs text-[color:var(--t3)]">Opens full screen editor · coach refine · raw text</span>
                   </div>
 
                   <section className="space-y-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Playbook depth</p>
+                    <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Playbook depth</p>
                     <div className="flex flex-wrap gap-2">
                       {(
                         [
@@ -1468,7 +1468,7 @@ export function ModuleCreateChatExperience({
                       ).map((opt) => (
                         <OptionChip key={opt.id} selected={moduleLength === opt.id} onClick={() => setModuleLength(opt.id)}>
                           <span className="font-medium">{opt.title}</span>
-                          <span className="ml-1.5 text-[13px] text-[color:var(--t3)]">{opt.sub}</span>
+                          <span className="ml-1.5 text-sn-sm text-[color:var(--t3)]">{opt.sub}</span>
                         </OptionChip>
                       ))}
                     </div>
@@ -1481,7 +1481,7 @@ export function ModuleCreateChatExperience({
                     type="button"
                     disabled={generating}
                     onClick={() => void startBuild()}
-                    className="w-full rounded-full bg-[color:var(--blue)] px-5 py-3.5 text-[15px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+                    className="w-full rounded-full bg-[color:var(--blue)] px-5 py-3.5 text-sn-base font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
                   >
                     {generating ? 'Starting…' : 'Generate course'}
                   </button>
@@ -1490,14 +1490,14 @@ export function ModuleCreateChatExperience({
             ) : surface === 'building' ? (
               <motion.div key="building" className="py-10 text-center" {...stepMotion}>
                 <Loader2 className="mx-auto size-9 animate-spin text-[color:var(--blue)]" aria-hidden />
-                <p className="mt-4 text-[16px] font-medium text-[color:var(--t1)]">Creating your Hatch course…</p>
-                <p className="mt-1 text-[14px] text-[color:var(--t3)]">
+                <p className="mt-4 text-sn-md font-medium text-[color:var(--t1)]">Creating your Hatch course…</p>
+                <p className="mt-1 text-sn-base text-[color:var(--t3)]">
                   {libCourseProgress.label ? libCourseProgress.label : 'Designing the outline, then saving draft modules on the server.'}
                 </p>
                 <div className="mx-auto mt-6 h-0.5 max-w-xs overflow-hidden rounded-full bg-[color:var(--s3)]">
                   <div className="h-full bg-[color:var(--blue)] transition-all" style={{ width: `${libCourseProgress.pct}%` }} />
                 </div>
-                <p className="mt-2 text-[13px] tabular-nums text-[color:var(--t3)]">{libCourseProgress.pct}%</p>
+                <p className="mt-2 text-sn-sm tabular-nums text-[color:var(--t3)]">{libCourseProgress.pct}%</p>
                 <div className="mx-auto mt-6 max-w-md text-left">
                   <CourseBuildChecklist
                     steps={LIBRARY_COURSE_BUILD_STEPS}
@@ -1506,7 +1506,7 @@ export function ModuleCreateChatExperience({
                 </div>
                 <button
                   type="button"
-                  className="mt-6 text-[14px] text-[color:var(--t3)] underline-offset-2 transition-colors hover:text-[color:var(--t2)]"
+                  className="mt-6 text-sn-base text-[color:var(--t3)] underline-offset-2 transition-colors hover:text-[color:var(--t2)]"
                   onClick={onCloseWhileBuilding}
                 >
                   Close — notify me when done
@@ -1515,9 +1515,9 @@ export function ModuleCreateChatExperience({
             ) : surface === 'review' && courseReviewId ? (
               <motion.div key="review" className="space-y-5 py-6" {...stepMotion}>
                 <AssistantTurn>
-                  <p className="text-[17px] font-semibold text-[color:var(--t1)]">Course saved</p>
-                  <p className="mt-2 text-[14px] leading-relaxed text-[color:var(--t2)]">
-                    Your multi-module Hatch course is in the workspace. Open the library <span className="font-medium text-[color:var(--t1)]">Courses</span> tab to see it with the audience badge, assign people from the course editor, and track progress in{' '}
+                  <p className="text-sn-md font-semibold text-[color:var(--t1)]">Training saved</p>
+                  <p className="mt-2 text-sn-base leading-relaxed text-[color:var(--t2)]">
+                    Your Hatch training is in the workspace. Open the library <span className="font-medium text-[color:var(--t1)]">Training</span> tab to see it with the audience badge, assign reps from the editor, and track progress in{' '}
                     <span className="font-medium text-[color:var(--t1)]">Analytics</span>.
                   </p>
                 </AssistantTurn>
@@ -1529,7 +1529,7 @@ export function ModuleCreateChatExperience({
                 <div className="flex flex-wrap gap-2 pt-1">
                   <button
                     type="button"
-                    className="rounded-full bg-[color:var(--s3)] px-4 py-2.5 text-[14px] text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
+                    className="rounded-full bg-[color:var(--s3)] px-4 py-2.5 text-sn-base text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s4)] hover:text-[color:var(--t1)]"
                     onClick={() => {
                       setCourseReviewId(null)
                       setSurface('dna')
@@ -1553,11 +1553,11 @@ export function ModuleCreateChatExperience({
         {showStickyFooter ? (
         <footer className="w-full shrink-0 bg-[color:var(--s2)] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <div className={cn('w-full', COACH_GUTTER_X)}>
-            <p className="mb-1.5 text-center text-[11px] leading-snug text-[color:var(--t3)]">
-              Coach uses your session context and Company DNA. It can make mistakes — verify anything business-critical.
+            <p className="mb-1.5 text-center text-sn-xs leading-snug text-[color:var(--t3)]">
+              Coach uses your session context and Company Information. It can make mistakes — verify anything business-critical.
             </p>
             {footerHint ? (
-              <p className="mb-2 text-[12px] leading-snug text-[color:var(--t2)]">{footerHint}</p>
+              <p className="mb-2 text-sn-xs leading-snug text-[color:var(--t2)]">{footerHint}</p>
             ) : null}
             <div className="flex w-full items-end gap-2">
             {footerInterstitial ? (
@@ -1588,7 +1588,7 @@ export function ModuleCreateChatExperience({
               <div className="relative mb-0.5 flex min-h-[48px] flex-1 items-end rounded-xl bg-[color:var(--s3)] px-3 py-2">
                 {footerCoachLoading ? (
                   <span
-                    className="pointer-events-none absolute right-3 top-2.5 flex items-center gap-1.5 text-[11px] font-medium text-[color:var(--t3)]"
+                    className="pointer-events-none absolute right-3 top-2.5 flex items-center gap-1.5 text-sn-xs font-medium text-[color:var(--t3)]"
                     aria-live="polite"
                   >
                     <Loader2 className="size-3.5 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
@@ -1630,7 +1630,7 @@ export function ModuleCreateChatExperience({
                   }
                   aria-busy={footerCoachLoading}
                   className={cn(
-                    'box-border w-full min-h-[44px] max-h-[200px] resize-none overflow-hidden bg-transparent px-0.5 py-1.5 text-[15px] leading-[1.5] tracking-[-0.01em] text-[color:var(--t1)] caret-[color:var(--blue)] outline-none placeholder:text-[color:var(--t3)]',
+                    'box-border w-full min-h-[44px] max-h-[200px] resize-none overflow-hidden bg-transparent px-0.5 py-1.5 text-sn-base leading-[1.5] tracking-[-0.01em] text-[color:var(--t1)] caret-[color:var(--blue)] outline-none placeholder:text-[color:var(--t3)]',
                     footerCoachLoading && 'cursor-wait pr-9 text-[color:var(--t2)]',
                   )}
                 />
@@ -1640,7 +1640,7 @@ export function ModuleCreateChatExperience({
                 type="button"
                 disabled={!canContinueCoach || submitting}
                 onClick={() => void submitCoachTurn()}
-                className="mb-0.5 min-h-[48px] flex-1 rounded-full bg-[color:var(--blue)] py-3 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+                className="mb-0.5 min-h-[48px] flex-1 rounded-full bg-[color:var(--blue)] py-3 text-sn-base font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-40"
               >
                 {submitting ? 'Sending…' : 'Continue'}
               </button>
@@ -1670,7 +1670,7 @@ export function ModuleCreateChatExperience({
                         ? 'Optional note for this build (tone, exclusions, must-haves)…'
                         : coachPlaceholder
                   }
-                  className="box-border w-full min-h-[44px] max-h-[200px] resize-none overflow-hidden bg-transparent px-0.5 py-1.5 text-[15px] leading-[1.5] tracking-[-0.01em] text-[color:var(--t1)] caret-[color:var(--blue)] outline-none placeholder:text-[color:var(--t3)]"
+                  className="box-border w-full min-h-[44px] max-h-[200px] resize-none overflow-hidden bg-transparent px-0.5 py-1.5 text-sn-base leading-[1.5] tracking-[-0.01em] text-[color:var(--t1)] caret-[color:var(--blue)] outline-none placeholder:text-[color:var(--t3)]"
                 />
               </div>
             )}
@@ -1681,14 +1681,14 @@ export function ModuleCreateChatExperience({
                   type="button"
                   disabled={composer.trim().length < 12 || extracting}
                   onClick={addContextFromComposer}
-                  className="rounded-full px-3 py-1.5 text-[13px] font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)] disabled:opacity-30"
+                  className="rounded-full px-3 py-1.5 text-sn-sm font-medium text-[color:var(--t3)] transition-colors hover:text-[color:var(--t2)] disabled:opacity-30"
                 >
                   Add text
                 </button>
                 <button
                   type="button"
                   onClick={goPlanning}
-                  className="mb-0.5 rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90"
+                  className="mb-0.5 rounded-full bg-[color:var(--blue)] px-4 py-2.5 text-sn-base font-semibold text-white shadow-md transition-opacity hover:opacity-90"
                 >
                   Continue
                 </button>
@@ -1698,7 +1698,7 @@ export function ModuleCreateChatExperience({
                 type="button"
                 disabled={bootstrapLoading}
                 onClick={() => void continuePlanningFromComposer()}
-                className="mb-0.5 shrink-0 rounded-full bg-[color:var(--blue)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                className="mb-0.5 shrink-0 rounded-full bg-[color:var(--blue)] px-5 py-2.5 text-sn-base font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Continue
               </button>
@@ -1707,7 +1707,7 @@ export function ModuleCreateChatExperience({
                 type="button"
                 disabled={generating}
                 onClick={() => void startBuild()}
-                className="mb-0.5 shrink-0 rounded-full bg-[color:var(--blue)] px-5 py-2.5 text-[14px] font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
+                className="mb-0.5 shrink-0 rounded-full bg-[color:var(--blue)] px-5 py-2.5 text-sn-base font-semibold text-white shadow-md transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {generating ? 'Starting…' : 'Generate course'}
               </button>

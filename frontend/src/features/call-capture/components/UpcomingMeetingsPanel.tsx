@@ -41,28 +41,28 @@ function MeetingRow({ meeting }: { meeting: UpcomingCalendarMeeting }) {
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold text-[color:var(--t1)]">{meeting.title}</p>
-          <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+          <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{meeting.title}</p>
+          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
             {formatMeetingWhen(meeting.start_at, meeting.end_at)}
           </p>
           {meeting.location ? (
-            <p className="mt-1 truncate text-[11px] text-[color:var(--t3)]">{meeting.location}</p>
+            <p className="mt-1 truncate text-sn-xs text-[color:var(--t3)]">{meeting.location}</p>
           ) : null}
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-1.5">
           {cancelled ? (
-            <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+            <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">
               Cancelled
             </span>
           ) : null}
           {meeting.has_conflict && !cancelled ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+            <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/15 px-2 py-0.5 text-sn-xs font-semibold text-amber-200">
               <AlertTriangle className="size-3" aria-hidden />
               Conflict
             </span>
           ) : null}
           {meeting.meet_url ? (
-            <span className="inline-flex items-center gap-1 rounded-md bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] px-2 py-0.5 text-[10px] font-semibold text-[color:var(--blue)]">
+            <span className="inline-flex items-center gap-1 rounded-md bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] px-2 py-0.5 text-sn-xs font-semibold text-[color:var(--blue)]">
               <Video className="size-3" aria-hidden />
               Meet
             </span>
@@ -126,11 +126,11 @@ export function UpcomingMeetingsPanel({
     <section className={shellClass} aria-label="Upcoming calendar meetings">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h3 className="flex items-center gap-2 text-[14px] font-semibold text-[color:var(--t1)]">
+          <h3 className="flex items-center gap-2 text-sn-base font-semibold text-[color:var(--t1)]">
             <Calendar className="size-4 text-[color:var(--blue)]" aria-hidden />
             Upcoming meetings
           </h3>
-          <p className="mt-1 text-[12px] text-[color:var(--t2)]">
+          <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
             From today through the next {days} days on your primary Google Calendar — including overlapping
             events.
           </p>
@@ -139,7 +139,7 @@ export function UpcomingMeetingsPanel({
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 text-[11px] font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)] disabled:opacity-60"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)] disabled:opacity-60"
         >
           {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />}
           Refresh
@@ -147,27 +147,27 @@ export function UpcomingMeetingsPanel({
       </div>
 
       {loading && !data ? (
-        <div className="flex items-center gap-2 py-6 text-[13px] text-[color:var(--t2)]">
+        <div className="flex items-center gap-2 py-6 text-sn-sm text-[color:var(--t2)]">
           <Loader2 className="size-4 animate-spin" aria-hidden />
           Loading your calendar…
         </div>
       ) : null}
 
       {!loading && data && !data.connected ? (
-        <p className="rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-5 text-[12px] leading-relaxed text-[color:var(--t2)]">
+        <p className="rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-5 text-sn-xs leading-relaxed text-[color:var(--t2)]">
           {data.message ||
             'Connect Google Calendar (Workspace) or Google Meet (Call capture) to see your upcoming meetings here.'}
         </p>
       ) : null}
 
       {error && !data?.meetings.length ? (
-        <p className="rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-[12px] text-red-300">
+        <p className="rounded-lg border border-red-500/25 bg-red-500/10 px-3 py-2 text-sn-xs text-red-300">
           {error}
         </p>
       ) : null}
 
       {data?.connected && data.meetings.length === 0 && !loading ? (
-        <p className="rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-5 text-[12px] text-[color:var(--t2)]">
+        <p className="rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-5 text-sn-xs text-[color:var(--t2)]">
           No meetings on your primary calendar for the next {days} days.
         </p>
       ) : null}
@@ -181,7 +181,7 @@ export function UpcomingMeetingsPanel({
       ) : null}
 
       {data?.synced_at ? (
-        <p className="mt-3 text-[10px] text-[color:var(--t3)]">
+        <p className="mt-3 text-sn-xs text-[color:var(--t3)]">
           Last refreshed {new Date(data.synced_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
           {data.source ? ` · via ${data.source === 'google_meet' ? 'Google Meet' : 'Google Calendar'}` : ''}
         </p>

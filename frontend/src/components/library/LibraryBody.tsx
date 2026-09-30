@@ -250,7 +250,7 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
           actions={
             <button
               type="button"
-              className="btn-primary text-[12px] font-semibold"
+              className="btn-primary text-sn-xs font-semibold"
               onClick={() => {
                 router.push('/library/create')
               }}
@@ -262,14 +262,14 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
 
         {coursesLoadError ? (
           <div
-            className="rounded-xl border border-[color:var(--rb,rgba(255,69,58,0.35))] bg-[color:var(--rt)] px-4 py-3 text-[13px] leading-relaxed text-[color:var(--t1)]"
+            className="rounded-xl border border-[color:var(--rb,rgba(255,69,58,0.35))] bg-[color:var(--rt)] px-4 py-3 text-sn-sm leading-relaxed text-[color:var(--t1)]"
             role="alert"
           >
             <p className="font-semibold">Could not load your courses</p>
             <p className="mt-1 text-[color:var(--t2)]">{coursesLoadError}</p>
             <button
               type="button"
-              className="mt-3 text-[12px] font-semibold text-[color:var(--blue)] hover:underline"
+              className="mt-3 text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
               onClick={() => void refreshCoursesFromApi({ skipEnsure: true })}
             >
               Retry
@@ -278,12 +278,12 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
         ) : null}
 
         {generationToast ? (
-          <div className="rounded-xl border border-[color:var(--gb)] bg-[color:var(--gt)] px-4 py-3 text-[13px] text-[color:var(--t1)]">
+          <div className="rounded-xl border border-[color:var(--gb)] bg-[color:var(--gt)] px-4 py-3 text-sn-sm text-[color:var(--t1)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p>{generationToast}</p>
               <button
                 type="button"
-                className="text-[12px] font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)]"
+                className="text-sn-xs font-semibold text-[color:var(--t2)] hover:text-[color:var(--t1)]"
                 onClick={() => setGenerationToast(null)}
               >
                 Dismiss
@@ -302,12 +302,12 @@ export function LibraryBody({ initialModules, initialCourses }: LibraryBodyProps
 
           {resumeCoachVisible ? (
             <div className="flex flex-col gap-2 rounded-xl border border-[color:var(--bb)] bg-[color:var(--bt)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[13px] leading-snug text-[color:var(--t1)]">
+              <p className="text-sn-sm leading-snug text-[color:var(--t1)]">
                 <span className="font-semibold">Coach in progress</span> — continue your new course session where you left off.
               </p>
               <Link
                 href="/library/create?resume=1"
-                className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)] px-3 py-2 text-[12px] font-semibold text-white hover:opacity-95"
+                className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)] px-3 py-2 text-sn-xs font-semibold text-white hover:opacity-95"
               >
                 Continue →
               </Link>

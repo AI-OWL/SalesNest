@@ -18,7 +18,7 @@ export function ModuleEditorStepHeader({
 }: ModuleEditorStepHeaderProps) {
   return (
     <div className="min-w-0">
-      <p className="text-[11px] text-[color:var(--t3)]">
+      <p className="text-sn-xs text-[color:var(--t3)]">
         Lesson {stepIndex} of {totalSteps}
         <span className="mx-1.5 text-[color:var(--line2)]">·</span>
         <span className="text-[color:var(--t2)]">{blockLabel(blockType)}</span>

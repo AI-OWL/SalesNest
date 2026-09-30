@@ -22,7 +22,7 @@ export function humanizeCourseGenerationError(raw?: string | null): string {
 
   if (lower.includes('add a bit more context')) {
     return (
-      'We need more material to design this course. Add wizard notes, upload a file, or complete Company DNA (product, ICP, objections), then try again.'
+      'We need more material to design this course. Add wizard notes, upload a file, or complete Company Information (product, ICP, objections), then try again.'
     )
   }
 

@@ -231,7 +231,7 @@ export function OnboardingEntryFlow({ onComplete, onEnterprise }: Props) {
             type="button"
             onClick={onEnterprise}
             disabled={busy}
-            className="inline-flex items-center gap-2 text-left text-[12px] text-[color:var(--t2)] transition-colors hover:text-[color:var(--onb-blue)] sm:text-[13px]"
+            className="inline-flex items-center gap-2 text-left text-sn-xs text-[color:var(--t2)] transition-colors hover:text-[color:var(--onb-blue)] sm:text-sn-sm"
           >
             <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden />
             Enterprise workspace? Contact sales
@@ -250,7 +250,7 @@ export function OnboardingEntryFlow({ onComplete, onEnterprise }: Props) {
       </div>
 
       {!canContinue && !busy ? (
-        <p className="text-center text-[12px] text-[color:var(--t2)]">
+        <p className="text-center text-sn-xs text-[color:var(--t2)]">
           Add at least one source and pick a team size to continue.
         </p>
       ) : null}

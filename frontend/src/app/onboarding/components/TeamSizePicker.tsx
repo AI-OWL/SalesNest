@@ -11,7 +11,7 @@ import {
 import { onbFieldHelp, onbFieldLabel } from '@/app/onboarding/onboardingBlockTheme';
 
 const pillBase =
-  'rounded-lg border px-3.5 py-2 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_40%,transparent)]';
+  'rounded-lg border px-3.5 py-2 text-sn-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_oklab,var(--onb-blue)_40%,transparent)]';
 
 export function resolveTeamSizeFromPicker(presetId: string, customSize: string): number | null {
   if (presetId === TEAM_SIZE_PRESET_CUSTOM_ID) {

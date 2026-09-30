@@ -178,7 +178,7 @@ export function buildActivity(
     items.push({
       id: `dna-${dna.id}`,
       type: 'dna_refresh',
-      title: 'Company DNA',
+      title: 'Company Information',
       description: 'Workspace buyer and product context updated',
       occurredAt: dna.updated_at,
       accentColor: activityColor('dna_refresh'),
@@ -230,11 +230,11 @@ export function buildRecommendations(
       id: 'rec-dna',
       type: 'generate_module',
       title: 'Turn DNA objections into practice',
-      body: `You have ${objections} modeled objections in Company DNA — spin up a short voice-practice module from the strongest one.`,
-      ctaLabel: 'Open Company DNA',
+      body: `You have ${objections} modeled objections in Company Information — spin up a short voice-practice module from the strongest one.`,
+      ctaLabel: 'Open Company Information',
       ctaHref: '/hatch/admin/company-dna',
       severity: 'signal',
-      source: 'Company DNA library',
+      source: 'Company Information library',
     });
   }
   const published = courses.find((c) => c.status === 'published');

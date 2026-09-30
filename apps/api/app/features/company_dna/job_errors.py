@@ -23,7 +23,7 @@ def humanize_library_course_job_error(exc: BaseException | str | None) -> str:
     if "add a bit more context" in lower:
         return (
             "We need a little more material to design this course. Add notes in the wizard, "
-            "upload a file, or complete Company DNA (product, ICP, objections) and try again."
+            "upload a file, or complete Company Information (product, ICP, objections) and try again."
         )
 
     if "openai" in lower and ("api" in lower or "key" in lower):

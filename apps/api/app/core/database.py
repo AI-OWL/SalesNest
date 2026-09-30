@@ -91,11 +91,11 @@ _engine_kwargs: dict = {
 # Supabase session mode (pooler:5432) enforces a low per-project cap; many app connections fill it.
 if "pooler.supabase.com" in (DATABASE_URL or "") and ":5432" in (DATABASE_URL or ""):
     cap = settings.DB_POOL_SIZE + settings.DB_MAX_OVERFLOW
-    if cap > 6:
+    if cap > 12:
         log.warning(
             "DIRECT_URL uses the Supabase session pooler (port 5432). "
             "DB_POOL_SIZE+DB_MAX_OVERFLOW=%s is high; (workers × that total) can exceed the pooler cap. "
-            "Set DB_POOL_SIZE/DB_MAX_OVERFLOW to ~2+2 and/or switch DIRECT_URL to the transaction pooler (port 6543).",
+            "Keep DB_POOL_SIZE/DB_MAX_OVERFLOW near 5+5, or switch DIRECT_URL to the transaction pooler (port 6543).",
             cap,
         )
 

@@ -6,7 +6,7 @@ import { CALL_CAPTURE_REVIEW } from '@/features/call-capture/labels'
 import { cn } from '@/lib/utils'
 
 const actionClass =
-  'inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-[12px] font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]'
+  'inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5 text-sn-xs font-semibold text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]'
 
 type HeaderActionProps = {
   className?: string

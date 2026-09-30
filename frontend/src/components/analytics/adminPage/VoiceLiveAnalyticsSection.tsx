@@ -20,6 +20,7 @@ import {
   ADMIN_TWO_COL_GRID,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import type { VoiceLiveAnalyticsPayload } from '@/features/hatch-admin/api';
+import type { ReportConversation } from '@/components/analytics/adminPage/AnalyticsReportReading';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import {
   buildHubGaps,
@@ -37,9 +38,11 @@ import { cn } from '@/lib/utils';
 export function VoiceLiveAnalyticsSection({
   data,
   dateRange,
+  focusConversation,
 }: {
   data: VoiceLiveAnalyticsPayload;
   dateRange: AnalyticsDateRange;
+  focusConversation?: ReportConversation | null;
 }) {
   const [view, setView] = useState<VoiceView>('overview');
   const [detailRep, setDetailRep] = useState<VoiceRepRow | null>(null);
@@ -110,6 +113,14 @@ export function VoiceLiveAnalyticsSection({
           if (v !== 'overview') setGapFocus(null);
         }}
         coachingCount={coachingCount}
+        focus={
+          focusConversation
+            ? {
+                label: [focusConversation.repName, focusConversation.title].filter(Boolean).join(' · '),
+                score: focusConversation.score,
+              }
+            : null
+        }
       />
 
       {view === 'overview' ? (

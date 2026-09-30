@@ -49,7 +49,7 @@ const MEGA_MENUS = {
           {
             icon: Users,
             title: 'Seat based pricing',
-            body: 'Based on reps, voice roleplay volume, and manager seats.',
+            body: 'Based on reps, voice practice, and manager seats.',
           },
           {
             icon: ShieldCheck,
@@ -75,7 +75,7 @@ const MEGA_MENUS = {
           {
             icon: BrainCircuit,
             title: 'Hatch training notes',
-            body: 'Best practices for Company DNA and module creation.',
+            body: 'Best practices for Company Information and module creation.',
           },
         ],
       },

@@ -55,7 +55,7 @@ function extractCsvText(text: string): string {
 
 /**
  * Pull plain text from user uploads for DNA module “additional context”.
- * Runs in the browser; does not persist files to Company DNA.
+ * Runs in the browser; does not persist files to Company Information.
  */
 export async function extractTextFromContextFile(file: File): Promise<ExtractResult> {
   if (file.size > MAX_BYTES) {

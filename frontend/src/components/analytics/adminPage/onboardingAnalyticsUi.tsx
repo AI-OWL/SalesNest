@@ -31,6 +31,18 @@ export function buildOnboardingMetrics(
         summary.overallPct >= summary.dnaThreshold
           ? WORKSPACE_KPI_ICON_SHELL.emerald
           : WORKSPACE_KPI_ICON_SHELL.orange,
+      report: {
+        why: 'How complete company knowledge is.',
+        parts: [
+          { label: 'Score', value: `${summary.overallPct}%` },
+          { label: 'Needed', value: `${summary.dnaThreshold}%` },
+          { label: 'Lowest area', value: summary.worstArea?.label ?? 'None' },
+        ],
+        ramp:
+          summary.overallPct >= summary.dnaThreshold
+            ? 'Company knowledge is ready.'
+            : `Fill ${summary.worstArea?.label ?? 'the lowest area'} to unlock training.`,
+      },
     },
     {
       title: 'Quality gaps',
@@ -39,6 +51,14 @@ export function buildOnboardingMetrics(
       icon: ListTree,
       iconShell:
         qualityGaps > 0 ? WORKSPACE_KPI_ICON_SHELL.orange : WORKSPACE_KPI_ICON_SHELL.emerald,
+      report: {
+        why: 'Company knowledge areas under the ready line.',
+        parts: [
+          { label: 'Open gaps', value: String(qualityGaps) },
+          { label: 'On track', value: `${summary.onTrackCount} of 5` },
+        ],
+        ramp: qualityGaps > 0 ? 'Fill the first open gap.' : 'Every area is on track.',
+      },
     },
     {
       title: 'Team enrolled',
@@ -50,6 +70,16 @@ export function buildOnboardingMetrics(
       iconShell: summary.orgReady
         ? WORKSPACE_KPI_ICON_SHELL.emerald
         : WORKSPACE_KPI_ICON_SHELL.amber,
+      report: {
+        why: 'Reps who can start Hatch.',
+        parts: [
+          { label: 'Enrolled', value: String(enrolled) },
+          { label: 'Published training', value: String(summary.publishedCourseCount) },
+        ],
+        ramp: summary.hasPublishedCourse
+          ? 'New hires can start.'
+          : 'Publish training so new hires can start.',
+      },
     },
     {
       title: 'Potential gain',
@@ -60,6 +90,14 @@ export function buildOnboardingMetrics(
         summary.remainingGain > 0
           ? WORKSPACE_KPI_ICON_SHELL.sky
           : WORKSPACE_KPI_ICON_SHELL.emerald,
+      report: {
+        why: 'Points left if the open gaps are filled.',
+        parts: [{ label: 'Still open', value: `+${summary.remainingGain}%` }],
+        ramp:
+          summary.remainingGain > 0
+            ? 'Fill the priority gap to pick up these points.'
+            : 'Nothing left to gain.',
+      },
     },
   ];
 }
@@ -85,11 +123,11 @@ export function OnboardingPageHeader({
     <div className="space-y-4">
       <header className="flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
-          <h2 className={ADMIN_SECTION_TITLE}>Company DNA</h2>
+          <h2 className={ADMIN_SECTION_TITLE}>Company Information</h2>
           <p className={cn('mt-1.5 max-w-[56ch]', A_META)}>{status}</p>
         </div>
         {freshnessLabel ? (
-          <p className="shrink-0 text-[12px] tabular-nums text-[color:var(--t2)]">
+          <p className="shrink-0 text-sn-xs tabular-nums text-[color:var(--t2)]">
             {freshnessLabel}
           </p>
         ) : null}

@@ -41,10 +41,10 @@ export function ProgramOutlineEditModal({
         )}
       >
         <DialogHeader className="border-b border-white/[0.07] px-5 py-4 text-left">
-          <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+          <DialogTitle className="text-sn-md font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
             Edit program outline
           </DialogTitle>
-          <DialogDescription className="text-[13px] leading-relaxed text-[color:var(--t2)]">
+          <DialogDescription className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
             Adjust course title, modules, lessons, and guardrails. Use <strong className="font-medium text-[color:var(--t1)]">Refine with coach</strong> for a fresh Hatch pass on the brief, or <strong className="font-medium text-[color:var(--t1)]">Reset lesson stubs</strong> to restore default lesson scaffolding.
           </DialogDescription>
         </DialogHeader>
@@ -54,8 +54,8 @@ export function ProgramOutlineEditModal({
 
           <div className="mt-6 space-y-2">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Raw outline</p>
-              <span className="text-[11px] text-[color:var(--t3)]">Synced</span>
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--t3)]">Raw outline</p>
+              <span className="text-sn-xs text-[color:var(--t3)]">Synced</span>
             </div>
             <textarea
               value={brief}
@@ -63,7 +63,7 @@ export function ProgramOutlineEditModal({
               rows={10}
               spellCheck
               maxLength={8000}
-              className="w-full resize-y rounded-xl border-0 bg-[color:var(--s1)]/45 px-3 py-3 font-mono text-[12px] leading-[1.75] text-[color:var(--t1)] shadow-none ring-1 ring-inset ring-white/[0.08] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]"
+              className="w-full resize-y rounded-xl border-0 bg-[color:var(--s1)]/45 px-3 py-3 font-mono text-sn-xs leading-[1.75] text-[color:var(--t1)] shadow-none ring-1 ring-inset ring-white/[0.08] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bb)]"
             />
           </div>
         </div>

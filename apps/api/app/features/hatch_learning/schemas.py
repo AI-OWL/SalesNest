@@ -149,7 +149,7 @@ class QuizResultResponse(BaseModel):
 
 
 class PersonalizedQuizResponse(BaseModel):
-    """Per-learner MCQ payload (Company DNA and other dynamicPerLearner blocks)."""
+    """Per-learner MCQ payload (Company Information and other dynamicPerLearner blocks)."""
 
     question: str
     options: list[str]
@@ -498,7 +498,7 @@ class ModuleAssessmentStatusResponse(BaseModel):
 
 
 class SoWhatGradeRequest(BaseModel):
-    """Feature check or ladder step — graded against Company DNA."""
+    """Feature check or ladder step — graded against Company Information."""
 
     feature: str = Field(..., min_length=2, max_length=400)
     phase: str = Field(

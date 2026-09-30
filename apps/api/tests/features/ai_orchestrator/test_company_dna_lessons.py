@@ -1,4 +1,4 @@
-"""Company DNA lesson generator heuristics."""
+"""Company Information lesson generator heuristics."""
 
 from uuid import uuid4
 

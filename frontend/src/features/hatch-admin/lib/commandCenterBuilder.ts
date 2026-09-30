@@ -199,7 +199,7 @@ function coachingBlock(dashboard: EnhancedDashboardData): { title: string; body:
   if (t.total_enrolled === 0) {
     if (!setup_completed) {
       const setupHint = setupSteps
-        ? `Owner setup is ${setupSteps} steps complete${has_company_dna ? ', company DNA on' : ''}${has_hatch_config ? ', training config on' : ''}.`
+        ? `Owner setup is ${setupSteps} steps complete${has_company_dna ? ', Company Information on' : ''}${has_hatch_config ? ', training config on' : ''}.`
         : 'Finish owner setup so your team sees courses, practice, and scores in one place.';
       return {
         title: 'Finish setup, then invite your team',

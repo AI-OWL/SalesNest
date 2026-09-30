@@ -210,7 +210,7 @@ function SandboxSectionProgress({
     <AnimatePresence mode="wait">
       <motion.p
         key={sectionIndex}
-        className="flex items-center gap-1.5 text-[13px] font-medium text-[color:var(--t2)]"
+        className="flex items-center gap-1.5 text-sn-sm font-medium text-[color:var(--t2)]"
         initial={{ opacity: 0, y: -6 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 4 }}
@@ -541,7 +541,7 @@ export function SandboxTutorReadShell({
         <div
           className={cn(
             'h-full shrink-0 overflow-hidden',
-            'transition-[width] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+            'transition-[width] duration-200 ease-&lsqb;cubic-bezier(0.25,0.1,0.25,1)&rsqb;',
             tutorOpen ? 'border-r border-[color:var(--line2)]' : 'border-r border-transparent',
           )}
           style={{ width: tutorOpen ? SANDBOX_TUTOR_PANEL_WIDTH : 0 }}
@@ -568,7 +568,7 @@ export function SandboxTutorReadShell({
           key={`${blockId}-${sectionIndex}`}
           className={cn(
             'flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto',
-            'transition-[padding] duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]',
+            'transition-[padding] duration-200 ease-&lsqb;cubic-bezier(0.25,0.1,0.25,1)&rsqb;',
           )}
           style={{ paddingRight: tutorOpen ? SANDBOX_TUTOR_PANEL_WIDTH : 0 }}
         >

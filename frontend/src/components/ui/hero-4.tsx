@@ -155,7 +155,7 @@ const HeroSection = React.forwardRef<HTMLDivElement, HeroSectionProps>(
 
           {socialProofVariant === 'logos' ? (
             <div className="mt-4 flex w-full max-w-2xl flex-col items-center gap-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--text-40)]">Trusted by</p>
+              <p className="text-sn-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--text-40)]">Trusted by</p>
               <div className="flex w-full flex-wrap items-center justify-center gap-4 sm:gap-8">
                 {[0, 1, 2, 3].map((i) => (
                   <div

@@ -90,8 +90,8 @@ export function RepAnalyticsCardHeader({
         <Icon className="size-[18px]" aria-hidden />
       </div>
       <div className="min-w-0">
-        <h2 className="text-[15px] font-semibold text-[color:var(--t1)]">{title}</h2>
-        <p className="mt-1 text-[12px] leading-snug text-[color:var(--t2)]">{subtitle}</p>
+        <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">{title}</h2>
+        <p className="mt-1 text-sn-xs leading-snug text-[color:var(--t2)]">{subtitle}</p>
       </div>
     </div>
   );
@@ -99,7 +99,7 @@ export function RepAnalyticsCardHeader({
 
 export function RepAnalyticsEmptyState({ message }: { message: string }) {
   return (
-    <p className="py-6 text-center text-[12px] leading-relaxed text-[color:var(--t2)]">{message}</p>
+    <p className="py-6 text-center text-sn-xs leading-relaxed text-[color:var(--t2)]">{message}</p>
   );
 }
 
@@ -147,17 +147,17 @@ export function RepSkillScoreBar({
       )}
     >
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[12px]">
+        <div className="flex items-center justify-between gap-2 text-sn-xs">
           <span className="min-w-0 truncate font-medium text-[color:var(--t1)]">{label}</span>
           <span className="flex shrink-0 items-center gap-2">
-            <span className={cn('text-[10px] font-semibold', vibe.className)}>{vibe.label}</span>
+            <span className={cn('text-sn-xs font-semibold', vibe.className)}>{vibe.label}</span>
             <span className={cn('font-bold tabular-nums', scoreTextTone(score))}>{score}</span>
           </span>
         </div>
         <RepScoreBar score={score} />
       </div>
       {expandFix && open && meta ? (
-        <p className="mt-2 text-[11px] leading-snug text-[color:var(--t2)]">
+        <p className="mt-2 text-sn-xs leading-snug text-[color:var(--t2)]">
           <span className="font-semibold text-[color:var(--blue)]">Try this: </span>
           {meta.fix}
         </p>

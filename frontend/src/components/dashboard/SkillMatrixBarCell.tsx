@@ -25,7 +25,7 @@ export function SkillMatrixBarCell({
 
   const title = hasData
     ? `${category}: ${score} — ${label}`
-    : `${repName} has not completed ${category} simulations yet`;
+    : `${repName} has not completed ${category} practice yet`;
 
   return (
     <div
@@ -40,7 +40,7 @@ export function SkillMatrixBarCell({
       </div>
       <span
         className={cn(
-          'min-w-[22px] text-center text-[10px] font-bold tabular-nums',
+          'min-w-[22px] text-center text-sn-xs font-bold tabular-nums',
           hasData ? 'text-foreground' : 'text-muted-foreground',
         )}
       >

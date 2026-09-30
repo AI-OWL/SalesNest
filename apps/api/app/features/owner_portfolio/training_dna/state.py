@@ -1,4 +1,4 @@
-"""Persist Training & Company DNA owner actions on group.org settings."""
+"""Persist Training & Company Information owner actions on group.org settings."""
 
 from __future__ import annotations
 

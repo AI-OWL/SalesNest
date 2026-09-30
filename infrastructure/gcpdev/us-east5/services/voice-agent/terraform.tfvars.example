@@ -13,3 +13,6 @@ app_env_vars = {
   # Must stay https://salesnest.org — the certificate matches that hostname; the raw LB IP fails TLS.
   SALESNEST_API_URL = "https://salesnest.org"
 }
+
+# Omit or leave unset for automatic zones; set to skip exhausted zones (e.g. us-east5-b).
+# zones = ["us-east5-a", "us-east5-c"]

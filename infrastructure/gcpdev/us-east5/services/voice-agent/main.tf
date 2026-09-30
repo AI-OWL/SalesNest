@@ -53,4 +53,5 @@ module "voice_agent" {
   network                        = data.terraform_remote_state.network.outputs.network
   subnetwork                     = data.terraform_remote_state.network.outputs.subnetwork
   network_tags                   = data.terraform_remote_state.network.outputs.app_instance_target_tags
+  zones                          = length(var.zones) > 0 ? var.zones : null
 }

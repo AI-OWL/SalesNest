@@ -20,3 +20,6 @@ app_env_vars = {
   LIVEKIT_URL               = "REPLACE_ME"
   LIVEKIT_AGENT_NAME        = "REPLACE_ME"
 }
+
+# Omit or leave unset for automatic zones; set to skip exhausted zones (e.g. us-east5-b).
+# zones = ["us-east5-a", "us-east5-c"]

@@ -1,0 +1,4 @@
+# Copy to backend.hcl and set your state bucket name.
+# Then: terraform init -backend-config=backend.hcl
+
+bucket = "REPLACE_ME_TERRAFORM_STATE_BUCKET"

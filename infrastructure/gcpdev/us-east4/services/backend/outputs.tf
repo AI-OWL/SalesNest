@@ -1,5 +1,5 @@
 output "instance_group" {
-  description = "Self link of the backend regional MIG"
+  description = "Self link of the backend regional instance group (instanceGroups URL for LB backends)"
   value       = module.backend.instance_group
 }
 

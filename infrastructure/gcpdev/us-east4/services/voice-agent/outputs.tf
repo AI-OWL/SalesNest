@@ -1,5 +1,5 @@
 output "instance_group" {
-  description = "Self link of the voice-agent regional MIG"
+  description = "Self link of the voice-agent regional instance group (instanceGroups URL for LB backends)"
   value       = module.voice_agent.instance_group
 }
 

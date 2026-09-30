@@ -1,6 +1,6 @@
 output "instance_group" {
-  description = "Self link of the regional instance group manager"
-  value       = google_compute_region_instance_group_manager.main.self_link
+  description = "Self link of the regional instance group (instanceGroups URL for load balancer backends)"
+  value       = google_compute_region_instance_group_manager.main.instance_group
 }
 
 output "instance_template" {

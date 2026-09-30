@@ -133,6 +133,13 @@ resource "google_project_iam_member" "app_deploy_secret_version_adder" {
   member  = "serviceAccount:${google_service_account.app_deploy.email}"
 }
 
+# Metadata only (versions.list / versions.get): lets gcp-load-secrets.yml verify latest version state without secretmanager.versions.access.
+resource "google_project_iam_member" "app_deploy_secret_viewer" {
+  project = var.project_id
+  role    = "roles/secretmanager.viewer"
+  member  = "serviceAccount:${google_service_account.app_deploy.email}"
+}
+
 resource "google_artifact_registry_repository_iam_member" "app_deploy_ar_writer" {
   for_each = toset(var.artifact_registry_repos)
 

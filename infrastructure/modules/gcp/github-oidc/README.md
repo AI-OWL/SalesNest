@@ -10,7 +10,7 @@
 | ECR push policy | `roles/artifactregistry.writer` on listed Artifact Registry repositories |
 | SSM `SendCommand` deploy | `roles/compute.instanceAdmin.v1` + `roles/iam.serviceAccountUser` on VM service accounts (rolling replace / MIG update from CI) |
 
-**app-deploy (always created)** — Push to configured Artifact Registry repos, update instance groups, add secret versions, act as listed VM service accounts. WIF only for `allowed_branches` on the configured repo (same trust shape as the AWS deploy role).
+**app-deploy (always created)** — Push to configured Artifact Registry repos, update instance groups, add secret versions (`roles/secretmanager.secretVersionAdder`), list secret metadata for CI verification (`roles/secretmanager.viewer` — no `secretmanager.versions.access`), act as listed VM service accounts. WIF only for `allowed_branches` on the configured repo (same trust shape as the AWS deploy role).
 
 **Optional Terraform CI (`enable_terraform_accounts = true`)** — Also creates **tf-plan** and **tf-apply** service accounts:
 

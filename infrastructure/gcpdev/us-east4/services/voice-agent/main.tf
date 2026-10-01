@@ -47,7 +47,7 @@ module "voice_agent" {
   autoscaler_cooldown_sec        = 600
   install_ops_agent              = true
   fail_on_missing_secret         = var.fail_on_missing_secret
-  docker_extra_args              = ""
+  docker_extra_args              = var.docker_extra_args
   env_vars                       = var.app_env_vars
   secret_env                     = local.secret_env
   network                        = data.terraform_remote_state.network.outputs.network

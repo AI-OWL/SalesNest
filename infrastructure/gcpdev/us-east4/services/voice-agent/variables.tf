@@ -54,3 +54,10 @@ variable "max_replicas" {
   type        = number
   default     = 1
 }
+
+# Temporary pin of salesnest.org to the GCP LB IP so the voice agent reaches the GCP backend before DNS cutover. Remove at cutover.
+variable "docker_extra_args" {
+  description = "Extra flags appended to docker run on voice-agent VMs (see compute module)"
+  type        = string
+  default     = ""
+}

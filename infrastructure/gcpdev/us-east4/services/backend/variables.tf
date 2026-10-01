@@ -48,3 +48,9 @@ variable "zones" {
   type        = list(string)
   default     = []
 }
+
+variable "machine_type" {
+  description = "GCE machine type for backend MIG instances; e2-small was too small for dashboard load"
+  type        = string
+  default     = "e2-medium"
+}

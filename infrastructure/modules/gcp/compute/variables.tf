@@ -91,6 +91,35 @@ variable "health_check_initial_delay_sec" {
   default     = 300
 }
 
+variable "health_check_interval_sec" {
+  description = "Seconds between regional health check probes for MIG auto-healing"
+  type        = number
+  default     = 10
+}
+
+variable "health_check_timeout_sec" {
+  description = "Seconds to wait for a health check response before marking a probe failed (must be less than health_check_interval_sec)"
+  type        = number
+  default     = 5
+
+  validation {
+    condition     = var.health_check_timeout_sec < var.health_check_interval_sec
+    error_message = "health_check_timeout_sec must be less than health_check_interval_sec."
+  }
+}
+
+variable "health_check_healthy_threshold" {
+  description = "Consecutive successful probes required before an instance is considered healthy"
+  type        = number
+  default     = 2
+}
+
+variable "health_check_unhealthy_threshold" {
+  description = "Consecutive failed probes before auto-healing recreates the instance"
+  type        = number
+  default     = 3
+}
+
 variable "min_replicas" {
   description = "Minimum number of instances in the regional MIG"
   type        = number

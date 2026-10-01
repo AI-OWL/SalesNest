@@ -29,10 +29,10 @@ resource "google_compute_region_health_check" "main" {
     request_path = var.health_check_path
   }
 
-  check_interval_sec  = 10
-  timeout_sec         = 5
-  healthy_threshold   = 2
-  unhealthy_threshold = 3
+  check_interval_sec  = var.health_check_interval_sec
+  timeout_sec         = var.health_check_timeout_sec
+  healthy_threshold   = var.health_check_healthy_threshold
+  unhealthy_threshold = var.health_check_unhealthy_threshold
 }
 
 resource "google_compute_region_instance_group_manager" "main" {

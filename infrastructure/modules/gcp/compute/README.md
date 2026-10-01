@@ -34,6 +34,7 @@ Regional `google_compute_region_health_check` probes `health_check_path` on `con
 
 ### Autoscaling
 
+- **MIG size:** `target_size` is set to `min_replicas` for initial creation; `google_compute_region_autoscaler` adjusts size between `min_replicas` and `max_replicas`. Terraform ignores changes to `target_size` on the MIG so apply does not fight the autoscaler (GCP error 412 on resize).
 - **CPU:** `cpu_target` is a fraction (0–1), same as GCE CPU utilization autoscaling.
 - **Memory (optional):** When `memory_target_percent` is set (1–100), the regional autoscaler also tracks Ops Agent `agent.googleapis.com/memory/percent_used` with `type = GAUGE` and `filter = metric.labels.state = "used"` so only **used** RAM is scaled on (without the filter, Monitoring sums all `state` labels). The gauge **target** is the percent value directly (e.g. `75` for 75% used memory). Requires `install_ops_agent = true`.
 - **Cooldown:** `autoscaler_cooldown_sec` (default 300) is the minimum time between scale events; set high enough to cover boot + health checks (backend uses 600).

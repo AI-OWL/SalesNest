@@ -48,3 +48,9 @@ variable "zones" {
   type        = list(string)
   default     = []
 }
+
+variable "max_replicas" {
+  description = "Cap while the memory autoscaling metric is investigated; the autoscaler recommended 2 machines while CPU was ~4% and memory ~55%."
+  type        = number
+  default     = 1
+}

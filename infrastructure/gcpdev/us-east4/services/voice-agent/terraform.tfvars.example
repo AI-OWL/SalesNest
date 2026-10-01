@@ -16,3 +16,5 @@ app_env_vars = {
 
 # Omit or leave unset for automatic zones; set to skip exhausted zones (e.g. us-east4-b).
 # zones = ["us-east4-a", "us-east4-c"]
+
+# max_replicas = 1

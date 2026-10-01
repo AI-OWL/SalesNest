@@ -68,5 +68,7 @@ resource "google_compute_region_instance_group_manager" "main" {
 
   lifecycle {
     create_before_destroy = true
+    # Autoscaler owns size after create; API returns 412 if Terraform changes target_size on an autoscaled MIG.
+    ignore_changes = [target_size]
   }
 }

@@ -41,7 +41,7 @@ module "voice_agent" {
   health_check_path              = "/health"
   health_check_initial_delay_sec = 600
   min_replicas                   = 1
-  max_replicas                   = 3
+  max_replicas                   = var.max_replicas
   cpu_target                     = 0.70
   memory_target_percent          = 75
   autoscaler_cooldown_sec        = 600

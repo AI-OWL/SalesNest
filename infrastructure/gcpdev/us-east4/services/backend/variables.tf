@@ -50,7 +50,7 @@ variable "zones" {
 }
 
 variable "machine_type" {
-  description = "GCE machine type for backend MIG instances; e2-small was too small for dashboard load"
+  description = "GCE machine type for backend MIG instances (e2-small by default; try e2-medium if the dashboard load gets the VM replaced)"
   type        = string
-  default     = "e2-medium"
+  default     = "e2-small"
 }

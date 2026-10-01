@@ -56,10 +56,11 @@ def build_agent_session(config: dict[str, Any], *, console: bool = False) -> Age
         endpointing_ms = 200
     endpointing_ms = min(max(endpointing_ms, 50), 400)
     try:
-        vad_silence = float(config.get("vad_min_silence_seconds") or 0.22)
+        vad_silence = float(config.get("vad_min_silence_seconds") or 0.25)
     except (TypeError, ValueError):
-        vad_silence = 0.22
-    vad_silence = min(max(vad_silence, 0.15), 0.4)
+        vad_silence = 0.25
+    # TurnDetector (livekit-agents 1.8+) requires at least 0.25s min silence.
+    vad_silence = min(max(vad_silence, 0.25), 0.4)
 
     # Silero's stock 550ms silence plus a 2.8s endpoint wait blew the turn budget.
     # Speech-end and the endpoint cap stay under 800ms so the reply can start.

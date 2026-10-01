@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars (gitignored) and replace placeholders.
+
+project_id        = "REPLACE_ME_GCP_PROJECT_ID"
+state_bucket_name = "REPLACE_ME_TERRAFORM_STATE_BUCKET"
+
+# Match AWS dev ALB certificate (awsdev/us-east-2/common/alb)
+# domains = ["salesnest.org", "www.salesnest.org"]
+# api_path_pattern = "/api/*"

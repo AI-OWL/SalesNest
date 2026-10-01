@@ -1,0 +1,5 @@
+project_id = "your-gcp-project-id"
+region     = "us-east4"
+
+# Global HTTPS load balancer IP for apex and www (Route 53 ALIAS replacements)
+# lb_ip = "34.110.203.233"

@@ -38,7 +38,9 @@ export function RepPageHeader({
         <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
           {roleLabel}
         </p>
-        <h1 className="sn-page-title mb-2 text-[color:var(--t1)]">
+        <h1
+          className={`sn-page-title mb-2 text-[color:var(--t1)]${pageTitle ? '' : ' sn-dashboard-welcome'}`}
+        >
           {heading}
         </h1>
         {subtitle ? (

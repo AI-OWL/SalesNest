@@ -513,7 +513,7 @@ export function VoiceShowcase() {
           </p>
           <h2 className="mt-2 font-display text-[clamp(1.55rem,3vw,2.5rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[color:var(--text)]">
             Practice that sounds like the{' '}
-            <em className="not-italic text-[#4f8ef7] [font-style:italic]">real call</em>
+            <span className="text-[#4f8ef7]">real call</span>
           </h2>
           <p className="mt-2 hidden text-sn-sm leading-relaxed text-[color:var(--text-40)] sm:block">
             Pick an industry, or choose Other and type your own. We write two buyers for it, verify your

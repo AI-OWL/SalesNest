@@ -11,6 +11,7 @@ import {
 import { analyticsRangeMetricsCaption, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import type { VoiceLiveAnalyticsPayload } from '@/features/hatch-admin/api';
 import type { AdminSectionInsight } from '@/lib/analytics/adminSectionInsights';
+import { specificRecommendation } from '@/lib/wording';
 import { cn } from '@/lib/utils';
 
 export type ReportConversation = {
@@ -168,7 +169,11 @@ export function AnalyticsReportReading({
     ? `One conversation. ${who}${when ? ` on ${when}` : ''}. ${selected.title}.`
     : combined.source;
   const why = selected ? selected.why : combined.why;
-  const improve = selected ? selected.improve : combined.improve;
+  const improveRaw = selected ? selected.improve : combined.improve;
+  const improve = specificRecommendation(improveRaw, [
+    selected?.repName ?? '',
+    selected?.prospectName ?? '',
+  ]);
 
   return (
     <section
@@ -201,7 +206,7 @@ export function AnalyticsReportReading({
       <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[color:var(--line2)]">
         <Column label="Where this comes from" body={source} />
         <Column label="Why" body={why} />
-        <Column label="How to improve" body={improve} />
+        {improve ? <Column label="How to improve" body={improve} /> : null}
       </div>
 
       {selected ? (

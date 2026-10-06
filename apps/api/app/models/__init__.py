@@ -55,7 +55,29 @@ from .personas import Persona
 from .playground_scenario_assignments import PlaygroundScenarioAssignment
 from .playground_scenarios import PlaygroundScenario
 from .profiles import Profile
+from .pulse import MarketPulseItem, PulseRawIngestion, StorePulseItem
 from .rbac_role_permissions import RbacRolePermission
+from .deal_feed import (
+    CredLedgerEntry,
+    CredRule,
+    FeedComment,
+    FeedFollow,
+    FeedPost,
+    FeedReaction,
+    FeedSafetyLog,
+    FeedTag,
+    Recognition,
+)
+from .delivery_coaching import CoachingMessageShown, RepStyleProfile, SkillEvent
+from .open_house import (
+    Listing,
+    ListingBrief,
+    ListingFact,
+    ListingStatusEvent,
+    OpenHouseNextStep,
+    OpenHouseScenario,
+    RealVisitorNote,
+)
 from .rep_flags import RepFlag
 from .rep_personal_setup import RepPersonalSetup
 from .research_cache import ResearchCache
@@ -141,6 +163,9 @@ __all__ = [
     "PlaygroundScenario",
     "PlaygroundScenarioAssignment",
     "CompanyDna",
+    "MarketPulseItem",
+    "StorePulseItem",
+    "PulseRawIngestion",
     "HatchConfig",
     "HatchCourse",
     "HatchLibraryCourseGenerationJob",
@@ -159,6 +184,25 @@ __all__ = [
     "TeamInvitation",
     "TeamInviteLink",
     "RbacRolePermission",
+    "CredLedgerEntry",
+    "CredRule",
+    "FeedComment",
+    "FeedFollow",
+    "FeedPost",
+    "FeedReaction",
+    "FeedSafetyLog",
+    "FeedTag",
+    "Recognition",
+    "CoachingMessageShown",
+    "RepStyleProfile",
+    "SkillEvent",
+    "Listing",
+    "ListingBrief",
+    "ListingFact",
+    "ListingStatusEvent",
+    "OpenHouseNextStep",
+    "OpenHouseScenario",
+    "RealVisitorNote",
     "RepFlag",
     "RepPersonalSetup",
     "Subscription",

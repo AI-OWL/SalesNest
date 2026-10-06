@@ -205,6 +205,7 @@ export type PlatformNotification = {
   severity: string;
   status: 'unread' | 'read';
   created_at: string;
+  href?: string | null;
 };
 
 export type NotificationListResponse = {

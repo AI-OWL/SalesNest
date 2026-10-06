@@ -18,7 +18,7 @@ export function TestimonialsSection() {
         </p>
         <h2 className="mt-2 font-display text-[clamp(1.55rem,3vw,2.5rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[color:var(--text)]">
           Teams that{' '}
-          <em className="not-italic text-[#4f8ef7] [font-style:italic]">ramp faster</em>
+          <span className="text-[#4f8ef7]">ramp faster</span>
         </h2>
         <p className="mt-3 text-sn-base text-[color:var(--text-40)]">
           Tap play. Hear what changed when the team trained like the deal was live.

@@ -101,6 +101,17 @@ REP_INBOX_NOTIFICATION_TYPES = (
     | frozenset({"invite_received", "call_insight_pending"})
 )
 
+# Visible to the floor and to managers. Flagged review stays on the manager desk.
+DEAL_FEED_SHARED_NOTIFICATION_TYPES = frozenset(
+    {
+        "drop.published",
+        "drop.tagged",
+        "reply.on_your_drop",
+        "recognition.received",
+        "drop.rejected",
+    }
+)
+
 
 def is_gamification_notification_type(ntype: str) -> bool:
     return str(ntype or "").lower() in GAMIFICATION_NOTIFICATION_TYPES
@@ -110,6 +121,10 @@ def notification_visible_for_role(ntype: str, role: Optional[str]) -> bool:
     """Role-based inbox visibility — gamification is rep-only."""
     t = str(ntype or "").lower()
     canonical = normalize_role(role)
+    if t in DEAL_FEED_SHARED_NOTIFICATION_TYPES:
+        return True
+    if t == "drop.flagged_needs_review":
+        return bool(is_admin_role(role) or canonical == "admin")
     if is_admin_role(role) or canonical == "admin":
         return t not in REP_INBOX_NOTIFICATION_TYPES
     if t in ADMIN_ONLY_NOTIFICATION_TYPES:

@@ -17,6 +17,10 @@ import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { analyticsRangeLabel } from '@/lib/analytics/analyticsDateRange';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from './repAnalyticsFetch';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
+import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
+import { analyticsAccentPanel, segmentColor } from '@/components/analytics/analyticsAccent';
+import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
+import { wording } from '@/lib/wording/wording';
 import { RepLiveCoachStrip } from './RepLiveCoachStrip';
 import {
   RepAnalyticsCardHeader,
@@ -204,6 +208,7 @@ export function ModuleBreakdownCard({
   modules: ModuleScoreItem[] | null;
   loading: boolean;
 }) {
+  const [openModule, setOpenModule] = useState<ModuleScoreItem | null>(null);
   if (loading) {
     return (
       <div className={cn(SURFACE, 'px-5 py-6 sm:px-6')}>
@@ -227,13 +232,15 @@ export function ModuleBreakdownCard({
     return hasBreakdown || (typeof m.score === 'number' && m.score > 0);
   });
 
+  const panel = openModule ? moduleBreakdownPanel(openModule) : null;
+
   return (
-    <div className={cn(SURFACE, 'px-5 py-6 sm:px-6')}>
+    <div className={cn(SURFACE, analyticsAccentPanel('sky'), 'px-5 py-6 sm:px-6')}>
       <RepAnalyticsCardHeader
         icon={BookOpen}
         title="Module scoreboard"
-        subtitle="Quiz, activity, and voice marks per Hatch module. Real progress, no guesswork."
-        iconClass="bg-sky-500/12 text-sky-300"
+        subtitle="Quiz, activity, and voice marks per Hatch module. Open a module for the breakdown."
+        iconClass="bg-sky-500/12 text-sky-600 dark:text-sky-300"
       />
       {withScores.length > 0 ? (
         <div className="space-y-3">
@@ -243,9 +250,11 @@ export function ModuleBreakdownCard({
               mod.breakdown.activity_score != null ||
               mod.breakdown.voice_score != null;
             return (
-              <div
+              <button
                 key={mod.label}
-                className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)]/60 px-3 py-3"
+                type="button"
+                onClick={() => setOpenModule(mod)}
+                className="w-full rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:var(--s1)] px-3 py-3 text-left transition-colors hover:border-[color:var(--blue)]"
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="min-w-0 truncate text-sn-sm font-semibold text-[color:var(--t1)]">{mod.label}</p>
@@ -275,7 +284,7 @@ export function ModuleBreakdownCard({
                     </span>
                   ) : null}
                 </div>
-              </div>
+              </button>
             );
           })}
           <Link
@@ -289,8 +298,37 @@ export function ModuleBreakdownCard({
       ) : (
         <RepAnalyticsEmptyState message="No course scores yet." />
       )}
+      <AnalyticsNumberBreakdown open={panel != null} onClose={() => setOpenModule(null)} panel={panel} />
     </div>
   );
+}
+
+function moduleBreakdownPanel(mod: ModuleScoreItem): NumberBreakdown {
+  const parts = [
+    mod.breakdown.quiz_score != null ? { label: 'Quiz', value: mod.breakdown.quiz_score } : null,
+    mod.breakdown.activity_score != null ? { label: 'Activity', value: mod.breakdown.activity_score } : null,
+    mod.breakdown.voice_score != null ? { label: 'Voice', value: mod.breakdown.voice_score } : null,
+  ].filter((part): part is { label: string; value: number } => part != null);
+  const low = [...parts].sort((a, b) => a.value - b.value)[0];
+  return {
+    title: mod.label,
+    accent: mod.score < 75 ? 'amber' : 'emerald',
+    headline: `${Math.round(mod.score)}/100 ready for ${mod.label}`,
+    comparison: low ? `${low.label} is the low mark at ${low.value}` : `Completed ${mod.label}`,
+    outlook: [],
+    outlookUnit: '',
+    people: [{ id: mod.label, name: 'You', detail: `${Math.round(mod.score)}/100 on ${mod.label}` }],
+    actions: [{ label: wording.rep.actions.assignedTraining, href: REP_HOME_PROGRAMS_PATH }],
+    bottleneck: low && low.value < 75 ? `${low.label} on ${mod.label} is ${low.value}/100` : null,
+    impact: mod.score < 75 ? `You are under 75 on ${mod.label}` : `You are at ${Math.round(mod.score)}/100 on ${mod.label}`,
+    segments: parts.map((part, index) => ({
+      label: part.label,
+      value: part.value,
+      max: 100,
+      detail: `${part.value}/100`,
+      color: segmentColor(index),
+    })),
+  };
 }
 
 // ─── Container with data fetching ─────────────────────────────────────────────

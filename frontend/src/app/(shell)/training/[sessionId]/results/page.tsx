@@ -13,6 +13,7 @@ import {
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { TrainingResultsRouteLoading } from '@/features/training/components/TrainingResultsRouteLoading';
 import { PracticePersonaCard } from '@/features/training/components/PracticePersonaCard';
+import { DeliveryCoachingNote } from '@/features/delivery-coaching/DeliveryCoachingNote';
 import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
@@ -1188,6 +1189,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             )}
           </div>
         </div>
+
+        {sessionId ? <DeliveryCoachingNote sessionId={sessionId} /> : null}
 
         <PracticePersonaCard
           variant="summary"

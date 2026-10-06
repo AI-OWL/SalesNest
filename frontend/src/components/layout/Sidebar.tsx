@@ -29,6 +29,8 @@ import {
   MapPin,
   ReceiptText,
   CreditCard,
+  MessageSquare,
+  DoorOpen,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -511,6 +513,9 @@ export function Sidebar() {
           !pathname.startsWith('/training/scenarios'))
       );
     }
+    if (href === '/open-house') {
+      return pathname === '/open-house' || pathname.startsWith('/open-house/');
+    }
     if (href === '/library/create') {
       return pathname === '/library/create' || pathname.startsWith('/library/create?')
     }
@@ -627,6 +632,8 @@ export function Sidebar() {
         { label: 'Training', href: '/home/programs', icon: BookOpen },
         { label: 'Analytics', href: '/hatch/learn/analytics', icon: BarChart3 },
         { label: 'Leaderboard', href: '/hatch/learn/leaderboard', icon: Trophy },
+        { label: 'Flock', href: '/flock', icon: MessageSquare },
+        { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
       ];
     }
 
@@ -677,6 +684,8 @@ export function Sidebar() {
               badge: libraryCourseCount > 0 ? libraryCourseCount : undefined,
             },
             { label: 'Company Information Editor', href: '/companydna', icon: Dna },
+            { label: 'Flock', href: '/flock', icon: MessageSquare },
+            { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
           ],
         },
       ];
@@ -690,6 +699,8 @@ export function Sidebar() {
     items.push(
       { label: workspaceLabel, href: workspaceHref, icon: 'workspaceGrid' as const },
       { label: 'Team', href: '/team', icon: Users },
+      { label: 'Flock', href: '/flock', icon: MessageSquare },
+      { label: 'Practice desk', href: '/open-house', icon: DoorOpen },
       { label: 'Company Information', href: '/companydna', icon: Dna },
       {
         label: 'Library',

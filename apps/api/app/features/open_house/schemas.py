@@ -1,0 +1,256 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Optional
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class CreateListingBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    address: str = Field(min_length=1)
+    mls_id: Optional[str] = None
+    feed_source: Optional[str] = None
+    upcoming_open_house_at: Optional[datetime] = None
+
+
+class FactBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    field_group: str
+    field_key: str = Field(min_length=1)
+    field_value: str = Field(min_length=1)
+    source: str
+    visibility: str = "brief_visible"
+
+
+class AdminOverrideBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: str
+    open_house_authorized: bool
+    reason: str = Field(min_length=1)
+
+
+class PracticeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    listing_id: UUID
+    archetype: str
+    mode: str = "live_open_house"
+
+
+class VisitorNoteBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    visitor_priorities: Optional[str] = None
+    liked_features: Optional[str] = None
+    concerns: Optional[str] = None
+    property_fit_assessment: Optional[str] = None
+    questions_to_research: Optional[str] = None
+    representation_status: str = "unknown"
+    preferred_contact_method: str = "none"
+    consented_to_next_step: bool = False
+    consent_detail: Optional[str] = None
+
+
+class NextStepBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    action: str = Field(min_length=1)
+
+
+class FieldOut(BaseModel):
+    field_group: str
+    field_key: str
+    label: str
+    value: str
+    source: str
+    verified_at: Optional[datetime] = None
+    visibility: str
+
+
+class ListingOut(BaseModel):
+    id: UUID
+    address: str
+    mls_id: Optional[str] = None
+    feed_source: Optional[str] = None
+    status: str
+    open_house_authorized: bool
+    last_verified_at: Optional[datetime] = None
+    verification_source: Optional[str] = None
+    verification_current: bool
+    eligible_on_last_check: bool
+    action_required: Optional[str] = None
+    upcoming_open_house_at: Optional[datetime] = None
+    fields: list[FieldOut]
+
+
+class ListingListOut(BaseModel):
+    listings: list[ListingOut]
+
+
+class VerificationOut(BaseModel):
+    eligible: bool
+    reason: str
+    action_required: Optional[str] = None
+    status: str
+    open_house_authorized: bool
+    verified_at: datetime
+    listing: ListingOut
+
+
+class BriefOut(BaseModel):
+    id: UUID
+    listing_id: UUID
+    version: int
+    status: str
+    generated_at: datetime
+    property_overview: str
+    area_overview: str
+    buyer_needs: str
+    questions_to_verify: list[str]
+    fields: list[FieldOut]
+    listing: ListingOut
+
+
+class ScenarioOut(BaseModel):
+    id: UUID
+    listing_id: UUID
+    archetype: str
+    paired_archetype: Optional[str] = None
+    focus_dimension: Optional[str] = None
+    visitor_goal: str
+    surface_concern: str
+    factual_answer_boundaries: list[str]
+    acceptable_next_steps: list[str]
+    generated_at: datetime
+
+
+class ScenarioListOut(BaseModel):
+    scenarios: list[ScenarioOut]
+
+
+class PracticeOut(BaseModel):
+    session_id: UUID
+    listing_id: UUID
+    mode: str
+    mode_label: Optional[str] = None
+    archetype: str
+    brief_version_used: Optional[int] = None
+    training_path: str
+
+
+class DimensionScoreOut(BaseModel):
+    dimension: str
+    score: int
+    evidence: str
+    improvement: str
+
+
+class ScoreOut(BaseModel):
+    session_id: UUID
+    mode: Optional[str] = None
+    mode_label: Optional[str] = None
+    archetype: str
+    scores: list[DimensionScoreOut]
+    weakest_dimension: str
+    retry_scenario_id: UUID
+    transcript: list[dict]
+
+
+class SessionSummaryOut(BaseModel):
+    session_id: UUID
+    mode: Optional[str] = None
+    mode_label: Optional[str] = None
+    archetype: str
+    weakest_dimension: Optional[str] = None
+    started_at: datetime
+    status: str
+
+
+class SessionListOut(BaseModel):
+    sessions: list[SessionSummaryOut]
+
+
+class VisitorNoteOut(BaseModel):
+    id: UUID
+    listing_id: UUID
+    agent_id: UUID
+    visitor_priorities: Optional[str] = None
+    liked_features: Optional[str] = None
+    concerns: Optional[str] = None
+    property_fit_assessment: Optional[str] = None
+    questions_to_research: Optional[str] = None
+    representation_status: str
+    preferred_contact_method: str
+    consented_to_next_step: bool
+    consent_detail: Optional[str] = None
+    created_at: datetime
+
+
+class VisitorNoteListOut(BaseModel):
+    notes: list[VisitorNoteOut]
+
+
+class NextStepOut(BaseModel):
+    id: UUID
+    note_id: UUID
+    action: str
+    consent_detail: str
+
+
+class ResearchBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: str = ""
+    link: str = ""
+    domain: str = "Auto"
+    file_text: str = ""
+    file_name: str = ""
+
+
+class ResearchPull(BaseModel):
+    kind: str
+    label: str
+    status: str
+    detail: str
+
+
+class ResearchFact(BaseModel):
+    key: str
+    label: str
+    value: str
+    origin: str
+    detail: str = ""
+
+
+class ResearchObjection(BaseModel):
+    question: str
+    answer: str
+    source: str = ""
+    archetype: str = ""
+
+
+class ResearchPractice(BaseModel):
+    archetype: str
+    label: str
+    surface: str
+    next_step: str
+
+
+class ResearchOut(BaseModel):
+    title: str
+    domain: str
+    overview: str
+    coaching: str
+    customer_use: str
+    context: str
+    status_detail: str
+    facts: list[ResearchFact]
+    questions: list[str]
+    objections: list[ResearchObjection] = []
+    practice: list[ResearchPractice]
+    pulls: list[ResearchPull]

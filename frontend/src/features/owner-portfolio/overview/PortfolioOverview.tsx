@@ -25,6 +25,7 @@ import { StoreReportDialog } from './StoreReportDialog';
 import { KpiBreakdownDrawer, type KpiDrawerKind } from './KpiBreakdownDrawer';
 import { formatAsOf } from './storeSort';
 import { OwnerNoBranchesEmpty, useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { RecentNotificationsCard } from '@/components/notifications/RecentNotificationsCard';
 
 type TabId = 'stores' | 'risks' | 'trends';
 type RangeKey = '90d' | '6m' | '12m';
@@ -234,6 +235,7 @@ function PortfolioOverviewReady({
           }
         >
           <>
+        <RecentNotificationsCard className="mb-4 h-full min-h-[280px] w-full max-w-2xl" />
         <div role="tabpanel" className="relative z-0 min-h-[320px]">
           {tab === 'stores' ? (
             <StoresSnapshotTab

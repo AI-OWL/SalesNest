@@ -9,6 +9,7 @@ import {
   Cell,
   ComposedChart,
   Legend,
+  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -39,7 +40,9 @@ import {
   CHART_SPARSE_MIN_POINTS,
   type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
+import { analyticsAccentPanel, scoreBandColor, segmentColor } from '@/components/analytics/analyticsAccent';
 import { AnalyticsKpiDrawer, readinessKpiDetail } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
+import { projectSeries } from '@/lib/analytics/forecastSeries';
 import {
   ADMIN_BAR_TRACK,
   ADMIN_DENSE_GAP,
@@ -484,12 +487,28 @@ export function TeamAnalyticsSection({
     [completion],
   );
 
-  const trendDomainMax = useMemo(() => {
-    if (trend.length === 0) return 100;
-    const max = Math.max(...trend.map((t) => t.completion), 0);
-    if (max <= 0) return 20;
-    return Math.min(100, Math.ceil((max * 1.3) / 10) * 10);
+  const rampChart = useMemo(() => {
+    const projected = projectSeries(
+      trend.map((row) => row.completion),
+      { horizon: 3, clamp: [0, 100], labels: trend.map((row) => row.label) },
+    );
+    return projected.map((point, index) => ({
+      label: point.label,
+      completion: point.actual,
+      outlook: point.forecast,
+      newCompletions: trend[index]?.newCompletions ?? 0,
+    }));
   }, [trend]);
+
+  const trendDomainMax = useMemo(() => {
+    const values = rampChart.flatMap((row) =>
+      [row.completion, row.outlook].filter((value): value is number => value != null),
+    );
+    if (values.length === 0) return 100;
+    const max = Math.max(...values, 0);
+    if (max <= 0) return 20;
+    return Math.min(100, Math.ceil((max * 1.15) / 10) * 10);
+  }, [rampChart]);
 
   const newCompletionsMax = useMemo(() => {
     const max = Math.max(...trend.map((t) => t.newCompletions), 0);
@@ -724,9 +743,10 @@ export function TeamAnalyticsSection({
                   onClick={() => setSelectedMemberId(row.userId)}
                   className={cn(
                     ENTERPRISE_SURFACE_STATIC,
-                    'group flex flex-col gap-3 p-5 text-left transition-colors hover:border-[color:var(--line)]',
+                    'group flex flex-col gap-3 border-l-4 p-5 text-left transition-colors hover:border-[color:var(--line)]',
                     A_FOCUS,
                   )}
+                  style={{ borderLeftColor: chip.color }}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">
@@ -796,6 +816,13 @@ export function TeamAnalyticsSection({
           why={activeDetail?.why ?? ''}
           parts={activeDetail?.parts ?? []}
           ramp={activeDetail?.ramp ?? ''}
+          series={
+            activeTile?.id === 'live_score'
+              ? kpiMeta.live_score.spark
+              : activeTile?.id === 'ramp'
+                ? kpiMeta.ramp.spark
+                : undefined
+          }
         />
       </motion.section>
 
@@ -854,7 +881,7 @@ export function TeamAnalyticsSection({
             brief.skillLeak?.sentence ??
             'Training Hub call scores plus Hatch module averages.'
           }
-          className="h-full min-h-[360px]"
+          className={cn('h-full min-h-[360px]', analyticsAccentPanel('amber'))}
         >
           {skillBars.length === 0 ? (
             <EmptyPanel
@@ -910,8 +937,8 @@ export function TeamAnalyticsSection({
           icon={TrendingUp}
           iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
           title="Ramp completion"
-          subtitle="Cumulative % · new modules/day"
-          className="h-full min-h-[320px]"
+          subtitle="Solid line is completion so far. Dashed line is if this pace holds."
+          className={cn('h-full min-h-[320px]', analyticsAccentPanel('sky'))}
         >
           {trend.length === 0 ? (
             <EmptyPanel title="No ramp yet" hint="Completion shows after reps start modules." minHeight={0} />
@@ -933,7 +960,7 @@ export function TeamAnalyticsSection({
           ) : (
             <div className="h-[220px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={trend} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
+                <ComposedChart data={rampChart} margin={{ top: 4, right: 8, left: 0, bottom: 0 }}>
                   <defs>
                     <ChartAreaGradientDef id="team-ramp-fill-dense" topOpacity={0.36} />
                   </defs>
@@ -969,7 +996,7 @@ export function TeamAnalyticsSection({
                     dataKey="newCompletions"
                     name="New completions"
                     fill="var(--g)"
-                    fillOpacity={0.5}
+                    fillOpacity={0.85}
                     maxBarSize={10}
                     isAnimationActive={false}
                   />
@@ -986,6 +1013,18 @@ export function TeamAnalyticsSection({
                     dot={{ ...CHART_AREA_DOT, fill: 'var(--blue)' }}
                     activeDot={CHART_AREA_ACTIVE_DOT}
                   />
+                  <Line
+                    yAxisId="pct"
+                    type="monotone"
+                    dataKey="outlook"
+                    name="If this pace holds"
+                    stroke="var(--pu)"
+                    strokeWidth={2.5}
+                    strokeDasharray="6 4"
+                    dot={false}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
                 </ComposedChart>
               </ResponsiveContainer>
             </div>
@@ -997,7 +1036,7 @@ export function TeamAnalyticsSection({
           iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
           title="Score distribution"
           subtitle="How team call scores cluster"
-          className="h-full min-h-[320px]"
+          className={cn('h-full min-h-[320px]', analyticsAccentPanel('violet'))}
         >
           {scoreDistChart.every((b) => b.count === 0) || scoreDistChart.length === 0 ? (
             <EmptyPanel title="No scores yet" hint="Scored practice fills this distribution." minHeight={0} />
@@ -1008,10 +1047,13 @@ export function TeamAnalyticsSection({
                   dataKey="count"
                   maxBarSize={14}
                   radius={[0, 6, 6, 0]}
-                  fill="var(--blue)"
                   background={ADMIN_BAR_TRACK}
                   isAnimationActive={false}
-                />
+                >
+                  {scoreDistChart.map((row) => (
+                    <Cell key={row.name} fill={scoreBandColor(row.name)} />
+                  ))}
+                </Bar>
               </AdminHBarChart>
             </div>
           )}
@@ -1022,7 +1064,7 @@ export function TeamAnalyticsSection({
           iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
           title="Ramp time"
           subtitle="Days enroll → certify"
-          className="h-full min-h-[320px]"
+          className={cn('h-full min-h-[320px]', analyticsAccentPanel('emerald'))}
         >
           {rampDistChart.every((b) => b.count === 0) ? (
             <EmptyPanel title="No graduates yet" hint="Buckets fill after reps certify." minHeight={0} />
@@ -1033,10 +1075,13 @@ export function TeamAnalyticsSection({
                   dataKey="count"
                   maxBarSize={14}
                   radius={[0, 6, 6, 0]}
-                  fill="var(--blue)"
                   background={ADMIN_BAR_TRACK}
                   isAnimationActive={false}
-                />
+                >
+                  {rampDistChart.map((row, index) => (
+                    <Cell key={row.name} fill={segmentColor(index)} />
+                  ))}
+                </Bar>
               </AdminHBarChart>
             </div>
           )}

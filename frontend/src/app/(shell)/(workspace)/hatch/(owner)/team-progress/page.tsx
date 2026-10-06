@@ -255,8 +255,8 @@ export default function HatchTeamProgressPage() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {[
           { label: 'Total enrolled', value: String(reps.length) },
-          { label: 'Avg completion', value: `${avgCompletion}%` },
-          { label: 'Avg score', value: `${avgScoreAll}%` },
+          { label: 'Team readiness', value: reps.length === 0 ? '—' : `${avgCompletion}% (target 40%)` },
+          { label: 'Avg score', value: reps.length === 0 ? '—' : `${avgScoreAll} · ${topPerformer}` },
           { label: 'Top performer', value: topPerformer },
           { label: 'Needs attention', value: String(needsAttention) },
           { label: 'Modules published', value: String(analytics?.modules_published ?? 0) },

@@ -76,6 +76,10 @@ from app.features.owner_portfolio import router as owner_portfolio_router
 from app.features.personas import routes as persona_routes
 from app.features.platform_ops import api_router as platform_ops_router
 from app.features.playground import routes as playground_routes
+from app.features.deal_feed import routes as deal_feed_routes
+from app.features.pulse import routes as pulse_routes
+from app.features.delivery_coaching import routes as delivery_coaching_routes
+from app.features.open_house import routes as open_house_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.settings import routes as settings_routes
 from app.features.support_agent import routes as support_agent_routes
@@ -153,6 +157,13 @@ app.add_middleware(LibraryCoursesPathRewriteMiddleware)
 async def prewarm_voice_stack() -> None:
     """Voice runs on LiveKit worker (apps/voice-agent) — no VAD preload on API."""
     return
+
+
+@app.on_event("startup")
+async def start_pulse_jobs() -> None:
+    from app.features.pulse.scheduler import start_pulse_scheduler
+
+    start_pulse_scheduler()
 
 
 def _error_cors_headers(request: Request) -> dict[str, str]:
@@ -268,6 +279,14 @@ app.include_router(user_routes.router, prefix="/api/user", tags=["User"])
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
+app.include_router(
+    delivery_coaching_routes.router,
+    prefix="/api/delivery-coaching",
+    tags=["Delivery Coaching"],
+)
+app.include_router(deal_feed_routes.router, prefix="/api/feed", tags=["Deal Feed"])
+app.include_router(pulse_routes.router, prefix="/api/pulse", tags=["Pulse"])
+app.include_router(open_house_routes.router, prefix="/api/open-house", tags=["Open House"])
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(
     location_intel_router, prefix="/api/intelligence", tags=["Location Intelligence"]

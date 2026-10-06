@@ -171,12 +171,12 @@ function defaultSignals(stats: EnhancedDashboardData['team_stats']): CoachingSig
     {
       color: 'hsl(var(--warning))',
       label: 'Course completion',
-      body: `Team average ${Math.round(stats.avg_progress_percent)}% across modules — follow up with anyone under 40% for two weeks.`,
+      body: `Team readiness ${Math.round(stats.avg_progress_percent)}% (target 40%).`,
     },
     {
       color: 'hsl(var(--muted-foreground))',
       label: 'Program milestones',
-      body: `${stats.graduated} finished the track — schedule capstones and refresh assignments for the next class.`,
+      body: `${stats.graduated} reps finished Hatch.`,
     },
   ];
 }

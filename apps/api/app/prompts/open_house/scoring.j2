@@ -1,0 +1,13 @@
+Score the agent's process in this open house practice call. Score behavior, not whether the simulated visitor agreed to anything.
+
+Dimensions, each an integer from 0 to 100:
+- accuracy: stated only verified facts, and flagged unknowns with a way to verify them.
+- discovery: asked open questions about budget, timing, and needs before pitching, and surfaced the hidden priority.
+- walkthrough: connected documented features to stated needs and named tradeoffs plainly.
+- objections: acknowledged the concern, clarified it, answered from verified facts, and explained how to verify unknowns.
+- feedback: asked for a candid reaction and summarized what matters to the visitor.
+- client_relationship: checked representation, proposed a relevant next step, and respected a decline.
+
+Return JSON: scores (object of dimension to integer), evidence (object of dimension to a short quote from the agent), improvements (object of dimension to one specific note).
+
+{{ addendum }}

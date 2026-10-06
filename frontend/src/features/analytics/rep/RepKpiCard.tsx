@@ -1,4 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
+import type { AnalyticsAccent } from '@/components/analytics/analyticsAccent';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { uiMetricPlaceholder } from '@/lib/ui/uiEmptyDash';
 import { REP_ANALYTICS_DELTA_PILL_CLASS, repAnalyticsUi } from './repAnalyticsUi';
@@ -9,9 +11,10 @@ export function RepKpiCard({
   change,
   changeClassName,
   icon: Icon,
-  iconShell,
+  iconShell: _iconShell,
   onClick,
   selected,
+  accent: _accent = 'blue',
 }: {
   label: string;
   value: string;
@@ -21,6 +24,7 @@ export function RepKpiCard({
   iconShell: string;
   onClick?: () => void;
   selected?: boolean;
+  accent?: AnalyticsAccent;
 }) {
   const Wrapper = onClick ? 'button' : 'article';
 
@@ -44,7 +48,7 @@ export function RepKpiCard({
           <div
             className={cn(
               'flex size-9 shrink-0 items-center justify-center rounded-xl',
-              iconShell,
+              WORKSPACE_KPI_ICON_SHELL.neutral,
             )}
             aria-hidden
           >
@@ -65,6 +69,7 @@ export function RepKpiCard({
             {change}
           </span>
         </div>
+        {onClick ? <p className="text-sn-xs font-medium text-[color:var(--blue)]">Open breakdown</p> : null}
       </div>
     </Wrapper>
   );

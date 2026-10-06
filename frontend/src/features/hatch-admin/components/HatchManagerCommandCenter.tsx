@@ -159,7 +159,7 @@ export function HatchManagerCommandCenter({
                   <p className="text-sn-xs font-bold uppercase tracking-[0.14em] text-[color:var(--blue)]">
                     {programRoleEyebrow(role)}
                   </p>
-                  <h1 className="mt-1.5 truncate text-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.65rem] sm:leading-snug">
+                  <h1 className="sn-dashboard-welcome mt-1.5 truncate text-2xl font-semibold tracking-[-0.02em] text-[color:var(--t1)] sm:text-[1.65rem] sm:leading-snug">
                     {greeting}, {displayFirstName}
                   </h1>
                   {showDateRange ? (

@@ -5,36 +5,24 @@ import { useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
-  Award,
-  BarChart3,
-  CalendarDays,
   ChevronRight,
   GraduationCap,
   Loader2,
   Play,
-  TrendingUp,
-  Trophy,
   Users,
   ArrowRight,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  BarChart,
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  Tooltip,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-  ReferenceLine,
-} from 'recharts';
+import { RepAnalyticsChartBoard } from '@/features/analytics/rep/RepAnalyticsChartBoard';
+import { RepAnalyticsKpiStrip } from '@/features/analytics/rep/RepAnalyticsKpiStrip';
+import { plainSkillLabel, RADAR_SKILL_KEYS } from '@/features/analytics/rep/repAnalyticsCopy';
+import { analyticsAccentPanel } from '@/components/analytics/analyticsAccent';
+import { specificRecommendation } from '@/lib/wording/kpiMath';
+import { wording } from '@/lib/wording/wording';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { RepDeepAnalytics } from '@/features/analytics/rep/RepDeepAnalytics';
 import {
   REP_ANALYTICS_DELTA_PILL_CLASS,
-  REP_ANALYTICS_KPI_TILE_CLASS,
   REP_ANALYTICS_OUTLINE_BTN_CLASS,
   REP_ANALYTICS_SECTION_SHELF_CLASS,
 } from '@/features/analytics/rep/repAnalyticsUi';
@@ -47,7 +35,6 @@ import {
   analyticsPriorRangeBounds,
   analyticsRangeBounds,
   analyticsRangeComparisonLead,
-  analyticsRangeLabel,
   analyticsRangeMetricsCaption,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
@@ -59,7 +46,7 @@ import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboard
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
-import { HATCH_ERROR_ALERT_BANNER_CLASS, REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { HATCH_ERROR_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
 import {
   Dialog,
   DialogContent,
@@ -268,154 +255,6 @@ function computeTotalMinutes(sessions: Record<string, unknown>[]): number {
     const dur = typeof r.duration_seconds === 'number' ? Math.round(r.duration_seconds / 60) : 11;
     return sum + dur;
   }, 0);
-}
-
-// ─── Practice volume, score trend ─────────────────────────────────────────────
-
-function PracticeVolTooltip({ active, payload }: { active?: boolean; payload?: { payload?: PracticeVolPoint }[] }) {
-  if (!active || !payload?.length) return null;
-  const row = payload[0]?.payload;
-  if (!row) return null;
-  return (
-    <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
-      <p className="mb-1 text-sn-xs font-semibold text-[color:var(--t2)]">{new Date(row.startMs).toLocaleDateString()}</p>
-      <p className="text-sn-sm font-bold text-[color:var(--t1)]">{row.count} session{row.count !== 1 ? 's' : ''}</p>
-    </div>
-  );
-}
-
-function practiceVolumeYTicks(maxCount: number): number[] {
-  if (maxCount <= 0) return [0, 1];
-  if (maxCount <= 6) return Array.from({ length: maxCount + 1 }, (_, i) => i);
-  const target = 5;
-  const step = Math.max(1, Math.ceil(maxCount / target));
-  const ticks = new Set<number>([0, maxCount]);
-  for (let v = step; v < maxCount; v += step) ticks.add(v);
-  return [...ticks].sort((a, b) => a - b);
-}
-
-function PracticeVolumeChart({ data }: { data: PracticeVolPoint[]; timeframeLabel?: string }) {
-  const sum = data.reduce((a, d) => a + d.count, 0);
-  if (!data.length || sum === 0) {
-    return (
-      <p className="px-4 py-10 text-center text-sn-sm leading-relaxed text-[color:var(--t2)]">
-        No sessions in this range yet.
-      </p>
-    );
-  }
-  const maxCount = Math.max(...data.map((d) => d.count), 0);
-  const yMax = Math.max(1, maxCount);
-  const yTicks = practiceVolumeYTicks(yMax);
-  const tickInterval = data.length > 18 ? Math.ceil(data.length / 9) : data.length > 11 ? 1 : 0;
-  const xAxisHeight = data.length > 14 ? 52 : 28;
-  const denseX = data.length > 14;
-  /** Tight margins so the plot + axes use the card; extra bottom when x labels are angled. */
-  const chartMargin = { top: 6, right: 4, left: 0, bottom: denseX ? 6 : 2 };
-  return (
-    <div className="h-[clamp(260px,38vh,340px)] w-full sm:h-[clamp(280px,36vh,380px)]">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart
-          data={data}
-          margin={chartMargin}
-          barCategoryGap="4%"
-          barGap={2}
-        >
-          <CartesianGrid strokeDasharray="3 4" stroke="var(--line2)" vertical={false} />
-          <XAxis
-            dataKey="label"
-            tick={{ fontSize: 10, fill: 'var(--t2)' }}
-            axisLine={{ stroke: 'var(--line2)', strokeOpacity: 0.85 }}
-            tickLine={false}
-            interval={tickInterval}
-            angle={denseX ? -32 : 0}
-            textAnchor={denseX ? 'end' : 'middle'}
-            height={xAxisHeight}
-            padding={{ left: 0, right: 0 }}
-          />
-          <YAxis
-            allowDecimals={false}
-            width={26}
-            tick={{ fontSize: 10, fill: 'var(--t2)' }}
-            axisLine={{ stroke: 'var(--line2)', strokeOpacity: 0.85 }}
-            tickLine={false}
-            domain={[0, yMax]}
-            ticks={yTicks}
-            tickFormatter={(v) => String(v)}
-          />
-          <Tooltip content={<PracticeVolTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
-          <Bar dataKey="count" name="Sessions" fill="var(--blue)" fillOpacity={0.4} radius={[4, 4, 0, 0]} maxBarSize={56} />
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-function ScoreTrendTooltip({ active, payload }: { active?: boolean; payload?: { payload?: ScoreTrendPoint }[] }) {
-  if (!active || !payload?.length) return null;
-  const row = payload[0]?.payload;
-  if (!row) return null;
-  return (
-    <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 shadow-lg">
-      <p className="mb-1 text-sn-xs text-[color:var(--t2)]">{row.tipDate}</p>
-      <p className="text-sn-xs text-[color:var(--t2)]">Single call: <span className="font-bold text-[color:var(--t1)]">{row.raw}</span></p>
-      <p className="text-sn-xs text-[color:var(--t2)]">{row.idx >= 5 ? '5-call avg' : `Avg (${row.idx} call${row.idx !== 1 ? 's' : ''})`}: <span className="font-bold text-[color:var(--blue)]">{row.roll}</span></p>
-    </div>
-  );
-}
-
-function ScoreTrendChart({ series }: { series: ScoreTrendPoint[] }) {
-  if (series.length < 2) {
-    return (
-      <p className="px-4 py-10 text-center text-sn-sm leading-relaxed text-[color:var(--t2)]">
-        Need two scored calls to show a trend.
-      </p>
-    );
-  }
-  const tickEvery = Math.max(0, Math.floor(series.length / 12));
-  const firstRoll = series[0]?.roll ?? 0;
-  const lastRoll = series[series.length - 1]?.roll ?? 0;
-  const rollDelta = lastRoll - firstRoll;
-  return (
-    <div className="w-full">
-      <ResponsiveContainer width="100%" height={220}>
-        <ComposedChart data={series} margin={{ top: 6, right: 6, left: 2, bottom: 2 }}>
-          <CartesianGrid strokeDasharray="3 4" stroke="var(--line2)" vertical={false} />
-          <XAxis
-            dataKey="label"
-            tick={{ fontSize: 10, fill: 'var(--t2)' }}
-            axisLine={false}
-            tickLine={false}
-            interval={tickEvery}
-            padding={{ left: 0, right: 0 }}
-          />
-          <YAxis
-            domain={[0, 100]}
-            width={32}
-            tick={{ fontSize: 10, fill: 'var(--t2)' }}
-            axisLine={false}
-            tickLine={false}
-            ticks={[0, 50, 75, 100]}
-          />
-          <Tooltip content={<ScoreTrendTooltip />} />
-          <ReferenceLine y={75} stroke="rgba(255,255,255,0.12)" strokeWidth={1} />
-          <Bar dataKey="raw" name="Score" fill="color-mix(in oklab, var(--t2) 45%, transparent)" radius={[4, 4, 0, 0]} barSize={series.length > 20 ? 6 : 12} />
-          <Line type="monotone" dataKey="roll" name="Rolling avg" stroke="var(--blue)" strokeWidth={2.5} dot={false} activeDot={{ r: 5, fill: 'var(--blue)', strokeWidth: 2, stroke: 'var(--s1)' }} />
-        </ComposedChart>
-      </ResponsiveContainer>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-2.5 text-sn-xs text-[color:var(--t2)]">
-        <span>
-          <span className="text-[color:var(--t2)]">Bars</span> = each call · <span className="text-[color:var(--blue)] font-semibold">Line</span> = rolling average (last 5)
-        </span>
-        {series.length >= 5 && (
-          <span className="tabular-nums">
-            Trend: <span className={cn('font-semibold', rollDelta > 0 ? 'text-[color:var(--blue)]' : rollDelta < 0 ? 'text-red-400' : 'text-[color:var(--t2)]')}>
-              {rollDelta > 0 ? `+${rollDelta}` : rollDelta} pts on smoothed curve
-            </span>
-          </span>
-        )}
-      </div>
-    </div>
-  );
 }
 
 // ─── Persona Compatibility ────────────────────────────────────────────────────
@@ -702,7 +541,10 @@ function InsightCoachPanelLoading({ kind }: { kind: InsightModalKey }) {
 }
 
 function StyleFitCoachSnippet({ insight }: { insight: InsightAiResponse }) {
-  const actions = (insight.bullets ?? []).slice(0, 2);
+  const actions = (insight.bullets ?? [])
+    .map((bullet) => specificRecommendation(bullet))
+    .filter((bullet): bullet is string => Boolean(bullet))
+    .slice(0, 2);
   if (!insight.headline && !insight.summary && actions.length === 0) return null;
 
   return (
@@ -760,7 +602,7 @@ function insightModalToApiKind(m: InsightModalKey): 'style_fit' | 'weak_spots' |
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function HatchLearnAnalyticsPage() {
-  const { user, initialized } = useAuthStore();
+  const { user, initialized, profile } = useAuthStore();
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(ALL_TIME_ANALYTICS_RANGE);
   const [insightModal, setInsightModal] = useState<InsightModalKey | null>(null);
 
@@ -944,25 +786,29 @@ export default function HatchLearnAnalyticsPage() {
   const priorMinutes = computeTotalMinutes(priorPeriodSessions);
   const totalHours = periodMinutes > 0
     ? periodMinutes >= 60 ? `${Math.floor(periodMinutes / 60)}h ${periodMinutes % 60}m` : `${periodMinutes}m`
-    : '0';
+    : 'None yet';
 
-  const rangeLabel = analyticsRangeLabel(dateRange);
+  const repName =
+    typeof profile?.full_name === 'string' && profile.full_name.trim()
+      ? profile.full_name.trim()
+      : 'You';
+  const daysSincePractice = useMemo(() => {
+    const times = allSessions.map(sessionTimeMs).filter((t): t is number => t != null);
+    if (!times.length) return null;
+    return Math.max(0, Math.floor((Date.now() - Math.max(...times)) / DAY_MS));
+  }, [allSessions]);
+  const skillPoints = useMemo(() => {
+    const current = skillRadarData?.current;
+    if (!current) return [];
+    return RADAR_SKILL_KEYS.map((key) => ({
+      label: plainSkillLabel(key),
+      score: Number((current as unknown as Record<string, number>)[key] ?? 0),
+    })).filter((row) => row.score > 0);
+  }, [skillRadarData]);
 
   const hasSkillData = (skillRadarData?.current?.calls_analyzed ?? 0) > 0;
 
   const isAllTime = dateRange.mode === 'all';
-  const scoreDeltaRounded = Math.round(periodScoreDelta.delta);
-  const sessionD = completedPeriodSessions.length - completedPriorPeriodSessions.length;
-  const sessionChange = isAllTime
-    ? 'All saved practice'
-    : sessionD === 0
-      ? 'Same pace'
-      : sessionD > 0
-        ? `+${sessionD} vs ${comparisonLead}`
-        : `${sessionD} vs ${comparisonLead}`;
-  const sessionDeltaClass =
-    isAllTime || sessionD === 0 ? 'text-[color:var(--t2)]' : sessionD > 0 ? 'text-[color:var(--g)]' : 'text-red-400';
-
   const minD = periodMinutes - priorMinutes;
   const minutesChange = isAllTime
     ? 'Lifetime practice time'
@@ -971,22 +817,6 @@ export default function HatchLearnAnalyticsPage() {
       : minD > 0
         ? `+${minD}m vs ${comparisonLead}`
         : `${minD}m vs ${comparisonLead}`;
-  const minutesDeltaClass =
-    isAllTime || minD === 0 ? 'text-[color:var(--t2)]' : minD > 0 ? 'text-[color:var(--g)]' : 'text-red-400';
-
-  const scoreChange = isAllTime
-    ? 'Lifetime average'
-    : scoreDeltaRounded === 0
-      ? 'Flat vs prior period'
-      : scoreDeltaRounded > 0
-        ? `+${scoreDeltaRounded} vs ${comparisonLead}`
-        : `${scoreDeltaRounded} vs ${comparisonLead}`;
-  const scoreDeltaClass =
-    isAllTime || scoreDeltaRounded === 0
-      ? 'text-[color:var(--t2)]'
-      : scoreDeltaRounded > 0
-        ? 'text-[color:var(--g)]'
-        : 'text-red-400';
 
   const isNewToAnalytics = !allSessions.some(isCompletedSimulation);
 
@@ -1021,80 +851,28 @@ export default function HatchLearnAnalyticsPage() {
               </div>
             ) : null}
 
-            {/* ── KPI tiles (same shell as Learning Analytics / B2B program view) ─ */}
-            <section aria-label="Summary metrics">
-              <p className="mb-3 text-sn-xs text-[color:var(--t2)]">
-                {dateRange.mode === 'all'
-                  ? 'Showing all saved practice'
-                  : `Showing ${analyticsRangeMetricsCaption(dateRange).toLowerCase()} · compared to ${comparisonLead}`}
-              </p>
-              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-                {[
-                  {
-                    name: 'Practice completed',
-                    value: String(completedPeriodSessions.length),
-                    change: sessionChange,
-                    deltaClass: sessionDeltaClass,
-                    Icon: Activity,
-                    iconShell: REP_KPI_ICON_SHELL.sky,
-                  },
-                  {
-                    name: 'Avg call score',
-                    value: periodAvgScore != null ? String(periodAvgScore) : (g?.average_score != null ? String(Math.round(g.average_score)) : '0'),
-                    change: scoreChange,
-                    deltaClass: scoreDeltaClass,
-                    Icon: Award,
-                    iconShell: REP_KPI_ICON_SHELL.violet,
-                  },
-                  {
-                    name: 'Total training time',
-                    value: totalHours,
-                    change: minutesChange,
-                    deltaClass: minutesDeltaClass,
-                    Icon: TrendingUp,
-                    iconShell: REP_KPI_ICON_SHELL.neutral,
-                  },
-                  {
-                    name: 'Team rank',
-                    value: g?.rank != null ? `#${g.rank}` : '0',
-                    change: g?.rank != null ? 'Live on leaderboard' : 'Run scored practice',
-                    deltaClass: 'text-[color:var(--t2)]',
-                    Icon: Trophy,
-                    iconShell: REP_KPI_ICON_SHELL.orange,
-                  },
-                ].map((item) => {
-                  const Icon = item.Icon;
-                  return (
-                    <article key={item.name} className={REP_ANALYTICS_KPI_TILE_CLASS}>
-                      <div className="flex flex-1 flex-col justify-between gap-3 p-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <dt className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-[-0.02em] text-[color:var(--t2)]">
-                            {item.name}
-                          </dt>
-                          <div
-                            className={cn(
-                              'flex size-9 shrink-0 items-center justify-center rounded-xl',
-                              item.iconShell,
-                            )}
-                            aria-hidden
-                          >
-                            <Icon className="size-[18px]" strokeWidth={2} />
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-baseline gap-2.5">
-                          <dd className="text-[clamp(1.75rem,3.4vw,2.25rem)] font-semibold leading-[1.05] tracking-[-0.045em] text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">
-                            {item.value}
-                          </dd>
-                          <span className={cn(REP_ANALYTICS_DELTA_PILL_CLASS, item.deltaClass)}>
-                            {item.change}
-                          </span>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </dl>
-            </section>
+            <p className="text-sn-xs text-[color:var(--t2)]">
+              {dateRange.mode === 'all'
+                ? 'Showing all saved practice. Open a card for the breakdown.'
+                : `Showing ${analyticsRangeMetricsCaption(dateRange).toLowerCase()} · compared to ${comparisonLead}. Open a card for the breakdown.`}
+            </p>
+            <RepAnalyticsKpiStrip
+              repId={user?.id ?? 'self'}
+              repName={repName}
+              calls={completedPeriodSessions.length}
+              priorCalls={isAllTime ? null : completedPriorPeriodSessions.length}
+              avgScore={periodAvgScore}
+              priorAvgScore={isAllTime ? null : periodScoreDelta.lastAvg}
+              minutesLabel={totalHours}
+              minutesDeltaLabel={minutesChange}
+              minutesDelta={isAllTime ? null : minD}
+              rank={g?.rank ?? null}
+              isAllTime={isAllTime}
+              daysSincePractice={daysSincePractice}
+              skills={skillPoints}
+              volume={practiceVolume.map((point) => ({ label: point.label, value: point.count }))}
+              scores={scoreTrend.map((point) => ({ label: point.label, value: point.roll }))}
+            />
 
             {isNewToAnalytics && (
               <section
@@ -1111,14 +889,14 @@ export default function HatchLearnAnalyticsPage() {
                     className={REP_ANALYTICS_OUTLINE_BTN_CLASS}
                   >
                     <Play className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                    Practice hub
+                    {wording.rep.actions.startPractice}
                     <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
                   </Link>
                   <Link
                     href={REP_HOME_PROGRAMS_PATH}
                     className="inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
                   >
-                    Training course
+                    {wording.rep.actions.assignedTraining}
                   </Link>
                 </div>
               </section>
@@ -1127,7 +905,7 @@ export default function HatchLearnAnalyticsPage() {
             {/* ── Skill snapshot ─────────────────────────────────────────────── */}
             <section
               aria-label="Skill profile"
-              className={cn(REP_ANALYTICS_SECTION_SHELF_CLASS, 'px-5 pb-7 pt-6 sm:px-7')}
+              className={cn(REP_ANALYTICS_SECTION_SHELF_CLASS, analyticsAccentPanel('violet'), 'px-5 pb-7 pt-6 sm:px-7')}
             >
               <div className="mb-5">
                 <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Your skill snapshot</h2>
@@ -1427,38 +1205,15 @@ export default function HatchLearnAnalyticsPage() {
 
             <RepDeepAnalytics userId={user?.id} enabled={Boolean(user?.id && initialized)} dateRange={dateRange} />
 
-            {/* ── Practice cadence + score signal (single story) ──────────── */}
-            <section aria-label="Practice cadence and score trend">
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <div className={cn(SURFACE, 'flex flex-col overflow-hidden px-5 pb-4 pt-6 sm:px-6')}>
-                  <div className="mb-4 flex shrink-0 items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[color:var(--blue)]/12 text-[color:var(--blue)]">
-                      <CalendarDays className="size-[18px]" aria-hidden />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Practice rhythm</h2>
-                      <p className="mt-1 text-sn-xs text-[color:var(--t2)]">How often you practiced. Consistency matters as much as peak scores.</p>
-                    </div>
-                  </div>
-                  <div className="relative min-h-0 flex-1 -mx-5 sm:-mx-6">
-                    <PracticeVolumeChart data={practiceVolume} timeframeLabel={rangeLabel} />
-                  </div>
-                </div>
-
-                <div className={cn(SURFACE, 'px-5 pb-5 pt-6 sm:px-6')}>
-                  <div className="mb-4 flex items-start gap-3">
-                    <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', REP_KPI_ICON_SHELL.sky)}>
-                      <BarChart3 className="size-[18px]" aria-hidden />
-                    </div>
-                    <div className="min-w-0">
-                      <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Score signal</h2>
-                      <p className="mt-1 text-sn-xs text-[color:var(--t2)]">Each bar is one call; the line smooths the last five so you see real improvement, not noise.</p>
-                    </div>
-                  </div>
-                  <ScoreTrendChart series={scoreTrend} />
-                </div>
-              </div>
-            </section>
+            <RepAnalyticsChartBoard
+              volume={practiceVolume.map((point) => ({ label: point.label, value: point.count }))}
+              scores={scoreTrend.map((point) => ({ label: point.label, value: point.roll }))}
+              skills={skillPoints}
+              sessions={periodSessions.map((row) => ({
+                timeMs: sessionTimeMs(row),
+                score: sessionScore(row),
+              }))}
+            />
 
           </div>{/* end sn-dashboard-readable */}
         </HatchLearnDashboardShell>

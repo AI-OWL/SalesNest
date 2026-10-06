@@ -54,6 +54,14 @@ export const REP_INBOX_NOTIFICATION_TYPES = new Set([
   'call_insight_pending',
 ]);
 
+export const DEAL_FEED_SHARED_NOTIFICATION_TYPES = new Set([
+  'drop.published',
+  'drop.tagged',
+  'reply.on_your_drop',
+  'recognition.received',
+  'drop.rejected',
+]);
+
 function normalizeInboxRole(role?: string | null): 'admin' | 'salesrep' {
   if (!role) return 'salesrep';
   const value = role.toLowerCase();
@@ -73,6 +81,8 @@ export function notificationVisibleForRole(
 ): boolean {
   const t = String(type || '').toLowerCase();
   const canonical = normalizeInboxRole(role);
+  if (DEAL_FEED_SHARED_NOTIFICATION_TYPES.has(t)) return true;
+  if (t === 'drop.flagged_needs_review') return canonical === 'admin';
   if (canonical === 'admin') {
     return !REP_INBOX_NOTIFICATION_TYPES.has(t);
   }

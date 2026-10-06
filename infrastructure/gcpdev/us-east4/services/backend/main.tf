@@ -41,6 +41,29 @@ check "app_env_vars_disjoint_from_secrets" {
   }
 }
 
+# Private store for Flock Drop photos and videos. The container disk is wiped
+# on every MIG roll, so bytes live here. The Deploy (GCP) workflow creates the
+# same bucket before the first apply; if apply says it already exists, import
+# google_storage_bucket.deal_feed with id salesnest-dev-deal-feed.
+resource "google_storage_bucket" "deal_feed" {
+  project                     = var.project_id
+  name                        = "salesnest-${var.environment}-deal-feed"
+  location                    = var.region
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+
+  versioning {
+    enabled = false
+  }
+}
+
+resource "google_storage_bucket_iam_member" "deal_feed_backend" {
+  bucket = google_storage_bucket.deal_feed.name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:${module.backend.service_account_email}"
+}
+
 module "backend" {
   source = "../../../../modules/gcp/compute"
 
@@ -64,7 +87,9 @@ module "backend" {
   install_ops_agent                = true
   fail_on_missing_secret           = var.fail_on_missing_secret
   docker_extra_args                = ""
-  env_vars                         = var.app_env_vars
+  env_vars = merge(var.app_env_vars, {
+    GCS_MEDIA_BUCKET = google_storage_bucket.deal_feed.name
+  })
   secret_env                       = local.secret_env
   network                          = data.terraform_remote_state.network.outputs.network
   subnetwork                       = data.terraform_remote_state.network.outputs.subnetwork

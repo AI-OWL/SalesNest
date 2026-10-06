@@ -49,6 +49,7 @@ import {
   mapManagerBriefFromApi,
   mapSectionInsightFromApi,
 } from '@/lib/analytics/mapAdminAnalyticsApi';
+import { wording } from '@/lib/wording/wording';
 import { cn } from '@/lib/utils';
 import {
   ADMIN_ANALYTICS_SECTIONS,
@@ -356,7 +357,9 @@ export default function AdminAnalyticsPage() {
                 Analytics
               </p>
               <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
-                {sectionMeta?.label ?? 'Analytics'}
+                {section === 'team'
+                  ? wording.manager.screens.analytics.defaultView
+                  : (sectionMeta?.label ?? 'Analytics')}
               </h1>
             </div>
 

@@ -5,6 +5,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
+import type { AnalyticsAccent } from '@/components/analytics/analyticsAccent';
 import { cn } from '@/lib/utils';
 import { uiMetricPlaceholder } from '@/lib/ui/uiEmptyDash';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -61,6 +62,8 @@ export type WorkspaceKpiStatisticCardProps = {
   priorMuted?: boolean;
   /** Optional class for the large metric value (e.g. danger / warning / success tones). */
   valueClassName?: string;
+  /** Tinted wash so neighboring cards stay distinct in light mode. */
+  accent?: AnalyticsAccent;
 };
 
 function DeltaPill({
@@ -76,8 +79,11 @@ function DeltaPill({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 text-sn-xs font-semibold leading-none tabular-nums text-[color:var(--t2)] sm:text-sn-xs',
+        'inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sn-xs font-semibold leading-none tabular-nums ring-1 ring-inset sm:text-sn-xs',
         '[font-variant-numeric:tabular-nums] [hyphens:none]',
+        neutral && 'bg-[color:var(--s4)] text-[color:var(--t1)] ring-[color:var(--line2)]',
+        up && 'bg-[color:var(--gt)] text-[color:var(--g)] ring-[color:var(--gb)]',
+        !neutral && !up && 'bg-[color:var(--rt)] text-[color:var(--r)] ring-[color:color-mix(in_oklab,var(--r)_30%,transparent)]',
       )}
       aria-label={
         neutral
@@ -138,12 +144,13 @@ export function WorkspaceKpiStatisticCard({
   className,
   motionDelayMs: _motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
-  headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.blue,
+  headerIconShellClassName: _headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
   onClick,
   selected = false,
   ariaLabel,
   priorMuted = false,
   valueClassName: _valueClassName,
+  accent: _accent = 'blue',
 }: WorkspaceKpiStatisticCardProps) {
   const metricValue = uiMetricPlaceholder(valueDisplay);
   const showDelta = Boolean(deltaDisplay?.trim()) && !/^[-–—]$/.test(deltaDisplay!.trim());
@@ -186,7 +193,7 @@ export function WorkspaceKpiStatisticCard({
           <div
             className={cn(
               'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
-              headerIconShellClassName,
+              WORKSPACE_KPI_ICON_SHELL.neutral,
             )}
             aria-hidden
           >

@@ -10,6 +10,7 @@ import { ManagerEngagementTab } from '@/features/owner-portfolio/coaching-action
 import { SuggestedInterventionsTab } from '@/features/owner-portfolio/coaching-actions/SuggestedInterventionsTab';
 import { WhatIfSimulatorTab } from '@/features/owner-portfolio/coaching-actions/WhatIfSimulatorTab';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import { OwnerDeliveryPatterns } from '@/features/delivery-coaching/OwnerDeliveryPatterns';
 import {
   OwnerKpiBreakdownDrawer,
   useOwnerKpiDrawer,
@@ -131,6 +132,8 @@ export function OwnerCoachingActionsPage() {
         title="Coaching & Actions"
         subtitle={`Flagged reps, manager follow-through, and what-if scenarios for ${model.groupName}.`}
       />
+
+      <OwnerDeliveryPatterns />
 
       <OwnerPageStack
         kpis={

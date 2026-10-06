@@ -8,6 +8,7 @@ import {
   HATCH_NESTED_INSET_TILE_CLASS,
 } from '@/components/hatch/hatchUiTokens';
 import type { CoachingBriefBlock, CoachingSignal } from '@/features/hatch-admin/types/commandCenterTypes';
+import { getComparisonText, READINESS_TARGET_PCT, wording } from '@/lib/wording';
 import { cn } from '@/lib/utils';
 
 export type AdminCoachingBriefProps = {
@@ -41,12 +42,21 @@ export function AdminCoachingBrief({
       <div className="space-y-5 px-5 pb-6 pt-0 sm:px-6 sm:pt-0">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className={cn(kpiTile, 'border-l-2 border-l-emerald-400/50')}>
-            <p className="text-sn-xs font-bold uppercase tracking-[0.18em] text-zinc-500">Course progress</p>
+            <p className="text-sn-xs font-bold uppercase tracking-[0.18em] text-zinc-500">
+              {wording.manager.screens.hatch.teamReadiness}
+            </p>
             <p className="mt-1 text-3xl font-bold tabular-nums tracking-tight text-emerald-300">
-              {cohort_course_progress_pct > 0 ? `${cohort_course_progress_pct}%` : '0'}
+              {published_modules === 0 && cohort_course_progress_pct === 0 ? '—' : `${cohort_course_progress_pct}%`}
             </p>
             <p className="mt-2 text-sn-xs leading-snug text-zinc-500">
-              Average completion across assigned modules for enrolled learners
+              {published_modules === 0 && cohort_course_progress_pct === 0
+                ? 'Still gathering data, not yet scored'
+                : getComparisonText({
+                    current: cohort_course_progress_pct,
+                    target: READINESS_TARGET_PCT,
+                    unit: '%',
+                    audience: 'manager',
+                  })}
             </p>
           </div>
           <div className={cn(kpiTile, 'border-l-2 border-l-sky-400/50')}>

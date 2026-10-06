@@ -40,6 +40,20 @@ class Settings(BaseSettings):
     DIRECT_URL: Optional[str] = None  # Direct connection URL from Supabase (connection pooler)
     SUPABASE_JWT_SECRET: Optional[str] = None
 
+    # Drop photos and videos. Empty keeps local disk when DB_MODE=local.
+    # On the GCP VM this is injected by the us-east4 backend stack; if it is
+    # still empty there, the API uses salesnest-dev-deal-feed via the VM account.
+    GCS_MEDIA_BUCKET: str = ""
+
+    # Pulse. Market cards refresh on this interval. Store cards on the longer one.
+    PULSE_MARKET_HOURS: int = 6
+    PULSE_STORE_HOURS: int = 12
+    PULSE_RETENTION_DAYS: int = 14
+    PULSE_MIN_RELEVANCE: float = 0.4
+    PULSE_NUDGE_RELEVANCE: float = 0.6
+    PULSE_NUDGE_MAX_AGE_HOURS: int = 48
+    PULSE_SCHEDULER_ENABLED: bool = True
+
     # AWS (optional: SQS for async DNA → Hatch module generation)
     AWS_REGION: str = "us-east-1"
     AWS_ACCESS_KEY_ID: str = ""
@@ -179,6 +193,8 @@ class Settings(BaseSettings):
     EMOTION_EXTRACTION_MAX_SENTENCES: int = 200
 
     GENDER_VISION_FALLBACK_ENABLED: bool = False
+    # Personalized delivery wording stays off until legal review. Skill flags still record.
+    DELIVERY_COACHING_PERSONALIZATION_ENABLED: bool = False
 
     # CORS
     FRONTEND_URL: str = "http://localhost:3000"
@@ -230,6 +246,12 @@ class Settings(BaseSettings):
     JIRA_API_TOKEN: str = ""
     JIRA_PROJECT_KEY: str = ""
     JIRA_ISSUE_TYPE: str = "Task"
+
+    # Open House Practice — MLS recheck. Eligibility is never reused past this interval.
+    OPEN_HOUSE_RECHECK_HOURS: int = 6
+    OPEN_HOUSE_PREP_NUDGE_MINUTES: int = 60
+    # Empty URL means the feed is unavailable and live open-house practice stays blocked.
+    OPEN_HOUSE_MLS_FEED_URL: str = ""
 
     @field_validator("SUPABASE_JWT_SECRET")
     @classmethod

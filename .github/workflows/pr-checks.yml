@@ -268,7 +268,8 @@ jobs:
     name: Build and Push Backend to ECR
     runs-on: ubuntu-latest
     needs: [ci-success]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # AWS retired - SalesNest runs on GCP; see deploy-gcp.yml
+    if: false
     permissions:
       id-token: write
       contents: read
@@ -311,7 +312,8 @@ jobs:
     name: Build and Push Frontend to ECR
     runs-on: ubuntu-latest
     needs: [ci-success]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # AWS retired - SalesNest runs on GCP; see deploy-gcp.yml
+    if: false
     permissions:
       id-token: write
       contents: read
@@ -376,7 +378,8 @@ jobs:
     name: Build and Push Voice Agent to ECR
     runs-on: ubuntu-latest
     needs: [ci-success]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # AWS retired - SalesNest runs on GCP; see deploy-gcp.yml
+    if: false
     permissions:
       id-token: write
       contents: read
@@ -423,7 +426,8 @@ jobs:
   deploy-backend:
     name: Deploy Backend to EC2
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # AWS retired - SalesNest runs on GCP; see deploy-gcp.yml
+    if: false
     needs: build-and-push-backend
     concurrency:
       group: deploy-backend-ec2
@@ -480,7 +484,8 @@ jobs:
   deploy-voice-agent:
     name: Deploy Voice Agent to EC2
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # AWS retired - SalesNest runs on GCP; see deploy-gcp.yml
+    if: false
     needs: build-and-push-voice-agent
     concurrency:
       group: deploy-voice-agent-ec2
@@ -548,7 +553,8 @@ jobs:
   deploy-frontend:
     name: Deploy Frontend to EC2
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # AWS retired - SalesNest runs on GCP; see deploy-gcp.yml
+    if: false
     needs: build-and-push-frontend
     concurrency:
       group: deploy-frontend-ec2

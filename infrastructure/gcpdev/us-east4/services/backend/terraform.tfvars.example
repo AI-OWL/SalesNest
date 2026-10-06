@@ -1,0 +1,25 @@
+# Copy to terraform.tfvars (gitignored) and replace placeholders. Do not commit real values.
+
+project_id        = "REPLACE_ME_GCP_PROJECT_ID"
+state_bucket_name = "REPLACE_ME_TERRAFORM_STATE_BUCKET"
+container_image   = "us-east4-docker.pkg.dev/REPLACE_ME_PROJECT/REPLACE_ME_REPO/backend:REPLACE_ME_TAG"
+
+# Set false only while creating Secret Manager secrets for the first time.
+# fail_on_missing_secret = true
+
+app_env_vars = {
+  DEBUG                     = "REPLACE_ME"
+  FRONTEND_URL              = "REPLACE_ME"
+  DB_MODE                   = "REPLACE_ME"
+  SUPABASE_URL              = "REPLACE_ME"
+  CACHE_MODE                = "REPLACE_ME"
+  RESEARCH_CACHE_TTL_HOURS  = "REPLACE_ME"
+  HUBSPOT_CLIENT_ID         = "REPLACE_ME"
+  SALESFORCE_CLIENT_ID      = "REPLACE_ME"
+  EMAIL_FROM                = "REPLACE_ME"
+  LIVEKIT_URL               = "REPLACE_ME"
+  LIVEKIT_AGENT_NAME        = "REPLACE_ME"
+}
+
+# Omit or leave unset for automatic zones; set to skip exhausted zones (e.g. us-east4-b).
+# zones = ["us-east4-a", "us-east4-c"]

@@ -86,6 +86,13 @@ async def build_agent_config_for_session(
     system_prompt = f"{physiology}\n\n{system_prompt}\n\n{physiology}"
     min_endpoint, max_endpoint = endpointing_budget(emotion_persona)
 
+    from app.voice.livekit.tts_delivery import (
+        build_provider_tts_extras,
+        llm_max_completion_tokens,
+    )
+
+    tts_provider_extra = build_provider_tts_extras(voice_params, emotion_persona.value)
+
     opening = _resolve_livekit_opening_line(
         prep.get("opening_line_override"),
         meta,
@@ -112,6 +119,10 @@ async def build_agent_config_for_session(
         "max_endpointing_delay": max_endpoint,
         "deepgram_endpointing_ms": DEEPGRAM_ENDPOINTING_MS,
         "vad_min_silence_seconds": VAD_MIN_SILENCE_SECONDS,
+        "tts_provider_extra": tts_provider_extra,
+        "llm_max_completion_tokens": llm_max_completion_tokens(
+            voice_params, emotion_persona.value
+        ),
     }
 
 

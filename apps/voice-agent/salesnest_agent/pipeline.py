@@ -11,6 +11,7 @@ from livekit.agents.inference import TurnDetector
 from livekit.agents.voice.events import ConversationItemAddedEvent
 from livekit.plugins import deepgram, openai, silero
 
+from salesnest_agent.tts_delivery import extra_kwargs_for_model
 from salesnest_agent.voice_pool import assign_voice
 
 logger = logging.getLogger("salesnest-voice")
@@ -39,12 +40,31 @@ def _livekit_tts(config: dict[str, Any]) -> inference.TTS:
             str(config.get("voice_gender") or "neutral"),
         )
         model, voice, label = chosen.model, chosen.voice, chosen.label
-    logger.info("livekit_voice label=%s model=%s voice=%s", label, model, voice)
+    extras = extra_kwargs_for_model(
+        model,
+        config.get("tts_provider_extra") if isinstance(config.get("tts_provider_extra"), dict) else None,
+    )
+    logger.info(
+        "livekit_voice label=%s model=%s voice=%s tts_extra_keys=%s",
+        label,
+        model,
+        voice,
+        sorted(extras.keys()),
+    )
+    if extras:
+        return inference.TTS(model=model, voice=voice, language="en", extra_kwargs=extras)
     return inference.TTS(model=model, voice=voice, language="en")
 
 
 def build_agent_session(config: dict[str, Any], *, console: bool = False) -> AgentSession:
     llm_model = (config.get("llm_model") or "gpt-4o-mini").strip()
+    llm_kwargs: dict[str, Any] = {}
+    try:
+        max_tok = int(config.get("llm_max_completion_tokens") or 0)
+    except (TypeError, ValueError):
+        max_tok = 0
+    if max_tok > 0:
+        llm_kwargs["max_completion_tokens"] = max_tok
     dg_model = os.getenv("DEEPGRAM_MODEL") or ("nova-3" if console else "nova-2-general")
     min_endpoint = _bounded_delay(config.get("min_endpointing_delay"), 0.22)
     max_endpoint = _bounded_delay(config.get("max_endpointing_delay"), 0.55)
@@ -78,7 +98,7 @@ def build_agent_session(config: dict[str, Any], *, console: bool = False) -> Age
             prefix_padding_duration=0.2,
         ),
         "stt": stt,
-        "llm": openai.LLM(model=llm_model),
+        "llm": openai.LLM(model=llm_model, **llm_kwargs),
         "tts": _livekit_tts(config),
         "turn_detection": TurnDetector(),
         "min_endpointing_delay": min_endpoint,

@@ -2,16 +2,12 @@
 # Manual deploy: build Docker images, push to Artifact Registry (us-east4), roll MIGs.
 # Set GitHub repository variables: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT.
 #
-# To deploy on every push to main, add:
-#   push:
-#     branches: [main]
+# Automatic deploys on push to main run from pr-checks.yml after ci-success.
 # ------------------------------------------------------------------------------
 name: Deploy (GCP)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 concurrency:
   group: deploy-gcp

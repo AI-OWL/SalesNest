@@ -42,9 +42,9 @@ check "app_env_vars_disjoint_from_secrets" {
 }
 
 # Private store for Flock Drop photos and videos. The container disk is wiped
-# on every MIG roll, so bytes live here. The Deploy (GCP) workflow creates the
-# same bucket before the first apply; if apply says it already exists, import
-# google_storage_bucket.deal_feed with id salesnest-dev-deal-feed.
+# on every MIG roll, so bytes live here. The bucket is created once manually;
+# if apply says it already exists, import google_storage_bucket.deal_feed with
+# id salesnest-dev-deal-feed.
 resource "google_storage_bucket" "deal_feed" {
   project                     = var.project_id
   name                        = "salesnest-${var.environment}-deal-feed"

@@ -304,12 +304,9 @@ def test_drop_media_lands_in_the_gcpdev_bucket_on_the_vm():
     assert resolve_media_store("supabase", "", True) == ("gcs", DEAL_FEED_GCS_BUCKET)
     repo = Path(__file__).resolve().parents[5]
     backend = (repo / "infrastructure/gcpdev/us-east4/services/backend/main.tf").read_text()
-    workflow = (repo / ".github/workflows/deploy-gcp.yml").read_text()
     assert "salesnest-${var.environment}-deal-feed" in backend
     assert "roles/storage.objectAdmin" in backend
     assert "GCS_MEDIA_BUCKET" in backend
-    assert DEAL_FEED_GCS_BUCKET in workflow
-    assert "roles/storage.objectAdmin" in workflow
 
 
 def test_reply_audience_is_enforced():

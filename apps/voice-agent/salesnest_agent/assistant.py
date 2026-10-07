@@ -88,16 +88,17 @@ class SalesNestProspectAgent(Agent):
         if self._opening:
             await self.session.say(self._opening, allow_interruptions=True)
             return
+        pickup = (self._config.get("opening_pickup_instructions") or "").strip()
         if direction == "outbound":
-            cue = (self._config.get("prosody_reminder") or "").strip()
             await self.session.generate_reply(
                 instructions=(
                     "You just answered the phone as the CUSTOMER / prospect (not the salesperson). "
-                    "Say only a short pickup: a breath cue if you are rushed, then hello, your first name, "
-                    "or 'who is this?' — one brief sentence. Do not pitch, do not explain their company, do not "
-                    "say you are from their dealership, and do not run a sales agenda. "
-                    "Then wait for them to speak."
-                    + (f" {cue}" if cue else "")
+                    "Do not pitch, explain their company, say you are from their dealership, "
+                    "or run a sales agenda. Then wait for them to speak. "
+                    + (pickup or (
+                        "First line only: plain hello, your first name, or 'who is this?' — "
+                        "no sighs or breath cues."
+                    ))
                 )
             )
             return
@@ -106,6 +107,7 @@ class SalesNestProspectAgent(Agent):
                 "You placed this call as the CUSTOMER / prospect — not the salesperson. "
                 "Open in one short sentence with why YOU called (your need as a buyer). "
                 "Use only your own name — never say you are from their dealership or company, "
-                "never pitch their products, and never ask how you can help them."
+                "never pitch their products, and never ask how you can help them. "
+                + (pickup or "No [sigh] or breath cues on this first line.")
             )
         )

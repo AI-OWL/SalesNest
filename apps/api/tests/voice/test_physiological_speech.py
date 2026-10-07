@@ -4,6 +4,7 @@ from app.voice.persona.physiological_speech import (
     ENDPOINTING_CAP_SECONDS,
     PhysiologicalPersona,
     endpointing_budget,
+    opening_pickup_instructions,
     persona_binds_dave_identity,
     render_physiological_block,
     resolve_physiological_persona,
@@ -13,6 +14,7 @@ from app.voice.persona.physiological_speech import (
 def test_every_buyer_gets_breath_pitch_and_mouth_cues():
     block = render_physiological_block(PhysiologicalPersona.SOURCE_FILTER, bind_dave_identity=False)
     assert "[sigh]" in block
+    assert "never on your first spoken line" in block
     assert "—" in block
     assert "Tch..." in block
     assert "how can I help you" in block
@@ -37,6 +39,11 @@ def test_angry_catalog_buyer_keeps_their_own_name():
     block = render_physiological_block(persona, bind_dave_identity=False)
     assert "Do not rename yourself Dave" in block
     assert "You are Dave" not in block
+
+
+def test_opening_pickup_bans_sigh_for_neutral_buyer():
+    line = opening_pickup_instructions(PhysiologicalPersona.SOURCE_FILTER)
+    assert "No [sigh]" in line
 
 
 def test_endpointing_stays_under_the_latency_cap():

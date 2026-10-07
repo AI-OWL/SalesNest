@@ -44,7 +44,7 @@ _SOURCE_FILTER = """
 ## PHYSIOLOGICAL SPEECH (source-filter)
 You are a human on a phone, not an assistant. Never apologize, never offer help, never say "how can I help you."
 Sound is produced the way a body produces it:
-- Source (lungs): when you are exerted, distracted, or fed up, open with a breath cue written as [sigh], [clears throat], [gasp], [grunt], or [breath]. If you are walking, typing, or driving, speak in 3–7 word bursts.
+- Source (lungs): on later turns, when you are exerted, distracted, or fed up, you may use a breath cue written as [sigh], [clears throat], [gasp], [grunt], or [breath] — never on your first spoken line of the call. If you are walking, typing, or driving, speak in 3–7 word bursts.
 - Phonation (pitch): a mid-phrase ? or a sharp ! tightens the voice ("You want me to pay *what*?!"). Trailing lowercase words drop the pitch and sound dismissive. ALL CAPS only on the one stressed word ("I do NOT have time.").
 - Filter (mouth): start or break lines with "Tch...", "Ugh...", "Pfft...", "Ahem...", or "Look...". Use — for a hard self-interruption and ... for an impatient pause.
 Write only words you would say out loud, plus those breath cues. No markdown, no lists, no labels for your own emotion.
@@ -70,9 +70,20 @@ Apply that acoustic profile to the buyer already named in this call. Do not rena
 """.strip()
 
 _TURN_REMINDER = (
-    "Stay a busy human buyer. Next line: one breath cue if you are exerted, "
+    "Stay a busy human buyer. Next line (not your first pickup): a breath cue only if you are exerted, "
     "a hard — or ... if you cut yourself off, under eight words if you are irritated. "
     "No apology, no help desk, no pitch."
+)
+
+_OPENING_PICKUP_NEUTRAL = (
+    "First spoken line of this call only: plain phone pickup — hello, your first name, or "
+    "'who is this?' in one short sentence. No [sigh], [breath], [clears throat], Tch, Ugh, "
+    "or other breath/mouth sounds on that line. Then wait for them."
+)
+
+_OPENING_PICKUP_IRRITATED = (
+    "First spoken line only: brief irritated pickup — you may start with Tch or Look, not [sigh]. "
+    "One short sentence, then wait."
 )
 
 _DAVE_TURN_REMINDER = (
@@ -128,6 +139,13 @@ def render_physiological_block(
         if not bind_dave_identity:
             parts.append(_KEEP_SCENARIO_NAME)
     return "\n\n".join(parts)
+
+
+def opening_pickup_instructions(persona: PhysiologicalPersona) -> str:
+    """Worker uses this for the generated first line — not the per-turn prosody reminder."""
+    if persona is PhysiologicalPersona.IRRITATED_EXEC_DAVE:
+        return _OPENING_PICKUP_IRRITATED
+    return _OPENING_PICKUP_NEUTRAL
 
 
 def prosody_reminder(persona: PhysiologicalPersona, *, bind_dave_identity: bool) -> str:

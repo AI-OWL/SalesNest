@@ -25,6 +25,8 @@ import { TeamOnboardingProcessingStep } from '@/features/onboarding/TeamOnboardi
 import { TeamOnboardingReviewStep } from '@/features/onboarding/TeamOnboardingReviewStep';
 import { OnboardingRagProgress } from '@/features/onboarding/rag/OnboardingRagProgress';
 import { useOnboardingRagIngest } from '@/features/onboarding/rag/useOnboardingRagIngest';
+import { UnreadableFilesNotice } from '@/features/onboarding/rag/UnreadableFilesNotice';
+import { getRagJobStatus } from '@/features/onboarding/rag/onboardingRagApi';
 import { getRagSessionDocuments } from '@/features/onboarding/rag/onboardingRagApi';
 import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession';
 import {
@@ -60,7 +62,11 @@ import { DNA_REVIEW_COMPLETENESS_THRESHOLD } from '@/features/onboarding/teamDna
 import { submitOnboardingGapFill, type GapFillPhase } from '@/features/onboarding/submitOnboardingGapFill';
 import type { OnboardingDnaGapField } from '@/features/onboarding/buildOnboardingDnaGapHints';
 import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
-import type { TeamDocumentUploadSectionId } from '@/features/onboarding/teamDocumentUploadSections';
+import {
+  buildQuickAnswerList,
+  type QuickAnswers,
+  type TeamDocumentUploadSectionId,
+} from '@/features/onboarding/teamDocumentUploadSections';
 import { writeActiveUnitId } from '@/lib/auth/roles';
 import { selectDealership } from '@/features/owner-portfolio/api';
 
@@ -202,6 +208,7 @@ export function SimplifiedTeamOnboardingFlow({
   const [resumePhase, setResumePhase] = useState<ResumePhase>('upload');
   const [sectionFiles, setSectionFiles] = useState<SectionUploadFiles>(() => createEmptySectionUploadFiles());
   const [sectionNotes, setSectionNotes] = useState<SectionUploadNotes>(() => createEmptySectionUploadNotes());
+  const [quickAnswers, setQuickAnswers] = useState<QuickAnswers>({});
   const [uploadConfirmed, setUploadConfirmed] = useState(false);
   const [activeTabIndex, setActiveTabIndex] = useState(0);
   const [visitedTabIndices, setVisitedTabIndices] = useState<Set<number>>(() => new Set([0]));
@@ -372,9 +379,15 @@ export function SimplifiedTeamOnboardingFlow({
     (files: File[], notes: string, sessionId?: string) => {
       const fileSections = buildFileSectionMap(sectionFiles);
       const sectionNotesMap = buildSectionNotesMap(sectionNotes);
-      return startRagIngest(files, { notes, sessionId, fileSections, sectionNotes: sectionNotesMap });
+      return startRagIngest(files, {
+        notes,
+        sessionId,
+        fileSections,
+        sectionNotes: sectionNotesMap,
+        quickAnswers: buildQuickAnswerList(quickAnswers),
+      });
     },
-    [sectionFiles, sectionNotes, startRagIngest],
+    [sectionFiles, sectionNotes, quickAnswers, startRagIngest],
   );
 
   const runBackgroundSetup = useCallback(async () => {
@@ -398,7 +411,7 @@ export function SimplifiedTeamOnboardingFlow({
       let ragSessionId: string | null = getOnboardingRagSessionId();
       let ragMap = null;
 
-      if (files.length || notes.trim()) {
+      if (files.length || notes.trim() || buildQuickAnswerList(quickAnswers).length) {
         const ingestResult = await startIngestWithSections(files, notes, ragSessionId);
         if (!ingestResult) {
           throw new Error('Could not start document processing. Check your connection and try again.');
@@ -407,6 +420,14 @@ export function SimplifiedTeamOnboardingFlow({
         ragMap = await waitForRagAutofill(ingestResult.jobId, ingestResult.sessionId, {
           timeoutMs: 180_000,
         });
+        const finishedJob = await getRagJobStatus(ingestResult.jobId);
+        if (finishedJob?.unreadable_files?.length) {
+          settleIngest({
+            status: finishedJob.status,
+            progress: finishedJob.progress,
+            unreadableFiles: finishedJob.unreadable_files,
+          });
+        }
         if (!ragMap) {
           throw new Error('Document analysis timed out. Please try again.');
         }
@@ -501,14 +522,14 @@ export function SimplifiedTeamOnboardingFlow({
       setPipelinePhase(null);
       backgroundStartedRef.current = false;
     }
-  }, [user, sectionFiles, sectionNotes, onboardingStore, startIngestWithSections, settleIngest, isTestFlow, currentOwnerUnitId]);
+  }, [user, sectionFiles, sectionNotes, quickAnswers, onboardingStore, startIngestWithSections, settleIngest, isTestFlow, currentOwnerUnitId]);
 
   const runResumeBackgroundIngest = useCallback(async () => {
     try {
       const files = flattenSectionFiles(sectionFiles);
       const notes = buildIngestNotes(sectionFiles, sectionNotes);
       const sessionId = resumeSessionId || getOnboardingRagSessionId();
-      if (files.length || notes.trim()) {
+      if (files.length || notes.trim() || buildQuickAnswerList(quickAnswers).length) {
         const result = await startIngestWithSections(files, notes, sessionId);
         if (!result) {
           throw new Error('Could not start document processing. Please try again.');
@@ -523,7 +544,7 @@ export function SimplifiedTeamOnboardingFlow({
       setBackgroundStatus('error');
       backgroundStartedRef.current = false;
     }
-  }, [sectionFiles, sectionNotes, resumeSessionId, startIngestWithSections]);
+  }, [sectionFiles, sectionNotes, quickAnswers, resumeSessionId, startIngestWithSections]);
 
   const handleUploadContinue = useCallback(() => {
     const isAnonymous = !user || user.is_anonymous;
@@ -834,6 +855,8 @@ export function SimplifiedTeamOnboardingFlow({
                 onSectionFilesChange={setSectionFiles}
                 sectionNotes={sectionNotes}
                 onSectionNotesChange={setSectionNotes}
+                quickAnswers={quickAnswers}
+                onQuickAnswersChange={setQuickAnswers}
                 confirmed={uploadConfirmed}
                 onConfirmedChange={setUploadConfirmed}
                 activeTabIndex={activeTabIndex}
@@ -843,6 +866,7 @@ export function SimplifiedTeamOnboardingFlow({
                 onContinue={handleResumeUploadContinue}
                 resumeMode
                 gapSectionIds={gapSectionIds}
+                unreadableFiles={ragIngestState.unreadableFiles}
               />
             </div>
           ) : null}
@@ -907,6 +931,8 @@ export function SimplifiedTeamOnboardingFlow({
               onSectionFilesChange={setSectionFiles}
               sectionNotes={sectionNotes}
               onSectionNotesChange={setSectionNotes}
+              quickAnswers={quickAnswers}
+              onQuickAnswersChange={setQuickAnswers}
               confirmed={uploadConfirmed}
               onConfirmedChange={setUploadConfirmed}
               activeTabIndex={activeTabIndex}
@@ -920,12 +946,17 @@ export function SimplifiedTeamOnboardingFlow({
               gapSectionIds={uploadGapSectionIds.size > 0 ? uploadGapSectionIds : undefined}
               gapReport={mergedGapReport}
               dnaPct={effectiveDnaPct}
+              unreadableFiles={ragIngestState.unreadableFiles}
             />
           </div>
         ) : null}
 
         {step === 1 ? (
           <div className="w-full shrink-0" key="analysis-step">
+            <UnreadableFilesNotice
+              files={ragIngestState.unreadableFiles}
+              className="mx-auto mb-3 max-w-4xl"
+            />
             <TeamOnboardingAnalysisStep
               ragState={ragIngestState}
               setupComplete={backgroundStatus === 'complete' || isTestFlow}
@@ -970,6 +1001,7 @@ export function SimplifiedTeamOnboardingFlow({
               embeddedReviewOnly
               gapReport={mergedGapReport}
               dnaPct={effectiveDnaPct}
+              unreadableFiles={ragIngestState.unreadableFiles}
               onAddMoreInfo={handleAddMoreInfo}
               onContinueToLegal={handleReviewContinueToWelcome}
             />

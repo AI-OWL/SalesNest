@@ -29,7 +29,14 @@ from app.config import settings
 from app.features.onboarding_rag import store, vector_store
 from app.features.onboarding_rag.chunking import Chunk
 
-MIGRATION_PATH = Path(__file__).resolve().parents[3] / "migrations" / "onboarding_rag.sql"
+_MIGRATIONS_DIR = Path(__file__).resolve().parents[3] / "migrations"
+# Order matters: later files ALTER tables created by onboarding_rag.sql.
+MIGRATION_PATHS = [
+    _MIGRATIONS_DIR / "onboarding_rag.sql",
+    _MIGRATIONS_DIR / "onboarding_rag_gap_report.sql",
+    _MIGRATIONS_DIR / "onboarding_rag_gap_email.sql",
+    _MIGRATIONS_DIR / "onboarding_rag_field_dates.sql",
+]
 
 
 def _candidate_url() -> str:
@@ -94,10 +101,10 @@ def _chunk(idx: int, page: int, fname: str, body: str, source_type: str = "docum
 @pytest.fixture(scope="module")
 def pg_engine():
     eng = create_engine(_DB_URL, connect_args={"connect_timeout": 5})
-    sql = MIGRATION_PATH.read_text(encoding="utf-8")
     try:
         with eng.begin() as conn:
-            conn.exec_driver_sql(sql)
+            for path in MIGRATION_PATHS:
+                conn.exec_driver_sql(path.read_text(encoding="utf-8"))
     except Exception as e:  # pragma: no cover - environment dependent
         eng.dispose()
         pytest.skip(f"could not apply onboarding_rag migration: {e}")

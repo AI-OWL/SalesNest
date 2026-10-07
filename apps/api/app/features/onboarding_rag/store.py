@@ -29,19 +29,41 @@ def _now() -> datetime:
 # ---------------------------------------------------------------------------
 # Jobs
 # ---------------------------------------------------------------------------
-def create_job(session_id: str) -> str:
+def create_job(session_id: str, unreadable_files: Optional[List[Dict[str, Any]]] = None) -> str:
     job_id = str(uuid.uuid4())
     with get_db_session() as db:
         db.execute(
             text(
                 """
-                INSERT INTO onboarding_rag_jobs (id, session_id, status, progress, stats)
-                VALUES (:id, :sid, 'pending', 0, '{}')
+                INSERT INTO onboarding_rag_jobs
+                    (id, session_id, status, progress, stats, unreadable_files)
+                VALUES (:id, :sid, 'pending', 0, '{}', CAST(:unreadable AS jsonb))
                 """
             ),
-            {"id": job_id, "sid": session_id},
+            {
+                "id": job_id,
+                "sid": session_id,
+                "unreadable": json.dumps(unreadable_files or [], default=str),
+            },
         )
     return job_id
+
+
+def append_unreadable_files(job_id: str, files: List[Dict[str, Any]]) -> None:
+    if not files:
+        return
+    with get_db_session() as db:
+        db.execute(
+            text(
+                """
+                UPDATE onboarding_rag_jobs
+                SET unreadable_files = COALESCE(unreadable_files, '[]'::jsonb) || CAST(:files AS jsonb),
+                    updated_at = NOW()
+                WHERE id = :id
+                """
+            ),
+            {"id": job_id, "files": json.dumps(files, default=str)},
+        )
 
 
 def update_job(
@@ -81,7 +103,8 @@ def get_job(job_id: str) -> Optional[Dict[str, Any]]:
             db.execute(
                 text(
                     """
-                SELECT id, session_id, status, tier, progress, error, stats, created_at, updated_at
+                SELECT id, session_id, status, tier, progress, error, stats, unreadable_files,
+                       created_at, updated_at
                 FROM onboarding_rag_jobs WHERE id = :id
                 """
                 ),
@@ -90,7 +113,17 @@ def get_job(job_id: str) -> Optional[Dict[str, Any]]:
             .mappings()
             .first()
         )
-    return dict(row) if row else None
+    if not row:
+        return None
+    out = dict(row)
+    unreadable = out.get("unreadable_files")
+    if isinstance(unreadable, str):
+        try:
+            unreadable = json.loads(unreadable)
+        except ValueError:
+            unreadable = []
+    out["unreadable_files"] = unreadable if isinstance(unreadable, list) else []
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -106,6 +139,7 @@ def add_document(
     char_count: int,
     extraction_backend: Optional[str],
     metadata: Optional[Dict[str, Any]] = None,
+    document_date: Optional[datetime] = None,
 ) -> str:
     doc_id = str(uuid.uuid4())
     with get_db_session() as db:
@@ -114,9 +148,10 @@ def add_document(
                 """
                 INSERT INTO onboarding_rag_documents
                     (id, session_id, job_id, filename, source_type, num_pages, char_count,
-                     extraction_backend, metadata)
+                     extraction_backend, metadata, document_date)
                 VALUES
-                    (:id, :sid, :jid, :fn, :st, :np, :cc, :backend, CAST(:meta AS jsonb))
+                    (:id, :sid, :jid, :fn, :st, :np, :cc, :backend, CAST(:meta AS jsonb),
+                     :document_date)
                 """
             ),
             {
@@ -129,6 +164,7 @@ def add_document(
                 "cc": int(char_count),
                 "backend": extraction_backend,
                 "meta": json.dumps(metadata or {}, default=str),
+                "document_date": document_date,
             },
         )
     return doc_id
@@ -140,7 +176,8 @@ def list_documents(session_id: str) -> List[Dict[str, Any]]:
             db.execute(
                 text(
                     """
-                SELECT id, filename, source_type, num_pages, char_count, extraction_backend, metadata
+                SELECT id, filename, source_type, num_pages, char_count, extraction_backend,
+                       metadata, document_date
                 FROM onboarding_rag_documents WHERE session_id = :sid
                 ORDER BY created_at ASC
                 """
@@ -171,6 +208,7 @@ def list_documents(session_id: str) -> List[Dict[str, Any]]:
                 "char_count": int(row.get("char_count") or 0),
                 "extraction_backend": row.get("extraction_backend"),
                 "section_id": str(section_id) if section_id else None,
+                "document_date": row.get("document_date"),
             }
         )
     return out

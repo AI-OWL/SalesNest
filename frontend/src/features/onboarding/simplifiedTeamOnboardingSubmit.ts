@@ -93,9 +93,9 @@ export function combineSectionNotes(sectionNotes: SectionUploadNotes): string {
     .join('\n\n');
 }
 
-function fieldText(fields: Record<string, RagAutofillField>, key: string): string {
+export function fieldText(fields: Record<string, RagAutofillField>, key: string): string {
   const f = fields[key];
-  if (!f?.value) return '';
+  if (!f?.value || f.autofill === 'conflict') return '';
   if (Array.isArray(f.value)) return f.value.filter(Boolean).join('\n');
   return String(f.value).trim();
 }

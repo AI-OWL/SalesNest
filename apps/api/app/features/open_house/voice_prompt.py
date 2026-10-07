@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-
 REFUSAL = "I don't know, that's something you'd need to find out."
 
 
@@ -41,7 +40,7 @@ def visitor_instructions(
         "Facts you may state:\n"
         f"{facts}\n"
         "If the agent asks about anything that is not in that list, say you do not know and that they "
-        f"would need to find it out. Use this shape when you refuse: \"{REFUSAL}\"\n"
+        f'would need to find it out. Use this shape when you refuse: "{REFUSAL}"\n'
         "Never invent a price, age, fee, school rating, commute, or any other property fact.\n"
         "Do not break character. Do not say you are an AI."
     )

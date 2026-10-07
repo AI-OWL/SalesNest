@@ -30,7 +30,10 @@ def test_market_cards_require_a_source_and_an_exact_industry():
 
 
 def test_summarizer_skips_irrelevant_copy_and_rejects_invented_figures():
-    assert deterministic_card("Stadium opens downtown", "A ribbon cutting.", ["auto loan rates"]) is None
+    assert (
+        deterministic_card("Stadium opens downtown", "A ribbon cutting.", ["auto loan rates"])
+        is None
+    )
     card = deterministic_card(
         "Used car prices ease this week",
         "Dealers saw used car prices slip.",
@@ -65,14 +68,23 @@ def test_store_numbers_come_from_the_counts():
     assert "50%" in floor_activity_item(12, 8)["headline"]
     assert momentum_item(10, 9) is None
     assert "50%" in momentum_item(15, 10)["headline"]
-    assert keep_computed_figure("Cred is up 50% from last week.", "Cred climbed by 80%.", 50).startswith("Cred is up 50%")
-    assert "50%" in keep_computed_figure("Cred is up 50% from last week.", "Cred is up 50% on the floor.", 50)
+    assert keep_computed_figure(
+        "Cred is up 50% from last week.", "Cred climbed by 80%.", 50
+    ).startswith("Cred is up 50%")
+    assert "50%" in keep_computed_figure(
+        "Cred is up 50% from last week.", "Cred is up 50% on the floor.", 50
+    )
 
 
 def test_routes_do_not_accept_a_client_industry_or_dealer():
     from app.features.pulse import routes
 
-    for fn in (routes.industry_pulse, routes.store_pulse, routes.expand_industry, routes.expand_store):
+    for fn in (
+        routes.industry_pulse,
+        routes.store_pulse,
+        routes.expand_industry,
+        routes.expand_store,
+    ):
         names = set(inspect.signature(fn).parameters)
         assert "industry" not in names
         assert "dealership_id" not in names
@@ -81,7 +93,12 @@ def test_routes_do_not_accept_a_client_industry_or_dealer():
 def test_old_cards_are_retired_and_nudges_stay_gated():
     now = datetime(2026, 10, 5, tzinfo=timezone.utc)
     assert retire_before(now, 14) == now - timedelta(days=14)
-    fresh = {"headline": "Rates moved", "relevance_score": 0.7, "at": now - timedelta(hours=2), "tokens": ["rates"]}
+    fresh = {
+        "headline": "Rates moved",
+        "relevance_score": 0.7,
+        "at": now - timedelta(hours=2),
+        "tokens": ["rates"],
+    }
     weak = {**fresh, "relevance_score": 0.5}
     old = {**fresh, "at": now - timedelta(hours=49)}
     assert best_pulse_attachment([weak], notes="", now=now) is None

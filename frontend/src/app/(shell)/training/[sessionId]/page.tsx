@@ -11,6 +11,13 @@ import { useAuthStore } from '@/store/authStore';
 import { PracticeVoiceCallOverlay } from '@/features/training/components/PracticeVoiceCallOverlay';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
+/** In-app paths only, so a crafted link cannot send the rep off-site when they cancel a call. */
+function safeReturnTo(raw: string | null): string | null {
+  const value = (raw ?? '').trim();
+  if (!value.startsWith('/') || value.startsWith('//') || value.includes('://') || value.includes('\\')) return null;
+  return value;
+}
+
 export default function TrainingSessionPage() {
   const router = useRouter();
   const params = useParams();
@@ -49,7 +56,7 @@ export default function TrainingSessionPage() {
       mode={mode}
       returnTo={returnToParam}
       moduleId={moduleIdParam}
-      onClose={() => router.push('/training')}
+      onClose={() => router.push(safeReturnTo(returnToParam) ?? '/training')}
     />
   );
 }

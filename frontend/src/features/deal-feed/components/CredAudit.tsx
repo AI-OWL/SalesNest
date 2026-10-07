@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { isStaffRole } from '@/lib/auth/roles';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
@@ -19,9 +18,6 @@ export function CredAudit() {
 
   return (
     <FlockFrame>
-      <Link href="/flock" className="text-sm text-[color:var(--t2)]">
-        {flockCopy.back}
-      </Link>
       <h1 className="text-sn-xl font-bold text-[color:var(--t1)]">{flockCopy.credAudit}</h1>
       {role && !isStaffRole(role) ? <p>{flockCopy.staffDenied}</p> : null}
       {audit.isLoading ? <p className="text-sm text-[color:var(--t2)]">{flockCopy.loading}</p> : null}

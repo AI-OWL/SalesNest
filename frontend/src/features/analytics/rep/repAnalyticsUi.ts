@@ -63,7 +63,7 @@ export const repAnalyticsUi = {
   dividerVertical: 'hidden w-px self-stretch bg-[color:var(--line)] lg:block',
   interactive:
     'outline-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30',
-  selectedTile: 'bg-[color:var(--blue)]/[0.11]',
+  selectedTile: 'bg-[color:var(--s3)]',
   idleTile: cn(
     'bg-[color:var(--s2)]/90 hover:bg-[color:var(--s2)]',
     'dark:bg-[color:var(--s3)]/55 dark:hover:bg-[color:var(--s3)]/75',

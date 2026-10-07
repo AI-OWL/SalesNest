@@ -12,10 +12,17 @@ from app.features.auth.context import AuthContext
 from app.features.auth.role_model import is_admin_role, is_owner_role
 from app.features.hatch_ai.llm import openai_chat_json
 from app.features.provenance.eligibility import verification_is_current
-from app.models.open_house import Listing, ListingBrief, ListingFact, OpenHouseScenario, RealVisitorNote
+from app.models.open_house import (
+    Listing,
+    ListingBrief,
+    ListingFact,
+    OpenHouseScenario,
+    RealVisitorNote,
+)
 from app.models.training_sessions import TrainingSession
 from app.prompts.loader import render_prompt
 
+from . import schemas
 from .briefing import compose_brief
 from .catalog import AGENT_FACT_SOURCES, FACT_GROUPS
 from .consent import ConsentRequired, consent_allows_enrollment
@@ -38,7 +45,6 @@ from .verification import (
     to_result,
 )
 from .voice_prompt import visitor_instructions
-from . import schemas
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +56,9 @@ class OpenHouseService:
         self.repo = OpenHouseRepository(db)
         self.feed = feed or SettingsMlsFeed()
 
-    async def verify_listing_status(self, listing: Listing, *, checkpoint: str) -> VerificationResult:
+    async def verify_listing_status(
+        self, listing: Listing, *, checkpoint: str
+    ) -> VerificationResult:
         """Single status check. Callers pass which checkpoint they are. The feed is always read."""
         logger.info("open house verify listing=%s checkpoint=%s", listing.id, checkpoint)
         snapshot = await self.feed.fetch(listing.mls_id, listing.feed_source)
@@ -70,7 +78,9 @@ class OpenHouseService:
             self._mark_stale_and_notify(listing, previous_status=previous)
         return to_result(decision)
 
-    async def create_listing(self, auth: AuthContext, body: schemas.CreateListingBody) -> schemas.VerificationOut:
+    async def create_listing(
+        self, auth: AuthContext, body: schemas.CreateListingBody
+    ) -> schemas.VerificationOut:
         self._require_org(auth)
         listing = Listing(
             org_id=auth.org_id,
@@ -103,11 +113,15 @@ class OpenHouseService:
             listings=[self._listing_out(row) for row in self.repo.list_listings(auth.org_id)]
         )
 
-    def add_fact(self, auth: AuthContext, listing_id: UUID, body: schemas.FactBody) -> schemas.ListingOut:
+    def add_fact(
+        self, auth: AuthContext, listing_id: UUID, body: schemas.FactBody
+    ) -> schemas.ListingOut:
         """Supporting input only. This method does not assign listing status or authorization."""
         listing = self._listing(auth, listing_id)
         if body.source not in AGENT_FACT_SOURCES:
-            raise OpenHouseError(422, "Uploaded facts are agent notes. They do not verify the listing.")
+            raise OpenHouseError(
+                422, "Uploaded facts are agent notes. They do not verify the listing."
+            )
         if body.field_group not in FACT_GROUPS:
             raise OpenHouseError(422, "That fact group is not supported.")
         if body.visibility not in ("internal_only", "brief_visible"):
@@ -170,7 +184,12 @@ class OpenHouseService:
             await self.verify_listing_status(listing, checkpoint="before_event_ready_brief")
         brief = self.repo.latest_brief(listing.id)
         if brief is None:
-            brief = await self._write_brief(listing, fresh=bool(event_ready and listing.status == "active" and listing.open_house_authorized))
+            brief = await self._write_brief(
+                listing,
+                fresh=bool(
+                    event_ready and listing.status == "active" and listing.open_house_authorized
+                ),
+            )
         elif event_ready and not (listing.status == "active" and listing.open_house_authorized):
             self.repo.mark_briefs_stale(listing.id)
         self.repo.commit()
@@ -191,7 +210,11 @@ class OpenHouseService:
             require_archetype(archetype)
         rows = self.repo.scenarios(listing.id, archetype)
         if archetype and not rows:
-            draft = build_scenario(archetype, self.repo.facts(listing.id), paired=paired_archetype(archetype, str(listing.id)))
+            draft = build_scenario(
+                archetype,
+                self.repo.facts(listing.id),
+                paired=paired_archetype(archetype, str(listing.id)),
+            )
             phrasing = await self._scenario_phrasing(draft)
             if phrasing:
                 draft = build_scenario(
@@ -205,7 +228,18 @@ class OpenHouseService:
             rows = [row]
         return schemas.ScenarioListOut(scenarios=[self._scenario_out(row) for row in rows])
 
-    async def start_practice(self, auth: AuthContext, body: schemas.PracticeBody) -> schemas.PracticeOut:
+    async def refresh_brief(self, listing: Listing, *, fresh: bool) -> ListingBrief:
+        """New brief version from the current facts. Earlier versions stay as history."""
+        return await self._write_brief(listing, fresh=fresh)
+
+    async def start_practice(
+        self,
+        auth: AuthContext,
+        body: schemas.PracticeBody,
+        *,
+        return_path: str | None = None,
+        extra_metadata: dict | None = None,
+    ) -> schemas.PracticeOut:
         listing = self._listing(auth, body.listing_id)
         require_archetype(body.archetype)
         if body.mode not in ("live_open_house", "historical_practice"):
@@ -248,10 +282,16 @@ class OpenHouseService:
                 "listing_id": str(listing.id),
                 "scenario_id": str(scenario.id),
                 "scenario_title": body.archetype.replace("_", " "),
+                "listing_status_at_start": listing.status,
+                "eligible_at_start": result.eligible,
+                **(extra_metadata or {}),
             },
         )
         self.repo.add(session)
-        return_to = quote(f"/open-house/{listing.id}/results?session={session.id}", safe="")
+        target = (return_path or "/open-house/{listing_id}/results?session={session_id}").format(
+            listing_id=listing.id, session_id=session.id
+        )
+        return_to = quote(target, safe="")
         self.repo.commit()
         return schemas.PracticeOut(
             session_id=session.id,
@@ -267,7 +307,11 @@ class OpenHouseService:
         listing = self._listing(auth, listing_id)
         rows = []
         for session in self.repo.sessions_for_listing(listing.id, auth.user_id):
-            scenario = self.repo.scenario(session.open_house_scenario_id) if session.open_house_scenario_id else None
+            scenario = (
+                self.repo.scenario(session.open_house_scenario_id)
+                if session.open_house_scenario_id
+                else None
+            )
             label = None
             meta = session.session_metadata if isinstance(session.session_metadata, dict) else {}
             if session.open_house_mode == "historical_practice":
@@ -355,7 +399,9 @@ class OpenHouseService:
 
     def list_visitor_notes(self, auth: AuthContext, listing_id: UUID) -> schemas.VisitorNoteListOut:
         listing = self._listing(auth, listing_id)
-        return schemas.VisitorNoteListOut(notes=[self._note_out(row) for row in self.repo.visitor_notes(listing.id)])
+        return schemas.VisitorNoteListOut(
+            notes=[self._note_out(row) for row in self.repo.visitor_notes(listing.id)]
+        )
 
     def request_next_step(
         self, auth: AuthContext, listing_id: UUID, note_id: UUID, body: schemas.NextStepBody
@@ -423,7 +469,9 @@ class OpenHouseService:
         changed = self.repo.mark_briefs_stale(listing.id)
         if previous_status != listing.status:
             for profile in self._status_recipients(listing):
-                deliver(profile, "listing.status_changed", action_url=f"/open-house/{listing.id}/brief")
+                deliver(
+                    profile, "listing.status_changed", action_url=f"/open-house/{listing.id}/brief"
+                )
         if changed and listing.created_by:
             deliver(
                 self.repo.profile(listing.created_by),
@@ -434,7 +482,11 @@ class OpenHouseService:
     def _status_recipients(self, listing: Listing) -> list:
         found = []
         for profile in self.repo.org_profiles(listing.org_id):
-            if profile.id == listing.created_by or is_admin_role(profile.role) or is_owner_role(profile.role):
+            if (
+                profile.id == listing.created_by
+                or is_admin_role(profile.role)
+                or is_owner_role(profile.role)
+            ):
                 found.append(profile)
         return found
 
@@ -452,6 +504,7 @@ class OpenHouseService:
                         field_key=fact.field_key,
                         field_value=fact.field_value,
                         source="mls_feed",
+                        source_detail="MLS feed",
                         verified_at=now,
                         visibility="brief_visible",
                     )
@@ -460,6 +513,7 @@ class OpenHouseService:
                 existing.field_group = fact.field_group
                 existing.field_value = fact.field_value
                 existing.source = "mls_feed"
+                existing.source_detail = "MLS feed"
                 existing.verified_at = now
 
     async def _write_brief(self, listing: Listing, *, fresh: bool) -> ListingBrief:
@@ -511,7 +565,9 @@ class OpenHouseService:
             "surface_concern": str(payload.get("surface_concern") or ""),
         }
 
-    async def _model_scores(self, scenario: OpenHouseScenario, turns: list[tuple[str, str]]) -> dict[str, int] | None:
+    async def _model_scores(
+        self, scenario: OpenHouseScenario, turns: list[tuple[str, str]]
+    ) -> dict[str, int] | None:
         if not settings.OPENAI_API_KEY:
             return None
         system = scoring_prompt(scenario.archetype, scenario.paired_archetype)
@@ -605,12 +661,15 @@ class OpenHouseService:
                     source=field.source,
                     verified_at=field.verified_at,
                     visibility=field.visibility,
+                    source_detail=field.source_detail,
                 )
                 for field in present_fields(self.repo.facts(listing.id))
             ],
         )
 
-    def _verification_out(self, listing: Listing, result: VerificationResult) -> schemas.VerificationOut:
+    def _verification_out(
+        self, listing: Listing, result: VerificationResult
+    ) -> schemas.VerificationOut:
         return schemas.VerificationOut(
             eligible=result.eligible,
             reason=result.reason,
@@ -670,7 +729,9 @@ class OpenHouseService:
     def _score_out_stored(self, session, scenario, stored: dict, turns) -> schemas.ScoreOut:
         scores = stored.get("scores") if isinstance(stored.get("scores"), dict) else {}
         evidence = stored.get("evidence") if isinstance(stored.get("evidence"), dict) else {}
-        improvements = stored.get("improvements") if isinstance(stored.get("improvements"), dict) else {}
+        improvements = (
+            stored.get("improvements") if isinstance(stored.get("improvements"), dict) else {}
+        )
         draft_scores = []
         for dimension, value in scores.items():
             draft_scores.append(
@@ -682,7 +743,11 @@ class OpenHouseService:
                 )
             )
         meta = session.session_metadata if isinstance(session.session_metadata, dict) else {}
-        label = meta.get("historical_label") if session.open_house_mode == "historical_practice" else None
+        label = (
+            meta.get("historical_label")
+            if session.open_house_mode == "historical_practice"
+            else None
+        )
         return schemas.ScoreOut(
             session_id=session.id,
             mode=session.open_house_mode,
@@ -696,7 +761,11 @@ class OpenHouseService:
 
     def _score_out(self, session, scenario, draft, retry_id: UUID, turns) -> schemas.ScoreOut:
         meta = session.session_metadata if isinstance(session.session_metadata, dict) else {}
-        label = meta.get("historical_label") if session.open_house_mode == "historical_practice" else None
+        label = (
+            meta.get("historical_label")
+            if session.open_house_mode == "historical_practice"
+            else None
+        )
         return schemas.ScoreOut(
             session_id=session.id,
             mode=session.open_house_mode,

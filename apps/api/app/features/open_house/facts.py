@@ -20,6 +20,7 @@ class PresentedField:
     source: str
     verified_at: datetime | None
     visibility: str
+    source_detail: str | None = None
 
 
 def _row_value(row: Any) -> str:
@@ -44,9 +45,16 @@ def present_fields(rows: list[Any]) -> list[PresentedField]:
                 field_key=key,
                 label=label,
                 value=_row_value(row),
-                source=getattr(row, "source", "not_verified") if row is not None else "not_verified",
+                source=(
+                    getattr(row, "source", "not_verified") if row is not None else "not_verified"
+                ),
                 verified_at=getattr(row, "verified_at", None) if row is not None else None,
-                visibility=getattr(row, "visibility", "brief_visible") if row is not None else "brief_visible",
+                visibility=(
+                    getattr(row, "visibility", "brief_visible")
+                    if row is not None
+                    else "brief_visible"
+                ),
+                source_detail=getattr(row, "source_detail", None) if row is not None else None,
             )
         )
         seen.add((group, key))
@@ -64,6 +72,7 @@ def present_fields(rows: list[Any]) -> list[PresentedField]:
                 source=row.source,
                 verified_at=row.verified_at,
                 visibility=row.visibility,
+                source_detail=getattr(row, "source_detail", None),
             )
         )
     return presented

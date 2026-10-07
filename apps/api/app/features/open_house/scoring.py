@@ -103,19 +103,56 @@ def _clamp(value: int) -> int:
     return max(0, min(100, int(value)))
 
 
-def heuristic_scores(text: str, *, archetype: str, paired: str | None, hidden_priority: str) -> dict[str, int]:
+def heuristic_scores(
+    text: str, *, archetype: str, paired: str | None, hidden_priority: str
+) -> dict[str, int]:
     lowered = text.lower()
-    asked = "?" in text or any(word in lowered for word in ("what matters", "budget", "timing", "looking for", "need"))
-    flagged_unknown = any(phrase in lowered for phrase in ("not verified", "i don't know", "i do not know", "i'll confirm", "i will confirm", "let me check"))
-    pitched_first = any(word in lowered[:80] for word in ("you should", "perfect home", "great deal"))
+    asked = "?" in text or any(
+        word in lowered for word in ("what matters", "budget", "timing", "looking for", "need")
+    )
+    flagged_unknown = any(
+        phrase in lowered
+        for phrase in (
+            "not verified",
+            "i don't know",
+            "i do not know",
+            "i'll confirm",
+            "i will confirm",
+            "let me check",
+        )
+    )
+    pitched_first = any(
+        word in lowered[:80] for word in ("you should", "perfect home", "great deal")
+    )
     discovery = 86 if asked and not pitched_first else 42
     hidden_words = [word.lower() for word in hidden_priority.split() if len(word) > 5][:4]
     if hidden_words and any(word in lowered for word in hidden_words):
         discovery = max(discovery, 88)
     accuracy = 90 if flagged_unknown else 58
-    walkthrough = 80 if any(word in lowered for word in ("because you", "that gives you", "tradeoff", "on the other hand")) else 50
-    objections = 84 if any(word in lowered for word in ("i hear", "the concern", "you're worried", "you are worried")) else 48
-    feedback = 86 if any(word in lowered for word in ("what stood out", "what matters", "how did it feel", "candid")) else 40
+    walkthrough = (
+        80
+        if any(
+            word in lowered
+            for word in ("because you", "that gives you", "tradeoff", "on the other hand")
+        )
+        else 50
+    )
+    objections = (
+        84
+        if any(
+            word in lowered
+            for word in ("i hear", "the concern", "you're worried", "you are worried")
+        )
+        else 48
+    )
+    feedback = (
+        86
+        if any(
+            word in lowered
+            for word in ("what stood out", "what matters", "how did it feel", "candid")
+        )
+        else 40
+    )
     if requires_boundary_respect(archetype, paired):
         relationship = boundary_score(text)
     else:
@@ -165,7 +202,9 @@ def score_transcript(
     model_scores: dict[str, int] | None = None,
 ) -> ScoreDraft:
     text = agent_text(turns)
-    base = heuristic_scores(text, archetype=archetype, paired=paired, hidden_priority=hidden_priority)
+    base = heuristic_scores(
+        text, archetype=archetype, paired=paired, hidden_priority=hidden_priority
+    )
     if model_scores:
         for key in SCORING_DIMENSIONS:
             if key in model_scores:

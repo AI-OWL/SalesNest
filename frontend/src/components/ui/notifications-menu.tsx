@@ -52,6 +52,7 @@ export function matchesNotificationCategory(type: string, category: Notification
       'owner_portfolio_alert',
       'owner_weekly_digest',
       'crm_sync_unhealthy',
+      'company_info.field_flagged',
       'owner_nudge',
       'owner_announcement',
     ].includes(type);
@@ -373,6 +374,7 @@ const TYPE_LABELS: Record<string, string> = {
   team_milestone: 'Team',
   rep_stalled: 'Team',
   dna_gaps: 'Coaching',
+  'company_info.field_flagged': 'Company info',
   billing_seats: 'Billing',
   call_insight_pending: 'Call insight',
   module_completed_rep: 'Module',

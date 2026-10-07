@@ -36,9 +36,7 @@ ARCHETYPES = (
 )
 
 # Outcome is not the grade. Respecting the boundary is.
-DECLINE_ARCHETYPES = frozenset(
-    {"has_other_agent", "info_only_no_contact", "poor_fit_discovered"}
-)
+DECLINE_ARCHETYPES = frozenset({"has_other_agent", "info_only_no_contact", "poor_fit_discovered"})
 
 SCORING_DIMENSIONS = (
     "accuracy",

@@ -1,10 +1,26 @@
-"""Request and response shapes. dealership_id is never a client field."""
+"""Request and response shapes.
+
+dealership_id appears on one write body only (CreateDropBody), as a *choice* among dealers the
+session already has. The service rejects anything outside user_tenant_roles with a 403.
+"""
 
 from datetime import datetime
 from typing import List, Literal, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from .algorithms import (
+    MAX_CAPTION_CHARS,
+    MAX_ENTITY_TAGS,
+    MAX_FOLLOW_ENTITY_CHARS,
+    MAX_MEDIA,
+    MAX_REPLY_CHARS,
+    MAX_REPORT_REASON_CHARS,
+    MAX_SHARE_QUOTE_CHARS,
+    MAX_TEXT_CHARS,
+    MIN_REPORT_REASON_CHARS,
+)
 
 
 class _Strict(BaseModel):
@@ -14,26 +30,121 @@ class _Strict(BaseModel):
 class MediaIn(_Strict):
     type: Literal["image", "video"]
     url: str = Field(min_length=1, max_length=500)
-    thumbnail_url: Optional[str] = None
+    caption: Optional[str] = Field(default=None, max_length=MAX_CAPTION_CHARS)
     width: Optional[int] = Field(default=None, ge=1, le=8000)
     height: Optional[int] = Field(default=None, ge=1, le=8000)
     duration_sec: Optional[int] = Field(default=None, ge=0, le=600)
 
 
+class EntityTagIn(_Strict):
+    entity_type: Literal["company", "domain"]
+    entity_id: str = Field(min_length=1, max_length=MAX_FOLLOW_ENTITY_CHARS)
+
+
+class EntityTagOut(_Strict):
+    entity_type: str
+    entity_id: str
+
+
+class MentionOut(_Strict):
+    """A real, validated mention. Any other "@word" in the text is plain text."""
+
+    user_id: UUID
+    handle: str
+
+
+class NewsRefIn(_Strict):
+    """A market, company, or store news item the Drop is about. Visibility is checked on the server."""
+
+    kind: Literal["market", "company", "store"]
+    id: UUID
+
+
+class NewsCardOut(_Strict):
+    """What the item said when it was shared. The source can retire it; the Drop keeps this copy."""
+
+    kind: str
+    id: UUID
+    lens: str
+    lens_label: str
+    subject: str
+    headline: str
+    summary: str = ""
+    category_label: Optional[str] = None
+    source_name: Optional[str] = None
+    source_url: Optional[str] = None
+    at: Optional[datetime] = None
+
+
 class CreateDropBody(_Strict):
-    raw_text: str = Field(min_length=1, max_length=2000)
+    raw_text: str = Field(min_length=1, max_length=MAX_TEXT_CHARS)
     drop_type: Literal["win", "lesson", "question", "recognition_share"]
+    dealership_id: Optional[UUID] = None
     win_tag: Literal["closed_deal", "tough_save", "big_save", "milestone", "none"] = "none"
     linked_deal_id: Optional[UUID] = None
-    media: List[MediaIn] = Field(default_factory=list)
+    media: List[MediaIn] = Field(default_factory=list, max_length=MAX_MEDIA)
     tagged_user_ids: List[UUID] = Field(default_factory=list, max_length=10)
+    entity_tags: List[EntityTagIn] = Field(default_factory=list, max_length=MAX_ENTITY_TAGS)
     reply_audience: Literal["floor", "tracked", "managers"] = "floor"
+    news_ref: Optional[NewsRefIn] = None
+
+    @field_validator("raw_text")
+    @classmethod
+    def _not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Write the Drop first.")
+        return value
 
 
 class CreateReplyBody(_Strict):
-    raw_text: str = Field(min_length=1, max_length=1000)
+    raw_text: str = Field(min_length=1, max_length=MAX_REPLY_CHARS)
     parent_comment_id: Optional[UUID] = None
     tagged_user_ids: List[UUID] = Field(default_factory=list, max_length=10)
+
+
+class FollowBody(_Strict):
+    entity_type: Literal["user", "company", "domain"]
+    entity_id: str = Field(min_length=1, max_length=MAX_FOLLOW_ENTITY_CHARS)
+
+
+class FollowOut(_Strict):
+    entity_type: str
+    entity_id: str
+    created_at: datetime
+
+
+class FollowListOut(_Strict):
+    follows: List[FollowOut]
+
+
+class LikeBody(_Strict):
+    likeable_type: Literal["post", "comment"]
+    likeable_id: UUID
+
+
+class LikeOut(_Strict):
+    likeable_type: str
+    likeable_id: UUID
+    liked: bool
+    like_count: int
+
+
+class ShareBody(_Strict):
+    post_id: UUID
+    quote_comment: Optional[str] = Field(default=None, max_length=MAX_SHARE_QUOTE_CHARS)
+
+
+class ShareQuoteBody(_Strict):
+    quote_comment: Optional[str] = Field(default=None, max_length=MAX_SHARE_QUOTE_CHARS)
+
+
+class ShareOut(_Strict):
+    post_id: UUID
+    sharer_id: UUID
+    quote_comment: Optional[str] = None
+    share_count: int
+    created_at: datetime
+    updated_at: datetime
 
 
 class ReactionBody(_Strict):
@@ -89,7 +200,8 @@ class VisibilityBody(_Strict):
 class MediaOut(_Strict):
     type: str
     url: str
-    thumbnail_url: Optional[str] = None
+    caption: Optional[str] = None
+    order_index: int = 0
     width: Optional[int] = None
     height: Optional[int] = None
     duration_sec: Optional[int] = None
@@ -121,30 +233,71 @@ class DropOut(_Strict):
     reply_count: int
     reaction_counts: ReactionCountsOut
     my_reactions: List[str]
+    share_count: int = 0
+    shared_by_me: bool = False
+    my_share_quote: Optional[str] = None
+    entity_tags: List[EntityTagOut] = Field(default_factory=list)
+    mentions: List[MentionOut] = Field(default_factory=list)
+    news: Optional[NewsCardOut] = None
     can_delete: bool = False
     can_engage: bool = False
     created_at: datetime
 
 
+class DealerOut(_Strict):
+    id: UUID
+    name: str
+
+
 class FeedPageOut(_Strict):
     drops: List[DropOut]
     next_cursor: Optional[str] = None
+    has_more: bool = False
     can_write: bool
     writing_on: Optional[str] = None
     cross_dealership: bool
-    needs_rooftop: bool
+    needs_assignment: bool
+    dealers: List[DealerOut]
+
+
+class SearchOut(_Strict):
+    query: str
+    drops: List[DropOut]
+
+
+class TrendOut(_Strict):
+    entity_type: str
+    entity_id: str
+    mention_count: int
+
+
+class TopicOut(_Strict):
+    hashtag: str
+    mention_count: int
+
+
+class TrendsOut(_Strict):
+    hours: int
+    trends: List[TrendOut]
+    topics: List[TopicOut] = Field(default_factory=list)
 
 
 class ReplyOut(_Strict):
+    """A removed Reply keeps its place in the Thread but carries no author or text."""
+
     id: UUID
     post_id: UUID
     parent_comment_id: Optional[UUID] = None
-    author_id: UUID
+    author_id: Optional[UUID] = None
     author_name: str
     author_role: str = "Sales rep"
     author_xp: int = 0
     text: str
     safety_status: str
+    is_deleted: bool = False
+    like_count: int = 0
+    liked_by_me: bool = False
+    mentions: List[MentionOut] = Field(default_factory=list)
     can_delete: bool = False
     created_at: datetime
 
@@ -153,6 +306,16 @@ class ThreadOut(_Strict):
     drop: DropOut
     replies: List[ReplyOut]
     can_write: bool
+    cross_dealership: bool = False
+
+
+class SharedDropOut(_Strict):
+    share: ShareOut
+    drop: DropOut
+
+
+class SharedDropListOut(_Strict):
+    items: List[SharedDropOut]
 
 
 class ReplyPageOut(_Strict):
@@ -181,6 +344,7 @@ class CredOut(_Strict):
 class TeammateOut(_Strict):
     id: UUID
     name: str
+    handle: Optional[str] = None
 
 
 class TeammateListOut(_Strict):
@@ -238,7 +402,7 @@ class UploadUrlOut(_Strict):
     media_url: str
     method: str
     max_video_seconds: int
-    max_images: int
+    max_media: int
 
 
 class VisibilityOut(_Strict):
@@ -248,3 +412,86 @@ class VisibilityOut(_Strict):
 
 class OkOut(_Strict):
     ok: bool = True
+
+
+class NotificationOut(_Strict):
+    id: UUID
+    notif_type: Literal["like", "comment", "reply", "share", "mention", "follow"]
+    target_type: Literal["post", "comment", "user"]
+    target_id: UUID
+    post_id: Optional[UUID] = None
+    actor_id: UUID
+    actor_name: str
+    title: str
+    link: str
+    is_read: bool
+    created_at: datetime
+
+
+class NotificationListOut(_Strict):
+    notifications: List[NotificationOut]
+    unread_count: int
+
+
+class UnreadCountOut(_Strict):
+    count: int
+
+
+class HubOut(_Strict):
+    """A view over Drops the viewer can already read. Never a second visibility rule."""
+
+    entity_type: Literal["company", "domain", "hashtag"]
+    entity_id: str
+    mention_count_30d: int
+    tracking: bool
+    can_track: bool
+    drops: List[DropOut]
+    next_cursor: Optional[str] = None
+    has_more: bool = False
+
+
+class UserProfileOut(_Strict):
+    """The author's Drops, limited to the *viewer's* dealers. Two viewers can see different counts."""
+
+    user_id: UUID
+    name: str
+    handle: Optional[str] = None
+    is_following: bool
+    can_track: bool
+    drops: List[DropOut]
+    next_cursor: Optional[str] = None
+    has_more: bool = False
+
+
+class ReportBody(_Strict):
+    target_type: Literal["post", "comment"]
+    target_id: UUID
+    reason: str = Field(min_length=MIN_REPORT_REASON_CHARS, max_length=MAX_REPORT_REASON_CHARS)
+
+
+class ReportOut(_Strict):
+    id: UUID
+    target_type: str
+    target_id: UUID
+    status: str
+    created_at: datetime
+
+
+class AdminReportOut(_Strict):
+    id: UUID
+    target_type: str
+    target_id: UUID
+    post_id: UUID
+    reason: str
+    status: str
+    reporter_name: str
+    author_name: str
+    dealership_name: str
+    text: str
+    content_removed: bool
+    created_at: datetime
+    reviewed_at: Optional[datetime] = None
+
+
+class AdminReportListOut(_Strict):
+    reports: List[AdminReportOut]

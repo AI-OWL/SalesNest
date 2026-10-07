@@ -44,7 +44,10 @@ def inbox_pressure(profile) -> tuple[int, bool]:
         created = _parse_day(item.get("created_at"))
         if item.get("channel") == "push" and created == today:
             pushes += 1
-        if item.get("type") in REVENUE_CRITICAL_EVENTS and str(item.get("id") or "") not in read_ids:
+        if (
+            item.get("type") in REVENUE_CRITICAL_EVENTS
+            and str(item.get("id") or "") not in read_ids
+        ):
             revenue = True
     return pushes, revenue
 
@@ -70,6 +73,7 @@ class FeedNotifier:
         actor_name: str,
         reason_label: str = "",
         action_url: str,
+        action_label: str = "Open Flock",
     ) -> None:
         if profile is None:
             return
@@ -89,7 +93,7 @@ class FeedNotifier:
             "title": title,
             "body": direct_body(event_type) or None,
             "action_url": action_url,
-            "action_label": "Open Flock",
+            "action_label": action_label,
             "created_at": now.isoformat(),
             "channel": "push" if "push" in plan.channels else "in_app",
             "batch": plan.batch,
@@ -131,3 +135,74 @@ class FeedNotifier:
         inbox["pushed_items"] = pushed[-50:]
         profile.onboarding_data = {**od, INBOX_KEY: inbox}
         flag_modified(profile, "onboarding_data")
+
+
+FLOCK_ID_PREFIX = "flock:"
+
+
+def _flock_uuid(raw_id: str):
+    from uuid import UUID
+
+    if not str(raw_id or "").startswith(FLOCK_ID_PREFIX):
+        return None
+    try:
+        return UUID(str(raw_id)[len(FLOCK_ID_PREFIX) :])
+    except ValueError:
+        return None
+
+
+def flock_inbox_items(db, user_id, limit: int = 50) -> list[dict]:
+    """Rows from the notifications table, shaped like the bell's other items. Never cached."""
+    from .algorithms import display_name, notification_link, notification_title
+    from .repository import DealFeedRepository
+
+    repo = DealFeedRepository(db)
+    rows = repo.notifications_for(user_id, limit)
+    actors = repo.profiles_by_ids(list({row.actor_id for row in rows}))
+    items = []
+    for row in rows:
+        actor = actors.get(row.actor_id)
+        name = display_name(actor.full_name if actor else None)
+        created = row.created_at
+        if created is not None and created.tzinfo is None:
+            created = created.replace(tzinfo=timezone.utc)
+        items.append(
+            {
+                "id": f"{FLOCK_ID_PREFIX}{row.id}",
+                "type": f"flock.{row.notif_type}",
+                "title": notification_title(row.notif_type, row.target_type, name),
+                "body": None,
+                "action_url": notification_link(row.target_type, row.post_id, row.actor_id),
+                "action_label": "Open Flock",
+                "is_read": bool(row.is_read),
+                "created_at": (created or datetime.now(timezone.utc)).isoformat(),
+            }
+        )
+    return items
+
+
+def flock_mark_read(db, user_id, raw_id: str) -> bool:
+    """True when the id belonged to the notifications table (and was handled here)."""
+    from .repository import DealFeedRepository
+
+    notif_id = _flock_uuid(raw_id)
+    if notif_id is None:
+        return False
+    DealFeedRepository(db).mark_notification_read(user_id, notif_id)
+    return True
+
+
+def flock_dismiss(db, user_id, raw_id: str) -> bool:
+    from .repository import DealFeedRepository
+
+    notif_id = _flock_uuid(raw_id)
+    if notif_id is None:
+        return False
+    DealFeedRepository(db).delete_notification(user_id, notif_id)
+    return True
+
+
+def flock_mark_all_read(db, user_id) -> None:
+    from .repository import DealFeedRepository
+
+    DealFeedRepository(db).mark_all_notifications_read(user_id)

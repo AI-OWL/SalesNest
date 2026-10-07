@@ -150,40 +150,56 @@ export function Journey() {
         </motion.div>
 
         <div className={styles.carousel} aria-label="SalesNest use cases" aria-live="polite">
-          <div
-            className={styles.carouselTrack}
-            style={{ gridTemplateColumns: `repeat(${perPage}, minmax(0, 1fr))` }}
-          >
-            {visible.map(({ icon: Icon, label, title, problem, how, outcome }) => (
-              <article key={label} className={styles.card}>
-                <div className={styles.cardTop}>
-                  <span className={styles.cardIcon}>
-                    <Icon size={18} aria-hidden />
-                  </span>
-                  <span className={styles.badge}>{outcome}</span>
-                </div>
-                <p className={styles.label}>{label}</p>
-                <h3 className={styles.title}>{title}</h3>
-                <p className={styles.problem}>{problem}</p>
-                <div className={styles.how}>
-                  <p>How SalesNest solves it</p>
-                  {how.map((item) => (
-                    <span key={item}>{item}</span>
-                  ))}
-                </div>
-              </article>
-            ))}
-          </div>
-          {pageCount > 1 ? (
-            <nav className={styles.pager} aria-label="Use case pages">
+          <div className={styles.stage}>
+            {pageCount > 1 ? (
               <button
                 type="button"
+                className={`${styles.arrow} ${styles.arrowPrev}`}
                 onClick={() => setPage(current - 1)}
                 disabled={current === 0}
                 aria-label="Previous use cases"
               >
                 <ChevronLeft size={18} aria-hidden />
               </button>
+            ) : null}
+            <div
+              className={styles.carouselTrack}
+              style={{ gridTemplateColumns: `repeat(${perPage}, minmax(0, 1fr))` }}
+            >
+              {visible.map(({ icon: Icon, label, title, problem, how, outcome }) => (
+                <article key={label} className={styles.card}>
+                  <div className={styles.cardTop}>
+                    <span className={styles.cardIcon}>
+                      <Icon size={18} aria-hidden />
+                    </span>
+                    <span className={styles.badge}>{outcome}</span>
+                  </div>
+                  <p className={styles.label}>{label}</p>
+                  <h3 className={styles.title}>{title}</h3>
+                  <p className={styles.problem}>{problem}</p>
+                  <div className={styles.how}>
+                    <p>How SalesNest solves it</p>
+                    {how.map((item) => (
+                      <span key={item}>{item}</span>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </div>
+            {pageCount > 1 ? (
+              <button
+                type="button"
+                className={`${styles.arrow} ${styles.arrowNext}`}
+                onClick={() => setPage(current + 1)}
+                disabled={current === pageCount - 1}
+                aria-label="Next use cases"
+              >
+                <ChevronRight size={18} aria-hidden />
+              </button>
+            ) : null}
+          </div>
+          {pageCount > 1 ? (
+            <nav className={styles.pager} aria-label="Use case pages">
               <div className={styles.dots}>
                 {Array.from({ length: pageCount }, (_, index) => (
                   <button
@@ -196,14 +212,6 @@ export function Journey() {
                   />
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() => setPage(current + 1)}
-                disabled={current === pageCount - 1}
-                aria-label="Next use cases"
-              >
-                <ChevronRight size={18} aria-hidden />
-              </button>
             </nav>
           ) : null}
         </div>

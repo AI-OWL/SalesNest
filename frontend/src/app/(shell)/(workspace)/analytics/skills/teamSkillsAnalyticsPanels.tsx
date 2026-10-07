@@ -282,10 +282,6 @@ export function RepProfileDrawer({
             className="fixed bottom-0 right-0 top-0 z-[210] flex w-full max-w-[440px] flex-col border-l border-[color:var(--line2)] bg-[color:var(--bg)] shadow-[-8px_0_32px_rgba(0,0,0,0.35)]"
           >
             <div className="relative flex-shrink-0 overflow-hidden border-b border-[color:var(--line2)] px-5 py-4">
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[color:color-mix(in_oklab,var(--blue)_10%,transparent)] to-transparent"
-              />
               <button
                 type="button"
                 onClick={onClose}

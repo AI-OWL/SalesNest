@@ -105,12 +105,18 @@ def admin_override_decision(
         raw={"override_reason": reason.strip()},
         eligible=eligible,
         reason="admin_override" if eligible else f"status_is_{status}",
-        action_required=None if eligible else "Live practice is blocked until a feed confirms this source. Historical practice is available.",
+        action_required=(
+            None
+            if eligible
+            else "Live practice is blocked until a feed confirms this source. Historical practice is available."
+        ),
         verified_at=moment,
     )
 
 
-def apply_status(listing: Any, decision: StatusDecision, *, actor_id: UUID | None, reason: str | None) -> None:
+def apply_status(
+    listing: Any, decision: StatusDecision, *, actor_id: UUID | None, reason: str | None
+) -> None:
     """Only writer for status and open_house_authorized."""
     if decision.verification_source not in ("mls_feed", "manual_admin_override"):
         raise OpenHouseError(
@@ -181,7 +187,11 @@ def due_for_recheck(
         return False
     if last_verified_at is None:
         return True
-    checked = last_verified_at if last_verified_at.tzinfo else last_verified_at.replace(tzinfo=timezone.utc)
+    checked = (
+        last_verified_at
+        if last_verified_at.tzinfo
+        else last_verified_at.replace(tzinfo=timezone.utc)
+    )
     return moment - checked >= interval
 
 

@@ -22,13 +22,7 @@ export function AnalyticsNumberBreakdown({
   return (
     <OwnerSideDrawer open={open} onClose={onClose} title={panel.title} widthClassName="max-w-lg">
       <div className="space-y-7">
-        <div
-          className="rounded-xl border border-[color:var(--line2)] px-4 py-4"
-          style={{
-            background: `linear-gradient(165deg, color-mix(in oklab, ${stroke} 14%, var(--s1)), var(--s1))`,
-            boxShadow: `inset 4px 0 0 ${stroke}`,
-          }}
-        >
+        <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s1)] px-4 py-4">
           <p className="text-[clamp(1.75rem,3vw,2.35rem)] font-semibold tabular-nums leading-none tracking-[-0.03em] text-[color:var(--t1)]">
             {panel.headline}
           </p>

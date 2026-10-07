@@ -6,6 +6,7 @@ Read/dismiss state lives on profiles.onboarding_data.notification_inbox.
 
 from __future__ import annotations
 
+import logging
 import math
 import time
 import uuid
@@ -92,6 +93,7 @@ ADMIN_ONLY_NOTIFICATION_TYPES = frozenset(
         "owner_portfolio_alert",
         "owner_weekly_digest",
         "crm_sync_unhealthy",
+        "company_info.field_flagged",
     }
 )
 
@@ -109,6 +111,12 @@ DEAL_FEED_SHARED_NOTIFICATION_TYPES = frozenset(
         "reply.on_your_drop",
         "recognition.received",
         "drop.rejected",
+        "flock.like",
+        "flock.comment",
+        "flock.reply",
+        "flock.share",
+        "flock.mention",
+        "flock.follow",
     }
 )
 
@@ -123,7 +131,7 @@ def notification_visible_for_role(ntype: str, role: Optional[str]) -> bool:
     canonical = normalize_role(role)
     if t in DEAL_FEED_SHARED_NOTIFICATION_TYPES:
         return True
-    if t == "drop.flagged_needs_review":
+    if t in ("drop.flagged_needs_review", "company_info.field_flagged"):
         return bool(is_admin_role(role) or canonical == "admin")
     if is_admin_role(role) or canonical == "admin":
         return t not in REP_INBOX_NOTIFICATION_TYPES
@@ -1156,10 +1164,22 @@ def build_notifications_cached(
     now = time.monotonic()
     hit = _feed_cache.get(key)
     if hit and (now - hit[0]) < _FEED_CACHE_TTL_SEC:
-        return hit[1]
+        return hit[1] + _flock_items(db, user_id)
     items = build_notifications(db, user_id, profile)
     _feed_cache[key] = (now, items)
-    return items
+    return items + _flock_items(db, user_id)
+
+
+def _flock_items(db: Session, user_id: Any) -> List[Dict[str, Any]]:
+    """Flock rows live in their own table and are read fresh, outside the TTL cache above."""
+    from app.features.deal_feed.notifications import flock_inbox_items
+
+    try:
+        with db.begin_nested():
+            return flock_inbox_items(db, _as_uuid(user_id))
+    except Exception:
+        logging.getLogger(__name__).exception("flock notifications unavailable")
+        return []
 
 
 def invalidate_notification_feed_cache(user_id: Any) -> None:

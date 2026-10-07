@@ -743,10 +743,9 @@ export function TeamAnalyticsSection({
                   onClick={() => setSelectedMemberId(row.userId)}
                   className={cn(
                     ENTERPRISE_SURFACE_STATIC,
-                    'group flex flex-col gap-3 border-l-4 p-5 text-left transition-colors hover:border-[color:var(--line)]',
+                    'group flex flex-col gap-3 p-5 text-left transition-colors hover:border-[color:var(--line)]',
                     A_FOCUS,
                   )}
-                  style={{ borderLeftColor: chip.color }}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">

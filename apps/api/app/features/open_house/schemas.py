@@ -70,6 +70,7 @@ class FieldOut(BaseModel):
     source: str
     verified_at: Optional[datetime] = None
     visibility: str
+    source_detail: Optional[str] = None
 
 
 class ListingOut(BaseModel):
@@ -210,6 +211,20 @@ class ResearchBody(BaseModel):
     domain: str = "Auto"
     file_text: str = ""
     file_name: str = ""
+    chat_id: str = Field(default="", max_length=64)
+    library_id: str = Field(default="", max_length=64)
+
+
+class DeskFileOut(BaseModel):
+    id: str
+    file_name: str
+    chars: int
+    chunks: int = 0
+    status: str = "ready"
+
+
+class DeskFileListOut(BaseModel):
+    files: list[DeskFileOut]
 
 
 class ResearchPull(BaseModel):
@@ -230,8 +245,48 @@ class ResearchFact(BaseModel):
 class ResearchObjection(BaseModel):
     question: str
     answer: str
+    why: str = ""
     source: str = ""
     archetype: str = ""
+
+
+class ResearchPoint(BaseModel):
+    point: str
+    source: str = "ai"
+    site: str = ""
+    how_to_handle: str = ""
+
+
+class ResearchInsight(BaseModel):
+    category: str
+    title: str
+    detail: str = ""
+    source: str = "ai"
+    site: str = ""
+
+
+class ResearchAudience(BaseModel):
+    segment: str
+    why: str = ""
+    pitch: str = ""
+
+
+class ResearchOutreach(BaseModel):
+    best_channel: str = ""
+    best_time: str = ""
+    opener: str = ""
+    voicemail: str = ""
+    text_message: str = ""
+    email_subject: str = ""
+    email_body: str = ""
+    next_step: str = ""
+    discovery_questions: list[str] = []
+    call_flow: list[str] = []
+
+
+class ResearchSource(BaseModel):
+    url: str
+    host: str
 
 
 class ResearchPractice(BaseModel):
@@ -254,3 +309,82 @@ class ResearchOut(BaseModel):
     objections: list[ResearchObjection] = []
     practice: list[ResearchPractice]
     pulls: list[ResearchPull]
+    pros: list[ResearchPoint] = []
+    cons: list[ResearchPoint] = []
+    insights: list[ResearchInsight] = []
+    audiences: list[ResearchAudience] = []
+    outreach: ResearchOutreach = ResearchOutreach()
+    sources: list[ResearchSource] = []
+    ai_status: str = "ready"
+    ai_detail: str = ""
+
+
+class DeskPracticeFact(BaseModel):
+    label: str = Field(max_length=80)
+    value: str = Field(max_length=240)
+
+
+class DeskPracticeObjection(BaseModel):
+    question: str = Field(max_length=180)
+    answer: str = Field(default="", max_length=400)
+
+
+class DeskPracticeBrief(BaseModel):
+    """The brief as the rep sees it. The server turns it into a Training Hub scenario."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    chat_id: str = Field(default="", max_length=64)
+    turn_id: str = Field(default="", max_length=64)
+    title: str = Field(min_length=1, max_length=200)
+    domain: str = Field(default="", max_length=40)
+    overview: str = Field(default="", max_length=900)
+    facts: list[DeskPracticeFact] = Field(default_factory=list, max_length=30)
+    pros: list[str] = Field(default_factory=list, max_length=8)
+    cons: list[str] = Field(default_factory=list, max_length=8)
+    audiences: list[str] = Field(default_factory=list, max_length=6)
+    objections: list[DeskPracticeObjection] = Field(default_factory=list, max_length=8)
+    focus: str = Field(default="", max_length=180)
+
+
+class DeskPracticeBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    brief: DeskPracticeBrief
+    call_direction: str = Field(default="outbound", pattern="^(inbound|outbound)$")
+
+
+class DeskPracticeOut(BaseModel):
+    session_id: str
+    persona_name: str
+    training_path: str
+
+
+class DeskScenarioBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    brief: DeskPracticeBrief
+    assignee_ids: list[UUID] = Field(default_factory=list, max_length=200)
+
+
+class DeskScenarioOut(BaseModel):
+    scenario_id: str
+    title: str
+    assigned_count: int
+    assignee_names: list[str] = []
+    hub_path: str
+
+
+class DeskPracticeResultOut(BaseModel):
+    session_id: str
+    status: str
+    overall_score: Optional[int] = None
+    grade: str = ""
+    headline: str = ""
+    summary: str = ""
+    strengths: list[str] = []
+    improvements: list[str] = []
+    next_steps: list[str] = []
+    duration_seconds: Optional[int] = None
+    completed_at: Optional[datetime] = None
+    results_path: str

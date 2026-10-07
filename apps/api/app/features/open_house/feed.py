@@ -73,5 +73,7 @@ class SettingsMlsFeed:
         except ValueError:
             return FeedSnapshot(status="unavailable", raw={"error": "feed response was not json"})
         if not isinstance(payload, dict):
-            return FeedSnapshot(status="unavailable", raw={"error": "feed response was not an object"})
+            return FeedSnapshot(
+                status="unavailable", raw={"error": "feed response was not an object"}
+            )
         return parse_feed_payload(payload)

@@ -94,7 +94,9 @@ class DeliveryCoachingService:
     def mark_helpful(self, auth: AuthContext, session_id: UUID, helpful: bool) -> HelpfulResponse:
         session, _profile = self._authorized_session(auth, session_id)
         if session.user_id != auth.user_id:
-            raise HTTPException(status_code=403, detail="Only the rep on this call can mark the tip.")
+            raise HTTPException(
+                status_code=403, detail="Only the rep on this call can mark the tip."
+            )
         row = self.repo.set_helpful(session_id, helpful)
         if row is None:
             raise HTTPException(status_code=404, detail="No tip was shown for this call.")
@@ -126,7 +128,11 @@ class DeliveryCoachingService:
             raise HTTPException(status_code=404, detail="Rep not found.")
         if auth.user_id == session.user_id:
             return session, profile
-        if (auth.is_admin or auth.is_owner) and auth.org_id and profile.organization_id == auth.org_id:
+        if (
+            (auth.is_admin or auth.is_owner)
+            and auth.org_id
+            and profile.organization_id == auth.org_id
+        ):
             return session, profile
         raise HTTPException(status_code=403, detail="You cannot open this call.")
 
@@ -195,7 +201,9 @@ class DeliveryCoachingService:
         message = None
         if choice is not None:
             if contains_banned_term(choice.message):
-                raise HTTPException(status_code=500, detail="Coaching copy failed a language check.")
+                raise HTTPException(
+                    status_code=500, detail="Coaching copy failed a language check."
+                )
             message = self.repo.save_message(
                 rep_id=session.user_id,
                 organization_id=profile.organization_id,
@@ -257,14 +265,22 @@ class DeliveryCoachingService:
         for event in events:
             by_type.setdefault(event.event_type, set()).add(event.session_id)
         if not by_type or not session_ids:
-            return ManagerSessionResponse(rep_name=_display_name(profile), summary=None, tip_shown=None)
+            return ManagerSessionResponse(
+                rep_name=_display_name(profile), summary=None, tip_shown=None
+            )
         event_type, flagged = max(by_type.items(), key=lambda item: len(item[1]))
         latest = self.repo.message_for_session(session_ids[0]) if session_ids else None
         tip = None
-        if latest is not None and latest.style_tag_used == "universal" and latest.event_type == event_type:
+        if (
+            latest is not None
+            and latest.style_tag_used == "universal"
+            and latest.event_type == event_type
+        ):
             tip = latest.message_text
         name = _display_name(profile)
-        summary = manager_skill_line(name, event_type, len(flagged), len(session_ids), already_told=tip is not None)
+        summary = manager_skill_line(
+            name, event_type, len(flagged), len(session_ids), already_told=tip is not None
+        )
         return ManagerSessionResponse(
             rep_name=name,
             summary=summary,
@@ -289,7 +305,9 @@ class DeliveryCoachingService:
 def _manager_payload(profile, flags, message, recent_calls: int) -> ManagerSessionResponse:
     name = _display_name(profile)
     if not flags:
-        return ManagerSessionResponse(rep_name=name, summary=None, tip_shown=None, flagged_events=[])
+        return ManagerSessionResponse(
+            rep_name=name, summary=None, tip_shown=None, flagged_events=[]
+        )
     event_type = flags[0].event_type
     if message is not None and message.event_type:
         event_type = message.event_type

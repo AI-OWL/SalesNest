@@ -14,18 +14,24 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Sequence, Tuple
+from datetime import datetime, timezone
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from app.config import settings
 
-from . import store, vector_store
+from . import conflict_store, store, vector_store
 from .chunking import Chunk, chunk_document
+from .conflict_check import conflicts_from_fields, detect_field_conflict
 from .embeddings import embed_query, embed_texts
 from .extraction import ExtractedDocument, approx_token_count, extract_document, text_to_document
 from .extractor_llm import ContextChunk, ExtractedField, extract_group
-from .field_registry import FIELD_BY_KEY, FieldSpec, groups
+from .field_registry import FIELD_BY_KEY, FieldSpec, freshness_topic, groups
+from .freshness_check import parse_timestamp
 from .gap_check import evaluate_gap_report
-from .schemas import AutofillFieldValue, AutofillSource
+from .schemas import AutofillFieldValue, AutofillSource, ConflictCandidate
+
+# filename -> the document's own date (None when undeterminable)
+DocumentDates = Mapping[str, Optional[datetime]]
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +45,8 @@ class SourceInput:
     source_type: str = "document"
     text: Optional[str] = None  # for note / pre-scraped website inputs
     section_id: Optional[str] = None  # upload tab id (company, product, …)
+    # Text sources only: admin-typed notes are dated at submission; scraped sites are None.
+    document_date: Optional[datetime] = None
 
 
 def _decide_tier(total_tokens: int) -> str:
@@ -74,16 +82,36 @@ def _normalize_value(spec: FieldSpec, value: object) -> object:
     return ("" if value is None else str(value)).strip()
 
 
-async def _extract_all(sources: Sequence[SourceInput]) -> List[ExtractedDocument]:
+async def _extract_all(
+    sources: Sequence[SourceInput],
+) -> Tuple[List[ExtractedDocument], List[dict]]:
+    """Returns (readable documents, uploaded files that produced no text)."""
+
     async def one(src: SourceInput) -> Optional[ExtractedDocument]:
         if src.text is not None:
-            return text_to_document(src.filename or "notes", src.text, src.source_type)
+            return text_to_document(
+                src.filename or "notes", src.text, src.source_type, src.document_date
+            )
         if not src.path:
             return None
         return await asyncio.to_thread(extract_document, src.path)
 
     results = await asyncio.gather(*(one(s) for s in sources))
-    return [d for d in results if d and d.pages]
+    docs: List[ExtractedDocument] = []
+    failed: List[dict] = []
+    for src, doc in zip(sources, results):
+        if doc and doc.pages:
+            docs.append(doc)
+        elif src.path:
+            failed.append(
+                {
+                    "filename": src.filename,
+                    "section_id": src.section_id,
+                    "status": "read_failed",
+                    "reason": "We couldn't pull any text from this file.",
+                }
+            )
+    return docs, failed
 
 
 def _to_context_chunks(retrieved: Sequence) -> Tuple[List[ContextChunk], Dict[int, "object"]]:
@@ -128,24 +156,52 @@ async def _retrieve_for_group(session_id: str, specs: Sequence[FieldSpec], tier:
     return ordered
 
 
+def field_source_date(source_dates: Sequence[Optional[datetime]]) -> Optional[datetime]:
+    """Oldest cited source date; unknown if nothing is cited or any cited source is undated.
+
+    Conservative on purpose: the value may have come from the undated source, so the
+    field must not be reported as fresh on the strength of a different, dated source.
+    """
+    if not source_dates or any(d is None for d in source_dates):
+        return None
+    return min(d for d in source_dates if d is not None)
+
+
 def _build_field_value(
-    spec: FieldSpec, ext: ExtractedField, by_number: Dict[int, object]
+    spec: FieldSpec,
+    ext: ExtractedField,
+    by_number: Dict[int, object],
+    document_dates: Optional[DocumentDates] = None,
+    extracted_at: Optional[datetime] = None,
 ) -> AutofillFieldValue:
+    dates = document_dates or {}
     value = _normalize_value(spec, ext.value)
     policy = _policy(spec, value, ext.confidence)
     sources: List[AutofillSource] = []
+    cited_dates: List[Optional[datetime]] = []
     seen_src = set()
+    seen_files = set()
     for num in ext.source_numbers:
         r = by_number.get(num)
         if not r:
             continue
+        doc_date = dates.get(r.filename)
+        if r.filename not in seen_files:
+            seen_files.add(r.filename)
+            cited_dates.append(doc_date)
         key = (r.filename, r.page_no)
         if key in seen_src:
             continue
         seen_src.add(key)
         sources.append(
-            AutofillSource(filename=r.filename, page=r.page_no, source_type=r.source_type)
+            AutofillSource(
+                filename=r.filename,
+                page=r.page_no,
+                source_type=r.source_type,
+                document_date=doc_date.isoformat() if doc_date else None,
+            )
         )
+    source_date = field_source_date(cited_dates)
     return AutofillFieldValue(
         field_key=spec.key,
         step_key=spec.step_key,
@@ -155,14 +211,113 @@ def _build_field_value(
         confidence=round(ext.confidence, 3),
         autofill=policy,
         sources=sources,
+        extracted_at=(extracted_at or datetime.now(timezone.utc)).isoformat(),
+        source_document_date=source_date.isoformat() if source_date else None,
+        freshness_topic=freshness_topic(spec.key),
     )
+
+
+def _as_conflict(
+    spec: FieldSpec, fv: AutofillFieldValue, candidates: List[ConflictCandidate]
+) -> AutofillFieldValue:
+    """Conflicted fields carry no value, so no auto-fill path can pick a candidate."""
+    sources: List[AutofillSource] = []
+    seen = set()
+    for cand in candidates:
+        for src in cand.sources:
+            if (src.filename, src.page) not in seen:
+                seen.add((src.filename, src.page))
+                sources.append(src)
+    return fv.model_copy(
+        update={
+            "value": [] if spec.kind == "list" else "",
+            "autofill": "conflict",
+            "conflict_candidates": candidates,
+            "sources": sources,
+            "source_document_date": None,
+        }
+    )
+
+
+def _field_payload(
+    spec: FieldSpec,
+    ext: ExtractedField,
+    by_number: Dict[int, object],
+    document_dates: Optional[DocumentDates] = None,
+    extracted_at: Optional[datetime] = None,
+) -> Optional[dict]:
+    fv = _build_field_value(spec, ext, by_number, document_dates, extracted_at)
+    candidates = detect_field_conflict(spec, ext, by_number, document_dates)
+    if candidates:
+        return _as_conflict(spec, fv, candidates).model_dump()
+    if fv.autofill == "skip":
+        return None
+    return fv.model_dump()
+
+
+def _apply_conflict_state(
+    session_id: str, fields: Dict[str, dict], evaluated_keys: Sequence[str]
+) -> Dict[str, dict]:
+    """Persist this run's conflicts and keep earlier human resolutions in the map.
+
+    On failure the conflicted fields stay valueless, which is the safe direction.
+    """
+    from app.core.database import get_db_session
+
+    from .gap_check import _resolve_organization_id
+
+    try:
+        org_id = _resolve_organization_id(session_id)
+        with get_db_session() as db:
+            resolved = conflict_store.sync_session_conflicts(
+                db,
+                session_id,
+                conflicts_from_fields(fields),
+                evaluated_keys,
+                organization_id=org_id,
+            )
+    except Exception:  # noqa: BLE001
+        logger.warning("onboarding.conflict_sync_failed session=%s", session_id, exc_info=True)
+        return fields
+
+    out = dict(fields)
+    for key, value in resolved.items():
+        spec = FIELD_BY_KEY.get(key)
+        if spec is None:
+            continue
+        base = (
+            out.get(key)
+            or AutofillFieldValue(
+                field_key=spec.key,
+                step_key=spec.step_key,
+                question_key=spec.question_key,
+                group=spec.group,
+                freshness_topic=freshness_topic(spec.key),
+            ).model_dump()
+        )
+        out[key] = conflict_store.human_resolved_field(base, value)
+    return out
+
+
+def _persist_org_field_meta_if_bound(session_id: str, fields: Dict[str, dict]) -> None:
+    """After onboarding, a re-ingest must also refresh the org's field metadata."""
+    from .field_meta import persist_org_field_meta
+    from .gap_check import _resolve_organization_id
+
+    org_id = _resolve_organization_id(session_id)
+    if org_id:
+        persist_org_field_meta(org_id, fields, rag_session_id=session_id)
 
 
 async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceInput]) -> None:
     """Full pipeline. Updates job + autofill map as it progresses. Never raises to caller."""
     try:
         store.update_job(job_id, status="extracting", progress=10)
-        docs = await _extract_all(sources)
+        docs, read_failures = await _extract_all(sources)
+        if read_failures:
+            store.append_unreadable_files(job_id, read_failures)
+        document_dates: Dict[str, Optional[datetime]] = {d.filename: d.document_date for d in docs}
+        extracted_at = datetime.now(timezone.utc)
         if not docs:
             store.update_job(
                 job_id, status="failed", error="No readable text extracted from sources."
@@ -197,6 +352,7 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
                 char_count=doc.char_count,
                 extraction_backend=doc.backend,
                 metadata=doc_meta,
+                document_date=doc.document_date,
             )
             chunks: List[Chunk] = chunk_document(doc, start_index=chunk_offset)
             chunk_offset += len(chunks)
@@ -218,8 +374,11 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
         group_specs = groups()
         store.upsert_autofill_map(session_id, job_id=job_id, status="partial", fields={})
         accumulated: Dict[str, dict] = {}
+        evaluated_keys: List[str] = []
 
-        async def do_group(group_name: str, specs: List[FieldSpec]) -> Dict[str, dict]:
+        async def do_group(
+            group_name: str, specs: List[FieldSpec]
+        ) -> Tuple[Dict[str, dict], List[str]]:
             retrieved = await _retrieve_for_group(session_id, specs, tier)
             ctx, by_number = _to_context_chunks(retrieved)
             extracted = await extract_group(group_name, specs, ctx)
@@ -228,19 +387,22 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
                 ext = extracted.get(spec.key)
                 if ext is None:
                     continue
-                fv = _build_field_value(spec, ext, by_number)
-                if fv.autofill != "skip":
-                    out[spec.key] = fv.model_dump()
-            return out
+                payload = _field_payload(spec, ext, by_number, document_dates, extracted_at)
+                if payload is not None:
+                    out[spec.key] = payload
+            return out, [spec.key for spec in specs if spec.key in extracted]
 
         tasks = [do_group(name, specs) for name, specs in group_specs.items()]
         for coro in asyncio.as_completed(tasks):
-            group_fields = await coro
+            group_fields, group_evaluated = await coro
+            evaluated_keys.extend(group_evaluated)
             if group_fields:
                 accumulated.update(group_fields)
                 store.upsert_autofill_map(
                     session_id, job_id=job_id, status="partial", fields=dict(accumulated)
                 )
+
+        accumulated = _apply_conflict_state(session_id, accumulated, evaluated_keys)
 
         try:
             gap_report = evaluate_gap_report(session_id, job_id, accumulated)
@@ -264,6 +426,12 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
             gap_report=gap_report,
         )
         try:
+            _persist_org_field_meta_if_bound(session_id, accumulated)
+        except Exception:  # noqa: BLE001
+            logger.warning(
+                "onboarding.field_meta_persist_failed session=%s", session_id, exc_info=True
+            )
+        try:
             from app.features.onboarding.gap_email_delivery import try_deliver_gap_result_email
 
             try_deliver_gap_result_email(session_id, gap_report)
@@ -284,6 +452,8 @@ async def run_ingestion(job_id: str, session_id: str, sources: Sequence[SourceIn
                 "fields_filled": len(accumulated),
                 "tier": tier,
                 "gap_overall": gap_report.get("overall"),
+                "unreadable_files": len(read_failures),
+                "conflicts": len(conflicts_from_fields(accumulated)),
             },
         )
     except Exception as exc:  # noqa: BLE001
@@ -316,6 +486,18 @@ async def refresh_single_field(session_id: str, field_key: str) -> Optional[Auto
     ext = extracted.get(field_key)
     if ext is None:
         return None
-    fv = _build_field_value(spec, ext, by_number)
-    store.merge_autofill_fields(session_id, {field_key: fv.model_dump()})
-    return fv
+    document_dates = {
+        d["filename"]: parse_timestamp(d.get("document_date"))
+        for d in store.list_documents(session_id)
+    }
+    payload = _field_payload(spec, ext, by_number, document_dates)
+    if payload is None:
+        payload = _build_field_value(spec, ext, by_number, document_dates).model_dump()
+    merged = _apply_conflict_state(session_id, {field_key: payload}, [field_key])
+    payload = merged.get(field_key, payload)
+    store.merge_autofill_fields(session_id, {field_key: payload})
+    try:
+        _persist_org_field_meta_if_bound(session_id, {field_key: payload})
+    except Exception:  # noqa: BLE001
+        logger.warning("onboarding.field_meta_persist_failed session=%s", session_id, exc_info=True)
+    return AutofillFieldValue(**payload)

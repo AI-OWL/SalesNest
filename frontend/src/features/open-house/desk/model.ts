@@ -39,7 +39,7 @@ export type FactSource = 'you_entered' | 'link' | 'web' | 'model' | 'not_verifie
 
 export type FactOrigin = 'you' | 'page' | 'web' | 'model' | 'file' | 'missing';
 
-export type PullKind = 'you' | 'page' | 'web' | 'model' | 'file';
+export type PullKind = 'you' | 'page' | 'web' | 'area' | 'model' | 'file';
 
 export type PullStatus = 'running' | 'ready' | 'failed' | 'skipped' | 'unavailable';
 
@@ -87,18 +87,88 @@ export type OrganizedTurn = {
   pending?: boolean;
   coaching?: string;
   pulls?: SourcePull[];
-  objections?: { question: string; answer: string; source: string; archetype: string }[];
+  objections?: DeskObjection[];
+  pros?: BriefPoint[];
+  cons?: BriefPoint[];
+  insights?: BriefInsight[];
+  audiences?: BriefAudience[];
+  outreach?: BriefOutreach;
+  sources?: BriefSource[];
+  aiStatus?: 'ready' | 'unavailable';
+  /** Training Hub link once this brief was saved as a scenario. */
+  scenarioHubPath?: string;
 };
 
-export type Folder = { id: string; name: string; createdAt: string };
+/** Where a brief line came from. `ai` is general knowledge, shown as "verify before you quote it". */
+export type ItemSource = 'you' | 'file' | 'page' | 'web' | 'ai';
+
+export type DeskObjection = { question: string; answer: string; why?: string; source: string; archetype: string };
+export type BriefPoint = { point: string; source: ItemSource; site: string; howToHandle?: string };
+export type BriefInsight = { category: string; title: string; detail: string; source: ItemSource; site: string };
+export type BriefAudience = { segment: string; why: string; pitch: string };
+export type BriefSource = { url: string; host: string };
+export type BriefOutreach = {
+  bestChannel: string;
+  bestTime: string;
+  opener: string;
+  voicemail: string;
+  textMessage: string;
+  emailSubject: string;
+  emailBody: string;
+  nextStep: string;
+  discoveryQuestions: string[];
+  callFlow: string[];
+};
+
+export type PracticeResult = {
+  status: 'in_progress' | 'scoring' | 'ready' | 'abandoned' | string;
+  overallScore: number | null;
+  grade: string;
+  headline: string;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  nextSteps: string[];
+  durationSeconds: number | null;
+  resultsPath: string;
+  checkedAt: string;
+};
+
+export type PracticeRun = {
+  sessionId: string;
+  turnId: string;
+  focus: string;
+  title: string;
+  startedAt: string;
+  result?: PracticeResult;
+};
+
+export type DeskFile = {
+  id: string;
+  name: string;
+  chars: number;
+  chunks: number;
+  searchable: boolean;
+  addedAt: string;
+};
+
+export type Folder = { id: string; name: string; createdAt: string; files?: DeskFile[] };
 
 export type Chat = {
   id: string;
   title: string;
+  /** Set once the rep names the chat, so later briefs stop retitling it. */
+  titleLocked?: boolean;
   folderId: string | null;
   createdAt: string;
   updatedAt: string;
   turns: OrganizedTurn[];
+  pinned?: boolean;
+  pinnedAt?: string | null;
+  sharedWith?: string[];
+  assignedGroup?: string | null;
+  files?: DeskFile[];
+  practice?: PracticeRun[];
 };
 
 export type DeskState = {
@@ -274,10 +344,10 @@ function practiceCards(facts: DeskFact[], domain: string): PracticeCard[] {
   ];
 }
 
-export function createFolder(state: DeskState, name: string): DeskState {
+export function createFolder(state: DeskState, name: string, id: string = newId()): DeskState {
   const trimmed = name.trim();
   if (!trimmed) return state;
-  const folder: Folder = { id: newId(), name: trimmed.slice(0, 48), createdAt: new Date().toISOString() };
+  const folder: Folder = { id, name: trimmed.slice(0, 48), createdAt: new Date().toISOString() };
   return { ...state, folders: [folder, ...state.folders] };
 }
 
@@ -314,18 +384,149 @@ export function deleteChat(state: DeskState, chatId: string): DeskState {
   };
 }
 
+/** An explicit move unpins, so the chat shows up where the rep just put it. */
 export function moveChat(state: DeskState, chatId: string, folderId: string | null): DeskState {
   return {
     ...state,
-    chats: state.chats.map((chat) => (chat.id === chatId ? { ...chat, folderId } : chat)),
+    chats: state.chats.map((chat) =>
+      chat.id === chatId ? { ...chat, folderId, pinned: false, pinnedAt: null } : chat,
+    ),
   };
 }
 
-export function appendTurn(state: DeskState, chatId: string | null, turn: OrganizedTurn): DeskState {
+export function createFolderWithChat(
+  state: DeskState,
+  name: string,
+  chatId: string,
+  folderId: string = newId(),
+): { state: DeskState; folderId: string | null } {
+  const next = createFolder(state, name, folderId);
+  if (next === state) return { state, folderId: null };
+  return { state: moveChat(next, chatId, folderId), folderId };
+}
+
+export function renameChat(state: DeskState, chatId: string, title: string): DeskState {
+  const trimmed = title.trim();
+  if (!trimmed) return state;
+  return {
+    ...state,
+    chats: state.chats.map((chat) =>
+      chat.id === chatId ? { ...chat, title: trimmed.slice(0, 120), titleLocked: true } : chat,
+    ),
+  };
+}
+
+/** Live title for an unsent draft; empty when there is nothing to name yet. */
+export function suggestTitle(text: string, linkField = ''): string {
+  if (!text.trim() && !linkField.trim()) return '';
+  return organizeTurn(text, linkField, 'General').title;
+}
+
+export function togglePin(state: DeskState, chatId: string): DeskState {
+  return {
+    ...state,
+    chats: state.chats.map((chat) =>
+      chat.id === chatId
+        ? { ...chat, pinned: !chat.pinned, pinnedAt: chat.pinned ? null : new Date().toISOString() }
+        : chat,
+    ),
+  };
+}
+
+export function shareChat(state: DeskState, chatId: string, teammate: string): DeskState {
+  const who = teammate.trim();
+  if (!who) return state;
+  return {
+    ...state,
+    chats: state.chats.map((chat) =>
+      chat.id === chatId
+        ? { ...chat, sharedWith: Array.from(new Set([...(chat.sharedWith ?? []), who])) }
+        : chat,
+    ),
+  };
+}
+
+export function deleteChats(state: DeskState, chatIds: string[]): DeskState {
+  const drop = new Set(chatIds);
+  return {
+    ...state,
+    chats: state.chats.filter((chat) => !drop.has(chat.id)),
+    activeChatId: state.activeChatId && drop.has(state.activeChatId) ? null : state.activeChatId,
+  };
+}
+
+export function moveChats(state: DeskState, chatIds: string[], folderId: string | null): DeskState {
+  return chatIds.reduce((current, id) => moveChat(current, id, folderId), state);
+}
+
+export function setPinned(state: DeskState, chatIds: string[], pinned: boolean): DeskState {
+  const ids = new Set(chatIds);
+  const now = new Date().toISOString();
+  return {
+    ...state,
+    chats: state.chats.map((chat) =>
+      ids.has(chat.id) ? { ...chat, pinned, pinnedAt: pinned ? chat.pinnedAt ?? now : null } : chat,
+    ),
+  };
+}
+
+export function addChatFiles(state: DeskState, chatId: string, files: DeskFile[]): DeskState {
+  if (!files.length) return state;
+  return {
+    ...state,
+    chats: state.chats.map((chat) =>
+      chat.id === chatId ? { ...chat, files: [...(chat.files ?? []), ...files] } : chat,
+    ),
+  };
+}
+
+export function removeChatFile(state: DeskState, chatId: string, fileId: string): DeskState {
+  return {
+    ...state,
+    chats: state.chats.map((chat) =>
+      chat.id === chatId ? { ...chat, files: (chat.files ?? []).filter((file) => file.id !== fileId) } : chat,
+    ),
+  };
+}
+
+export function addFolderFile(state: DeskState, folderId: string, file: DeskFile): DeskState {
+  return {
+    ...state,
+    folders: state.folders.map((folder) =>
+      folder.id === folderId ? { ...folder, files: [...(folder.files ?? []), file] } : folder,
+    ),
+  };
+}
+
+export function removeFolderFile(state: DeskState, folderId: string, fileId: string): DeskState {
+  return {
+    ...state,
+    folders: state.folders.map((folder) =>
+      folder.id === folderId ? { ...folder, files: (folder.files ?? []).filter((file) => file.id !== fileId) } : folder,
+    ),
+  };
+}
+
+export function assignChat(state: DeskState, chatId: string, group: string): DeskState {
+  const name = group.trim();
+  if (!name) return state;
+  return {
+    ...state,
+    chats: state.chats.map((chat) => (chat.id === chatId ? { ...chat, assignedGroup: name } : chat)),
+  };
+}
+
+/** `newChatId` lets files uploaded before the first message land on the chat they were meant for. */
+export function appendTurn(
+  state: DeskState,
+  chatId: string | null,
+  turn: OrganizedTurn,
+  newChatId: string = newId(),
+): DeskState {
   const now = new Date().toISOString();
   if (!chatId || !state.chats.some((chat) => chat.id === chatId)) {
     const chat: Chat = {
-      id: newId(),
+      id: newChatId,
       title: turn.title,
       folderId: null,
       createdAt: now,
@@ -341,7 +542,7 @@ export function appendTurn(state: DeskState, chatId: string | null, turn: Organi
       chat.id === chatId
         ? {
             ...chat,
-            title: chat.turns.length === 0 ? turn.title : chat.title,
+            title: chat.turns.length === 0 && !chat.titleLocked ? turn.title : chat.title,
             updatedAt: now,
             turns: [...chat.turns, turn],
           }
@@ -384,7 +585,7 @@ export function waitingPulls(link: string | null, fileName?: string | null): Sou
       detail: link ? 'Opening the page.' : 'No link in this note.',
     },
     { kind: 'web', label: 'Public web', status: 'running', detail: 'Searching public sources.' },
-    { kind: 'model', label: 'Model brief', status: 'running', detail: 'Writing help for the rep.' },
+    { kind: 'area', label: 'Area and market', status: 'running', detail: 'Researching what surrounds this offer.' },
   ];
 }
 
@@ -410,8 +611,25 @@ export function applyResearch(
     facts?: { key: string; label: string; value: string; origin: string; detail?: string }[];
     questions?: string[];
     practice?: { archetype: string; label: string; surface: string; next_step: string }[];
-    objections?: { question: string; answer: string; source?: string; archetype?: string }[];
+    objections?: { question: string; answer: string; why?: string; source?: string; archetype?: string }[];
     pulls?: SourcePull[];
+    pros?: { point: string; source?: string; site?: string; how_to_handle?: string }[];
+    cons?: { point: string; source?: string; site?: string; how_to_handle?: string }[];
+    insights?: { category: string; title: string; detail?: string; source?: string; site?: string }[];
+    audiences?: { segment: string; why?: string; pitch?: string }[];
+    outreach?: Partial<Record<
+      | 'best_channel'
+      | 'best_time'
+      | 'opener'
+      | 'voicemail'
+      | 'text_message'
+      | 'email_subject'
+      | 'email_body'
+      | 'next_step',
+      string
+    >> & { discovery_questions?: string[]; call_flow?: string[] };
+    sources?: { url: string; host: string }[];
+    ai_status?: string;
   },
 ): OrganizedTurn {
   const facts = (research.facts ?? [])
@@ -452,11 +670,144 @@ export function applyResearch(
       .map((item) => ({
         question: item.question,
         answer: item.answer,
+        why: item.why || '',
         source: item.source || '',
         archetype: item.archetype || 'condition_worry',
       })),
-    pulls: research.pulls?.length ? research.pulls : turn.pulls,
+    pulls: (research.pulls?.length ? research.pulls : turn.pulls ?? []).filter((pull) => pull.kind !== 'model'),
+    pros: points(research.pros),
+    cons: points(research.cons),
+    insights: (research.insights ?? [])
+      .filter((item) => item.title)
+      .map((item) => ({
+        category: item.category || 'Insight',
+        title: item.title,
+        detail: item.detail || '',
+        source: itemSource(item.source),
+        site: item.site || '',
+      })),
+    audiences: (research.audiences ?? [])
+      .filter((item) => item.segment && !PROTECTED.test(`${item.segment} ${item.why ?? ''} ${item.pitch ?? ''}`))
+      .map((item) => ({ segment: item.segment, why: item.why || '', pitch: item.pitch || '' })),
+    outreach: outreach(research.outreach),
+    sources: (research.sources ?? []).filter((item) => item.url),
+    aiStatus: research.ai_status === 'unavailable' ? 'unavailable' : 'ready',
   };
+}
+
+const ITEM_SOURCES: ItemSource[] = ['you', 'file', 'page', 'web', 'ai'];
+
+function itemSource(value: string | undefined): ItemSource {
+  return ITEM_SOURCES.includes(value as ItemSource) ? (value as ItemSource) : 'ai';
+}
+
+function points(rows: { point: string; source?: string; site?: string; how_to_handle?: string }[] | undefined): BriefPoint[] {
+  return (rows ?? [])
+    .filter((item) => item.point && !PROTECTED.test(item.point))
+    .map((item) => ({
+      point: item.point,
+      source: itemSource(item.source),
+      site: item.site || '',
+      howToHandle: item.how_to_handle || '',
+    }));
+}
+
+function outreach(raw: Parameters<typeof applyResearch>[1]['outreach']): BriefOutreach | undefined {
+  if (!raw) return undefined;
+  const value: BriefOutreach = {
+    bestChannel: raw.best_channel || '',
+    bestTime: raw.best_time || '',
+    opener: raw.opener || '',
+    voicemail: raw.voicemail || '',
+    textMessage: raw.text_message || '',
+    emailSubject: raw.email_subject || '',
+    emailBody: raw.email_body || '',
+    nextStep: raw.next_step || '',
+    discoveryQuestions: (raw.discovery_questions ?? []).filter(Boolean),
+    callFlow: (raw.call_flow ?? []).filter(Boolean),
+  };
+  const filled = Object.values(value).some((item) => (Array.isArray(item) ? item.length > 0 : Boolean(item)));
+  return filled ? value : undefined;
+}
+
+/** The brief as the server needs it to build a Training Hub scenario, trimmed to its limits. */
+export function practiceBrief(turn: OrganizedTurn, chatId: string, focus = '') {
+  const clip = (text: string, max: number) => text.replace(/\s+/g, ' ').trim().slice(0, max);
+  return {
+    chat_id: clip(chatId, 64),
+    turn_id: clip(turn.id, 64),
+    title: clip(turn.title || 'Practice call', 200) || 'Practice call',
+    domain: clip(turn.domain === 'Auto' || turn.domain === 'General' ? '' : turn.domain, 40),
+    overview: clip(turn.overview, 900),
+    facts: turn.facts
+      .filter((fact) => fact.value && fact.value !== NOT_VERIFIED)
+      .slice(0, 30)
+      .map((fact) => ({ label: clip(fact.label, 80), value: clip(fact.value, 240) })),
+    pros: (turn.pros ?? []).slice(0, 8).map((item) => clip(item.point, 240)),
+    cons: (turn.cons ?? []).slice(0, 8).map((item) => clip(item.point, 240)),
+    audiences: (turn.audiences ?? []).slice(0, 6).map((item) => clip(item.segment, 240)),
+    objections: (turn.objections ?? [])
+      .slice(0, 8)
+      .map((item) => ({ question: clip(item.question, 180), answer: clip(item.answer, 400) })),
+    focus: clip(focus, 180),
+  };
+}
+
+export function addPracticeRun(state: DeskState, chatId: string, run: PracticeRun): DeskState {
+  return {
+    ...state,
+    chats: state.chats.map((chat) => {
+      if (chat.id !== chatId) return chat;
+      const rest = (chat.practice ?? []).filter((item) => item.sessionId !== run.sessionId);
+      return { ...chat, updatedAt: new Date().toISOString(), practice: [run, ...rest] };
+    }),
+  };
+}
+
+export function setPracticeResult(state: DeskState, sessionId: string, result: PracticeResult): DeskState {
+  return {
+    ...state,
+    chats: state.chats.map((chat) =>
+      (chat.practice ?? []).some((run) => run.sessionId === sessionId)
+        ? {
+            ...chat,
+            practice: (chat.practice ?? []).map((run) => (run.sessionId === sessionId ? { ...run, result } : run)),
+          }
+        : chat,
+    ),
+  };
+}
+
+export function practiceResultFrom(out: {
+  status: string;
+  overall_score: number | null;
+  grade?: string;
+  headline?: string;
+  summary?: string;
+  strengths?: string[];
+  improvements?: string[];
+  next_steps?: string[];
+  duration_seconds?: number | null;
+  results_path: string;
+}): PracticeResult {
+  return {
+    status: out.status,
+    overallScore: out.overall_score ?? null,
+    grade: out.grade || '',
+    headline: out.headline || '',
+    summary: out.summary || '',
+    strengths: out.strengths ?? [],
+    improvements: out.improvements ?? [],
+    nextSteps: out.next_steps ?? [],
+    durationSeconds: out.duration_seconds ?? null,
+    resultsPath: out.results_path,
+    checkedAt: new Date().toISOString(),
+  };
+}
+
+/** A run still worth polling: the call or its scoring has not finished. */
+export function practicePending(run: PracticeRun): boolean {
+  return !run.result || run.result.status === 'in_progress' || run.result.status === 'scoring';
 }
 
 export function searchChats(state: DeskState, query: string): Chat[] {

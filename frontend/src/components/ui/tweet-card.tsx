@@ -5,6 +5,10 @@ import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
+import { InlineNavLink } from "@/components/ui/inline-nav-link";
+
+const TAG_PILL =
+  "inline-flex items-center rounded-full bg-sky-500/10 px-2.5 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300";
 
 const NEXT_IMAGE_HOSTS = new Set([
   "avatars.slack-edge.com",
@@ -105,14 +109,16 @@ export interface TweetStats {
   views: string;
 }
 
+export type TweetTag = string | { label: string; href: string };
+
 export interface TweetProps {
   author: TweetAuthor;
-  content: string;
+  content: React.ReactNode;
   timestamp: string;
   stats: TweetStats;
   mediaUrl?: string;
   media?: React.ReactNode;
-  tags?: string[];
+  tags?: TweetTag[];
   className?: string;
   contentHref?: string;
   liked?: boolean;
@@ -124,7 +130,10 @@ export interface TweetProps {
   onRetweet?: (e: React.MouseEvent) => void;
   onShare?: (e: React.MouseEvent) => void;
   onMore?: (e: React.MouseEvent) => void;
+  /** Rendered in place of the "more" button, e.g. a dropdown menu with its own trigger. */
+  moreMenu?: React.ReactNode;
   footer?: React.ReactNode;
+  headerBadge?: React.ReactNode;
 }
 
 export default function TweetCard({
@@ -146,7 +155,9 @@ export default function TweetCard({
   onRetweet,
   onShare,
   onMore,
+  moreMenu,
   footer,
+  headerBadge,
 }: TweetProps) {
   const likeControlled = typeof onLike === "function";
   const retweetControlled = typeof onRetweet === "function";
@@ -203,12 +214,18 @@ export default function TweetCard({
     <>
       {content}
       {tags?.length ? (
-        <div className="mt-2 flex flex-wrap gap-2 text-sky-600 dark:text-sky-400">
-          {tags.map((tag) => (
-            <span key={tag} className="font-medium">
-              {/^[a-z0-9_]+$/i.test(tag) ? `#${tag}` : tag}
-            </span>
-          ))}
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {tags.map((tag) =>
+            typeof tag === "string" ? (
+              <span key={tag} className={TAG_PILL}>
+                {/^[a-z0-9_]+$/i.test(tag) ? `#${tag}` : tag}
+              </span>
+            ) : (
+              <InlineNavLink key={tag.href} href={tag.href} className={cn(TAG_PILL, "hover:no-underline hover:bg-sky-500/15")}>
+                {tag.label}
+              </InlineNavLink>
+            ),
+          )}
         </div>
       ) : null}
     </>
@@ -238,7 +255,7 @@ export default function TweetCard({
         </div>
 
         <div className="min-w-0 flex-1">
-          <Header author={author} timestamp={timestamp} onMore={onMore} />
+          <Header author={author} timestamp={timestamp} onMore={onMore} moreMenu={moreMenu} badge={headerBadge} />
 
           <div className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed text-gray-700 dark:text-gray-200">
             {contentHref ? (
@@ -260,6 +277,7 @@ export default function TweetCard({
               transition={{ delay: 0.1 }}
             >
               <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/5 to-transparent dark:from-black/20" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- signed media URL */}
               <img
                 src={mediaUrl}
                 alt=""
@@ -366,6 +384,7 @@ function AvatarImage({ src, name }: { src?: string; name: string }) {
     );
   }
   return (
+    // eslint-disable-next-line @next/next/no-img-element -- avatar from the auth provider or storage
     <img
       src={src}
       alt={name}
@@ -388,10 +407,14 @@ const Header = ({
   author,
   timestamp,
   onMore,
+  moreMenu,
+  badge,
 }: {
   author: TweetAuthor;
   timestamp: string;
   onMore?: (e: React.MouseEvent) => void;
+  moreMenu?: React.ReactNode;
+  badge?: React.ReactNode;
 }) => {
   const name = (
     <span className="font-bold text-gray-900 transition-colors group-hover:text-sky-500 dark:text-white">
@@ -419,12 +442,15 @@ const Header = ({
               <span className="text-gray-500">{timestamp}</span>
             </>
           ) : null}
+          {badge}
         </div>
         <p className="mt-0.5 text-[13px] text-gray-500 dark:text-gray-400">
           {profileLine(author.role, author.exp)}
         </p>
       </div>
-      {onMore ? (
+      {moreMenu ? (
+        moreMenu
+      ) : onMore ? (
         <button
           type="button"
           className="text-gray-400 hover:text-gray-700 dark:hover:text-white"

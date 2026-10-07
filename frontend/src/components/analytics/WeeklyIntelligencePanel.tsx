@@ -284,23 +284,9 @@ function MomentumBanner({
   scoreDelta: number
 }) {
   const label = narrative?.momentum_label ?? 'Steady 💪'
-  const colorMap: Record<string, string> = {
-    'On a Roll 🔥':
-      'bg-gradient-to-br from-primary/25 via-card to-muted/40 border-primary/35',
-    'Building 📈':
-      'bg-gradient-to-br from-emerald-500/15 via-card to-muted/40 border-emerald-500/30',
-    'Steady 💪': 'bg-gradient-to-br from-primary/10 via-card to-muted/50 border-border',
-    'Needs Push ⚠️':
-      'bg-gradient-to-br from-amber-500/15 via-card to-muted/40 border-amber-500/35',
-  }
 
   return (
-    <div
-      className={cn(
-        'mt-5 rounded-2xl border p-5',
-        colorMap[label] ?? colorMap['Steady 💪'],
-      )}
-    >
+    <div className="mt-5 rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
@@ -409,7 +395,7 @@ function OverviewTab({ report }: { report: WeeklyIntelligenceReport }) {
   return (
     <div className="mt-5 space-y-4">
       {deepDiveParagraphs.length > 0 && (
-        <section className="rounded-2xl border border-primary/20 bg-gradient-to-b from-primary/10 via-card to-card p-5">
+        <section className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] p-5">
           <div className="mb-4 flex items-center gap-2">
             <Sparkles size={16} className="text-primary" aria-hidden />
             <h4 className="text-xs font-semibold uppercase tracking-widest text-primary">
@@ -710,7 +696,7 @@ function TimingTab({
 
   return (
     <div className="mt-5 space-y-4">
-      <div className="rounded-2xl border border-blue-500/20 bg-blue-900/20 p-5">
+      <div className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] p-5">
         <div className="mb-2 text-xs font-semibold uppercase tracking-widest text-blue-400">
           Your peak performance window
         </div>

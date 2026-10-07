@@ -10,7 +10,7 @@ from xml.etree import ElementTree
 import httpx
 
 from .algorithms import strip_html
-from .catalog import rss_urls
+from .catalog import rss_urls, search_url
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +53,8 @@ def dedupe_articles(articles: list[dict]) -> list[dict]:
     return unique
 
 
-def fetch_industry_articles(industry: str, *, limit: int = 8) -> list[dict]:
+def fetch_industry_articles(industry: str, *, limit: int = 18, per_topic: int = 3) -> list[dict]:
+    """A few articles from every topic, so one busy search cannot fill the whole industry feed."""
     urls = rss_urls(industry)
     if not urls:
         return []
@@ -66,10 +67,28 @@ def fetch_industry_articles(industry: str, *, limit: int = 8) -> list[dict]:
             except httpx.HTTPError:
                 logger.warning("pulse rss failed for %s", keyword)
                 continue
-            found.extend(parse_rss(response.text, "Google News"))
-            if len(dedupe_articles(found)) >= limit:
-                break
+            seen = {item.get("url") for item in found}
+            fresh = [
+                item
+                for item in dedupe_articles(parse_rss(response.text, "Google News"))
+                if item.get("url") not in seen
+            ]
+            found.extend({**item, "topic": keyword} for item in fresh[:per_topic])
     return dedupe_articles(found)[:limit]
+
+
+def fetch_query_articles(query: str, *, limit: int = 5) -> list[dict]:
+    """One Google News search. A failed fetch is an empty list, never an error on a page load."""
+    try:
+        with httpx.Client(
+            timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}
+        ) as client:
+            response = client.get(search_url(query))
+            response.raise_for_status()
+    except httpx.HTTPError:
+        logger.warning("pulse news fetch failed for %s", query)
+        return []
+    return dedupe_articles(parse_rss(response.text, "Google News"))[:limit]
 
 
 def _text(node: ElementTree.Element, tag: str) -> str:

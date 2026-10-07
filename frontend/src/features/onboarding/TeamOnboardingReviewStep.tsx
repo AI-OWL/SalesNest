@@ -41,7 +41,13 @@ import {
 import { OnboardingDnaCompactBar } from '@/features/onboarding/OnboardingDnaCompactBar';
 import { OnboardingConfirmRow } from '@/features/onboarding/onboardingStepChrome';
 import { DNA_REVIEW_COMPLETENESS_THRESHOLD } from '@/features/onboarding/teamDnaReviewFields';
-import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
+import type { RagGapReport, RagUnreadableFile } from '@/features/onboarding/rag/onboardingRagApi';
+import { UnreadableFilesNotice } from '@/features/onboarding/rag/UnreadableFilesNotice';
+import { CompanyHealthSignals } from '@/features/onboarding/CompanyHealthSignals';
+import { ConflictsSection } from '@/features/onboarding/conflicts/ConflictsSection';
+import { resolvedConflictPatch } from '@/features/onboarding/conflicts/conflictResolution';
+import type { CompanyInfoConflict } from '@/lib/api/companyInformation';
+import { reviewFieldFreshness } from '@/features/onboarding/reviewFieldFreshness';
 import { DNA_ENHANCEMENT_FIELD_IDS, resolveDisplayDnaPct } from '@/features/onboarding/buildOnboardingDnaGapHints';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
@@ -94,10 +100,13 @@ export type TeamOnboardingReviewStepProps = {
   /** Inline flow: review only — continue to welcome when DNA >= 80%. */
   embeddedReviewOnly?: boolean;
   onContinueToLegal?: (ctx?: { companyName: string; dnaPct: number }) => void | Promise<void>;
+  /** Uploaded files that contributed nothing (listed by name, never counted). */
+  unreadableFiles?: RagUnreadableFile[];
 };
 
 export function TeamOnboardingReviewStep({
   gapReport: gapReportProp,
+  unreadableFiles = [],
   dnaPct: dnaPctProp = 0,
   embeddedTestMode = false,
   onTestComplete,
@@ -135,6 +144,9 @@ export function TeamOnboardingReviewStep({
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [activeTabIndex, setActiveTabIndex] = useState(0);
   const [liveDnaPct, setLiveDnaPct] = useState<number>(0);
+  const [unresolvedConflicts, setUnresolvedConflicts] = useState(0);
+  const valuesRef = useRef<DnaReviewValues>({});
+  valuesRef.current = values;
 
   const uploadSections = useMemo(() => groupReviewFieldsByUploadSection(DNA_REVIEW_FIELD_DEFS), []);
   const activeGroup = uploadSections[activeTabIndex] ?? uploadSections[0];
@@ -154,12 +166,35 @@ export function TeamOnboardingReviewStep({
 
   const dnaReady = serverDnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD;
   const legalOk = !requireLegal || legalAccepted;
+  const conflictsBlocking = !isTestMode && unresolvedConflicts > 0;
 
   const canConfirm =
     isTestMode ||
-    (embeddedReviewOnly
-      ? serverDnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD
-      : canConfirmDnaReview(serverDnaPct, values, flaggedLabels) && legalOk);
+    (!conflictsBlocking &&
+      (embeddedReviewOnly
+        ? serverDnaPct >= DNA_REVIEW_COMPLETENESS_THRESHOLD
+        : canConfirmDnaReview(serverDnaPct, values, flaggedLabels) && legalOk));
+
+  const handleConflictCounts = useCallback((counts: { unresolved: number }) => {
+    setUnresolvedConflicts(counts.unresolved);
+  }, []);
+
+  const applyConflictValue = useCallback(async (conflict: CompanyInfoConflict, value: string) => {
+    const resolved = resolvedConflictPatch(DNA_REVIEW_FIELD_DEFS, valuesRef.current, conflict, value);
+    if (!resolved) return;
+    const { rowId, nextRow, patch } = resolved;
+    if (Object.keys(patch).length) {
+      const { error } = await patchCompanyDna(patch);
+      if (error) throw new Error(`Couldn't save this value (${error}).`);
+    }
+    setValues((prev) => ({ ...prev, [rowId]: nextRow }));
+    baselineRef.current = { ...baselineRef.current, [rowId]: nextRow };
+    setEditedIds((prev) => {
+      const nextSet = new Set(prev);
+      nextSet.delete(rowId);
+      return nextSet;
+    });
+  }, []);
 
   useEffect(() => {
     if (embeddedTestMode) {
@@ -245,7 +280,7 @@ export function TeamOnboardingReviewStep({
   }, [activeTabIndex]);
 
   const handleConfirm = useCallback(async () => {
-    if (confirmBusy || (!isTestMode && !canConfirm && !embeddedReviewOnly)) return;
+    if (confirmBusy || conflictsBlocking || (!isTestMode && !canConfirm && !embeddedReviewOnly)) return;
     setConfirmBusy(true);
     setConfirmError(null);
     try {
@@ -312,6 +347,7 @@ export function TeamOnboardingReviewStep({
     }
   }, [
     confirmBusy,
+    conflictsBlocking,
     canConfirm,
     values,
     router,
@@ -363,6 +399,12 @@ export function TeamOnboardingReviewStep({
       />
 
       <OnboardingDnaCompactBar dnaPct={serverDnaPct} />
+
+      {!isTestMode ? (
+        <ConflictsSection onApplyValue={applyConflictValue} onCountsChange={handleConflictCounts} />
+      ) : null}
+
+      {!isTestMode ? <CompanyHealthSignals health={gapReport?.health} /> : null}
 
       {!isTestMode && orgMismatch ? (
         <ReviewCallout tone="warn">
@@ -454,6 +496,7 @@ export function TeamOnboardingReviewStep({
                   value={values[def.id] ?? ''}
                   status={fieldGapStatus(def, values[def.id] ?? '', flaggedLabels, editedIds)}
                   flaggedMissing={false}
+                  freshness={reviewFieldFreshness(def.ragFieldKeys, gapReport?.health)}
                   onChange={(next) => handleFieldChange(def.id, next)}
                 />
               ))}
@@ -522,12 +565,20 @@ export function TeamOnboardingReviewStep({
           </div>
         ) : null}
 
+        {!isTestMode && unreadableFiles.length > 0 ? (
+          <div className="shrink-0 border-t border-[color:var(--line)] px-5 py-3 sm:px-7">
+            <UnreadableFilesNotice files={unreadableFiles} />
+          </div>
+        ) : null}
+
         <OnboardingCardFooter className="shrink-0 border-t border-[color:var(--line)] bg-[color:var(--s1)]">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sn-xs leading-relaxed text-[color:var(--t3)]">
               {isTestMode
                 ? 'End of UI preview.'
-                : embeddedReviewOnly
+                : conflictsBlocking
+                  ? `Resolve or defer ${unresolvedConflicts} conflicting ${unresolvedConflicts === 1 ? 'answer' : 'answers'} above to continue.`
+                  : embeddedReviewOnly
                   ? isLastTab
                     ? dnaReady
                       ? `Last section · DNA is ${serverDnaPct}%. Continue to welcome.`
@@ -576,6 +627,7 @@ export function TeamOnboardingReviewStep({
                 size="lg"
                 disabled={
                   confirmBusy ||
+                  conflictsBlocking ||
                   (!isTestMode && orgMismatch) ||
                   (!isTestMode && !embeddedReviewOnly && !canConfirm)
                 }

@@ -140,7 +140,9 @@ def energy_tag(pitch_range: float | None, volume_variance: float | None) -> str 
     return "medium"
 
 
-def build_style(samples: list[CallDeliveryFacts], *, disputed_at: int | None = None) -> StyleSnapshot:
+def build_style(
+    samples: list[CallDeliveryFacts], *, disputed_at: int | None = None
+) -> StyleSnapshot:
     window = samples[-STYLE_WINDOW:]
     count = len(samples)
     wpms = [_wpm(row) for row in window]
@@ -199,12 +201,12 @@ def pace_sentence(style: StyleSnapshot | None) -> str | None:
     return f"You tend to talk at about {pace} words a minute, from your last {min(calls, STYLE_WINDOW)} calls."
 
 
-def manager_skill_line(name: str, event_type: str, flagged_calls: int, recent_calls: int, already_told: bool) -> str:
+def manager_skill_line(
+    name: str, event_type: str, flagged_calls: int, recent_calls: int, already_told: bool
+) -> str:
     what = _MANAGER_FACT[event_type]
     told = f" {name} already got a tip on this." if already_told else ""
-    return (
-        f"{name}'s {what} — flagged on {flagged_calls} of the last {recent_calls} calls.{told}"
-    )
+    return f"{name}'s {what} — flagged on {flagged_calls} of the last {recent_calls} calls.{told}"
 
 
 def owner_pattern_line(event_type: str, flagged_calls: int, sample_calls: int) -> str:

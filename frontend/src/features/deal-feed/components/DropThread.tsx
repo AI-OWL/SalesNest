@@ -1,16 +1,33 @@
 'use client';
 
-import { useState } from 'react';
-import Link from 'next/link';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { addReaction, createReply, getThread, removeDrop, removeReaction, removeReply } from '@/features/deal-feed/api';
+import { createReply, getThread, removeDrop, removeReply, type Reply } from '@/features/deal-feed/api';
 import { DropCard } from '@/features/deal-feed/components/DropCard';
+import { DropSkeletons } from '@/features/deal-feed/components/DropColumn';
 import { FlockShell, flockButtonClass } from '@/features/deal-feed/components/FlockFrame';
 import { FloorFace } from '@/features/deal-feed/components/FloorFace';
-import { dropStatusLine, floorHandle, floorProfileLine, formatFloorTime, groupReplies } from '@/features/deal-feed/model';
+import { LikeButton } from '@/features/deal-feed/components/LikeButton';
+import { FloorText } from '@/features/deal-feed/components/FloorText';
+import { useMentionAutocomplete } from '@/features/deal-feed/components/MentionAutocomplete';
+import { FormatButtons, useTextFormatting } from '@/features/deal-feed/components/FormatTools';
+import { ReportDialog } from '@/features/deal-feed/components/ReportDialog';
+import {
+  MAX_REPLY_CHARS,
+  MAX_VISUAL_DEPTH,
+  buildReplyTree,
+  countReplies,
+  dropStatusLine,
+  flattenReplies,
+  floorHandle,
+  floorProfileLine,
+  formatFloorTime,
+  type ReplyTreeNode,
+} from '@/features/deal-feed/model';
 import { flockCopy } from '@/lib/wording/flock';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
+import { useAuthStore } from '@/store/authStore';
 
 export function DropThread({ dropId }: { dropId: string }) {
   const role = useAuthRole();
@@ -25,6 +42,9 @@ export function DropThread({ dropId }: { dropId: string }) {
   const [parentId, setParentId] = useState<string | null>(null);
   const [parentName, setParentName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const replyRef = useRef<HTMLTextAreaElement>(null);
+  const mention = useMentionAutocomplete({ text, setText, textareaRef: replyRef });
+  const format = useTextFormatting(replyRef, text, setText);
   const reply = useMutation({
     mutationFn: () => createReply(dropId, text.trim(), parentId ?? undefined),
     onSuccess: () => {
@@ -37,11 +57,6 @@ export function DropThread({ dropId }: { dropId: string }) {
     },
     onError: (err: Error) => setError(err.message),
   });
-  const react = useMutation({
-    mutationFn: ({ kind, remove }: { kind: string; remove: boolean }) =>
-      remove ? removeReaction(dropId, kind) : addReaction(dropId, kind),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['flock', 'thread', dropId] }),
-  });
   const remove = useMutation({
     mutationFn: () => removeDrop(dropId),
     onSuccess: () => {
@@ -52,26 +67,37 @@ export function DropThread({ dropId }: { dropId: string }) {
   const removeOne = useMutation({
     mutationFn: (replyId: string) => removeReply(dropId, replyId),
     onSuccess: () => {
+      setError(null);
       void queryClient.invalidateQueries({ queryKey: ['flock', 'thread', dropId] });
       void queryClient.invalidateQueries({ queryKey: ['flock', 'drops'] });
     },
+    onError: (err: Error) => setError(err.message),
   });
 
   const data = thread.data;
-  const grouped = groupReplies(data?.replies ?? []);
+  const tree = buildReplyTree(data?.replies ?? []);
+  const names = new Map((data?.replies ?? []).map((row) => [row.id, row.author_name]));
+  const actions: ReplyActions = {
+    canWrite: Boolean(data?.can_write),
+    nameOf: (id) => (id ? names.get(id) || null : null),
+    onAnswer: (row) => {
+      setParentId(row.id);
+      setParentName(row.author_name);
+      document.getElementById('flock-reply')?.focus();
+    },
+    onRemove: (row) => removeOne.mutate(row.id),
+    onLiked: () => void queryClient.invalidateQueries({ queryKey: ['flock', 'thread', dropId] }),
+  };
 
   return (
     <FlockShell>
-      <Link href="/flock" className="text-sm text-[color:var(--t2)]">
-        {flockCopy.back}
-      </Link>
       <h1 className="text-sn-xl font-bold text-[color:var(--t1)]">{flockCopy.thread}</h1>
-      {thread.isLoading ? <p className="text-sm text-[color:var(--t2)]">{flockCopy.loading}</p> : null}
+      {thread.isLoading ? <DropSkeletons count={2} /> : null}
       {thread.isError ? <p className="text-sm text-[color:var(--t1)]">{flockCopy.loadError}</p> : null}
       {data ? (
         <DropCard
           drop={data.drop}
-          onToggle={(kind) => react.mutate({ kind, remove: data.drop.my_reactions.includes(kind) })}
+          showRooftop={data.cross_dealership}
           onRemove={() => remove.mutate()}
           onReply={() => {
             setParentId(null);
@@ -80,25 +106,10 @@ export function DropThread({ dropId }: { dropId: string }) {
           }}
         />
       ) : null}
-      {data && grouped.roots.length === 0 ? <p className="text-sm text-[color:var(--t2)]">{flockCopy.emptyThread}</p> : null}
+      {data && tree.length === 0 ? <p className="text-sm text-[color:var(--t2)]">{flockCopy.emptyThread}</p> : null}
       <div className="flex flex-col">
-        {grouped.roots.map((root) => (
-          <div key={root.id} className="border-l border-[color:var(--line)] pl-4">
-            <ReplyBlock
-              reply={root}
-              onAnswer={() => {
-                setParentId(root.id);
-                setParentName(root.author_name);
-                document.getElementById('flock-reply')?.focus();
-              }}
-              onRemove={() => removeOne.mutate(root.id)}
-            />
-            {(grouped.children.get(root.id) ?? []).map((child) => (
-              <div key={child.id} className="ml-6 border-l border-[color:var(--line)] pl-4">
-                <ReplyBlock reply={child} onRemove={() => removeOne.mutate(child.id)} />
-              </div>
-            ))}
-          </div>
+        {tree.map((node) => (
+          <ReplyBranch key={node.reply.id} node={node} depth={0} actions={actions} />
         ))}
       </div>
       {data?.can_write ? (
@@ -125,74 +136,154 @@ export function DropThread({ dropId }: { dropId: string }) {
               </button>
             </p>
           ) : null}
-          <textarea
-            id="flock-reply"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder={flockCopy.replyPlaceholder}
-            rows={3}
-            maxLength={1000}
-            className="w-full rounded-lg border border-[color:var(--line)] bg-[color:var(--bg)] px-3 py-2 text-base"
-          />
-          <p className="text-sm text-[color:var(--t2)]">{flockCopy.composeReminder}</p>
-          {error ? <p className="text-sm">{error}</p> : null}
-          <button type="submit" className={flockButtonClass()} disabled={reply.isPending}>
-            {flockCopy.replyCta}
-          </button>
+          <div className="relative">
+            <textarea
+              id="flock-reply"
+              ref={replyRef}
+              value={text}
+              onChange={(event) => {
+                setText(event.target.value);
+                mention.syncCaret();
+              }}
+              onSelect={mention.syncCaret}
+              onKeyDown={(event) => {
+                if (format.onShortcut(event)) return;
+                mention.onKeyDown(event);
+              }}
+              placeholder={flockCopy.replyPlaceholder}
+              rows={3}
+              maxLength={MAX_REPLY_CHARS}
+              className="w-full resize-none rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)] px-4 py-3 text-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)] focus:border-[color:var(--blue)]"
+            />
+            {mention.panel}
+          </div>
+          {error ? (
+            <p role="alert" className="text-sm text-[color:var(--r)]">
+              {error}
+            </p>
+          ) : null}
+          <div className="flex items-center justify-between gap-3">
+            <div className="-ml-2 flex flex-wrap items-center">
+              <FormatButtons onFormat={format.apply} onEmoji={format.insert} disabled={reply.isPending} />
+            </div>
+            <button
+              type="submit"
+              className="rounded-full bg-[color:var(--blue)] px-5 py-2 text-[15px] font-bold text-white hover:bg-[color:var(--blue-h)] disabled:opacity-50"
+              disabled={reply.isPending || !text.trim()}
+            >
+              {reply.isPending ? flockCopy.loading : flockCopy.replyCta}
+            </button>
+          </div>
+          {text.trim() ? <p className="text-xs text-[color:var(--t3)]">{flockCopy.composeReminder}</p> : null}
         </form>
       ) : null}
     </FlockShell>
   );
 }
 
+type ReplyActions = {
+  canWrite: boolean;
+  nameOf: (id: string | null) => string | null;
+  onAnswer: (reply: Reply) => void;
+  onRemove: (reply: Reply) => void;
+  onLiked: () => void;
+};
+
+/** Depth 0 and 1 are drawn as nested levels. Anything deeper is folded behind one link, then listed flat. */
+function ReplyBranch({ node, depth, actions }: { node: ReplyTreeNode<Reply>; depth: number; actions: ReplyActions }) {
+  const [expanded, setExpanded] = useState(false);
+  const nestChildren = depth + 1 < MAX_VISUAL_DEPTH;
+  const folded = countReplies(node.children);
+  return (
+    <div className={depth === 0 ? 'border-l border-[color:var(--line)] pl-4' : 'ml-6 border-l border-[color:var(--line)] pl-4'}>
+      <ReplyBlock reply={node.reply} actions={actions} />
+      {nestChildren
+        ? node.children.map((child) => <ReplyBranch key={child.reply.id} node={child} depth={depth + 1} actions={actions} />)
+        : null}
+      {!nestChildren && folded > 0 && !expanded ? (
+        <button
+          type="button"
+          className="mb-2 ml-14 text-sm font-medium text-[color:var(--blue)]"
+          onClick={() => setExpanded(true)}
+        >
+          {flockCopy.moreReplies(folded)}
+        </button>
+      ) : null}
+      {!nestChildren && expanded
+        ? flattenReplies(node.children).map((row) => (
+            <ReplyBlock key={row.id} reply={row} actions={actions} answeringName={actions.nameOf(row.parent_comment_id)} />
+          ))
+        : null}
+    </div>
+  );
+}
+
 function ReplyBlock({
   reply,
-  onAnswer,
-  onRemove,
+  actions,
+  answeringName,
 }: {
-  reply: {
-    id: string;
-    author_id: string;
-    author_name: string;
-    author_role?: string;
-    author_xp?: number;
-    text: string;
-    safety_status: string;
-    can_delete: boolean;
-    created_at: string;
-  };
-  onAnswer?: () => void;
-  onRemove?: () => void;
+  reply: Reply;
+  actions: ReplyActions;
+  answeringName?: string | null;
 }) {
+  const viewerId = useAuthStore((state) => state.user?.id);
+  const [reportOpen, setReportOpen] = useState(false);
+  if (reply.is_deleted) {
+    return <p className="py-3 pl-14 text-sm italic text-[color:var(--t3)]">{flockCopy.removedReply}</p>;
+  }
   const notice = dropStatusLine(reply.safety_status, flockCopy.pending, flockCopy.rejected);
+  const live = reply.safety_status === 'approved';
+  const canReport = live && Boolean(viewerId) && viewerId !== reply.author_id;
   return (
     <div className="py-3">
       <FloorFace
         name={reply.author_name}
-        userId={reply.author_id}
+        userId={reply.author_id ?? ''}
         time={formatFloorTime(reply.created_at)}
         meta={floorProfileLine(reply.author_role, reply.author_xp)}
       />
-      <p className="mt-2 whitespace-pre-wrap pl-14 text-base leading-relaxed text-[color:var(--t1)]">{reply.text}</p>
+      {answeringName ? (
+        <p className="mt-1 pl-14 text-xs text-[color:var(--t3)]">{flockCopy.replyingInline(floorHandle(answeringName))}</p>
+      ) : null}
+      <div className="mt-2 pl-14 text-base leading-relaxed text-[color:var(--t1)]">
+        <FloorText text={reply.text} mentions={reply.mentions} />
+      </div>
       {notice ? <p className="mt-1 pl-14 text-sm text-[color:var(--t2)]">{notice}</p> : null}
-      <div className="mt-2 flex gap-4 pl-14">
-        {onAnswer ? (
-          <button type="button" className="text-sm text-[color:var(--blue)]" onClick={onAnswer}>
+      <div className="mt-2 flex items-center gap-4 pl-14">
+        <LikeButton
+          likeableType="comment"
+          likeableId={reply.id}
+          initiallyLiked={reply.liked_by_me}
+          initialCount={reply.like_count}
+          disabled={!live}
+          onSaved={actions.onLiked}
+        />
+        {actions.canWrite && live ? (
+          <button type="button" className="text-sm text-[color:var(--blue)]" onClick={() => actions.onAnswer(reply)}>
             {flockCopy.replyCta}
           </button>
         ) : null}
-        {reply.can_delete && onRemove ? (
+        {reply.can_delete ? (
           <button
             type="button"
             className="text-sm text-[color:var(--t2)] hover:text-[color:var(--t1)]"
             onClick={() => {
-              if (window.confirm(flockCopy.removeReplyConfirm)) onRemove();
+              if (window.confirm(flockCopy.removeReplyConfirm)) actions.onRemove(reply);
             }}
           >
             {flockCopy.removeReply}
           </button>
         ) : null}
+        {canReport ? (
+          <button type="button" className="text-sm text-[color:var(--t2)] hover:text-[color:var(--t1)]" onClick={() => setReportOpen(true)}>
+            {flockCopy.reportAction}
+          </button>
+        ) : null}
       </div>
+      {canReport ? (
+        <ReportDialog open={reportOpen} onOpenChange={setReportOpen} targetType="comment" targetId={reply.id} />
+      ) : null}
     </div>
   );
 }

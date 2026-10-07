@@ -45,6 +45,7 @@ export const ADMIN_ONLY_NOTIFICATION_TYPES = new Set([
   'owner_portfolio_alert',
   'owner_weekly_digest',
   'crm_sync_unhealthy',
+  'company_info.field_flagged',
 ]);
 
 export const REP_INBOX_NOTIFICATION_TYPES = new Set([
@@ -60,6 +61,12 @@ export const DEAL_FEED_SHARED_NOTIFICATION_TYPES = new Set([
   'reply.on_your_drop',
   'recognition.received',
   'drop.rejected',
+  'flock.like',
+  'flock.comment',
+  'flock.reply',
+  'flock.share',
+  'flock.mention',
+  'flock.follow',
 ]);
 
 function normalizeInboxRole(role?: string | null): 'admin' | 'salesrep' {
@@ -82,7 +89,7 @@ export function notificationVisibleForRole(
   const t = String(type || '').toLowerCase();
   const canonical = normalizeInboxRole(role);
   if (DEAL_FEED_SHARED_NOTIFICATION_TYPES.has(t)) return true;
-  if (t === 'drop.flagged_needs_review') return canonical === 'admin';
+  if (t === 'drop.flagged_needs_review' || t === 'company_info.field_flagged') return canonical === 'admin';
   if (canonical === 'admin') {
     return !REP_INBOX_NOTIFICATION_TYPES.has(t);
   }

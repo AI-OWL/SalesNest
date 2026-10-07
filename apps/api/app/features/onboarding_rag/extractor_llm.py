@@ -9,7 +9,7 @@ we resolve those back to filename/page citations.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
 from app.features.hatch_ai.llm import openai_chat_json
@@ -37,10 +37,20 @@ class ContextChunk:
 
 
 @dataclass
+class ExtractedAlternative:
+    """A different value for the same field that the model found in other chunks."""
+
+    value: object
+    source_numbers: List[int]
+    confidence: Optional[float] = None
+
+
+@dataclass
 class ExtractedField:
     value: object
     confidence: float
     source_numbers: List[int]
+    alternatives: List[ExtractedAlternative] = field(default_factory=list)
 
 
 def _kind_instruction(spec: FieldSpec) -> str:
@@ -86,7 +96,12 @@ def _fields_prompt(
         "Do not require a top-level heading that matches the field name. "
         "For every field, return the best-supported value, a confidence in [0,1], and the "
         "list of context chunk numbers you used. If the context does not support a field, "
-        "return an empty value with confidence 0 and no sources. Return only valid JSON."
+        "return an empty value with confidence 0 and no sources. "
+        "For single-answer fields (not arrays): if chunks from DIFFERENT files state values "
+        "that cannot both be true (e.g. two different prices or sales-cycle lengths), put the "
+        "best-supported value in value and list every other such value in conflicting_values, "
+        "each with its own source_chunks. Rewordings, summaries, or more/less detailed versions "
+        "of the same fact are NOT conflicts. Return only valid JSON."
     )
     hint = f"\n\n{retry_hint.strip()}\n" if (retry_hint or "").strip() else ""
     user = f"""CONTEXT CHUNKS (cite by their bracket number):
@@ -98,10 +113,14 @@ FIELDS TO EXTRACT (group: {group_name}):
 Return JSON exactly as:
 {{
   "fields": {{
-    "<field_key>": {{ "value": <string-or-array>, "confidence": <0..1>, "source_chunks": [<numbers>] }}
+    "<field_key>": {{
+      "value": <string-or-array>, "confidence": <0..1>, "source_chunks": [<numbers>],
+      "conflicting_values": [{{ "value": <string>, "confidence": <0..1>, "source_chunks": [<numbers>] }}]
+    }}
   }}
 }}
-Only include the field_keys listed above. Confidence reflects how directly the context supports the value."""
+Only include the field_keys listed above. Confidence reflects how directly the context supports the value.
+Omit conflicting_values (or use []) when the sources agree."""
     return system, user
 
 
@@ -118,17 +137,43 @@ def _parse_extracted_fields(
     for key, payload in raw_fields.items():
         if key not in valid_keys or not isinstance(payload, dict):
             continue
-        value = payload.get("value")
-        try:
-            confidence = float(payload.get("confidence", 0.0))
-        except (TypeError, ValueError):
-            confidence = 0.0
-        confidence = max(0.0, min(1.0, confidence))
-        src = payload.get("source_chunks") or []
-        source_numbers = (
-            [int(n) for n in src if isinstance(n, (int, float))] if isinstance(src, list) else []
+        out[key] = ExtractedField(
+            value=payload.get("value"),
+            confidence=_clamp_confidence(payload.get("confidence", 0.0)) or 0.0,
+            source_numbers=_chunk_numbers(payload.get("source_chunks")),
+            alternatives=_parse_alternatives(payload.get("conflicting_values")),
         )
-        out[key] = ExtractedField(value=value, confidence=confidence, source_numbers=source_numbers)
+    return out
+
+
+def _clamp_confidence(raw: object) -> Optional[float]:
+    try:
+        return max(0.0, min(1.0, float(raw)))  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return None
+
+
+def _chunk_numbers(raw: object) -> List[int]:
+    if not isinstance(raw, list):
+        return []
+    return [int(n) for n in raw if isinstance(n, (int, float)) and not isinstance(n, bool)]
+
+
+def _parse_alternatives(raw: object) -> List[ExtractedAlternative]:
+    """Shape-check only; whether an alternative is a real conflict is decided in conflict_check."""
+    if not isinstance(raw, list):
+        return []
+    out: List[ExtractedAlternative] = []
+    for item in raw[:5]:
+        if not isinstance(item, dict):
+            continue
+        out.append(
+            ExtractedAlternative(
+                value=item.get("value"),
+                source_numbers=_chunk_numbers(item.get("source_chunks")),
+                confidence=_clamp_confidence(item.get("confidence")),
+            )
+        )
     return out
 
 
@@ -180,6 +225,8 @@ async def extract_group(
         cited: set[int] = set()
         for extracted in fields.values():
             cited.update(getattr(extracted, "source_numbers", None) or [])
+            for alt in getattr(extracted, "alternatives", None) or []:
+                cited.update(alt.source_numbers)
         tight_chunks = [c for c in chunks if c.number in cited] if cited else list(chunks)[:3]
         if not tight_chunks:
             tight_chunks = list(chunks)[:3]

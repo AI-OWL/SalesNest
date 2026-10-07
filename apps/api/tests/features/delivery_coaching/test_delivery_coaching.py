@@ -2,16 +2,15 @@
 
 import ast
 import inspect
-
 from types import SimpleNamespace
 
 from app.core.config import Settings
 from app.features.delivery_coaching.algorithms import (
+    _TEMPLATES,
     TRACK_A_EVENTS,
     CallDeliveryFacts,
     SkillFlag,
     StyleSnapshot,
-    _TEMPLATES,
     confidence_level,
     contains_banned_term,
     delivery_skill_score,
@@ -28,10 +27,7 @@ from app.features.delivery_coaching.schemas import (
     OwnerSessionResponse,
     TeamCoachingResponse,
 )
-from app.features.delivery_coaching.service import (
-    DeliveryCoachingService,
-    _manager_payload,
-)
+from app.features.delivery_coaching.service import DeliveryCoachingService, _manager_payload
 from app.models.delivery_coaching import CoachingMessageShown, RepStyleProfile, SkillEvent
 from app.models.session_scores import SessionScore
 
@@ -60,9 +56,17 @@ def test_same_flags_for_two_different_ways_of_talking():
 
 
 def test_skill_flags_do_not_read_pitch_energy_or_pause():
-    tree = ast.parse(inspect.getsource(skill_flags) + "\n" + inspect.getsource(delivery_skill_score))
+    tree = ast.parse(
+        inspect.getsource(skill_flags) + "\n" + inspect.getsource(delivery_skill_score)
+    )
     attrs = {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
-    for token in ("pitch_range", "volume_variance", "pause_after_question_seconds", "baseline_wpm", "baseline_energy_level"):
+    for token in (
+        "pitch_range",
+        "volume_variance",
+        "pause_after_question_seconds",
+        "baseline_wpm",
+        "baseline_energy_level",
+    ):
         assert token not in attrs
     assert TRACK_A_EVENTS == frozenset({"filler_word", "interruption", "trailing_volume_on_close"})
 

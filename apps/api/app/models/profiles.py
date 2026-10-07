@@ -27,6 +27,8 @@ class Profile(Base):
     onboarding_path = Column(String(20), nullable=True)
     onboarding_data = Column(JSONB, nullable=True)
     hatch_required = Column(Boolean, nullable=False, default=False)
+    # Flock @handle; a DB trigger assigns one on insert (migrations/flock_social_layer.sql).
+    handle = Column(String, nullable=True, unique=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=datetime.utcnow)
     updated_at = Column(
         DateTime(timezone=True),

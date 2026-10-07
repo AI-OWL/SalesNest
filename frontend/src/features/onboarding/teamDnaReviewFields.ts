@@ -18,6 +18,8 @@ export type DnaReviewFieldDef = {
   sectionTitle: string;
   /** Human labels from gap_report.missing_fields that flag this row. */
   gapLabels: string[];
+  /** onboarding_rag field registry keys whose extraction feeds this row (freshness tags). */
+  ragFieldKeys: string[];
   multiline?: boolean;
   placeholder?: string;
 };
@@ -60,6 +62,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'company',
     sectionTitle: 'Company',
     gapLabels: ['Company name'],
+    ragFieldKeys: ['company_setup.organization_name'],
     placeholder: 'Your organization name',
   },
   {
@@ -69,6 +72,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'company',
     sectionTitle: 'Company',
     gapLabels: ['Industry'],
+    ragFieldKeys: ['company_setup.industry_description', 'company_setup.industry_detail'],
     placeholder: 'Industry or vertical',
   },
   {
@@ -78,6 +82,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'company',
     sectionTitle: 'Company',
     gapLabels: ['Market niche'],
+    ragFieldKeys: ['company_setup.market_niche', 'company_setup.market_niche_detail'],
     placeholder: 'Specific niche or segment you serve',
   },
   {
@@ -87,6 +92,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'product',
     sectionTitle: 'Products & Services',
     gapLabels: ['Core product or service', 'One-line pitch'],
+    ragFieldKeys: ['products.core_product_service', 'products.one_line_pitch'],
     multiline: true,
     placeholder: 'What you sell and how you describe it',
   },
@@ -97,6 +103,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'product',
     sectionTitle: 'Products & Services',
     gapLabels: ['Key features or differentiators'],
+    ragFieldKeys: ['products.key_features_or_differentiators'],
     multiline: true,
     placeholder: 'What makes your offer distinct',
   },
@@ -107,6 +114,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'product',
     sectionTitle: 'Products & Services',
     gapLabels: ['Pricing & deal economics'],
+    ragFieldKeys: ['products.deal_economics', 'products.pricing_model', 'sales_process.acv_deal_size'],
     multiline: true,
     placeholder: 'Pricing model, ACV, contract terms',
   },
@@ -117,6 +125,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'icp',
     sectionTitle: 'Prospects',
     gapLabels: ['Ideal customer profile'],
+    ragFieldKeys: ['icp.ideal_customer_profile'],
     multiline: true,
     placeholder: 'Who you sell to',
   },
@@ -127,6 +136,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'icp',
     sectionTitle: 'Prospects',
     gapLabels: ['Primary buyer persona'],
+    ragFieldKeys: ['icp.primary_buyer_persona', 'icp.primary_buyer_role'],
     placeholder: 'Title, role, or department',
   },
   {
@@ -136,6 +146,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'icp',
     sectionTitle: 'Prospects',
     gapLabels: ['Customer pain points'],
+    ragFieldKeys: ['icp.pain_points'],
     multiline: true,
     placeholder: 'Problems your buyers face',
   },
@@ -146,6 +157,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'objections',
     sectionTitle: 'Objections',
     gapLabels: ['Common objections'],
+    ragFieldKeys: ['icp.common_objections'],
     multiline: true,
     placeholder: 'One objection per line',
   },
@@ -156,6 +168,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'objections',
     sectionTitle: 'Objections',
     gapLabels: ['Top competitors'],
+    ragFieldKeys: ['products.top_competitors'],
     multiline: true,
     placeholder: 'One competitor per line',
   },
@@ -166,6 +179,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'sales-process',
     sectionTitle: 'Sales Process',
     gapLabels: ['Sales motion'],
+    ragFieldKeys: ['sales_process.sales_motion', 'sales_process.sales_cycle_length'],
     multiline: true,
     placeholder: 'How your team sells (inbound, outbound, PLG, etc.)',
   },
@@ -176,6 +190,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'sales-process',
     sectionTitle: 'Sales Process',
     gapLabels: ['Sales scripts and closing'],
+    ragFieldKeys: ['sales_process.scripts_and_closing'],
     multiline: true,
     placeholder: 'Talk tracks, discovery, closing steps',
   },
@@ -186,6 +201,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'team-culture',
     sectionTitle: 'Team & culture',
     gapLabels: ['Top performer profile'],
+    ragFieldKeys: ['training.top_performer_description'],
     multiline: true,
     placeholder: 'What great looks like on your team',
   },
@@ -196,6 +212,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'team-culture',
     sectionTitle: 'Team & culture',
     gapLabels: ['Core values', 'Day-one culture message'],
+    ragFieldKeys: ['communication.core_values', 'communication.day_one_pride'],
     multiline: true,
     placeholder: 'Values and culture signals',
   },
@@ -206,6 +223,7 @@ export const DNA_REVIEW_FIELD_DEFS: DnaReviewFieldDef[] = [
     uploadSectionId: 'anything-else',
     sectionTitle: 'Anything else',
     gapLabels: [],
+    ragFieldKeys: [],
     multiline: true,
     placeholder: 'Extra context from your optional uploads or notes',
   },

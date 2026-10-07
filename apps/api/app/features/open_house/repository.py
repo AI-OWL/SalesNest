@@ -74,6 +74,14 @@ class OpenHouseRepository:
             .first()
         )
 
+    def briefs(self, listing_id: UUID) -> list[ListingBrief]:
+        return (
+            self.db.query(ListingBrief)
+            .filter(ListingBrief.listing_id == listing_id)
+            .order_by(ListingBrief.version.desc())
+            .all()
+        )
+
     def mark_briefs_stale(self, listing_id: UUID) -> int:
         """Flip fresh briefs to stale. Practice sessions are not touched or deleted."""
         rows = (
@@ -92,7 +100,11 @@ class OpenHouseRepository:
         return query.order_by(OpenHouseScenario.generated_at.desc()).all()
 
     def scenario(self, scenario_id: UUID) -> OpenHouseScenario | None:
-        return self.db.query(OpenHouseScenario).filter(OpenHouseScenario.id == scenario_id).one_or_none()
+        return (
+            self.db.query(OpenHouseScenario)
+            .filter(OpenHouseScenario.id == scenario_id)
+            .one_or_none()
+        )
 
     def session(self, session_id: UUID) -> TrainingSession | None:
         return self.db.query(TrainingSession).filter(TrainingSession.id == session_id).one_or_none()
@@ -143,7 +155,9 @@ class OpenHouseRepository:
     def upcoming_listings(self, now: datetime) -> list[Listing]:
         return (
             self.db.query(Listing)
-            .filter(Listing.upcoming_open_house_at.isnot(None), Listing.upcoming_open_house_at >= now)
+            .filter(
+                Listing.upcoming_open_house_at.isnot(None), Listing.upcoming_open_house_at >= now
+            )
             .all()
         )
 

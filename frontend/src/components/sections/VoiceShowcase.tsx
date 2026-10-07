@@ -1,9 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Building2, Check, Lock, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Check, Lock, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
 import type { CountryCode } from 'libphonenumber-js'
-import { ActionSearchBar } from '@/components/ui/action-searchbar'
 import { VoicePoweredOrb } from '@/components/ui/voice-powered-orb'
 import { cn } from '@/lib/utils'
 import { playLandingTts, playLandingTtsResponse, stopLandingTts } from '@/lib/landingTts'
@@ -11,7 +10,6 @@ import {
   practiceHeaders,
   readApiError,
   type GateResult,
-  type PracticeCatalog,
   type PracticeDomain,
   type PracticeScenario,
   type ScenarioDraft,
@@ -34,11 +32,13 @@ type Step = 'domain' | 'scenario' | 'contact' | 'verify' | 'call'
 type Line = { role: 'user' | 'assistant'; content: string }
 
 const STEPS: { id: Step; label: string }[] = [
-  { id: 'domain', label: 'Domain' },
-  { id: 'scenario', label: 'Scenario' },
+  { id: 'domain', label: 'Industry' },
+  { id: 'scenario', label: 'Buyer' },
   { id: 'contact', label: 'Verify' },
   { id: 'call', label: 'Call' },
 ]
+
+const INDUSTRY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 &/'.,+-]{1,59}$/
 
 function stepIndex(step: Step) {
   if (step === 'verify') return 2
@@ -55,9 +55,6 @@ function getSpeechRecognition(): SpeechRecognition | null {
 }
 
 export function VoiceShowcase() {
-  const [catalog, setCatalog] = useState<PracticeCatalog | null>(null)
-  const [catalogError, setCatalogError] = useState<string | null>(null)
-  const [catalogLoading, setCatalogLoading] = useState(true)
   const [customDomain, setCustomDomain] = useState('')
   const [step, setStep] = useState<Step>('domain')
   const [domain, setDomain] = useState<PracticeDomain | null>(null)
@@ -92,44 +89,25 @@ export function VoiceShowcase() {
   sessionRef.current = sessionToken
 
   const scenario = draft?.scenarios.find((item) => item.id === scenarioId) ?? null
-  const domains = catalog?.domains ?? []
   const phoneConfirmRef = useRef<ConfirmationResult | null>(null)
 
-  const loadCatalog = useCallback(async () => {
-    setCatalogLoading(true)
-    setCatalogError(null)
-    try {
-      const res = await fetch('/api/landing/voice-practice/catalog', { cache: 'no-store' })
-      if (!res.ok) throw new Error(await readApiError(res))
-      setCatalog((await res.json()) as PracticeCatalog)
-    } catch (err) {
-      setCatalogError(err instanceof Error ? err.message : 'Could not load practice scenarios.')
-    } finally {
-      setCatalogLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void loadCatalog()
-  }, [loadCatalog])
-
-  const loadScenarios = async (choice: { domain_id?: string; domain_name?: string; label: string }) => {
+  const loadScenarios = async (name: string) => {
+    const label = name.replace(/\s+/g, ' ').trim()
+    if (label.length < 2) return
     setScenariosLoading(true)
     setScenarioError(null)
     setScenarioId(null)
+    setDraft(null)
     setLead(null)
     setSessionToken(null)
     sessionRef.current = null
-    setDomain({ id: choice.domain_id || 'custom', label: choice.label })
+    setDomain({ id: 'custom', label })
     setStep('scenario')
     try {
       const res = await fetch('/api/landing/voice-practice/scenarios', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          domain_id: choice.domain_id || '',
-          domain_name: choice.domain_name || '',
-        }),
+        body: JSON.stringify({ domain_name: label }),
       })
       if (!res.ok) throw new Error(await readApiError(res))
       const payload = (await res.json()) as ScenarioDraft
@@ -496,7 +474,12 @@ export function VoiceShowcase() {
             ? 'Your turn. Speak as the sales rep.'
             : sessionToken
               ? 'Verified. Start when you are ready.'
-              : 'Verify email and mobile to open the line'
+              : step === 'domain'
+                ? 'Your buyer picks up here'
+                : step === 'scenario'
+                  ? 'Pick a buyer to continue'
+                  : 'Verify email and mobile to open the line'
+  const gated = step === 'contact' || step === 'verify'
 
   const activeStep = stepIndex(step)
 
@@ -516,26 +499,40 @@ export function VoiceShowcase() {
             <span className="text-[#4f8ef7]">real call</span>
           </h2>
           <p className="mt-2 hidden text-sn-sm leading-relaxed text-[color:var(--text-40)] sm:block">
-            Pick an industry, or choose Other and type your own. We write two buyers for it, verify your
-            email and mobile, then you take the call as the sales rep.
+            Type the industry you sell into. We write two buyers for it, you verify your email and mobile,
+            then you take the call as the sales rep.
           </p>
         </div>
 
-        <ol className="mb-3 flex shrink-0 flex-wrap gap-2">
+        <ol className="mb-3 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5" aria-label="Practice steps">
           {STEPS.map((item, index) => {
             const done = index < activeStep
             const current = index === activeStep
             return (
-              <li
-                key={item.id}
-                className={cn(
-                  'rounded-full px-3 py-1 text-sn-xs font-semibold uppercase tracking-[0.14em]',
-                  current && 'bg-[#4f8ef7] text-white',
-                  done && 'bg-[#4f8ef7]/15 text-[#4f8ef7]',
-                  !current && !done && 'bg-[color:var(--s2)] text-[color:var(--text-40)]',
-                )}
-              >
-                {index + 1} {item.label}
+              <li key={item.id} className="flex items-center gap-2" aria-current={current ? 'step' : undefined}>
+                <span
+                  className={cn(
+                    'flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs font-semibold transition-colors',
+                    current && 'bg-[#4f8ef7]/12 text-[#4f8ef7]',
+                    done && 'text-[color:var(--text-60)]',
+                    !current && !done && 'text-[color:var(--text-40)]',
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold',
+                      current && 'bg-[#4f8ef7] text-white',
+                      done && 'bg-[#4f8ef7]/15 text-[#4f8ef7]',
+                      !current && !done && 'border border-[color:var(--line2)]',
+                    )}
+                  >
+                    {done ? <Check className="h-3 w-3" strokeWidth={3} /> : index + 1}
+                  </span>
+                  {item.label}
+                </span>
+                {index < STEPS.length - 1 ? (
+                  <span className="h-px w-5 bg-[color:var(--line2)]" aria-hidden />
+                ) : null}
               </li>
             )
           })}
@@ -543,40 +540,20 @@ export function VoiceShowcase() {
 
         <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2 lg:items-stretch">
           <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]">
-            {catalogLoading ? (
-              <p className="px-5 py-8 text-sm text-[color:var(--text-40)]">Loading industries…</p>
-            ) : catalogError ? (
-              <div className="px-5 py-8">
-                <p className="text-sm text-[#f07178]">{catalogError}</p>
-                <button
-                  type="button"
-                  onClick={() => void loadCatalog()}
-                  className="mt-3 text-sm font-semibold text-[#4f8ef7]"
-                >
-                  Try again
-                </button>
-              </div>
-            ) : (
-              <SetupPane
+            <SetupPane
                 step={step}
                 domain={domain}
                 scenario={scenario}
                 scenarios={draft?.scenarios ?? []}
                 customDomain={customDomain}
-                domains={domains}
                 scenariosLoading={scenariosLoading}
                 scenarioError={scenarioError}
                 onCustomDomain={setCustomDomain}
-                onCustom={() =>
-                  void loadScenarios({ domain_name: customDomain.trim(), label: customDomain.trim() })
-                }
-                onRetryScenarios={() =>
-                  void loadScenarios(
-                    domain && catalog?.domains.some((item) => item.id === domain.id)
-                      ? { domain_id: domain.id, label: domain.label }
-                      : { domain_name: domain?.label || customDomain, label: domain?.label || customDomain },
-                  )
-                }
+                onCustom={(name) => {
+                  setCustomDomain(name)
+                  void loadScenarios(name)
+                }}
+                onRetryScenarios={() => void loadScenarios(domain?.label || customDomain)}
                 email={email}
                 phoneCountry={phoneCountry}
                 countries={countries}
@@ -593,7 +570,6 @@ export function VoiceShowcase() {
                 onPhone={setPhone}
                 onEmailCode={setEmailCode}
                 onPhoneCode={setPhoneCode}
-                onDomain={(item) => void loadScenarios({ domain_id: item.id, label: item.label })}
                 onScenario={(id) => {
                   setScenarioId(id)
                   setLead(null)
@@ -612,7 +588,6 @@ export function VoiceShowcase() {
                 onResend={() => void resendCodes()}
                 onChangeScenario={resetScenario}
               />
-            )}
           </div>
 
           <div
@@ -641,7 +616,12 @@ export function VoiceShowcase() {
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-3">
-              <div className={cn('h-[148px] w-[148px] sm:h-[168px] sm:w-[168px]', !sessionToken && 'opacity-50')}>
+              <div
+                className={cn(
+                  'h-[148px] w-[148px] transition-opacity duration-500 sm:h-[168px] sm:w-[168px]',
+                  !sessionToken && (gated ? 'opacity-50' : 'opacity-30'),
+                )}
+              >
                 <VoicePoweredOrb
                   hue={-18}
                   enableVoiceControl={false}
@@ -649,7 +629,7 @@ export function VoiceShowcase() {
                   className="rounded-full"
                 />
               </div>
-              {!sessionToken ? (
+              {!sessionToken && gated ? (
                 <p className="mt-3 flex items-center gap-1.5 text-xs text-[color:var(--text-40)]">
                   <Lock className="h-3.5 w-3.5" />
                   Locked until both codes match
@@ -681,9 +661,13 @@ export function VoiceShowcase() {
               ) : (
                 <button
                   type="button"
+                  aria-hidden={!sessionToken && !gated}
                   disabled={!sessionToken}
                   onClick={() => void startCall()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_40px_-12px_rgba(79,142,247,0.45)] hover:bg-[#3d7de0] disabled:cursor-not-allowed disabled:opacity-40"
+                  className={cn(
+                    'inline-flex items-center gap-2 rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_40px_-12px_rgba(79,142,247,0.45)] hover:bg-[#3d7de0] disabled:cursor-not-allowed disabled:opacity-40',
+                    !sessionToken && !gated && 'invisible',
+                  )}
                 >
                   <Phone className="h-4 w-4" />
                   Start practice call
@@ -715,7 +699,6 @@ function SetupPane({
   resendIn,
   locked,
   customDomain,
-  domains,
   scenariosLoading,
   scenarioError,
   onCustomDomain,
@@ -724,7 +707,6 @@ function SetupPane({
   onPhone,
   onEmailCode,
   onPhoneCode,
-  onDomain,
   onCustom,
   onRetryScenarios,
   onScenario,
@@ -750,7 +732,6 @@ function SetupPane({
   resendIn: number
   locked: boolean
   customDomain: string
-  domains: PracticeDomain[]
   scenariosLoading: boolean
   scenarioError: string | null
   onCustomDomain: (value: string) => void
@@ -759,8 +740,7 @@ function SetupPane({
   onPhone: (value: string) => void
   onEmailCode: (value: string) => void
   onPhoneCode: (value: string) => void
-  onDomain: (domain: PracticeDomain) => void
-  onCustom: () => void
+  onCustom: (name: string) => void
   onRetryScenarios: () => void
   onScenario: (id: string) => void
   onBack: () => void
@@ -774,70 +754,81 @@ function SetupPane({
   const phoneValid = phoneLooksValid(phone, phoneCountry)
 
   const heading = useMemo(() => {
-    if (step === 'domain') return 'Choose an industry'
-    if (step === 'scenario') return domain ? `${domain.label} scenarios` : 'Choose a scenario'
+    if (step === 'scenario') return scenariosLoading ? 'Writing your buyers' : 'Pick a buyer to call'
     if (step === 'contact') return 'Verify before the call'
     if (step === 'verify') return 'Enter both codes'
     return scenario ? scenario.buyer_name : 'Ready'
-  }, [domain, scenario, step])
+  }, [scenario, scenariosLoading, step])
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
-        <div>
-          <p className="text-sm font-semibold text-[color:var(--text)]">{heading}</p>
-          {step === 'domain' ? (
-            <p className="mt-0.5 text-xs text-[color:var(--text-40)]">Pick one. Choose Other if yours is not listed.</p>
-          ) : null}
-          {step === 'scenario' && domain ? (
-            <p className="mt-0.5 text-xs text-[color:var(--text-40)]">{domain.label}</p>
+    <div className="flex h-full min-h-0 flex-col">
+      {step !== 'domain' ? (
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[color:var(--text)]">{heading}</p>
+            {step === 'scenario' && domain ? (
+              <p className="mt-0.5 truncate text-xs text-[color:var(--text-40)]">{domain.label}</p>
+            ) : null}
+          </div>
+          {showBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#4f8ef7]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {step === 'scenario' ? 'Change industry' : 'Back'}
+            </button>
           ) : null}
         </div>
-        {showBack ? (
-          <button
-            type="button"
-            onClick={onBack}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#4f8ef7]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back
-          </button>
-        ) : null}
-      </div>
+      ) : null}
 
       {step === 'domain' ? (
-        <IndustrySelect
-          domains={domains}
-          customDomain={customDomain}
-          onCustomDomain={onCustomDomain}
-          onDomain={onDomain}
-          onCustom={onCustom}
-        />
+        <IndustryInput value={customDomain} onChange={onCustomDomain} onSubmit={onCustom} />
       ) : null}
 
       {step === 'scenario' && scenariosLoading ? (
-        <p className="px-5 py-8 text-sm text-[color:var(--text-40)]">
-          Writing two scenarios for {domain?.label}…
-        </p>
-      ) : null}
-
-      {step === 'scenario' && scenarioError ? (
-        <div className="px-5 py-8">
-          <p className="text-sm text-[#f07178]">{scenarioError}</p>
-          <button type="button" onClick={onRetryScenarios} className="mt-3 text-sm font-semibold text-[#4f8ef7]">
-            Try again
-          </button>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-5 py-4" aria-busy="true">
+          <p className="text-xs text-[color:var(--text-40)]" role="status">
+            Writing two buyers for {domain?.label}. This takes a few seconds.
+          </p>
+          {[0, 1].map((key) => (
+            <div
+              key={key}
+              className="flex flex-col gap-2.5 rounded-2xl border border-[color:var(--line2)] px-4 py-4"
+            >
+              <span className="h-3.5 w-36 animate-pulse rounded-full bg-[color:var(--line2)]" />
+              <span className="h-3 w-52 animate-pulse rounded-full bg-[color:var(--line2)]" />
+              <span className="h-3 w-full animate-pulse rounded-full bg-[color:var(--line2)]" />
+              <span className="h-3 w-4/5 animate-pulse rounded-full bg-[color:var(--line2)]" />
+            </div>
+          ))}
         </div>
       ) : null}
 
-      {step === 'scenario' && !scenariosLoading && !scenarioError
-        ? scenarios.map((item) => (
+      {step === 'scenario' && scenarioError ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-6 py-8 text-center">
+          <p className="text-sm text-[#f07178]">{scenarioError}</p>
+          <div className="mt-4 flex items-center gap-4">
+            <button type="button" onClick={onRetryScenarios} className="text-sm font-semibold text-[#4f8ef7]">
+              Try again
+            </button>
+            <button type="button" onClick={onBack} className="text-sm font-semibold text-[color:var(--text-60)]">
+              Change industry
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {step === 'scenario' && !scenariosLoading && !scenarioError ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+          {scenarios.map((item) => (
             <button
               key={item.id}
               type="button"
               disabled={locked}
               onClick={() => onScenario(item.id)}
-              className="flex flex-1 items-center gap-3.5 border-b border-[color:var(--line2)] px-5 py-4 text-left hover:bg-[#4f8ef7]/10"
+              className="group flex items-start gap-3 rounded-2xl border border-[color:var(--line2)] px-4 py-3.5 text-left transition-colors hover:border-[#4f8ef7]/50 hover:bg-[#4f8ef7]/[0.06]"
             >
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
@@ -849,15 +840,19 @@ function SetupPane({
                 <span className="mt-0.5 block text-xs text-[color:var(--text-40)]">
                   {item.label} · {item.buyer_title}
                 </span>
-                <span className="mt-1.5 block text-sm leading-relaxed text-[color:var(--text-60)]">{item.hook}</span>
+                <span className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[color:var(--text-60)]">
+                  {item.hook}
+                </span>
               </span>
+              <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[color:var(--text-40)] transition-transform group-hover:translate-x-0.5 group-hover:text-[#4f8ef7]" />
             </button>
-          ))
-        : null}
+          ))}
+        </div>
+      ) : null}
 
       {step === 'contact' ? (
         <form
-          className="flex flex-1 flex-col gap-4 px-5 py-5"
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5"
           onSubmit={(event) => {
             event.preventDefault()
             onSend()
@@ -930,7 +925,7 @@ function SetupPane({
 
       {step === 'verify' && lead ? (
         <form
-          className="flex flex-1 flex-col gap-4 px-5 py-5"
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5"
           onSubmit={(event) => {
             event.preventDefault()
             onVerify()
@@ -1011,83 +1006,84 @@ function SetupPane({
   )
 }
 
-function IndustrySelect({
-  domains,
-  customDomain,
-  onCustomDomain,
-  onDomain,
-  onCustom,
+const INDUSTRY_EXAMPLES = ['SaaS', 'Commercial insurance', 'Real estate', 'Logistics']
+
+function IndustryInput({
+  value,
+  onChange,
+  onSubmit,
 }: {
-  domains: PracticeDomain[]
-  customDomain: string
-  onCustomDomain: (value: string) => void
-  onDomain: (domain: PracticeDomain) => void
-  onCustom: () => void
+  value: string
+  onChange: (value: string) => void
+  onSubmit: (name: string) => void
 }) {
-  const [otherOpen, setOtherOpen] = useState(false)
-  const actions = useMemo(
-    () => domains.map((item) => ({ id: item.id, label: item.label })),
-    [domains],
-  )
+  const name = value.replace(/\s+/g, ' ').trim()
+  const valid = INDUSTRY_PATTERN.test(name)
+  const showHint = name.length >= 2 && !valid
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col px-5 py-4">
-      <ActionSearchBar
-        actions={actions}
-        alwaysOpen
-        className="flex min-h-0 flex-1 flex-col"
-        listClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
-        label="Search industries"
-        placeholder="Search industries"
-        onQueryChange={() => setOtherOpen(false)}
-        onSelect={(action) => {
-          const selected = domains.find((item) => item.id === action.id)
-          if (selected) onDomain(selected)
-        }}
-        empty={(query) => (
-          <div>
-            <p className="text-sm text-[color:var(--text-40)]" role="status">
-              No industry matches “{query}”.
-            </p>
-            <button
-              type="button"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => setOtherOpen(true)}
-              className="mt-1 text-sm font-semibold text-[#4f8ef7]"
-            >
-              Other
-            </button>
-            {otherOpen ? (
-              <form
-                className="mt-3 flex gap-2"
-                onSubmit={(event) => {
-                  event.preventDefault()
-                  if (customDomain.trim().length >= 2) onCustom()
-                }}
-              >
-                <label className="sr-only" htmlFor="custom-industry">
-                  Your industry
-                </label>
-                <input
-                  id="custom-industry"
-                  value={customDomain}
-                  onChange={(event) => onCustomDomain(event.target.value)}
-                  placeholder="Type your industry"
-                  className="min-w-0 flex-1 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 text-sm text-[color:var(--text)] outline-none focus:border-[#4f8ef7]"
-                />
-                <button
-                  type="submit"
-                  disabled={customDomain.trim().length < 2}
-                  className="rounded-lg bg-[#4f8ef7] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-40"
-                >
-                  Continue
-                </button>
-              </form>
-            ) : null}
-          </div>
-        )}
-      />
-    </div>
+    <form
+      className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-8"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (valid) onSubmit(name)
+      }}
+    >
+      <label htmlFor="practice-industry" className="text-center text-lg font-semibold text-[color:var(--text)]">
+        What industry do you sell into?
+      </label>
+      <p className="mt-1.5 text-center text-sm text-[color:var(--text-40)]">
+        We write two realistic buyers for it in a few seconds.
+      </p>
+
+      <div className="relative mt-6">
+        <Building2
+          className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--text-40)]"
+          aria-hidden
+        />
+        <input
+          id="practice-industry"
+          value={value}
+          maxLength={60}
+          autoComplete="off"
+          autoCapitalize="words"
+          enterKeyHint="go"
+          onChange={(event) => onChange(event.target.value)}
+          placeholder="e.g. Commercial insurance"
+          aria-invalid={showHint}
+          aria-describedby={showHint ? 'practice-industry-hint' : undefined}
+          className="w-full rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] py-3.5 pl-11 pr-14 text-sm text-[color:var(--text)] outline-none transition-colors placeholder:text-[color:var(--text-40)] focus:border-[#4f8ef7] focus:ring-4 focus:ring-[#4f8ef7]/10"
+        />
+        <button
+          type="submit"
+          disabled={!valid}
+          aria-label="Write my buyers"
+          className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl bg-[#4f8ef7] text-white transition-opacity hover:bg-[#3d7de0] disabled:opacity-30"
+        >
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+      <p
+        id="practice-industry-hint"
+        className={cn('mt-2 min-h-4 text-center text-xs text-[#f07178]', !showHint && 'invisible')}
+      >
+        Use letters and numbers only, like Commercial insurance.
+      </p>
+
+      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+        <span className="text-xs text-[color:var(--text-40)]">Try</span>
+        {INDUSTRY_EXAMPLES.map((example) => (
+          <button
+            key={example}
+            type="button"
+            onClick={() => onSubmit(example)}
+            className="rounded-full border border-[color:var(--line2)] px-2.5 py-1 text-xs text-[color:var(--text-60)] transition-colors hover:border-[#4f8ef7]/50 hover:text-[#4f8ef7]"
+          >
+            {example}
+          </button>
+        ))}
+      </div>
+    </form>
   )
 }
 

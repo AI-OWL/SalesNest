@@ -284,17 +284,7 @@ textarea {
    SALESNEST APP SURFACES (shared page-level primitives)
    ============================================================ */
 .sn-aurora-hero {
-  background:
-    radial-gradient(
-      ellipse 80% 60% at 50% -20%,
-      rgba(var(--sn-brand-violet-rgb), 0.2),
-      transparent 55%
-    ),
-    radial-gradient(
-      ellipse 50% 40% at 100% 0%,
-      rgba(var(--sn-brand-red-rgb), 0.1),
-      transparent 50%
-    );
+  background: none;
 }
 
 .sn-panel-dark {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
 import { addVisitorNote, listVisitorNotes, requestNextStep, type VisitorNote } from '@/features/open-house/api';
@@ -23,14 +23,14 @@ export function VisitorNotes({ listingId }: { listingId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
     const page = await listVisitorNotes(listingId);
     setNotes(page.notes);
-  }
+  }, [listingId]);
 
   useEffect(() => {
     void load().catch((err) => setError(err instanceof Error ? err.message : 'Could not load notes.'));
-  }, [listingId]);
+  }, [load]);
 
   function setField(key: string, value: string | boolean) {
     setForm((current) => ({ ...current, [key]: value }));

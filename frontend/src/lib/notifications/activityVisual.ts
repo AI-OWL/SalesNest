@@ -68,8 +68,15 @@ export function notificationActivityVisual(type: string): {
     case 'drop.published':
     case 'drop.tagged':
     case 'reply.on_your_drop':
+    case 'flock.like':
+    case 'flock.comment':
+    case 'flock.reply':
+    case 'flock.share':
+    case 'flock.mention':
+    case 'flock.follow':
       return { tone: 'green', icon: Trophy };
     case 'drop.flagged_needs_review':
+    case 'company_info.field_flagged':
     case 'drop.rejected':
       return { tone: 'amber', icon: AlertTriangle };
     case 'system':

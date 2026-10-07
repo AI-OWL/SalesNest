@@ -334,6 +334,29 @@ def _evaluate_from_upload_presence(session_id: str) -> Dict[str, Any]:
     }
 
 
+def _has_value(payload: Any) -> bool:
+    if not isinstance(payload, dict):
+        return False
+    value = payload.get("value")
+    if isinstance(value, list):
+        return any(str(v).strip() for v in value)
+    return value is not None and bool(str(value).strip())
+
+
+def compute_field_health(fields: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    """Freshness + confidence over extracted fields. Never affects ``overall`` / ``dna_pct``."""
+    if fields is None:
+        return None
+    from .freshness_check import freshness_input_from_autofill, summarize_field_health
+
+    inputs = [
+        freshness_input_from_autofill(key, payload)
+        for key, payload in fields.items()
+        if _has_value(payload)
+    ]
+    return summarize_field_health(inputs)
+
+
 def evaluate_gap_report(
     session_id: str,
     job_id: Optional[str] = None,
@@ -345,12 +368,17 @@ def evaluate_gap_report(
     Gap report for an onboarding RAG session.
 
     Uses Company Information health (>= 80% overall) when org DNA exists; otherwise upload presence.
-    ``fields`` is retained for call-site compatibility (DNA scoring reads persisted CompanyDna).
+    ``fields`` (the AutofillMap) only feeds the non-blocking ``health`` block; completeness
+    reads persisted CompanyDna.
 
     Pass ``db`` when evaluating inside an open transaction (e.g. complete_team) so the
     bootstrapped CompanyDna row is visible before commit.
     """
-    del fields
+    try:
+        health = compute_field_health(fields)
+    except Exception:
+        logger.warning("onboarding.field_health_failed session=%s", session_id, exc_info=True)
+        health = None
 
     payload: Optional[Dict[str, Any]] = None
     org_id: Optional[str] = None
@@ -412,4 +440,5 @@ def evaluate_gap_report(
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
         **payload,
         "total": len(REQUIRED_SECTIONS),
+        "health": health,
     }

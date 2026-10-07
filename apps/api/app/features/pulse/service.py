@@ -24,7 +24,7 @@ from .algorithms import (
     retire_before,
     whats_working_item,
 )
-from .catalog import CATEGORY_LABELS, industry_config_key
+from .catalog import CATEGORY_LABELS, source_config
 from .errors import PulseError
 from .fetch import fetch_industry_articles
 from .repository import PulseRepository, window
@@ -45,7 +45,7 @@ class PulseService:
 
     def industry_feed(self, auth: AuthContext) -> PulseListOut:
         industry = self._industry(auth)
-        if not industry or industry_config_key(industry) is None:
+        if not industry or source_config(industry) is None:
             return PulseListOut(configured=False, items=[])
         self._kick_market_if_stale(industry)
         try:
@@ -85,7 +85,7 @@ class PulseService:
 
     def refresh_market(self, industry: str) -> int:
         exact = (industry or "").strip()
-        if industry_config_key(exact) is None:
+        if source_config(exact) is None:
             return 0
         created = 0
         for article in fetch_industry_articles(exact):
@@ -93,7 +93,12 @@ class PulseService:
             if not url or self.repo.market_url_exists(exact, url):
                 continue
             raw = self.repo.add_raw(exact, article)
-            card = summarize_article(article.get("title") or "", article.get("excerpt") or "", exact)
+            card = summarize_article(
+                article.get("title") or "",
+                article.get("excerpt") or "",
+                exact,
+                article.get("topic") or "",
+            )
             if card is None:
                 continue
             try:
@@ -103,14 +108,20 @@ class PulseService:
             except IntegrityError:
                 continue
             created += 1
-        self.repo.retire_market(retire_before(datetime.now(timezone.utc), settings.PULSE_RETENTION_DAYS))
+        self.repo.retire_market(
+            retire_before(datetime.now(timezone.utc), settings.PULSE_RETENTION_DAYS)
+        )
         self.repo.commit()
         return created
 
     def refresh_store(self, dealership_id: UUID, *, force: bool = False) -> int:
         now = datetime.now(timezone.utc)
         ran = _store_ran.get(dealership_id)
-        if ran is not None and not force and now - ran < timedelta(hours=settings.PULSE_STORE_HOURS):
+        if (
+            ran is not None
+            and not force
+            and now - ran < timedelta(hours=settings.PULSE_STORE_HOURS)
+        ):
             return len(self.repo.live_store(dealership_id))
         existing = self.repo.live_store(dealership_id, limit=1)
         if existing and not force:
@@ -158,15 +169,30 @@ class PulseService:
 
     def run_due(self) -> None:
         for industry in self.repo.active_industries():
-            if industry_config_key(industry) is None:
+            if source_config(industry) is None:
                 continue
             newest = self.repo.newest_market_at(industry)
             if _stale(newest, settings.PULSE_MARKET_HOURS):
                 self.refresh_market(industry)
         for dealership_id in self.repo.active_dealership_ids():
             self.refresh_store(dealership_id)
-        self.repo.retire_market(retire_before(datetime.now(timezone.utc), settings.PULSE_RETENTION_DAYS))
+            self._refresh_company_if_stale(dealership_id)
+        self.repo.retire_market(
+            retire_before(datetime.now(timezone.utc), settings.PULSE_RETENTION_DAYS)
+        )
         self.repo.commit()
+
+    def _refresh_company_if_stale(self, org_id: UUID) -> None:
+        from .news_service import NewsService
+
+        news = NewsService(self.db)
+        if not _stale(news.repo.newest_company_at(org_id), settings.PULSE_MARKET_HOURS):
+            return
+        try:
+            news.refresh_company(org_id)
+        except Exception:
+            logger.exception("pulse company news refresh failed")
+            self.db.rollback()
 
     def _industry(self, auth: AuthContext) -> str:
         org_id = _org_id(self.db, auth)
@@ -242,7 +268,7 @@ def _org_id(db: Session, auth: AuthContext) -> Optional[UUID]:
     return None
 
 
-def _stale(newest: Optional[datetime], hours: int) -> bool:
+def _stale(newest: Optional[datetime], hours: float) -> bool:
     if newest is None:
         return True
     stamp = newest if newest.tzinfo else newest.replace(tzinfo=timezone.utc)

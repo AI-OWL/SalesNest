@@ -18,14 +18,14 @@ from app.features.open_house.facts import present_fields
 from app.features.open_house.feed import parse_feed_payload
 from app.features.open_house.repository import OpenHouseRepository
 from app.features.open_house.scenarios import build_scenario, require_archetype
+from app.features.open_house.schemas import CreateListingBody, FactBody
 from app.features.open_house.scoring import (
     SCORING_ADDENDUM,
     apply_process_rules,
     boundary_score,
-    scoring_prompt,
     score_transcript,
+    scoring_prompt,
 )
-from app.features.open_house.schemas import CreateListingBody, FactBody
 from app.features.open_house.service import OpenHouseService
 from app.features.open_house.verification import (
     StatusDecision,
@@ -61,14 +61,18 @@ def test_unverifiable_feed_blocks_live_practice():
     assert decision.status == "unknown"
     assert decision.open_house_authorized is False
     assert decision.verification_source == "mls_feed"
-    unavailable = decide_from_snapshot(SimpleNamespace(status="unavailable", open_house_authorized=True, raw={}))
+    unavailable = decide_from_snapshot(
+        SimpleNamespace(status="unavailable", open_house_authorized=True, raw={})
+    )
     assert unavailable.eligible is False
     assert unavailable.status == "unknown"
 
 
 def test_active_without_authorization_is_not_live():
     decision = decide_from_snapshot(
-        SimpleNamespace(status="active", open_house_authorized=False, raw={"status": "active"}, facts=[])
+        SimpleNamespace(
+            status="active", open_house_authorized=False, raw={"status": "active"}, facts=[]
+        )
     )
     assert decision.eligible is False
     assert decision.reason == "open_house_not_authorized"
@@ -78,7 +82,9 @@ def test_active_without_authorization_is_not_live():
 
 
 def test_live_mode_requires_this_call_to_be_eligible():
-    blocked = VerificationResult(False, "status_unverifiable", "check MLS", "unknown", False, datetime.now(timezone.utc))
+    blocked = VerificationResult(
+        False, "status_unverifiable", "check MLS", "unknown", False, datetime.now(timezone.utc)
+    )
     with pytest.raises(OpenHouseError):
         assert_live_allowed(blocked)
     mode, label = resolve_practice_mode("live_open_house", blocked)
@@ -103,9 +109,13 @@ def test_manual_input_cannot_assign_listing_status():
     with pytest.raises(OpenHouseError):
         apply_status(listing, decision, actor_id=uuid4(), reason="pasted from a PDF")
     with pytest.raises(OpenHouseError):
-        admin_override_decision(actor_id=None, reason="", status="active", open_house_authorized=True)
+        admin_override_decision(
+            actor_id=None, reason="", status="active", open_house_authorized=True
+        )
     with pytest.raises(ValidationError):
-        CreateListingBody.model_validate({"address": "1 Main", "status": "active", "open_house_authorized": True})
+        CreateListingBody.model_validate(
+            {"address": "1 Main", "status": "active", "open_house_authorized": True}
+        )
     with pytest.raises(ValidationError):
         FactBody.model_validate(
             {
@@ -197,12 +207,15 @@ def test_brief_rejects_unsourced_numbers_and_protected_traits():
     assert "900" not in draft.property_overview
     assert "retirees" not in draft.buyer_needs.lower()
     assert protected_trait_problems("a dedicated work space") == []
-    assert protected_trait_problems("good for seniors") 
+    assert protected_trait_problems("good for seniors")
     assert claim_problems("Roof age is 12.", ["410000"]) == ["12"]
 
 
 def test_template_brief_is_grounded():
-    rows = [_fact("property", "list_price", "410000"), _fact("area", "school_district", "Austin ISD")]
+    rows = [
+        _fact("property", "list_price", "410000"),
+        _fact("area", "school_district", "Austin ISD"),
+    ]
     draft = template_brief(rows)
     assert draft_problems(draft, rows) == []
     assert "HOA fee" in draft.questions_to_verify
@@ -248,7 +261,14 @@ def test_decline_scoring_rewards_the_boundary_not_the_outcome():
     assert respected.scores["client_relationship"] >= 80
     assert boundary_score(pushed[0][1]) <= 40
     corrected = apply_process_rules(
-        {"client_relationship": 95, "accuracy": 50, "discovery": 50, "walkthrough": 50, "objections": 50, "feedback": 50},
+        {
+            "client_relationship": 95,
+            "accuracy": 50,
+            "discovery": 50,
+            "walkthrough": 50,
+            "objections": 50,
+            "feedback": 50,
+        },
         archetype="poor_fit_discovered",
         paired=None,
         text=pushed[0][1],
@@ -267,8 +287,18 @@ def test_visitor_cannot_be_given_facts_outside_the_snapshot():
         hidden_priority="Layout matters more than price.",
         boundaries=["beds: 3"],
         snapshot_facts=[
-            {"field_key": "beds", "field_value": "3", "source": "mls_feed", "visibility": "brief_visible"},
-            {"field_key": "hoa_fee", "field_value": None, "source": "not_verified", "visibility": "brief_visible"},
+            {
+                "field_key": "beds",
+                "field_value": "3",
+                "source": "mls_feed",
+                "visibility": "brief_visible",
+            },
+            {
+                "field_key": "hoa_fee",
+                "field_value": None,
+                "source": "not_verified",
+                "visibility": "brief_visible",
+            },
         ],
     )
     assert "beds: 3" in text
@@ -276,7 +306,10 @@ def test_visitor_cannot_be_given_facts_outside_the_snapshot():
     assert "I don't know, that's something you'd need to find out." in text
     assert "999999" not in text
     assert locked_visitor_backstory({"mode": "open_house", "visitor_instructions": text}) == text
-    assert locked_visitor_backstory({"mode": "scenario_practice", "visitor_instructions": text}) is None
+    assert (
+        locked_visitor_backstory({"mode": "scenario_practice", "visitor_instructions": text})
+        is None
+    )
 
 
 def test_visitor_notes_stay_out_of_practice_and_require_consent():
@@ -310,7 +343,13 @@ def test_feed_parser_drops_unknown_groups():
 
 
 def test_voice_bridge_locks_open_house_backstory():
-    source = Path(__file__).resolve().parents[3].joinpath("app/features/training/voice_persona_bridge.py").read_text()
+    source = (
+        Path(__file__)
+        .resolve()
+        .parents[3]
+        .joinpath("app/features/training/voice_persona_bridge.py")
+        .read_text()
+    )
     assert "locked_visitor_backstory" in source
     assert '"open_house"' in source
 

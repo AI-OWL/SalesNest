@@ -19,9 +19,17 @@ class SkillEvent(Base):
     __tablename__ = "skill_events"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    rep_id = Column(UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False, index=True)
+    rep_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("profiles.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
     organization_id = Column(
-        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     session_id = Column(UUID(as_uuid=True), nullable=False, index=True)
     event_type = Column(String(64), nullable=False)
@@ -54,7 +62,10 @@ class CoachingMessageShown(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     rep_id = Column(UUID(as_uuid=True), nullable=False, index=True)
     organization_id = Column(
-        UUID(as_uuid=True), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True
+        UUID(as_uuid=True),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )
     session_id = Column(UUID(as_uuid=True), nullable=False, index=True)
     message_template_id = Column(String(96), nullable=False)

@@ -37,7 +37,7 @@ export function RepKpiCard({
         repAnalyticsUi.kpiTile,
         onClick && repAnalyticsUi.interactive,
         onClick && 'w-full text-left',
-        selected && 'bg-[color:var(--blue)]/[0.06]',
+        selected && 'border-[color:var(--t3)] dark:border-[color:var(--t3)]',
       )}
     >
       <div className="flex flex-1 flex-col justify-between gap-3 p-5">

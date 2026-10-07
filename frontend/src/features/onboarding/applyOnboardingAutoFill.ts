@@ -278,6 +278,7 @@ export function applyRagAutofillFields(
 ): string[] {
   const applied: string[] = [];
   for (const f of fields) {
+    if (f.autofill === 'conflict') continue;
     if (opts?.onlyAutoApply && f.autofill !== 'auto_apply') continue;
     const resolver = QUESTION_TO_HANDLER[f.question_key];
     if (!resolver) continue;

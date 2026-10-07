@@ -391,7 +391,7 @@ export default function TeamSkillsAnalyticsView({
 
           {/* ── MOCK BANNER ───────────────────────────────── */}
           {usingMockData && (
-            <div className="mb-5 flex items-center gap-3 rounded-lg border border-[color:var(--blue)]/20 bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] px-4 py-3 text-sn-xs text-[color:var(--t2)]">
+            <div className="mb-5 flex items-center gap-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3 text-sn-xs text-[color:var(--t2)]">
               <Zap className="size-3.5 shrink-0 text-[color:var(--blue)]" />
               <span>
                 <span className="font-semibold text-[color:var(--blue)]">Preview mode</span>

@@ -533,6 +533,9 @@ class FakeStore:
         cur = self.maps.setdefault(session_id, {"status": "completed", "fields": {}})
         cur["fields"].update(new_fields)
 
+    def append_unreadable_files(self, job_id, files):
+        self.jobs.setdefault(job_id, {}).setdefault("unreadable_files", []).extend(files)
+
 
 def _patch_pipeline(monkeypatch, *, tier_chunks, extract_result):
     from app.features.onboarding_rag import gap_check
@@ -695,7 +698,7 @@ def _upload(filename: str, data: bytes = b"x", content_type: str | None = None) 
 
 
 async def test_ingest_route_accepts_files_and_schedules_job(monkeypatch):
-    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid: "job-xyz")
+    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid, **kw: "job-xyz")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
     monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
 
@@ -727,7 +730,7 @@ async def test_ingest_route_accepts_files_and_schedules_job(monkeypatch):
 
 
 async def test_ingest_rejects_unsupported_file(monkeypatch):
-    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid: "j")
+    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid, **kw: "j")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
     monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
     bt = BackgroundTasks()
@@ -745,7 +748,7 @@ async def test_ingest_rejects_unsupported_file(monkeypatch):
 
 
 async def test_ingest_requires_some_source(monkeypatch):
-    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid: "j")
+    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid, **kw: "j")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
     monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
     bt = BackgroundTasks()
@@ -755,7 +758,7 @@ async def test_ingest_requires_some_source(monkeypatch):
 
 
 async def test_ingest_rejects_files_without_file_sections(monkeypatch):
-    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid: "j")
+    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid, **kw: "j")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
     monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
     bt = BackgroundTasks()
@@ -772,7 +775,7 @@ async def test_ingest_rejects_files_without_file_sections(monkeypatch):
 
 
 async def test_ingest_section_notes_create_per_section_sources(monkeypatch):
-    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid: "job-notes")
+    monkeypatch.setattr(rag_routes.store, "create_job", lambda sid, **kw: "job-notes")
     monkeypatch.setattr(rag_routes.store, "upsert_autofill_map", lambda *a, **k: None)
     monkeypatch.setattr(rag_routes.store, "reset_gap_email_delivery", lambda sid: None)
 

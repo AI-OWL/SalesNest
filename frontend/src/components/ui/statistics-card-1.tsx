@@ -181,7 +181,7 @@ export function WorkspaceKpiStatisticCard({
         'dark:hover:border-[color:rgba(255,255,255,0.18)] dark:hover:shadow-[0_4px_18px_rgba(0,0,0,0.35)]',
         '[contain:layout]',
         interactive && 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35 focus-visible:ring-offset-1 focus-visible:ring-offset-[color:var(--bg)]',
-        selected && 'border-[color:var(--blue)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.12)] dark:shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_45%,transparent),0_4px_18px_rgba(0,0,0,0.28)]',
+        selected && 'border-[color:var(--t3)] shadow-[0_4px_18px_rgba(0,0,0,0.12)] dark:border-[color:var(--t3)] dark:shadow-[0_4px_18px_rgba(0,0,0,0.28)]',
         className,
       )}
     >

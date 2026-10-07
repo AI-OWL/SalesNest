@@ -1,4 +1,4 @@
-import { api } from '@/lib/api/authFetch';
+import { api, type AuthFetchResult } from '@/lib/api/authFetch';
 
 export type PulseItem = {
   id: string;
@@ -17,7 +17,8 @@ export type PulseList = {
   items: PulseItem[];
 };
 
-async function unwrap<T>(result: { data: T | null; error: string | null }): Promise<T> {
+async function unwrap<T>(pending: Promise<AuthFetchResult<T>> | AuthFetchResult<T>): Promise<T> {
+  const result = await pending;
   if (result.error || result.data == null) {
     throw new Error(result.error || 'The floor did not answer.');
   }

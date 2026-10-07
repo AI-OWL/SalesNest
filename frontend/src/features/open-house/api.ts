@@ -1,4 +1,5 @@
-import { api, authFetch } from '@/lib/api/authFetch';
+import { api, authFetch, type AuthFetchResult } from '@/lib/api/authFetch';
+import type { practiceBrief, SourcePull } from '@/features/open-house/desk/model';
 
 export const NOT_VERIFIED = 'Not verified';
 
@@ -144,11 +145,14 @@ export function statusLabel(status: string): string {
   return status.replace(/_/g, ' ');
 }
 
-async function unwrap<T>(result: { data: T | null; error: string | null }): Promise<T> {
+async function unwrap<T>(
+  pending: Promise<AuthFetchResult<unknown>> | AuthFetchResult<unknown>,
+): Promise<T> {
+  const result = await pending;
   if (result.error || result.data == null) {
     throw new Error(result.error || 'Open house practice did not answer.');
   }
-  return result.data;
+  return result.data as T;
 }
 
 export function listListings() {
@@ -165,10 +169,74 @@ export type ResearchBrief = {
   status_detail: string;
   facts: { key: string; label: string; value: string; origin: string; detail: string }[];
   questions: string[];
-  objections?: { question: string; answer: string; source: string; archetype: string }[];
+  objections?: { question: string; answer: string; why?: string; source: string; archetype: string }[];
   practice: { archetype: string; label: string; surface: string; next_step: string }[];
-  pulls: { kind: 'you' | 'page' | 'web' | 'model'; label: string; status: string; detail: string }[];
+  pulls: SourcePull[];
+  pros?: { point: string; source: string; site: string; how_to_handle?: string }[];
+  cons?: { point: string; source: string; site: string; how_to_handle?: string }[];
+  insights?: { category: string; title: string; detail: string; source: string; site: string }[];
+  audiences?: { segment: string; why: string; pitch: string }[];
+  outreach?: {
+    best_channel: string;
+    best_time: string;
+    opener: string;
+    voicemail: string;
+    text_message: string;
+    email_subject: string;
+    email_body: string;
+    next_step: string;
+    discovery_questions: string[];
+    call_flow: string[];
+  };
+  sources?: { url: string; host: string }[];
+  ai_status?: string;
+  ai_detail?: string;
 };
+
+export type DeskPracticeBrief = ReturnType<typeof practiceBrief>;
+
+export type DeskPracticeStart = { session_id: string; persona_name: string; training_path: string };
+
+export type DeskPracticeResultOut = {
+  session_id: string;
+  status: string;
+  overall_score: number | null;
+  grade: string;
+  headline: string;
+  summary: string;
+  strengths: string[];
+  improvements: string[];
+  next_steps: string[];
+  duration_seconds: number | null;
+  completed_at: string | null;
+  results_path: string;
+};
+
+export type DeskScenarioSaved = {
+  scenario_id: string;
+  title: string;
+  assigned_count: number;
+  assignee_names: string[];
+  hub_path: string;
+};
+
+/** Starts a Training Hub voice call built from the brief; scoring and History are the hub's own. */
+export function startDeskPractice(brief: DeskPracticeBrief, callDirection: 'outbound' | 'inbound' = 'outbound') {
+  return unwrap<DeskPracticeStart>(
+    api.post('/api/open-house/desk/practice', { brief, call_direction: callDirection }, { timeoutMs: 60_000 }),
+  );
+}
+
+export function getDeskPracticeResult(sessionId: string) {
+  return unwrap<DeskPracticeResultOut>(api.get(`/api/open-house/desk/practice/${encodeURIComponent(sessionId)}`));
+}
+
+/** Reps save to their own hub. Owners and admins can pass teammates to assign in the same call. */
+export function saveDeskScenario(brief: DeskPracticeBrief, assigneeIds: string[] = []) {
+  return unwrap<DeskScenarioSaved>(
+    api.post('/api/open-house/desk/scenarios', { brief, assignee_ids: assigneeIds }, { timeoutMs: 30_000 }),
+  );
+}
 
 export function researchDesk(body: {
   prompt: string;
@@ -176,8 +244,46 @@ export function researchDesk(body: {
   domain: string;
   file_text?: string;
   file_name?: string;
+  chat_id?: string;
+  library_id?: string;
 }) {
-  return unwrap<ResearchBrief>(api.post('/api/open-house/desk/research', body, { timeoutMs: 90_000 }));
+  return unwrap<ResearchBrief>(api.post('/api/open-house/desk/research', body, { timeoutMs: 120_000 }));
+}
+
+export type DeskFileScope = 'chat' | 'library';
+
+export type UploadedDeskFile = {
+  id: string;
+  file_name: string;
+  chars: number;
+  chunks: number;
+  status: 'ready' | 'keyword_only';
+};
+
+/** Reads, chunks, and embeds the file on the server so later turns can retrieve from it. */
+export async function uploadDeskFile(file: File, scope: DeskFileScope, scopeId: string) {
+  const body = new FormData();
+  body.append('file', file);
+  body.append('scope_kind', scope);
+  body.append('scope_id', scopeId);
+  const result = await authFetch<UploadedDeskFile>('/api/open-house/desk/files', {
+    method: 'POST',
+    body,
+    timeoutMs: 180_000,
+  });
+  if (result.error || !result.data) throw new Error(result.error || 'Could not read that file.');
+  return result.data;
+}
+
+export async function deleteDeskFile(fileId: string, scope: DeskFileScope, scopeId: string) {
+  const qs = new URLSearchParams({ scope_kind: scope, scope_id: scopeId });
+  const result = await api.delete(`/api/open-house/desk/files/${fileId}?${qs.toString()}`);
+  if (result.error) throw new Error(result.error);
+}
+
+export async function purgeDeskScope(scope: DeskFileScope, scopeId: string) {
+  const result = await api.delete(`/api/open-house/desk/scopes/${scope}/${encodeURIComponent(scopeId)}`);
+  if (result.error) throw new Error(result.error);
 }
 
 export async function extractDeskFile(file: File) {

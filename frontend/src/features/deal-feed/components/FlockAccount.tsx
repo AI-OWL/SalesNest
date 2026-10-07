@@ -84,6 +84,7 @@ export function FlockAccount() {
     <section className="rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)] p-5 sm:p-6">
       <div className="flex items-center gap-4">
         {avatar ? (
+          // eslint-disable-next-line @next/next/no-img-element -- avatar from the auth provider
           <img src={avatar} alt="" className="h-16 w-16 rounded-full object-cover" />
         ) : (
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-sky-600 text-lg font-semibold text-white">

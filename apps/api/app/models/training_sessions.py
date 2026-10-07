@@ -29,10 +29,14 @@ class TrainingSession(Base):
     session_metadata = Column("metadata", JSONB, nullable=True, default=dict)
     frustration_summary_json = Column(JSONB, nullable=True)
     # Open House Practice. Null on every other practice mode. History rows stay when a listing goes stale.
-    listing_id = Column(UUID(as_uuid=True), ForeignKey("listings.id", ondelete="SET NULL"), nullable=True)
+    listing_id = Column(
+        UUID(as_uuid=True), ForeignKey("listings.id", ondelete="SET NULL"), nullable=True
+    )
     brief_version_used = Column(Integer, nullable=True)
     open_house_scenario_id = Column(
-        UUID(as_uuid=True), ForeignKey("open_house_scenarios.id", ondelete="SET NULL"), nullable=True
+        UUID(as_uuid=True),
+        ForeignKey("open_house_scenarios.id", ondelete="SET NULL"),
+        nullable=True,
     )
     open_house_mode = Column(String, nullable=True)  # live_open_house | historical_practice
     open_house_scores = Column(JSONB, nullable=True)

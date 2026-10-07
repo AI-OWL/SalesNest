@@ -84,14 +84,22 @@ def deterministic_card(title: str, excerpt: str, keywords: list[str]) -> Optiona
     }
 
 
-def accept_model_card(payload: dict, title: str, excerpt: str, minimum: float = MARKET_MIN_RELEVANCE) -> Optional[dict]:
+def accept_model_card(
+    payload: dict, title: str, excerpt: str, minimum: float = MARKET_MIN_RELEVANCE
+) -> Optional[dict]:
     if not isinstance(payload, dict) or payload.get("skip") is True:
         return None
     headline = str(payload.get("headline") or "").strip()
     summary = str(payload.get("summary") or "").strip()
     category = str(payload.get("category") or "").strip()
     score = payload.get("relevance_score")
-    if category not in ("rate_price", "competitor", "regulatory", "sentiment_news", "seasonal_demand"):
+    if category not in (
+        "rate_price",
+        "competitor",
+        "regulatory",
+        "sentiment_news",
+        "seasonal_demand",
+    ):
         return None
     if not isinstance(score, (int, float)) or isinstance(score, bool) or float(score) < minimum:
         return None
@@ -109,7 +117,9 @@ def accept_model_card(payload: dict, title: str, excerpt: str, minimum: float = 
     }
 
 
-def objection_trends(this_week: dict[str, int], last_week: dict[str, int], threshold: float = OBJECTION_LIFT) -> list[dict]:
+def objection_trends(
+    this_week: dict[str, int], last_week: dict[str, int], threshold: float = OBJECTION_LIFT
+) -> list[dict]:
     items = []
     for name, count in this_week.items():
         prev = int(last_week.get(name) or 0)
@@ -133,7 +143,9 @@ def objection_trends(this_week: dict[str, int], last_week: dict[str, int], thres
     return items
 
 
-def handling_lift(current: list[float], previous: list[float], min_sample: int = WORKING_SAMPLE) -> Optional[int]:
+def handling_lift(
+    current: list[float], previous: list[float], min_sample: int = WORKING_SAMPLE
+) -> Optional[int]:
     """Percent change in objection handling. None when the sample is too small."""
     if len(current) < min_sample or len(previous) < min_sample:
         return None

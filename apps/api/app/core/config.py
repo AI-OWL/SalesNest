@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     # Pulse. Market cards refresh on this interval. Store cards on the longer one.
     PULSE_MARKET_HOURS: int = 6
     PULSE_STORE_HOURS: int = 12
+    # How often the Flock news lenses look for new articles. Seen URLs skip the summarizer.
+    PULSE_NEWS_MINUTES: int = 60
     PULSE_RETENTION_DAYS: int = 14
     PULSE_MIN_RELEVANCE: float = 0.4
     PULSE_NUDGE_RELEVANCE: float = 0.6

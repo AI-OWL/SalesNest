@@ -2236,6 +2236,8 @@ class PlaygroundService:
             situation_brief = str(brief.get("situation_brief") or "").strip() or None
             if not situation_brief and scenario.description:
                 situation_brief = str(scenario.description).strip() or None
+            # Lets Practice feedback pre-select the Company Information field when a rep flags it.
+            situation_kind = str(brief.get("situation_kind") or "").strip()[:32] or None
 
             session_meta = {
                 "mode": "playground",
@@ -2247,6 +2249,7 @@ class PlaygroundService:
                 "training_case": training_case,
                 **({"opening_line": opening_line[:2000]} if opening_line else {}),
                 **({"situation_brief": situation_brief[:4000]} if situation_brief else {}),
+                **({"situation_kind": situation_kind} if situation_kind else {}),
                 **({"focus_area": focus_area} if focus_area else {}),
                 **({"scenario_focus_ids": scenario_focus_ids} if scenario_focus_ids else {}),
                 **assigned_meta,

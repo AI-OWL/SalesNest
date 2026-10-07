@@ -40,7 +40,7 @@ export function DeliveryCoachingNote({ sessionId }: { sessionId: string }) {
   }
 
   async function notMe() {
-    if (busy) return;
+    if (busy || !note) return;
     setBusy(true);
     const res = await api.post('/api/delivery-coaching/me/not-me', {});
     setBusy(false);

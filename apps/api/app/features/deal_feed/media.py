@@ -15,9 +15,10 @@ from uuid import UUID, uuid4
 
 from .algorithms import (
     MAX_IMAGE_BYTES,
-    MAX_IMAGES,
+    MAX_MEDIA,
     MAX_VIDEO_BYTES,
     MAX_VIDEO_SECONDS,
+    clean_caption,
     image_signature_ok,
     validate_media_set,
 )
@@ -198,7 +199,11 @@ class DealFeedMedia:
         if kind == "gcs":
             return self._read_gcs(bucket, dealership_id, name)
         try:
-            return self._data().supabase.storage.from_(bucket).download(self._object_key(dealership_id, name))
+            return (
+                self._data()
+                .supabase.storage.from_(bucket)
+                .download(self._object_key(dealership_id, name))
+            )
         except Exception:
             return None
 
@@ -212,13 +217,14 @@ class DealFeedMedia:
         return None
 
     def prepare_attachments(self, dealership_id: UUID, items: list[MediaIn]) -> list[dict]:
+        """Row values for post_media, in the order the author attached them."""
         payload = [item.model_dump() for item in items]
         try:
             validate_media_set(payload)
         except ValueError as exc:
             raise DealFeedError(400, str(exc)) from exc
         prepared: list[dict] = []
-        for item in items:
+        for index, item in enumerate(items):
             name = parse_owned_media_name(item.url, dealership_id)
             blob = self.read(dealership_id, name)
             if not blob:
@@ -233,9 +239,10 @@ class DealFeedMedia:
                     raise DealFeedError(400, "Keep the video under 90 seconds.")
             prepared.append(
                 {
-                    "type": item.type,
-                    "url": f"/api/feed/media/{dealership_id}/{name}",
-                    "thumbnail_url": None,
+                    "media_type": item.type,
+                    "storage_url": f"/api/feed/media/{dealership_id}/{name}",
+                    "caption": clean_caption(item.caption),
+                    "order_index": index,
                     "width": item.width,
                     "height": item.height,
                     "duration_sec": item.duration_sec,
@@ -252,5 +259,5 @@ def upload_ticket(dealership_id: UUID, name: str) -> dict:
         "media_url": url,
         "method": "PUT",
         "max_video_seconds": MAX_VIDEO_SECONDS,
-        "max_images": MAX_IMAGES,
+        "max_media": MAX_MEDIA,
     }

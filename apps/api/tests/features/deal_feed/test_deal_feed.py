@@ -12,108 +12,50 @@ from pydantic import ValidationError
 from app.features.deal_feed.algorithms import (
     PUBLISHING_CRED,
     REPLY_CRED,
+    FeedScope,
     audit_dealership_ids,
+    can_remove_floor_item,
+    company_floor_notes,
     cred_sum,
-    cross_visibility_from_settings,
     deal_feed_is_lower_priority,
     deterministic_safety,
     digest_title,
     direct_title,
     favoritism_flags,
     finalize_verdict,
-    image_signature_ok,
-    can_remove_floor_item,
     floor_role_label,
-    reply_allowed,
-    job_title_from_onboarding,
-    company_floor_notes,
     format_drop_text,
+    image_signature_ok,
     industry_floor_notes,
-    self_mark_blocked,
     is_self_reaction,
-    people_search_needle,
+    job_title_from_onboarding,
     media_read_allowed,
     milestone_key,
     money_surface_forms,
     pending_milestones,
+    people_search_needle,
     plan_delivery,
     points_by_reason,
     recognition_key,
     recognition_points,
-    resolve_feed_scope,
+    reply_allowed,
     scrub_text,
+    self_mark_blocked,
     sort_moderation_queue,
     streak_key,
     streak_ready,
-    track_block_reason,
     upload_target_allowed,
     validate_media_set,
-    FeedScope,
 )
 from app.features.deal_feed.safety import classify_text
-from app.features.deal_feed.schemas import CreateDropBody, CreateReplyBody, ReactionBody, RecognitionBody
+from app.features.deal_feed.schemas import (
+    CreateDropBody,
+    CreateReplyBody,
+    ReactionBody,
+    RecognitionBody,
+)
 from app.features.deal_feed.service import DealFeedService
 from app.models.profiles import Profile
-
-
-def test_rep_scope_ignores_cross_floor_and_a_foreign_unit():
-    home = uuid4()
-    other = uuid4()
-    scope = resolve_feed_scope(
-        role="salesrep",
-        home_org_id=home,
-        active_org_id=other,
-        child_dealership_ids=(home, other),
-        cross_visibility=True,
-    )
-    assert scope.readable_ids == (home,)
-    assert scope.write_id == home
-    assert scope.cross_dealership is False
-    admin = resolve_feed_scope(
-        role="admin",
-        home_org_id=home,
-        active_org_id=other,
-        child_dealership_ids=(other,),
-        cross_visibility=True,
-    )
-    assert admin.readable_ids == (home,)
-    assert admin.write_id == home
-
-
-def test_owner_cross_floor_is_read_only_and_defaults_off():
-    first = uuid4()
-    second = uuid4()
-    assert cross_visibility_from_settings(None) is False
-    assert cross_visibility_from_settings({}) is False
-    assert cross_visibility_from_settings({"cross_dealership_visibility": "true"}) is False
-    assert cross_visibility_from_settings({"cross_dealership_visibility": True}) is True
-    closed = resolve_feed_scope(
-        role="owner",
-        home_org_id=uuid4(),
-        active_org_id=first,
-        child_dealership_ids=(first, second),
-        cross_visibility=False,
-    )
-    assert closed.write_id == first
-    assert closed.readable_ids == (first,)
-    opened = resolve_feed_scope(
-        role="owner",
-        home_org_id=uuid4(),
-        active_org_id=first,
-        child_dealership_ids=(first, second),
-        cross_visibility=True,
-    )
-    assert opened.write_id == first
-    assert opened.readable_ids == (first, second)
-    assert opened.cross_dealership is True
-    unselected = resolve_feed_scope(
-        role="owner",
-        home_org_id=uuid4(),
-        active_org_id=None,
-        child_dealership_ids=(first, second),
-        cross_visibility=True,
-    )
-    assert unselected.write_id is None
 
 
 def test_foreign_dealership_is_rejected_and_a_known_one_only_narrows():
@@ -126,68 +68,27 @@ def test_foreign_dealership_is_rejected_and_a_known_one_only_narrows():
     assert audit_dealership_ids(readable, home) == (home,)
 
 
-def test_upload_and_read_follow_the_session_floor():
+def test_upload_and_read_follow_the_assigned_dealers():
     home = uuid4()
     other = uuid4()
-    writer = FeedScope((home,), home, False)
-    reader = FeedScope((home, other), None, True)
-    assert upload_target_allowed(writer, home) is True
-    assert upload_target_allowed(writer, other) is False
-    assert upload_target_allowed(reader, home) is False
-    assert media_read_allowed(reader, other) is True
-    assert media_read_allowed(writer, other) is False
+    single = FeedScope((home,), home, False)
+    merged = FeedScope((home, other), None, True)
+    assert upload_target_allowed(single, home) is True
+    assert upload_target_allowed(single, other) is False
+    assert upload_target_allowed(merged, other) is True
+    assert upload_target_allowed(FeedScope((), None, False), home) is False
+    assert media_read_allowed(merged, other) is True
+    assert media_read_allowed(single, other) is False
 
 
-def test_track_cannot_leave_the_floor_or_follow_yourself():
-    floor = uuid4()
-    actor = uuid4()
-    assert track_block_reason(
-        role="salesrep",
-        actor_org=floor,
-        target_org=uuid4(),
-        write_id=floor,
-        actor_id=actor,
-        target_id=uuid4(),
-    )
-    assert track_block_reason(
-        role="owner",
-        actor_org=uuid4(),
-        target_org=floor,
-        write_id=None,
-        actor_id=actor,
-        target_id=uuid4(),
-    )
-    assert (
-        track_block_reason(
-            role="salesrep",
-            actor_org=floor,
-            target_org=floor,
-            write_id=floor,
-            actor_id=actor,
-            target_id=uuid4(),
-        )
-        is None
-    )
-    assert track_block_reason(
-        role="salesrep",
-        actor_org=floor,
-        target_org=floor,
-        write_id=floor,
-        actor_id=actor,
-        target_id=actor,
-    )
-
-
-def test_write_schemas_do_not_accept_a_dealership_id():
-    for model in (CreateDropBody, CreateReplyBody, ReactionBody, RecognitionBody):
+def test_only_a_new_drop_may_name_a_dealer_and_never_cred():
+    for model in (CreateReplyBody, ReactionBody, RecognitionBody):
         assert "dealership_id" not in model.model_fields
+    for model in (CreateDropBody, CreateReplyBody, ReactionBody, RecognitionBody):
         assert "cred_points" not in model.model_fields
+        assert "author_id" not in model.model_fields
     with pytest.raises(ValidationError):
-        CreateDropBody(
-            raw_text="Closed a tough one",
-            drop_type="win",
-            dealership_id=str(uuid4()),
-        )
+        CreateReplyBody(raw_text="Nice", dealership_id=str(uuid4()))
 
 
 def test_cred_is_a_sum_and_publishing_or_a_reply_awards_nothing():
@@ -197,7 +98,9 @@ def test_cred_is_a_sum_and_publishing_or_a_reply_awards_nothing():
     assert REPLY_CRED == 0
     assert "cred_points" not in inspect.getsource(Profile)
     assert "func.sum" in inspect.getsource(
-        __import__("app.features.deal_feed.repository", fromlist=["DealFeedRepository"]).DealFeedRepository.cred_total
+        __import__(
+            "app.features.deal_feed.repository", fromlist=["DealFeedRepository"]
+        ).DealFeedRepository.cred_total
     )
 
 
@@ -272,7 +175,10 @@ def test_classifier_json_cannot_approve_an_identifier_and_has_no_ledger_path():
     )
     assert flagged["recommended_status"] == "flagged"
     assert deterministic_safety("you suck at this", "win")["recommended_status"] == "rejected"
-    assert deterministic_safety("Held the desk on a trade-in objection.", "win")["recommended_status"] == "approved"
+    assert (
+        deterministic_safety("Held the desk on a trade-in objection.", "win")["recommended_status"]
+        == "approved"
+    )
     source = Path(inspect.getfile(classify_text)).read_text(encoding="utf-8")
     for token in ("cred_ledger", "CredLedger", "insert_ledger", "FeedReaction", "FeedFollow"):
         assert token not in source
@@ -286,17 +192,25 @@ def test_drop_and_reply_paths_do_not_award_recognition_or_milestones():
     assert "reaction_milestone" not in reply_src
     assert 'source_type="recognition"' not in reply_src
     assert "self_mark_blocked" in inspect.getsource(DealFeedService.add_reaction)
-    assert "reaction_counts_publicly" in inspect.getsource(DealFeedService.add_reaction)
+    assert "adjust_reaction_count" not in inspect.getsource(DealFeedService.add_reaction)
 
 
 def test_media_rules_and_image_signatures():
-    validate_media_set([{"type": "image"}, {"type": "image"}])
+    validate_media_set(
+        [{"type": "image"}, {"type": "video", "duration_sec": 10, "caption": "Walkaround"}]
+    )
+    validate_media_set([{"type": "image"}] * 10)
+    validate_media_set(
+        [{"type": "video", "duration_sec": 30, "caption": f"Clip {i}"} for i in range(10)]
+    )
     with pytest.raises(ValueError):
-        validate_media_set([{"type": "image"}] * 5)
-    with pytest.raises(ValueError):
-        validate_media_set([{"type": "image"}, {"type": "video", "duration_sec": 10}])
+        validate_media_set([{"type": "image"}] * 11)
     with pytest.raises(ValueError):
         validate_media_set([{"type": "video", "duration_sec": 120}])
+    with pytest.raises(ValueError):
+        validate_media_set([{"type": "video"}])
+    with pytest.raises(ValueError):
+        validate_media_set([{"type": "image", "caption": "x" * 501}])
     validate_media_set([{"type": "video", "duration_sec": 90}])
     assert image_signature_ok(b"\xff\xd8\xff\x00") is True
     assert image_signature_ok(b"not an image") is False
@@ -317,7 +231,9 @@ def test_deal_feed_push_yields_to_revenue_nudges_and_the_daily_cap():
     digest = plan_delivery("drop.published", pushes_today=0, revenue_critical_pending=False)
     assert digest.channels == ("in_app",)
     assert digest.batch == "daily"
-    review = plan_delivery("drop.flagged_needs_review", pushes_today=9, revenue_critical_pending=True)
+    review = plan_delivery(
+        "drop.flagged_needs_review", pushes_today=9, revenue_critical_pending=True
+    )
     assert "email" in review.channels
 
 
@@ -331,7 +247,15 @@ def test_notification_titles_stay_on_the_floor_and_the_queue_is_oldest_first():
         direct_title("drop.tagged", "Sam", ""),
     ]
     blob = " ".join(titles).lower()
-    for banned in ("training", "module", "score", "performance review", "follow", "comment", "points"):
+    for banned in (
+        "training",
+        "module",
+        "score",
+        "performance review",
+        "follow",
+        "comment",
+        "points",
+    ):
         assert banned not in blob
     assert "Track" in titles[1]
     assert "Cred" in titles[3]
@@ -352,6 +276,7 @@ def test_shape_and_industry_notes_stay_on_the_desk():
     assert self_mark_blocked("fire", actor, actor) is True
     assert self_mark_blocked("save", actor, other) is False
     assert self_mark_blocked("save", actor, actor) is False
+    assert self_mark_blocked("like", actor, actor) is False
     shaped = format_drop_text("Held the trade. Closed the deal after a long desk.")
     assert "\n" in shaped or "🤝" in shaped
     notes = industry_floor_notes("Automobile")
@@ -380,7 +305,7 @@ def test_drop_media_lands_in_the_gcpdev_bucket_on_the_vm():
     repo = Path(__file__).resolve().parents[5]
     backend = (repo / "infrastructure/gcpdev/us-east4/services/backend/main.tf").read_text()
     workflow = (repo / ".github/workflows/deploy-gcp.yml").read_text()
-    assert 'salesnest-${var.environment}-deal-feed' in backend
+    assert "salesnest-${var.environment}-deal-feed" in backend
     assert "roles/storage.objectAdmin" in backend
     assert "GCS_MEDIA_BUCKET" in backend
     assert DEAL_FEED_GCS_BUCKET in workflow
@@ -388,12 +313,30 @@ def test_drop_media_lands_in_the_gcpdev_bucket_on_the_vm():
 
 
 def test_reply_audience_is_enforced():
-    assert reply_allowed("floor", is_author=False, role="salesrep", author_tracks_replier=False) is True
-    assert reply_allowed("managers", is_author=False, role="salesrep", author_tracks_replier=True) is False
-    assert reply_allowed("managers", is_author=False, role="admin", author_tracks_replier=False) is True
-    assert reply_allowed("tracked", is_author=False, role="salesrep", author_tracks_replier=False) is False
-    assert reply_allowed("tracked", is_author=False, role="salesrep", author_tracks_replier=True) is True
-    assert reply_allowed("managers", is_author=True, role="salesrep", author_tracks_replier=False) is True
+    assert (
+        reply_allowed("floor", is_author=False, role="salesrep", author_tracks_replier=False)
+        is True
+    )
+    assert (
+        reply_allowed("managers", is_author=False, role="salesrep", author_tracks_replier=True)
+        is False
+    )
+    assert (
+        reply_allowed("managers", is_author=False, role="admin", author_tracks_replier=False)
+        is True
+    )
+    assert (
+        reply_allowed("tracked", is_author=False, role="salesrep", author_tracks_replier=False)
+        is False
+    )
+    assert (
+        reply_allowed("tracked", is_author=False, role="salesrep", author_tracks_replier=True)
+        is True
+    )
+    assert (
+        reply_allowed("managers", is_author=True, role="salesrep", author_tracks_replier=False)
+        is True
+    )
     reply_src = inspect.getsource(DealFeedService.add_reply)
     assert "reply_allowed" in reply_src
 
@@ -405,7 +348,9 @@ def test_floor_profile_uses_the_account_title_then_the_role():
     assert floor_role_label("admin", None) == "Admin"
     assert job_title_from_onboarding({"job_title": "Closer"}) == "Closer"
     assert job_title_from_onboarding(None) is None
-    present = inspect.getsource(DealFeedService._drop_out) + inspect.getsource(DealFeedService._reply_out)
+    present = inspect.getsource(DealFeedService._drop_out) + inspect.getsource(
+        DealFeedService._reply_out
+    )
     assert "author_role" in present
     assert "author_xp" in present
     assert "xp_by_user_ids" in inspect.getsource(DealFeedService._present_many)
@@ -420,7 +365,9 @@ def test_anyone_can_take_down_their_own_drop_and_staff_can_take_down_any():
     assert can_remove_floor_item("owner", actor, other) is True
     assert people_search_needle("  Mike%_ ") == "Mike"
     assert people_search_needle("") == ""
-    delete_src = inspect.getsource(DealFeedService.delete_drop) + inspect.getsource(DealFeedService.delete_reply)
+    delete_src = inspect.getsource(DealFeedService.delete_drop) + inspect.getsource(
+        DealFeedService.delete_reply
+    )
     assert "can_remove_floor_item" in delete_src
     search_src = inspect.getsource(DealFeedService.search_people)
     assert "people_search_needle" in search_src

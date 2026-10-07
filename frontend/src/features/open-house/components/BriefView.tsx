@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
 import {
@@ -17,18 +17,18 @@ export function BriefView({ listingId }: { listingId: string }) {
   const [note, setNote] = useState('');
   const [keyName, setKeyName] = useState('roof_age');
 
-  async function load() {
+  const load = useCallback(async () => {
     try {
       setBrief(await getBrief(listingId));
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load the brief.');
     }
-  }
+  }, [listingId]);
 
   useEffect(() => {
     void load();
-  }, [listingId]);
+  }, [load]);
 
   async function saveNote(event: FormEvent) {
     event.preventDefault();

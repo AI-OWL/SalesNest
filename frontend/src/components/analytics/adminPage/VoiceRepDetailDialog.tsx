@@ -160,7 +160,7 @@ export function VoiceRepDetailDialog({ rep, payload, onClose }: Props) {
             </div>
 
             {rep.weakestSkill ? (
-              <div className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:var(--bt)]/25 px-4 py-3">
+              <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3">
                 <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
                   Focus area
                 </p>

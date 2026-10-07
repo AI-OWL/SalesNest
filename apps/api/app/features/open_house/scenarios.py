@@ -59,7 +59,9 @@ def factual_boundaries(rows: list[Any]) -> list[str]:
     return lines
 
 
-def _boundary_steps(archetype: str, paired: str | None, library_steps: tuple[str, ...]) -> list[str]:
+def _boundary_steps(
+    archetype: str, paired: str | None, library_steps: tuple[str, ...]
+) -> list[str]:
     if archetype in DECLINE_ARCHETYPES or (paired and paired in DECLINE_ARCHETYPES):
         return list(BOUNDARY_NEXT_STEPS)
     return list(library_steps)

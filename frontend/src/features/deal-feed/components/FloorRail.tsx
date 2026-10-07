@@ -1,45 +1,16 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { PulsePanel } from '@/components/pulse/PulsePanel';
-import { floorBrief } from '@/features/deal-feed/api';
+import { TodayNewsPanel } from '@/features/deal-feed/components/NewsRailPanel';
 import { PeopleSearch } from '@/features/deal-feed/components/PeopleSearch';
-import { industryPulse, storePulse } from '@/features/pulse/api';
-import { flockCopy } from '@/lib/wording/flock';
+import { TrendsPanel } from '@/features/deal-feed/components/TrendsPanel';
 
+/** Search, today's news, and what is trending. Two requests, so the rail never holds up the timeline. */
 export function FloorRail() {
-  const brief = useQuery({
-    queryKey: ['flock', 'brief'],
-    queryFn: floorBrief,
-  });
-  const market = useQuery({
-    queryKey: ['pulse', 'industry'],
-    queryFn: industryPulse,
-  });
-  const store = useQuery({
-    queryKey: ['pulse', 'store'],
-    queryFn: storePulse,
-  });
-
   return (
-    <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-4">
+    <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pb-4 lg:[scrollbar-width:none] lg:[&::-webkit-scrollbar]:hidden">
       <PeopleSearch />
-      <PulsePanel
-        title={flockCopy.industryTitle}
-        subtitle={brief.data?.industry || undefined}
-        items={market.data?.items ?? []}
-        emptyStateCopy={market.isError ? flockCopy.loadError : flockCopy.briefIndustryEmpty}
-        kind="market"
-        loading={market.isLoading}
-      />
-      <PulsePanel
-        title={flockCopy.companyTitle}
-        subtitle={brief.data?.company_name || undefined}
-        items={store.data?.items ?? []}
-        emptyStateCopy={store.isError ? flockCopy.loadError : flockCopy.briefCompanyEmpty}
-        kind="store"
-        loading={store.isLoading}
-      />
+      <TodayNewsPanel />
+      <TrendsPanel />
     </aside>
   );
 }

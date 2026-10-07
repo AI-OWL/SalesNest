@@ -37,6 +37,9 @@ import { createPortal } from 'react-dom'
 import { saveTeamOnboardingDraft } from '@/lib/onboardingComplete'
 import { getTeamOnboardingDraft, isRecord } from '@/lib/teamOnboardingPersistence'
 import { useAuthStore } from '@/store/authStore'
+import type { OrgCompanyHealth } from '@/lib/api/companyInformation'
+import { FieldHealthBadge } from '@/features/company-information/FieldHealthBadge'
+import { ragKeyForDnaField } from '@/features/company-information/fieldFlagging'
 import { DNA_LABEL_UPPER, DNA_CARD_MUTED } from '@/components/company-dna/companyDnaTokens'
 import { ProfileStrengthFillCard } from '@/components/company-dna/ProfileStrengthFillCard'
 import { ProfileStrengthGapPanel } from '@/components/company-dna/ProfileStrengthGapPanel'
@@ -1274,7 +1277,7 @@ function AutoResizeTextarea({
 
 function EditDrawer({
   step, stepIndex, draft, lastUpdatedAt, dnaSourceFiles, dna,
-  drawerSourceActions, onClose, onSaved,
+  drawerSourceActions, fieldHealth, onFieldFlagged, onClose, onSaved,
 }: {
   step: StepDef
   stepIndex: number
@@ -1283,6 +1286,8 @@ function EditDrawer({
   dnaSourceFiles?: Record<string, unknown>[]
   dna?: CompanyDnaWire | null
   drawerSourceActions?: DnaOnboardingDrawerSourceActions
+  fieldHealth?: OrgCompanyHealth | null
+  onFieldFlagged?: () => void
   onClose: () => void
   onSaved: (updatedDraft: Record<string, unknown>) => void
 }) {
@@ -1441,18 +1446,32 @@ function EditDrawer({
                       : 'Saved answers. Use Edit section below to update wording.'}
                   </p>
                 )}
-                {step.fields.map((field) => (
-                  <DrawerFieldCard
-                    key={field.key}
-                    label={field.label}
-                    badge={
-                      crmFieldKeys.has(field.key) ? (
+                {step.fields.map((field) => {
+                  const ragKey = ragKeyForDnaField(step.id, field.key)
+                  const sourceBadge = crmFieldKeys.has(field.key) ? (
                         <span className="rounded-md bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s3))] px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--blue)]">
                           CRM
                         </span>
                       ) : dnaFieldKeys.has(field.key) ? (
                         <span className="rounded-md bg-[color:color-mix(in_oklab,var(--g)_12%,var(--s3))] px-2 py-0.5 text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--g)]">
                           From DNA
+                        </span>
+                      ) : null
+                  return (
+                  <DrawerFieldCard
+                    key={field.key}
+                    label={field.label}
+                    badge={
+                      sourceBadge || ragKey ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          {sourceBadge}
+                          {ragKey ? (
+                            <FieldHealthBadge
+                              ragFieldKey={ragKey}
+                              health={fieldHealth?.fields?.[ragKey] ?? null}
+                              onFlagged={onFieldFlagged}
+                            />
+                          ) : null}
                         </span>
                       ) : undefined
                     }
@@ -1486,7 +1505,8 @@ function EditDrawer({
                       />
                     )}
                   </DrawerFieldCard>
-                ))}
+                  )
+                })}
               </div>
             )
           )}
@@ -1716,9 +1736,12 @@ function wrapDrawerSourceActionsForModal(
 
 export function DnaOnboardingSteps({
   profile, dna, dnaLastUpdatedAt, dnaSourceFiles, drawerSourceActions,
-  onNotify, onDnaUpdated, onAddSource, onRegisterGuidedOpen,
+  onNotify, onDnaUpdated, onAddSource, onRegisterGuidedOpen, fieldHealth, onFieldFlagged,
 }: {
   profile: Record<string, unknown> | null | undefined
+  /** Admin-only freshness per Company Information field; null hides the tags. */
+  fieldHealth?: OrgCompanyHealth | null
+  onFieldFlagged?: () => void
   dna?: CompanyDnaWire | null
   dnaLastUpdatedAt?: string | null
   dnaSourceFiles?: Record<string, unknown>[]
@@ -1896,6 +1919,8 @@ export function DnaOnboardingSteps({
           lastUpdatedAt={dnaLastUpdatedAt}
           dnaSourceFiles={dnaSourceFiles}
           drawerSourceActions={wrapDrawerSourceActionsForModal(drawerSourceActions, () => setOpenStep(null))}
+          fieldHealth={fieldHealth}
+          onFieldFlagged={onFieldFlagged}
           onClose={() => setOpenStep(null)}
           onSaved={(updatedDraft) => setDraft(updatedDraft)}
         />

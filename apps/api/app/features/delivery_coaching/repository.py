@@ -65,8 +65,12 @@ class DeliveryCoachingRepository:
         self.db.refresh(row)
         return row
 
-    def replace_skill_events(self, rep_id: UUID, organization_id: UUID, session_id: UUID, events: List[dict]) -> None:
-        self.db.query(SkillEvent).filter(SkillEvent.session_id == session_id).delete(synchronize_session=False)
+    def replace_skill_events(
+        self, rep_id: UUID, organization_id: UUID, session_id: UUID, events: List[dict]
+    ) -> None:
+        self.db.query(SkillEvent).filter(SkillEvent.session_id == session_id).delete(
+            synchronize_session=False
+        )
         for event in events:
             self.db.add(
                 SkillEvent(
@@ -155,7 +159,9 @@ class DeliveryCoachingRepository:
         rows = (
             self.db.query(TrainingSession.id)
             .filter(TrainingSession.user_id == user_id, TrainingSession.status == "completed")
-            .order_by(TrainingSession.completed_at.desc().nullslast(), TrainingSession.created_at.desc())
+            .order_by(
+                TrainingSession.completed_at.desc().nullslast(), TrainingSession.created_at.desc()
+            )
             .limit(limit)
             .all()
         )
@@ -168,8 +174,12 @@ class DeliveryCoachingRepository:
         rows = (
             self.db.query(TrainingSession.id)
             .join(Profile, Profile.id == TrainingSession.user_id)
-            .filter(Profile.organization_id == organization_id, TrainingSession.status == "completed")
-            .order_by(TrainingSession.completed_at.desc().nullslast(), TrainingSession.created_at.desc())
+            .filter(
+                Profile.organization_id == organization_id, TrainingSession.status == "completed"
+            )
+            .order_by(
+                TrainingSession.completed_at.desc().nullslast(), TrainingSession.created_at.desc()
+            )
             .limit(limit)
             .all()
         )

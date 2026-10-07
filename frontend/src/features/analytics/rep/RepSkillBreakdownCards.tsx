@@ -189,7 +189,7 @@ export function RepSkillFocusCard({
           </button>
 
           {tipOpen ? (
-            <p className="border-l-2 border-[color:var(--blue)] pl-3 text-sn-sm leading-snug text-[color:var(--t1)]">
+            <p className="rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] px-3 py-2 text-sn-sm leading-snug text-[color:var(--t1)]">
               {meta.fix}
             </p>
           ) : null}

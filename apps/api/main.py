@@ -52,6 +52,8 @@ from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
 from app.features.crm import routes as crm_routes
+from app.features.deal_feed import routes as deal_feed_routes
+from app.features.delivery_coaching import routes as delivery_coaching_routes
 from app.features.gamification import routes as gamification_routes
 from app.features.hatch_admin import monitoring_routes as hatch_monitoring_routes
 from app.features.hatch_admin import routes as hatch_admin_routes
@@ -70,12 +72,16 @@ from app.features.intelligence.location_routes import router as location_intel_r
 from app.features.invitations import routes as invitation_routes
 from app.features.landing import routes as landing_routes
 from app.features.onboarding import routes as onboarding_routes
+from app.features.onboarding_rag import company_information_routes
 from app.features.onboarding_rag import routes as onboarding_rag_routes
+from app.features.open_house import routes as open_house_routes
 from app.features.org_provision import routes as org_provision_routes
 from app.features.owner_portfolio import router as owner_portfolio_router
 from app.features.personas import routes as persona_routes
 from app.features.platform_ops import api_router as platform_ops_router
 from app.features.playground import routes as playground_routes
+from app.features.practice_desk import routes as practice_desk_routes
+from app.features.pulse import routes as pulse_routes
 from app.features.scoring import routes as scoring_routes
 from app.features.settings import routes as settings_routes
 from app.features.support_agent import routes as support_agent_routes
@@ -153,6 +159,13 @@ app.add_middleware(LibraryCoursesPathRewriteMiddleware)
 async def prewarm_voice_stack() -> None:
     """Voice runs on LiveKit worker (apps/voice-agent) — no VAD preload on API."""
     return
+
+
+@app.on_event("startup")
+async def start_pulse_jobs() -> None:
+    from app.features.pulse.scheduler import start_pulse_scheduler
+
+    start_pulse_scheduler()
 
 
 def _error_cors_headers(request: Request) -> dict[str, str]:
@@ -268,6 +281,15 @@ app.include_router(user_routes.router, prefix="/api/user", tags=["User"])
 app.include_router(persona_routes.router, prefix="/api/personas", tags=["Personas"])
 app.include_router(training_routes.router, prefix="/api/training", tags=["Training"])
 app.include_router(scoring_routes.router, prefix="/api/scoring", tags=["Scoring"])
+app.include_router(
+    delivery_coaching_routes.router,
+    prefix="/api/delivery-coaching",
+    tags=["Delivery Coaching"],
+)
+app.include_router(deal_feed_routes.router, prefix="/api/feed", tags=["Deal Feed"])
+app.include_router(pulse_routes.router, prefix="/api/pulse", tags=["Pulse"])
+app.include_router(open_house_routes.router, prefix="/api/open-house", tags=["Open House"])
+app.include_router(practice_desk_routes.router, prefix="/api/practice-desk", tags=["Practice Desk"])
 app.include_router(intelligence_routes.router, prefix="/api/intelligence", tags=["Intelligence"])
 app.include_router(
     location_intel_router, prefix="/api/intelligence", tags=["Location Intelligence"]
@@ -295,6 +317,11 @@ app.include_router(
 )
 app.include_router(
     company_dna_routes.router, prefix="/api/company-dna", tags=["Company Information"]
+)
+app.include_router(
+    company_information_routes.router,
+    prefix="/api/company-information",
+    tags=["Company Information"],
 )
 app.include_router(hatch_admin_routes.router, prefix="/api/hatch/admin", tags=["Hatch Admin"])
 app.include_router(

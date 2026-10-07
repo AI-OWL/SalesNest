@@ -123,7 +123,7 @@ def resolve_scenario_opening_line_override(session_metadata: Dict[str, Any]) -> 
     Outbound: trainee called persona — use generated callee pickup (no catalog monologue).
     """
     mode = session_metadata.get("mode")
-    if mode not in ("scenario_practice", "hatch_module_assessment"):
+    if mode not in ("scenario_practice", "hatch_module_assessment", "open_house"):
         return None
     if normalize_call_direction(session_metadata.get("call_direction")) != "inbound":
         return None
@@ -566,6 +566,17 @@ async def resolve_voice_bundle_for_training_session(
                 _apply_speech_rate_modifier(voice_params, float(srm))
             except (TypeError, ValueError):
                 pass
+
+    if str(session_metadata.get("mode") or "") == "open_house":
+        from app.features.open_house.voice_prompt import locked_visitor_backstory
+
+        locked = locked_visitor_backstory(session_metadata)
+        if locked:
+            pv["backstory"] = locked
+            pv["name"] = "Visitor"
+            pv["role"] = "Open house visitor"
+            pv["voice_opening_mode"] = "prospect"
+            display_name = "Visitor"
 
     return {
         "ok": True,

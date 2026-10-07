@@ -207,7 +207,7 @@ export function ConnectSystemsSection() {
           </p>
           <h2 className="mt-2 font-display text-[clamp(1.55rem,3vw,2.5rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[color:var(--text)]">
             Connect SalesNest to the{' '}
-            <em className="not-italic text-[#4f8ef7] [font-style:italic]">tools that know you.</em>
+            <span className="text-[#4f8ef7]">tools that know you.</span>
           </h2>
           <p className="mt-2 hidden text-sn-sm leading-relaxed text-[color:var(--text-40)] sm:block">
             Bring in the CRMs and apps your team already uses. If one is missing, send a single

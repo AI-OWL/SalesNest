@@ -64,11 +64,11 @@ function HatchCapstoneInner() {
           </span>
         </div>
         <h1 className="mt-4 text-3xl font-black tracking-tight text-foreground sm:text-4xl">
-          Voice certification call
+          Final readiness check
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          You are the <strong className="text-foreground">sales rep</strong>. Hatch plays a realistic{' '}
-          <strong className="text-foreground">customer</strong> who knows the themes from your Hatch modules — so
+          You are the <strong className="text-foreground">Rep</strong>. Hatch plays a realistic{' '}
+          <strong className="text-foreground">Prospect</strong> who knows the themes from your Hatch modules — so
           you can prove how you apply discovery, positioning, and objection handling on a live call.
         </p>
 

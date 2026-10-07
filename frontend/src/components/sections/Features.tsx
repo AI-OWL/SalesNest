@@ -144,7 +144,7 @@ export function Features() {
           </p>
           <h2 className="mt-3 font-display text-[clamp(28px,4vw,44px)] font-bold tracking-[-0.035em] text-[color:var(--text)]">
             How it{' '}
-            <em className="not-italic text-[#4f8ef7] [font-style:italic]">helps your team</em>
+            <span className="text-[#4f8ef7]">helps your team</span>
           </h2>
           <p className="mt-3 text-sn-base leading-relaxed text-[color:var(--text-40)]">
             Six clear chapters. Hear Alex explain how we help. Book the walkthrough.

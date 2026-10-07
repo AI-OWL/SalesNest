@@ -13,6 +13,7 @@ import {
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { TrainingResultsRouteLoading } from '@/features/training/components/TrainingResultsRouteLoading';
 import { PracticePersonaCard } from '@/features/training/components/PracticePersonaCard';
+import { DeliveryCoachingNote } from '@/features/delivery-coaching/DeliveryCoachingNote';
 import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
@@ -25,8 +26,11 @@ import {
   ThumbsUp,
   TrendingUp,
   Compass,
+  Flag,
   MessageCircle,
 } from 'lucide-react';
+import { FlagOutdatedDialog } from '@/features/company-information/FlagOutdatedDialog';
+import { practiceFieldForSituation } from '@/features/company-information/fieldFlagging';
 import { api } from '@/lib/api/authFetch';
 import { normalizeTranscriptMessages } from '@/features/training/normalizeTranscript';
 import {
@@ -59,6 +63,7 @@ interface SessionData {
     mode?: string;
     scenario_title?: string;
     scenario_id?: string;
+    situation_kind?: string;
     prospect_name?: string;
     prospect_role?: string;
     module_title?: string;
@@ -615,6 +620,7 @@ function backLabelForReturnTo(safeReturnTo: string | null): string | null {
   if (!safeReturnTo) return 'Back to Training';
   if (safeReturnTo.includes('/training/analyze')) return 'Back to call analysis';
   if (safeReturnTo.includes('/history')) return 'Back to history';
+  if (safeReturnTo.startsWith('/open-house')) return 'Back to practice desk';
   if (safeReturnTo.includes('/hatch/learn/modules')) return null;
   return 'Back';
 }
@@ -667,6 +673,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const [isGenerating,      setIsGenerating]      = useState(false);
   const [scoringError,      setScoringError]      = useState<string | null>(null);
   const [loadError,         setLoadError]         = useState<string | null>(null);
+  const [flagDialogOpen,    setFlagDialogOpen]    = useState(false);
 
   const scoreTriggeredRef = useRef(false);
 
@@ -952,6 +959,11 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
   const isUploadedCall = sessionMeta?.mode === 'uploaded_call';
   const isScenarioPractice = sessionMeta?.mode === 'scenario_practice';
   const isPlayground = sessionMeta?.mode === 'playground';
+  const practiceScenarioId =
+    typeof sessionMeta?.scenario_id === 'string' ? sessionMeta.scenario_id : null;
+  const practiceFlagField = practiceFieldForSituation(
+    typeof sessionMeta?.situation_kind === 'string' ? sessionMeta.situation_kind : null,
+  );
   const isHatchModuleAssessment =
     urlMode === 'hatch_module_assessment' || sessionMeta?.mode === 'hatch_module_assessment';
   const scenarioTitle =
@@ -1189,6 +1201,8 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           </div>
         </div>
 
+        {sessionId ? <DeliveryCoachingNote sessionId={sessionId} /> : null}
+
         <PracticePersonaCard
           variant="summary"
           name={customerName}
@@ -1285,6 +1299,27 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             ) : null}
           </section>
         )}
+
+        {isPlayground && !isGenerating ? (
+          <div className="flex flex-wrap items-center gap-2 text-sn-xs text-[color:var(--t3)]">
+            <span>Did this buyer sound different from real calls?</span>
+            <button
+              type="button"
+              onClick={() => setFlagDialogOpen(true)}
+              className="inline-flex items-center gap-1 font-medium text-[color:var(--t2)] underline-offset-2 hover:text-[color:var(--t1)] hover:underline"
+            >
+              <Flag className="h-3.5 w-3.5" aria-hidden />
+              This doesn&apos;t match what I hear in the field
+            </button>
+            <FlagOutdatedDialog
+              open={flagDialogOpen}
+              onOpenChange={setFlagDialogOpen}
+              origin="practice_feedback"
+              defaultFieldKey={practiceFlagField}
+              scenarioId={practiceScenarioId}
+            />
+          </div>
+        ) : null}
 
         <PracticeTranscriptReplay
           messages={transcript}

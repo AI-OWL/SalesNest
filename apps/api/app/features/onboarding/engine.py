@@ -440,6 +440,29 @@ class OnboardingEngine:
                 except Exception:  # noqa: BLE001
                     logger.warning("onboarding.gap_report_re_eval_failed", exc_info=True)
 
+                # Savepoint: a failed insert (e.g. migration not yet applied) must not abort
+                # the org-creation transaction around it.
+                try:
+                    from app.features.onboarding_rag import store as rag_store
+                    from app.features.onboarding_rag.field_meta import upsert_org_field_meta
+
+                    rag_fields = (rag_store.get_autofill_map(rag_sid) or {}).get("fields")
+                    if isinstance(rag_fields, dict) and rag_fields:
+                        with db.begin_nested():
+                            upsert_org_field_meta(
+                                db, organization.id, rag_fields, rag_session_id=rag_sid
+                            )
+                except Exception:  # noqa: BLE001
+                    logger.warning("onboarding.field_meta_copy_failed", exc_info=True)
+
+                try:
+                    from app.features.onboarding_rag.conflict_store import bind_session_to_org
+
+                    with db.begin_nested():
+                        bind_session_to_org(db, rag_sid, str(organization.id))
+                except Exception:  # noqa: BLE001
+                    logger.warning("onboarding.conflict_bind_failed", exc_info=True)
+
             if rag_sid and (profile.email or "").strip():
                 try:
                     from app.features.onboarding.gap_email_delivery import (

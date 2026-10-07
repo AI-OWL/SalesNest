@@ -68,9 +68,9 @@ function HealthBadge({ score, insufficient }: { score: number; insufficient?: bo
     return (
       <div
         className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]"
-        aria-label="Gathering data"
+        aria-label="Still gathering data, not yet scored"
       >
-        <span className="text-sn-xs text-[color:var(--t3)]">0</span>
+        <span className="text-sn-xs text-[color:var(--t3)]">—</span>
       </div>
     );
   }
@@ -97,10 +97,12 @@ export function StoreSnapshotCard({
   store,
   index,
   onOpen,
+  scoreLine,
 }: {
   store: StoreSnapshot;
   index: number;
   onOpen: () => void;
+  scoreLine?: string;
 }) {
   const dnaDays = store.dna_days_ago ?? null;
   const place = [store.city, store.region].filter(Boolean).join(', ') || store.region;
@@ -142,11 +144,14 @@ export function StoreSnapshotCard({
       <div className="space-y-3">
         {store.data_insufficient ? (
           <p className="text-sn-sm leading-snug text-[color:var(--t2)]">
-            Gathering data — check back in {store.days_until_ready ?? 7} days.
+            {store.dealership_name} — still gathering data, not yet scored.
           </p>
         ) : (
           <>
             <TrendRow delta={store.trend_7d} />
+            {scoreLine ? (
+              <p className="text-sn-xs leading-snug text-[color:var(--t2)]">{scoreLine}</p>
+            ) : null}
             <div className="grid grid-cols-2 gap-3">
               <CompletionBar pct={store.module_completion_pct} />
               <div>

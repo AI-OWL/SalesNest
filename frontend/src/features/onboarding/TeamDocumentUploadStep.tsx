@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Paperclip, Plus, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -21,8 +21,13 @@ import {
 import type { TeamUploadMode } from '@/features/onboarding/TeamUploadModeSelector';
 import { TeamUploadModeSelector } from '@/features/onboarding/TeamUploadModeSelector';
 import {
+  QUICK_ANSWER_MAX_WORDS,
+  QUICK_ANSWER_PROMPTS,
   TEAM_DOCUMENT_UPLOAD_LAST_SECTION_INDEX,
   TEAM_DOCUMENT_UPLOAD_SECTIONS,
+  hasQuickAnswerOverLimit,
+  quickAnswerWordCount,
+  type QuickAnswers,
   type TeamDocumentUploadSectionId,
 } from '@/features/onboarding/teamDocumentUploadSections';
 import {
@@ -31,7 +36,8 @@ import {
 } from '@/features/onboarding/buildOnboardingDnaGapHints';
 import { OnboardingMissingFieldsList } from '@/features/onboarding/OnboardingMissingFieldsList';
 import { DNA_REVIEW_COMPLETENESS_THRESHOLD } from '@/features/onboarding/teamDnaReviewFields';
-import type { RagGapReport } from '@/features/onboarding/rag/onboardingRagApi';
+import type { RagGapReport, RagUnreadableFile } from '@/features/onboarding/rag/onboardingRagApi';
+import { UnreadableFilesNotice } from '@/features/onboarding/rag/UnreadableFilesNotice';
 
 export type SectionUploadEntry = {
   id: string;
@@ -53,6 +59,9 @@ type Props = {
   onSectionFilesChange: (next: SectionUploadFiles) => void;
   sectionNotes: SectionUploadNotes;
   onSectionNotesChange: (next: SectionUploadNotes) => void;
+  /** Short structured answers keyed by prompt id (topic mode only). */
+  quickAnswers?: QuickAnswers;
+  onQuickAnswersChange?: (next: QuickAnswers) => void;
   confirmed: boolean;
   onConfirmedChange: (value: boolean) => void;
   activeTabIndex: number;
@@ -68,7 +77,15 @@ type Props = {
   uploadMode?: TeamUploadMode;
   onUploadModeChange?: (mode: TeamUploadMode) => void;
   pipelineBusy?: boolean;
+  /** Files from the last ingest that produced no content (shown by name, excluded from counts). */
+  unreadableFiles?: RagUnreadableFile[];
 };
+
+const EMPTY_QUICK_ANSWERS: QuickAnswers = {};
+
+function entryFilename(entry: SectionUploadEntry): string {
+  return entry.file?.name ?? entry.priorUpload?.filename ?? '';
+}
 
 function emptySectionFiles(): SectionUploadFiles {
   return TEAM_DOCUMENT_UPLOAD_SECTIONS.reduce(
@@ -120,6 +137,8 @@ export function TeamDocumentUploadStep({
   onSectionFilesChange,
   sectionNotes,
   onSectionNotesChange,
+  quickAnswers = EMPTY_QUICK_ANSWERS,
+  onQuickAnswersChange,
   confirmed,
   onConfirmedChange,
   activeTabIndex,
@@ -134,6 +153,7 @@ export function TeamDocumentUploadStep({
   uploadMode = 'sections',
   onUploadModeChange,
   pipelineBusy = false,
+  unreadableFiles = [],
 }: Props) {
   const isSingleMode = uploadMode === 'single' && !resumeMode;
   const [docError, setDocError] = useState<string | null>(null);
@@ -157,6 +177,18 @@ export function TeamDocumentUploadStep({
     (sum, s) => sum + (sectionFiles[s.id]?.length ?? 0),
     0,
   );
+  const unreadableNames = useMemo(
+    () => new Set(unreadableFiles.map((f) => f.filename)),
+    [unreadableFiles],
+  );
+  const unreadableAttachedCount = TEAM_DOCUMENT_UPLOAD_SECTIONS.reduce(
+    (sum, s) =>
+      sum + (sectionFiles[s.id] ?? []).filter((e) => unreadableNames.has(entryFilename(e))).length,
+    0,
+  );
+  const fileCountLabel = `${totalFiles} file${totalFiles === 1 ? '' : 's'}${
+    unreadableAttachedCount > 0 ? ` · ${unreadableAttachedCount} not read` : ''
+  }`;
 
   const addFiles = useCallback(
     (files: FileList | null) => {
@@ -241,12 +273,16 @@ export function TeamDocumentUploadStep({
   };
 
   const sectionUploadCount = (sectionId: TeamDocumentUploadSectionId) =>
-    sectionFiles[sectionId]?.length ?? 0;
+    (sectionFiles[sectionId] ?? []).filter((e) => !unreadableNames.has(entryFilename(e))).length;
 
   const sectionIsCompleteInResume = (sectionId: TeamDocumentUploadSectionId) =>
     Boolean(resumeMode && gapSectionIds && !gapSectionIds.has(sectionId));
 
-  const canContinueFromLastTab = resumeMode ? true : isSingleMode ? confirmed && totalFiles > 0 : visitedLastTab && confirmed;
+  const quickAnswersOverLimit = !isSingleMode && hasQuickAnswerOverLimit(quickAnswers);
+  const canContinueFromLastTab =
+    !quickAnswersOverLimit &&
+    (resumeMode ? true : isSingleMode ? confirmed && totalFiles > 0 : visitedLastTab && confirmed);
+  const activeQuickPrompts = isSingleMode || !onQuickAnswersChange ? [] : QUICK_ANSWER_PROMPTS[activeSection.id];
   const notesFieldId = `onb-section-notes-${activeSection.id}`;
   const hasFiles = activeFiles.length > 0;
 
@@ -336,9 +372,7 @@ export function TeamDocumentUploadStep({
               <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
                 Topics
               </p>
-              <p className="text-sn-xs tabular-nums text-[color:var(--t2)]">
-                {totalFiles} file{totalFiles === 1 ? '' : 's'}
-              </p>
+              <p className="text-sn-xs tabular-nums text-[color:var(--t2)]">{fileCountLabel}</p>
             </div>
             <nav
               className="-mx-1 flex gap-0.5 overflow-x-auto pb-0"
@@ -397,14 +431,13 @@ export function TeamDocumentUploadStep({
             <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
               Your document
             </p>
-            <p className="text-sn-xs tabular-nums text-[color:var(--t2)]">
-              {totalFiles} file{totalFiles === 1 ? '' : 's'}
-            </p>
+            <p className="text-sn-xs tabular-nums text-[color:var(--t2)]">{fileCountLabel}</p>
           </div>
         )}
 
         <div role="tabpanel">
           <div className="flex flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-6">
+            <UnreadableFilesNotice files={unreadableFiles} />
             {(resumeMode || hasGapFocus) && activeMissingFields.length > 0 ? (
               <div className="space-y-2.5">
                 <p className="text-sn-sm font-medium text-[color:var(--t1)]">
@@ -505,16 +538,63 @@ export function TeamDocumentUploadStep({
                     files={activeFiles}
                     onRemove={removeFile}
                     onPreview={setPreviewEntry}
+                    unreadableNames={unreadableNames}
                   />
                 ) : null}
               </div>
 
               <div className="flex flex-col gap-4">
+                {activeQuickPrompts.length > 0 ? (
+                  <div className="flex flex-col gap-3">
+                    <p className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+                      Quick answers <span className="font-normal normal-case tracking-normal">(optional, a sentence or two each)</span>
+                    </p>
+                    {activeQuickPrompts.map((prompt) => {
+                      const value = quickAnswers[prompt.promptId] ?? '';
+                      const words = quickAnswerWordCount(value);
+                      const over = words > QUICK_ANSWER_MAX_WORDS;
+                      const fieldId = `onb-quick-answer-${prompt.promptId}`;
+                      return (
+                        <div key={prompt.promptId} className="flex flex-col gap-1.5">
+                          <label htmlFor={fieldId} className="text-sn-sm text-[color:var(--t1)]">
+                            {prompt.question}
+                          </label>
+                          <textarea
+                            id={fieldId}
+                            value={value}
+                            rows={2}
+                            aria-invalid={over || undefined}
+                            aria-describedby={`${fieldId}-count`}
+                            onChange={(e) =>
+                              onQuickAnswersChange?.({ ...quickAnswers, [prompt.promptId]: e.target.value })
+                            }
+                            className={cn(onbInputCls(over), 'min-h-[3.5rem] resize-y py-2 text-sn-sm leading-relaxed')}
+                          />
+                          {words > 0 ? (
+                            <p
+                              id={`${fieldId}-count`}
+                              className={cn(
+                                'text-right text-sn-xs tabular-nums',
+                                over ? 'text-[color:var(--r)]' : 'text-[color:var(--t3)]',
+                              )}
+                            >
+                              {over
+                                ? `${words} / ${QUICK_ANSWER_MAX_WORDS} words. Shorten this, or put the detail in a document.`
+                                : `${words} / ${QUICK_ANSWER_MAX_WORDS} words`}
+                            </p>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
                 <label
                   htmlFor={notesFieldId}
                   className="text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]"
                 >
-                  {activeMissingFields.length > 0 ? 'Answer in your own words' : (
+                  {activeMissingFields.length > 0 ? 'Answer in your own words' : activeQuickPrompts.length > 0 ? (
+                    <>Anything else <span className="font-normal normal-case tracking-normal">(optional)</span></>
+                  ) : (
                     <>Additional information <span className="font-normal normal-case tracking-normal">(optional)</span></>
                   )}
                 </label>
@@ -523,7 +603,7 @@ export function TeamDocumentUploadStep({
                   value={activeNotes}
                   onChange={(e) => updateSectionNotes(e.target.value)}
                   placeholder={notesPlaceholder}
-                  rows={isSingleMode ? 3 : 4}
+                  rows={isSingleMode ? 3 : activeQuickPrompts.length > 0 ? 2 : 4}
                   className={cn(onbInputCls(false), 'min-h-[5.5rem] resize-y py-2.5 text-sn-base leading-relaxed sm:min-h-[6rem]')}
                 />
               </div>
@@ -553,10 +633,18 @@ export function TeamDocumentUploadStep({
         <div className="sticky bottom-0 z-[1] shrink-0 bg-[color:var(--s1)]/95 backdrop-blur-sm">
           <OnboardingCardFooter>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">
-              {isSingleMode
-                ? 'Single document · all sections extracted automatically'
-                : `Topic ${activeTabIndex + 1} of ${TEAM_DOCUMENT_UPLOAD_SECTIONS.length} · optional per section`}
+            <p
+              className={cn(
+                'text-sn-xs leading-relaxed',
+                quickAnswersOverLimit ? 'text-[color:var(--r)]' : 'text-[color:var(--t2)]',
+              )}
+              role={quickAnswersOverLimit ? 'alert' : undefined}
+            >
+              {quickAnswersOverLimit
+                ? `Keep each quick answer to ${QUICK_ANSWER_MAX_WORDS} words to continue.`
+                : isSingleMode
+                  ? 'Single document · all sections extracted automatically'
+                  : `Topic ${activeTabIndex + 1} of ${TEAM_DOCUMENT_UPLOAD_SECTIONS.length} · optional per section`}
             </p>
             <div className="flex flex-wrap items-center gap-3">
               {!resumeMode || activeTabIndex > 0 ? (
@@ -586,6 +674,7 @@ export function TeamDocumentUploadStep({
                   <Button
                     type="button"
                     size="lg"
+                    disabled={quickAnswersOverLimit}
                     className={cn(onbStepPrimaryBtn, 'rounded-xl')}
                     onClick={onContinue}
                   >

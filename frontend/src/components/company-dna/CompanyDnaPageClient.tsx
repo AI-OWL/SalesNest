@@ -49,6 +49,10 @@ import { cn } from '@/lib/utils'
 import { CompanyDnaPlaybookPanel } from '@/components/company-dna/CompanyDnaPlaybookPanel'
 import { CompanyDnaWorkspaceIntegrations } from '@/components/company-dna/CompanyDnaWorkspaceIntegrations'
 import { useWorkspaceStore } from '@/features/workspace/workspaceStore'
+import { isStaffRole } from '@/lib/auth/roles'
+import { CompanyInformationReviewPanel } from '@/features/company-information/CompanyInformationReviewPanel'
+import { useCompanyFieldHealth } from '@/features/company-information/useCompanyFieldHealth'
+import { flaggedFieldFromQuery } from '@/features/company-information/fieldFlagging'
 import { CompanyDnaEmbeddedLoading } from '@/components/company-dna/CompanyDnaEmbeddedLoading'
 import { DnaMetricCard } from '@/components/company-dna/DnaMetricCard'
 import { DnaMetricDetailDrawer, type DnaMetricDrawerKind } from '@/components/company-dna/DnaMetricDetailDrawer'
@@ -829,6 +833,12 @@ export function CompanyDnaPageClient() {
   const [metricDrawer, setMetricDrawer] = useState<DnaMetricDrawerKind | null>(null)
   const openGuidedRef = useRef<((dimension?: ProfileStrengthDimension) => void) | null>(null)
   const completeWorkspaceOAuth = useWorkspaceStore((s) => s.completeOAuth)
+  const canReviewCompanyInfo = isStaffRole(role)
+  const { health: fieldHealth, reload: reloadFieldHealth } = useCompanyFieldHealth(canReviewCompanyInfo)
+  const flaggedFieldKey = useMemo(
+    () => flaggedFieldFromQuery(searchParams.get('flagged'), Object.keys(fieldHealth?.fields ?? {})),
+    [searchParams, fieldHealth],
+  )
 
   const pushToast = useCallback((text: string, kind: DnaPageToastKind = 'info') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -1165,8 +1175,22 @@ export function CompanyDnaPageClient() {
           </p>
         </div>
 
+        {canReviewCompanyInfo ? (
+          <CompanyInformationReviewPanel
+            health={fieldHealth}
+            onboardingData={(profile as { onboarding_data?: Record<string, unknown> } | null)?.onboarding_data}
+            highlightFieldKey={flaggedFieldKey}
+            onChanged={() => {
+              void reloadFieldHealth()
+              void syncDnaQueries()
+            }}
+          />
+        ) : null}
+
         <DnaOnboardingSteps
           profile={profile as Record<string, unknown> | null | undefined}
+          fieldHealth={fieldHealth}
+          onFieldFlagged={() => void reloadFieldHealth()}
           dna={dna}
           dnaLastUpdatedAt={dna.last_updated_at}
           dnaSourceFiles={files}

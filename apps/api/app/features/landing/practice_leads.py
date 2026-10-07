@@ -287,7 +287,8 @@ def resolve_domain_choice(domain_id: str | None, domain_name: str | None) -> tup
     name = re.sub(r"\s+", " ", (domain_name or "").strip())
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 &/'.,+-]{1,59}", name):
         raise HTTPException(
-            status_code=400, detail="Enter an industry name, or pick one from the list."
+            status_code=400,
+            detail="Enter an industry name using letters and numbers, like Commercial insurance.",
         )
     return slugify(name), name
 

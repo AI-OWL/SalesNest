@@ -7,12 +7,15 @@ import {
   getRagGapReport,
   getRagJobStatus,
   ingestOnboardingDocuments,
+  ragFieldMayAutofill,
   type RagAutofillField,
   type RagAutofillMap,
   type RagGapReport,
   type RagJobStatus,
+  type RagUnreadableFile,
 } from '@/features/onboarding/rag/onboardingRagApi';
 import { getOnboardingRagSessionId } from '@/features/onboarding/rag/onboardingRagSession';
+import { mergeUnreadableFiles } from '@/features/onboarding/rag/unreadableFiles';
 import { normalizeRagProgress } from '@/features/onboarding/normalizeRagProgress';
 
 export type RagIngestState = {
@@ -25,6 +28,8 @@ export type RagIngestState = {
   /** Latest extracted fields from the AutofillMap (updates as the pipeline progresses). */
   fields: RagAutofillField[];
   gapReport: RagGapReport | null;
+  /** Uploaded files that contributed no content. Never counted as processed. */
+  unreadableFiles: RagUnreadableFile[];
 };
 
 const TERMINAL: RagJobStatus[] = ['completed', 'failed'];
@@ -42,7 +47,7 @@ function valueToSuggestion(field: RagAutofillField): string {
 function seedFromMap(map: RagAutofillMap, alreadySeeded: Set<string>): number {
   let added = 0;
   for (const field of Object.values(map.fields)) {
-    if (field.autofill === 'skip') continue;
+    if (!ragFieldMayAutofill(field)) continue;
     if (alreadySeeded.has(field.field_key)) continue;
     const suggestion = valueToSuggestion(field);
     if (!suggestion.trim()) continue;
@@ -68,6 +73,7 @@ export function useOnboardingRagIngest() {
     jobId: null,
     fields: [],
     gapReport: null,
+    unreadableFiles: [],
   });
 
   const pollRef = useRef<number | null>(null);
@@ -126,6 +132,7 @@ export function useOnboardingRagIngest() {
             status: status.status,
             progress: normalizeRagProgress(status.progress),
             error: status.error ?? null,
+            unreadableFiles: mergeUnreadableFiles(s.unreadableFiles, status.unreadable_files),
           }));
           if (terminal) stopPolling();
         }
@@ -145,38 +152,49 @@ export function useOnboardingRagIngest() {
         sessionId?: string;
         fileSections?: Record<string, string>;
         sectionNotes?: Record<string, string>;
+        quickAnswers?: { prompt_id: string; answer: string }[];
         /** When true, caller waits on the job (e.g. waitForRagAutofill) — avoid a second poll loop. */
         skipPoll?: boolean;
       },
     ) => {
-      if (!files.length && !opts?.notes && !opts?.websiteText) return null;
+      if (!files.length && !opts?.notes && !opts?.websiteText && !opts?.quickAnswers?.length) return null;
 
       const sessionId = opts?.sessionId || getOnboardingRagSessionId();
       seededRef.current = new Set();
       stopPolling();
       setState({
         status: 'pending', progress: 0, filledCount: 0, error: null,
-        sessionId, jobId: null, fields: [], gapReport: null,
+        sessionId, jobId: null, fields: [], gapReport: null, unreadableFiles: [],
       });
 
-      const { data, error } = await ingestOnboardingDocuments({
+      const { data, error, unreadableFiles } = await ingestOnboardingDocuments({
         sessionId,
         files,
         notes: opts?.notes,
         websiteText: opts?.websiteText,
         fileSections: opts?.fileSections,
         sectionNotes: opts?.sectionNotes,
+        quickAnswers: opts?.quickAnswers,
       });
 
       if (error || !data) {
         if (activeRef.current) {
-          setState((s) => ({ ...s, status: 'failed', error: error ?? 'Ingest failed' }));
+          setState((s) => ({
+            ...s,
+            status: 'failed',
+            error: error ?? 'Ingest failed',
+            unreadableFiles: mergeUnreadableFiles(s.unreadableFiles, unreadableFiles),
+          }));
         }
         return null;
       }
 
       const jobId = data.job_id;
-      setState((s) => ({ ...s, jobId }));
+      setState((s) => ({
+        ...s,
+        jobId,
+        unreadableFiles: mergeUnreadableFiles(s.unreadableFiles, data.unreadable_files),
+      }));
       if (!opts?.skipPoll) {
         void pollOnce(jobId, sessionId);
         pollRef.current = window.setInterval(() => {
@@ -198,6 +216,7 @@ export function useOnboardingRagIngest() {
         ...patch,
         status: patch.status ?? 'completed',
         progress: patch.progress ?? 100,
+        unreadableFiles: mergeUnreadableFiles(s.unreadableFiles, patch.unreadableFiles),
       }));
     },
     [stopPolling],

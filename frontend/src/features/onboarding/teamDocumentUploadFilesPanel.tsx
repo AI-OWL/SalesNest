@@ -268,15 +268,20 @@ function DocumentPreviewDialog({
   );
 }
 
+type UploadedDocumentsPanelProps = {
+  files: UploadFileEntry[];
+  onRemove: (id: string) => void;
+  onPreview: (entry: UploadFileEntry) => void;
+  /** Filenames the last ingest could not read; shown as "Not read", never as uploaded. */
+  unreadableNames?: ReadonlySet<string>;
+};
+
 export function UploadedDocumentsPanel({
   files,
   onRemove,
   onPreview,
-}: {
-  files: UploadFileEntry[];
-  onRemove: (id: string) => void;
-  onPreview: (entry: UploadFileEntry) => void;
-}) {
+  unreadableNames,
+}: UploadedDocumentsPanelProps) {
   if (files.length === 0) return null;
 
   return (
@@ -285,10 +290,14 @@ export function UploadedDocumentsPanel({
         const prior = entryIsPrior(entry);
         const label = entryLabel(entry);
         const ext = fileExtensionLabel(label);
+        const unreadable = Boolean(unreadableNames?.has(label));
         return (
           <li
             key={entry.id}
-            className="flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-2 py-1.5"
+            className={cn(
+              'flex items-center gap-2 rounded-lg border bg-[color:var(--s1)] px-2 py-1.5',
+              unreadable ? 'border-amber-500/40' : 'border-[color:var(--line2)]',
+            )}
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[color:var(--s2)] text-[color:var(--onb-blue)]">
               {entry.file ? (
@@ -306,7 +315,14 @@ export function UploadedDocumentsPanel({
                 {formatUploadFileSize(entrySize(entry))}
                 <span className="mx-1 text-[color:var(--line2)]">·</span>
                 {ext}
-                {prior ? (
+                {unreadable ? (
+                  <>
+                    <span className="mx-1 text-[color:var(--line2)]">·</span>
+                    <span className="font-medium text-amber-600 dark:text-amber-400">
+                      Not read — not counted
+                    </span>
+                  </>
+                ) : prior ? (
                   <>
                     <span className="mx-1 text-[color:var(--line2)]">·</span>
                     Previously uploaded
@@ -348,11 +364,8 @@ export function ScrollableUploadedDocumentsPanel({
   files,
   onRemove,
   onPreview,
-}: {
-  files: UploadFileEntry[];
-  onRemove: (id: string) => void;
-  onPreview: (entry: UploadFileEntry) => void;
-}) {
+  unreadableNames,
+}: UploadedDocumentsPanelProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [showScrollHint, setShowScrollHint] = useState(false);
 
@@ -385,7 +398,12 @@ export function ScrollableUploadedDocumentsPanel({
           '[scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[color:var(--line2)]',
         )}
       >
-        <UploadedDocumentsPanel files={files} onRemove={onRemove} onPreview={onPreview} />
+        <UploadedDocumentsPanel
+          files={files}
+          onRemove={onRemove}
+          onPreview={onPreview}
+          unreadableNames={unreadableNames}
+        />
       </div>
       {showScrollHint ? (
         <div

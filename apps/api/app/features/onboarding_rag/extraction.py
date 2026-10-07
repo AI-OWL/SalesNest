@@ -15,10 +15,13 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import shlex
 import subprocess
 import tempfile
+import zipfile
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -42,6 +45,9 @@ _DOCLING_ONLY_EXTENSIONS = {
     ".gif",
 }
 _BASIC_EXTENSIONS = {".pdf", ".docx"}
+_OOXML_EXTENSIONS = {".docx", ".pptx", ".xlsx"}
+# Metadata dates outside this window are treated as garbage (unset clocks, template defaults).
+_MIN_PLAUSIBLE_DOCUMENT_DATE = datetime(1990, 1, 1, tzinfo=timezone.utc)
 
 
 @dataclass
@@ -58,6 +64,8 @@ class ExtractedDocument:
     pages: List[ExtractedPage] = field(default_factory=list)
     markdown: str = ""
     num_pages: int = 0
+    # The document's own date (file metadata), None when it can't be determined.
+    document_date: Optional[datetime] = None
 
     @property
     def full_text(self) -> str:
@@ -68,6 +76,90 @@ class ExtractedDocument:
     @property
     def char_count(self) -> int:
         return len(self.full_text)
+
+
+def docling_is_available() -> bool:
+    """True when Docling-only formats (PPTX, XLSX, HTML, images) can be read here."""
+    configured = (settings.ONBOARDING_RAG_EXTRACTION_BACKEND or "auto").lower()
+    if configured == "basic":
+        return False
+    project_dir = (settings.DOCLING_PROJECT_DIR or "").strip()
+    return bool(project_dir) and Path(project_dir).is_dir()
+
+
+def requires_docling(filename: str) -> bool:
+    return Path(filename).suffix.lower() in _DOCLING_ONLY_EXTENSIONS
+
+
+def _plausible_date(dt: Optional[datetime]) -> Optional[datetime]:
+    if dt is None:
+        return None
+    aware = dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    if aware < _MIN_PLAUSIBLE_DOCUMENT_DATE:
+        return None
+    if aware > datetime.now(timezone.utc) + timedelta(days=1):
+        return None
+    return aware
+
+
+def _pdf_metadata_date(path: Path) -> Optional[datetime]:
+    try:
+        from pypdf import PdfReader
+
+        meta = PdfReader(path).metadata
+    except Exception:  # noqa: BLE001
+        return None
+    if meta is None:
+        return None
+    for attr in ("modification_date", "creation_date"):
+        try:
+            value = getattr(meta, attr, None)
+        except Exception:  # noqa: BLE001
+            value = None
+        found = _plausible_date(value)
+        if found:
+            return found
+    return None
+
+
+_CORE_DATE_RE = {
+    "modified": re.compile(r"<dcterms:modified[^>]*>([^<]+)</dcterms:modified>"),
+    "created": re.compile(r"<dcterms:created[^>]*>([^<]+)</dcterms:created>"),
+}
+
+
+def _ooxml_core_date(path: Path) -> Optional[datetime]:
+    try:
+        with zipfile.ZipFile(path) as zf:
+            core = zf.read("docProps/core.xml").decode("utf-8", errors="ignore")
+    except (KeyError, OSError, zipfile.BadZipFile):
+        return None
+    for key in ("modified", "created"):
+        match = _CORE_DATE_RE[key].search(core)
+        if not match:
+            continue
+        try:
+            parsed = datetime.fromisoformat(match.group(1).strip().replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        found = _plausible_date(parsed)
+        if found:
+            return found
+    return None
+
+
+def read_document_date(path: str | Path) -> Optional[datetime]:
+    """Last-modified (else created) date from the file's own metadata.
+
+    Upload discards filesystem mtimes, so only embedded metadata is trusted.
+    """
+    p = Path(path)
+    ext = p.suffix.lower()
+    if ext == ".pdf":
+        return _pdf_metadata_date(p)
+    if ext in _OOXML_EXTENSIONS:
+        return _ooxml_core_date(p)
+    return None
 
 
 def _resolve_backend(ext: str) -> str:
@@ -229,17 +321,23 @@ def extract_document(path: str | Path) -> Optional[ExtractedDocument]:
 
     if backend == "docling":
         doc = _extract_with_docling(p)
-        if doc and doc.pages:
-            return doc
-        if ext in _BASIC_EXTENSIONS:
+        if not (doc and doc.pages) and ext in _BASIC_EXTENSIONS:
             logger.warning("Docling failed for %s; falling back to basic backend", p.name)
-            return _extract_with_basic(p)
-        return doc  # docling-only format; nothing else to try
+            doc = _extract_with_basic(p)
+    else:
+        doc = _extract_with_basic(p)
 
-    return _extract_with_basic(p)
+    if doc is not None:
+        doc.document_date = read_document_date(p)
+    return doc
 
 
-def text_to_document(filename: str, text: str, source_type: str = "note") -> ExtractedDocument:
+def text_to_document(
+    filename: str,
+    text: str,
+    source_type: str = "note",
+    document_date: Optional[datetime] = None,
+) -> ExtractedDocument:
     """Wrap pasted notes / pre-scraped site text as a single-page document for the corpus."""
     clean = (text or "").strip()
     return ExtractedDocument(
@@ -248,6 +346,7 @@ def text_to_document(filename: str, text: str, source_type: str = "note") -> Ext
         backend="text",
         pages=[ExtractedPage(page_no=1, text=clean)] if clean else [],
         num_pages=1 if clean else 0,
+        document_date=document_date,
     )
 
 

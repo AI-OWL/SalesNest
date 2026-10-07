@@ -25,7 +25,7 @@ const WORKSPACE_CTA_CLASS =
   '[&_a]:inline-flex [&_a]:items-center [&_a]:justify-center [&_a]:gap-2 [&_a]:rounded-xl [&_a]:px-5 [&_a]:py-3 [&_a]:text-sn-base';
 
 const GET_STARTED_BANNER = cn(
-  'rounded-2xl border border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))]',
+  'rounded-2xl border border-[color:var(--line)] bg-[color:var(--s1)]',
   'px-6 py-6 sm:px-8 sm:py-7',
 );
 

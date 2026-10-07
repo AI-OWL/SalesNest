@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { AnalyticsKpiDrawer } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
+import { ManagerDeliveryFlags } from '@/features/delivery-coaching/ManagerDeliveryFlags';
 import {
   BarChart2,
   BookOpen,
@@ -820,6 +821,8 @@ export function ManagerIndividualPanel({
           </div>
         </div>
       </AnalyticsCard>
+
+      <ManagerDeliveryFlags repId={rep.user_id} />
 
       <section
         aria-label="Individual key metrics"

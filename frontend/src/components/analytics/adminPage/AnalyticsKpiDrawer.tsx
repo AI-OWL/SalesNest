@@ -1,6 +1,8 @@
 'use client';
 
+import { ForecastOutlookChart } from '@/components/analytics/ForecastOutlookChart';
 import { InsightSidePanel } from '@/components/analytics/InsightSidePanel';
+import { projectSeries } from '@/lib/analytics/forecastSeries';
 
 export type AnalyticsKpiPart = {
   label: string;
@@ -23,19 +25,35 @@ export function readinessKpiDetail(
 
   switch (tile.id) {
     case 'at_risk':
-      return { why: 'Reps who need you today. This is not a team average.', parts, ramp: 'Talk to the first name on this list.' };
+      return {
+        why: 'Reps who need you today. This is not a team average.',
+        parts,
+        ramp: tile.people[0] ? `Open ${tile.people[0].name}.` : '',
+      };
     case 'ready':
-      return { why: 'Reps who finished training and can take live work.', parts, ramp: 'Give live work to a certified rep.' };
+      return {
+        why: 'Reps who finished Hatch and can take live work.',
+        parts,
+        ramp: tile.people[0] ? `Give live work to ${tile.people[0].name}.` : '',
+      };
     case 'live_score':
       return {
-        why: 'Average of scored practice. Training completion is separate.',
+        why: 'Average of scored Practice. Hatch completion is separate.',
         parts,
-        ramp: 'Practice the weak skill before the next conversation.',
+        ramp: tile.people[0] ? `Open ${tile.people[0].name} before the next conversation.` : '',
       };
     case 'ramp':
-      return { why: 'Share of new hires who are on the plan.', parts, ramp: 'Move each new hire who is off the plan to the next lesson.' };
+      return {
+        why: 'Share of new hires who are on the plan.',
+        parts,
+        ramp: tile.people[0] ? `Move ${tile.people[0].name} to the next lesson.` : '',
+      };
     case 'coaching':
-      return { why: 'Coaching assigned last week versus what was finished.', parts, ramp: 'Close last week before you assign more.' };
+      return {
+        why: 'Coaching assigned last week versus what was finished.',
+        parts,
+        ramp: tile.people[0] ? `Close last week with ${tile.people[0].name} before you assign more.` : '',
+      };
     default:
       return { why: tile.hint, parts, ramp: tile.actionHint };
   }
@@ -49,6 +67,7 @@ export function AnalyticsKpiDrawer({
   why,
   parts,
   ramp,
+  series,
 }: {
   open: boolean;
   onClose: () => void;
@@ -57,6 +76,8 @@ export function AnalyticsKpiDrawer({
   why: string;
   parts: AnalyticsKpiPart[];
   ramp: string;
+  /** Observed points. A short pace line is drawn when there are at least two. */
+  series?: ReadonlyArray<number>;
 }) {
   const facts = parts
     .filter((part) => part.label.trim())
@@ -66,6 +87,12 @@ export function AnalyticsKpiDrawer({
       detail: part.value,
       onSelect: part.onSelect,
     }));
+
+  const outlook = projectSeries([...(series ?? [])].filter((point) => Number.isFinite(point)), {
+    horizon: 3,
+    clamp: [0, 100],
+  });
+  const showOutlook = outlook.some((point) => point.forecast != null);
 
   return (
     <InsightSidePanel
@@ -77,6 +104,20 @@ export function AnalyticsKpiDrawer({
       facts={facts}
       learnTitle="What to do"
       learn={ramp ? [ramp] : []}
+      wide={showOutlook}
+      extra={
+        showOutlook ? (
+          <section>
+            <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">If this pace holds</h3>
+            <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
+              Dashed line continues the recent points. The band is how much those points already moved.
+            </p>
+            <div className="mt-3">
+              <ForecastOutlookChart points={outlook} height={180} />
+            </div>
+          </section>
+        ) : null
+      }
     />
   );
 }

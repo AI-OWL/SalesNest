@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer'
@@ -31,6 +32,7 @@ export function InsightPanelBody({
   learnTitle = 'What to do',
   learn = [],
   action,
+  extra,
 }: {
   value?: string
   summary: string
@@ -38,6 +40,7 @@ export function InsightPanelBody({
   learnTitle?: string
   learn?: string[]
   action?: { label: string; href: string }
+  extra?: ReactNode
 }) {
   const steps = learn.map((line) => line.trim()).filter(Boolean).slice(0, 4)
 
@@ -49,6 +52,8 @@ export function InsightPanelBody({
         </p>
       ) : null}
       <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">{summary}</p>
+
+      {extra}
 
       {facts.length > 0 ? (
         <dl className="border-y border-[color:var(--line2)]">
@@ -116,6 +121,8 @@ export function InsightSidePanel({
   learnTitle,
   learn,
   action,
+  extra,
+  wide,
 }: {
   open: boolean
   onClose: () => void
@@ -127,9 +134,17 @@ export function InsightSidePanel({
   learnTitle?: string
   learn?: string[]
   action?: { label: string; href: string }
+  extra?: ReactNode
+  wide?: boolean
 }) {
   return (
-    <OwnerSideDrawer open={open} onClose={onClose} title={title} subtitle={subtitle} widthClassName="max-w-md">
+    <OwnerSideDrawer
+      open={open}
+      onClose={onClose}
+      title={title}
+      subtitle={subtitle}
+      widthClassName={wide ? 'max-w-lg' : 'max-w-md'}
+    >
       <InsightPanelBody
         value={value}
         summary={summary}
@@ -137,6 +152,7 @@ export function InsightSidePanel({
         learnTitle={learnTitle}
         learn={learn}
         action={action}
+        extra={extra}
       />
     </OwnerSideDrawer>
   )

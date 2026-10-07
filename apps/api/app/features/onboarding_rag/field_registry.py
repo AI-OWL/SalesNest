@@ -17,6 +17,36 @@ from dataclasses import dataclass
 from typing import Dict, List, Literal
 
 FieldKind = Literal["text", "short", "list"]
+# Drives the staleness window in freshness_check.STALENESS_THRESHOLDS_DAYS.
+# "general" has no dedicated window and uses the default.
+FreshnessTopic = Literal[
+    "pricing",
+    "objections",
+    "competitors",
+    "sales_process",
+    "team_and_training",
+    "company",
+    "general",
+]
+
+_GROUP_FRESHNESS_TOPIC: Dict[str, FreshnessTopic] = {
+    "company": "company",
+    "sales_team": "team_and_training",
+    "icp": "general",
+    "products": "general",
+    "sales_process": "sales_process",
+    "training": "team_and_training",
+    "communication": "team_and_training",
+}
+
+# Fields whose facts drift faster than the rest of their group.
+_FIELD_FRESHNESS_TOPIC: Dict[str, FreshnessTopic] = {
+    "products.deal_economics": "pricing",
+    "products.pricing_model": "pricing",
+    "sales_process.acv_deal_size": "pricing",
+    "icp.common_objections": "objections",
+    "products.top_competitors": "competitors",
+}
 
 
 @dataclass(frozen=True)
@@ -271,6 +301,44 @@ FIELD_SPECS: List[FieldSpec] = [
 ]
 
 FIELD_BY_KEY: Dict[str, FieldSpec] = {spec.key: spec for spec in FIELD_SPECS}
+
+
+def freshness_topic(field_key: str) -> FreshnessTopic:
+    explicit = _FIELD_FRESHNESS_TOPIC.get(field_key)
+    if explicit:
+        return explicit
+    spec = FIELD_BY_KEY.get(field_key)
+    if spec is None:
+        return "general"
+    return _GROUP_FRESHNESS_TOPIC.get(spec.group, "general")
+
+
+_FIELD_LABELS: Dict[str, str] = {
+    "company_setup.organization_name": "Company name",
+    "company_setup.industry_description": "Industry",
+    "company_setup.market_niche": "Market niche",
+    "icp.ideal_customer_profile": "Ideal customer",
+    "icp.primary_buyer_persona": "Primary buyer",
+    "icp.primary_buyer_role": "Buyer role",
+    "products.one_line_pitch": "One-line pitch",
+    "products.core_product_service": "Product or service",
+    "products.deal_economics": "Deal economics",
+    "products.pricing_model": "Pricing",
+    "sales_process.sales_motion": "Sales motion",
+    "sales_process.acv_deal_size": "Average deal size",
+    "sales_process.sales_cycle_length": "Sales cycle length",
+    "sales_process.scripts_and_closing": "Scripts and closing",
+    "training.top_performer_description": "Top performer",
+    "communication.day_one_pride": "Day-one pride",
+}
+
+
+def field_label(field_key: str) -> str:
+    explicit = _FIELD_LABELS.get(field_key)
+    if explicit:
+        return explicit
+    tail = field_key.rsplit(".", 1)[-1]
+    return tail.replace("_", " ").strip().capitalize() or field_key
 
 
 def groups() -> Dict[str, List[FieldSpec]]:

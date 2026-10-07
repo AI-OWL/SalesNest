@@ -3,7 +3,19 @@
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Activity, GraduationCap, PieChart, Users } from 'lucide-react';
-import { InsightSidePanel, type InsightFact } from '@/components/analytics/InsightSidePanel';
+import { RoleKpiDrilldown } from '@/components/analytics/RoleKpiDrilldown';
+import { useAuthRole } from '@/lib/auth/useAuthRole';
+import {
+  audienceFromRole,
+  buildReadinessPanel,
+  getComparisonText,
+  getRiskFallback,
+  firstName,
+  peopleFromWorkspace,
+  READINESS_TARGET_PCT,
+  wording,
+  type RoleKpiPanelModel,
+} from '@/lib/wording';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import type { EnhancedDashboardData } from '@/features/hatch-admin/api';
@@ -11,7 +23,6 @@ import type { CommandCenterResponse, TeamAnalyticsLite, WorkspaceKpiSnapshot } f
 import {
   analyticsRangeMetricsCaption,
   analyticsRangePeriodLabel,
-  effectiveRangeDays,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
 
@@ -90,32 +101,26 @@ const CARDS: CardDef[] = [
   },
 ];
 
-const KPI_NO_PRIOR_PERIOD = 'No prior-period data';
-
-/** "the previous day" / "the previous 30 days" — matches dashboard comparison copy. */
-function analyticsRangePreviousPeriodPhrase(range: AnalyticsDateRange): string {
-  const days = effectiveRangeDays(range);
-  if (days === 1) return 'the previous day';
-  return `the previous ${days} days`;
-}
-
-/**
- * One sentence pattern for every metric card comparison line, e.g.
- * "Up 55 from the previous 30 days." / "Down 12% from the previous 30 days."
- */
-function formatKpiComparisonSentence(
-  n: number | null | undefined,
-  asPercent: boolean,
-  previousPeriod: string,
+function cardLabel(
+  valueKey: CardDef['valueKey'],
+  audience: ReturnType<typeof audienceFromRole>,
 ): string {
-  if (n == null || Number.isNaN(n) || n === 0) {
-    return KPI_NO_PRIOR_PERIOD;
+  if (audience === 'owner') {
+    if (valueKey === 'avg_completion') return 'Location readiness';
+    if (valueKey === 'enrolled') return 'Reps at this location';
+    if (valueKey === 'graduated') return 'Finished Hatch';
+    return 'Practice sessions';
   }
-  const up = n > 0;
-  const abs = Math.abs(n);
-  const body = Number.isInteger(abs) ? String(abs) : abs.toFixed(1);
-  const pct = asPercent ? '%' : '';
-  return `${up ? 'Up' : 'Down'} ${body}${pct} from ${previousPeriod}.`;
+  if (audience === 'company') {
+    if (valueKey === 'avg_completion') return wording.company.screens.revenue;
+    if (valueKey === 'enrolled') return 'Reps in the sample';
+    if (valueKey === 'graduated') return 'Finished Hatch';
+    return 'Practice sessions';
+  }
+  if (valueKey === 'avg_completion') return wording.manager.screens.hatch.teamReadiness;
+  if (valueKey === 'enrolled') return wording.manager.screens.hatch.enrolled;
+  if (valueKey === 'graduated') return wording.manager.screens.hatch.graduated;
+  return wording.manager.screens.hatch.sessions;
 }
 
 function formatKpiValueDisplay(value: number, unit: string | null): string {
@@ -219,116 +224,94 @@ export type KpiMetricsStripProps = {
   rangeScoped?: boolean;
 };
 
-function kpiReview(
-  label: string,
-  value: string,
-  comparison: string,
-  dashboard: EnhancedDashboardData,
-): { summary: string; facts: InsightFact[]; learn: string[] } {
-  const stats = dashboard.team_stats;
-  const facts: InsightFact[] = [
-    { label: 'Enrolled', detail: String(stats?.total_enrolled ?? 0) },
-    { label: 'In progress', detail: String(stats?.in_progress ?? 0) },
-    { label: 'Completed', detail: String(stats?.completed ?? 0) },
-    { label: 'Graduated', detail: String(stats?.graduated ?? 0) },
-  ];
-  const movement = comparison === KPI_NO_PRIOR_PERIOD ? 'No change from the previous period.' : comparison;
-
-  if (label.startsWith('Enrolled')) {
-    return {
-      summary: `${value} reps are enrolled. ${movement}`,
-      facts,
-      learn: ['Invite anyone who should be practicing.', 'Open Team to see who has started.'],
-    };
-  }
-  if (label.startsWith('Average completion')) {
-    return {
-      summary: `Average progress is ${value}. ${movement}`,
-      facts,
-      learn: ['Look at reps under halfway.', 'Assign the next module instead of a long catch-up.'],
-    };
-  }
-  if (label.startsWith('Practice sessions')) {
-    return {
-      summary: `${value} practice sessions in this period. ${movement}`,
-      facts: facts.slice(0, 3),
-      learn: ['A short practice keeps the streak.', 'Start with the module most reps have not opened.'],
-    };
-  }
-  return {
-    summary: `${value} reps have finished the path. ${movement}`,
-    facts,
-    learn: ['Note who finished and what they practiced.', 'Point the next group at the same path.'],
-  };
-}
-
 export function KpiMetricsStrip({
   dateRange,
   kpi,
   rangeScoped = true,
   dashboard,
-}: KpiMetricsStripProps & { dashboard?: EnhancedDashboardData }) {
-  const previousPeriod = analyticsRangePreviousPeriodPhrase(dateRange);
+  teamAnalytics,
+}: KpiMetricsStripProps & {
+  dashboard?: EnhancedDashboardData;
+  teamAnalytics?: TeamAnalyticsLite;
+}) {
+  const role = useAuthRole();
+  const audience = audienceFromRole(role);
   const metricsCaption = analyticsRangeMetricsCaption(dateRange);
-  const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
-  const selectedCard = CARDS.find((card) => card.label === selectedLabel) ?? null;
-  const selectedTitle = selectedCard
-    ? cardTitle(selectedCard.label, dateRange, rangeScoped && selectedCard.rangeScopedTitle)
-    : '';
-  const selectedValue = selectedCard
-    ? formatKpiValueDisplay(kpi[selectedCard.valueKey], selectedCard.unit)
-    : '';
-  const selectedComparison = selectedCard
-    ? formatKpiComparisonSentence(
-        kpi.deltas[selectedCard.deltaKey],
-        selectedCard.deltaAsPercent,
-        previousPeriod,
-      )
-    : '';
-  const review =
-    selectedCard && dashboard
-      ? kpiReview(selectedCard.label, selectedValue, selectedComparison, dashboard)
-      : null;
+  const [selectedKey, setSelectedKey] = useState<CardDef['valueKey'] | null>(null);
+  const people = peopleFromWorkspace({ heatmap: teamAnalytics?.heatmap ?? [] });
+  const risk = getRiskFallback(people);
+  const selectedCard = CARDS.find((card) => card.valueKey === selectedKey) ?? null;
+  const panel: RoleKpiPanelModel | null = selectedCard
+    ? buildReadinessPanel({
+        audience,
+        title: cardTitle(cardLabel(selectedCard.valueKey, audience), dateRange, rangeScoped && selectedCard.rangeScopedTitle),
+        current: kpi[selectedCard.valueKey],
+        delta: kpi.deltas[selectedCard.deltaKey],
+        target: selectedCard.unit === '%' ? READINESS_TARGET_PCT : null,
+        people,
+        unit: selectedCard.unit === '%' ? '%' : '',
+      })
+    : null;
+
+  const stripLabel =
+    audience === 'manager'
+      ? wording.manager.screens.analytics.defaultView
+      : audience === 'company'
+        ? wording.company.screens.revenue
+        : audience === 'owner'
+          ? 'Riskiest signals'
+          : 'Key metrics';
 
   return (
-    <section aria-label="Key metrics" className="shrink-0">
+    <section aria-label={stripLabel} className="shrink-0">
       <p className="mb-2.5 text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
-        Key metrics · {metricsCaption}
+        {stripLabel} · {metricsCaption}
       </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
         {CARDS.map((card, index) => {
-          const raw = kpi.deltas[card.deltaKey];
-          const comparisonText = formatKpiComparisonSentence(raw, card.deltaAsPercent, previousPeriod);
           const value = kpi[card.valueKey];
-          const title = cardTitle(card.label, dateRange, rangeScoped && card.rangeScopedTitle);
+          const title = cardTitle(cardLabel(card.valueKey, audience), dateRange, rangeScoped && card.rangeScopedTitle);
+          const comparison = getComparisonText({
+            current: value,
+            delta: kpi.deltas[card.deltaKey],
+            target: card.unit === '%' ? READINESS_TARGET_PCT : null,
+            unit: card.unit === '%' ? '%' : '',
+            audience,
+          });
+          const named = people
+            .slice(0, 2)
+            .map((person) => firstName(person.name))
+            .join(', ');
+          const prior = [comparison, card.valueKey === 'avg_completion' ? risk : named].filter(Boolean).join(' · ');
+          const canOpen = Boolean(
+            dashboard &&
+              buildReadinessPanel({
+                audience,
+                title,
+                current: value,
+                delta: kpi.deltas[card.deltaKey],
+                target: card.unit === '%' ? READINESS_TARGET_PCT : null,
+                people,
+                unit: card.unit === '%' ? '%' : '',
+              }),
+          );
           return (
             <WorkspaceKpiStatisticCard
-              key={card.label}
+              key={card.valueKey}
               title={title}
               valueDisplay={formatKpiValueDisplay(value, card.unit)}
               comparisonLead=""
-              priorDisplay={comparisonText}
+              priorDisplay={prior || (card.unit === '%' ? `target ${READINESS_TARGET_PCT}%` : 'Open a rep to act')}
               motionDelayMs={index * 55}
               headerIcon={card.headerIcon}
               headerIconShellClassName={card.headerIconShellClassName}
-              selected={selectedLabel === card.label}
-              onClick={dashboard ? () => setSelectedLabel(card.label) : undefined}
+              selected={selectedKey === card.valueKey}
+              onClick={canOpen ? () => setSelectedKey(card.valueKey) : undefined}
             />
           );
         })}
       </div>
-      {dashboard ? (
-        <InsightSidePanel
-          open={Boolean(review)}
-          onClose={() => setSelectedLabel(null)}
-          title={selectedTitle}
-          value={selectedValue}
-          summary={review?.summary ?? ''}
-          facts={review?.facts}
-          learnTitle="How to improve"
-          learn={review?.learn}
-        />
-      ) : null}
+      <RoleKpiDrilldown open={Boolean(panel)} onClose={() => setSelectedKey(null)} panel={panel} />
     </section>
   );
 }
@@ -337,5 +320,13 @@ export function KPICards({ dateRange, dashboard, cc, teamAnalytics }: KPICardsPr
   const rangeScoped = Boolean(teamAnalytics?.workspace_kpis);
   const kpi = resolveWorkspaceKpiData(dashboard, cc, teamAnalytics);
 
-  return <KpiMetricsStrip dateRange={dateRange} kpi={kpi} rangeScoped={rangeScoped} dashboard={dashboard} />;
+  return (
+    <KpiMetricsStrip
+      dateRange={dateRange}
+      kpi={kpi}
+      rangeScoped={rangeScoped}
+      dashboard={dashboard}
+      teamAnalytics={teamAnalytics}
+    />
+  );
 }

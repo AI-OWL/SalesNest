@@ -112,7 +112,7 @@ export function DnaReadinessBlockersPanel({ summary }: Props) {
         </div>
 
         {summary.coachTips.length > 0 ? (
-          <div className="rounded-[10px] border border-[color:color-mix(in_oklab,var(--blue)_20%,var(--line2))] bg-[color:var(--bt)]/25 px-4 py-3.5">
+          <div className="rounded-[10px] border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3.5">
             <p className="flex items-center gap-1.5 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
               <Lightbulb className="size-3.5" aria-hidden />
               Suggested next steps

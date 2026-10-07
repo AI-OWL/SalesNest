@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Building2, LayoutGrid, List, Search, UserPlus, X } from 'lucide-react';
+import { formatLocationScore, locationRiskRanks, type LocationScoreInput } from '@/lib/wording';
 import { cn } from '@/lib/utils';
 import type { StoreSnapshot } from '@/features/owner-portfolio/api';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
@@ -68,9 +69,11 @@ function StoresTable({
   total,
   pageSize,
   onPageChange,
+  scoreLines,
 }: {
   rows: StoreSnapshot[];
   onOpenStore: (id: string) => void;
+  scoreLines?: Map<string, string>;
   empty: ReactNode;
   page: number;
   pageCount: number;
@@ -131,16 +134,24 @@ function StoresTable({
                   </TableCell>
                   <TableCell className="px-4 py-3.5">
                     {s.data_insufficient ? (
-                      <span className="text-[color:var(--t3)]">0</span>
+                      <span className="text-sn-sm text-[color:var(--t3)]">Gathering data</span>
                     ) : (
-                      <span
-                        className={cn(
-                          'text-sn-base font-semibold tabular-nums',
-                          s.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
-                        )}
-                      >
-                        {s.health_score}
-                      </span>
+                      <>
+                        <span
+                          className={cn(
+                            'text-sn-base font-semibold tabular-nums',
+                            s.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
+                          )}
+                          title={`${s.health_score}/100`}
+                        >
+                          {s.health_score}/100
+                        </span>
+                        {scoreLines?.get(s.dealership_id) ? (
+                          <p className="mt-1 max-w-[16rem] text-sn-xs font-normal leading-snug text-[color:var(--t2)]">
+                            {scoreLines.get(s.dealership_id)}
+                          </p>
+                        ) : null}
+                      </>
                     )}
                   </TableCell>
                   <TableCell className="px-4 py-3.5 text-sn-base tabular-nums text-[color:var(--t1)]">
@@ -221,6 +232,19 @@ export function StoresSnapshotTab({
     () => stores.filter((s) => s.flagged_reps > 0).length,
     [stores],
   );
+  const scoreLines = useMemo(() => {
+    const input: LocationScoreInput[] = stores.map((store) => ({
+      id: store.dealership_id,
+      name: store.dealership_name,
+      score: store.health_score,
+      trend7d: store.trend_7d,
+      insufficient: Boolean(store.data_insufficient),
+    }));
+    const ranks = locationRiskRanks(input);
+    const lines = new Map<string, string>();
+    for (const location of input) lines.set(location.id, formatLocationScore(location, ranks));
+    return lines;
+  }, [stores]);
 
   useEffect(() => {
     if (filters.cities.length === 0) return;
@@ -385,6 +409,7 @@ export function StoresSnapshotTab({
           total={paged.totalItems}
           pageSize={paged.pageSize}
           onPageChange={paged.setPage}
+          scoreLines={scoreLines}
         />
       ) : (
         <section className={OWNER_TABLE_SHELL_CLASS}>
@@ -398,6 +423,7 @@ export function StoresSnapshotTab({
                     key={s.dealership_id}
                     store={s}
                     index={i}
+                    scoreLine={scoreLines.get(s.dealership_id)}
                     onOpen={() => onOpenStore(s.dealership_id)}
                   />
                 ))}

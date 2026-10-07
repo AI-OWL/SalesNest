@@ -40,6 +40,7 @@ import {
 } from '@/features/platform-ops/command-center/charts';
 import { IncidentTimeline, LiveGauges } from '@/features/platform-ops/command-center/gauges';
 import { DetailDrawer } from '@/features/platform-ops/command-center/DetailDrawer';
+import { RecentNotificationsCard } from '@/components/notifications/RecentNotificationsCard';
 
 export function CommandCenterDashboard() {
   const range = useCommandCenterStore((s) => s.range);
@@ -108,6 +109,10 @@ export function CommandCenterDashboard() {
         )}
       >
         <KpiStrip items={data.kpis} />
+        <RecentNotificationsCard
+          source="platform"
+          className="h-full min-h-[280px] w-full max-w-2xl"
+        />
         <ZoneBoard order={widgetOrder} data={data} />
       </div>
       <AlertsDrawer />

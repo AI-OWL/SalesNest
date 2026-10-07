@@ -27,6 +27,26 @@ from .call_capture import (
 )
 from .company_dna import CompanyDna
 from .crm_connections import CRMConnection
+from .deal_feed import (
+    CredLedgerEntry,
+    CredRule,
+    EntityFollow,
+    FeedComment,
+    FeedFollow,
+    FeedNotification,
+    FeedPost,
+    FeedReaction,
+    FeedReport,
+    FeedSafetyLog,
+    FeedShare,
+    FeedTag,
+    PostEntityTag,
+    PostHashtag,
+    PostMedia,
+    Recognition,
+    UserTenantRole,
+)
+from .delivery_coaching import CoachingMessageShown, RepStyleProfile, SkillEvent
 from .emotion_profile_db import EmotionProfileRecord
 from .gamification import Achievement, UserAchievement, UserGamification, XpEvent
 from .hatch_call_attempts import HatchCallAttempt
@@ -45,6 +65,15 @@ from .hatch_placement_config import HatchPlacementConfig
 from .hatch_quiz_attempts import HatchQuizAttempt
 from .landing_voice_leads import LandingVoiceLead
 from .leads import Lead
+from .open_house import (
+    Listing,
+    ListingBrief,
+    ListingFact,
+    ListingStatusEvent,
+    OpenHouseNextStep,
+    OpenHouseScenario,
+    RealVisitorNote,
+)
 from .organization_onboarding import OrganizationOnboarding
 
 # Import ALL models so SQLAlchemy registers tables
@@ -54,7 +83,19 @@ from .personality_profiles import PersonalityProfile
 from .personas import Persona
 from .playground_scenario_assignments import PlaygroundScenarioAssignment
 from .playground_scenarios import PlaygroundScenario
+from .practice_desk import (
+    PracticeDeskAssignment,
+    PracticeDeskAssignmentCompletion,
+    PracticeDeskFile,
+    PracticeDeskFolder,
+    PracticeDeskMessage,
+    PracticeDeskSession,
+    PracticeDeskShare,
+    RepGroup,
+    RepGroupMember,
+)
 from .profiles import Profile
+from .pulse import CompanyNewsItem, MarketPulseItem, PulseRawIngestion, StorePulseItem
 from .rbac_role_permissions import RbacRolePermission
 from .rep_flags import RepFlag
 from .rep_personal_setup import RepPersonalSetup
@@ -141,6 +182,10 @@ __all__ = [
     "PlaygroundScenario",
     "PlaygroundScenarioAssignment",
     "CompanyDna",
+    "CompanyNewsItem",
+    "MarketPulseItem",
+    "StorePulseItem",
+    "PulseRawIngestion",
     "HatchConfig",
     "HatchCourse",
     "HatchLibraryCourseGenerationJob",
@@ -159,6 +204,42 @@ __all__ = [
     "TeamInvitation",
     "TeamInviteLink",
     "RbacRolePermission",
+    "CredLedgerEntry",
+    "CredRule",
+    "EntityFollow",
+    "FeedShare",
+    "PostEntityTag",
+    "PostHashtag",
+    "FeedNotification",
+    "FeedReport",
+    "FeedComment",
+    "FeedFollow",
+    "FeedPost",
+    "FeedReaction",
+    "FeedSafetyLog",
+    "FeedTag",
+    "PostMedia",
+    "Recognition",
+    "UserTenantRole",
+    "CoachingMessageShown",
+    "RepStyleProfile",
+    "SkillEvent",
+    "Listing",
+    "ListingBrief",
+    "ListingFact",
+    "ListingStatusEvent",
+    "OpenHouseNextStep",
+    "OpenHouseScenario",
+    "RealVisitorNote",
+    "PracticeDeskAssignment",
+    "PracticeDeskAssignmentCompletion",
+    "PracticeDeskFile",
+    "PracticeDeskFolder",
+    "PracticeDeskMessage",
+    "PracticeDeskSession",
+    "PracticeDeskShare",
+    "RepGroup",
+    "RepGroupMember",
     "RepFlag",
     "RepPersonalSetup",
     "Subscription",

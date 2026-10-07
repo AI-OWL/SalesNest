@@ -119,8 +119,12 @@ export function fetchReliabilityOverview() {
   return platformOpsApi.get<ReliabilityOverview>('/reliability/overview');
 }
 
-export function fetchPlatformNotifications() {
-  return platformOpsApi.get<NotificationListResponse>('/notifications');
+export function fetchPlatformNotifications(limit = 100) {
+  return platformOpsApi.get<NotificationListResponse>(`/notifications?limit=${limit}`);
+}
+
+export function markPlatformNotificationRead(id: string) {
+  return platformOpsApi.post<{ id: string; status: string }>(`/notifications/${id}/read`);
 }
 
 export function fetchClientPeople(clientId: string) {

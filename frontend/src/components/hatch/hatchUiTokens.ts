@@ -7,19 +7,13 @@ export const HATCH_ADMIN_SIDEBAR_BG = 'hsl(var(--hatch-admin-sidebar))';
 export const HATCH_ELEVATED_CARD_CLASS =
   'rounded-2xl border border-border bg-card text-foreground shadow-sm';
 
-/**
- * Page-level ambient — same family as CRM integrations (`sn-aurora-hero` in globals.css):
- * soft violet + brand red radial wash behind content.
- */
+/** Page-level ambient layer (`sn-aurora-hero` in globals.css) — flat, no wash. */
 export const HATCH_PAGE_AMBIENT_LAYER_CLASS =
   'pointer-events-none absolute inset-x-0 top-0 h-[min(420px,48vh)] sn-aurora-hero opacity-[0.26] dark:opacity-[0.36]';
 
-/**
- * Lead Library–style vertical wash (primary → fuchsia) layered under Hatch chrome content.
- * Pairs with {@link HATCH_PAGE_AMBIENT_LAYER_CLASS} for extra depth in light and dark mode.
- */
+/** Lead Library–style hero layer under Hatch chrome content. Pairs with {@link HATCH_PAGE_AMBIENT_LAYER_CLASS}. */
 export const HATCH_LEAD_STYLE_HERO_GRADIENT_CLASS =
-  'pointer-events-none absolute inset-x-0 top-0 z-[1] h-[min(380px,52vh)] bg-gradient-to-b from-primary/16 via-fuchsia-500/10 to-transparent dark:from-primary/12 dark:via-fuchsia-500/14 dark:to-transparent';
+  'pointer-events-none absolute inset-x-0 top-0 z-[1] h-[min(380px,52vh)]';
 
 /**
  * Compact Hatch tiles — solid card surface (standard `bg-card`, no gradient glass).
@@ -77,7 +71,7 @@ export const HATCH_COURSE_HUB_SHELF_CLASS = cn(
   'border-border/85 bg-gradient-to-b from-card via-[hsl(220_16%_96%)] to-[hsl(220_12%_92%)] shadow-md ring-1 ring-black/[0.04]',
   'dark:ring-white/[0.04]',
   'dark:border-white/[0.07]',
-  'dark:bg-gradient-to-b dark:from-[hsl(224_36%_12%)] dark:via-[hsl(224_35%_11%)] dark:to-[hsl(226_38%_9.5%)]',
+  'dark:bg-[color:var(--s2)] dark:[background-image:none]',
   'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.035)]',
 );
 
@@ -94,7 +88,7 @@ export const HATCH_TRAINING_PROGRAM_SHELL_CLASS = cn(
 export const HATCH_TRAINING_PROGRAM_INNER_CARD_CLASS = cn(
   'rounded-2xl border text-foreground',
   'border-zinc-200/80 bg-gradient-to-b from-card to-zinc-50/70 shadow-sm',
-  'dark:border-white/[0.09] dark:from-[hsl(224_28%_16%)] dark:to-[hsl(224_32%_12%)]',
+  'dark:border-white/[0.09] dark:bg-[color:var(--s3)] dark:[background-image:none]',
   'dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.055),0_10px_36px_-18px_rgba(0,0,0,0.55)]',
 );
 
@@ -270,11 +264,10 @@ export const HATCH_COMMAND_CHART_WELL_CLASS = cn(
   'dark:border-[color:var(--line2)] dark:bg-[color:var(--s3)] dark:shadow-none dark:ring-0 dark:[background-image:none]',
 );
 
-/** AI coach / assistant strips — violet wash + subtle ring (reads as “smart layer”, not a form box). */
+/** AI coach / assistant strips — flat inset surface + subtle ring. */
 export const HATCH_AI_COACH_SURFACE_CLASS = cn(
-  'rounded-xl border-0 bg-gradient-to-br from-violet-500/[0.08] via-muted/30 to-[var(--sn-red)]/[0.06]',
-  'text-foreground/95 shadow-sm ring-1 ring-inset ring-white/10',
-  'dark:from-violet-500/12 dark:via-white/[0.03] dark:to-[var(--sn-red)]/10 dark:ring-white/[0.07]',
+  'rounded-xl border-0 bg-[color:var(--s2)]',
+  'text-foreground/95 shadow-sm ring-1 ring-inset ring-[color:var(--line)]',
 );
 
 /**
@@ -295,12 +288,9 @@ export const HATCH_METRIC_KPI_TILE_CLASS = cn(
   'rounded-[var(--r-lg)] p-5 shadow-sm transition-colors duration-200 hover:border-[color:var(--bb)]',
 );
 
-/**
- * Large panel ambient — soft brand red + violet (secondary).
- */
+/** Large panel ambient layer — flat, no wash. */
 export const HATCH_HUB_AMBIENT_STYLE = {
-  background:
-    'radial-gradient(ellipse 62% 70% at 0% 0%, rgba(45,212,191,0.14), transparent 54%), radial-gradient(ellipse 52% 60% at 100% 100%, rgba(167,139,250,0.18), transparent 52%)',
+  background: 'none',
 } as const;
 
 /**

@@ -12,7 +12,11 @@ import {
   RADAR_SKILL_KEYS,
   type RadarSkillKey,
 } from './repAnalyticsCopy';
+import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
+import { segmentColor } from '@/components/analytics/analyticsAccent';
+import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { wording } from '@/lib/wording/wording';
 import { repAnalyticsUi } from './repAnalyticsUi';
 import { RepKpiCard } from './RepKpiCard';
 import {
@@ -42,6 +46,7 @@ export function RepSkillSuperpowersPanel({
 }) {
   const [mounted, setMounted] = useState(false);
   const [selectedKey, setSelectedKey] = useState<RadarSkillKey>('empathy');
+  const [openPanel, setOpenPanel] = useState<NumberBreakdown | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -101,6 +106,29 @@ export function RepSkillSuperpowersPanel({
   }
 
   const calls = data.current.calls_analyzed ?? 0;
+  const segments = rows.map((row, index) => ({
+    label: plainSkillLabel(row.key),
+    value: row.score,
+    max: 100,
+    detail: `${row.score}/100`,
+    color: segmentColor(index),
+  }));
+
+  function openSkill(title: string, headline: string, comparison: string, bottleneck: string | null) {
+    setOpenPanel({
+      title,
+      accent: 'violet',
+      headline,
+      comparison,
+      outlook: [],
+      outlookUnit: '',
+      people: [{ id: 'self', name: 'You', detail: comparison }],
+      actions: [{ label: wording.rep.actions.startPractice, href: '/training' }],
+      bottleneck,
+      impact: `${calls} scored call${calls === 1 ? '' : 's'} feed this snapshot`,
+      segments,
+    });
+  }
 
   return (
     <div className={repAnalyticsUi.sectionGap}>
@@ -111,6 +139,15 @@ export function RepSkillSuperpowersPanel({
           change={`${calls} call${calls === 1 ? '' : 's'} scored`}
           icon={Award}
           iconShell={REP_KPI_ICON_SHELL.violet}
+          accent="violet"
+          onClick={() =>
+            openSkill(
+              'Overall average',
+              avgScore == null ? 'No score' : `${avgScore}/100`,
+              `${calls} scored call${calls === 1 ? '' : 's'}`,
+              weakest ? `Lowest skill is ${plainSkillLabel(weakest.key)} at ${weakest.score}/100` : null,
+            )
+          }
         />
         <RepKpiCard
           label="Focus today"
@@ -119,6 +156,17 @@ export function RepSkillSuperpowersPanel({
           changeClassName="text-amber-700 dark:text-amber-300/90"
           icon={Target}
           iconShell={REP_KPI_ICON_SHELL.amber}
+          accent="amber"
+          onClick={() =>
+            weakest
+              ? openSkill(
+                  plainSkillLabel(weakest.key),
+                  `${weakest.score}/100`,
+                  `Lowest of ${rows.length} skills`,
+                  `You are at ${weakest.score}/100 on ${plainSkillLabel(weakest.key)}`,
+                )
+              : undefined
+          }
         />
         <RepKpiCard
           label="Strongest skill"
@@ -127,6 +175,17 @@ export function RepSkillSuperpowersPanel({
           changeClassName="text-emerald-700 dark:text-emerald-400"
           icon={TrendingUp}
           iconShell={REP_KPI_ICON_SHELL.emerald}
+          accent="emerald"
+          onClick={() =>
+            strongest
+              ? openSkill(
+                  plainSkillLabel(strongest.key),
+                  `${strongest.score}/100`,
+                  `Highest of ${rows.length} skills`,
+                  weakest ? `The gap to close is ${plainSkillLabel(weakest.key)} at ${weakest.score}/100` : null,
+                )
+              : undefined
+          }
         />
         <RepKpiCard
           label="Calls scored"
@@ -134,8 +193,18 @@ export function RepSkillSuperpowersPanel({
           change={calls === 1 ? '1 session' : `${calls} sessions`}
           icon={Phone}
           iconShell={REP_KPI_ICON_SHELL.sky}
+          accent="sky"
+          onClick={() =>
+            openSkill(
+              'Calls scored',
+              String(calls),
+              calls === 1 ? '1 scored call' : `${calls} scored calls`,
+              weakest ? `Lowest skill is ${plainSkillLabel(weakest.key)} at ${weakest.score}/100` : null,
+            )
+          }
         />
       </dl>
+      <AnalyticsNumberBreakdown open={openPanel != null} onClose={() => setOpenPanel(null)} panel={openPanel} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <RepSkillBreakdownCard

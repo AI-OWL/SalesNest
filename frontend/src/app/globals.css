@@ -284,17 +284,7 @@ textarea {
    SALESNEST APP SURFACES (shared page-level primitives)
    ============================================================ */
 .sn-aurora-hero {
-  background:
-    radial-gradient(
-      ellipse 80% 60% at 50% -20%,
-      rgba(var(--sn-brand-violet-rgb), 0.2),
-      transparent 55%
-    ),
-    radial-gradient(
-      ellipse 50% 40% at 100% 0%,
-      rgba(var(--sn-brand-red-rgb), 0.1),
-      transparent 50%
-    );
+  background: none;
 }
 
 .sn-panel-dark {
@@ -355,13 +345,22 @@ textarea {
   letter-spacing: -0.02em;
 }
 
-/* Rep home — hero welcome */
+/* Dashboard welcome. Inter, so greetings are not the Newsreader page-title face.
+   Specificity beats `.sn-headings-consistent h1`. */
 .sn-home-welcome-title {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--text-2xl);
-  font-weight: 500;
+  font-weight: 600;
+  font-style: normal;
   line-height: 1.1;
   letter-spacing: -0.02em;
+}
+
+.sn-headings-consistent h1.sn-home-welcome-title,
+.sn-headings-consistent h1.sn-dashboard-welcome {
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-weight: 600;
 }
 
 .sn-home-company-line {

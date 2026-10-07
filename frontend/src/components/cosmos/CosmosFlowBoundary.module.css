@@ -18,15 +18,10 @@
   mask-image: radial-gradient(ellipse 88% 78% at 50% 45%, #000 18%, transparent 70%);
 }
 
-/* Light canvas: thin ink lines behind the type, still readable on #f5f7fa. */
+/* Light canvas: no blueprint grid behind the sections. */
 :global(html:not(.dark)) .gridAccent::before,
 .gridAccent.gridAccentLight::before {
-  opacity: 1;
-  background-size: 64px 64px;
-  background-image:
-    linear-gradient(rgba(15, 23, 40, 0.09) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(15, 23, 40, 0.09) 1px, transparent 1px);
-  mask-image: radial-gradient(ellipse 100% 92% at 50% 42%, #000 62%, transparent 96%);
+  content: none;
 }
 
 .overlay {

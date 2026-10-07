@@ -7,33 +7,17 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  ENTERPRISE_MAIN_SCROLL_CLASS,
-  ENTERPRISE_PAGE_TYPOGRAPHY,
-  ENTERPRISE_SURFACE_STATIC,
-} from '@/components/layout/enterprisePageChrome';
-import { DashboardAppFooter } from '@/components/dashboard/DashboardAppFooter';
+import { ENTERPRISE_PAGE_TYPOGRAPHY } from '@/components/layout/enterprisePageChrome';
+import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens';
 import { api } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
-import { SalesNestInboxNotificationRow } from '@/components/ui/notifications-menu';
-import {
-  Trophy,
-  Flame,
-  AlertTriangle,
-  BarChart2,
-  UserPlus,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-  Info,
-  Shield,
-  Bell,
-  CheckCheck,
-  Settings,
-  type LucideIcon,
-} from 'lucide-react';
+import { ActivityNoticeCard, formatActivityAgo } from '@/components/ui/activity-notice-card';
+import { notificationActivityVisual } from '@/lib/notifications/activityVisual';
+import { filterNotificationsForRole } from '@/lib/notifications/roleFilter';
+import { isStaffRole } from '@/lib/auth/roles';
+import { Info, CheckCheck, Settings } from 'lucide-react';
 import {
   setNotificationsUnreadCountCache,
   notificationsUnreadCountQueryKey,
@@ -58,73 +42,8 @@ interface Notification {
 
 type InboxTab = 'all' | 'unread' | 'read';
 
-const TYPE_CONFIG: Record<string, { icon: LucideIcon; iconColor: string }> = {
-  achievement: { icon: Trophy, iconColor: 'text-level-gold' },
-  badge: { icon: Trophy, iconColor: 'text-level-gold' },
-  streak: { icon: Flame, iconColor: 'text-[color:var(--t2)]' },
-  streak_risk: { icon: AlertTriangle, iconColor: 'text-warning' },
-  streak_milestone: { icon: Flame, iconColor: 'text-[color:var(--t2)]' },
-  points: { icon: Trophy, iconColor: 'text-level-gold' },
-  xp_milestone: { icon: Trophy, iconColor: 'text-level-gold' },
-  call_completed: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
-  call_score_ready: { icon: BarChart2, iconColor: 'text-accent' },
-  perfect_call: { icon: Trophy, iconColor: 'text-level-gold' },
-  persona_ready: { icon: UserPlus, iconColor: 'text-[color:var(--t2)]' },
-  leaderboard: { icon: BarChart2, iconColor: 'text-accent' },
-  team: { icon: UserPlus, iconColor: 'text-success' },
-  invite_accepted: { icon: UserPlus, iconColor: 'text-success' },
-  invite_received: { icon: UserPlus, iconColor: 'text-success' },
-  invite_expired: { icon: AlertTriangle, iconColor: 'text-warning' },
-  research: { icon: Search, iconColor: 'text-[color:var(--t2)]' },
-  coaching_alert: { icon: AlertTriangle, iconColor: 'text-warning' },
-  coaching_course_ready: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
-  call_insight_pending: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
-  module_completed_rep: { icon: CheckCheck, iconColor: 'text-[color:var(--t2)]' },
-  certification_passed: { icon: CheckCheck, iconColor: 'text-success' },
-  certification_failed: { icon: Info, iconColor: 'text-warning' },
-  manager_feedback: { icon: UserPlus, iconColor: 'text-[color:var(--t2)]' },
-  system: { icon: Info, iconColor: 'text-muted-foreground' },
-  update: { icon: Info, iconColor: 'text-muted-foreground' },
-  billing_seats: { icon: Shield, iconColor: 'text-muted-foreground' },
-  security: { icon: Shield, iconColor: 'text-destructive' },
-  owner_portfolio_alert: { icon: AlertTriangle, iconColor: 'text-warning' },
-  owner_weekly_digest: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
-  crm_sync_unhealthy: { icon: AlertTriangle, iconColor: 'text-warning' },
-  owner_nudge: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
-  owner_announcement: { icon: Bell, iconColor: 'text-[color:var(--t2)]' },
-};
-
-const DEFAULT_TYPE_CONFIG = { icon: Bell, iconColor: 'text-muted-foreground' };
-
-function getTypeConfig(type: string) {
-  return TYPE_CONFIG[type] || DEFAULT_TYPE_CONFIG;
-}
-
-function relativeTime(isoString: string): string {
-  const now = Date.now();
-  const then = new Date(isoString).getTime();
-  const diff = Math.floor((now - then) / 1000);
-  if (diff < 60) return 'just now';
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
-  return new Date(isoString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
-function absoluteTime(isoString: string): string {
-  return new Date(isoString).toLocaleString(undefined, {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
-
-import { filterNotificationsForRole } from '@/lib/notifications/roleFilter';
-import { isStaffRole } from '@/lib/auth/roles';
-
 const INBOX_POLL_MS = 15_000;
+const PAGE_SIZE = 6;
 
 function NotificationsLoadingState() {
   return <RouteMorphLoading label="Loading notifications" variant="embedded" />;
@@ -175,19 +94,16 @@ function computeApiFilter(inboxTab: InboxTab): string {
 }
 
 function NotificationsContent() {
-  const PAGE_SIZE = 20;
   const router = useRouter();
   const queryClient = useQueryClient();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [inboxTab, setInboxTab] = useState<InboxTab>('all');
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false); // kept for backend compatibility
   const [totalCount, setTotalCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const [undoToast, setUndoToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const bottomRef = useRef<HTMLDivElement>(null);
   const hasLoadedOnceRef = useRef(false);
   const role = useAuthStore((s) => s.role);
 
@@ -217,7 +133,7 @@ function NotificationsContent() {
         unread_count: number;
         has_more: boolean;
         counts?: Record<string, number>;
-      }>(`/api/notifications?page=${pg}&limit=20&filter=${filter}`);
+      }>(`/api/notifications?page=${pg}&limit=${PAGE_SIZE}&filter=${filter}`);
 
       if (error || !data) {
         if (showLoader || !hasLoadedOnceRef.current) {
@@ -225,7 +141,6 @@ function NotificationsContent() {
           setNotifications([]);
           setTotalCount(0);
           setUnreadCount(0);
-          setHasMore(false);
         }
       } else {
         setFetchError(null);
@@ -239,7 +154,6 @@ function NotificationsContent() {
         setNotifications(filteredLive);
         setTotalCount(data.total ?? filteredLive.length);
         setUnreadCount(typeof data.unread_count === 'number' ? data.unread_count : 0);
-        setHasMore(Boolean(data.has_more));
         hasLoadedOnceRef.current = true;
       }
 
@@ -304,38 +218,23 @@ function NotificationsContent() {
   };
 
   const deleteNotification = async (id: string) => {
-    const n = notifications.find((x) => x.id === id);
-    setNotifications((prev) => prev.filter((x) => x.id !== id));
-    if (n && !n.is_read) setUnreadCount((c) => Math.max(0, c - 1));
-    await api.delete(`/api/notifications/${id}`);
+    const { error } = await api.delete(`/api/notifications/${id}`);
+    if (error) throw new Error(error);
+    const removed = notifications.find((item) => item.id === id);
+    setNotifications((prev) => prev.filter((item) => item.id !== id));
+    if (removed && !removed.is_read) setUnreadCount((count) => Math.max(0, count - 1));
+    setTotalCount((count) => Math.max(0, count - 1));
     requestNotificationsRefresh();
     void queryClient.invalidateQueries({ queryKey: notificationsUnreadCountQueryKey });
+    const remaining = notifications.filter((item) => item.id !== id);
+    if (remaining.length === 0 && page > 1) {
+      const previous = page - 1;
+      setPage(previous);
+      void fetchNotifications(apiFilter, previous);
+    }
   };
 
-  const toggleReadState = (id: string, markAsRead: boolean) => {
-    const target = notifications.find((n) => n.id === id);
-    if (!target) return;
-    if (target.is_read === markAsRead) return;
-
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: markAsRead } : n)));
-    setUnreadCount((count) => {
-      const next = markAsRead ? Math.max(0, count - 1) : count + 1;
-      return next;
-    });
-  };
-
-  const activeUnreadInView = list.filter((n) => !n.is_read).length;
-  const totalPages = useMemo(() => {
-    return Math.max(1, Math.ceil((totalCount || list.length) / PAGE_SIZE));
-  }, [list.length, totalCount]);
-
-  const visiblePages = useMemo(() => {
-    const windowSize = 5;
-    const start = Math.max(1, page - Math.floor(windowSize / 2));
-    const end = Math.min(totalPages, start + windowSize - 1);
-    const adjustedStart = Math.max(1, end - windowSize + 1);
-    return Array.from({ length: end - adjustedStart + 1 }, (_, i) => adjustedStart + i);
-  }, [page, totalPages]);
+  const totalPages = Math.max(1, Math.ceil((totalCount || list.length) / PAGE_SIZE));
 
   const goToPage = (nextPage: number) => {
     if (nextPage < 1 || nextPage > totalPages || nextPage === page) return;
@@ -343,14 +242,24 @@ function NotificationsContent() {
     void fetchNotifications(apiFilter, nextPage, { showLoader: true });
   };
 
+  const emptySubtitle = isStaffRole(role)
+    ? 'When a store needs attention or someone joins the team, it shows up here.'
+    : 'When something happens in training, it shows up here.';
+
   return (
     <>
-      <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
+      <div
+        className={cn(
+          'mx-auto flex w-full flex-col gap-10 pb-12 pt-8',
+          'pl-6 pr-10 sm:pl-8 sm:pr-16 lg:pl-10 lg:pr-20',
+          WORKSPACE_CONTENT_MAX,
+        )}
+      >
         <header className="flex flex-col gap-6 border-b border-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] pb-8 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Notifications</p>
+            <p className="text-sn-sm font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Notifications</p>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 className="text-[clamp(1.65rem,3.2vw,1.875rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
+              <h1 className="text-[clamp(1.85rem,3.4vw,2.15rem)] font-bold leading-[1.05] tracking-[-0.04em] text-[color:var(--t1)]">
                 Notifications
               </h1>
             </div>
@@ -359,27 +268,27 @@ function NotificationsContent() {
             {unreadCount > 0 ? (
               <button
                 type="button"
-                className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                className="inline-flex h-10 items-center gap-2 rounded-[10px] px-3.5 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
                 onClick={markAllRead}
               >
-                <CheckCheck className="size-3.5 text-[color:var(--t3)]" aria-hidden />
+                <CheckCheck className="size-4 text-[color:var(--t3)]" aria-hidden />
                 Mark all read
               </button>
             ) : null}
             <button
               type="button"
-              className="inline-flex h-9 items-center gap-2 rounded-[10px] px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] px-3.5 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors duration-200 hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
               title="Notification settings"
               onClick={() => router.push('/notifications/preferences')}
             >
-              <Settings className="size-3.5 text-[color:var(--t3)]" aria-hidden />
+              <Settings className="size-4 text-[color:var(--t3)]" aria-hidden />
               Settings
             </button>
           </div>
         </header>
 
-        <div className="flex flex-col gap-4 sm:gap-5">
-          <section className="rounded-[12px] bg-[color:color-mix(in_oklab,var(--s2)_64%,var(--s3)_36%)] p-4 ring-1 ring-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] sm:p-5">
+        <div className="flex flex-col gap-5 sm:gap-6">
+          <section className="rounded-[12px] bg-[color:color-mix(in_oklab,var(--s2)_64%,var(--s3)_36%)] p-5 ring-1 ring-[color:color-mix(in_oklab,var(--line2)_70%,transparent)] sm:p-6">
             <div className="flex flex-col gap-2">
             <Tabs value={inboxTab} onValueChange={(v) => setInboxTab(v as InboxTab)} className="w-full min-w-0 sm:flex-1">
               <TabsList variant="line" className="h-auto w-full min-w-0 justify-start gap-2 bg-transparent p-0 sm:w-auto">
@@ -393,7 +302,7 @@ function NotificationsContent() {
                     <TabsTrigger
                       key={t.id}
                       value={t.id}
-                      className="rounded-[10px] border-0 bg-transparent px-3 py-2 text-sn-base font-normal text-[color:var(--t2)] shadow-none after:hidden data-[state=active]:bg-[color:var(--s3)] data-[state=active]:font-medium data-[state=active]:text-[color:var(--t1)] data-[state=active]:shadow-none sm:py-2.5"
+                      className="rounded-[10px] border-0 bg-transparent px-4 py-2.5 text-base font-normal text-[color:var(--t2)] shadow-none after:hidden data-[state=active]:bg-[color:var(--s3)] data-[state=active]:font-medium data-[state=active]:text-[color:var(--t1)] data-[state=active]:shadow-none sm:py-3"
                     >
                       {t.label}
                     </TabsTrigger>
@@ -418,85 +327,36 @@ function NotificationsContent() {
 
           {loading ? (
             <NotificationsLoadingState />
-          ) : list.length === 0 ? (
-            <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col items-center justify-center gap-3 py-20 text-center border-0 ring-0')}>
-              <div className="flex size-12 items-center justify-center rounded-full bg-[color:var(--s2)]">
-                <Bell className="size-5 text-[color:var(--t3)]" aria-hidden />
-              </div>
-              <p className="text-sn-base font-medium text-[color:var(--t1)]">All quiet here</p>
-              <p className="max-w-sm text-sn-sm text-[color:var(--t2)]">
-                {isStaffRole(role)
-                  ? 'When a store needs attention or someone joins the team, it shows up here.'
-                  : 'When something fun happens, we will drop it in. Go practice and give us something to celebrate.'}
-              </p>
-            </div>
           ) : (
-            <div className={cn(ENTERPRISE_SURFACE_STATIC, 'overflow-hidden border-0 ring-0')}>
-              <ul className="m-0 list-none divide-y divide-[color:var(--line2)] p-0" role="list">
-                {list.map((n) => {
-                  const cfg = getTypeConfig(n.type);
-                  return (
-                    <li key={n.id} className="list-none">
-                      <SalesNestInboxNotificationRow
-                        notification={n}
-                        typeIcon={cfg.icon}
-                        typeIconClassName={cfg.iconColor}
-                        relativeTimeLabel={relativeTime(n.created_at)}
-                        absoluteTimeLabel={absoluteTime(n.created_at)}
-                        onRead={markRead}
-                        onToggleReadState={toggleReadState}
-                        onDelete={deleteNotification}
-                      />
-                    </li>
-                  );
-                })}
-              </ul>
-
-              {totalPages > 1 ? (
-                <div ref={bottomRef} className="border-t border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-3 py-3 sm:px-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <p className="text-sn-xs text-[color:var(--t3)]">
-                      Page {page} of {totalPages}
-                    </p>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => goToPage(page - 1)}
-                        disabled={page <= 1}
-                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        <ChevronLeft className="size-3.5" />
-                        Prev
-                      </button>
-                      {visiblePages.map((p) => (
-                        <button
-                          key={p}
-                          type="button"
-                          onClick={() => goToPage(p)}
-                          className={cn(
-                            'inline-flex h-8 min-w-8 items-center justify-center rounded-[8px] px-2 text-sn-xs font-medium ring-1 transition-colors',
-                            p === page
-                              ? 'bg-[color:var(--s3)] text-[color:var(--t1)] ring-[color:var(--line2)]'
-                              : 'text-[color:var(--t2)] ring-[color:var(--line2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
-                          )}
-                        >
-                          {p}
-                        </button>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => goToPage(page + 1)}
-                        disabled={page >= totalPages || !hasMore}
-                        className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2.5 text-sn-xs font-medium text-[color:var(--t2)] ring-1 ring-[color:var(--line2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        Next
-                        <ChevronRight className="size-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-            </div>
+            <ActivityNoticeCard
+              hideHeader
+              spacious
+              className="min-h-[22rem]"
+              pageSize={PAGE_SIZE}
+              page={page}
+              totalItems={totalCount}
+              onPageChange={goToPage}
+              serverPaged
+              emptyTitle="All clear"
+              emptySubtitle={emptySubtitle}
+              onDelete={deleteNotification}
+              items={list.map((item) => {
+                const visual = notificationActivityVisual(item.type);
+                return {
+                  id: item.id,
+                  title: item.title,
+                  subtitle: item.body,
+                  meta: formatActivityAgo(item.created_at),
+                  tone: visual.tone,
+                  icon: visual.icon,
+                  unread: !item.is_read,
+                  onSelect: () => {
+                    if (!item.is_read) void markRead(item.id);
+                    if (item.action_url) router.push(item.action_url);
+                  },
+                };
+              })}
+            />
           )}
         </div>
       </div>

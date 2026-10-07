@@ -23,6 +23,12 @@ from app.features.auth.dev_auth import DEV_USER_ID, profile_for_user
 from app.features.auth.routes import get_current_user
 from app.features.client_compat import notification_feed as nf
 from app.features.client_compat import user_data_export as user_export
+from app.features.deal_feed.notifications import (
+    FLOCK_ID_PREFIX,
+    flock_dismiss,
+    flock_mark_all_read,
+    flock_mark_read,
+)
 from app.features.gamification.xp_ledger import coerce_user_uuid
 from app.features.hatch_admin.analytics_range import AnalyticsWindow, resolve_analytics_window
 from app.models import (
@@ -351,6 +357,9 @@ async def notifications_list(
 async def notification_mark_read(notification_id: str, current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
+        if flock_mark_read(db, uid, notification_id):
+            db.commit()
+            return {"ok": True}
         profile = _notification_profile(db, uid)
         od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
         inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
@@ -368,6 +377,9 @@ async def notification_mark_read(notification_id: str, current_user=Depends(get_
 async def notification_delete(notification_id: str, current_user=Depends(get_current_user)):
     uid = nf._as_uuid(current_user.id)
     with get_db_session() as db:
+        if flock_dismiss(db, uid, notification_id):
+            db.commit()
+            return {"ok": True}
         profile = _notification_profile(db, uid)
         od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
         inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
@@ -387,7 +399,12 @@ async def notifications_read_all(current_user=Depends(get_current_user)):
     with get_db_session() as db:
         profile = _notification_profile(db, uid)
         raw = nf.build_notifications_cached(db, uid, profile)
-        ids = [str(n["id"]) for n in raw if n.get("id")]
+        ids = [
+            str(n["id"])
+            for n in raw
+            if n.get("id") and not str(n["id"]).startswith(FLOCK_ID_PREFIX)
+        ]
+        flock_mark_all_read(db, uid)
         od = profile.onboarding_data if isinstance(profile.onboarding_data, dict) else {}
         inbox = od.get(nf.INBOX_KEY) if isinstance(od.get(nf.INBOX_KEY), dict) else {}
         read_ids = list(inbox.get("read_ids") or [])

@@ -49,14 +49,21 @@ export function OnboardingRagProgress({ state }: { state: RagIngestState }) {
 
   const label = STATUS_COPY[state.status] ?? 'Working…';
   const filled = state.filledCount;
-  const labelWithCount = filled > 0 && !isFailed ? `${label} · ${filled}` : label;
+  const unread = state.unreadableFiles.length;
+  const baseLabel = filled > 0 && !isFailed ? `${label} · ${filled}` : label;
+  const labelWithCount = unread > 0 ? `${baseLabel} · ${unread} not read` : baseLabel;
   const pct = Math.max(5, normalizeRagProgress(state.progress) || (isActive ? 10 : isDone ? 100 : 0));
 
   return (
     <div
       role="status"
       aria-live="polite"
-      title={filled > 0 ? `${filled} answer${filled === 1 ? '' : 's'} filled from your documents` : label}
+      title={[
+        filled > 0 ? `${filled} answer${filled === 1 ? '' : 's'} filled from your documents` : label,
+        unread > 0 ? `${unread} file${unread === 1 ? '' : 's'} could not be read` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')}
       className="fixed bottom-3 right-3 z-[60] flex w-[180px] max-w-[calc(100vw-1.5rem)] flex-col gap-1"
     >
       <div className="flex items-center gap-1.5 rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)] py-1 pl-2 pr-1 shadow-md">

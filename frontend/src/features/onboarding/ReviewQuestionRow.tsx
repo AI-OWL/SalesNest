@@ -13,6 +13,15 @@ import {
 import { cn } from '@/lib/utils';
 import { onbQuizInputCls } from '@/app/onboarding/onboardingBlockTheme';
 import { fieldGapStatus, type DnaReviewFieldDef } from '@/features/onboarding/teamDnaReviewFields';
+import type { RagFreshness } from '@/features/onboarding/rag/onboardingRagApi';
+import { FRESHNESS_LABEL } from '@/features/onboarding/reviewFieldFreshness';
+
+const FRESHNESS_TONE: Record<RagFreshness, string> = {
+  fresh: 'text-emerald-600 dark:text-emerald-400',
+  unknown_age: 'text-[color:var(--t2)]',
+  likely_stale: 'text-amber-600 dark:text-amber-400',
+  manually_flagged: 'text-amber-600 dark:text-amber-400',
+};
 
 type Props = {
   def: DnaReviewFieldDef;
@@ -20,9 +29,11 @@ type Props = {
   status: ReturnType<typeof fieldGapStatus>;
   flaggedMissing: boolean;
   onChange: (next: string) => void;
+  /** Freshness of the extracted value; ignored once the admin edits the field. */
+  freshness?: RagFreshness | null;
 };
 
-export function ReviewQuestionRow({ def, value, status, flaggedMissing, onChange }: Props) {
+export function ReviewQuestionRow({ def, value, status, flaggedMissing, onChange, freshness }: Props) {
   const [expandOpen, setExpandOpen] = useState(false);
   const isMultiline = Boolean(def.multiline);
   const needsAttention = status === 'needs_attention' || (flaggedMissing && !value.trim());
@@ -89,6 +100,10 @@ export function ReviewQuestionRow({ def, value, status, flaggedMissing, onChange
           </p>
         ) : status === 'updated' ? (
           <p className="text-sn-xs font-medium text-[color:var(--onb-blue)]">Edited</p>
+        ) : freshness && value.trim() ? (
+          <p className={cn('text-sn-xs font-medium', FRESHNESS_TONE[freshness])}>
+            {FRESHNESS_LABEL[freshness]}
+          </p>
         ) : null}
       </div>
 

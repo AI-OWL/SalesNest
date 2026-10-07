@@ -672,7 +672,7 @@ export function ManagerHomeContent() {
                 </p>
               ) : null}
               <h1
-                className="sn-home-welcome-title text-balance"
+                className="sn-home-welcome-title sn-dashboard-welcome text-balance"
                 style={{ color: 'var(--sn-dash-text-primary, var(--foreground))' }}
               >
                 {welcomeHeading}

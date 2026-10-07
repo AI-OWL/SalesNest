@@ -9,6 +9,7 @@ import {
   Cloud,
   LifeBuoy,
   ShieldCheck,
+  Flag,
 } from 'lucide-react';
 
 export type PlatformOpsNavItem = {
@@ -28,4 +29,5 @@ export const PLATFORM_OPS_NAV_ITEMS: PlatformOpsNavItem[] = [
   { label: 'Infra Cost', href: '/ops/infra-cost', icon: Cloud },
   { label: 'Support', href: '/ops/support', icon: LifeBuoy },
   { label: 'Reliability', href: '/ops/reliability', icon: ShieldCheck },
+  { label: 'Content Reports', href: '/ops/reports', icon: Flag },
 ];

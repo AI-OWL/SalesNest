@@ -15,6 +15,7 @@ import {
   startPlaygroundSession,
   type PlaygroundScenario,
 } from '@/features/playground/api';
+import { wording } from '@/lib/wording';
 import { useAuthStore } from '@/store/authStore';
 import { useVoiceSessionStore } from '@/store/voiceSessionStore';
 
@@ -164,7 +165,7 @@ function ScenarioPreviewCard({
         className="mt-5 inline-flex items-center justify-center gap-2 rounded-lg bg-[color:var(--blue)] px-3 py-2.5 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)] disabled:opacity-60"
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-        {busy ? 'Starting…' : 'Start practice'}
+        {busy ? 'Starting…' : wording.rep.actions.startPractice}
       </button>
     </div>
   );
@@ -387,7 +388,9 @@ export function RepHomeMyLearningSection({
                 style={{ width: `${resumeProgressPct}%` }}
               />
             </div>
-            <p className="mt-2 text-sn-xs tabular-nums text-[color:var(--t2)]">{resumeProgressPct}% complete</p>
+            <p className="mt-2 text-sn-xs tabular-nums text-[color:var(--t2)]">
+              {wording.rep.screens.home.resumeReady(resumeProgressPct, resumeModule.title)}
+            </p>
           </div>
           <button
             type="button"
@@ -404,7 +407,7 @@ export function RepHomeMyLearningSection({
         <nav className="-mb-px flex flex-wrap gap-0.5" aria-label="Learning sections">
           {(
             [
-              { id: 'modules' as const, label: 'Assigned modules' },
+              { id: 'modules' as const, label: wording.rep.actions.assignedTraining },
               { id: 'completed' as const, label: 'Completed' },
             ] as const
           ).map(({ id, label }) => (

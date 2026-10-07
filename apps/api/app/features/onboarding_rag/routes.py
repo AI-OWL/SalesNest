@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -31,9 +32,10 @@ from app.features.auth.dependencies import get_current_user
 from app.models.profiles import Profile
 
 from . import store
-from .extraction import supported_extension
+from .extraction import docling_is_available, requires_docling, supported_extension
 from .gap_check import REQUIRED_SECTIONS
 from .pipeline import SourceInput, refresh_single_field, run_ingestion
+from .quick_answers import QuickAnswerError, parse_quick_answers, quick_answer_source_kwargs
 from .schemas import (
     AutofillFieldValue,
     AutofillMapResponse,
@@ -44,6 +46,7 @@ from .schemas import (
     RefreshFieldRequest,
     SessionDocumentItem,
     SessionDocumentsResponse,
+    UnreadableFile,
 )
 
 logger = logging.getLogger(__name__)
@@ -102,6 +105,7 @@ async def ingest(
     website_text: Optional[str] = Form(default=None),
     file_sections: Optional[str] = Form(default=None),
     section_notes: Optional[str] = Form(default=None),
+    quick_answers: Optional[str] = Form(default=None),
     files: List[UploadFile] = File(default_factory=list),
 ) -> IngestResponse:
     """Accept documents (+ optional notes/site text), kick off async extraction, return a job id."""
@@ -113,6 +117,7 @@ async def ingest(
     website_text = _coerce_form_str(website_text)
     file_sections = _coerce_form_str(file_sections)
     section_notes = _coerce_form_str(section_notes)
+    quick_answers = _coerce_form_str(quick_answers)
 
     sid = session_id or str(uuid.uuid4())
 
@@ -138,6 +143,11 @@ async def ingest(
         except json.JSONDecodeError:
             raise HTTPException(status_code=400, detail="Invalid section_notes JSON")
 
+    try:
+        parsed_quick_answers = parse_quick_answers(quick_answers) if quick_answers else []
+    except QuickAnswerError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
     named_files = [f for f in files if f.filename]
     if named_files and not file_sections:
         raise HTTPException(
@@ -154,13 +164,31 @@ async def ingest(
     max_bytes = settings.ONBOARDING_RAG_MAX_UPLOAD_MB * 1024 * 1024
     sources: List[SourceInput] = []
     accepted: List[str] = []
+    unreadable: List[UnreadableFile] = []
+    docling_ready = docling_is_available()
     dest_dir = _scratch_session_dir(sid)
+    submitted_at = datetime.now(timezone.utc)
 
     for f in files:
         if not f.filename:
             continue
         if not supported_extension(f.filename):
             raise HTTPException(status_code=400, detail=f"Unsupported file type: {f.filename}")
+        if requires_docling(f.filename) and not docling_ready:
+            safe_name = Path(f.filename).name
+            ext = Path(safe_name).suffix.lower()
+            unreadable.append(
+                UnreadableFile(
+                    filename=safe_name,
+                    section_id=section_by_filename.get(safe_name),
+                    status="unreadable_environment",
+                    reason=(
+                        f"{ext} files need an additional reader that isn't active in this "
+                        "environment"
+                    ),
+                )
+            )
+            continue
         contents = await f.read()
         if len(contents) > max_bytes:
             raise HTTPException(
@@ -196,20 +224,43 @@ async def ingest(
                 filename=f"notes-{section_id}.txt",
                 source_type="note",
                 section_id=section_id,
+                document_date=submitted_at,
             )
         )
+    sources.extend(
+        SourceInput(**kwargs)
+        for kwargs in quick_answer_source_kwargs(parsed_quick_answers, submitted_at)
+    )
     if notes:
-        sources.append(SourceInput(text=notes, filename="notes.txt", source_type="note"))
+        sources.append(
+            SourceInput(
+                text=notes, filename="notes.txt", source_type="note", document_date=submitted_at
+            )
+        )
 
     if not sources:
+        if unreadable:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "None of the uploaded files could be read in this environment.",
+                    "unreadable_files": [u.model_dump() for u in unreadable],
+                },
+            )
         raise HTTPException(status_code=400, detail="No documents or text provided to ingest.")
 
-    job_id = store.create_job(sid)
+    job_id = store.create_job(sid, unreadable_files=[u.model_dump() for u in unreadable])
     store.reset_gap_email_delivery(sid)
     store.upsert_autofill_map(sid, job_id=job_id, status="pending", fields={})
     background_tasks.add_task(run_ingestion, job_id, sid, sources)
 
-    return IngestResponse(job_id=job_id, session_id=sid, status="pending", accepted_files=accepted)
+    return IngestResponse(
+        job_id=job_id,
+        session_id=sid,
+        status="pending",
+        accepted_files=accepted,
+        unreadable_files=unreadable,
+    )
 
 
 @router.get("/documents", response_model=SessionDocumentsResponse)
@@ -251,7 +302,18 @@ def job_status(job_id: str) -> JobStatusResponse:
         error=job.get("error"),
         documents=docs,
         stats=job.get("stats") or {},
+        unreadable_files=_parse_unreadable(job.get("unreadable_files")),
     )
+
+
+def _parse_unreadable(raw: object) -> List[UnreadableFile]:
+    out: List[UnreadableFile] = []
+    for item in raw if isinstance(raw, list) else []:
+        try:
+            out.append(UnreadableFile(**item))
+        except Exception:  # noqa: BLE001
+            logger.warning("onboarding_rag.invalid_unreadable_entry entry=%r", item)
+    return out
 
 
 @router.get("/autofill-map", response_model=AutofillMapResponse)
@@ -315,9 +377,11 @@ def refresh_gap_report(
     row = store.get_autofill_map(session_id) or {}
     from .gap_check import evaluate_gap_report
 
+    fields = row.get("fields") if isinstance(row.get("fields"), dict) else None
     gap_report = evaluate_gap_report(
         session_id,
         row.get("job_id"),
+        fields,
         organization_id=org_id,
     )
     store.upsert_autofill_map(

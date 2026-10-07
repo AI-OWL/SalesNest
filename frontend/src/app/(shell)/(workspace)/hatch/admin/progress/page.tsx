@@ -9,6 +9,7 @@ import { HatchPageHeader } from '@/components/hatch/HatchPageHeader';
 import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
 import { cn } from '@/lib/utils';
 import { firstNameFromLabel } from '@/lib/utils/display';
+import { getComparisonText, getRiskFallback, peopleFromWorkspace, READINESS_TARGET_PCT, wording } from '@/lib/wording';
 import {
   HATCH_DEEP_PANEL_CLASS,
   HATCH_HUB_AMBIENT_STYLE,
@@ -18,13 +19,22 @@ import { HatchFullPageSkeleton } from '@/components/hatch/HatchFullPageSkeleton'
 
 const PROGRESS_PANEL = cn('relative z-0 overflow-hidden p-0', HATCH_DEEP_PANEL_CLASS);
 
-function ProgressStatCard({ label, value }: { label: string; value: string | number }) {
+function ProgressStatCard({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: string | number;
+  detail?: string;
+}) {
   return (
     <div className={cn('relative overflow-hidden', HATCH_STAT_CARD_CLASSNAME)}>
       <p className="text-sn-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{label}</p>
       <p className="mt-3 text-2xl font-bold tabular-nums tracking-tight text-foreground sm:mt-4 sm:text-3xl">
         {value}
       </p>
+      {detail ? <p className="mt-2 text-sn-xs leading-snug text-muted-foreground">{detail}</p> : null}
     </div>
   );
 }
@@ -110,9 +120,29 @@ export default function HatchAdminProgressPage() {
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
           <ProgressStatCard label="Enrolled" value={data.total_enrolled} />
-          <ProgressStatCard label="Avg completion" value={`${avgCompletion}%`} />
+          <ProgressStatCard
+            label={wording.manager.screens.hatch.teamReadiness}
+            value={data.reps.length === 0 ? '—' : `${avgCompletion}%`}
+            detail={
+              data.reps.length === 0
+                ? 'Still gathering data, not yet scored'
+                : getComparisonText({
+                    current: avgCompletion,
+                    target: READINESS_TARGET_PCT,
+                    audience: 'manager',
+                  }) || `target ${READINESS_TARGET_PCT}%`
+            }
+          />
           <ProgressStatCard label="Typical modules" value={totalModules} />
-          <ProgressStatCard label="Avg score" value={avgScore} />
+          <ProgressStatCard
+            label="Avg score"
+            value={data.reps.length === 0 ? '—' : avgScore}
+            detail={
+              data.reps.length === 0
+                ? undefined
+                : getRiskFallback(peopleFromWorkspace({ reps: data.reps })) ?? `${data.reps.length} reps`
+            }
+          />
         </div>
 
         <section className={PROGRESS_PANEL}>

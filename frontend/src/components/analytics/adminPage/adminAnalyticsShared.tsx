@@ -21,6 +21,7 @@ import {
   ToneChip,
   type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
+import { accentFromIconShell } from '@/components/analytics/analyticsAccent';
 import { AnalyticsKpiDrawer, type AnalyticsKpiPart } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
@@ -294,6 +295,7 @@ export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
             priorMuted
             headerIcon={m.icon}
             headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
+            accent={accentFromIconShell(m.iconShell)}
             motionDelayMs={i * 45}
             selected={openTitle === m.title}
             onClick={() => setOpenTitle((current) => (current === m.title ? null : m.title))}
@@ -908,6 +910,7 @@ export function AdminDenseKpi({
       priorMuted
       headerIcon={icon ?? BarChart2}
       headerIconShellClassName={iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
+      accent={accentFromIconShell(iconShell)}
       selected={active}
       onClick={onClick}
       ariaLabel={hint ? `${label}: ${value}. ${hint}` : `${label}: ${value}`}

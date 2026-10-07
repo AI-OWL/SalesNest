@@ -13,6 +13,11 @@ output "service_account_email" {
   value       = module.backend.service_account_email
 }
 
+output "deal_feed_bucket" {
+  description = "Private Cloud Storage bucket for Drop photos and videos"
+  value       = google_storage_bucket.deal_feed.name
+}
+
 output "health_check" {
   description = "Health check ID for backend auto-healing"
   value       = module.backend.health_check

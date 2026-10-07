@@ -80,8 +80,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
-          cache-dependency-path: apps/api/requirements.txt
+      # No pip cache: install-api-requirements.sh uses --no-cache-dir (disk / torch CPU wheels).
       # black/isort versions come from requirements.txt (do not also pin on this line —
       # that causes ResolutionImpossible and fails Backend Lint in ~seconds).
       - run: bash ../../scripts/ci/install-api-requirements.sh
@@ -104,8 +103,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: 'pip'
-          cache-dependency-path: apps/api/requirements.txt
       - run: bash ../../scripts/ci/install-api-requirements.sh
         working-directory: apps/api
       - run: pytest

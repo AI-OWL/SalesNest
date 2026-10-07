@@ -10,8 +10,12 @@ name: Deploy (GCP)
 
 on:
   workflow_dispatch:
-  # push:
-  #   branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-gcp
+  cancel-in-progress: false
 
 env:
   GCP_PROJECT: salesnest-f1d64

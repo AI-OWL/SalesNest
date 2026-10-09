@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { CalendarDays, PieChart, Sparkles } from 'lucide-react';
-import { analyticsAccentPanel, scoreBandColor, segmentColor } from '@/components/analytics/analyticsAccent';
+import { analyticsAccentPanel, scoreBandColor } from '@/components/analytics/analyticsAccent';
 import { ForecastOutlookChart } from '@/components/analytics/ForecastOutlookChart';
 import { projectSeries } from '@/lib/analytics/forecastSeries';
 import { wording } from '@/lib/wording/wording';
@@ -146,7 +146,7 @@ export function RepAnalyticsChartBoard({
         accent="emerald"
         icon={PieChart}
         title={copy.skills}
-        subtitle="Each skill is its own color. The shortest bar is the one to prep before the next call."
+        subtitle="Scores out of 100. The shortest bar is the one to prep before the next call."
       >
         {skills.length === 0 ? (
           <p className="px-2 py-10 text-center text-sn-sm text-[color:var(--t2)]">No skill scores in this range yet.</p>
@@ -158,11 +158,7 @@ export function RepAnalyticsChartBoard({
                 <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11, fill: 'var(--t2)' }} axisLine={false} tickLine={false} />
                 <YAxis type="category" dataKey="label" width={92} tick={{ fontSize: 11, fill: 'var(--t2)' }} axisLine={false} tickLine={false} />
                 <Tooltip content={<Tip />} />
-                <Bar dataKey="score" radius={[0, 6, 6, 0]} maxBarSize={14}>
-                  {skills.map((skill, index) => (
-                    <Cell key={skill.label} fill={segmentColor(index)} />
-                  ))}
-                </Bar>
+                <Bar dataKey="score" fill="var(--blue)" radius={[0, 6, 6, 0]} maxBarSize={14} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -183,8 +179,8 @@ export function RepAnalyticsChartBoard({
               <YAxis allowDecimals={false} width={28} tick={{ fontSize: 11, fill: 'var(--t2)' }} axisLine={false} tickLine={false} />
               <Tooltip content={<Tip />} />
               <Bar dataKey="count" radius={[5, 5, 0, 0]} maxBarSize={32}>
-                {days.map((day, index) => (
-                  <Cell key={day.label} fill={segmentColor(index)} />
+                {days.map((day) => (
+                  <Cell key={day.label} fill={day.count > 0 ? 'var(--blue)' : 'var(--line2)'} />
                 ))}
               </Bar>
             </BarChart>

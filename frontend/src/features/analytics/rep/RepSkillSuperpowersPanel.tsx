@@ -13,7 +13,6 @@ import {
   type RadarSkillKey,
 } from './repAnalyticsCopy';
 import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
-import { segmentColor } from '@/components/analytics/analyticsAccent';
 import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { wording } from '@/lib/wording/wording';
@@ -106,18 +105,18 @@ export function RepSkillSuperpowersPanel({
   }
 
   const calls = data.current.calls_analyzed ?? 0;
-  const segments = rows.map((row, index) => ({
+  const segments = rows.map((row) => ({
     label: plainSkillLabel(row.key),
     value: row.score,
     max: 100,
     detail: `${row.score}/100`,
-    color: segmentColor(index),
+    color: 'var(--blue)',
   }));
 
   function openSkill(title: string, headline: string, comparison: string, bottleneck: string | null) {
     setOpenPanel({
       title,
-      accent: 'violet',
+      accent: 'blue',
       headline,
       comparison,
       outlook: [],

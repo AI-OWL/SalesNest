@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { A_CARD_TITLE, A_META, IconWell } from '@/components/analytics/analyticsUi';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { scoreVibe, skillMeta } from './repAnalyticsCopy';
 import { REP_ANALYTICS_CARD_SURFACE, repAnalyticsUi } from './repAnalyticsUi';
@@ -13,24 +15,18 @@ function clampScore(score: number): number {
 }
 
 export function scoreBarFillColor(score: number): string {
-  if (score >= 75) return '#34d399';
-  if (score >= 65) return 'var(--blue)';
-  if (score >= 50) return '#fbbf24';
-  return 'color-mix(in oklab, var(--blue) 55%, #93c5fd)';
+  if (score < 65) return 'var(--a)';
+  return 'var(--blue)';
 }
 
 export function scoreBarTone(score: number): string {
-  if (score >= 75) return 'bg-emerald-400';
-  if (score >= 65) return 'bg-[color:var(--blue)]';
-  if (score >= 50) return 'bg-amber-400';
-  return 'bg-sky-400';
+  if (score < 65) return 'bg-[color:var(--a)]';
+  return 'bg-[color:var(--blue)]';
 }
 
 export function scoreTextTone(score: number): string {
-  if (score >= 75) return 'text-emerald-600 dark:text-emerald-400';
-  if (score >= 65) return 'text-[color:var(--blue)]';
-  if (score >= 50) return 'text-amber-600 dark:text-amber-400';
-  return 'text-[color:var(--t1)]';
+  if (score < 65) return 'text-amber-700 dark:text-amber-300';
+  return 'text-emerald-600 dark:text-emerald-400';
 }
 
 /** Visible score bar — fill width matches score out of 100. */
@@ -69,37 +65,37 @@ export function RepScoreBar({
 }
 
 export function RepAnalyticsCardHeader({
-  icon: Icon,
+  icon,
   title,
   subtitle,
-  iconClass,
+  iconShell = WORKSPACE_KPI_ICON_SHELL.neutral,
+  action,
 }: {
   icon: LucideIcon;
   title: string;
   subtitle: string;
-  iconClass?: string;
+  iconShell?: string;
+  action?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex items-start gap-3">
-      <div
-        className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-          iconClass ?? 'bg-[color:var(--blue)]/12 text-[color:var(--blue)]',
-        )}
-      >
-        <Icon className="size-[18px]" aria-hidden />
+    <div className="mb-5 flex items-start justify-between gap-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <IconWell icon={icon} shell={iconShell} />
+        <div className="min-w-0 pt-0.5">
+          <h2 className={A_CARD_TITLE}>{title}</h2>
+          <p className={cn('mt-0.5', A_META)}>{subtitle}</p>
+        </div>
       </div>
-      <div className="min-w-0">
-        <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">{title}</h2>
-        <p className="mt-1 text-sn-xs leading-snug text-[color:var(--t2)]">{subtitle}</p>
-      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
     </div>
   );
 }
 
 export function RepAnalyticsEmptyState({ message }: { message: string }) {
   return (
-    <p className="py-6 text-center text-sn-xs leading-relaxed text-[color:var(--t2)]">{message}</p>
+    <p className="rounded-lg border border-dashed border-[color:var(--line2)] px-4 py-8 text-center text-sn-sm leading-relaxed text-[color:var(--t2)]">
+      {message}
+    </p>
   );
 }
 
@@ -142,7 +138,7 @@ export function RepSkillScoreBar({
         interactive && repAnalyticsUi.interactive,
         interactive &&
           (selected
-            ? 'bg-[color:var(--blue)]/[0.08]'
+            ? 'bg-[color:var(--s3)]'
             : 'hover:bg-[color:var(--s2)]/40'),
       )}
     >
@@ -158,7 +154,7 @@ export function RepSkillScoreBar({
       </div>
       {expandFix && open && meta ? (
         <p className="mt-2 text-sn-xs leading-snug text-[color:var(--t2)]">
-          <span className="font-semibold text-[color:var(--blue)]">Try this: </span>
+          <span className="font-semibold text-[color:var(--t1)]">Try this: </span>
           {meta.fix}
         </p>
       ) : null}

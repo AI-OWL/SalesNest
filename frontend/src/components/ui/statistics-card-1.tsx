@@ -144,7 +144,7 @@ export function WorkspaceKpiStatisticCard({
   className,
   motionDelayMs: _motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
-  headerIconShellClassName: _headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
+  headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
   onClick,
   selected = false,
   ariaLabel,
@@ -193,7 +193,7 @@ export function WorkspaceKpiStatisticCard({
           <div
             className={cn(
               'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
-              WORKSPACE_KPI_ICON_SHELL.neutral,
+              headerIconShellClassName,
             )}
             aria-hidden
           >

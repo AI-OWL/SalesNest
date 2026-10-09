@@ -14,6 +14,7 @@ import {
 } from './repAnalyticsCopy';
 import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
 import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
+import { repSegmentColor } from '@/components/analytics/analyticsAccent';
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { wording } from '@/lib/wording/wording';
 import { repAnalyticsUi } from './repAnalyticsUi';
@@ -110,13 +111,13 @@ export function RepSkillSuperpowersPanel({
     value: row.score,
     max: 100,
     detail: `${row.score}/100`,
-    color: 'var(--blue)',
+    color: repSegmentColor(rows.indexOf(row)),
   }));
 
   function openSkill(title: string, headline: string, comparison: string, bottleneck: string | null) {
     setOpenPanel({
       title,
-      accent: 'blue',
+      accent: 'violet',
       headline,
       comparison,
       outlook: [],
@@ -131,7 +132,7 @@ export function RepSkillSuperpowersPanel({
 
   return (
     <div className={repAnalyticsUi.sectionGap}>
-      <dl className={repAnalyticsUi.kpiGrid}>
+      <div className={repAnalyticsUi.kpiGrid}>
         <RepKpiCard
           label="Overall average"
           value={String(avgScore ?? 0)}
@@ -191,8 +192,8 @@ export function RepSkillSuperpowersPanel({
           value={String(calls)}
           change={calls === 1 ? '1 session' : `${calls} sessions`}
           icon={Phone}
-          iconShell={REP_KPI_ICON_SHELL.sky}
-          accent="sky"
+          iconShell={REP_KPI_ICON_SHELL.orange}
+          accent="amber"
           onClick={() =>
             openSkill(
               'Calls scored',
@@ -202,7 +203,7 @@ export function RepSkillSuperpowersPanel({
             )
           }
         />
-      </dl>
+      </div>
       <AnalyticsNumberBreakdown open={openPanel != null} onClose={() => setOpenPanel(null)} panel={openPanel} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

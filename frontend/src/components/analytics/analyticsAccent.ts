@@ -4,8 +4,15 @@ export type AnalyticsAccent = 'blue' | 'sky' | 'violet' | 'emerald' | 'amber' | 
 
 export const SEGMENT_COLORS = ['var(--blue)', 'var(--pu)', 'var(--g)', 'var(--a)', 'var(--r)'] as const;
 
+const REP_SEGMENT_COLORS = ['var(--pu)', 'var(--g)', 'var(--a)', 'var(--blue)', 'color-mix(in oklab, var(--pu) 55%, var(--g))'] as const;
+
 export function segmentColor(index: number): string {
   return SEGMENT_COLORS[index % SEGMENT_COLORS.length];
+}
+
+/** Segment colors for the rep report. Skips red. */
+export function repSegmentColor(index: number): string {
+  return REP_SEGMENT_COLORS[index % REP_SEGMENT_COLORS.length];
 }
 
 export function scoreBandColor(label: string): string {
@@ -14,8 +21,14 @@ export function scoreBandColor(label: string): string {
   if (mark == null) return 'var(--blue)';
   if (mark < 50) return 'var(--r)';
   if (mark < 70) return 'var(--a)';
-  if (mark < 85) return 'var(--blue)';
+  if (mark < 85) return 'var(--pu)';
   return 'var(--g)';
+}
+
+/** Rep chart marks. Blue is the default. Orange is a low score. */
+export function scoreMarkColor(score: number): string {
+  if (score < 65) return 'var(--a)';
+  return 'var(--blue)';
 }
 
 export function accentFromIconShell(shell?: string | null): AnalyticsAccent {

@@ -977,7 +977,7 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
                         "_order": int(_order_idx or 0),
                     }
                 )
-            elif status == "in_progress":
+            elif status in {"in_progress", "not_started"}:
                 modules.append(
                     {
                         "label": str(title),
@@ -1005,6 +1005,39 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
                     "voice_score": int(round(voice_score)) if voice_score is not None else None,
                 },
                 "_order": int(_order_idx or 0),
+            }
+        )
+
+    listed_titles = {str(m["label"]) for m in modules}
+    with get_db_session() as db:
+        course_ids = [
+            row[0]
+            for row in db.query(HatchEnrollment.course_id)
+            .filter(HatchEnrollment.user_id == uid)
+            .all()
+        ]
+        catalog = (
+            db.query(HatchModule.title, HatchModule.order_index)
+            .filter(HatchModule.course_id.in_(course_ids))
+            .all()
+            if course_ids
+            else []
+        )
+    for title, order_idx in catalog:
+        label = str(title or "").strip()
+        if not label or label in listed_titles:
+            continue
+        listed_titles.add(label)
+        modules.append(
+            {
+                "label": label,
+                "score": 0,
+                "breakdown": {
+                    "quiz_score": None,
+                    "activity_score": None,
+                    "voice_score": None,
+                },
+                "_order": int(order_idx or 0),
             }
         )
 

@@ -661,7 +661,7 @@ export function VoiceShowcase() {
             />
           ) : (
           <>
-          <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]">
+          <div className="flex h-full min-h-0 flex-col overflow-hidden">
             <SetupPane
                 step={step}
                 domain={domain}
@@ -887,7 +887,7 @@ function SetupPane({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {step !== 'domain' ? (
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-1">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-[color:var(--text)]">{heading}</p>
             {step === 'scenario' && domain ? (

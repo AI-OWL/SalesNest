@@ -10,6 +10,7 @@ import {
   practiceHeaders,
   readApiError,
   type GateResult,
+  type PracticeAnalysis,
   type PracticeDomain,
   type PracticeScenario,
   type ScenarioDraft,
@@ -23,20 +24,42 @@ import {
 import {
   firebasePhoneConfigured,
   firebasePhoneMessage,
+  logFirebaseError,
   sendFirebasePhoneCode,
 } from '@/lib/firebasePhone'
 import type { ConfirmationResult } from 'firebase/auth'
 
 type CallStatus = 'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking'
-type Step = 'domain' | 'scenario' | 'contact' | 'verify' | 'call'
+type Step = 'domain' | 'scenario' | 'contact' | 'verify' | 'call' | 'analysis'
 type Line = { role: 'user' | 'assistant'; content: string }
 
-const STEPS: { id: Step; label: string }[] = [
+const STEPS: { id: Exclude<Step, 'verify'>; label: string }[] = [
   { id: 'domain', label: 'Industry' },
   { id: 'scenario', label: 'Buyer' },
   { id: 'contact', label: 'Verify' },
   { id: 'call', label: 'Call' },
+  { id: 'analysis', label: 'Analysis' },
 ]
+
+const SCORE_SKILLS: { key: keyof PracticeAnalysis['scores']; label: string }[] = [
+  { key: 'tonality', label: 'Tonality' },
+  { key: 'pacing', label: 'Pacing' },
+  { key: 'objection_handling', label: 'Objections' },
+  { key: 'talk_listen_ratio', label: 'Talk / listen' },
+]
+
+function scoreTier(score: number) {
+  if (score >= 80) return { label: 'Crushing it', color: '#3dd68c' }
+  if (score >= 65) return { label: 'Solid work', color: '#4f8ef7' }
+  if (score >= 50) return { label: 'Getting there', color: '#e6b450' }
+  return { label: 'Keep practicing', color: '#f07178' }
+}
+
+function repWordCount(lines: Line[]) {
+  return lines
+    .filter((line) => line.role === 'user')
+    .reduce((count, line) => count + line.content.trim().split(/\s+/).filter(Boolean).length, 0)
+}
 
 const INDUSTRY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 &/'.,+-]{1,59}$/
 
@@ -73,6 +96,9 @@ export function VoiceShowcase() {
   const [formError, setFormError] = useState<string | null>(null)
   const [formBusy, setFormBusy] = useState(false)
   const [resendIn, setResendIn] = useState(0)
+  const [analysis, setAnalysis] = useState<PracticeAnalysis | null>(null)
+  const [analysisBusy, setAnalysisBusy] = useState(false)
+  const [analysisError, setAnalysisError] = useState<string | null>(null)
 
   const [status, setStatus] = useState<CallStatus>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -85,6 +111,8 @@ export function VoiceShowcase() {
   const draftRef = useRef('')
   const scenarioIdRef = useRef<string | null>(scenarioId)
   const sessionRef = useRef<string | null>(sessionToken)
+  const analysisReq = useRef(0)
+  const lastLinesRef = useRef<Line[]>([])
   scenarioIdRef.current = scenarioId
   sessionRef.current = sessionToken
 
@@ -101,6 +129,9 @@ export function VoiceShowcase() {
     setLead(null)
     setSessionToken(null)
     sessionRef.current = null
+    setAnalysis(null)
+    setAnalysisError(null)
+    setAnalysisBusy(false)
     setDomain({ id: 'custom', label })
     setStep('scenario')
     try {
@@ -161,22 +192,65 @@ export function VoiceShowcase() {
     recRef.current = null
   }, [clearCommit])
 
-  const hangUp = useCallback(() => {
+  const runAnalysis = useCallback(async (lines: Line[]) => {
     const token = sessionRef.current
-    const wasLive = liveRef.current
-    liveRef.current = false
-    busyRef.current = false
-    stopRec()
-    stopLandingTts()
-    setStatus('idle')
-    historyRef.current = []
-    if (wasLive && token) {
-      void fetch('/api/landing/voice-practice/session/end', {
+    const id = scenarioIdRef.current
+    lastLinesRef.current = lines
+    setStep('analysis')
+    setAnalysis(null)
+    setAnalysisError(null)
+    if (!token || !id || repWordCount(lines) < 6) {
+      setAnalysisBusy(false)
+      setAnalysisError('This call was too short to grade. Say a bit more next time.')
+      return
+    }
+    const requestId = analysisReq.current + 1
+    analysisReq.current = requestId
+    setAnalysisBusy(true)
+    try {
+      const res = await fetch('/api/landing/voice-practice/analyze', {
         method: 'POST',
         headers: practiceHeaders(token),
+        body: JSON.stringify({
+          persona_id: id,
+          history: lines,
+          session_token: token,
+        }),
       })
+      if (analysisReq.current !== requestId) return
+      if (!res.ok) throw new Error(await readApiError(res))
+      setAnalysis((await res.json()) as PracticeAnalysis)
+    } catch (err) {
+      if (analysisReq.current !== requestId) return
+      setAnalysisError(err instanceof Error ? err.message : 'Could not read this call.')
+    } finally {
+      if (analysisReq.current === requestId) setAnalysisBusy(false)
     }
-  }, [stopRec])
+  }, [])
+
+  const finishCall = useCallback(
+    (analyze: boolean) => {
+      const token = sessionRef.current
+      const wasLive = liveRef.current
+      const lines = historyRef.current.map((line) => ({ ...line }))
+      liveRef.current = false
+      busyRef.current = false
+      stopRec()
+      stopLandingTts()
+      setStatus('idle')
+      historyRef.current = []
+      if (wasLive && token) {
+        void fetch('/api/landing/voice-practice/session/end', {
+          method: 'POST',
+          headers: practiceHeaders(token),
+        })
+      }
+      if (analyze && wasLive) void runAnalysis(lines)
+    },
+    [runAnalysis, stopRec],
+  )
+
+  const hangUp = useCallback(() => finishCall(false), [finishCall])
 
   useEffect(() => () => hangUp(), [hangUp])
 
@@ -362,8 +436,17 @@ export function VoiceShowcase() {
           scenario_id: scenario.id,
         }),
       })
-      if (!res.ok) throw new Error(await readApiError(res))
+      if (!res.ok) {
+        const detail = await readApiError(res)
+        console.error('[practiceVerify] gate request failed', { status: res.status, detail })
+        throw new Error(detail)
+      }
       const payload = (await res.json()) as GateResult
+      console.info('[practiceVerify] lead captured, texting phone', {
+        leadId: payload.lead_id,
+        emailDelivered: payload.email_delivered,
+        phoneChannel: payload.phone_channel,
+      })
       setLead(payload)
       setEmailCode('')
       setPhoneCode('')
@@ -397,14 +480,25 @@ export function VoiceShowcase() {
           email_code: emailCode,
         }),
       })
-      if (!emailCheck.ok) throw new Error(await readApiError(emailCheck))
+      if (!emailCheck.ok) {
+        const detail = await readApiError(emailCheck)
+        console.error('[practiceVerify] email code check failed', { status: emailCheck.status, detail })
+        throw new Error(detail)
+      }
+      console.info('[practiceVerify] email code ok, confirming phone code')
       let credential
       try {
         credential = await confirmation.confirm(phoneCode)
       } catch (err) {
+        logFirebaseError('confirm phone code', err)
         throw new Error(firebasePhoneMessage(err))
       }
       const firebaseIdToken = await credential.user.getIdToken()
+      console.info('[practiceVerify] phone confirmed', {
+        uid: credential.user.uid,
+        phone: credential.user.phoneNumber,
+        idTokenLength: firebaseIdToken.length,
+      })
       const res = await fetch('/api/landing/voice-practice/gate/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -414,8 +508,13 @@ export function VoiceShowcase() {
           firebase_id_token: firebaseIdToken,
         }),
       })
-      if (!res.ok) throw new Error(await readApiError(res))
+      if (!res.ok) {
+        const detail = await readApiError(res)
+        console.error('[practiceVerify] server rejected Firebase token', { status: res.status, detail })
+        throw new Error(detail)
+      }
       const payload = (await res.json()) as { session_token?: string }
+      console.info('[practiceVerify] verified', { hasSession: Boolean(payload.session_token) })
       if (!payload.session_token) throw new Error('The mobile code could not open the line. Try again.')
       setSessionToken(payload.session_token)
       sessionRef.current = payload.session_token
@@ -456,9 +555,21 @@ export function VoiceShowcase() {
     setSessionToken(null)
     sessionRef.current = null
     setLead(null)
+    setAnalysis(null)
+    setAnalysisError(null)
+    setAnalysisBusy(false)
     setStep('scenario')
     setFormError(null)
     setError(null)
+  }
+
+  const callAgain = () => {
+    analysisReq.current += 1
+    setAnalysis(null)
+    setAnalysisError(null)
+    setAnalysisBusy(false)
+    setError(null)
+    setStep('call')
   }
 
   const inCall = status !== 'idle'
@@ -500,7 +611,7 @@ export function VoiceShowcase() {
           </h2>
           <p className="mt-2 hidden text-sn-sm leading-relaxed text-[color:var(--text-40)] sm:block">
             Type the industry you sell into. We write two buyers for it, you verify your email and mobile,
-            then you take the call as the sales rep.
+            then you take the call. Hang up and we score it the way Training Hub does.
           </p>
         </div>
 
@@ -539,6 +650,17 @@ export function VoiceShowcase() {
         </ol>
 
         <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+          {step === 'analysis' ? (
+            <AnalysisPane
+              buyerName={scenario?.buyer_name ?? 'Your buyer'}
+              analysis={analysis}
+              busy={analysisBusy}
+              error={analysisError}
+              onRetry={() => void runAnalysis(lastLinesRef.current)}
+              onCallAgain={callAgain}
+            />
+          ) : (
+          <>
           <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]">
             <SetupPane
                 step={step}
@@ -606,7 +728,7 @@ export function VoiceShowcase() {
               {inCall ? (
                 <button
                   type="button"
-                  onClick={hangUp}
+                  onClick={() => finishCall(true)}
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#f07178]/15 px-3 py-1.5 text-xs font-semibold text-[#f07178]"
                 >
                   <PhoneOff className="h-3.5 w-3.5" />
@@ -675,6 +797,8 @@ export function VoiceShowcase() {
               )}
             </div>
           </div>
+          </>
+          )}
         </div>
       </div>
       <div id="practice-recaptcha" />
@@ -1006,6 +1130,137 @@ function SetupPane({
   )
 }
 
+function AnalysisPane({
+  buyerName,
+  analysis,
+  busy,
+  error,
+  onRetry,
+  onCallAgain,
+}: {
+  buyerName: string
+  analysis: PracticeAnalysis | null
+  busy: boolean
+  error: string | null
+  onRetry: () => void
+  onCallAgain: () => void
+}) {
+  const overall = Math.round(analysis?.scores.overall ?? 0)
+  const tier = scoreTier(overall)
+  const tooShort = Boolean(error && !busy && error.toLowerCase().includes('too short'))
+
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)] lg:col-span-2">
+      <div className="shrink-0 border-b border-[color:var(--line2)] px-5 py-4">
+        <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[#4f8ef7]">Practice analysis</p>
+        <p className="mt-1 text-sm font-semibold text-[color:var(--text)]">How you did with {buyerName}</p>
+        <p className="mt-0.5 text-xs text-[color:var(--text-40)]">
+          Same read Training Hub gives after a practice call: score, what landed, and one line to try next.
+        </p>
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        {busy ? (
+          <div className="flex flex-col gap-3" aria-busy="true">
+            <p className="text-sm text-[color:var(--text-60)]" role="status">
+              Reading the call…
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[0, 1, 2, 3].map((key) => (
+                <span key={key} className="h-16 animate-pulse rounded-2xl bg-[color:var(--line2)]" />
+              ))}
+            </div>
+            <span className="h-3 w-4/5 animate-pulse rounded-full bg-[color:var(--line2)]" />
+            <span className="h-3 w-3/5 animate-pulse rounded-full bg-[color:var(--line2)]" />
+          </div>
+        ) : null}
+
+        {!busy && error ? (
+          <div className="flex h-full flex-col items-center justify-center text-center">
+            <p className="max-w-md text-sm leading-relaxed text-[color:var(--text-60)]">{error}</p>
+            <div className="mt-4 flex items-center gap-4">
+              {tooShort ? null : (
+                <button type="button" onClick={onRetry} className="text-sm font-semibold text-[#4f8ef7]">
+                  Try the analysis again
+                </button>
+              )}
+              <button type="button" onClick={onCallAgain} className="text-sm font-semibold text-[color:var(--text-60)]">
+                Back to the call
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {!busy && !error && analysis ? (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-xs font-medium uppercase tracking-wide text-[color:var(--text-40)]">Overall score</p>
+                <p className="mt-1 text-4xl font-semibold tabular-nums leading-none" style={{ color: tier.color }}>
+                  {overall}
+                </p>
+                <p className="mt-1.5 text-sm text-[color:var(--text-60)]">{tier.label}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {SCORE_SKILLS.map(({ key, label }) => (
+                <div key={key} className="rounded-2xl bg-[color:var(--s1)] px-3.5 py-3">
+                  <p className="text-xs text-[color:var(--text-40)]">{label}</p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums text-[color:var(--text)]">
+                    {Math.round(analysis.scores[key] ?? 0)}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {analysis.what_happened ? (
+              <p className="text-sm leading-relaxed text-[color:var(--text-60)]">{analysis.what_happened}</p>
+            ) : null}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#3dd68c]">What landed</p>
+                <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[color:var(--text-60)]">
+                  {(analysis.strengths.length ? analysis.strengths : ['Nothing stood out yet.']).map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#e6b450]">Level up next</p>
+                <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-[color:var(--text-60)]">
+                  {(analysis.improvements.length ? analysis.improvements : ['Nothing flagged on this pass.']).map(
+                    (item) => (
+                      <li key={item}>{item}</li>
+                    ),
+                  )}
+                </ul>
+              </div>
+            </div>
+
+            {analysis.coaching ? (
+              <div className="rounded-2xl bg-[color:var(--s1)] px-4 py-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[color:var(--text-40)]">
+                  Say this instead
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-[color:var(--text-60)]">
+                  <span className="font-semibold text-[color:var(--text)]">Said. </span>
+                  {analysis.coaching.user_said}
+                </p>
+                <p className="mt-1.5 text-sm leading-relaxed text-[color:var(--text-60)]">
+                  <span className="font-semibold text-[color:var(--text)]">Try. </span>
+                  {analysis.coaching.better_approach}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 const INDUSTRY_EXAMPLES = ['SaaS', 'Commercial insurance', 'Real estate', 'Logistics']
 
 function IndustryInput({
@@ -1023,7 +1278,7 @@ function IndustryInput({
 
   return (
     <form
-      className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-8"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-4"
       onSubmit={(event) => {
         event.preventDefault()
         if (valid) onSubmit(name)
@@ -1036,7 +1291,7 @@ function IndustryInput({
         We write two realistic buyers for it in a few seconds.
       </p>
 
-      <div className="relative mt-6">
+      <div className="relative mt-4">
         <Building2
           className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--text-40)]"
           aria-hidden

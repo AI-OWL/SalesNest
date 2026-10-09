@@ -13,6 +13,7 @@ from pydantic import BaseModel, EmailStr, Field
 from app.core.config import settings
 from app.features.landing.ae_intro import AE_INTRO_SCRIPT, AE_INTRO_VOICE
 from app.features.landing.features import get_feature
+from app.features.landing.practice_analysis import analyze_practice_call
 from app.features.landing.practice_catalog import public_catalog
 from app.features.landing.practice_leads import (
     create_scenario_draft,
@@ -65,6 +66,12 @@ class PracticeVerifyRequest(BaseModel):
 
 class PracticeResendRequest(BaseModel):
     lead_id: str
+
+
+class PracticeAnalyzeRequest(BaseModel):
+    persona_id: str
+    history: list[dict[str, str]] = Field(default_factory=list)
+    session_token: str = ""
 
 
 def _practice_token(request: Request, explicit: str | None = None) -> str:
@@ -167,6 +174,17 @@ async def landing_voice_session_start(request: Request):
 async def landing_voice_session_end(request: Request):
     mark_call_ended(_practice_token(request))
     return {"ok": True}
+
+
+@router.post("/voice-practice/analyze")
+async def landing_voice_analyze(body: PracticeAnalyzeRequest, request: Request):
+    """Light post-call read: the same scores Training Hub uses, without the full debrief."""
+    persona = persona_for_call(_practice_token(request, body.session_token), body.persona_id)
+    return await analyze_practice_call(
+        buyer_name=persona["name"],
+        opening=persona["opening"],
+        history=body.history,
+    )
 
 
 @router.post("/voice-practice/turn")

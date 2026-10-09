@@ -563,6 +563,14 @@ async def verify_codes(*, lead_id: str, email_code: str, firebase_id_token: str 
         _bump_verify_attempt(lead_id)
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if confirmed_phone != expected_phone:
+        logger.warning(
+            "Practice phone mismatch lead=%s firebase=%s…%s expected=%s…%s",
+            lead_id,
+            confirmed_phone[:3],
+            confirmed_phone[-2:],
+            expected_phone[:3],
+            expected_phone[-2:],
+        )
         _bump_verify_attempt(lead_id)
         raise HTTPException(status_code=400, detail="That text was for a different mobile number.")
 

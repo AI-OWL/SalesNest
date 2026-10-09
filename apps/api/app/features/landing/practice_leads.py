@@ -20,13 +20,9 @@ from app.features.landing.practice_gate import (
     SESSION_TTL_SECONDS,
     ContactError,
     hash_secret,
-    new_code,
     new_session_token,
-    normalize_email,
     normalize_phone,
     phone_from_firebase_token,
-    secrets_match,
-    send_verification_email,
 )
 from app.features.landing.scenario_writer import public_scenario, write_scenarios
 
@@ -36,6 +32,11 @@ MAX_SENDS_PER_HOUR = 5
 MAX_VERIFY_ATTEMPTS = 5
 MAX_RESENDS = 5
 RESEND_COOLDOWN_SECONDS = 20
+
+FREE_CALL_BOOK_MESSAGE = (
+    "This mobile number already had a free practice call. "
+    "Book a demo to keep practicing with SalesNest."
+)
 
 _SCHEMA_READY = False
 
@@ -140,22 +141,6 @@ def _aware(value: datetime | None) -> datetime | None:
     return value
 
 
-async def _deliver_email(email: str, email_code: str) -> tuple[bool, Optional[str]]:
-    """Email uses the existing Resend mailer. The mobile code is sent by Firebase in the browser."""
-    import asyncio
-
-    email_error = await asyncio.to_thread(send_verification_email, email, email_code)
-    if email_error == "email_sender_unverified":
-        note = (
-            "The text code is on the way. The practice email could not be sent from SalesNest yet."
-        )
-    elif email_error:
-        note = "We could not email a code. Check the address, or resend."
-    else:
-        note = None
-    return email_error is None, note
-
-
 def _mark_delivery(lead_id: str, email_delivered: bool, sms_delivered: bool) -> None:
     db = _open()
     try:
@@ -178,6 +163,25 @@ def _mark_delivery(lead_id: str, email_delivered: bool, sms_delivered: bool) -> 
         db.commit()
     finally:
         db.close()
+
+
+def _free_call_already_used(db: Session, phone: str) -> bool:
+    row = (
+        db.execute(
+            text(
+                """
+            SELECT 1
+              FROM public.landing_voice_leads
+             WHERE call_started_at IS NOT NULL
+               AND phone_e164 = :phone
+             LIMIT 1
+            """
+            ),
+            {"phone": phone},
+        )
+        .first()
+    )
+    return row is not None
 
 
 def _recent_send_count(db: Session, column: str, value: str) -> int:
@@ -217,8 +221,6 @@ def _insert_lead(
     opening_line: str,
     fallback_line: str,
     system_prompt: str,
-    email_hash: str,
-    phone_hash: str,
 ) -> None:
     db.execute(
         text(
@@ -231,7 +233,7 @@ def _insert_lead(
             ) VALUES (
                 CAST(:id AS uuid), :email, :phone, :domain_id, :domain_label, :scenario_id, :scenario_label,
                 :scenario_id, :buyer_name, :buyer_title, :buyer_gender, :opening_line, :fallback_line,
-                :system_prompt, 'pending', :email_hash, :phone_hash,
+                :system_prompt, 'pending', NULL, NULL,
                 now() + (:ttl * interval '1 second'), now(), now(), now(), now()
             )
             """
@@ -250,8 +252,6 @@ def _insert_lead(
             "opening_line": opening_line,
             "fallback_line": fallback_line,
             "system_prompt": system_prompt,
-            "email_hash": email_hash,
-            "phone_hash": phone_hash,
             "ttl": CODE_TTL_SECONDS,
         },
     )
@@ -357,25 +357,20 @@ def _scenario_from_draft(db: Session, draft_id: str, scenario_id: str) -> dict |
     }
 
 
-async def start_verification(*, email: str, phone: str, draft_id: str, scenario_id: str) -> dict:
+async def start_verification(*, phone: str, draft_id: str, scenario_id: str) -> dict:
     try:
-        normalized_email = normalize_email(email)
         normalized_phone = normalize_phone(phone)
     except ContactError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     lead_id = str(uuid4())
-    email_code = new_code()
-    phone_code = new_code()
     db = _open()
     try:
         scenario = _scenario_from_draft(db, draft_id, scenario_id)
         if not scenario:
             raise HTTPException(status_code=400, detail="Choose a domain and one of its scenarios.")
-        if _recent_send_count(db, "email", normalized_email) >= MAX_SENDS_PER_HOUR:
-            raise HTTPException(
-                status_code=429, detail="Too many codes sent to that email. Try again in an hour."
-            )
+        if _free_call_already_used(db, normalized_phone):
+            raise HTTPException(status_code=403, detail=FREE_CALL_BOOK_MESSAGE)
         if _recent_send_count(db, "phone_e164", normalized_phone) >= MAX_SENDS_PER_HOUR:
             raise HTTPException(
                 status_code=429,
@@ -384,7 +379,7 @@ async def start_verification(*, email: str, phone: str, draft_id: str, scenario_
         _insert_lead(
             db,
             lead_id=lead_id,
-            email=normalized_email,
+            email="",
             phone=normalized_phone,
             domain_id=scenario["domain_id"],
             domain_label=scenario["domain_label"],
@@ -396,27 +391,21 @@ async def start_verification(*, email: str, phone: str, draft_id: str, scenario_
             opening_line=scenario["opening"],
             fallback_line=scenario.get("fallback") or scenario["opening"],
             system_prompt=scenario["system_prompt"],
-            email_hash=hash_secret(lead_id, "email", email_code),
-            phone_hash=hash_secret(lead_id, "phone", phone_code),
         )
     finally:
         db.close()
 
-    email_delivered, note = await _deliver_email(normalized_email, email_code)
-    sms_delivered = False
-    preview = None
-    _mark_delivery(lead_id, email_delivered, sms_delivered)
+    note = None
+    _mark_delivery(lead_id, False, False)
     logger.info(
-        "practice lead captured id=%s domain=%s scenario=%s email_delivered=%s sms_delivered=%s",
+        "practice lead captured id=%s domain=%s scenario=%s phone=%s…%s",
         lead_id,
         scenario["domain_id"],
         scenario["id"],
-        email_delivered,
-        sms_delivered,
+        normalized_phone[:3],
+        normalized_phone[-2:],
     )
-    return _gate_payload(
-        lead_id, normalized_email, normalized_phone, email_delivered, sms_delivered, note, preview
-    )
+    return _gate_payload(lead_id, "", normalized_phone, False, False, note, None)
 
 
 def _load_lead(db: Session, lead_id: str) -> Optional[dict]:
@@ -436,7 +425,7 @@ async def resend_codes(lead_id: str) -> dict:
         lead = _load_lead(db, lead_id)
         if not lead:
             raise HTTPException(
-                status_code=404, detail="Start again with your email and mobile number."
+                status_code=404, detail="Start again with your mobile number."
             )
         if lead["verified_at"] is not None:
             raise HTTPException(
@@ -453,15 +442,11 @@ async def resend_codes(lead_id: str) -> dict:
             raise HTTPException(
                 status_code=429, detail="Wait a few seconds before resending the codes."
             )
-        email_code = new_code()
-        phone_code = new_code()
         db.execute(
             text(
                 """
                 UPDATE public.landing_voice_leads
-                   SET email_code_hash = :email_hash,
-                       phone_code_hash = :phone_hash,
-                       code_expires_at = now() + (:ttl * interval '1 second'),
+                   SET code_expires_at = now() + (:ttl * interval '1 second'),
                        verify_attempts = 0,
                        resend_count = resend_count + 1,
                        last_code_sent_at = now(),
@@ -469,12 +454,7 @@ async def resend_codes(lead_id: str) -> dict:
                  WHERE id = CAST(:id AS uuid)
                 """
             ),
-            {
-                "id": lead_id,
-                "email_hash": hash_secret(lead_id, "email", email_code),
-                "phone_hash": hash_secret(lead_id, "phone", phone_code),
-                "ttl": CODE_TTL_SECONDS,
-            },
+            {"id": lead_id, "ttl": CODE_TTL_SECONDS},
         )
         db.commit()
         email = lead["email"]
@@ -482,9 +462,7 @@ async def resend_codes(lead_id: str) -> dict:
     finally:
         db.close()
 
-    email_delivered, note = await _deliver_email(email, email_code)
-    _mark_delivery(lead_id, email_delivered, False)
-    return _gate_payload(lead_id, email, phone, email_delivered, False, note, None)
+    return _gate_payload(lead_id, email, phone, False, False, None, None)
 
 
 def _bump_verify_attempt(lead_id: str) -> None:
@@ -506,14 +484,15 @@ def _bump_verify_attempt(lead_id: str) -> None:
         db.close()
 
 
-async def verify_codes(*, lead_id: str, email_code: str, firebase_id_token: str = "") -> dict:
+async def verify_codes(*, lead_id: str, firebase_id_token: str = "") -> dict:
+    if not (firebase_id_token or "").strip():
+        raise HTTPException(status_code=400, detail="Confirm the text code on your phone.")
+
     db = _open()
     try:
         lead = _load_lead(db, lead_id)
         if not lead:
-            raise HTTPException(
-                status_code=404, detail="Start again with your email and mobile number."
-            )
+            raise HTTPException(status_code=404, detail="Start again with your mobile number.")
         if lead["verified_at"] is not None:
             raise HTTPException(
                 status_code=400,
@@ -522,39 +501,17 @@ async def verify_codes(*, lead_id: str, email_code: str, firebase_id_token: str 
         expires = _aware(lead["code_expires_at"])
         if expires is None or expires <= datetime.now(timezone.utc):
             raise HTTPException(
-                status_code=400, detail="Those codes expired. Resend them and try again."
+                status_code=400, detail="That verification expired. Resend the text and try again."
             )
         if int(lead["verify_attempts"] or 0) >= MAX_VERIFY_ATTEMPTS:
             raise HTTPException(
-                status_code=429, detail="Too many attempts. Resend the codes and try again."
+                status_code=429, detail="Too many attempts. Resend the text and try again."
             )
-
-        email_ok = secrets_match(
-            lead["email_code_hash"],
-            hash_secret(lead_id, "email", (email_code or "").strip()),
-        )
-        if not email_ok:
-            db.execute(
-                text(
-                    """
-                    UPDATE public.landing_voice_leads
-                       SET verify_attempts = verify_attempts + 1,
-                           updated_at = now()
-                     WHERE id = CAST(:id AS uuid)
-                    """
-                ),
-                {"id": lead_id},
-            )
-            db.commit()
-            raise HTTPException(status_code=400, detail="The email code doesn't match.")
         expected_phone = lead["phone_e164"]
         scenario_id = lead["scenario_id"]
         buyer_name = lead["buyer_name"]
     finally:
         db.close()
-
-    if not (firebase_id_token or "").strip():
-        return {"verified": False, "email_ok": True}
 
     try:
         confirmed_phone = await phone_from_firebase_token(firebase_id_token)
@@ -574,6 +531,13 @@ async def verify_codes(*, lead_id: str, email_code: str, firebase_id_token: str 
         _bump_verify_attempt(lead_id)
         raise HTTPException(status_code=400, detail="That text was for a different mobile number.")
 
+    db = _open()
+    try:
+        if _free_call_already_used(db, expected_phone):
+            raise HTTPException(status_code=403, detail=FREE_CALL_BOOK_MESSAGE)
+    finally:
+        db.close()
+
     token = new_session_token()
     db = _open()
     try:
@@ -583,18 +547,11 @@ async def verify_codes(*, lead_id: str, email_code: str, firebase_id_token: str 
                 status_code=400,
                 detail="Already verified. Start the practice call from this browser.",
             )
-        if not secrets_match(
-            lead["email_code_hash"], hash_secret(lead_id, "email", (email_code or "").strip())
-        ):
-            raise HTTPException(status_code=400, detail="The email code doesn't match.")
         db.execute(
             text(
                 """
                 UPDATE public.landing_voice_leads
-                   SET email_code_hash = NULL,
-                       phone_code_hash = NULL,
-                       email_verified_at = now(),
-                       phone_verified_at = now(),
+                   SET phone_verified_at = now(),
                        sms_delivered = true,
                        verified_at = now(),
                        status = 'verified',
@@ -627,7 +584,7 @@ def _lead_for_token(token: str) -> dict:
     if not cleaned:
         raise HTTPException(
             status_code=401,
-            detail="Verify your email and mobile number before starting a practice call.",
+            detail="Verify your mobile number before starting a practice call.",
         )
     db = _open()
     try:
@@ -653,7 +610,7 @@ def _lead_for_token(token: str) -> dict:
     if not row:
         raise HTTPException(
             status_code=401,
-            detail="This practice session expired. Verify your email and mobile number again.",
+            detail="This practice session expired. Verify your mobile number again.",
         )
     return dict(row)
 
@@ -697,11 +654,27 @@ def mark_call_started(token: str) -> dict:
     lead = _lead_for_token(token)
     db = _open()
     try:
+        row = (
+            db.execute(
+                text(
+                    """
+                SELECT call_started_at
+                  FROM public.landing_voice_leads
+                 WHERE id = CAST(:id AS uuid)
+                """
+                ),
+                {"id": lead["id"]},
+            )
+            .mappings()
+            .first()
+        )
+        if row and row.get("call_started_at") is not None:
+            raise HTTPException(status_code=403, detail=FREE_CALL_BOOK_MESSAGE)
         db.execute(
             text(
                 """
                 UPDATE public.landing_voice_leads
-                   SET call_started_at = COALESCE(call_started_at, now()),
+                   SET call_started_at = now(),
                        call_ended_at = NULL,
                        status = 'in_call',
                        updated_at = now()

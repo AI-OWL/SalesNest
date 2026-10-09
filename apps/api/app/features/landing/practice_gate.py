@@ -29,6 +29,14 @@ def normalize_email(raw: str) -> str:
     return email
 
 
+def normalize_email_optional(raw: str | None) -> str:
+    """Empty when omitted; otherwise same rules as normalize_email."""
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    return normalize_email(text)
+
+
 def normalize_phone(raw: str) -> str:
     """US 10-digit numbers become +1. Anything else must already include a country code."""
     text = (raw or "").strip()

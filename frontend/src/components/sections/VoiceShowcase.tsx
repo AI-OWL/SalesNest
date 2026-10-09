@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Building2, Check, Lock, Mic, MicOff, Phone, PhoneOff } from 'lucide-react'
 import type { CountryCode } from 'libphonenumber-js'
+import { BookDemoButton } from '@/components/landing/BookDemoButton'
 import { VoicePoweredOrb } from '@/components/ui/voice-powered-orb'
 import { cn } from '@/lib/utils'
 import { playLandingTts, playLandingTtsResponse, stopLandingTts } from '@/lib/landingTts'
@@ -17,7 +18,6 @@ import {
 } from '@/components/sections/voicePracticeApi'
 import {
   countryOptions,
-  isDeliverableEmail,
   phoneLooksValid,
   toE164,
 } from '@/components/sections/practiceContact'
@@ -36,7 +36,7 @@ type Line = { role: 'user' | 'assistant'; content: string }
 const STEPS: { id: Exclude<Step, 'verify'>; label: string }[] = [
   { id: 'domain', label: 'Industry' },
   { id: 'scenario', label: 'Buyer' },
-  { id: 'contact', label: 'Verify' },
+  { id: 'contact', label: 'Mobile' },
   { id: 'call', label: 'Call' },
   { id: 'analysis', label: 'Analysis' },
 ]
@@ -83,14 +83,14 @@ export function VoiceShowcase() {
   const [domain, setDomain] = useState<PracticeDomain | null>(null)
   const [draft, setDraft] = useState<ScenarioDraft | null>(null)
   const [scenarioId, setScenarioId] = useState<string | null>(null)
+  const [scenarioPreviewId, setScenarioPreviewId] = useState<string | null>(null)
   const [scenariosLoading, setScenariosLoading] = useState(false)
   const [scenarioError, setScenarioError] = useState<string | null>(null)
-  const [email, setEmail] = useState('')
   const [phoneCountry, setPhoneCountry] = useState<CountryCode>('US')
   const [phone, setPhone] = useState('')
   const countries = useMemo(() => countryOptions(), [])
-  const [emailCode, setEmailCode] = useState('')
   const [phoneCode, setPhoneCode] = useState('')
+  const [callQuotaUsed, setCallQuotaUsed] = useState(false)
   const [lead, setLead] = useState<GateResult | null>(null)
   const [sessionToken, setSessionToken] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
@@ -117,7 +117,17 @@ export function VoiceShowcase() {
   sessionRef.current = sessionToken
 
   const scenario = draft?.scenarios.find((item) => item.id === scenarioId) ?? null
+  const activePersona =
+    scenario ??
+    draft?.scenarios.find((item) => item.id === scenarioPreviewId) ??
+    draft?.scenarios[0] ??
+    null
   const phoneConfirmRef = useRef<ConfirmationResult | null>(null)
+
+  useEffect(() => {
+    const firstId = draft?.scenarios[0]?.id
+    if (firstId) setScenarioPreviewId(firstId)
+  }, [draft?.draft_id, draft?.scenarios])
 
   const loadScenarios = async (name: string) => {
     const label = name.replace(/\s+/g, ' ').trim()
@@ -240,6 +250,7 @@ export function VoiceShowcase() {
       setStatus('idle')
       historyRef.current = []
       if (wasLive && token) {
+        setCallQuotaUsed(true)
         void fetch('/api/landing/voice-practice/session/end', {
           method: 'POST',
           headers: practiceHeaders(token),
@@ -264,7 +275,7 @@ export function VoiceShowcase() {
     const token = sessionRef.current
     const id = scenarioIdRef.current
     if (!token || !id) {
-      setError('Verify your email and mobile number before continuing.')
+      setError('Verify your mobile number before continuing.')
       hangUp()
       return
     }
@@ -370,7 +381,7 @@ export function VoiceShowcase() {
     const token = sessionRef.current
     const id = scenarioIdRef.current
     if (!token || !id || !scenario) {
-      setError('Verify your email and mobile number before starting the call.')
+      setError('Verify your mobile number before starting the call.')
       setStep(sessionToken ? 'call' : 'contact')
       return
     }
@@ -384,7 +395,9 @@ export function VoiceShowcase() {
         headers: practiceHeaders(token),
       })
       if (!started.ok) {
-        throw new Error(await readApiError(started))
+        const detail = await readApiError(started)
+        if (started.status === 403) setCallQuotaUsed(true)
+        throw new Error(detail)
       }
       const audio = await playLandingTts(
         `/api/landing/voice-practice/opening/${encodeURIComponent(id)}?session=${encodeURIComponent(token)}`,
@@ -415,8 +428,8 @@ export function VoiceShowcase() {
   const sendCodes = async () => {
     if (!draft || !scenario) return
     const destination = toE164(phone, phoneCountry)
-    if (!isDeliverableEmail(email) || !destination) {
-      setFormError('Enter a valid email and mobile number before we send the codes.')
+    if (!destination) {
+      setFormError('Enter a valid mobile number before we text your code.')
       return
     }
     if (!firebasePhoneConfigured()) {
@@ -430,7 +443,6 @@ export function VoiceShowcase() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email,
           phone: destination,
           draft_id: draft.draft_id,
           scenario_id: scenario.id,
@@ -439,6 +451,7 @@ export function VoiceShowcase() {
       if (!res.ok) {
         const detail = await readApiError(res)
         console.error('[practiceVerify] gate request failed', { status: res.status, detail })
+        if (res.status === 403) setCallQuotaUsed(true)
         throw new Error(detail)
       }
       const payload = (await res.json()) as GateResult
@@ -448,7 +461,6 @@ export function VoiceShowcase() {
         phoneChannel: payload.phone_channel,
       })
       setLead(payload)
-      setEmailCode('')
       setPhoneCode('')
       setSessionToken(null)
       sessionRef.current = null
@@ -456,7 +468,7 @@ export function VoiceShowcase() {
       setStep('verify')
       setResendIn(20)
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not send the codes.')
+      setFormError(err instanceof Error ? err.message : 'Could not send the text code.')
     } finally {
       setFormBusy(false)
     }
@@ -466,26 +478,12 @@ export function VoiceShowcase() {
     if (!lead) return
     const confirmation = phoneConfirmRef.current
     if (!confirmation) {
-      setFormError('The text has not been sent yet. Resend the codes.')
+      setFormError('The text has not been sent yet. Tap resend text.')
       return
     }
     setFormBusy(true)
     setFormError(null)
     try {
-      const emailCheck = await fetch('/api/landing/voice-practice/gate/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          lead_id: lead.lead_id,
-          email_code: emailCode,
-        }),
-      })
-      if (!emailCheck.ok) {
-        const detail = await readApiError(emailCheck)
-        console.error('[practiceVerify] email code check failed', { status: emailCheck.status, detail })
-        throw new Error(detail)
-      }
-      console.info('[practiceVerify] email code ok, confirming phone code')
       let credential
       try {
         credential = await confirmation.confirm(phoneCode)
@@ -504,13 +502,13 @@ export function VoiceShowcase() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           lead_id: lead.lead_id,
-          email_code: emailCode,
           firebase_id_token: firebaseIdToken,
         }),
       })
       if (!res.ok) {
         const detail = await readApiError(res)
         console.error('[practiceVerify] server rejected Firebase token', { status: res.status, detail })
+        if (res.status === 403) setCallQuotaUsed(true)
         throw new Error(detail)
       }
       const payload = (await res.json()) as { session_token?: string }
@@ -520,7 +518,7 @@ export function VoiceShowcase() {
       sessionRef.current = payload.session_token
       setStep('call')
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Those codes could not be verified.')
+      setFormError(err instanceof Error ? err.message : 'That code could not be verified.')
     } finally {
       setFormBusy(false)
     }
@@ -539,7 +537,6 @@ export function VoiceShowcase() {
       if (!res.ok) throw new Error(await readApiError(res))
       const payload = (await res.json()) as GateResult
       setLead(payload)
-      setEmailCode('')
       setPhoneCode('')
       await textPhoneCode(payload.phone_e164)
       setResendIn(20)
@@ -563,17 +560,8 @@ export function VoiceShowcase() {
     setError(null)
   }
 
-  const callAgain = () => {
-    analysisReq.current += 1
-    setAnalysis(null)
-    setAnalysisError(null)
-    setAnalysisBusy(false)
-    setError(null)
-    setStep('call')
-  }
-
   const inCall = status !== 'idle'
-  const firstName = scenario?.buyer_name.split(' ')[0]
+  const firstName = activePersona?.buyer_name.split(' ')[0] ?? 'Your buyer'
   const statusLabel =
     status === 'connecting'
       ? `${firstName} is picking up…`
@@ -584,12 +572,14 @@ export function VoiceShowcase() {
           : status === 'listening'
             ? 'Your turn. Speak as the sales rep.'
             : sessionToken
-              ? 'Verified. Start when you are ready.'
+              ? `Verified — call ${firstName} when you are ready.`
               : step === 'domain'
-                ? 'Your buyer picks up here'
+                ? 'Your prospect appears here after you pick an industry'
                 : step === 'scenario'
-                  ? 'Pick a buyer to continue'
-                  : 'Verify email and mobile to open the line'
+                  ? `Previewing ${firstName}. Select a buyer to continue.`
+                  : step === 'contact' || step === 'verify'
+                    ? `Verify your mobile to reach ${firstName}`
+                    : `${firstName} on the line`
   const gated = step === 'contact' || step === 'verify'
 
   const activeStep = stepIndex(step)
@@ -610,8 +600,8 @@ export function VoiceShowcase() {
             <span className="text-[#4f8ef7]">real call</span>
           </h2>
           <p className="mt-2 hidden text-sn-sm leading-relaxed text-[color:var(--text-40)] sm:block">
-            Type the industry you sell into. We write two buyers for it, you verify your email and mobile,
-            then you take the call. Hang up and we score it the way Training Hub does.
+            Type the industry you sell into. We write two buyers for it, you verify your mobile once,
+            then you take one free call. Hang up and we score it the way Training Hub does.
           </p>
         </div>
 
@@ -657,11 +647,15 @@ export function VoiceShowcase() {
               busy={analysisBusy}
               error={analysisError}
               onRetry={() => void runAnalysis(lastLinesRef.current)}
-              onCallAgain={callAgain}
             />
           ) : (
           <>
-          <div className="flex h-full min-h-0 flex-col overflow-hidden">
+          <div
+            className={cn(
+              'flex min-h-0 flex-col overflow-hidden',
+              step === 'contact' || step === 'verify' ? 'h-auto self-start' : 'h-full',
+            )}
+          >
             <SetupPane
                 step={step}
                 domain={domain}
@@ -676,24 +670,24 @@ export function VoiceShowcase() {
                   void loadScenarios(name)
                 }}
                 onRetryScenarios={() => void loadScenarios(domain?.label || customDomain)}
-                email={email}
                 phoneCountry={phoneCountry}
                 countries={countries}
                 phone={phone}
-                emailCode={emailCode}
                 phoneCode={phoneCode}
                 lead={lead}
                 formError={formError}
                 formBusy={formBusy}
                 resendIn={resendIn}
                 locked={inCall}
-                onEmail={setEmail}
+                callQuotaUsed={callQuotaUsed}
                 onPhoneCountry={setPhoneCountry}
                 onPhone={setPhone}
-                onEmailCode={setEmailCode}
                 onPhoneCode={setPhoneCode}
+                scenarioPreviewId={scenarioPreviewId}
+                onPreviewScenario={setScenarioPreviewId}
                 onScenario={(id) => {
                   setScenarioId(id)
+                  setScenarioPreviewId(id)
                   setLead(null)
                   setSessionToken(null)
                   setStep('contact')
@@ -712,91 +706,34 @@ export function VoiceShowcase() {
               />
           </div>
 
-          <div
-            className={cn(
-              'flex h-full min-h-0 flex-col rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]',
-              step !== 'call' && 'max-lg:hidden',
-            )}
-          >
-            <div className="flex shrink-0 items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-[color:var(--text)]">
-                  {scenario?.buyer_name ?? 'Practice line'}
-                </p>
-                <p className="text-xs text-[color:var(--text-40)]">{statusLabel}</p>
-              </div>
-              {inCall ? (
-                <button
-                  type="button"
-                  onClick={() => finishCall(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#f07178]/15 px-3 py-1.5 text-xs font-semibold text-[#f07178]"
-                >
-                  <PhoneOff className="h-3.5 w-3.5" />
-                  End
-                </button>
-              ) : null}
+          {activePersona ? (
+            <BuyerCallPanel
+              scenario={activePersona}
+              domainLabel={domain?.label}
+              statusLabel={statusLabel}
+              level={level}
+              sessionToken={sessionToken}
+              gated={gated}
+              inCall={inCall}
+              showOnSmallScreens={step !== 'domain' && step !== 'analysis'}
+              status={status}
+              callQuotaUsed={callQuotaUsed}
+              error={error}
+              onEndCall={() => finishCall(true)}
+              onStartCall={() => void startCall()}
+              onMic={() => {
+                if (status === 'speaking') stopLandingTts()
+                startListening()
+              }}
+            />
+          ) : (
+            <div
+              className="hidden min-h-[12rem] flex-col items-center justify-center rounded-3xl border border-dashed border-[color:var(--line2)] bg-[color:var(--s2)]/50 p-6 text-center lg:flex"
+            >
+              <p className="text-sm font-semibold text-[color:var(--text)]">Your prospect is on the line here</p>
+              <p className="mt-1 text-xs text-[color:var(--text-40)]">Enter an industry and we will write buyers for you to call.</p>
             </div>
-
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-3">
-              <div
-                className={cn(
-                  'h-[148px] w-[148px] transition-opacity duration-500 sm:h-[168px] sm:w-[168px]',
-                  !sessionToken && (gated ? 'opacity-50' : 'opacity-30'),
-                )}
-              >
-                <VoicePoweredOrb
-                  hue={-18}
-                  enableVoiceControl={false}
-                  externalLevel={level}
-                  className="rounded-full"
-                />
-              </div>
-              {!sessionToken && gated ? (
-                <p className="mt-3 flex items-center gap-1.5 text-xs text-[color:var(--text-40)]">
-                  <Lock className="h-3.5 w-3.5" />
-                  Locked until both codes match
-                </p>
-              ) : null}
-            </div>
-
-            {error ? <p className="mb-2 text-center text-xs text-[#f07178]">{error}</p> : null}
-
-            <div className="flex shrink-0 justify-center">
-              {inCall ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (status === 'speaking') stopLandingTts()
-                    startListening()
-                  }}
-                  disabled={status === 'thinking' || status === 'connecting'}
-                  className={cn(
-                    'flex h-12 w-12 items-center justify-center rounded-full border-0 text-white transition-transform hover:scale-105 disabled:opacity-50',
-                    status === 'listening'
-                      ? 'bg-[#4f8ef7] shadow-[0_0_28px_rgba(79,142,247,0.45)]'
-                      : 'bg-[#1c2230]',
-                  )}
-                  aria-label={status === 'listening' ? 'Listening' : 'Speak'}
-                >
-                  {status === 'listening' ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  aria-hidden={!sessionToken && !gated}
-                  disabled={!sessionToken}
-                  onClick={() => void startCall()}
-                  className={cn(
-                    'inline-flex items-center gap-2 rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_40px_-12px_rgba(79,142,247,0.45)] hover:bg-[#3d7de0] disabled:cursor-not-allowed disabled:opacity-40',
-                    !sessionToken && !gated && 'invisible',
-                  )}
-                >
-                  <Phone className="h-4 w-4" />
-                  Start practice call
-                </button>
-              )}
-            </div>
-          </div>
+          )}
           </>
           )}
         </div>
@@ -806,30 +743,189 @@ export function VoiceShowcase() {
   )
 }
 
+function buyerInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase()
+}
+
+function BuyerCallPanel({
+  scenario,
+  domainLabel,
+  statusLabel,
+  level,
+  sessionToken,
+  gated,
+  inCall,
+  showOnSmallScreens,
+  status,
+  callQuotaUsed,
+  error,
+  onEndCall,
+  onStartCall,
+  onMic,
+}: {
+  scenario: PracticeScenario
+  domainLabel?: string
+  statusLabel: string
+  level: number
+  sessionToken: string | null
+  gated: boolean
+  inCall: boolean
+  showOnSmallScreens: boolean
+  status: CallStatus
+  callQuotaUsed: boolean
+  error: string | null
+  onEndCall: () => void
+  onStartCall: () => void
+  onMic: () => void
+}) {
+  const firstName = scenario.buyer_name.split(' ')[0]
+  return (
+    <div
+      className={cn(
+        'flex h-full min-h-0 flex-col rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] p-5 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)]',
+        !showOnSmallScreens && 'max-lg:hidden',
+      )}
+    >
+      <div className="flex shrink-0 items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#4f8ef7]/15 text-sm font-bold text-[#93c5fd]"
+            aria-hidden
+          >
+            {buyerInitials(scenario.buyer_name)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-[color:var(--text)]">{scenario.buyer_name}</p>
+            <p className="truncate text-xs text-[color:var(--text-40)]">
+              {scenario.buyer_title}
+              {domainLabel ? ` · ${domainLabel}` : ''}
+            </p>
+            <p className="mt-1 text-xs font-medium text-[#4f8ef7]">{scenario.label}</p>
+          </div>
+        </div>
+        {inCall ? (
+          <button
+            type="button"
+            onClick={onEndCall}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#f07178]/15 px-3 py-1.5 text-xs font-semibold text-[#f07178]"
+          >
+            <PhoneOff className="h-3.5 w-3.5" />
+            End
+          </button>
+        ) : null}
+      </div>
+
+      <p className="mt-3 shrink-0 text-xs text-[color:var(--text-40)]">{statusLabel}</p>
+      <p className="mt-2 line-clamp-4 shrink-0 text-sm leading-relaxed text-[color:var(--text-60)]">
+        {scenario.summary}
+      </p>
+
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center py-3">
+        <div
+          className={cn(
+            'relative h-[132px] w-[132px] transition-opacity duration-500 sm:h-[148px] sm:w-[148px]',
+            !sessionToken && gated ? 'opacity-55' : 'opacity-100',
+          )}
+        >
+          <VoicePoweredOrb
+            hue={scenario.gender === 'male' ? 12 : -18}
+            enableVoiceControl={false}
+            externalLevel={inCall ? level : 0.06}
+            className="rounded-full"
+          />
+          <span
+            className="pointer-events-none absolute inset-0 grid place-items-center"
+            aria-hidden
+          >
+            <span
+              className={cn(
+                'flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-black/35 text-base font-bold tracking-tight text-white shadow-lg backdrop-blur-sm sm:h-16 sm:w-16 sm:text-lg',
+                status === 'speaking' && 'scale-105 border-[#4f8ef7]/50',
+              )}
+            >
+              {buyerInitials(scenario.buyer_name)}
+            </span>
+          </span>
+        </div>
+        <p className="mt-3 text-center text-sm font-semibold text-[color:var(--text)]">{scenario.buyer_name}</p>
+        <p className="mt-0.5 line-clamp-2 max-w-[16rem] text-center text-xs text-[color:var(--text-40)]">
+          {scenario.hook}
+        </p>
+        {!sessionToken && gated ? (
+          <p className="mt-3 flex items-center gap-1.5 text-xs text-[color:var(--text-40)]">
+            <Lock className="h-3.5 w-3.5" />
+            Locked until {firstName}&apos;s line is verified on your phone
+          </p>
+        ) : null}
+        {callQuotaUsed && !inCall ? (
+          <p className="mt-3 max-w-xs text-center text-xs leading-relaxed text-[color:var(--text-40)]">
+            You&apos;ve used your free practice call for this number. Book a demo for unlimited practice.
+          </p>
+        ) : null}
+      </div>
+
+      {error ? <p className="mb-2 text-center text-xs text-[#f07178]">{error}</p> : null}
+
+      <div className="flex shrink-0 flex-col items-center gap-3">
+        {callQuotaUsed && !inCall ? (
+          <BookDemoButton className="inline-flex items-center rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3d7de0]">
+            Book a demo
+          </BookDemoButton>
+        ) : inCall ? (
+          <button
+            type="button"
+            onClick={onMic}
+            disabled={status === 'thinking' || status === 'connecting'}
+            className={cn(
+              'flex h-12 w-12 items-center justify-center rounded-full border-0 text-white transition-transform hover:scale-105 disabled:opacity-50',
+              status === 'listening'
+                ? 'bg-[#4f8ef7] shadow-[0_0_28px_rgba(79,142,247,0.45)]'
+                : 'bg-[#1c2230]',
+            )}
+            aria-label={status === 'listening' ? 'Listening' : 'Speak'}
+          >
+            {status === 'listening' ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!sessionToken || callQuotaUsed}
+            onClick={onStartCall}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_40px_-12px_rgba(79,142,247,0.45)] hover:bg-[#3d7de0] disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Phone className="h-4 w-4" />
+            Call {firstName}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 function SetupPane({
   step,
   domain,
   scenario,
   scenarios,
-  email,
   phoneCountry,
   countries,
   phone,
-  emailCode,
   phoneCode,
   lead,
   formError,
   formBusy,
   resendIn,
   locked,
+  callQuotaUsed,
   customDomain,
   scenariosLoading,
   scenarioError,
   onCustomDomain,
-  onEmail,
   onPhoneCountry,
   onPhone,
-  onEmailCode,
   onPhoneCode,
   onCustom,
   onRetryScenarios,
@@ -839,30 +935,31 @@ function SetupPane({
   onVerify,
   onResend,
   onChangeScenario,
+  scenarioPreviewId,
+  onPreviewScenario,
 }: {
   step: Step
   domain: PracticeDomain | null
   scenario: PracticeScenario | null
   scenarios: PracticeScenario[]
-  email: string
+  scenarioPreviewId: string | null
+  onPreviewScenario: (id: string) => void
   phoneCountry: CountryCode
   countries: { iso: CountryCode; name: string; dial: string }[]
   phone: string
-  emailCode: string
   phoneCode: string
   lead: GateResult | null
   formError: string | null
   formBusy: boolean
   resendIn: number
   locked: boolean
+  callQuotaUsed: boolean
   customDomain: string
   scenariosLoading: boolean
   scenarioError: string | null
   onCustomDomain: (value: string) => void
-  onEmail: (value: string) => void
   onPhoneCountry: (value: CountryCode) => void
   onPhone: (value: string) => void
-  onEmailCode: (value: string) => void
   onPhoneCode: (value: string) => void
   onCustom: (name: string) => void
   onRetryScenarios: () => void
@@ -874,18 +971,19 @@ function SetupPane({
   onChangeScenario: () => void
 }) {
   const showBack = !locked && step !== 'domain' && step !== 'call'
-  const emailValid = isDeliverableEmail(email)
   const phoneValid = phoneLooksValid(phone, phoneCountry)
 
   const heading = useMemo(() => {
     if (step === 'scenario') return scenariosLoading ? 'Writing your buyers' : 'Pick a buyer to call'
-    if (step === 'contact') return 'Verify before the call'
-    if (step === 'verify') return 'Enter both codes'
+    if (step === 'contact') return 'Verify your mobile'
+    if (step === 'verify') return 'Enter the text code'
     return scenario ? scenario.buyer_name : 'Ready'
   }, [scenario, scenariosLoading, step])
 
+  const compactStep = step === 'contact' || step === 'verify'
+
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className={cn('flex flex-col', compactStep ? '' : 'h-full min-h-0')}>
       {step !== 'domain' ? (
         <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-1">
           <div className="min-w-0">
@@ -946,13 +1044,22 @@ function SetupPane({
 
       {step === 'scenario' && !scenariosLoading && !scenarioError ? (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
-          {scenarios.map((item) => (
+          {scenarios.map((item) => {
+            const highlighted = item.id === scenarioPreviewId || item.id === scenario?.id
+            return (
             <button
               key={item.id}
               type="button"
               disabled={locked}
+              onMouseEnter={() => onPreviewScenario(item.id)}
+              onFocus={() => onPreviewScenario(item.id)}
               onClick={() => onScenario(item.id)}
-              className="group flex items-start gap-3 rounded-2xl border border-[color:var(--line2)] px-4 py-3.5 text-left transition-colors hover:border-[#4f8ef7]/50 hover:bg-[#4f8ef7]/[0.06]"
+              className={cn(
+                'group flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-left transition-colors',
+                highlighted
+                  ? 'border-[#4f8ef7]/55 bg-[#4f8ef7]/[0.08]'
+                  : 'border-[color:var(--line2)] hover:border-[#4f8ef7]/50 hover:bg-[#4f8ef7]/[0.06]',
+              )}
             >
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
@@ -970,38 +1077,32 @@ function SetupPane({
               </span>
               <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[color:var(--text-40)] transition-transform group-hover:translate-x-0.5 group-hover:text-[#4f8ef7]" />
             </button>
-          ))}
+            )
+          })}
         </div>
       ) : null}
 
       {step === 'contact' ? (
         <form
-          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5"
+          className="flex flex-col gap-4 px-5 py-5"
           onSubmit={(event) => {
             event.preventDefault()
             onSend()
           }}
         >
           <p className="text-sm leading-relaxed text-[color:var(--text-60)]">
-            {scenario?.summary} We email a code and text a code. The practice line stays closed until both match.
-            We keep the contact as a lead.
+            {scenario?.summary} We text a one-time code to your mobile. One free practice call per phone number — book
+            a demo when you want more.
           </p>
-          <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--text-40)]">
-            Email
-            <span className="relative mt-1.5 block">
-              <input
-                required
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(event) => onEmail(event.target.value)}
-                placeholder="you@company.com"
-                aria-invalid={email.length > 0 && !emailValid}
-                className="w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 pr-10 text-sm font-normal normal-case tracking-normal text-[color:var(--text)] outline-none focus:border-[#4f8ef7]"
-              />
-              {emailValid ? <ValidMark /> : null}
-            </span>
-          </label>
+          {callQuotaUsed ? (
+            <div className="rounded-xl border border-[#f07178]/30 bg-[#f07178]/10 px-3 py-2.5 text-xs leading-relaxed text-[color:var(--text-60)]">
+              This number already had a free call.{' '}
+              <BookDemoButton className="font-semibold text-[#4f8ef7] underline-offset-2 hover:underline">
+                Book a demo
+              </BookDemoButton>{' '}
+              to keep practicing.
+            </div>
+          ) : null}
           <div className="block text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--text-40)]">
             Mobile number
             <div className="mt-1.5 flex gap-2">
@@ -1032,50 +1133,31 @@ function SetupPane({
               </span>
             </div>
           </div>
-          <p className="text-xs leading-relaxed text-[color:var(--text-40)]">
-            Pick the country, then type the number. A green tick means we can send a code to it. We use this
-            only to open the practice line and follow up about SalesNest.
-          </p>
+          <p className="text-xs text-[color:var(--text-40)]">Pick your country, then enter your mobile number.</p>
           {formError ? <p className="text-xs text-[#f07178]">{formError}</p> : null}
           <button
             type="submit"
-            disabled={formBusy || !emailValid || !phoneValid}
-            className="mt-auto inline-flex items-center justify-center rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3d7de0] disabled:opacity-50"
+            disabled={formBusy || callQuotaUsed || !phoneValid}
+            className="inline-flex w-full items-center justify-center rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3d7de0] disabled:opacity-50"
           >
-            {formBusy ? 'Sending codes…' : 'Send verification codes'}
+            {formBusy ? 'Sending text…' : 'Text verification code'}
           </button>
         </form>
       ) : null}
 
       {step === 'verify' && lead ? (
         <form
-          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5"
+          className="flex flex-col gap-4 px-5 py-5"
           onSubmit={(event) => {
             event.preventDefault()
             onVerify()
           }}
         >
           <p className="text-sm leading-relaxed text-[color:var(--text-60)]">
-            Codes went to {lead.email} and {lead.phone_e164}. Enter both to open the line.
+            Enter the code we texted to {lead.phone_e164} to open {scenario?.buyer_name.split(' ')[0]}&apos;s line.
           </p>
-          {lead.delivery_note ? <p className="text-xs text-[#f07178]">{lead.delivery_note}</p> : null}
-          {lead.email_delivered && lead.sms_delivered ? (
-            <p className="text-xs text-[#3dd68c]">Both codes are on the way. The line stays closed until they match.</p>
-          ) : null}
           <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--text-40)]">
-            Email code
-            <input
-              required
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={emailCode}
-              onChange={(event) => onEmailCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
-              className="mt-1.5 w-full rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-2.5 text-sm font-normal tracking-[0.2em] text-[color:var(--text)] outline-none focus:border-[#4f8ef7]"
-            />
-          </label>
-          <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--text-40)]">
-            Mobile code
+            Text code
             <input
               required
               inputMode="numeric"
@@ -1086,21 +1168,21 @@ function SetupPane({
             />
           </label>
           {formError ? <p className="text-xs text-[#f07178]">{formError}</p> : null}
-          <div className="mt-auto flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <button
               type="button"
               disabled={formBusy || resendIn > 0}
               onClick={onResend}
-              className="text-xs font-semibold text-[#4f8ef7] disabled:opacity-40"
+              className="text-xs font-semibold text-[#4f8ef7] disabled:opacity-40 sm:order-1"
             >
-              {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend codes'}
+              {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend text'}
             </button>
             <button
               type="submit"
-              disabled={formBusy || emailCode.length < 6 || phoneCode.length < 6}
-              className="inline-flex items-center justify-center rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3d7de0] disabled:opacity-50"
+              disabled={formBusy || phoneCode.length < 6}
+              className="inline-flex w-full items-center justify-center rounded-xl bg-[#4f8ef7] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#3d7de0] disabled:opacity-50 sm:order-2 sm:w-auto"
             >
-              {formBusy ? 'Checking…' : 'Verify and continue'}
+              {formBusy ? 'Checking…' : 'Verify and call'}
             </button>
           </div>
         </form>
@@ -1136,14 +1218,12 @@ function AnalysisPane({
   busy,
   error,
   onRetry,
-  onCallAgain,
 }: {
   buyerName: string
   analysis: PracticeAnalysis | null
   busy: boolean
   error: string | null
   onRetry: () => void
-  onCallAgain: () => void
 }) {
   const overall = Math.round(analysis?.scores.overall ?? 0)
   const tier = scoreTier(overall)
@@ -1184,9 +1264,7 @@ function AnalysisPane({
                   Try the analysis again
                 </button>
               )}
-              <button type="button" onClick={onCallAgain} className="text-sm font-semibold text-[color:var(--text-60)]">
-                Back to the call
-              </button>
+              <BookDemoButton className="text-sm font-semibold text-[#4f8ef7]">Book a demo</BookDemoButton>
             </div>
           </div>
         ) : null}

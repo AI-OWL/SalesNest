@@ -51,7 +51,6 @@ class PracticeScenariosRequest(BaseModel):
 
 
 class PracticeGateRequest(BaseModel):
-    email: EmailStr
     phone: str = Field(min_length=7, max_length=32)
     draft_id: str
     scenario_id: str
@@ -59,9 +58,7 @@ class PracticeGateRequest(BaseModel):
 
 class PracticeVerifyRequest(BaseModel):
     lead_id: str
-    email_code: str = Field(min_length=4, max_length=8)
-    phone_code: str = ""
-    firebase_id_token: str = ""
+    firebase_id_token: str = Field(min_length=10)
 
 
 class PracticeResendRequest(BaseModel):
@@ -141,9 +138,8 @@ async def landing_voice_scenarios(body: PracticeScenariosRequest):
 
 @router.post("/voice-practice/gate")
 async def landing_voice_gate(body: PracticeGateRequest):
-    """Capture the lead and email a code. Firebase texts the mobile code. The call stays locked."""
+    """Capture the lead; Firebase texts the mobile code. One free call per phone."""
     return await start_verification(
-        email=str(body.email),
         phone=body.phone,
         draft_id=body.draft_id,
         scenario_id=body.scenario_id,
@@ -154,7 +150,6 @@ async def landing_voice_gate(body: PracticeGateRequest):
 async def landing_voice_gate_verify(body: PracticeVerifyRequest):
     return await verify_codes(
         lead_id=body.lead_id,
-        email_code=body.email_code,
         firebase_id_token=body.firebase_id_token,
     )
 

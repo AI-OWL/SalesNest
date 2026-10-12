@@ -25,9 +25,7 @@ async def prepare_mcp_context(state: dict[str, Any]) -> dict[str, Any]:
     from app.services.mcp_token_resolver import McpTokenResolver
 
     resolver = McpTokenResolver()
-    credentials = None
-    if provider == "google_drive":
-        credentials = await resolver.resolve_google_drive(UUID(str(org_id)))
+    credentials = await resolver.resolve_for_org(UUID(str(org_id)), str(provider))
 
     if not credentials or not credentials.access_token:
         return {

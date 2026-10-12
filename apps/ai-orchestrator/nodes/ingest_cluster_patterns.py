@@ -27,7 +27,6 @@ async def cluster_patterns(state: dict[str, Any]) -> dict[str, Any]:
 
     needs_attention = any(c.needs_attention for c in clusters)
     return {
-        **state,
         "coaching_clusters": [c.model_dump(mode="json") for c in clusters],
         "coaching_needs_attention": needs_attention,
     }

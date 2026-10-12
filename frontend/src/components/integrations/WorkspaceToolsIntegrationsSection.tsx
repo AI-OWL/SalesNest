@@ -15,6 +15,7 @@ import {
   workspaceStatusLabel,
 } from '@/features/workspace/workspaceProviderMeta'
 import { WorkspaceSyncResultModal } from '@/components/integrations/WorkspaceSyncResultModal'
+import { ConfirmModal } from '@/components/shared/ConfirmModal'
 import type { WorkspaceSyncOutcome } from '@/features/workspace/api'
 
 type WorkspaceToolsIntegrationsSectionProps = {
@@ -35,6 +36,7 @@ export function WorkspaceToolsIntegrationsSection({
   const { getToken, user } = useAuthStore()
   const {
     providers,
+    connections,
     loading,
     providersLoaded,
     connecting,
@@ -43,7 +45,6 @@ export function WorkspaceToolsIntegrationsSection({
     startOAuth,
     syncNow,
     disconnect,
-    getConnection,
   } = useWorkspaceStore()
 
   const [busy, setBusy] = useState<string | null>(null)
@@ -51,6 +52,7 @@ export function WorkspaceToolsIntegrationsSection({
   const [syncModalOpen, setSyncModalOpen] = useState(false)
   const [syncModalProvider, setSyncModalProvider] = useState<WorkspaceProviderId | null>(null)
   const [syncResult, setSyncResult] = useState<WorkspaceSyncOutcome | null>(null)
+  const [disconnectTarget, setDisconnectTarget] = useState<WorkspaceProviderId | null>(null)
 
   const load = useCallback(async () => {
     const token = await getToken()
@@ -87,7 +89,7 @@ export function WorkspaceToolsIntegrationsSection({
         ]
 
     return list.map((p) => {
-      const conn = getConnection(p.id)
+      const conn = connections.find((c) => c.provider === p.id)
       const isRepFlow = repView || isOnboarding
       const linked = isRepFlow
         ? conn?.status === 'connected'
@@ -106,6 +108,9 @@ export function WorkspaceToolsIntegrationsSection({
       }
 
       const syncError = conn?.last_sync_error ? sanitizeWorkspaceError(conn.last_sync_error) : null
+      const syncDetail = conn?.last_sync_at
+        ? `Last sync ${formatWorkspaceSyncTime(conn.last_sync_at)}`
+        : 'Not synced yet'
 
       return {
         id: p.id,
@@ -125,7 +130,7 @@ export function WorkspaceToolsIntegrationsSection({
             ? 'Connected'
             : syncError
               ? `${workspaceStatusLabel(liveStatus)} · ${syncError}`
-              : `${workspaceStatusLabel(liveStatus)} · Last sync ${formatWorkspaceSyncTime(conn?.last_sync_at)}`
+              : `${workspaceStatusLabel(liveStatus)} · ${syncDetail}`
           : 'Not connected',
         primaryAction:
           isOnboarding
@@ -185,20 +190,7 @@ export function WorkspaceToolsIntegrationsSection({
             : {
                 label: isDisconnecting ? 'Disconnecting…' : 'Disconnect',
                 onClick: () => {
-                  if (!window.confirm(`Disconnect ${meta.label}? You can reconnect anytime from Integrations.`)) {
-                    return
-                  }
-                  void (async () => {
-                    const token = await getToken()
-                    if (!token) return
-                    setDisconnecting(p.id)
-                    try {
-                      await disconnect(p.id as WorkspaceProviderId, token)
-                      await fetchConnections(token, { force: true, ownerId: user?.id })
-                    } finally {
-                      setDisconnecting(null)
-                    }
-                  })()
+                  setDisconnectTarget(p.id as WorkspaceProviderId)
                 },
                 disabled: isBusy || isDisconnecting,
                 loading: isDisconnecting,
@@ -208,7 +200,7 @@ export function WorkspaceToolsIntegrationsSection({
     })
   }, [
     providers,
-    getConnection,
+    connections,
     connecting,
     busy,
     disconnecting,
@@ -259,7 +251,7 @@ export function WorkspaceToolsIntegrationsSection({
         belowGrid={
           isOnboarding ? undefined : (
             <p className="pb-2 text-sn-xs text-[color:var(--t3)]">
-              After connecting, data is structured and analyzed in parallel. Flagged issues notify admins for review.
+              Sync runs only when you press Sync now. Flagged issues notify admins for review.
             </p>
           )
         }
@@ -273,6 +265,36 @@ export function WorkspaceToolsIntegrationsSection({
           result={syncResult}
         />
       ) : null}
+      <ConfirmModal
+        open={disconnectTarget != null}
+        onOpenChange={(open) => {
+          if (!open) setDisconnectTarget(null)
+        }}
+        title={
+          disconnectTarget
+            ? `Disconnect ${workspaceProviderMeta(disconnectTarget).label}?`
+            : 'Disconnect this integration?'
+        }
+        description="New updates stop until you connect again. You can reconnect anytime from Integrations."
+        confirmLabel="Disconnect"
+        cancelLabel="Keep connected"
+        confirmVariant="destructive"
+        onConfirm={() => {
+          const provider = disconnectTarget
+          if (!provider) return
+          void (async () => {
+            const token = await getToken()
+            if (!token) return
+            setDisconnecting(provider)
+            try {
+              await disconnect(provider, token)
+              await fetchConnections(token, { force: true, ownerId: user?.id })
+            } finally {
+              setDisconnecting(null)
+            }
+          })()
+        }}
+      />
     </>
   )
 }

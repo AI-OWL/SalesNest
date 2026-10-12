@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { analyticsAccentStroke } from '@/components/analytics/analyticsAccent';
 import { ForecastOutlookChart } from '@/components/analytics/ForecastOutlookChart';
 import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
 
@@ -18,7 +17,6 @@ export function AnalyticsNumberBreakdown({
   onClose: () => void;
   panel: NumberBreakdown | null;
 }) {
-  const stroke = panel ? analyticsAccentStroke(panel.accent) : 'var(--t1)';
   const maxSegment = panel ? Math.max(...panel.segments.map((segment) => segment.max ?? segment.value), 1) : 1;
   const hasOutlook = panel?.outlook.some((point) => point.forecast != null) ?? false;
 
@@ -66,7 +64,7 @@ export function AnalyticsNumberBreakdown({
                     {panel.segments.map((segment) => (
                       <li
                         key={segment.label}
-                        className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/45 px-3.5 py-3"
+                        className="rounded-xl bg-[color:var(--s2)]/45 px-3.5 py-3"
                       >
                         <div className="flex items-baseline justify-between gap-3 text-sn-sm">
                           <span className="font-semibold text-[color:var(--t1)]">{segment.label}</span>
@@ -76,10 +74,9 @@ export function AnalyticsNumberBreakdown({
                         </div>
                         <div className="mt-2 h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
                           <div
-                            className="h-full rounded-full"
+                            className="h-full rounded-full bg-[color:var(--blue)]"
                             style={{
                               width: `${Math.max(4, Math.round((segment.value / (segment.max ?? maxSegment)) * 100))}%`,
-                              background: segment.color ?? stroke,
                             }}
                           />
                         </div>
@@ -143,7 +140,7 @@ export function AnalyticsNumberBreakdown({
                   <Link
                     key={action.href + action.label}
                     href={action.href}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--t1)] px-3.5 py-2 text-sn-sm font-semibold text-[color:var(--s1)] hover:opacity-90"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 py-2 text-sn-sm font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
                   >
                     {action.label}
                     <ArrowRight className="size-3.5" aria-hidden />

@@ -31,6 +31,7 @@ from app.features.deal_feed.notifications import (
 )
 from app.features.gamification.xp_ledger import coerce_user_uuid
 from app.features.hatch_admin.analytics_range import AnalyticsWindow, resolve_analytics_window
+from app.features.hatch_learning.data import HatchLearningData
 from app.models import (
     HatchEnrollment,
     HatchModule,
@@ -902,8 +903,36 @@ async def analytics_call_profile(
 async def analytics_module_scores(current_user=Depends(get_current_user)):
     uid = _uid(current_user)
 
-    # Step 1: Load module progress rows (quiz + milestone + arena practice scores)
+    # Course analytics must describe the same primary enrollment as the learner
+    # workspace. Combining every historical/parallel enrollment changes both the
+    # module denominator and the completion percentage.
     with get_db_session() as db:
+        learning_data = HatchLearningData(db)
+        enrollment = learning_data.resolve_enrollment(
+            str(uid), allow_ambiguous_primary=True
+        )
+        if not enrollment:
+            return {
+                "modules": [],
+                "enrollment_id": None,
+                "course_id": None,
+                "course_title": None,
+                "completed_modules": 0,
+                "total_modules": 0,
+                "progress_percent": 0.0,
+            }
+
+        learning_data.refresh_stale_completion(enrollment)
+        catalog_rows = [
+            (module.id, module.title, module.order_index)
+            for module in learning_data.get_course_modules(enrollment.course_id)
+        ]
+        catalog_module_ids = [row[0] for row in catalog_rows]
+        enrollment_id = enrollment.id
+        course_id = enrollment.course_id
+        course_title = enrollment.course.title if enrollment.course else ""
+
+        # Step 1: Load progress and score snapshots for this enrollment only.
         module_progress_rows = (
             db.query(
                 HatchModule.title,
@@ -914,9 +943,11 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
                 HatchModuleProgress.module_practice,
                 HatchModuleProgress.status,
             )
-            .join(HatchEnrollment, HatchEnrollment.id == HatchModuleProgress.enrollment_id)
             .join(HatchModule, HatchModule.id == HatchModuleProgress.module_id)
-            .filter(HatchEnrollment.user_id == uid)
+            .filter(
+                HatchModuleProgress.enrollment_id == enrollment_id,
+                HatchModuleProgress.module_id.in_(catalog_module_ids),
+            )
             .all()
         )
 
@@ -1013,13 +1044,14 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
                 ]
 
         if not components:
-            # No individual scores recorded — use status-based placeholder so bars render.
-            # completed → 100, in_progress → 0 (bar still shows), not_started → skip.
+            # Completion is not an assessment score. Keep the score empty so analytics
+            # never presents a completed content module as a fabricated 100/100.
             if status == "completed":
                 modules.append(
                     {
+                        "_module_id": str(module_id),
                         "label": str(title),
-                        "score": 100,
+                        "score": None,
                         "breakdown": {
                             "quiz_score": None,
                             "activity_score": None,
@@ -1032,8 +1064,9 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
             elif status in {"in_progress", "not_started"}:
                 modules.append(
                     {
+                        "_module_id": str(module_id),
                         "label": str(title),
-                        "score": 0,
+                        "score": None,
                         "breakdown": {
                             "quiz_score": None,
                             "activity_score": None,
@@ -1048,6 +1081,7 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
 
         modules.append(
             {
+                "_module_id": str(module_id),
                 "label": str(title),
                 "score": max(0, min(100, module_perf)),
                 "breakdown": {
@@ -1062,30 +1096,17 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
             }
         )
 
-    listed_titles = {str(m["label"]) for m in modules}
-    with get_db_session() as db:
-        course_ids = [
-            row[0]
-            for row in db.query(HatchEnrollment.course_id)
-            .filter(HatchEnrollment.user_id == uid)
-            .all()
-        ]
-        catalog = (
-            db.query(HatchModule.title, HatchModule.order_index)
-            .filter(HatchModule.course_id.in_(course_ids))
-            .all()
-            if course_ids
-            else []
-        )
-    for title, order_idx in catalog:
+    listed_module_ids = {str(m["_module_id"]) for m in modules}
+    for module_id, title, order_idx in catalog_rows:
         label = str(title or "").strip()
-        if not label or label in listed_titles:
+        if not label or str(module_id) in listed_module_ids:
             continue
-        listed_titles.add(label)
+        listed_module_ids.add(str(module_id))
         modules.append(
             {
+                "_module_id": str(module_id),
                 "label": label,
-                "score": 0,
+                "score": None,
                 "breakdown": {
                     "quiz_score": None,
                     "activity_score": None,
@@ -1099,7 +1120,22 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
     modules.sort(key=lambda x: (x["_order"], x["label"]))
     for m in modules:
         m.pop("_order", None)
-    return {"modules": modules}
+        m.pop("_module_id", None)
+
+    completed_modules = sum(1 for module in modules if module["status"] == "completed")
+    total_modules = len(modules)
+    progress_percent = (
+        round(completed_modules / total_modules * 100, 1) if total_modules else 0.0
+    )
+    return {
+        "modules": modules,
+        "enrollment_id": str(enrollment_id),
+        "course_id": str(course_id),
+        "course_title": course_title,
+        "completed_modules": completed_modules,
+        "total_modules": total_modules,
+        "progress_percent": progress_percent,
+    }
 
 
 @router.get("/analytics/persona-compatibility")

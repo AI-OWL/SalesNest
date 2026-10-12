@@ -28,13 +28,22 @@ import { REP_ANALYTICS_CARD_PAD, REP_ANALYTICS_CARD_SURFACE } from './repAnalyti
 
 export type ModuleScoreItem = {
   label: string;
-  score: number;
+  score: number | null;
   status?: 'completed' | 'in_progress' | 'not_started';
   breakdown: {
     quiz_score: number | null;
     activity_score: number | null;
     voice_score: number | null;
   };
+};
+
+export type CourseAnalyticsSummary = {
+  enrollment_id: string | null;
+  course_id: string | null;
+  course_title: string | null;
+  completed_modules: number;
+  total_modules: number;
+  progress_percent: number;
 };
 
 export type ConsistencyHeatmapData = {
@@ -47,9 +56,16 @@ function average(values: Array<number | null>): number | null {
   return valid.length ? Math.round(valid.reduce((sum, value) => sum + value, 0) / valid.length) : null;
 }
 
-function CourseProgressHero({ modules }: { modules: ModuleScoreItem[] }) {
-  const completed = modules.filter((module) => module.status === 'completed').length;
-  const completion = modules.length ? Math.round((completed / modules.length) * 100) : 0;
+function CourseProgressHero({
+  modules,
+  summary,
+}: {
+  modules: ModuleScoreItem[];
+  summary: CourseAnalyticsSummary | null;
+}) {
+  const completed = summary?.completed_modules ?? modules.filter((module) => module.status === 'completed').length;
+  const total = summary?.total_modules ?? modules.length;
+  const completion = Math.round(summary?.progress_percent ?? (total ? (completed / total) * 100 : 0));
   const nextModule =
     modules.find((module) => module.status === 'in_progress') ??
     modules.find((module) => module.status === 'not_started');
@@ -68,12 +84,12 @@ function CourseProgressHero({ modules }: { modules: ModuleScoreItem[] }) {
           <div className="mt-3 flex items-end gap-3">
             <span className="text-4xl font-bold tracking-tight text-[color:var(--t1)]">{completion}%</span>
             <span className="pb-1 text-sn-sm text-[color:var(--t2)]">
-              {completed} of {modules.length} modules complete
+              {completed} of {total} modules complete
             </span>
           </div>
           <div className="mt-4 h-2.5 max-w-2xl overflow-hidden rounded-full bg-[color:var(--s4)]">
             <div
-              className="h-full rounded-full bg-[color:var(--t1)] transition-[width] duration-500"
+              className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500"
               style={{ width: `${completion}%` }}
             />
           </div>
@@ -146,18 +162,22 @@ function statusPill(status: ModuleScoreItem['status']): string {
 function CourseKpiPanel({
   id,
   modules,
+  summaryData,
   onClose,
 }: {
   id: CourseKpiId | null;
   modules: ModuleScoreItem[];
+  summaryData: CourseAnalyticsSummary | null;
   onClose: () => void;
 }) {
   const rows = id ? moduleRows(modules, id) : [];
-  const completed = modules.filter((module) => module.status === 'completed').length;
+  const completed = summaryData?.completed_modules ?? modules.filter((module) => module.status === 'completed').length;
+  const total = summaryData?.total_modules ?? modules.length;
+  const completion = Math.round(summaryData?.progress_percent ?? (total ? (completed / total) * 100 : 0));
   const copy = {
     completion: {
-      title: 'Course completion',
-      description: 'How far you are through the assigned modules.',
+      title: 'Course progress',
+      description: 'Lesson-weighted progress across your assigned modules.',
     },
     progress: {
       title: 'In progress',
@@ -174,7 +194,7 @@ function CourseKpiPanel({
   }[id ?? 'completion'];
   const numeric = rows.map((row) => row.score).filter((score): score is number => score != null);
   const summary = id === 'completion'
-    ? `${modules.length ? Math.round((completed / modules.length) * 100) : 0}%`
+    ? `${completion}%`
     : id === 'progress'
       ? String(rows.length)
       : average(numeric) != null
@@ -182,7 +202,7 @@ function CourseKpiPanel({
         : '—';
 
   const summaryCaption = id === 'completion'
-    ? `${completed} of ${modules.length} complete`
+    ? `${completed} of ${total} complete`
     : id === 'progress'
       ? rows.length === 1 ? 'module started' : 'modules started'
       : numeric.length
@@ -207,8 +227,8 @@ function CourseKpiPanel({
               {id === 'completion' ? (
                 <div className="mt-3 h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
                   <div
-                    className="h-full rounded-full bg-[color:var(--t1)]"
-                    style={{ width: `${modules.length ? Math.round((completed / modules.length) * 100) : 0}%` }}
+                    className="h-full rounded-full bg-[color:var(--blue)]"
+                    style={{ width: `${completion}%` }}
                   />
                 </div>
               ) : null}
@@ -263,13 +283,20 @@ function CourseKpiPanel({
   );
 }
 
-function CourseKpis({ modules }: { modules: ModuleScoreItem[] }) {
+function CourseKpis({
+  modules,
+  summary,
+}: {
+  modules: ModuleScoreItem[];
+  summary: CourseAnalyticsSummary | null;
+}) {
   const [openId, setOpenId] = useState<CourseKpiId | null>(null);
-  const completed = modules.filter((module) => module.status === 'completed').length;
+  const completed = summary?.completed_modules ?? modules.filter((module) => module.status === 'completed').length;
+  const total = summary?.total_modules ?? modules.length;
   const inProgress = modules.filter((module) => module.status === 'in_progress').length;
   const quizAverage = average(modules.map((module) => module.breakdown.quiz_score));
   const voiceAverage = average(modules.map((module) => module.breakdown.voice_score));
-  const completion = modules.length ? Math.round((completed / modules.length) * 100) : 0;
+  const completion = Math.round(summary?.progress_percent ?? (total ? (completed / total) * 100 : 0));
 
   const cards: Array<{
     id: CourseKpiId;
@@ -282,9 +309,9 @@ function CourseKpis({ modules }: { modules: ModuleScoreItem[] }) {
   }> = [
     {
       id: 'completion',
-      title: 'Course completion',
+      title: 'Course progress',
       value: `${completion}%`,
-      prior: `${completed} of ${modules.length} modules done`,
+      prior: `${completed} of ${total} modules complete`,
       icon: CheckCircle2,
       shell: WORKSPACE_KPI_ICON_SHELL.emerald,
       accent: 'emerald',
@@ -337,14 +364,27 @@ function CourseKpis({ modules }: { modules: ModuleScoreItem[] }) {
           ariaLabel={`${card.title}: ${card.value}. Open the breakdown.`}
         />
       ))}
-      <CourseKpiPanel id={openId} modules={modules} onClose={() => setOpenId(null)} />
+      <CourseKpiPanel
+        id={openId}
+        modules={modules}
+        summaryData={summary}
+        onClose={() => setOpenId(null)}
+      />
     </section>
   );
 }
 
 function CourseCharts({ modules }: { modules: ModuleScoreItem[] }) {
+  const completedWithoutScores = modules.filter(
+    (module) =>
+      module.status === 'completed' &&
+      module.score == null,
+  ).length;
   const scoredModules = modules
-    .filter((module) => Object.values(module.breakdown).some((score) => score != null))
+    .filter(
+      (module): module is ModuleScoreItem & { score: number } =>
+        module.score != null && Object.values(module.breakdown).some((score) => score != null),
+    )
     .map((module) => ({
       label: module.label.length > 22 ? `${module.label.slice(0, 20)}…` : module.label,
       score: module.score,
@@ -380,7 +420,13 @@ function CourseCharts({ modules }: { modules: ModuleScoreItem[] }) {
             </ResponsiveContainer>
           </div>
         ) : (
-          <RepAnalyticsEmptyState message="Complete an assessment to unlock module performance." />
+          <RepAnalyticsEmptyState
+            message={
+              completedWithoutScores
+                ? `${completedWithoutScores} completed module${completedWithoutScores === 1 ? '' : 's'} ha${completedWithoutScores === 1 ? 's' : 've'} no scored assessment. Module performance appears after a quiz, activity, or voice score is saved.`
+                : 'Complete an assessment to unlock module performance.'
+            }
+          />
         )}
       </div>
 
@@ -404,7 +450,13 @@ function CourseCharts({ modules }: { modules: ModuleScoreItem[] }) {
             ))}
           </div>
         ) : (
-          <RepAnalyticsEmptyState message="No assessment scores yet." />
+          <RepAnalyticsEmptyState
+            message={
+              completedWithoutScores
+                ? `${completedWithoutScores} module${completedWithoutScores === 1 ? ' is' : 's are'} complete, but no assessment scores were saved for ${completedWithoutScores === 1 ? 'it' : 'them'}.`
+                : 'No assessment scores yet.'
+            }
+          />
         )}
       </div>
 
@@ -415,9 +467,11 @@ function CourseCharts({ modules }: { modules: ModuleScoreItem[] }) {
 
 export function RepCourseAnalytics({
   modules,
+  summary,
   loading,
 }: {
   modules: ModuleScoreItem[] | null | undefined;
+  summary: CourseAnalyticsSummary | null;
   loading: boolean;
 }) {
   if (loading) {
@@ -426,8 +480,8 @@ export function RepCourseAnalytics({
   const rows = modules ?? [];
   return (
     <div className="space-y-5">
-      <CourseProgressHero modules={rows} />
-      <CourseKpis modules={rows} />
+      <CourseProgressHero modules={rows} summary={summary} />
+      <CourseKpis modules={rows} summary={summary} />
       <CourseCharts modules={rows} />
     </div>
   );

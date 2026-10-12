@@ -18,6 +18,11 @@ import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { analyticsRangeLabel } from '@/lib/analytics/analyticsDateRange';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from './repAnalyticsFetch';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
+import {
+  courseMapProgressToOverview,
+  getProgress,
+} from '@/features/hatch-learning/api';
+import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLessonProgress';
 import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
 import { repSegmentColor } from '@/components/analytics/analyticsAccent';
 import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
@@ -28,6 +33,7 @@ import { RepLiveCoachStrip } from './RepLiveCoachStrip';
 import type { CallProfileData } from './RepVoiceAnalytics';
 import {
   RepCourseAnalytics,
+  type CourseAnalyticsSummary,
   type ConsistencyHeatmapData,
   type ModuleScoreItem,
 } from './RepCourseAnalytics';
@@ -199,15 +205,15 @@ export function ModuleBreakdownCard({
     );
   }
 
-  const listed = (modules ?? []).filter((m) => typeof m.score === 'number');
+  const listed = modules ?? [];
   const scored = listed.filter((m) => {
     const hasBreakdown =
       m.breakdown.quiz_score != null ||
       m.breakdown.activity_score != null ||
       m.breakdown.voice_score != null;
-    return hasBreakdown || m.score > 0;
+    return hasBreakdown && m.score != null;
   });
-  const rest = listed.filter((m) => !scored.includes(m));
+  const rest = listed.filter((m) => !scored.includes(m) && m.status !== 'not_started');
   const shown = [...scored, ...rest].slice(0, 3);
 
   const panel = openModule ? moduleBreakdownPanel(openModule) : null;
@@ -231,13 +237,16 @@ export function ModuleBreakdownCard({
               <button
                 key={mod.label}
                 type="button"
-                onClick={() => setOpenModule(mod)}
-                className="w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-3 text-left transition-colors hover:border-[color:var(--t3)]"
+                onClick={() => { if (mod.score != null) setOpenModule(mod); }}
+                className={cn(
+                  'w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-3 text-left',
+                  mod.score != null && 'transition-colors hover:border-[color:var(--t3)]',
+                )}
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="min-w-0 truncate text-sn-sm font-semibold text-[color:var(--t1)]">{mod.label}</p>
-                  <span className={cn('shrink-0 text-sn-sm font-bold tabular-nums', hasBreakdown || mod.score > 0 ? scoreTextTone(mod.score) : 'text-[color:var(--t3)]')}>
-                    {hasBreakdown || mod.score > 0 ? mod.score : '—'}
+                  <span className={cn('shrink-0 text-sn-sm font-bold tabular-nums', mod.score != null ? scoreTextTone(mod.score) : 'text-[color:var(--t3)]')}>
+                    {mod.score ?? '—'}
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -258,7 +267,7 @@ export function ModuleBreakdownCard({
                   ) : null}
                   {!hasBreakdown ? (
                     <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
-                      {mod.score > 0 ? 'Completed' : 'Not started'}
+                      {mod.status === 'completed' ? 'Completed · no assessment score' : 'In progress'}
                     </span>
                   ) : null}
                 </div>
@@ -281,7 +290,8 @@ export function ModuleBreakdownCard({
   );
 }
 
-function moduleBreakdownPanel(mod: ModuleScoreItem): NumberBreakdown {
+function moduleBreakdownPanel(mod: ModuleScoreItem): NumberBreakdown | null {
+  if (mod.score == null) return null;
   const parts = [
     mod.breakdown.quiz_score != null ? { label: 'Quiz', value: mod.breakdown.quiz_score } : null,
     mod.breakdown.activity_score != null ? { label: 'Activity', value: mod.breakdown.activity_score } : null,
@@ -349,16 +359,49 @@ export function RepDeepAnalytics({
     staleTime: 60_000,
   });
 
-  const { data: moduleScores, isLoading: modulesPending } = useQuery({
+  const { data: courseAnalytics, isLoading: modulesPending } = useQuery({
     queryKey: ['module-scores', userId],
     queryFn: async () => {
-      const r = await authFetch<{ modules: ModuleScoreItem[] }>('/api/analytics/module-scores');
+      const r = await authFetch<CourseAnalyticsSummary & { modules: ModuleScoreItem[] }>(
+        '/api/analytics/module-scores',
+      );
       if (r.error || !r.data) return null;
-      return r.data.modules ?? [];
+      return r.data;
     },
     enabled: coursesEnabled,
     staleTime: 60_000,
   });
+  const moduleScores = courseAnalytics?.modules ?? null;
+  const { data: courseMapProgress, isLoading: courseProgressPending } = useQuery({
+    queryKey: ['course-analytics-progress', userId, courseAnalytics?.enrollment_id],
+    queryFn: async () => {
+      const result = await getProgress({
+        enrollmentId: courseAnalytics?.enrollment_id,
+        view: 'course_map',
+      });
+      if (result.error || !result.data) return null;
+      return courseMapProgressToOverview(result.data);
+    },
+    enabled: coursesEnabled && Boolean(courseAnalytics?.enrollment_id),
+    staleTime: 60_000,
+  });
+  const courseSummary = useMemo(() => {
+    if (!courseAnalytics) return null;
+    if (!courseMapProgress || !courseAnalytics.course_id) return courseAnalytics;
+    const lessonProgress = resolveLearnerLessonProgressDisplay({
+      courseId: courseAnalytics.course_id,
+      outlineModules: [],
+      progressModules: courseMapProgress.modules,
+      enrollmentStatus: courseMapProgress.status,
+      completedAt: courseMapProgress.completed_at,
+    });
+    return {
+      ...courseAnalytics,
+      completed_modules: lessonProgress.completedModules,
+      total_modules: lessonProgress.totalModules,
+      progress_percent: lessonProgress.pct,
+    };
+  }, [courseAnalytics, courseMapProgress]);
 
   const { data: weeklyReport } = useQuery({
     queryKey: repAnalyticsQueryKey('weekly-intelligence', userId, dateRange),
@@ -433,7 +476,8 @@ export function RepDeepAnalytics({
       <div className="space-y-4">
         <RepCourseAnalytics
           modules={moduleScores}
-          loading={modulesPending}
+          summary={courseSummary}
+          loading={modulesPending || courseProgressPending}
         />
         <div>
           <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">

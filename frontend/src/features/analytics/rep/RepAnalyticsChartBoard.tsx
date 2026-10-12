@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { CalendarDays, PieChart, Sparkles } from 'lucide-react';
+import { CalendarDays, PieChart, TrendingUp } from 'lucide-react';
 import { scoreMarkColor } from '@/components/analytics/analyticsAccent';
 import { ForecastOutlookChart } from '@/components/analytics/ForecastOutlookChart';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -100,7 +100,7 @@ export function RepAnalyticsChartBoard({
     <section aria-label="Practice charts" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       {shown.has('pace') ? (
       <ChartCard
-        icon={Sparkles}
+        icon={TrendingUp}
         iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
         title={copy.pace}
         subtitle="Solid line is what you already scored. Dashed line continues that pace."

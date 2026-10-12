@@ -20,6 +20,9 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 /** Avoid indefinite skeletons when the Python API is down or slow (cold start, dev reload). */
 const DEFAULT_BROWSER_TIMEOUT_MS = 45_000
 
+const TRANSIENT_STATUSES = new Set([502, 503, 504])
+const TRANSIENT_RETRY_DELAYS_MS = [500, 1500]
+
 // Token refresh state - prevents multiple concurrent refresh attempts
 let refreshPromise: Promise<string | null> | null = null
 let lastTokenFetch = 0
@@ -267,11 +270,25 @@ export async function authFetch<T = unknown>(
   }
 
   try {
-    const response = await fetch(url, {
+    const method = String(fetchOptions.method || 'GET').toUpperCase()
+    const retryable = method === 'GET' || method === 'HEAD'
+    let response = await fetch(url, {
       ...fetchOptions,
       ...(fetchSignal ? { signal: fetchSignal } : {}),
       headers,
     })
+    // LB returns 502/503/504 while an instance is rolling or recovering; reads are safe to repeat.
+    for (const delayMs of TRANSIENT_RETRY_DELAYS_MS) {
+      if (!retryable || !TRANSIENT_STATUSES.has(response.status) || fetchSignal?.aborted) break
+      log.warn('transient_status_retry', { endpoint, status: response.status, delayMs })
+      await new Promise((resolve) => setTimeout(resolve, delayMs))
+      if (fetchSignal?.aborted) break
+      response = await fetch(url, {
+        ...fetchOptions,
+        ...(fetchSignal ? { signal: fetchSignal } : {}),
+        headers,
+      })
+    }
 
     // Handle 401 — refresh token and retry once (skip in local dev: dev-token never refreshes)
     if (response.status === 401 && !skipAuth) {

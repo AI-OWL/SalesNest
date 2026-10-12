@@ -79,7 +79,9 @@ module "backend" {
   health_check_interval_sec        = 30
   health_check_timeout_sec         = 10
   health_check_unhealthy_threshold = 5
-  min_replicas                     = 1
+  # With one instance, any restart or failed health check leaves the LB with no
+  # backend and every /api call returns 503.
+  min_replicas                     = 2
   max_replicas                     = 3
   cpu_target                       = 0.70
   memory_target_percent            = 75

@@ -74,11 +74,13 @@ export function RepAnalyticsChartBoard({
   scores,
   skills,
   sessions,
+  charts = ['pace', 'rhythm', 'skills', 'weekdays'],
 }: {
   volume: RepSeriesPoint[];
   scores: RepSeriesPoint[];
   skills: RepSkillPoint[];
   sessions: { timeMs: number | null; score: number | null }[];
+  charts?: Array<'pace' | 'rhythm' | 'skills' | 'weekdays'>;
 }) {
   const outlook = useMemo(
     () =>
@@ -93,8 +95,10 @@ export function RepAnalyticsChartBoard({
     () => scoreBands(sessions.map((row) => row.score).filter((score): score is number => score != null)),
     [sessions],
   );
+  const shown = new Set(charts);
   return (
     <section aria-label="Practice charts" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {shown.has('pace') ? (
       <ChartCard
         icon={Sparkles}
         iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
@@ -103,7 +107,9 @@ export function RepAnalyticsChartBoard({
       >
         <ForecastOutlookChart points={outlook} height={240} accent="var(--blue)" forecast="color-mix(in oklab, var(--blue) 55%, white)" />
       </ChartCard>
+      ) : null}
 
+      {shown.has('rhythm') ? (
       <ChartCard
         icon={CalendarDays}
         iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
@@ -130,7 +136,9 @@ export function RepAnalyticsChartBoard({
           </div>
         )}
       </ChartCard>
+      ) : null}
 
+      {shown.has('skills') ? (
       <ChartCard
         icon={PieChart}
         iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
@@ -157,7 +165,9 @@ export function RepAnalyticsChartBoard({
           </div>
         )}
       </ChartCard>
+      ) : null}
 
+      {shown.has('weekdays') ? (
       <ChartCard
         icon={CalendarDays}
         iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
@@ -198,6 +208,7 @@ export function RepAnalyticsChartBoard({
           </div>
         ) : null}
       </ChartCard>
+      ) : null}
     </section>
   );
 }

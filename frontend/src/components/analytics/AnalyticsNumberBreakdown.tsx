@@ -1,10 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
+import { ArrowRight } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { analyticsAccentStroke } from '@/components/analytics/analyticsAccent';
 import { ForecastOutlookChart } from '@/components/analytics/ForecastOutlookChart';
 import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
+
+const EYEBROW = 'text-[11px] font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]';
 
 export function AnalyticsNumberBreakdown({
   open,
@@ -15,126 +18,142 @@ export function AnalyticsNumberBreakdown({
   onClose: () => void;
   panel: NumberBreakdown | null;
 }) {
-  if (!panel) return null;
-  const stroke = analyticsAccentStroke(panel.accent);
-  const maxSegment = Math.max(...panel.segments.map((segment) => segment.max ?? segment.value), 1);
+  const stroke = panel ? analyticsAccentStroke(panel.accent) : 'var(--t1)';
+  const maxSegment = panel ? Math.max(...panel.segments.map((segment) => segment.max ?? segment.value), 1) : 1;
+  const hasOutlook = panel?.outlook.some((point) => point.forecast != null) ?? false;
 
   return (
-    <OwnerSideDrawer open={open} onClose={onClose} title={panel.title} widthClassName="max-w-lg">
-      <div className="space-y-7">
-        <div className="rounded-xl border border-[color:var(--line)] bg-[color:var(--s1)] px-4 py-4">
-          <p className="text-[clamp(1.75rem,3vw,2.35rem)] font-semibold tabular-nums leading-none tracking-[-0.03em] text-[color:var(--t1)]">
-            {panel.headline}
-          </p>
-          {panel.comparison ? (
-            <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">{panel.comparison}</p>
-          ) : null}
-        </div>
-
-        {panel.outlook.some((point) => point.forecast != null) ? (
-          <section>
-            <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Pace from here</h3>
-            <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
-              Dashed line continues the last few points. The band is how much those points already moved.
-            </p>
-            <div className="mt-3">
-              <ForecastOutlookChart points={panel.outlook} unit={panel.outlookUnit} height={200} />
+    <Dialog open={open && panel != null} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <DialogContent placement="right" className="bg-[color:var(--s1)]">
+        {panel ? (
+          <div className="flex h-full min-h-0 flex-col">
+            <div className="shrink-0 border-b border-[color:var(--line2)] px-6 pb-5 pt-6 pr-14">
+              <p className={EYEBROW}>Metric breakdown</p>
+              <DialogHeader className="mt-2 gap-1.5">
+                <DialogTitle className="text-left text-xl font-semibold leading-6 text-[color:var(--t1)]">
+                  {panel.title}
+                </DialogTitle>
+                {panel.comparison ? (
+                  <DialogDescription className="text-left text-sn-sm leading-5 text-[color:var(--t2)]">
+                    {panel.comparison}
+                  </DialogDescription>
+                ) : null}
+              </DialogHeader>
+              <div className="mt-5 rounded-xl bg-[color:var(--s2)] px-4 py-3.5">
+                <p className="text-3xl font-bold tabular-nums leading-tight tracking-[-0.02em] text-[color:var(--t1)]">
+                  {panel.headline}
+                </p>
+              </div>
             </div>
-          </section>
-        ) : null}
 
-        {panel.segments.length > 0 ? (
-          <section>
-            <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Where it sits</h3>
-            <ul className="mt-3 space-y-2.5">
-              {panel.segments.map((segment) => (
-                <li key={segment.label}>
-                  <div className="flex items-baseline justify-between gap-3 text-sn-xs">
-                    <span className="font-medium text-[color:var(--t1)]">{segment.label}</span>
-                    <span className="tabular-nums text-[color:var(--t2)]">
-                      {segment.detail ?? segment.value}
-                    </span>
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-6 py-5">
+              {hasOutlook ? (
+                <section>
+                  <p className={EYEBROW}>Trend</p>
+                  <p className="mt-1 text-sn-xs leading-5 text-[color:var(--t3)]">
+                    The dashed line continues your recent points. The band shows how much they already moved.
+                  </p>
+                  <div className="mt-3 rounded-xl border border-[color:var(--line2)] px-2 py-3">
+                    <ForecastOutlookChart points={panel.outlook} unit={panel.outlookUnit} height={190} />
                   </div>
-                  <div className="mt-1 h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${Math.max(4, Math.round((segment.value / (segment.max ?? maxSegment)) * 100))}%`,
-                        background: segment.color ?? stroke,
-                      }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+                </section>
+              ) : null}
 
-        {panel.people.length > 0 ? (
-          <section>
-            <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Who this is</h3>
-            <ul className="mt-3 divide-y divide-[color:var(--line2)] border-y border-[color:var(--line2)]">
-              {panel.people.map((person) => {
-                const body = (
-                  <>
-                    <span className="font-medium text-[color:var(--t1)]">{person.name}</span>
-                    <span className="shrink-0 tabular-nums text-[color:var(--t2)]">{person.detail}</span>
-                  </>
-                );
-                if (!person.href) {
-                  return (
-                    <li key={person.id} className="flex items-baseline justify-between gap-4 py-3 text-sn-sm">
-                      {body}
-                    </li>
-                  );
-                }
-                return (
-                  <li key={person.id}>
-                    <Link
-                      href={person.href}
-                      className="flex items-baseline justify-between gap-4 py-3 text-sn-sm hover:text-[color:var(--blue)]"
-                    >
-                      {body}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ) : null}
+              {panel.segments.length > 0 ? (
+                <section>
+                  <p className={EYEBROW}>Breakdown</p>
+                  <ul className="mt-3 space-y-2.5">
+                    {panel.segments.map((segment) => (
+                      <li
+                        key={segment.label}
+                        className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)]/45 px-3.5 py-3"
+                      >
+                        <div className="flex items-baseline justify-between gap-3 text-sn-sm">
+                          <span className="font-semibold text-[color:var(--t1)]">{segment.label}</span>
+                          <span className="font-bold tabular-nums text-[color:var(--t1)]">
+                            {segment.detail ?? segment.value}
+                          </span>
+                        </div>
+                        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[color:var(--s4)]">
+                          <div
+                            className="h-full rounded-full"
+                            style={{
+                              width: `${Math.max(4, Math.round((segment.value / (segment.max ?? maxSegment)) * 100))}%`,
+                              background: segment.color ?? stroke,
+                            }}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : null}
 
-        {panel.actions.length > 0 ? (
-          <section>
-            <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Next</h3>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {panel.actions.map((action) => (
-                <Link
-                  key={action.href + action.label}
-                  href={action.href}
-                  className="inline-flex rounded-lg px-3 py-1.5 text-sn-sm font-semibold text-white"
-                  style={{ background: stroke }}
-                >
-                  {action.label}
-                </Link>
-              ))}
+              {panel.people.length > 1 ? (
+                <section>
+                  <p className={EYEBROW}>Details</p>
+                  <ul className="mt-3 space-y-2">
+                    {panel.people.map((person) => {
+                      const body = (
+                        <>
+                          <span className="min-w-0 truncate font-medium text-[color:var(--t1)]">{person.name}</span>
+                          <span className="shrink-0 tabular-nums text-[color:var(--t2)]">{person.detail}</span>
+                        </>
+                      );
+                      const rowClass =
+                        'flex items-center justify-between gap-4 rounded-lg border border-[color:var(--line2)] px-3 py-2.5 text-sn-sm';
+                      return (
+                        <li key={person.id}>
+                          {person.href ? (
+                            <Link href={person.href} className={`${rowClass} hover:bg-[color:var(--s2)]`}>
+                              {body}
+                            </Link>
+                          ) : (
+                            <div className={rowClass}>{body}</div>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ) : null}
+
+              {panel.bottleneck ? (
+                <section>
+                  <p className={EYEBROW}>Where it stalls</p>
+                  <p className="mt-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3.5 py-3 text-sn-sm leading-5 text-[color:var(--t1)]">
+                    {panel.bottleneck}
+                  </p>
+                </section>
+              ) : null}
+
+              {panel.impact ? (
+                <section>
+                  <p className={EYEBROW}>What it means</p>
+                  <p className="mt-2 rounded-xl border border-[color:var(--line2)] px-3.5 py-3 text-sn-sm leading-5 text-[color:var(--t1)]">
+                    {panel.impact}
+                  </p>
+                </section>
+              ) : null}
             </div>
-          </section>
-        ) : null}
 
-        {panel.bottleneck ? (
-          <section>
-            <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">Where it stalls</h3>
-            <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t1)]">{panel.bottleneck}</p>
-          </section>
+            {panel.actions.length > 0 ? (
+              <div className="flex shrink-0 flex-wrap gap-2 border-t border-[color:var(--line2)] px-6 py-4">
+                {panel.actions.map((action) => (
+                  <Link
+                    key={action.href + action.label}
+                    href={action.href}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[color:var(--t1)] px-3.5 py-2 text-sn-sm font-semibold text-[color:var(--s1)] hover:opacity-90"
+                  >
+                    {action.label}
+                    <ArrowRight className="size-3.5" aria-hidden />
+                  </Link>
+                ))}
+              </div>
+            ) : null}
+          </div>
         ) : null}
-
-        {panel.impact ? (
-          <section>
-            <h3 className="text-sn-sm font-semibold text-[color:var(--t1)]">What it means</h3>
-            <p className="mt-2 text-sn-sm leading-relaxed text-[color:var(--t1)]">{panel.impact}</p>
-          </section>
-        ) : null}
-      </div>
-    </OwnerSideDrawer>
+      </DialogContent>
+    </Dialog>
   );
 }

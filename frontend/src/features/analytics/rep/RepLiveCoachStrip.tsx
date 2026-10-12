@@ -17,7 +17,7 @@ import { isUiEmDash } from '@/lib/ui/uiEmptyDash';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { capSkillScore } from '@/components/analytics/SkillRadar';
 import type { WeeklyIntelligenceReport } from '@/components/analytics/WeeklyIntelligencePanel';
-import type { CallProfileData } from './RepDeepAnalytics';
+import type { CallProfileData } from './RepVoiceAnalytics';
 import { deltaQuip, formatSkillLabel, scoreVibe, skillMeta } from './repAnalyticsCopy';
 import { A_CARD_TITLE, A_META, IconWell } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';

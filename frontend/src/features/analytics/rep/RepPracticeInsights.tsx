@@ -56,10 +56,12 @@ export function RepPracticeInsights({
   sessions,
   personas,
   objections,
+  showRecentCalls = true,
 }: {
   sessions: Record<string, unknown>[];
   personas: PersonaItem[] | null | undefined;
   objections: ObjectionItem[] | null | undefined;
+  showRecentCalls?: boolean;
 }) {
   const recent = [...sessions]
     .map((row) => ({
@@ -74,10 +76,12 @@ export function RepPracticeInsights({
   const styles = [...(personas ?? [])].sort((a, b) => b.score - a.score).slice(0, 5);
   const blockers = [...(objections ?? [])].sort((a, b) => b.frequency - a.frequency).slice(0, 5);
 
-  if (recent.length === 0 && styles.length === 0 && blockers.length === 0) return null;
+  if ((showRecentCalls && recent.length === 0) && styles.length === 0 && blockers.length === 0) return null;
+  if (!showRecentCalls && styles.length === 0 && blockers.length === 0) return null;
 
   return (
-    <section aria-label="Practice insights" className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+    <section aria-label="Practice insights" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {showRecentCalls ? (
       <div className={cn(REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_CARD_PAD)}>
         <RepAnalyticsCardHeader
           icon={Phone}
@@ -126,6 +130,7 @@ export function RepPracticeInsights({
           <ChevronRight className="size-3.5" aria-hidden />
         </Link>
       </div>
+      ) : null}
 
       <div className={cn(REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_CARD_PAD)}>
         <RepAnalyticsCardHeader

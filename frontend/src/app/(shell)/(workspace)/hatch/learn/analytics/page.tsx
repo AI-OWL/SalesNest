@@ -4,11 +4,9 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Award,
   ChevronRight,
   Loader2,
   Play,
-  Users,
   ArrowRight,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -22,16 +20,15 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { RepAnalyticsChartBoard } from '@/features/analytics/rep/RepAnalyticsChartBoard';
 import { RepAnalyticsKpiStrip } from '@/features/analytics/rep/RepAnalyticsKpiStrip';
 import { plainSkillLabel, RADAR_SKILL_KEYS } from '@/features/analytics/rep/repAnalyticsCopy';
-import { A_CARD_TITLE, A_META, IconWell } from '@/components/analytics/analyticsUi';
-import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { A_CARD_TITLE } from '@/components/analytics/analyticsUi';
 import { specificRecommendation } from '@/lib/wording/kpiMath';
 import { wording } from '@/lib/wording/wording';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { RepDeepAnalytics } from '@/features/analytics/rep/RepDeepAnalytics';
 import { RepPracticeInsights } from '@/features/analytics/rep/RepPracticeInsights';
+import { RepSkillSuperpowersPanel } from '@/features/analytics/rep/RepSkillSuperpowersPanel';
 import { REP_ANALYTICS_DELTA_PILL_CLASS, REP_ANALYTICS_PRIMARY_BTN_CLASS } from '@/features/analytics/rep/repAnalyticsUi';
 import { RepPerformanceDateRangeControl } from '@/features/analytics/rep/RepPerformanceDateRangeControl';
-import { RepSkillSuperpowersPanel } from '@/features/analytics/rep/RepSkillSuperpowersPanel';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
 import {
@@ -578,12 +575,11 @@ function StyleFitCoachSnippet({ insight }: { insight: InsightAiResponse }) {
 
 // ─── Section chrome ───────────────────────────────────────────────────────────
 
-type ReportTab = 'overview' | 'skills' | 'practice';
+type ReportTab = 'calls' | 'courses';
 
 const REPORT_TABS = [
-  { id: 'overview' as const, label: 'Overview' },
-  { id: 'skills' as const, label: 'Skills' },
-  { id: 'practice' as const, label: 'Practice' },
+  { id: 'calls' as const, label: 'Voice calls' },
+  { id: 'courses' as const, label: 'Courses' },
 ] as const;
 
 function SectionHeading({ title, subtitle }: { title: string; subtitle?: string }) {
@@ -624,7 +620,7 @@ export default function HatchLearnAnalyticsPage() {
   const { user, initialized, profile } = useAuthStore();
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(ALL_TIME_ANALYTICS_RANGE);
   const [insightModal, setInsightModal] = useState<InsightModalKey | null>(null);
-  const [tab, setTab] = useState<ReportTab>('overview');
+  const [tab, setTab] = useState<ReportTab>('calls');
   const analyticsEnabled = Boolean(user?.id && initialized);
 
   const { data: g } = useQuery({
@@ -634,7 +630,7 @@ export default function HatchLearnAnalyticsPage() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
     retry: 1,
   });
@@ -661,19 +657,19 @@ export default function HatchLearnAnalyticsPage() {
       }
       return normalizeSessionsPayload(res.data);
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
     retry: 2,
   });
 
-  const { data: skillRadarData, isLoading: skillRadarPending } = useQuery({
+  const { data: skillRadarData, isPending: skillRadarPending } = useQuery({
     queryKey: repAnalyticsQueryKey('skill-radar', user?.id, dateRange),
     queryFn: async () => {
       const r = await authFetch<SkillRadarData>(repAnalyticsUrl('/api/analytics/skill-radar', dateRange));
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
   });
 
@@ -686,7 +682,7 @@ export default function HatchLearnAnalyticsPage() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
   });
 
@@ -699,7 +695,7 @@ export default function HatchLearnAnalyticsPage() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
   });
 
@@ -712,7 +708,7 @@ export default function HatchLearnAnalyticsPage() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
   });
 
@@ -746,7 +742,7 @@ export default function HatchLearnAnalyticsPage() {
       }
       return normalizeInsightAiPayload(r.data);
     },
-    enabled: Boolean(user?.id && initialized && insightModal),
+    enabled: Boolean(user?.id && initialized && tab === 'calls' && insightModal),
     staleTime: 20 * 60_000,
     retry: 1,
   });
@@ -760,7 +756,7 @@ export default function HatchLearnAnalyticsPage() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
   });
 
@@ -826,7 +822,6 @@ export default function HatchLearnAnalyticsPage() {
       score: Number((current as unknown as Record<string, number>)[key] ?? 0),
     })).filter((row) => row.score > 0);
   }, [skillRadarData]);
-
   const hasSkillData = (skillRadarData?.current?.calls_analyzed ?? 0) > 0;
 
   const isAllTime = dateRange.mode === 'all';
@@ -847,10 +842,12 @@ export default function HatchLearnAnalyticsPage() {
 
             <RepPageHeader
               roleLabel="Analytics"
-              pageTitle="Performance Report"
+              pageTitle={tab === 'calls' ? 'Voice Call Analytics' : 'Course Analytics'}
               subtitle={
                 dateRange.mode === 'all'
-                  ? 'All saved practice. Open a card for the breakdown.'
+                  ? tab === 'calls'
+                    ? 'All saved calls, delivery signals, and coaching opportunities.'
+                    : 'Your course progress, assessment performance, and learning consistency.'
                   : `${analyticsRangeMetricsCaption(dateRange)}. Compared with ${comparisonLead}.`
               }
               actions={<RepPerformanceDateRangeControl value={dateRange} onChange={setDateRange} />}
@@ -874,7 +871,7 @@ export default function HatchLearnAnalyticsPage() {
                   </div>
                 ) : null}
 
-                {tab === 'overview' ? (
+                {tab === 'calls' ? (
                   <>
                     <RepAnalyticsKpiStrip
                       repId={user?.id ?? 'self'}
@@ -919,72 +916,10 @@ export default function HatchLearnAnalyticsPage() {
 
                     <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="coach" />
 
-                    <section aria-label="Coaching insights">
-                      <SectionHeading title="Coaching insights" subtitle="Open a topic for the full readout." />
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        {(
-                          [
-                            {
-                              key: 'styleFit' as const,
-                              title: 'Style fit',
-                              body: 'How you score with each buyer style you have practiced.',
-                              icon: Users,
-                              shell: WORKSPACE_KPI_ICON_SHELL.blue,
-                            },
-                            {
-                              key: 'weakSpots' as const,
-                              title: 'Weak spots',
-                              body: 'Objections that show up when your scores slip.',
-                              icon: AlertTriangle,
-                              shell: WORKSPACE_KPI_ICON_SHELL.amber,
-                            },
-                            {
-                              key: 'strengths' as const,
-                              title: 'Strengths',
-                              body: 'Patterns your debriefs say you repeat on calls.',
-                              icon: Award,
-                              shell: WORKSPACE_KPI_ICON_SHELL.emerald,
-                            },
-                          ]
-                        ).map((item) => (
-                          <button
-                            key={item.key}
-                            type="button"
-                            onClick={() => setInsightModal(item.key)}
-                            className={cn(
-                              ENTERPRISE_SURFACE_STATIC,
-                              'group flex h-full flex-col gap-3 p-5 text-left transition-colors hover:border-[color:var(--line)]',
-                            )}
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <IconWell icon={item.icon} shell={item.shell} />
-                              <ChevronRight className="mt-2 size-4 text-[color:var(--t3)] transition-colors group-hover:text-[color:var(--blue)]" aria-hidden />
-                            </div>
-                            <div className="min-w-0">
-                              <p className={A_CARD_TITLE}>{item.title}</p>
-                              <p className={cn('mt-1', A_META)}>{item.body}</p>
-                            </div>
-                            <span className="mt-auto inline-flex items-center gap-1.5 pt-1 text-sn-sm font-semibold text-[color:var(--blue)]">
-                              Open
-                              <ArrowRight className="size-3.5" aria-hidden />
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </section>
-
-                    <RepPracticeInsights
-                      sessions={periodSessions}
-                      personas={personaData?.personas}
-                      objections={frictionData?.objections}
-                    />
-                  </>
-                ) : tab === 'skills' ? (
-                  <>
                     <section aria-label="Skill profile">
                       <SectionHeading
                         title="Your skill snapshot"
-                        subtitle="Eight skills that shape how your calls go. Tap a bar on the left to see coaching on the right."
+                        subtitle="Eight skills that shape how your calls go. Select a skill to see where to focus."
                       />
                       {skillRadarPending ? (
                         <RepSkillSuperpowersPanel data={null} loading />
@@ -997,16 +932,13 @@ export default function HatchLearnAnalyticsPage() {
                       )}
                     </section>
 
-                    <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="skills" />
-                  </>
-                ) : (
-                  <>
-                    <section aria-label="Practice trends">
+                    <section aria-label="Call performance trends">
                       <SectionHeading
-                        title="Practice trends"
-                        subtitle="Your pace, rhythm, and score spread for the selected range."
+                        title="Call performance"
+                        subtitle="Where your scores are heading, and how regularly you are practicing."
                       />
                       <RepAnalyticsChartBoard
+                        charts={['pace', 'rhythm']}
                         volume={practiceVolume.map((point) => ({ label: point.label, value: point.count }))}
                         scores={scoreTrend.map((point) => ({ label: point.label, value: point.roll }))}
                         skills={skillPoints}
@@ -1017,8 +949,15 @@ export default function HatchLearnAnalyticsPage() {
                       />
                     </section>
 
-                    <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="practice" />
+                    <RepPracticeInsights
+                      sessions={periodSessions}
+                      personas={personaData?.personas}
+                      objections={frictionData?.objections}
+                      showRecentCalls={false}
+                    />
                   </>
+                ) : (
+                  <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="courses" />
                 )}
               </motion.div>
             </AnimatePresence>

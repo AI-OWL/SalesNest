@@ -25,6 +25,12 @@ import { wording } from '@/lib/wording/wording';
 import { RepCallQualityBoard } from './RepDetailedMetrics';
 import { RepSkillMovement } from './RepPracticeInsights';
 import { RepLiveCoachStrip } from './RepLiveCoachStrip';
+import type { CallProfileData } from './RepVoiceAnalytics';
+import {
+  RepCourseAnalytics,
+  type ConsistencyHeatmapData,
+  type ModuleScoreItem,
+} from './RepCourseAnalytics';
 import {
   RepAnalyticsCardHeader,
   RepAnalyticsEmptyState,
@@ -34,39 +40,6 @@ import {
 import { REP_ANALYTICS_CARD_PAD } from './repAnalyticsUi';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-export type CallProfileData = {
-  calls_analyzed: number;
-  dimensions: {
-    tonality: number;
-    pacing: number;
-    objection_handling: number;
-    talk_listen_ratio: number;
-  } | null;
-  voice: {
-    sessions_with_audio: number;
-    avg_wpm: number | null;
-    avg_filler_count: number | null;
-    scores: Record<string, number>;
-    top_strengths: string[];
-    top_improvements: string[];
-  } | null;
-};
-
-export type ModuleScoreItem = {
-  label: string;
-  score: number;
-  breakdown: {
-    quiz_score: number | null;
-    activity_score: number | null;
-    voice_score: number | null;
-  };
-};
-
-export type ConsistencyHeatmapData = {
-  dates: string[];
-  counts: number[];
-};
 
 const SURFACE = repAnalyticsCardSurface;
 
@@ -347,8 +320,11 @@ export function RepDeepAnalytics({
   userId: string | undefined;
   enabled: boolean;
   dateRange: AnalyticsDateRange;
-  view: 'coach' | 'skills' | 'practice';
+  view: 'coach' | 'skills' | 'practice' | 'courses';
 }) {
+  const callsEnabled = Boolean(userId && enabled && view !== 'courses');
+  const coursesEnabled = Boolean(userId && enabled && (view === 'courses' || view === 'practice'));
+
   const { data: callProfile } = useQuery({
     queryKey: repAnalyticsQueryKey('call-profile', userId, dateRange),
     queryFn: async () => {
@@ -356,7 +332,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(userId && enabled),
+    enabled: callsEnabled && view === 'coach',
     staleTime: 60_000,
   });
 
@@ -369,7 +345,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(userId && enabled),
+    enabled: coursesEnabled,
     staleTime: 60_000,
   });
 
@@ -380,7 +356,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data.modules ?? [];
     },
-    enabled: Boolean(userId && enabled),
+    enabled: coursesEnabled,
     staleTime: 60_000,
   });
 
@@ -393,7 +369,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(userId && enabled),
+    enabled: callsEnabled,
     staleTime: 5 * 60_000,
   });
 
@@ -404,7 +380,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(userId && enabled),
+    enabled: callsEnabled,
     staleTime: 60_000,
   });
 
@@ -417,7 +393,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data.objections ?? [];
     },
-    enabled: Boolean(userId && enabled),
+    enabled: callsEnabled && view === 'coach',
     staleTime: 60_000,
   });
 
@@ -430,7 +406,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data.patterns ?? [];
     },
-    enabled: Boolean(userId && enabled),
+    enabled: callsEnabled && view === 'coach',
     staleTime: 60_000,
   });
 
@@ -438,15 +414,40 @@ export function RepDeepAnalytics({
 
   if (view === 'coach') {
     return (
-      <RepLiveCoachStrip
-        input={{
-          skillRadar,
-          weekly: weeklyReport,
-          callProfile,
-          objections: frictionData,
-          strengths: goldenData,
-        }}
-      />
+      <section className="space-y-4">
+        <RepLiveCoachStrip
+          input={{
+            skillRadar,
+            weekly: weeklyReport,
+            callProfile,
+            objections: frictionData,
+            strengths: goldenData,
+          }}
+        />
+      </section>
+    );
+  }
+
+  if (view === 'courses') {
+    return (
+      <div className="space-y-4">
+        <RepCourseAnalytics
+          modules={moduleScores}
+          loading={modulesPending}
+        />
+        <div>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            Learning activity
+          </p>
+          <h2 className="mt-1 text-lg font-semibold text-[color:var(--t1)]">
+            Progress you can act on
+          </h2>
+        </div>
+        <section aria-label="Consistency and modules" className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+          <ModuleBreakdownCard modules={moduleScores ?? null} loading={modulesPending} />
+          <ConsistencyHeatmapCard data={heatmap ?? null} loading={heatmapPending} rangeLabel={rangeLabel} />
+        </section>
+      </div>
     );
   }
 

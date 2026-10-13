@@ -572,13 +572,13 @@ export function VoiceShowcase() {
           : status === 'listening'
             ? 'Your turn. Speak as the sales rep.'
             : sessionToken
-              ? `Verified — call ${firstName} when you are ready.`
+              ? `Ready to call ${firstName}.`
               : step === 'domain'
-                ? 'Your prospect appears here after you pick an industry'
+                ? ''
                 : step === 'scenario'
-                  ? `Previewing ${firstName}. Select a buyer to continue.`
+                  ? 'Select a buyer.'
                   : step === 'contact' || step === 'verify'
-                    ? `Verify your mobile to reach ${firstName}`
+                    ? 'Verify your mobile.'
                     : `${firstName} on the line`
   const gated = step === 'contact' || step === 'verify'
 
@@ -599,10 +599,6 @@ export function VoiceShowcase() {
             Practice that sounds like the{' '}
             <span className="text-[#4f8ef7]">real call</span>
           </h2>
-          <p className="mt-2 hidden text-sn-sm leading-relaxed text-[color:var(--text-40)] sm:block">
-            Type the industry you sell into. We write two buyers for it, you verify your mobile once,
-            then you take one free call. Hang up and we score it the way Training Hub does.
-          </p>
         </div>
 
         <ol className="mb-3 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5" aria-label="Practice steps">
@@ -1012,7 +1008,7 @@ function SetupPane({
       {step === 'scenario' && scenariosLoading ? (
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden px-5 py-4" aria-busy="true">
           <p className="text-xs text-[color:var(--text-40)]" role="status">
-            Writing two buyers for {domain?.label}. This takes a few seconds.
+            Loading buyers…
           </p>
           {[0, 1].map((key) => (
             <div
@@ -1090,10 +1086,9 @@ function SetupPane({
             onSend()
           }}
         >
-          <p className="text-sm leading-relaxed text-[color:var(--text-60)]">
-            {scenario?.summary} We text a one-time code to your mobile. One free practice call per phone number — book
-            a demo when you want more.
-          </p>
+          {scenario?.summary ? (
+            <p className="text-sm leading-relaxed text-[color:var(--text-60)]">{scenario.summary}</p>
+          ) : null}
           {callQuotaUsed ? (
             <div className="rounded-xl border border-[#f07178]/30 bg-[#f07178]/10 px-3 py-2.5 text-xs leading-relaxed text-[color:var(--text-60)]">
               This number already had a free call.{' '}
@@ -1133,7 +1128,6 @@ function SetupPane({
               </span>
             </div>
           </div>
-          <p className="text-xs text-[color:var(--text-40)]">Pick your country, then enter your mobile number.</p>
           {formError ? <p className="text-xs text-[#f07178]">{formError}</p> : null}
           <button
             type="submit"
@@ -1234,9 +1228,6 @@ function AnalysisPane({
       <div className="shrink-0 border-b border-[color:var(--line2)] px-5 py-4">
         <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[#4f8ef7]">Practice analysis</p>
         <p className="mt-1 text-sm font-semibold text-[color:var(--text)]">How you did with {buyerName}</p>
-        <p className="mt-0.5 text-xs text-[color:var(--text-40)]">
-          Same read Training Hub gives after a practice call: score, what landed, and one line to try next.
-        </p>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
@@ -1365,9 +1356,6 @@ function IndustryInput({
       <label htmlFor="practice-industry" className="text-center text-lg font-semibold text-[color:var(--text)]">
         What industry do you sell into?
       </label>
-      <p className="mt-1.5 text-center text-sm text-[color:var(--text-40)]">
-        We write two realistic buyers for it in a few seconds.
-      </p>
 
       <div className="relative mt-4">
         <Building2

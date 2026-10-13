@@ -3,36 +3,38 @@
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { MOTION, useIntroOnce } from '@/components/analytics/ui/motion';
+import { MOTION, useRevealTiming } from '@/components/analytics/ui/motion';
 
-/**
- * Transform-only entrance — never fades or blurs surfaces (avoids washed-out cards).
- */
 export function Reveal({
   children,
   delay = 0,
   className,
+  /** Stretch to fill a KPI grid cell — do not use on full-width page sections. */
+  stretch = false,
 }: {
   children: ReactNode;
   delay?: number;
   className?: string;
+  stretch?: boolean;
 }) {
-  const intro = useIntroOnce();
+  const { active, duration, delay: resolvedDelay } = useRevealTiming(delay);
 
-  const frame = cn('h-full min-w-0 w-full [&>*]:h-full [&>*]:min-w-0', className);
+  const frame = cn(
+    'min-w-0 w-full',
+    stretch && 'h-full [&>*]:h-full [&>*]:min-w-0',
+    className,
+  );
 
-  if (!intro) {
+  if (!active) {
     return <div className={frame}>{children}</div>;
   }
-
-  const cappedDelay = Math.min(delay, 0.35);
 
   return (
     <motion.div
       className={frame}
-      initial={{ y: 8 }}
-      animate={{ y: 0 }}
-      transition={{ duration: MOTION.reveal, delay: cappedDelay, ease: MOTION.ease }}
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration, delay: resolvedDelay, ease: MOTION.ease }}
     >
       {children}
     </motion.div>

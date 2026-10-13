@@ -63,7 +63,10 @@ export function ViewMotion({
 }) {
   const ctx = useAnalyticsMotion();
   const reduce = useReducedMotion() === true;
-  const [intro] = useState(Boolean(ctx) && ctx?.playIntro !== false && !reduce);
+  const [intro] = useState(() => {
+    if (!ctx || reduce) return false;
+    return ctx.sequence === 'full' || ctx.quickActive;
+  });
 
   if (!ctx) {
     return (
@@ -86,7 +89,14 @@ export function ViewMotion({
   return (
     <div className={cn(A_VIEW_STACK, className)}>
       {items.map((child, index) => (
-        <Reveal key={index} delay={MOTION.delayTalk + index * MOTION.staggerTalk}>
+        <Reveal
+          key={index}
+          delay={
+            index === 0
+              ? MOTION.delayKpi
+              : MOTION.delayCharts + (index - 1) * MOTION.staggerChart
+          }
+        >
           {child}
         </Reveal>
       ))}

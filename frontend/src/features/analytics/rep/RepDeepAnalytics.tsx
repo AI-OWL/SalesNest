@@ -10,7 +10,6 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { authFetch } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
 import type { WeeklyIntelligenceReport } from '@/components/analytics/WeeklyIntelligencePanel';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
@@ -102,10 +101,11 @@ export function ConsistencyHeatmapCard({
 
   if (loading) {
     return (
-      <div className={cn(SURFACE, REP_ANALYTICS_CARD_PAD)}>
-        <Skeleton className="mb-4 h-10 w-48 rounded bg-[color:var(--s2)]" />
-        <Skeleton className="h-24 w-full rounded bg-[color:var(--s2)]" />
-      </div>
+      <div
+        className={cn(SURFACE, REP_ANALYTICS_CARD_PAD, 'min-h-[180px]')}
+        aria-busy="true"
+        aria-label="Loading streak map"
+      />
     );
   }
 
@@ -113,7 +113,7 @@ export function ConsistencyHeatmapCard({
     <div className={cn(SURFACE, REP_ANALYTICS_CARD_PAD)}>
       <RepAnalyticsCardHeader
         icon={Zap}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
+        iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
         title="Rep streak map"
         subtitle={
           rangeLabel
@@ -194,14 +194,11 @@ export function ModuleBreakdownCard({
   const [openModule, setOpenModule] = useState<ModuleScoreItem | null>(null);
   if (loading) {
     return (
-      <div className={cn(SURFACE, REP_ANALYTICS_CARD_PAD)}>
-        <Skeleton className="mb-4 h-10 w-48 rounded bg-[color:var(--s2)]" />
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-lg bg-[color:var(--s2)]" />
-          ))}
-        </div>
-      </div>
+      <div
+        className={cn(SURFACE, REP_ANALYTICS_CARD_PAD, 'min-h-[180px]')}
+        aria-busy="true"
+        aria-label="Loading module breakdown"
+      />
     );
   }
 

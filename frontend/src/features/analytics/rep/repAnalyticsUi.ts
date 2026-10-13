@@ -1,20 +1,15 @@
-import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { ANALYTICS_CARD, ANALYTICS_CARD_HOVER } from '@/components/analytics/ui/motion';
 import { cn } from '@/lib/utils';
 
-/** KPI metric tiles — aligned with workspace `KPI_TILE_SURFACE` (light paper, dark `--s3` slab). */
+/** KPI metric tiles — same shell as admin `StatCard`. */
 export const REP_ANALYTICS_KPI_TILE_CLASS = cn(
-  'isolate flex min-h-[132px] min-w-0 flex-col overflow-hidden',
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)]',
-  'shadow-[0_1px_2px_rgba(16,24,40,0.04)]',
-  'dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]',
-  'transition-[transform,border-color,box-shadow] duration-200',
-  'motion-safe:hover:-translate-y-px',
-  'hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
-  'dark:hover:border-[color:rgba(255,255,255,0.18)] dark:hover:shadow-[0_4px_18px_rgba(0,0,0,0.35)]',
+  ANALYTICS_CARD,
+  ANALYTICS_CARD_HOVER,
+  'isolate flex min-h-[140px] min-w-0 flex-col overflow-hidden p-5 text-[color:var(--t1)]',
 );
 
 /** Analytics cards — same surface as admin analytics panels. */
-export const REP_ANALYTICS_CARD_SURFACE = ENTERPRISE_SURFACE_STATIC;
+export const REP_ANALYTICS_CARD_SURFACE = ANALYTICS_CARD;
 
 /** Card padding shared with admin analytics panels (`ADMIN_DENSE_PANEL`). */
 export const REP_ANALYTICS_CARD_PAD = 'p-5 sm:p-6';
@@ -61,7 +56,7 @@ export const repAnalyticsUi = {
   sectionLabel:
     'text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t3)]',
   sectionGap: 'space-y-6',
-  kpiGrid: 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4',
+  kpiGrid: 'grid w-full auto-rows-fr grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-4',
   kpiTile: REP_ANALYTICS_KPI_TILE_CLASS,
   panel: 'overflow-hidden rounded-2xl bg-[color:var(--s2)]/16',
   panelSection: 'px-5 py-5 sm:px-6 sm:py-6',

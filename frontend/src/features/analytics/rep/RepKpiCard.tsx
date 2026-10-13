@@ -1,45 +1,37 @@
 import type { LucideIcon } from 'lucide-react';
-import type { AnalyticsAccent } from '@/components/analytics/analyticsAccent';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
-import { cn } from '@/lib/utils';
+import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
 
+/** Rep skill row — same shell as admin analytics KPIs. */
 export function RepKpiCard({
   label,
   value,
   change,
-  changeClassName,
   icon,
-  iconShell,
-  className,
   onClick,
   selected,
-  accent = 'blue',
+  tone = 'default',
 }: {
   label: string;
   value: string;
   change: string;
-  changeClassName?: string;
   icon: LucideIcon;
   iconShell?: string;
   className?: string;
   onClick?: () => void;
   selected?: boolean;
-  accent?: AnalyticsAccent;
+  accent?: string;
+  changeClassName?: string;
+  tone?: StatTone;
 }) {
   return (
-    <WorkspaceKpiStatisticCard
+    <StatCard
       title={label}
-      valueDisplay={value}
-      priorDisplay={change}
-      priorMuted={!changeClassName}
-      priorClassName={cn(changeClassName, changeClassName && '[&_span]:text-inherit')}
-      headerIcon={icon}
-      headerIconShellClassName={iconShell}
-      className={className}
-      accent={accent}
-      selected={selected}
+      value={value}
+      hint={change}
+      icon={icon}
+      tone={tone}
+      active={selected}
       onClick={onClick}
-      ariaLabel={onClick ? `${label}: ${value}. Open the breakdown.` : undefined}
     />
   );
 }

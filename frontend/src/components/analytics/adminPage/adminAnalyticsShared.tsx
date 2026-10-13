@@ -27,9 +27,17 @@ import { AnalyticsKpiDrawer, type AnalyticsKpiPart } from '@/components/analytic
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { KpiGrid, kpiColumnsFor } from '@/components/analytics/ui/KpiGrid';
+import { Reveal } from '@/components/analytics/ui/Reveal';
 import { Skeleton } from '@/components/analytics/ui/Skeleton';
 import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
-import { ANALYTICS_CARD, MOTION, useIntroOnce } from '@/components/analytics/ui/motion';
+import {
+  ANALYTICS_CARD,
+  MOTION,
+  resolveRevealTiming,
+  staggerDelay,
+  useAnalyticsMotion,
+  useReducedMotionPref,
+} from '@/components/analytics/ui/motion';
 import {
   WorkspaceKpiStatisticCard,
   type WorkspaceKpiStatisticTone,
@@ -335,8 +343,8 @@ export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
           const featured = i === heroIndex;
           const progress = featured ? heroProgress(m) : null;
           return (
+            <Reveal key={m.title} delay={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)} stretch>
             <StatCard
-              key={m.title}
               title={m.title}
               value={m.value}
               hint={featured && progress != null ? heroStatus(m, progress) : m.caption}
@@ -350,6 +358,7 @@ export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
               active={openTitle === m.title}
               onClick={() => setOpenTitle((current) => (current === m.title ? null : m.title))}
             />
+            </Reveal>
           );
         })}
       </KpiGrid>
@@ -606,6 +615,7 @@ export function AdminDetailTable({
   variant = 'default',
   bareToolbar = false,
   builtinSearch = true,
+  rowEntranceDelay = MOTION.delayTables,
 }: {
   columns: AdminTableColumn[];
   rows: AdminTableRow[];
@@ -622,6 +632,8 @@ export function AdminDetailTable({
   bareToolbar?: boolean;
   /** Shared “Search...” field above a custom toolbar. Off when the table has its own search. */
   builtinSearch?: boolean;
+  /** Base delay for staggered row entrance */
+  rowEntranceDelay?: number;
   /** Override footer copy; defaults to “N rows”. */
   footerLabel?: string;
   /** Nested tables under a parent table use a lighter shell. */
@@ -644,8 +656,8 @@ export function AdminDetailTable({
   const [query, setQuery] = useState('');
   const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
-  const intro = useIntroOnce();
-  const reduce = useReducedMotion() === true;
+  const motionCtx = useAnalyticsMotion();
+  const reduceMotion = useReducedMotionPref();
 
   const filteredRows = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -728,8 +740,9 @@ export function AdminDetailTable({
               </thead>
               <tbody>
                 {pageRows.map((row, rowIndex) => {
-                  const reveal = intro && !reduce;
-                  const rowDelay = MOTION.delayRows + Math.min(rowIndex, 8) * MOTION.staggerRow;
+                  const rowDelay =
+                    rowEntranceDelay + Math.min(rowIndex, 12) * MOTION.staggerRow;
+                  const timing = resolveRevealTiming(motionCtx, reduceMotion, rowDelay);
                   return (
                   <motion.tr
                     key={row.key}
@@ -747,11 +760,11 @@ export function AdminDetailTable({
                     }
                     tabIndex={row.onClick ? 0 : undefined}
                     aria-selected={row.selected || undefined}
-                    initial={reveal ? { y: 8 } : false}
-                    animate={{ y: 0 }}
+                    initial={timing.active ? { opacity: 0, y: 12 } : false}
+                    animate={{ opacity: 1, y: 0 }}
                     transition={
-                      reveal
-                        ? { duration: MOTION.reveal, delay: rowDelay, ease: MOTION.ease }
+                      timing.active
+                        ? { duration: timing.duration, delay: timing.delay, ease: MOTION.ease }
                         : { duration: 0 }
                     }
                     className={cn(

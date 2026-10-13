@@ -1,12 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AnalyticsErrorCard } from '@/components/analytics/ui/ChartCard';
 import { AnalyticsMotionProvider, MOTION } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -81,7 +80,10 @@ export default function AdminAnalyticsPage() {
   const setSelectedTeamId = useAdminAnalyticsStore((s) => s.setSelectedTeamId);
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
   const [conversationId, setConversationId] = useState<string | null>(null);
-  const [playIntro, setPlayIntro] = useState(true);
+  const [sequence, setSequence] = useState<'full' | 'idle'>('full');
+  const [quickActive, setQuickActive] = useState(false);
+  const skipQuickRef = useRef(true);
+  const fullSequenceStartedRef = useRef(false);
 
   useEffect(() => {
     const param = searchParams.get('section');
@@ -322,19 +324,24 @@ export default function AdminAnalyticsPage() {
     (section === 'onboarding' && gapsQuery.error) ||
     null;
 
-  const sectionFetching =
-    !sectionLoading &&
-    ((section === 'team' &&
-      (overviewQuery.isFetching || progressQuery.isFetching || flagsQuery.isFetching || managerBriefQuery.isFetching)) ||
-      (section === 'courses' && coursesSectionQuery.isFetching) ||
-      (section === 'voice' && voiceQuery.isFetching) ||
-      (section === 'crm' && crmQuery.isFetching) ||
-      (section === 'onboarding' && gapsQuery.isFetching));
+  const contentReady = !sectionLoading && !sectionError;
 
   useEffect(() => {
-    if (sectionLoading || sectionError) return;
-    setPlayIntro(false);
-  }, [sectionLoading, sectionError]);
+    if (!contentReady || fullSequenceStartedRef.current) return;
+    fullSequenceStartedRef.current = true;
+    const end = window.setTimeout(() => setSequence('idle'), MOTION.fullSequenceMs);
+    return () => window.clearTimeout(end);
+  }, [contentReady]);
+
+  useEffect(() => {
+    if (skipQuickRef.current) {
+      skipQuickRef.current = false;
+      return;
+    }
+    setQuickActive(true);
+    const end = window.setTimeout(() => setQuickActive(false), MOTION.quickSequenceMs);
+    return () => window.clearTimeout(end);
+  }, [section, dateRange, selectedTeamId]);
 
   const retrySection = useCallback(() => {
     if (section === 'team') {
@@ -395,7 +402,7 @@ export default function AdminAnalyticsPage() {
   const showTeamFilter = section === 'team';
 
   return (
-    <AnalyticsMotionProvider playIntro={playIntro}>
+    <AnalyticsMotionProvider sequence={sequence} quickActive={quickActive}>
     <div className={cn('w-full min-w-0 overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
         <Reveal delay={MOTION.delayTitle}>
@@ -458,29 +465,18 @@ export default function AdminAnalyticsPage() {
         <div
           key={section}
           className={cn(
-            'relative mt-6 min-w-0',
+            'mt-6 min-w-0',
             section === 'crm' ? 'space-y-3' : 'space-y-5 sm:space-y-6',
           )}
         >
-            {sectionFetching ? (
-              <div
-                className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px overflow-hidden bg-[color:var(--line2)]"
-                role="status"
-                aria-live="polite"
-                aria-label="Refreshing analytics"
-              >
-                <div className="sn-route-loading-progress h-full w-2/5 bg-[color:var(--blue)]" />
-              </div>
-            ) : null}
             {sectionError ? (
               <AnalyticsErrorCard
                 message={(sectionError as Error).message ?? 'Please try again.'}
                 onRetry={retrySection}
               />
-            ) : sectionLoading ? (
-              <RouteMorphLoading label="Loading analytics" variant="embedded" />
-            ) : (
+            ) : sectionLoading ? null : (
               <>
+                <Reveal delay={MOTION.delayReading}>
                 <AnalyticsReportReading
                   combined={combinedReading}
                   conversations={conversations}
@@ -488,6 +484,7 @@ export default function AdminAnalyticsPage() {
                   onSelect={setConversationId}
                   periodLabel={analyticsRangeMetricsCaption(dateRange)}
                 />
+                </Reveal>
                 {section === 'team' ? (
                   <TeamAnalyticsSection
                     reps={reps}
@@ -524,9 +521,7 @@ export default function AdminAnalyticsPage() {
                   <CrmIntegrationsAnalyticsSection data={crmQuery.data} dateRange={dateRange} />
                 ) : section === 'onboarding' && gapsQuery.data ? (
                   <OnboardingDnaAnalyticsSection sectionData={gapsQuery.data} />
-                ) : (
-                  <RouteMorphLoading label="Loading analytics" variant="embedded" />
-                )}
+                ) : null}
               </>
             )}
         </div>

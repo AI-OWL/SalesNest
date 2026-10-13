@@ -99,7 +99,6 @@ import { useChartMotion } from '@/components/analytics/ui/chartMotion';
 import { EmptyState } from '@/components/analytics/ui/EmptyState';
 import { FunnelBars } from '@/components/analytics/ui/FunnelBars';
 import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
-import { Leaderboard } from '@/components/analytics/ui/Leaderboard';
 import { MOTION, staggerDelay } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
 import { StatCard } from '@/components/analytics/ui/StatCard';
@@ -848,8 +847,8 @@ export function TeamAnalyticsSection({
               tile.tone === 'red' ? 'risk' : tile.tone === 'yellow' ? 'watch' : 'default';
             const ready = tile.id === 'ready' ? certificationSnapshot(reps) : null;
             return (
+              <Reveal key={tile.id} delay={staggerDelay(MOTION.delayKpi, index, MOTION.staggerKpi)} stretch>
               <StatCard
-                key={tile.id}
                 title={tile.label}
                 value={tile.value}
                 hint={ready?.status ?? tile.hint}
@@ -865,6 +864,7 @@ export function TeamAnalyticsSection({
                 active={openTile === tile.id}
                 onClick={() => setOpenTile((cur) => (cur === tile.id ? null : tile.id))}
               />
+              </Reveal>
             );
           })}
         </KpiGrid>
@@ -888,6 +888,7 @@ export function TeamAnalyticsSection({
 
       {/* Certification blockers — owner-critical lagging modules */}
       {(brief.lackingCourses?.length ?? 0) > 0 ? (
+        <Reveal delay={MOTION.delayTables}>
         <AdminBlock
           title="Certification blockers"
           subtitle="Modules with the most reps stuck — fix content or coach these first"
@@ -924,6 +925,7 @@ export function TeamAnalyticsSection({
             }))}
           />
         </AdminBlock>
+        </Reveal>
       ) : null}
 
       {/* Charts — 2×2 equal panels */}
@@ -1167,7 +1169,7 @@ export function TeamAnalyticsSection({
       </div>
       </Reveal>
 
-      <Reveal delay={MOTION.delayCharts}>
+      <Reveal delay={staggerDelay(MOTION.delayCharts, 0, MOTION.staggerChart)}>
         <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>
           <ChartCard
             title="Call score"
@@ -1202,37 +1204,8 @@ export function TeamAnalyticsSection({
         </div>
       </Reveal>
 
-      <Reveal delay={staggerDelay(MOTION.delayCharts, 1, MOTION.staggerTalk)}>
-        <ChartCard title="Leaderboard" subtitle="Highest call score, then training progress.">
-          <Leaderboard
-            rows={[...reps]
-              .sort(
-                (a, b) =>
-                  (b.avg_score ?? -1) - (a.avg_score ?? -1) ||
-                  (b.progress_percent ?? 0) - (a.progress_percent ?? 0),
-              )
-              .slice(0, 6)
-              .map((rep) => {
-                const name = rep.full_name?.trim() || rep.email?.split('@')[0] || 'Rep';
-                return {
-                  id: rep.user_id,
-                  name,
-                  pct: Math.round(rep.progress_percent ?? 0),
-                  valueLabel:
-                    typeof rep.avg_score === 'number' && rep.avg_score > 0
-                      ? String(Math.round(rep.avg_score))
-                      : `${Math.round(rep.progress_percent ?? 0)}%`,
-                  meta: stageFor(rep, heatmap),
-                };
-              })}
-            onSelect={setSelectedMemberId}
-            emptyTitle="No reps yet"
-            emptyHint="Rankings appear when the team has enrolled reps."
-          />
-        </ChartCard>
-      </Reveal>
-
       {/* Roster — full width */}
+      <Reveal delay={MOTION.delayTables}>
       <AdminBlock
         title="Roster"
         subtitle="Attention first · progress, pending drills, stuck modules"
@@ -1398,6 +1371,7 @@ export function TeamAnalyticsSection({
           })}
         />
       </AdminBlock>
+      </Reveal>
     </ViewMotion>
   );
 }

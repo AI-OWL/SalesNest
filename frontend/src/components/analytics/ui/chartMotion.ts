@@ -6,9 +6,9 @@ import { MOTION, useAnalyticsMotion } from '@/components/analytics/ui/motion';
 
 export function useChartMotion() {
   const ctx = useAnalyticsMotion();
-  const [intro] = useState(ctx?.playIntro === true);
+  const [fullIntro] = useState(ctx?.sequence === 'full');
   const reduce = useReducedMotion() === true;
-  const active = intro && !reduce;
+  const active = fullIntro && !reduce;
   return {
     isAnimationActive: active,
     animationDuration: MOTION.chart,

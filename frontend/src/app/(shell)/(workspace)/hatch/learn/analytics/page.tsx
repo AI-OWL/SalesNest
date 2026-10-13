@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ChevronRight,
@@ -10,12 +10,12 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   ADMIN_DENSE_PANEL_SUB,
   ADMIN_SECTION_TITLE,
-  PANEL_MOTION,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { AnalyticsMotionProvider, MOTION, staggerDelay } from '@/components/analytics/ui/motion';
+import { Reveal } from '@/components/analytics/ui/Reveal';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { RepAnalyticsChartBoard } from '@/features/analytics/rep/RepAnalyticsChartBoard';
 import { RepAnalyticsKpiStrip } from '@/features/analytics/rep/RepAnalyticsKpiStrip';
@@ -46,7 +46,7 @@ import { useAuthStore } from '@/store/authStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { cn } from '@/lib/utils';
-import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { ANALYTICS_CARD } from '@/components/analytics/ui/motion';
 import { HATCH_WARN_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
 import {
   Dialog,
@@ -621,7 +621,25 @@ export default function HatchLearnAnalyticsPage() {
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(ALL_TIME_ANALYTICS_RANGE);
   const [insightModal, setInsightModal] = useState<InsightModalKey | null>(null);
   const [tab, setTab] = useState<ReportTab>('calls');
+  const [sequence, setSequence] = useState<'full' | 'idle'>('full');
+  const [quickActive, setQuickActive] = useState(false);
+  const skipQuickRef = useRef(true);
   const analyticsEnabled = Boolean(user?.id && initialized);
+
+  useEffect(() => {
+    const end = window.setTimeout(() => setSequence('idle'), MOTION.fullSequenceMs);
+    return () => window.clearTimeout(end);
+  }, []);
+
+  useEffect(() => {
+    if (skipQuickRef.current) {
+      skipQuickRef.current = false;
+      return;
+    }
+    setQuickActive(true);
+    const end = window.setTimeout(() => setQuickActive(false), MOTION.quickSequenceMs);
+    return () => window.clearTimeout(end);
+  }, [tab, dateRange]);
 
   const { data: g } = useQuery({
     queryKey: ['gamification-me', user?.id],
@@ -837,9 +855,11 @@ export default function HatchLearnAnalyticsPage() {
   const isNewToAnalytics = !allSessions.some(isCompletedSimulation);
 
   return (
+    <AnalyticsMotionProvider sequence={sequence} quickActive={quickActive}>
     <HatchLearnDashboardShell>
-          <div className="sn-dashboard-readable w-full">
+          <div className="sn-dashboard-readable w-full space-y-5 sm:space-y-6">
 
+            <Reveal delay={MOTION.delayTitle}>
             <RepPageHeader
               roleLabel="Analytics"
               pageTitle={tab === 'calls' ? 'Voice Call Analytics' : 'Course Analytics'}
@@ -852,8 +872,9 @@ export default function HatchLearnAnalyticsPage() {
               }
               actions={<RepPerformanceDateRangeControl value={dateRange} onChange={setDateRange} />}
             />
+            </Reveal>
 
-            <div className="-mt-3 overflow-x-auto border-b border-[color:var(--line2)]">
+            <div className="overflow-x-auto border-b border-[color:var(--line2)]">
               <PageSectionTabBar
                 tabs={REPORT_TABS}
                 active={tab}
@@ -863,8 +884,7 @@ export default function HatchLearnAnalyticsPage() {
               />
             </div>
 
-            <AnimatePresence mode="wait">
-              <motion.div key={tab} className="mt-6 space-y-5 sm:space-y-6" {...PANEL_MOTION}>
+            <div key={tab} className="min-w-0 space-y-5 sm:space-y-6">
                 {sessionsFailed ? (
                   <div className={cn(HATCH_WARN_ALERT_BANNER_CLASS, 'rounded-lg px-4 py-3 text-sn-sm leading-snug')} role="alert">
                     Could not load practice sessions, so simulation counts may be incomplete. Refresh and try again.
@@ -894,7 +914,7 @@ export default function HatchLearnAnalyticsPage() {
                     {isNewToAnalytics && (
                       <section
                         aria-label="Getting started"
-                        className={cn(ENTERPRISE_SURFACE_STATIC, 'px-5 py-5 sm:px-6')}
+                        className={cn(ANALYTICS_CARD, 'px-5 py-5 sm:p-6')}
                       >
                         <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Getting started</p>
                         <h2 className={cn('mt-1.5', A_CARD_TITLE)}>Practice to fill in this report</h2>
@@ -914,7 +934,9 @@ export default function HatchLearnAnalyticsPage() {
                       </section>
                     )}
 
+                    <Reveal delay={MOTION.delayCharts}>
                     <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="coach" />
+                    </Reveal>
 
                     <section aria-label="Skill profile">
                       <SectionHeading
@@ -922,11 +944,13 @@ export default function HatchLearnAnalyticsPage() {
                         subtitle="Eight skills that shape how your calls go. Select a skill to see where to focus."
                       />
                       {skillRadarPending ? (
-                        <RepSkillSuperpowersPanel data={null} loading />
+                        <div className={cn(ANALYTICS_CARD, 'min-h-[200px] p-5 sm:p-6')} aria-busy="true" aria-label="Loading skill snapshot" />
                       ) : hasSkillData && skillRadarData?.current ? (
+                        <Reveal delay={MOTION.delayCharts}>
                         <RepSkillSuperpowersPanel data={skillRadarData} loading={false} />
+                        </Reveal>
                       ) : (
-                        <div className={cn(ENTERPRISE_SURFACE_STATIC, 'p-5 sm:p-6')}>
+                        <div className={cn(ANALYTICS_CARD, 'p-5 sm:p-6')}>
                           <EmptyInsight message="No skill data yet." />
                         </div>
                       )}
@@ -937,6 +961,7 @@ export default function HatchLearnAnalyticsPage() {
                         title="Call performance"
                         subtitle="Where your scores are heading, and how regularly you are practicing."
                       />
+                      <Reveal delay={staggerDelay(MOTION.delayCharts, 1, MOTION.staggerChart)}>
                       <RepAnalyticsChartBoard
                         charts={['pace', 'rhythm']}
                         volume={practiceVolume.map((point) => ({ label: point.label, value: point.count }))}
@@ -947,20 +972,24 @@ export default function HatchLearnAnalyticsPage() {
                           score: sessionScore(row),
                         }))}
                       />
+                      </Reveal>
                     </section>
 
+                    <Reveal delay={MOTION.delayTables}>
                     <RepPracticeInsights
                       sessions={periodSessions}
                       personas={personaData?.personas}
                       objections={frictionData?.objections}
                       showRecentCalls={false}
                     />
+                    </Reveal>
                   </>
                 ) : (
+                  <Reveal delay={MOTION.delayKpi}>
                   <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="courses" />
+                  </Reveal>
                 )}
-              </motion.div>
-            </AnimatePresence>
+            </div>
 
             <Dialog open={insightModal != null} onOpenChange={(open) => { if (!open) setInsightModal(null); }}>
               <DialogContent
@@ -1183,5 +1212,6 @@ export default function HatchLearnAnalyticsPage() {
 
           </div>{/* end sn-dashboard-readable */}
         </HatchLearnDashboardShell>
+    </AnalyticsMotionProvider>
   );
 }

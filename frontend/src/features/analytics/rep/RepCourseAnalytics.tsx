@@ -14,8 +14,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
+import { StatCard } from '@/components/analytics/ui/StatCard';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { cn } from '@/lib/utils';
 import {
@@ -304,8 +305,6 @@ function CourseKpis({
     value: string;
     prior: string;
     icon: typeof CheckCircle2;
-    shell: string;
-    accent: 'emerald' | 'amber' | 'violet' | 'rose';
   }> = [
     {
       id: 'completion',
@@ -313,8 +312,6 @@ function CourseKpis({
       value: `${completion}%`,
       prior: `${completed} of ${total} modules complete`,
       icon: CheckCircle2,
-      shell: WORKSPACE_KPI_ICON_SHELL.emerald,
-      accent: 'emerald',
     },
     {
       id: 'progress',
@@ -322,8 +319,6 @@ function CourseKpis({
       value: String(inProgress),
       prior: inProgress ? 'Started and not finished' : 'Nothing currently open',
       icon: Play,
-      shell: WORKSPACE_KPI_ICON_SHELL.amber,
-      accent: 'amber',
     },
     {
       id: 'knowledge',
@@ -331,8 +326,6 @@ function CourseKpis({
       value: quizAverage != null ? String(quizAverage) : '—',
       prior: quizAverage != null ? 'Quiz and knowledge checks' : 'No quiz scores yet',
       icon: GraduationCap,
-      shell: WORKSPACE_KPI_ICON_SHELL.violet,
-      accent: 'violet',
     },
     {
       id: 'voice',
@@ -340,30 +333,25 @@ function CourseKpis({
       value: voiceAverage != null ? String(voiceAverage) : '—',
       prior: voiceAverage != null ? 'Module voice assessments' : 'No voice assessments yet',
       icon: Award,
-      shell: WORKSPACE_KPI_ICON_SHELL.orange,
-      accent: 'rose',
     },
   ];
 
   return (
-    <section aria-label="Course summary metrics" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {cards.map((card, index) => (
-        <WorkspaceKpiStatisticCard
-          key={card.id}
-          title={card.title}
-          valueDisplay={card.value}
-          priorDisplay={card.prior}
-          priorMuted
-          tone="neutral"
-          headerIcon={card.icon}
-          headerIconShellClassName={card.shell}
-          accent={card.accent}
-          motionDelayMs={index * 45}
-          selected={openId === card.id}
-          onClick={() => setOpenId(card.id)}
-          ariaLabel={`${card.title}: ${card.value}. Open the breakdown.`}
-        />
-      ))}
+    <section aria-label="Course summary metrics">
+      <KpiGrid columns={4} label="Course summary metrics">
+        {cards.map((card) => (
+          <StatCard
+            key={card.id}
+            title={card.title}
+            value={card.value}
+            hint={card.prior}
+            icon={card.icon}
+            progress={card.id === 'completion' ? completion : undefined}
+            active={openId === card.id}
+            onClick={() => setOpenId(card.id)}
+          />
+        ))}
+      </KpiGrid>
       <CourseKpiPanel
         id={openId}
         modules={modules}

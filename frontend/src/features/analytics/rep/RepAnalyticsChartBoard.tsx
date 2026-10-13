@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 import {
   Bar,
   BarChart,
@@ -11,39 +11,16 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { CalendarDays, PieChart, TrendingUp } from 'lucide-react';
 import { scoreMarkColor } from '@/components/analytics/analyticsAccent';
 import { ForecastOutlookChart } from '@/components/analytics/ForecastOutlookChart';
-import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { projectSeries } from '@/lib/analytics/forecastSeries';
 import { wording } from '@/lib/wording/wording';
 import { cn } from '@/lib/utils';
-import { RepAnalyticsCardHeader, scoreTextTone } from './RepAnalyticsCards';
+import { ChartCard } from '@/components/analytics/ui/ChartCard';
+import { scoreTextTone } from './RepAnalyticsCards';
 import { scoreBands, weekdaySegments, type RepSeriesPoint, type RepSkillPoint } from './repKpiPanels';
-import { REP_ANALYTICS_CARD_PAD, REP_ANALYTICS_CARD_SURFACE } from './repAnalyticsUi';
 
 const copy = wording.rep.screens.analytics;
-
-function ChartCard({
-  icon,
-  iconShell,
-  title,
-  subtitle,
-  children,
-}: {
-  icon: typeof CalendarDays;
-  iconShell: string;
-  title: string;
-  subtitle: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className={cn(REP_ANALYTICS_CARD_SURFACE, 'flex min-w-0 flex-col overflow-hidden', REP_ANALYTICS_CARD_PAD)}>
-      <RepAnalyticsCardHeader icon={icon} iconShell={iconShell} title={title} subtitle={subtitle} />
-      {children}
-    </section>
-  );
-}
 
 function Tip({
   active,
@@ -100,8 +77,6 @@ export function RepAnalyticsChartBoard({
     <section aria-label="Practice charts" className="grid grid-cols-1 gap-4 xl:grid-cols-2">
       {shown.has('pace') ? (
       <ChartCard
-        icon={TrendingUp}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
         title={copy.pace}
         subtitle="Solid line is what you already scored. Dashed line continues that pace."
       >
@@ -111,8 +86,6 @@ export function RepAnalyticsChartBoard({
 
       {shown.has('rhythm') ? (
       <ChartCard
-        icon={CalendarDays}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
         title="Practice rhythm"
         subtitle="Each bar is a slice of the range. Blue means you practiced."
       >
@@ -140,8 +113,6 @@ export function RepAnalyticsChartBoard({
 
       {shown.has('skills') ? (
       <ChartCard
-        icon={PieChart}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
         title={copy.skills}
         subtitle="Blue is 65 or higher. Orange is the skill to prep before the next call."
       >
@@ -169,8 +140,6 @@ export function RepAnalyticsChartBoard({
 
       {shown.has('weekdays') ? (
       <ChartCard
-        icon={CalendarDays}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
         title={copy.weekdays}
         subtitle="Same blue as practice rhythm. The number under each day is the average score."
       >

@@ -3,7 +3,13 @@
 import { motion } from 'framer-motion';
 import { AvatarInitial } from '@/components/analytics/ui/AvatarInitial';
 import { EmptyState } from '@/components/analytics/ui/EmptyState';
-import { MOTION, useIntroOnce, ANALYTICS_SECONDARY } from '@/components/analytics/ui/motion';
+import { Reveal } from '@/components/analytics/ui/Reveal';
+import {
+  MOTION,
+  staggerDelay,
+  useIntroOnce,
+  ANALYTICS_SECONDARY,
+} from '@/components/analytics/ui/motion';
 import { cn } from '@/lib/utils';
 
 export type LeaderboardRow = {
@@ -25,7 +31,7 @@ export function Leaderboard({
   emptyHint?: string;
   onSelect?: (id: string) => void;
 }) {
-  const intro = useIntroOnce();
+  const chartIntro = useIntroOnce();
 
   if (rows.length === 0) {
     return <EmptyState title={emptyTitle} hint={emptyHint} />;
@@ -48,9 +54,15 @@ export function Leaderboard({
                 <motion.div
                   className="h-full w-full rounded-full bg-[color:var(--blue)]"
                   style={{ originX: 0 }}
-                  initial={intro ? { scaleX: 0 } : false}
+                  initial={chartIntro ? { scaleX: 0 } : false}
                   animate={{ scaleX: Math.max(pct, 0) / 100 }}
-                  transition={{ duration: 0.7, delay: intro ? MOTION.delayCharts + index * 0.05 : 0, ease: MOTION.ease }}
+                  transition={{
+                    duration: MOTION.chart / 1000,
+                    delay: chartIntro
+                      ? staggerDelay(MOTION.delayLeaderboard, index, MOTION.staggerRow)
+                      : 0,
+                    ease: MOTION.ease,
+                  }}
                 />
               </div>
             </div>
@@ -58,6 +70,7 @@ export function Leaderboard({
         );
         return (
           <li key={row.id}>
+            <Reveal delay={staggerDelay(MOTION.delayLeaderboard, index, MOTION.staggerRow)}>
             {onSelect ? (
               <button
                 type="button"
@@ -69,6 +82,7 @@ export function Leaderboard({
             ) : (
               <div className="flex items-center gap-3 px-1.5 py-2">{body}</div>
             )}
+            </Reveal>
           </li>
         );
       })}

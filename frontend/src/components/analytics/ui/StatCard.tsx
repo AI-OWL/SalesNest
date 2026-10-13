@@ -10,6 +10,7 @@ import {
   ANALYTICS_CARD_HOVER,
   ANALYTICS_SECONDARY,
 } from '@/components/analytics/ui/motion';
+import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 export type StatTone = 'default' | 'watch' | 'risk';
 
@@ -36,7 +37,7 @@ export function StatCard({
   spark,
   showSpark = false,
   progress,
-  highlight = false,
+  highlight: _highlight = false,
   icon: Icon,
   tone = 'default',
   active = false,
@@ -54,7 +55,7 @@ export function StatCard({
   showSpark?: boolean;
   /** 0–100. Draws a thin progress bar in the bottom slot. */
   progress?: number | null;
-  /** Blue-tinted featured style. Same size as every other card. */
+  /** Reserved for parity with metric rows; no special surface tint. */
   highlight?: boolean;
   icon?: LucideIcon;
   tone?: StatTone;
@@ -78,10 +79,8 @@ export function StatCard({
         ANALYTICS_CARD_HOVER,
         STAT_CARD_MIN_H,
         'flex h-full w-full min-w-0 flex-col overflow-hidden p-5 text-left',
-        highlight &&
-          'border-[color:color-mix(in_oklab,var(--blue)_32%,var(--line2))] bg-[linear-gradient(165deg,color-mix(in_oklab,var(--blue)_12%,var(--s1)),var(--s1)_62%)] shadow-[0_0_0_1px_color-mix(in_oklab,var(--blue)_14%,transparent)] dark:bg-[linear-gradient(165deg,color-mix(in_oklab,var(--blue)_20%,var(--s3)),var(--s3)_64%)]',
         onClick && 'cursor-pointer',
-        active && 'border-[color:color-mix(in_oklab,var(--blue)_45%,var(--line2))]',
+        active && 'border-[color:color-mix(in_oklab,var(--t1)_18%,var(--line2))]',
         className,
       )}
     >
@@ -89,13 +88,18 @@ export function StatCard({
         <p
           className={cn(
             'min-w-0 truncate pt-1 text-sn-xs font-semibold uppercase tracking-[0.06em]',
-            highlight ? 'text-[color:var(--blue)]' : 'text-[color:var(--t2)]',
+            'text-[color:var(--t2)]',
           )}
         >
           {title}
         </p>
         {Icon ? (
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-[color:color-mix(in_oklab,var(--blue)_12%,transparent)] text-[color:var(--blue)] ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--blue)_24%,transparent)]">
+          <span
+            className={cn(
+              'inline-flex size-8 shrink-0 items-center justify-center rounded-[10px]',
+              REP_KPI_ICON_SHELL.blue,
+            )}
+          >
             <Icon className="size-4" aria-hidden />
           </span>
         ) : null}
@@ -143,8 +147,11 @@ export function StatCard({
 
       <div className={cn('mt-auto flex items-end pt-2', STAT_CARD_VISUAL_H)}>
         {pct != null ? (
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--line2))]">
-            <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${pct}%` }} />
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t1)_8%,var(--line2))]">
+            <div
+              className="h-full rounded-full bg-[color:color-mix(in_oklab,var(--t1)_42%,var(--t2))]"
+              style={{ width: `${pct}%` }}
+            />
           </div>
         ) : showSpark ? (
           <div className="w-full">

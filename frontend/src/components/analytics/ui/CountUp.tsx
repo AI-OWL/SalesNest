@@ -3,30 +3,35 @@
 import { useEffect, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { MOTION, useAnalyticsMotion } from '@/components/analytics/ui/motion';
+import { MOTION, useIntroOnce } from '@/components/analytics/ui/motion';
 
 type Part =
   | { kind: 'text'; text: string }
-  | { kind: 'num'; target: number; decimals: number; grouped: boolean };
+  | { kind: 'num'; target: number; decimals: number; grouped: boolean; suffix: string };
+
+const NUM_RE = /-?\d[\d,]*(?:\.\d+)?/g;
 
 function splitValue(raw: string): Part[] {
   const parts: Part[] = [];
-  const re = /-?\d[\d,]*(?:\.\d+)?/g;
   let last = 0;
   let match: RegExpExecArray | null;
-  while ((match = re.exec(raw))) {
+  while ((match = NUM_RE.exec(raw))) {
     if (match.index > last) {
       parts.push({ kind: 'text', text: raw.slice(last, match.index) });
     }
     const token = match[0];
+    const after = raw.slice(match.index + token.length);
+    const suffixMatch = after.match(/^(\s*)([KMBkmb%])/);
+    const suffix = suffixMatch?.[2] ?? '';
     const decimals = token.includes('.') ? (token.split('.')[1]?.length ?? 0) : 0;
     parts.push({
       kind: 'num',
       target: Number(token.replace(/,/g, '')),
       decimals,
       grouped: token.includes(','),
+      suffix,
     });
-    last = match.index + token.length;
+    last = match.index + token.length + (suffixMatch ? suffixMatch[0].length : 0);
   }
   if (last < raw.length) parts.push({ kind: 'text', text: raw.slice(last) });
   if (parts.length === 0) parts.push({ kind: 'text', text: raw });
@@ -45,7 +50,8 @@ function renderParts(parts: Part[], progress: number) {
   return parts
     .map((part) => {
       if (part.kind === 'text') return part.text;
-      return formatNum(part.target * progress, part.decimals, part.grouped);
+      const n = formatNum(part.target * progress, part.decimals, part.grouped);
+      return `${n}${part.suffix}`;
     })
     .join('');
 }
@@ -57,8 +63,7 @@ export function CountUp({
   value: string;
   className?: string;
 }) {
-  const ctx = useAnalyticsMotion();
-  const [intro] = useState(ctx?.playIntro === true);
+  const intro = useIntroOnce();
   const reduce = useReducedMotion() === true;
   const parts = splitValue(value);
   const numeric = parts.some((part) => part.kind === 'num');

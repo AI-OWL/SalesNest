@@ -169,10 +169,17 @@ export function CoursesAnalyticsSection({
   );
 
   const lessonById = useMemo(() => new Map(lessons.map((l) => [l.moduleId, l])), [lessons]);
-  const atRiskLessons = useMemo(
-    () => lessons.filter((l) => l.health !== 'on_track').length,
+  const attentionLessons = useMemo(
+    () =>
+      lessons
+        .filter((l) => l.health !== 'on_track')
+        .sort((a, b) => {
+          const rank = { behind: 0, at_risk: 1, on_track: 2 };
+          return rank[a.health] - rank[b.health] || a.order - b.order;
+        }),
     [lessons],
   );
+  const atRiskLessons = attentionLessons.length;
 
   const q = query.trim().toLowerCase();
 
@@ -223,6 +230,8 @@ export function CoursesAnalyticsSection({
         repCount={repRows.length}
         summary={summary}
         atRiskLessons={atRiskLessons}
+        attentionLessons={attentionLessons}
+        onSelectLesson={openLesson}
       />
 
       <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>

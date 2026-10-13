@@ -56,35 +56,49 @@ export function InsightPanelBody({
       {extra}
 
       {facts.length > 0 ? (
-        <dl className="border-y border-[color:var(--line2)]">
-          {facts.map((fact) => {
-            const row = (
-              <>
-                <dt className="min-w-0 text-sn-sm text-[color:var(--t2)]">{fact.label}</dt>
-                <dd className="shrink-0 text-right text-sn-sm font-medium text-[color:var(--t1)]">
-                  {fact.detail}
-                </dd>
-              </>
-            )
-            if (fact.onSelect) {
+        <div>
+          <h3 className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+            Breakdown
+          </h3>
+          <dl className="mt-2 max-h-[min(22rem,50vh)] space-y-1 overflow-y-auto overscroll-contain">
+            {facts.map((fact, index) => {
+              const key = `${fact.label}-${index}`
+              const hasDetail = Boolean(fact.detail.trim())
+              if (fact.onSelect) {
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={fact.onSelect}
+                    className="flex w-full items-center justify-between gap-3 rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s1)]/50 px-3 py-2.5 text-left transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] hover:bg-[color:var(--s2)]/60"
+                  >
+                    <dt className="min-w-0 truncate text-sn-sm font-medium text-[color:var(--t1)]">
+                      {fact.label}
+                    </dt>
+                    {hasDetail ? (
+                      <dd className="shrink-0 text-sn-xs font-semibold text-[color:var(--t2)]">
+                        {fact.detail}
+                      </dd>
+                    ) : null}
+                  </button>
+                )
+              }
               return (
-                <button
-                  key={fact.label}
-                  type="button"
-                  onClick={fact.onSelect}
-                  className="flex w-full items-start justify-between gap-4 py-3 text-left hover:text-[color:var(--t1)]"
+                <div
+                  key={key}
+                  className="flex items-center justify-between gap-3 rounded-[10px] border border-transparent px-3 py-2"
                 >
-                  {row}
-                </button>
+                  <dt className="min-w-0 text-sn-sm text-[color:var(--t2)]">{fact.label}</dt>
+                  {hasDetail ? (
+                    <dd className="shrink-0 text-right text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
+                      {fact.detail}
+                    </dd>
+                  ) : null}
+                </div>
               )
-            }
-            return (
-              <div key={fact.label} className="flex items-start justify-between gap-4 py-3">
-                {row}
-              </div>
-            )
-          })}
-        </dl>
+            })}
+          </dl>
+        </div>
       ) : null}
 
       {steps.length > 0 ? (

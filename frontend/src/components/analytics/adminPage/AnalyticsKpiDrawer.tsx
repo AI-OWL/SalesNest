@@ -14,13 +14,11 @@ export function readinessKpiDetail(
   tile: { id: string; label: string; value: string; hint: string; actionHint: string; people: { userId: string; name: string; why: string }[] },
   onOpen: (userId: string) => void,
 ): { why: string; parts: AnalyticsKpiPart[]; ramp: string } {
-  const shown: AnalyticsKpiPart[] = tile.people.slice(0, 6).map((person) => ({
+  const shown: AnalyticsKpiPart[] = tile.people.map((person) => ({
     label: person.name,
     value: person.why,
     onSelect: () => onOpen(person.userId),
   }));
-  const extra = tile.people.length - shown.length;
-  if (extra > 0) shown.push({ label: `${extra} more`, value: '' });
   const parts = shown.length > 0 ? shown : [{ label: tile.label, value: tile.value }];
 
   switch (tile.id) {
@@ -81,11 +79,15 @@ export function AnalyticsKpiDrawer({
 }) {
   const facts = parts
     .filter((part) => part.label.trim())
-    .slice(0, 6)
     .map((part) => ({
       label: part.label,
       detail: part.value,
-      onSelect: part.onSelect,
+      onSelect: part.onSelect
+        ? () => {
+            part.onSelect?.();
+            onClose();
+          }
+        : undefined,
     }));
 
   const outlook = projectSeries([...(series ?? [])].filter((point) => Number.isFinite(point)), {

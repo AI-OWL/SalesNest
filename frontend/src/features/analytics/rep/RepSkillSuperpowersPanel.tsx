@@ -17,7 +17,7 @@ import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
 import { repSegmentColor } from '@/components/analytics/analyticsAccent';
 import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
 import { Reveal } from '@/components/analytics/ui/Reveal';
-import { StatCard } from '@/components/analytics/ui/StatCard';
+import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
 import { staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
 import { wording } from '@/lib/wording/wording';
 import { cn } from '@/lib/utils';
@@ -161,7 +161,7 @@ export function RepSkillSuperpowersPanel({
               value: weakest ? String(weakest.score) : '0',
               hint: weakest ? plainSkillLabel(weakest.key) : 'No data yet',
               icon: Target,
-              tone: (weakest && weakest.score < 70 ? 'watch' : 'default') as const,
+              tone: (weakest && weakest.score < 70 ? 'watch' : 'default') as StatTone,
               onClick: weakest
                 ? () =>
                     openSkill(

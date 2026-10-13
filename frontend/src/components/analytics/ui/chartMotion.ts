@@ -17,7 +17,7 @@ export function useChartMotion(cardDelaySeconds = 0, lineOffsetSeconds: number =
 
   const animationBegin = useMemo(
     () => chartBeginMs(ctx, reduce, cardDelaySeconds, lineOffsetSeconds),
-    [ctx, reduce, cardDelaySeconds, lineOffsetSeconds, ctx?.epochMs, ctx?.quickActive, ctx?.sequence],
+    [ctx, reduce, cardDelaySeconds, lineOffsetSeconds],
   );
 
   const quick = ctx?.quickActive && ctx.sequence !== 'full';

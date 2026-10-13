@@ -166,21 +166,18 @@ def _mark_delivery(lead_id: str, email_delivered: bool, sms_delivered: bool) -> 
 
 
 def _free_call_already_used(db: Session, phone: str) -> bool:
-    row = (
-        db.execute(
-            text(
-                """
+    row = db.execute(
+        text(
+            """
             SELECT 1
               FROM public.landing_voice_leads
              WHERE call_started_at IS NOT NULL
                AND phone_e164 = :phone
              LIMIT 1
             """
-            ),
-            {"phone": phone},
-        )
-        .first()
-    )
+        ),
+        {"phone": phone},
+    ).first()
     return row is not None
 
 
@@ -424,9 +421,7 @@ async def resend_codes(lead_id: str) -> dict:
     try:
         lead = _load_lead(db, lead_id)
         if not lead:
-            raise HTTPException(
-                status_code=404, detail="Start again with your mobile number."
-            )
+            raise HTTPException(status_code=404, detail="Start again with your mobile number.")
         if lead["verified_at"] is not None:
             raise HTTPException(
                 status_code=400, detail="This contact is already verified. Start the practice call."

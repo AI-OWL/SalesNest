@@ -66,7 +66,13 @@ def test_normalize_keeps_a_real_rep_quote():
     ]
     result = normalize_analysis(
         {
-            "scores": {"tonality": 70, "pacing": 70, "objection_handling": 70, "talk_listen_ratio": 70, "overall": 80},
+            "scores": {
+                "tonality": 70,
+                "pacing": 70,
+                "objection_handling": 70,
+                "talk_listen_ratio": 70,
+                "overall": 80,
+            },
             "strengths": ["Sounded sure of the promise."],
             "improvements": ["Ask what the couple cares about besides price."],
             "what_happened": "The rep led with price.",

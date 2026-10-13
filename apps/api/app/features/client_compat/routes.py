@@ -908,9 +908,7 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
     # module denominator and the completion percentage.
     with get_db_session() as db:
         learning_data = HatchLearningData(db)
-        enrollment = learning_data.resolve_enrollment(
-            str(uid), allow_ambiguous_primary=True
-        )
+        enrollment = learning_data.resolve_enrollment(str(uid), allow_ambiguous_primary=True)
         if not enrollment:
             return {
                 "modules": [],
@@ -1124,9 +1122,7 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
 
     completed_modules = sum(1 for module in modules if module["status"] == "completed")
     total_modules = len(modules)
-    progress_percent = (
-        round(completed_modules / total_modules * 100, 1) if total_modules else 0.0
-    )
+    progress_percent = round(completed_modules / total_modules * 100, 1) if total_modules else 0.0
     return {
         "modules": modules,
         "enrollment_id": str(enrollment_id),

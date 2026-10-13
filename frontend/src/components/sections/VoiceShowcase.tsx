@@ -715,7 +715,7 @@ export function VoiceShowcase() {
               sessionToken={sessionToken}
               gated={gated}
               inCall={inCall}
-              showOnSmallScreens={step !== 'domain' && step !== 'analysis'}
+              showOnSmallScreens={step !== 'domain'}
               status={status}
               callQuotaUsed={callQuotaUsed}
               error={error}

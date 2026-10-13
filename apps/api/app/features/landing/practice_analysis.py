@@ -68,7 +68,12 @@ def prepare_transcript(opening: str, history: list[dict[str, str]]) -> list[dict
         if lines and lines[-1]["role"] == role and lines[-1]["content"] == content[:800]:
             continue
         lines.append({"role": role, "content": content[:800]})
-    if lines and lines[0]["role"] == "assistant" and greeting and lines[0]["content"] == greeting[:800]:
+    if (
+        lines
+        and lines[0]["role"] == "assistant"
+        and greeting
+        and lines[0]["content"] == greeting[:800]
+    ):
         # Drop a duplicate greeting if the client already stored the opening.
         rest = lines[1:]
         if rest and rest[0]["role"] == "assistant" and rest[0]["content"] == greeting[:800]:
@@ -198,11 +203,8 @@ async def analyze_practice_call(
             )
             response.raise_for_status()
             content = (
-                (((response.json() or {}).get("choices") or [{}])[0].get("message") or {}).get(
-                    "content"
-                )
-                or ""
-            )
+                ((response.json() or {}).get("choices") or [{}])[0].get("message") or {}
+            ).get("content") or ""
             parsed = json.loads(content)
     except HTTPException:
         raise

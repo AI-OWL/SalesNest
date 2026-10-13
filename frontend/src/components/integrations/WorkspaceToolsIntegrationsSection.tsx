@@ -206,7 +206,6 @@ export function WorkspaceToolsIntegrationsSection({
     disconnecting,
     getToken,
     syncNow,
-    disconnect,
     fetchConnections,
     startOAuth,
     oauthReturnTo,

@@ -18,9 +18,8 @@ const PLAN_TAGLINES: Record<string, string> = {
   enterprise: 'Custom limits, security, and rollout support for large groups.',
 };
 
-function getMainScrollHost(): HTMLElement | null {
-  return document.querySelector('main');
-}
+const ADJUST_PLAN_BACKDROP_CLASS =
+  'absolute inset-0 bg-black/45 backdrop-blur-md [backdrop-filter:blur(12px)] [-webkit-backdrop-filter:blur(12px)]';
 
 type AdjustPlanDialogProps = {
   open: boolean;
@@ -53,50 +52,44 @@ export function AdjustPlanDialog({
   loadingPlan,
   onChoosePlan,
 }: AdjustPlanDialogProps) {
-  const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
-
   useEffect(() => {
-    setPortalHost(getMainScrollHost());
-  }, []);
-
-  useEffect(() => {
-    if (!open || !portalHost) return;
-    const prevOverflow = portalHost.style.overflow;
-    portalHost.style.overflow = 'hidden';
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onOpenChange(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => {
-      portalHost.style.overflow = prevOverflow;
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open, onOpenChange, portalHost]);
+  }, [open, onOpenChange]);
 
-  if (!open || !portalHost) return null;
+  if (!open || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
-      className="absolute inset-0 z-[80] flex items-start justify-center overflow-y-auto p-4 pt-8 sm:p-6 sm:pt-10"
+      className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto p-4 pt-8 sm:p-6 sm:pt-10"
       role="dialog"
       aria-modal="true"
       aria-labelledby="adjust-plan-title"
     >
       <button
         type="button"
-        className="absolute inset-0 bg-[color-mix(in_oklab,var(--bg)_55%,transparent)] backdrop-blur-[2px] [backdrop-filter:blur(2px)] [-webkit-backdrop-filter:blur(2px)]"
+        className={ADJUST_PLAN_BACKDROP_CLASS}
         aria-label="Close adjust plan"
         onClick={() => onOpenChange(false)}
       />
       <div
-        className="relative z-10 w-full max-w-[min(1120px,100%)] max-h-[min(92vh,calc(100%-2rem))] overflow-y-auto rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl ring-1 ring-foreground/10 sm:p-6"
+        className="relative z-10 w-full max-w-[min(1120px,100%)] max-h-[min(92vh,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] p-4 text-[color:var(--t1)] shadow-2xl sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <Button
           type="button"
           variant="ghost"
           size="icon-sm"
-          className="absolute top-2 right-2"
+          className="absolute top-2 right-2 rounded-xl"
           onClick={() => onOpenChange(false)}
         >
           <X className="h-4 w-4" />
@@ -143,6 +136,7 @@ export function AdjustPlanDialog({
             type="number"
             min={MIN_SEATS}
             value={seats}
+            className="rounded-xl"
             onChange={(e) => onSeatsChange(Math.max(MIN_SEATS, Number(e.target.value) || MIN_SEATS))}
           />
           <p className="text-xs text-muted-foreground">{seatUsed} seats in use today</p>
@@ -159,7 +153,7 @@ export function AdjustPlanDialog({
               <div
                 key={plan.id}
                 className={cn(
-                  'flex flex-col rounded-xl border border-border bg-card/50 p-4',
+                  'flex flex-col rounded-2xl border border-border bg-card/50 p-4',
                   isCurrent && 'ring-1 ring-primary',
                   highlight && 'border-primary/35',
                 )}
@@ -199,7 +193,7 @@ export function AdjustPlanDialog({
                   ))}
                 </ul>
                 <Button
-                  className="mt-4 w-full"
+                  className="mt-4 w-full rounded-xl"
                   variant={isCurrent ? 'outline' : 'default'}
                   disabled={!canCheckout || isCurrent || loadingPlan === plan.id}
                   onClick={() => onChoosePlan(plan.id, plan.contact_sales)}
@@ -223,6 +217,6 @@ export function AdjustPlanDialog({
         </p>
       </div>
     </div>,
-    portalHost,
+    document.body,
   );
 }

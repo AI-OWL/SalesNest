@@ -4,6 +4,7 @@ export { CountUp } from '@/components/analytics/ui/CountUp';
 export { Skeleton } from '@/components/analytics/ui/Skeleton';
 export { StatCard } from '@/components/analytics/ui/StatCard';
 export { HeroStatCard } from '@/components/analytics/ui/HeroStatCard';
+export { KpiGrid, kpiColumnsFor } from '@/components/analytics/ui/KpiGrid';
 export { SparklineChart } from '@/components/analytics/ui/SparklineChart';
 export { ChartCard, AnalyticsChartTooltip, AnalyticsErrorCard } from '@/components/analytics/ui/ChartCard';
 export { AvatarInitial, initialsFromName } from '@/components/analytics/ui/AvatarInitial';

@@ -5,6 +5,9 @@ import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { MOTION, useIntroOnce } from '@/components/analytics/ui/motion';
 
+/**
+ * Transform-only entrance — never fades or blurs surfaces (avoids washed-out cards).
+ */
 export function Reveal({
   children,
   delay = 0,
@@ -16,16 +19,20 @@ export function Reveal({
 }) {
   const intro = useIntroOnce();
 
+  const frame = cn('h-full min-w-0 w-full [&>*]:h-full [&>*]:min-w-0', className);
+
   if (!intro) {
-    return <div className={className}>{children}</div>;
+    return <div className={frame}>{children}</div>;
   }
+
+  const cappedDelay = Math.min(delay, 0.35);
 
   return (
     <motion.div
-      className={cn(className)}
-      initial={{ opacity: 0, y: 10, filter: 'blur(8px)' }}
-      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-      transition={{ duration: MOTION.reveal, delay, ease: MOTION.ease }}
+      className={frame}
+      initial={{ y: 8 }}
+      animate={{ y: 0 }}
+      transition={{ duration: MOTION.reveal, delay: cappedDelay, ease: MOTION.ease }}
     >
       {children}
     </motion.div>

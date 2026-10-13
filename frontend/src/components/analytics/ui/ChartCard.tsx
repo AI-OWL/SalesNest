@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '@/components/analytics/ui/EmptyState';
+import { Skeleton } from '@/components/analytics/ui/Skeleton';
 import { ANALYTICS_SECONDARY } from '@/components/analytics/ui/motion';
 
 export function AnalyticsChartTooltip({
@@ -72,7 +73,7 @@ export function ChartCard({
       </div>
       <div className="mt-5 min-h-0 min-w-0 flex-1">
         {loading ? (
-          <div className="sn-sk h-[220px] rounded-[12px] motion-reduce:animate-none" style={{ animationDuration: '1.5s' }} />
+          <Skeleton className="h-[220px] w-full rounded-[12px]" />
         ) : error ? (
           <AnalyticsErrorCard message={error} onRetry={onRetry} />
         ) : empty ? (

@@ -100,7 +100,7 @@ function CoursesTableSearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
+        className="h-9 rounded-[10px] border-[color:var(--line2)] bg-transparent pl-9 text-sn-sm shadow-none"
         aria-label={placeholder}
       />
     </div>
@@ -427,6 +427,7 @@ export function CoursesAnalyticsSection({
           <AdminDetailTable
             scrollable
             primaryColumn={1}
+            bareToolbar
             toolbar={
               <div className="flex w-full flex-wrap items-center justify-between gap-3">
                 <CoursesTableSearch
@@ -525,6 +526,7 @@ export function CoursesAnalyticsSection({
           <AdminDetailTable
             scrollable
             primaryColumn={0}
+            bareToolbar
             toolbar={
               <div className="flex w-full flex-wrap items-center justify-between gap-3">
                 <CoursesTableSearch

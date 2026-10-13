@@ -18,7 +18,6 @@ import {
 import {
   A_BODY,
   A_FOCUS,
-  A_ITEM,
   A_META,
   AllClearNote,
   AnalyticsCard,
@@ -94,13 +93,12 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { AvatarInitial } from '@/components/analytics/ui/AvatarInitial';
 import { ChartCard } from '@/components/analytics/ui/ChartCard';
 import { useChartMotion } from '@/components/analytics/ui/chartMotion';
 import { EmptyState } from '@/components/analytics/ui/EmptyState';
 import { FunnelBars } from '@/components/analytics/ui/FunnelBars';
-import { HeroStatCard } from '@/components/analytics/ui/HeroStatCard';
+import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
 import { Leaderboard } from '@/components/analytics/ui/Leaderboard';
 import { MOTION, staggerDelay } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
@@ -763,7 +761,7 @@ export function TeamAnalyticsSection({
   return (
     <ViewMotion sequence={false} className={ADMIN_DENSE_STACK}>
       {/* Coaching queue — person cards (primary action surface) */}
-      <motion.section aria-label="Coaching queue" variants={A_ITEM}>
+      <section aria-label="Coaching queue">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="size-4 text-[color:var(--t2)]" aria-hidden />
@@ -833,64 +831,43 @@ export function TeamAnalyticsSection({
             })}
           </div>
         )}
-      </motion.section>
+      </section>
 
       {/* Readiness KPIs */}
-      <motion.section aria-label="Readiness metrics" variants={A_ITEM}>
+      <section aria-label="Readiness metrics">
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h2 className={ADMIN_SECTION_TITLE}>Readiness</h2>
           <p className={A_META}>Open a card for the breakdown</p>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
-          {kpiTiles
-            .slice()
-            .sort((a, b) => (a.id === 'ready' ? -1 : b.id === 'ready' ? 1 : 0))
-            .map((tile, index) => {
+        <KpiGrid columns={5} label="Readiness">
+          {kpiTiles.map((tile, index) => {
             const meta = kpiMeta[tile.id as keyof typeof kpiMeta];
             const visual = KPI_META[tile.id as keyof typeof KPI_META];
             const tone =
               tile.tone === 'red' ? 'risk' : tile.tone === 'yellow' ? 'watch' : 'default';
-            if (tile.id === 'ready') {
-              const snap = certificationSnapshot(reps);
-              return (
-                <Reveal key={tile.id} delay={MOTION.delayCards} className="min-w-0 sm:col-span-2 xl:col-span-2">
-                  <HeroStatCard
-                    title={tile.label}
-                    value={tile.value}
-                    status={snap.status}
-                    progress={snap.progress}
-                    icon={visual?.icon}
-                    active={openTile === tile.id}
-                    onClick={() => setOpenTile((cur) => (cur === tile.id ? null : tile.id))}
-                  />
-                </Reveal>
-              );
-            }
+            const ready = tile.id === 'ready' ? certificationSnapshot(reps) : null;
             return (
-              <Reveal
+              <StatCard
                 key={tile.id}
-                delay={staggerDelay(MOTION.delayCards, index, MOTION.staggerCard)}
-                className="min-w-0 xl:col-span-1"
-              >
-                <StatCard
-                  title={tile.label}
-                  value={tile.value}
-                  hint={tile.hint}
-                  delta={meta?.delta}
-                  deltaSuffix={meta && 'deltaSuffix' in meta ? meta.deltaSuffix : undefined}
-                  invertDelta={meta?.invert}
-                  spark={meta?.spark}
-                  showSpark
-                  icon={visual?.icon}
-                  tone={tone}
-                  active={openTile === tile.id}
-                  onClick={() => setOpenTile((cur) => (cur === tile.id ? null : tile.id))}
-                />
-              </Reveal>
+                title={tile.label}
+                value={tile.value}
+                hint={ready?.status ?? tile.hint}
+                delta={meta?.delta}
+                deltaSuffix={meta && 'deltaSuffix' in meta ? meta.deltaSuffix : undefined}
+                invertDelta={meta?.invert}
+                spark={meta?.spark}
+                showSpark
+                highlight={tile.id === 'ready'}
+                progress={ready?.progress}
+                icon={visual?.icon}
+                tone={tone}
+                active={openTile === tile.id}
+                onClick={() => setOpenTile((cur) => (cur === tile.id ? null : tile.id))}
+              />
             );
           })}
-        </div>
+        </KpiGrid>
         <AnalyticsKpiDrawer
           open={activeDetail != null}
           onClose={() => setOpenTile(null)}
@@ -907,7 +884,7 @@ export function TeamAnalyticsSection({
                 : undefined
           }
         />
-      </motion.section>
+      </section>
 
       {/* Certification blockers — owner-critical lagging modules */}
       {(brief.lackingCourses?.length ?? 0) > 0 ? (
@@ -920,7 +897,7 @@ export function TeamAnalyticsSection({
             columns={[
               { label: '#', className: 'w-10' },
               'Module',
-              { label: 'Reps behind', align: 'right' },
+              'Reps behind',
               'Who',
             ]}
             empty="No blockers."
@@ -1264,6 +1241,8 @@ export function TeamAnalyticsSection({
           density="compact"
           scrollable
           primaryColumn={1}
+          bareToolbar
+          builtinSearch={false}
           toolbar={
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-1">
@@ -1301,7 +1280,7 @@ export function TeamAnalyticsSection({
                   value={rosterQuery}
                   onChange={(e) => setRosterQuery(e.target.value)}
                   placeholder="Search reps"
-                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
+                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-transparent pl-9 text-sn-sm shadow-none"
                   aria-label="Search roster"
                 />
               </div>

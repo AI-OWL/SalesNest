@@ -2,20 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { motion } from 'framer-motion';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AnalyticsErrorCard } from '@/components/analytics/ui/ChartCard';
 import { AnalyticsMotionProvider, MOTION } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
 } from '@/components/layout/enterprisePageChrome';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
-import {
-  AdminAnalyticsSkeleton,
-  SELECT_TRIGGER_COMPACT,
-} from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { SELECT_TRIGGER_COMPACT } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { AnalyticsReportReading, mapReportConversations, readingForSection } from '@/components/analytics/adminPage/AnalyticsReportReading';
 import { TeamAnalyticsSection } from '@/components/analytics/adminPage/TeamAnalyticsSection';
 import { CoursesAnalyticsSection } from '@/components/analytics/adminPage/CoursesAnalyticsSection';
@@ -458,23 +455,30 @@ export default function AdminAnalyticsPage() {
         </header>
         </Reveal>
 
-        <motion.div
+        <div
           key={section}
           className={cn(
-            'mt-6 min-w-0',
+            'relative mt-6 min-w-0',
             section === 'crm' ? 'space-y-3' : 'space-y-5 sm:space-y-6',
           )}
-          initial={playIntro ? false : { opacity: 0 }}
-          animate={{ opacity: sectionFetching ? 0.72 : 1 }}
-          transition={{ duration: MOTION.fade, ease: MOTION.ease }}
         >
+            {sectionFetching ? (
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px overflow-hidden bg-[color:var(--line2)]"
+                role="status"
+                aria-live="polite"
+                aria-label="Refreshing analytics"
+              >
+                <div className="sn-route-loading-progress h-full w-2/5 bg-[color:var(--blue)]" />
+              </div>
+            ) : null}
             {sectionError ? (
               <AnalyticsErrorCard
                 message={(sectionError as Error).message ?? 'Please try again.'}
                 onRetry={retrySection}
               />
             ) : sectionLoading ? (
-              <AdminAnalyticsSkeleton section={section} />
+              <RouteMorphLoading label="Loading analytics" variant="embedded" />
             ) : (
               <>
                 <AnalyticsReportReading
@@ -521,11 +525,11 @@ export default function AdminAnalyticsPage() {
                 ) : section === 'onboarding' && gapsQuery.data ? (
                   <OnboardingDnaAnalyticsSection sectionData={gapsQuery.data} />
                 ) : (
-                  <AdminAnalyticsSkeleton section={section} />
+                  <RouteMorphLoading label="Loading analytics" variant="embedded" />
                 )}
               </>
             )}
-        </motion.div>
+        </div>
       </div>
     </div>
     </AnalyticsMotionProvider>

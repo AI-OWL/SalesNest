@@ -26,11 +26,10 @@ import { accentFromIconShell } from '@/components/analytics/analyticsAccent';
 import { AnalyticsKpiDrawer, type AnalyticsKpiPart } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
-import { HeroStatCard } from '@/components/analytics/ui/HeroStatCard';
-import { Reveal } from '@/components/analytics/ui/Reveal';
+import { KpiGrid, kpiColumnsFor } from '@/components/analytics/ui/KpiGrid';
 import { Skeleton } from '@/components/analytics/ui/Skeleton';
 import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
-import { MOTION, staggerDelay, useIntroOnce } from '@/components/analytics/ui/motion';
+import { ANALYTICS_CARD, MOTION, useIntroOnce } from '@/components/analytics/ui/motion';
 import {
   WorkspaceKpiStatisticCard,
   type WorkspaceKpiStatisticTone,
@@ -83,6 +82,8 @@ const ADMIN_TABLE_TOOLBAR = cn(
   'border-[color:var(--line2)]',
   'bg-[color:color-mix(in_oklab,var(--s2)_70%,var(--s1))] px-3.5 py-2.5 sm:px-4',
 );
+/** Filters and search sit on the page, with no enclosing strip. */
+const ADMIN_TABLE_TOOLBAR_BARE = 'flex flex-wrap items-center gap-3 bg-transparent';
 const ADMIN_TABLE_HEAD = cn(
   'sticky top-0 z-10 border-b',
   'border-[color:var(--line2)]',
@@ -328,45 +329,30 @@ export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
   const heroIndex = heroIndexFor(metrics);
 
   return (
-    <section aria-label="Key metrics" className="shrink-0">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+    <section aria-label="Key metrics" className="w-full min-w-0">
+      <KpiGrid columns={kpiColumnsFor(metrics.length)} label="Key metrics">
         {metrics.map((m, i) => {
-          const order = i === heroIndex ? 0 : i < heroIndex ? i + 1 : i;
-          const delay = staggerDelay(MOTION.delayCards, order, MOTION.staggerCard);
-          if (i === heroIndex) {
-            const progress = heroProgress(m);
-            return (
-              <Reveal key={m.title} delay={delay} className="min-w-0 sm:col-span-2">
-                <HeroStatCard
-                  title={m.title}
-                  value={m.value}
-                  status={heroStatus(m, progress)}
-                  progress={progress}
-                  icon={m.icon}
-                  active={openTitle === m.title}
-                  onClick={() => setOpenTitle((current) => (current === m.title ? null : m.title))}
-                />
-              </Reveal>
-            );
-          }
+          const featured = i === heroIndex;
+          const progress = featured ? heroProgress(m) : null;
           return (
-            <Reveal key={m.title} delay={delay} className="min-w-0">
-              <StatCard
-                title={m.title}
-                value={m.value}
-                hint={m.caption}
-                delta={m.delta}
-                deltaSuffix={m.deltaSuffix}
-                invertDelta={m.invertDelta}
-                icon={m.icon}
-                tone={metricAttention(m.iconShell)}
-                active={openTitle === m.title}
-                onClick={() => setOpenTitle((current) => (current === m.title ? null : m.title))}
-              />
-            </Reveal>
+            <StatCard
+              key={m.title}
+              title={m.title}
+              value={m.value}
+              hint={featured && progress != null ? heroStatus(m, progress) : m.caption}
+              delta={m.delta}
+              deltaSuffix={m.deltaSuffix}
+              invertDelta={m.invertDelta}
+              icon={m.icon}
+              tone={metricAttention(m.iconShell)}
+              highlight={featured}
+              progress={progress}
+              active={openTitle === m.title}
+              onClick={() => setOpenTitle((current) => (current === m.title ? null : m.title))}
+            />
           );
         })}
-      </div>
+      </KpiGrid>
       <AnalyticsKpiDrawer
         open={open != null}
         onClose={() => setOpenTitle(null)}
@@ -618,6 +604,8 @@ export function AdminDetailTable({
   toolbar,
   footerLabel,
   variant = 'default',
+  bareToolbar = false,
+  builtinSearch = true,
 }: {
   columns: AdminTableColumn[];
   rows: AdminTableRow[];
@@ -630,6 +618,10 @@ export function AdminDetailTable({
   fillHeight?: boolean;
   /** Optional filter / search bar above the grid (21st.dev data-table pattern). */
   toolbar?: ReactNode;
+  /** Drop the toolbar card so filters and search sit on the page background. */
+  bareToolbar?: boolean;
+  /** Shared “Search...” field above a custom toolbar. Off when the table has its own search. */
+  builtinSearch?: boolean;
   /** Override footer copy; defaults to “N rows”. */
   footerLabel?: string;
   /** Nested tables under a parent table use a lighter shell. */
@@ -675,12 +667,14 @@ export function AdminDetailTable({
     <div className={cn('space-y-4', fillHeight && 'flex h-full min-h-[280px] flex-col', className)}>
       <DataTableToolbar
         onPageSizeChange={setPageSize}
-        onSearchChange={setQuery}
+        onSearchChange={builtinSearch ? setQuery : undefined}
         pageSize={pageSize}
         search={query}
         searchPlaceholder="Search..."
       />
-      {toolbar ? <div className={ADMIN_TABLE_TOOLBAR}>{toolbar}</div> : null}
+      {toolbar ? (
+        <div className={bareToolbar ? ADMIN_TABLE_TOOLBAR_BARE : ADMIN_TABLE_TOOLBAR}>{toolbar}</div>
+      ) : null}
 
       <div
         className={cn(
@@ -753,8 +747,8 @@ export function AdminDetailTable({
                     }
                     tabIndex={row.onClick ? 0 : undefined}
                     aria-selected={row.selected || undefined}
-                    initial={reveal ? { opacity: 0, y: 10, filter: 'blur(8px)' } : false}
-                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    initial={reveal ? { y: 8 } : false}
+                    animate={{ y: 0 }}
                     transition={
                       reveal
                         ? { duration: MOTION.reveal, delay: rowDelay, ease: MOTION.ease }
@@ -995,22 +989,21 @@ export function AdminDenseKpi({
   );
 }
 
-function KpiSkeleton({ hero = false }: { hero?: boolean }) {
+function KpiSkeleton() {
   return (
     <div
       className={cn(
-        ENTERPRISE_SURFACE_STATIC,
-        'flex flex-col justify-between gap-3 p-5',
-        hero ? 'min-h-[168px] sm:col-span-2' : 'min-h-[156px]',
+        ANALYTICS_CARD,
+        'flex h-full min-h-[140px] w-full min-w-0 flex-col justify-between gap-3 overflow-hidden p-5',
       )}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex h-8 items-start justify-between gap-3">
         <Skeleton width="42%" className="h-3.5" />
         <Skeleton className="size-8 rounded-[10px]" />
       </div>
-      <Skeleton className={hero ? 'h-10 w-28' : 'h-8 w-20'} />
-      <Skeleton width="70%" className="h-3" />
-      {hero ? <Skeleton className="h-1.5 w-full rounded-full" /> : <Skeleton className="h-9 w-full rounded-[8px]" />}
+      <Skeleton className="h-8 w-20" />
+      <Skeleton width="70%" className="h-8" />
+      <Skeleton className="h-9 w-full rounded-[8px]" />
     </div>
   );
 }
@@ -1023,7 +1016,7 @@ export function AdminAnalyticsSkeleton({ section = 'team' }: { section?: string 
       {team ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {Array.from({ length: 2 }, (_, i) => (
-            <div key={i} className={cn(ENTERPRISE_SURFACE_STATIC, 'flex flex-col gap-3 p-5')}>
+            <div key={i} className={cn(ANALYTICS_CARD, 'flex flex-col gap-3 p-5')}>
               <div className="flex items-center gap-3">
                 <Skeleton className="size-9 rounded-full" />
                 <Skeleton className="h-4 w-32" />
@@ -1034,12 +1027,11 @@ export function AdminAnalyticsSkeleton({ section = 'team' }: { section?: string 
           ))}
         </div>
       ) : null}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-6">
-        <KpiSkeleton hero />
-        {Array.from({ length: team ? 4 : 3 }, (_, i) => (
+      <KpiGrid columns={team ? 5 : 4} label="Loading key metrics">
+        {Array.from({ length: team ? 5 : 4 }, (_, i) => (
           <KpiSkeleton key={i} />
         ))}
-      </div>
+      </KpiGrid>
       <div className={cn('grid grid-cols-1 lg:grid-cols-2', ADMIN_DENSE_GAP)}>
         {Array.from({ length: 2 }, (_, i) => (
           <div key={i} className={ADMIN_DENSE_PANEL}>

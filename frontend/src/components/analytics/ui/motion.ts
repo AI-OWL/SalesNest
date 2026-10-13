@@ -6,20 +6,20 @@ import { useReducedMotion } from 'framer-motion';
 /** Shared timing for the admin analytics load sequence. */
 export const MOTION = {
   ease: [0.16, 1, 0.3, 1] as const,
-  reveal: 0.4,
+  reveal: 0.35,
   count: 0.7,
   chart: 700,
   fade: 0.15,
   shimmer: 1.5,
-  staggerTalk: 0.08,
-  staggerCard: 0.08,
-  staggerRow: 0.05,
+  staggerTalk: 0.05,
+  staggerCard: 0.05,
+  staggerRow: 0.04,
   delayTitle: 0,
-  delayReading: 0.08,
-  delayTalk: 0.1,
-  delayCards: 0.25,
-  delayCharts: 0.5,
-  delayRows: 0.7,
+  delayReading: 0.06,
+  delayTalk: 0.06,
+  delayCards: 0.12,
+  delayCharts: 0.22,
+  delayRows: 0.32,
 } as const;
 
 export const ANALYTICS_EASE_CSS = 'cubic-bezier(0.16, 1, 0.3, 1)';

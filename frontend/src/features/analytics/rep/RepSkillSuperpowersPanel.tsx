@@ -18,7 +18,7 @@ import { repSegmentColor } from '@/components/analytics/analyticsAccent';
 import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
 import { Reveal } from '@/components/analytics/ui/Reveal';
 import { StatCard } from '@/components/analytics/ui/StatCard';
-import { MOTION, staggerDelay } from '@/components/analytics/ui/motion';
+import { staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
 import { wording } from '@/lib/wording/wording';
 import { cn } from '@/lib/utils';
 import { repAnalyticsUi } from './repAnalyticsUi';
@@ -206,8 +206,13 @@ export function RepSkillSuperpowersPanel({
             },
           ] as const
         ).map((tile, index) => (
-          <Reveal key={tile.key} delay={staggerDelay(MOTION.delayKpi, index, MOTION.staggerKpi)} stretch>
+          <Reveal
+            key={tile.key}
+            delay={staggerDelay(TIMELINE.readinessHeading, index, TIMELINE.kpiCardStagger)}
+            stretch
+          >
             <StatCard
+              cardDelaySeconds={staggerDelay(TIMELINE.readinessHeading, index, TIMELINE.kpiCardStagger)}
               title={tile.title}
               value={tile.value}
               hint={tile.hint}

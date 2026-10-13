@@ -4,16 +4,19 @@ import { useId } from 'react';
 import { Area, AreaChart, ResponsiveContainer } from 'recharts';
 import { useChartMotion } from '@/components/analytics/ui/chartMotion';
 import { GhostSparkline } from '@/components/analytics/ui/EmptyState';
+import { MOTION } from '@/components/analytics/ui/motion';
 
 export function SparklineChart({
   values,
   emptyLabel = 'No trend yet',
+  cardDelaySeconds = 0,
 }: {
   values?: Array<number | null | undefined> | null;
   emptyLabel?: string;
+  cardDelaySeconds?: number;
 }) {
   const id = useId().replace(/:/g, '');
-  const motion = useChartMotion();
+  const motion = useChartMotion(cardDelaySeconds, MOTION.sparkLineOffset);
   const points = (values ?? []).filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
 
   if (points.length < 2) {
@@ -42,6 +45,7 @@ export function SparklineChart({
             isAnimationActive={motion.isAnimationActive}
             animationDuration={motion.animationDuration}
             animationEasing={motion.animationEasing}
+            animationBegin={motion.animationBegin}
           />
         </AreaChart>
       </ResponsiveContainer>

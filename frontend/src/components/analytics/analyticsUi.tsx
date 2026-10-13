@@ -4,7 +4,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { Children, useState } from 'react';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
-import { MOTION, useAnalyticsMotion } from '@/components/analytics/ui/motion';
+import { MOTION, TIMELINE, useAnalyticsMotion } from '@/components/analytics/ui/motion';
 import { Check, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
@@ -93,8 +93,8 @@ export function ViewMotion({
           key={index}
           delay={
             index === 0
-              ? MOTION.delayKpi
-              : MOTION.delayCharts + (index - 1) * MOTION.staggerChart
+              ? TIMELINE.kpiCardsStart
+              : TIMELINE.chartsRow1Start + (index - 1) * TIMELINE.chartsRow1Stagger
           }
         >
           {child}

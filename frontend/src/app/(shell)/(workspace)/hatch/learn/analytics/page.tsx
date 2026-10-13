@@ -14,7 +14,7 @@ import {
   ADMIN_DENSE_PANEL_SUB,
   ADMIN_SECTION_TITLE,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
-import { AnalyticsMotionProvider, MOTION, staggerDelay } from '@/components/analytics/ui/motion';
+import { AnalyticsMotionProvider, MOTION, TIMELINE } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { RepAnalyticsChartBoard } from '@/features/analytics/rep/RepAnalyticsChartBoard';
@@ -44,7 +44,6 @@ import type { GamificationSummary } from '@/features/gamification/api';
 import { normalizeSessionsPayload } from '@/features/training/fetchTrainingSessionsList';
 import { useAuthStore } from '@/store/authStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { cn } from '@/lib/utils';
 import { ANALYTICS_CARD } from '@/components/analytics/ui/motion';
 import { HATCH_WARN_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
@@ -859,30 +858,47 @@ export default function HatchLearnAnalyticsPage() {
     <HatchLearnDashboardShell>
           <div className="sn-dashboard-readable w-full space-y-5 sm:space-y-6">
 
-            <Reveal delay={MOTION.delayTitle}>
-            <RepPageHeader
-              roleLabel="Analytics"
-              pageTitle={tab === 'calls' ? 'Voice Call Analytics' : 'Course Analytics'}
-              subtitle={
-                dateRange.mode === 'all'
-                  ? tab === 'calls'
-                    ? 'All saved calls, delivery signals, and coaching opportunities.'
-                    : 'Your course progress, assessment performance, and learning consistency.'
-                  : `${analyticsRangeMetricsCaption(dateRange)}. Compared with ${comparisonLead}.`
-              }
-              actions={<RepPerformanceDateRangeControl value={dateRange} onChange={setDateRange} />}
-            />
-            </Reveal>
+            <header className="w-full min-w-0 shrink-0 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+                <Reveal delay={TIMELINE.headerTitle} className="min-w-0 w-auto flex-1">
+                  <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+                    Analytics
+                  </p>
+                  <h1 className="sn-page-title mb-2 max-w-[28ch] text-[color:var(--t1)] sm:max-w-none">
+                    {tab === 'calls' ? 'Voice Call Analytics' : 'Course Analytics'}
+                  </h1>
+                  <p className="sn-measure max-w-[52ch] text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--text-dim)]">
+                    {dateRange.mode === 'all'
+                      ? tab === 'calls'
+                        ? 'All saved calls, delivery signals, and coaching opportunities.'
+                        : 'Your course progress, assessment performance, and learning consistency.'
+                      : `${analyticsRangeMetricsCaption(dateRange)}. Compared with ${comparisonLead}.`}
+                  </p>
+                </Reveal>
+                <Reveal
+                  delay={TIMELINE.headerControls}
+                  className="flex w-auto shrink-0 items-center gap-2 self-start lg:pt-1"
+                >
+                  <RepPerformanceDateRangeControl
+                    value={dateRange}
+                    onChange={setDateRange}
+                    className="w-full min-w-[11rem] sm:w-auto"
+                  />
+                </Reveal>
+              </div>
+            </header>
 
-            <div className="overflow-x-auto border-b border-[color:var(--line2)]">
-              <PageSectionTabBar
-                tabs={REPORT_TABS}
-                active={tab}
-                onChange={setTab}
-                ariaLabel="Performance report section"
-                className="min-w-max gap-6 sm:gap-7"
-              />
-            </div>
+            <Reveal delay={TIMELINE.headerTabs}>
+              <div className="overflow-x-auto border-b border-[color:var(--line2)]">
+                <PageSectionTabBar
+                  tabs={REPORT_TABS}
+                  active={tab}
+                  onChange={setTab}
+                  ariaLabel="Performance report section"
+                  className="min-w-max gap-6 sm:gap-7"
+                />
+              </div>
+            </Reveal>
 
             <div key={tab} className="min-w-0 space-y-5 sm:space-y-6">
                 {sessionsFailed ? (
@@ -912,6 +928,7 @@ export default function HatchLearnAnalyticsPage() {
                     />
 
                     {isNewToAnalytics && (
+                      <Reveal delay={TIMELINE.infoRow}>
                       <section
                         aria-label="Getting started"
                         className={cn(ANALYTICS_CARD, 'px-5 py-5 sm:p-6')}
@@ -932,23 +949,24 @@ export default function HatchLearnAnalyticsPage() {
                           </Link>
                         </div>
                       </section>
+                      </Reveal>
                     )}
 
-                    <Reveal delay={MOTION.delayCharts}>
+                    <Reveal delay={TIMELINE.chartsRow1Start}>
                     <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="coach" />
                     </Reveal>
 
                     <section aria-label="Skill profile">
-                      <SectionHeading
-                        title="Your skill snapshot"
-                        subtitle="Eight skills that shape how your calls go. Select a skill to see where to focus."
-                      />
+                      <Reveal delay={TIMELINE.readinessHeading}>
+                        <SectionHeading
+                          title="Your skill snapshot"
+                          subtitle="Eight skills that shape how your calls go. Select a skill to see where to focus."
+                        />
+                      </Reveal>
                       {skillRadarPending ? (
                         <div className={cn(ANALYTICS_CARD, 'min-h-[200px] p-5 sm:p-6')} aria-busy="true" aria-label="Loading skill snapshot" />
                       ) : hasSkillData && skillRadarData?.current ? (
-                        <Reveal delay={MOTION.delayCharts}>
                         <RepSkillSuperpowersPanel data={skillRadarData} loading={false} />
-                        </Reveal>
                       ) : (
                         <div className={cn(ANALYTICS_CARD, 'p-5 sm:p-6')}>
                           <EmptyInsight message="No skill data yet." />
@@ -957,12 +975,14 @@ export default function HatchLearnAnalyticsPage() {
                     </section>
 
                     <section aria-label="Call performance trends">
-                      <SectionHeading
-                        title="Call performance"
-                        subtitle="Where your scores are heading, and how regularly you are practicing."
-                      />
-                      <Reveal delay={staggerDelay(MOTION.delayCharts, 1, MOTION.staggerChart)}>
+                      <Reveal delay={TIMELINE.chartsRow2Start}>
+                        <SectionHeading
+                          title="Call performance"
+                          subtitle="Where your scores are heading, and how regularly you are practicing."
+                        />
+                      </Reveal>
                       <RepAnalyticsChartBoard
+                        baseDelaySeconds={TIMELINE.chartsRow2Start}
                         charts={['pace', 'rhythm']}
                         volume={practiceVolume.map((point) => ({ label: point.label, value: point.count }))}
                         scores={scoreTrend.map((point) => ({ label: point.label, value: point.roll }))}
@@ -972,10 +992,9 @@ export default function HatchLearnAnalyticsPage() {
                           score: sessionScore(row),
                         }))}
                       />
-                      </Reveal>
                     </section>
 
-                    <Reveal delay={MOTION.delayTables}>
+                    <Reveal delay={TIMELINE.rosterCard}>
                     <RepPracticeInsights
                       sessions={periodSessions}
                       personas={personaData?.personas}
@@ -985,7 +1004,7 @@ export default function HatchLearnAnalyticsPage() {
                     </Reveal>
                   </>
                 ) : (
-                  <Reveal delay={MOTION.delayKpi}>
+                  <Reveal delay={TIMELINE.kpiCardsStart}>
                   <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="courses" />
                   </Reveal>
                 )}

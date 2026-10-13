@@ -6,7 +6,7 @@ import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumber
 import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
 import { Reveal } from '@/components/analytics/ui/Reveal';
 import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
-import { MOTION, staggerDelay } from '@/components/analytics/ui/motion';
+import { staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
 import {
   buildRepAnalyticsCards,
   type RepAnalyticsCardModel,
@@ -60,8 +60,13 @@ export function RepAnalyticsKpiStrip(input: RepAnalyticsPanelInput) {
                 : null;
           const showSpark = card.id === 'calls' || card.id === 'score';
           return (
-            <Reveal key={card.id} delay={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)} stretch>
+            <Reveal
+              key={card.id}
+              delay={staggerDelay(TIMELINE.kpiCardsStart, i, TIMELINE.kpiCardStagger)}
+              stretch
+            >
               <StatCard
+                cardDelaySeconds={staggerDelay(TIMELINE.kpiCardsStart, i, TIMELINE.kpiCardStagger)}
                 title={card.label}
                 value={card.value}
                 hint={card.change}

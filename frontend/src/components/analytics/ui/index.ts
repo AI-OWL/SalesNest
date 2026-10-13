@@ -1,4 +1,13 @@
-export { AnalyticsMotionProvider, MOTION, staggerDelay, useAnalyticsMotion, useIntroOnce } from '@/components/analytics/ui/motion';
+export {
+  AnalyticsMotionProvider,
+  MOTION,
+  MOTION_SPEED,
+  TIMELINE,
+  motionDelay,
+  staggerDelay,
+  useAnalyticsMotion,
+  useIntroOnce,
+} from '@/components/analytics/ui/motion';
 export { Reveal } from '@/components/analytics/ui/Reveal';
 export { CountUp } from '@/components/analytics/ui/CountUp';
 export { Skeleton } from '@/components/analytics/ui/Skeleton';

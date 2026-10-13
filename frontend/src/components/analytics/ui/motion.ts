@@ -1,44 +1,89 @@
 'use client';
 
-import { createContext, createElement, useContext, useState, type ReactNode } from 'react';
+import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useReducedMotion } from 'framer-motion';
 
-/**
- * Admin analytics entrance timeline (~3s full, ~600ms quick).
- * Delays are when each block *starts*; stagger* is per-item offset inside a block.
- */
+/** Tune entire analytics intro pace (delays = seconds / SPEED). */
+export const MOTION_SPEED = 1;
+
+/** Intro timeline in seconds from route/section mount. */
+export const TIMELINE = {
+  headerTitle: 0,
+  headerControls: 0.12,
+  headerTabs: 0.24,
+  infoRow: 0.4,
+  talkHeading: 0.5,
+  talkCardsStart: 0.6,
+  talkCardStagger: 0.12,
+  readinessHeading: 0.95,
+  kpiCardsStart: 1.05,
+  kpiCardStagger: 0.1,
+  chartsRow1Start: 1.55,
+  chartsRow1Stagger: 0.12,
+  chartsRow2Start: 1.95,
+  chartsRow2Stagger: 0.12,
+  rosterHeading: 2.3,
+  rosterCard: 2.38,
+  rosterRowsStart: 2.5,
+  rosterRowStagger: 0.08,
+} as const;
+
 export const MOTION = {
   ease: [0.16, 1, 0.3, 1] as const,
-  /** Fade + rise on blocks */
-  reveal: 0.5,
-  revealQuick: 0.22,
-  /** KPI / stat numbers */
+  easeOutCubic: [0.33, 1, 0.68, 1] as const,
+  revealOpacity: 0.5,
+  revealY: 0.6,
+  revealQuickOpacity: 0.5 / 2.4,
+  revealQuickY: 0.6 / 2.4,
   count: 1.2,
-  /** Recharts bar/line/area */
-  chart: 800,
-  /** Tab / filter crossfade */
+  countOffset: 0.25,
+  progressOffset: 0.35,
+  progressDuration: 0.9,
+  sparkLineOffset: 0.4,
+  sparkLineDuration: 1,
+  sparkFillOffset: 1.1,
+  sparkFillDuration: 0.4,
+  miniBarOffset: 0.35,
+  miniBarStagger: 0.06,
+  miniBarDuration: 0.8,
+  chartLineOffset: 0.3,
+  chartLineDuration: 1,
+  chartAreaOffset: 1.1,
+  chartDotOffset: 1.2,
+  barGrowOffset: 0.3,
+  barStagger: 0.07,
+  barGrowDuration: 0.8,
+  barLabelOffset: 0.55,
+  funnelOffset: 0.3,
+  funnelStagger: 0.12,
+  funnelDuration: 0.9,
+  leaderboardRowOffset: 0.25,
+  leaderboardRowStagger: 0.09,
+  leaderboardBarOffset: 0.2,
+  leaderboardCardOffset: 0.12,
+  rosterProgressOffset: 0.25,
+  rosterTrendOffset: 0.2,
+  chart: 1000,
   fade: 0.15,
   shimmer: 1.5,
 
-  staggerTalk: 0.1,
-  staggerKpi: 0.1,
-  staggerChart: 0.12,
-  staggerRow: 0.08,
+  /** Legacy aliases — prefer TIMELINE + motionDelay */
+  staggerTalk: TIMELINE.talkCardStagger,
+  staggerKpi: TIMELINE.kpiCardStagger,
+  staggerChart: TIMELINE.chartsRow1Stagger,
+  staggerRow: TIMELINE.rosterRowStagger,
+  delayTitle: TIMELINE.headerTitle,
+  delayReading: TIMELINE.infoRow,
+  delayTalk: TIMELINE.talkCardsStart,
+  delayKpi: TIMELINE.kpiCardsStart,
+  delayCharts: TIMELINE.chartsRow1Start,
+  delayFunnel: TIMELINE.chartsRow2Start,
+  delayLeaderboard: TIMELINE.chartsRow2Start,
+  delayTables: TIMELINE.rosterCard,
 
-  delayTitle: 0,
-  delayReading: 0.45,
-  delayTalk: 0.55,
-  delayKpi: 1.05,
-  delayCharts: 1.65,
-  delayFunnel: 1.85,
-  delayLeaderboard: 2.05,
-  delayTables: 2.35,
-
-  /** Full intro window after first content paint */
-  fullSequenceMs: 3200,
-  quickSequenceMs: 650,
-  /** Scale delays in quick mode so the page finishes in ~600ms */
-  quickDelayScale: 0.2,
+  fullSequenceMs: 3300,
+  quickSequenceMs: 600,
+  quickSpeed: 2.4,
 } as const;
 
 export const ANALYTICS_EASE_CSS = 'cubic-bezier(0.16, 1, 0.3, 1)';
@@ -55,10 +100,10 @@ export const ANALYTICS_CARD_HOVER =
 export type AnalyticsSequencePhase = 'full' | 'idle';
 
 type AnalyticsMotionContextValue = {
-  /** First visit timeline (count-up, chart grow, long staggers) */
   sequence: AnalyticsSequencePhase;
-  /** Short replay after tab / filter change */
   quickActive: boolean;
+  /** ms timestamp when the current motion epoch began */
+  epochMs: number;
 };
 
 const AnalyticsMotionContext = createContext<AnalyticsMotionContextValue | null>(null);
@@ -72,9 +117,15 @@ export function AnalyticsMotionProvider({
   quickActive: boolean;
   children: ReactNode;
 }) {
+  const [epochMs, setEpochMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (quickActive) setEpochMs(Date.now());
+  }, [quickActive]);
+
   return createElement(
     AnalyticsMotionContext.Provider,
-    { value: { sequence, quickActive } },
+    { value: { sequence, quickActive, epochMs } },
     children,
   );
 }
@@ -87,15 +138,29 @@ export function useReducedMotionPref() {
   return useReducedMotion() === true;
 }
 
-/** Full-route intro only (count-up + chart entrance). Latched on first mount. */
-export function useIntroOnce() {
-  const ctx = useContext(AnalyticsMotionContext);
-  const [intro] = useState(ctx?.sequence === 'full');
-  const reduce = useReducedMotion() === true;
-  return intro && !reduce;
+export function motionQuick(ctx: AnalyticsMotionContextValue | null) {
+  return Boolean(ctx?.quickActive && ctx.sequence !== 'full');
 }
 
-/** Whether Reveal / row entrances should run. */
+/** Seconds → playback delay (full or quick ×2.4). */
+export function motionDelay(seconds: number, quick?: boolean) {
+  const scaled = seconds / MOTION_SPEED;
+  return quick ? scaled / MOTION.quickSpeed : scaled;
+}
+
+export function useMotionQuick() {
+  const ctx = useAnalyticsMotion();
+  return motionQuick(ctx);
+}
+
+/** Full-route intro or quick replay (not idle). */
+export function useIntroOnce() {
+  const ctx = useContext(AnalyticsMotionContext);
+  const reduce = useReducedMotion() === true;
+  if (reduce || !ctx) return false;
+  return ctx.sequence === 'full' || ctx.quickActive;
+}
+
 export function useRevealActive() {
   const ctx = useContext(AnalyticsMotionContext);
   const reduce = useReducedMotion() === true;
@@ -106,26 +171,68 @@ export function useRevealActive() {
 export function resolveRevealTiming(
   ctx: AnalyticsMotionContextValue | null,
   reduceMotion: boolean,
-  delay: number,
+  delaySeconds: number,
 ) {
   if (reduceMotion || !ctx) {
-    return { active: false, duration: 0, delay: 0 };
+    return { active: false, opacityDuration: 0, yDuration: 0, delay: 0 };
   }
-  const quick = ctx.quickActive && ctx.sequence !== 'full';
+  const quick = motionQuick(ctx);
   const active = ctx.sequence === 'full' || quick;
   return {
     active,
-    duration: quick ? MOTION.revealQuick : MOTION.reveal,
-    delay: quick ? delay * MOTION.quickDelayScale : delay,
+    opacityDuration: quick ? MOTION.revealQuickOpacity : MOTION.revealOpacity,
+    yDuration: quick ? MOTION.revealQuickY : MOTION.revealY,
+    delay: motionDelay(delaySeconds, quick),
   };
 }
 
-export function useRevealTiming(delay: number) {
+export function useRevealTiming(delaySeconds: number) {
   const ctx = useContext(AnalyticsMotionContext);
   const reduce = useReducedMotion() === true;
-  return resolveRevealTiming(ctx, reduce, delay);
+  return resolveRevealTiming(ctx, reduce, delaySeconds);
 }
 
 export function staggerDelay(start: number, index: number, step: number) {
   return start + index * step;
+}
+
+/** Fire `run` once wall-clock reaches epoch + motionDelay(atSeconds). */
+export function useMotionAt(atSeconds: number, cardDelaySeconds = 0) {
+  const ctx = useAnalyticsMotion();
+  const reduce = useReducedMotion() === true;
+  const quick = motionQuick(ctx);
+  const intro = useIntroOnce();
+  const target = motionDelay(cardDelaySeconds + atSeconds, quick);
+  const [run, setRun] = useState(() => reduce || !intro);
+
+  useEffect(() => {
+    if (reduce || !intro || !ctx) {
+      setRun(true);
+      return;
+    }
+    const elapsed = (Date.now() - ctx.epochMs) / 1000;
+    const remaining = Math.max(0, target - elapsed);
+    if (remaining <= 0) {
+      setRun(true);
+      return;
+    }
+    const id = window.setTimeout(() => setRun(true), remaining * 1000);
+    return () => window.clearTimeout(id);
+  }, [ctx?.epochMs, intro, reduce, target, ctx, quick]);
+
+  return { run, intro, quick, delaySec: target };
+}
+
+export function chartBeginMs(
+  ctx: AnalyticsMotionContextValue | null,
+  reduceMotion: boolean,
+  cardDelaySeconds: number,
+  offsetSeconds: number,
+) {
+  const quick = motionQuick(ctx);
+  const intro = ctx && (ctx.sequence === 'full' || ctx.quickActive);
+  if (reduceMotion || !intro || !ctx) return 0;
+  const at = motionDelay(cardDelaySeconds + offsetSeconds, quick);
+  const elapsed = (Date.now() - ctx.epochMs) / 1000;
+  return Math.max(0, Math.round((at - elapsed) * 1000));
 }

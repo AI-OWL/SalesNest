@@ -3,23 +3,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { MOTION, useIntroOnce } from '@/components/analytics/ui/motion';
+import { MOTION, useAnalyticsMotion, useIntroOnce, useMotionAt } from '@/components/analytics/ui/motion';
 
 type Part =
   | { kind: 'text'; text: string }
-  | { kind: 'num'; target: number; decimals: number; grouped: boolean; suffix: string };
+  | { kind: 'num'; target: number; decimals: number; grouped: boolean; suffix: string; prefix: string };
 
 const NUM_RE = /-?\d[\d,]*(?:\.\d+)?/g;
 
 function splitValue(raw: string): Part[] {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === '—' || trimmed === 'None') {
+    return [{ kind: 'text', text: raw }];
+  }
+
   const parts: Part[] = [];
   let last = 0;
   let match: RegExpExecArray | null;
-  while ((match = NUM_RE.exec(raw))) {
+  const re = new RegExp(NUM_RE.source, 'g');
+  while ((match = re.exec(raw))) {
     if (match.index > last) {
       parts.push({ kind: 'text', text: raw.slice(last, match.index) });
     }
     const token = match[0];
+    const before = raw.slice(0, match.index);
+    const prefix = /\+\s*$/.test(before.slice(-3)) ? '+' : '';
     const after = raw.slice(match.index + token.length);
     const suffixMatch = after.match(/^(\s*)([KMBkmb%])/);
     const suffix = suffixMatch?.[2] ?? '';
@@ -30,6 +38,7 @@ function splitValue(raw: string): Part[] {
       decimals,
       grouped: token.includes(','),
       suffix,
+      prefix,
     });
     last = match.index + token.length + (suffixMatch ? suffixMatch[0].length : 0);
   }
@@ -51,7 +60,7 @@ function renderParts(parts: Part[], progress: number) {
     .map((part) => {
       if (part.kind === 'text') return part.text;
       const n = formatNum(part.target * progress, part.decimals, part.grouped);
-      return `${n}${part.suffix}`;
+      return `${part.prefix}${n}${part.suffix}`;
     })
     .join('');
 }
@@ -59,33 +68,46 @@ function renderParts(parts: Part[], progress: number) {
 export function CountUp({
   value,
   className,
+  cardDelaySeconds = 0,
 }: {
   value: string;
   className?: string;
+  /** Block reveal delay (seconds) — count starts at this + {@link MOTION.countOffset}. */
+  cardDelaySeconds?: number;
 }) {
   const intro = useIntroOnce();
+  const motionCtx = useAnalyticsMotion();
   const reduce = useReducedMotion() === true;
   const parts = splitValue(value);
   const numeric = parts.some((part) => part.kind === 'num');
+  const { run } = useMotionAt(MOTION.countOffset, cardDelaySeconds);
   const played = useRef(false);
   const [display, setDisplay] = useState(() =>
-    intro && !reduce && numeric ? renderParts(parts, 0) : value,
+    intro && !reduce && numeric && !run ? renderParts(parts, 0) : value,
   );
 
   useEffect(() => {
-    if (!intro || reduce || !numeric || played.current) {
-      setDisplay(value);
+    setDisplay(intro && !reduce && numeric && !run ? renderParts(splitValue(value), 0) : value);
+  }, [value, intro, reduce, numeric, run]);
+
+  useEffect(() => {
+    played.current = false;
+  }, [motionCtx?.epochMs, motionCtx?.quickActive]);
+
+  useEffect(() => {
+    if (!intro || reduce || !numeric || !run || played.current) {
+      if (!intro || reduce || !numeric) setDisplay(value);
       return;
     }
     played.current = true;
     const next = splitValue(value);
     const controls = animate(0, 1, {
       duration: MOTION.count,
-      ease: MOTION.ease,
+      ease: MOTION.easeOutCubic,
       onUpdate: (progress) => setDisplay(renderParts(next, progress)),
     });
     return () => controls.stop();
-  }, [intro, numeric, reduce, value]);
+  }, [intro, numeric, reduce, run, value]);
 
   return (
     <span className={cn('relative inline-grid tabular-nums', className)}>

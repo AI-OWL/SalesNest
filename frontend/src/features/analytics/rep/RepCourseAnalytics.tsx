@@ -15,7 +15,9 @@ import {
   YAxis,
 } from 'recharts';
 import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
+import { Reveal } from '@/components/analytics/ui/Reveal';
 import { StatCard } from '@/components/analytics/ui/StatCard';
+import { staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { cn } from '@/lib/utils';
@@ -339,17 +341,23 @@ function CourseKpis({
   return (
     <section aria-label="Course summary metrics">
       <KpiGrid columns={4} label="Course summary metrics">
-        {cards.map((card) => (
-          <StatCard
+        {cards.map((card, index) => (
+          <Reveal
             key={card.id}
-            title={card.title}
-            value={card.value}
-            hint={card.prior}
-            icon={card.icon}
-            progress={card.id === 'completion' ? completion : undefined}
-            active={openId === card.id}
-            onClick={() => setOpenId(card.id)}
-          />
+            delay={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
+            stretch
+          >
+            <StatCard
+              cardDelaySeconds={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
+              title={card.title}
+              value={card.value}
+              hint={card.prior}
+              icon={card.icon}
+              progress={card.id === 'completion' ? completion : undefined}
+              active={openId === card.id}
+              onClick={() => setOpenId(card.id)}
+            />
+          </Reveal>
         ))}
       </KpiGrid>
       <CourseKpiPanel

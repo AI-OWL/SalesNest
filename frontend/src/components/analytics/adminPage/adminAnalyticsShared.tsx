@@ -345,6 +345,7 @@ export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
           return (
             <Reveal key={m.title} delay={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)} stretch>
             <StatCard
+              cardDelaySeconds={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)}
               title={m.title}
               value={m.value}
               hint={featured && progress != null ? heroStatus(m, progress) : m.caption}
@@ -740,8 +741,7 @@ export function AdminDetailTable({
               </thead>
               <tbody>
                 {pageRows.map((row, rowIndex) => {
-                  const rowDelay =
-                    rowEntranceDelay + Math.min(rowIndex, 12) * MOTION.staggerRow;
+                  const rowDelay = rowEntranceDelay + rowIndex * MOTION.staggerRow;
                   const timing = resolveRevealTiming(motionCtx, reduceMotion, rowDelay);
                   return (
                   <motion.tr
@@ -764,7 +764,14 @@ export function AdminDetailTable({
                     animate={{ opacity: 1, y: 0 }}
                     transition={
                       timing.active
-                        ? { duration: timing.duration, delay: timing.delay, ease: MOTION.ease }
+                        ? {
+                            opacity: {
+                              duration: timing.opacityDuration,
+                              delay: timing.delay,
+                              ease: 'easeOut',
+                            },
+                            y: { duration: timing.yDuration, delay: timing.delay, ease: MOTION.ease },
+                          }
                         : { duration: 0 }
                     }
                     className={cn(

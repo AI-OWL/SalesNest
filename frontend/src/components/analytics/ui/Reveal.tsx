@@ -17,7 +17,7 @@ export function Reveal({
   className?: string;
   stretch?: boolean;
 }) {
-  const { active, duration, delay: resolvedDelay } = useRevealTiming(delay);
+  const { active, opacityDuration, yDuration, delay: resolvedDelay } = useRevealTiming(delay);
 
   const frame = cn(
     'min-w-0 w-full',
@@ -34,7 +34,10 @@ export function Reveal({
       className={frame}
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration, delay: resolvedDelay, ease: MOTION.ease }}
+      transition={{
+        opacity: { duration: opacityDuration, delay: resolvedDelay, ease: 'easeOut' },
+        y: { duration: yDuration, delay: resolvedDelay, ease: MOTION.ease },
+      }}
     >
       {children}
     </motion.div>

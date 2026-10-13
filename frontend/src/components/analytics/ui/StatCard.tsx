@@ -9,7 +9,11 @@ import {
   ANALYTICS_CARD,
   ANALYTICS_CARD_HOVER,
   ANALYTICS_SECONDARY,
+  MOTION,
+  useIntroOnce,
+  useMotionAt,
 } from '@/components/analytics/ui/motion';
+import { motion } from 'framer-motion';
 import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 
 export type StatTone = 'default' | 'watch' | 'risk';
@@ -43,6 +47,7 @@ export function StatCard({
   active = false,
   onClick,
   className,
+  cardDelaySeconds = 0,
 }: {
   title: string;
   value: string;
@@ -62,7 +67,10 @@ export function StatCard({
   active?: boolean;
   onClick?: () => void;
   className?: string;
+  cardDelaySeconds?: number;
 }) {
+  const intro = useIntroOnce();
+  const { run: progressRun } = useMotionAt(MOTION.progressOffset, cardDelaySeconds);
   const helper = zeroHelper(value, hint);
   const Comp = onClick ? 'button' : 'div';
   const up = (delta ?? 0) > 0;
@@ -108,6 +116,7 @@ export function StatCard({
       <div className="mt-2 flex items-baseline justify-between gap-2">
         <CountUp
           value={value}
+          cardDelaySeconds={cardDelaySeconds}
           className={cn(
             'min-w-0 truncate text-[1.65rem] font-semibold leading-tight tracking-[-0.04em]',
             tone === 'risk' && 'text-[color:var(--r)]',
@@ -148,14 +157,20 @@ export function StatCard({
       <div className={cn('mt-auto flex items-end pt-2', STAT_CARD_VISUAL_H)}>
         {pct != null ? (
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--t1)_8%,var(--line2))]">
-            <div
-              className="h-full rounded-full bg-[color:color-mix(in_oklab,var(--t1)_42%,var(--t2))]"
-              style={{ width: `${pct}%` }}
+            <motion.div
+              className="h-full w-full origin-left rounded-full bg-[color:color-mix(in_oklab,var(--t1)_42%,var(--t2))]"
+              initial={false}
+              animate={{ scaleX: !intro || progressRun ? pct / 100 : 0 }}
+              transition={
+                intro && progressRun
+                  ? { duration: MOTION.progressDuration, ease: MOTION.easeOutCubic }
+                  : { duration: 0 }
+              }
             />
           </div>
         ) : showSpark ? (
           <div className="w-full">
-            <SparklineChart values={spark} />
+            <SparklineChart values={spark} cardDelaySeconds={cardDelaySeconds} />
           </div>
         ) : null}
       </div>

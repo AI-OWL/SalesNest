@@ -3,6 +3,7 @@
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AnalyticsChartTooltip } from '@/components/analytics/ui/ChartCard';
 import { useChartMotion } from '@/components/analytics/ui/chartMotion';
+import { MOTION } from '@/components/analytics/ui/motion';
 import { EmptyState } from '@/components/analytics/ui/EmptyState';
 
 export type FunnelStep = {
@@ -15,12 +16,14 @@ export function FunnelBars({
   steps,
   emptyTitle = 'No funnel yet',
   emptyHint = 'This fills in once people are assigned.',
+  cardDelaySeconds = 0,
 }: {
   steps: FunnelStep[];
   emptyTitle?: string;
   emptyHint?: string;
+  cardDelaySeconds?: number;
 }) {
-  const motion = useChartMotion();
+  const motion = useChartMotion(cardDelaySeconds, MOTION.funnelOffset);
   const hasSignal = steps.some((step) => step.count > 0);
 
   if (!hasSignal) {
@@ -56,6 +59,7 @@ export function FunnelBars({
             isAnimationActive={motion.isAnimationActive}
             animationDuration={motion.animationDuration}
             animationEasing={motion.animationEasing}
+            animationBegin={motion.animationBegin}
           >
             <LabelList
               dataKey="pct"

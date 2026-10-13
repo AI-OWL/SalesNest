@@ -99,7 +99,7 @@ import { useChartMotion } from '@/components/analytics/ui/chartMotion';
 import { EmptyState } from '@/components/analytics/ui/EmptyState';
 import { FunnelBars } from '@/components/analytics/ui/FunnelBars';
 import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
-import { MOTION, staggerDelay } from '@/components/analytics/ui/motion';
+import { MOTION, staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
 import { StatCard } from '@/components/analytics/ui/StatCard';
 import { TrendChart } from '@/components/analytics/ui/TrendChart';
@@ -495,7 +495,7 @@ export function TeamAnalyticsSection({
   const [rosterFilter, setRosterFilter] = useState<'all' | 'attention' | 'pending'>('all');
   const [openTile, setOpenTile] = useState<TrafficTile['id'] | null>(null);
   const [skillFocus, setSkillFocus] = useState<string | null>(null);
-  const chartMotion = useChartMotion();
+  const chartMotion = useChartMotion(TIMELINE.chartsRow1Start);
 
   const memberQuery = useQuery({
     queryKey: analyticsMemberQueryKey(selectedMemberId ?? '', dateRange),
@@ -762,13 +762,13 @@ export function TeamAnalyticsSection({
       {/* Coaching queue — person cards (primary action surface) */}
       <section aria-label="Coaching queue">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <Reveal delay={TIMELINE.talkHeading} className="flex items-center gap-2.5">
             <AlertTriangle className="size-4 text-[color:var(--t2)]" aria-hidden />
             <h2 className={ADMIN_SECTION_TITLE}>Talk to these people today</h2>
             {brief.morningQueue.length > 0 ? (
               <CountPill>{brief.morningQueue.length}</CountPill>
             ) : null}
-          </div>
+          </Reveal>
           <p className={cn('hidden sm:block', A_META)}>
             One action each{teamFiltered ? ' · this team' : ''}
           </p>
@@ -790,7 +790,10 @@ export function TeamAnalyticsSection({
                   : null,
               ].filter(Boolean);
               return (
-                <Reveal key={row.userId} delay={staggerDelay(MOTION.delayTalk, index, MOTION.staggerTalk)}>
+                <Reveal
+                  key={row.userId}
+                  delay={staggerDelay(TIMELINE.talkCardsStart, index, TIMELINE.talkCardStagger)}
+                >
                 <button
                   type="button"
                   onClick={() => setSelectedMemberId(row.userId)}
@@ -834,10 +837,10 @@ export function TeamAnalyticsSection({
 
       {/* Readiness KPIs */}
       <section aria-label="Readiness metrics">
-        <div className="mb-4 flex items-baseline justify-between gap-4">
+        <Reveal delay={TIMELINE.readinessHeading} className="mb-4 flex items-baseline justify-between gap-4">
           <h2 className={ADMIN_SECTION_TITLE}>Readiness</h2>
           <p className={A_META}>Open a card for the breakdown</p>
-        </div>
+        </Reveal>
 
         <KpiGrid columns={5} label="Readiness">
           {kpiTiles.map((tile, index) => {
@@ -847,8 +850,13 @@ export function TeamAnalyticsSection({
               tile.tone === 'red' ? 'risk' : tile.tone === 'yellow' ? 'watch' : 'default';
             const ready = tile.id === 'ready' ? certificationSnapshot(reps) : null;
             return (
-              <Reveal key={tile.id} delay={staggerDelay(MOTION.delayKpi, index, MOTION.staggerKpi)} stretch>
+              <Reveal
+                key={tile.id}
+                delay={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
+                stretch
+              >
               <StatCard
+                cardDelaySeconds={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
                 title={tile.label}
                 value={tile.value}
                 hint={ready?.status ?? tile.hint}
@@ -929,7 +937,7 @@ export function TeamAnalyticsSection({
       ) : null}
 
       {/* Charts — 2×2 equal panels */}
-      <Reveal delay={MOTION.delayCharts}>
+      <Reveal delay={TIMELINE.chartsRow1Start}>
       <div
         className={cn(
           'grid grid-cols-1 md:grid-cols-2 md:auto-rows-fr md:items-stretch',
@@ -1169,24 +1177,28 @@ export function TeamAnalyticsSection({
       </div>
       </Reveal>
 
-      <Reveal delay={staggerDelay(MOTION.delayCharts, 0, MOTION.staggerChart)}>
-        <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>
+      <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>
+          <Reveal delay={TIMELINE.chartsRow2Start}>
           <ChartCard
             title="Call score"
             subtitle="Daily average for this range. A previous-period line appears when the report includes a prior window."
           >
             <TrendChart
+              cardDelaySeconds={TIMELINE.chartsRow2Start}
               points={kpiMeta.live_score.series}
               currentLabel="This period"
               emptyTitle="No scored days yet"
               emptyHint="Call scores show up after reps finish practice in this range."
             />
           </ChartCard>
+          </Reveal>
+          <Reveal delay={staggerDelay(TIMELINE.chartsRow2Start, 1, TIMELINE.chartsRow2Stagger)}>
           <ChartCard
             title="Certification funnel"
             subtitle="Assigned, started, completed, then certified."
           >
             <FunnelBars
+              cardDelaySeconds={staggerDelay(TIMELINE.chartsRow2Start, 1, TIMELINE.chartsRow2Stagger)}
               steps={(() => {
                 const snap = certificationSnapshot(reps);
                 const base = snap.assigned || 1;
@@ -1201,11 +1213,11 @@ export function TeamAnalyticsSection({
               emptyHint="The funnel fills once reps are enrolled."
             />
           </ChartCard>
+          </Reveal>
         </div>
-      </Reveal>
 
       {/* Roster — full width */}
-      <Reveal delay={MOTION.delayTables}>
+      <Reveal delay={TIMELINE.rosterCard}>
       <AdminBlock
         title="Roster"
         subtitle="Attention first · progress, pending drills, stuck modules"
@@ -1216,6 +1228,7 @@ export function TeamAnalyticsSection({
           primaryColumn={1}
           bareToolbar
           builtinSearch={false}
+          rowEntranceDelay={TIMELINE.rosterRowsStart}
           toolbar={
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-1">

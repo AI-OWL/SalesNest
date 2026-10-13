@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AnalyticsErrorCard } from '@/components/analytics/ui/ChartCard';
-import { AnalyticsMotionProvider, MOTION } from '@/components/analytics/ui/motion';
+import { AnalyticsMotionProvider, MOTION, TIMELINE } from '@/components/analytics/ui/motion';
 import { Reveal } from '@/components/analytics/ui/Reveal';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
@@ -83,7 +83,6 @@ export default function AdminAnalyticsPage() {
   const [sequence, setSequence] = useState<'full' | 'idle'>('full');
   const [quickActive, setQuickActive] = useState(false);
   const skipQuickRef = useRef(true);
-  const fullSequenceStartedRef = useRef(false);
 
   useEffect(() => {
     const param = searchParams.get('section');
@@ -327,11 +326,9 @@ export default function AdminAnalyticsPage() {
   const contentReady = !sectionLoading && !sectionError;
 
   useEffect(() => {
-    if (!contentReady || fullSequenceStartedRef.current) return;
-    fullSequenceStartedRef.current = true;
     const end = window.setTimeout(() => setSequence('idle'), MOTION.fullSequenceMs);
     return () => window.clearTimeout(end);
-  }, [contentReady]);
+  }, []);
 
   useEffect(() => {
     if (skipQuickRef.current) {
@@ -405,10 +402,9 @@ export default function AdminAnalyticsPage() {
     <AnalyticsMotionProvider sequence={sequence} quickActive={quickActive}>
     <div className={cn('w-full min-w-0 overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-        <Reveal delay={MOTION.delayTitle}>
         <header className="flex flex-col gap-5">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
-            <div className="min-w-0 flex-1">
+            <Reveal delay={TIMELINE.headerTitle} className="min-w-0 flex-1">
               <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
                 Analytics
               </p>
@@ -417,9 +413,9 @@ export default function AdminAnalyticsPage() {
                   ? wording.manager.screens.analytics.defaultView
                   : (sectionMeta?.label ?? 'Analytics')}
               </h1>
-            </div>
+            </Reveal>
 
-            <div className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+            <Reveal delay={TIMELINE.headerControls} className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:items-center">
               {showTeamFilter ? (
                 <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
                   <SelectTrigger
@@ -447,20 +443,21 @@ export default function AdminAnalyticsPage() {
                   ariaLabel="Analytics time range"
                 />
               ) : null}
-            </div>
+            </Reveal>
           </div>
 
-          <div className="overflow-x-auto border-b border-[color:var(--line2)]">
-            <PageSectionTabBar
-              tabs={SECTION_TABS}
-              active={section}
-              onChange={handleSectionChange}
-              ariaLabel="Analytics section"
-              className="min-w-max gap-6 sm:gap-7"
-            />
-          </div>
+          <Reveal delay={TIMELINE.headerTabs}>
+            <div className="overflow-x-auto border-b border-[color:var(--line2)]">
+              <PageSectionTabBar
+                tabs={SECTION_TABS}
+                active={section}
+                onChange={handleSectionChange}
+                ariaLabel="Analytics section"
+                className="min-w-max gap-6 sm:gap-7"
+              />
+            </div>
+          </Reveal>
         </header>
-        </Reveal>
 
         <div
           key={section}
@@ -476,7 +473,7 @@ export default function AdminAnalyticsPage() {
               />
             ) : sectionLoading ? null : (
               <>
-                <Reveal delay={MOTION.delayReading}>
+                <Reveal delay={TIMELINE.infoRow}>
                 <AnalyticsReportReading
                   combined={combinedReading}
                   conversations={conversations}

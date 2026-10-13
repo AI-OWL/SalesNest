@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { AnalyticsChartTooltip } from '@/components/analytics/ui/ChartCard';
 import { useChartMotion } from '@/components/analytics/ui/chartMotion';
+import { MOTION } from '@/components/analytics/ui/motion';
 import { EmptyState } from '@/components/analytics/ui/EmptyState';
 
 export type TrendPoint = {
@@ -28,6 +29,7 @@ export function TrendChart({
   suffix = '',
   emptyTitle = 'No trend yet',
   emptyHint = 'Scores show up after a few days of activity.',
+  cardDelaySeconds = 0,
 }: {
   points: TrendPoint[];
   currentLabel?: string;
@@ -35,8 +37,10 @@ export function TrendChart({
   suffix?: string;
   emptyTitle?: string;
   emptyHint?: string;
+  cardDelaySeconds?: number;
 }) {
-  const motion = useChartMotion();
+  const lineMotion = useChartMotion(cardDelaySeconds, MOTION.chartLineOffset);
+  const prevMotion = useChartMotion(cardDelaySeconds, MOTION.chartLineOffset);
   const fillId = useId().replace(/:/g, '');
   const hasCurrent = points.some((point) => point.current != null);
   const hasPrevious = points.some((point) => point.previous != null);
@@ -83,9 +87,10 @@ export function TrendChart({
             fill={`url(#${fillId})`}
             dot={false}
             connectNulls
-            isAnimationActive={motion.isAnimationActive}
-            animationDuration={motion.animationDuration}
-            animationEasing={motion.animationEasing}
+            isAnimationActive={lineMotion.isAnimationActive}
+            animationDuration={lineMotion.animationDuration}
+            animationEasing={lineMotion.animationEasing}
+            animationBegin={lineMotion.animationBegin}
           />
           {hasPrevious ? (
             <Line
@@ -97,9 +102,10 @@ export function TrendChart({
               strokeDasharray="5 4"
               dot={false}
               connectNulls
-              isAnimationActive={motion.isAnimationActive}
-              animationDuration={motion.animationDuration}
-              animationEasing={motion.animationEasing}
+              isAnimationActive={prevMotion.isAnimationActive}
+              animationDuration={prevMotion.animationDuration}
+              animationEasing={prevMotion.animationEasing}
+              animationBegin={prevMotion.animationBegin}
             />
           ) : null}
         </ComposedChart>

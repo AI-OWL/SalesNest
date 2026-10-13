@@ -14,7 +14,6 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton'
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { BookDemoButton } from '@/components/landing/BookDemoButton'
 import { CompanyMegaMenuPanel } from '@/components/nav/CompanyMegaMenuPanel'
@@ -156,7 +155,6 @@ export function LandingNav() {
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <ThemeToggleButton />
           <Link
             href="/auth/login"
             className="hidden rounded-md px-3 py-2 text-sm font-medium text-[color:var(--text-40)] transition-colors hover:text-[color:var(--text)] sm:inline-block"

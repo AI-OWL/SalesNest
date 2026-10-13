@@ -258,41 +258,35 @@ export function CompanyDnaResumeStrip({
       aria-live="polite"
       className={cn(
         'sticky top-0 z-[14] shrink-0 bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))]',
-        'py-2.5 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] sm:pl-6 sm:pr-6',
+        'py-1.5 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] sm:pl-6 sm:pr-6',
         className,
       )}
     >
-      <div className="relative mx-auto flex w-full min-w-0 max-w-[1400px] flex-col gap-2.5 pr-9 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:pr-10">
+      <div className="relative mx-auto flex w-full min-w-0 max-w-[1400px] items-center gap-3 py-0.5 pr-8">
+        <p className="min-w-0 flex-1 truncate text-sn-xs font-semibold text-[color:var(--t1)]" title={`${headline}. ${detail}`}>
+          {headline}
+        </p>
+        <div className="hidden w-28 shrink-0 items-center gap-2 sm:flex">
+          <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
+            <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${overall}%` }} />
+          </div>
+          <span className="shrink-0 text-sn-xs font-semibold tabular-nums text-[color:var(--t2)]">{overall}%</span>
+        </div>
+        <Link
+          href={continueHref}
+          className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-[color:var(--blue)] px-2 py-1 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+        >
+          Continue
+          <ChevronRight className="size-3 opacity-90" aria-hidden />
+        </Link>
         <button
           type="button"
           onClick={onDismiss}
-          className="absolute right-0 top-0 inline-flex size-8 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
+          className="absolute right-0 top-1/2 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35"
           aria-label="Dismiss company profile reminder for one week"
         >
-          <X className="size-4" strokeWidth={2} aria-hidden />
+          <X className="size-3.5" strokeWidth={2} aria-hidden />
         </button>
-        <div className="min-w-0 flex-1 sm:min-w-0 sm:pr-2">
-          <div className="min-w-0">
-            <p className="text-balance break-words text-sn-xs font-semibold leading-snug text-[color:var(--t1)]">{headline}</p>
-            <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t2)]">{detail}</p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 sm:flex-nowrap sm:gap-3">
-          <div className="flex w-full min-w-0 max-w-full items-center gap-2 sm:w-[min(220px,calc(100vw-12rem))] sm:max-w-[220px]">
-            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[color:var(--s4)]">
-              <div className="h-full rounded-full bg-[color:var(--blue)]" style={{ width: `${overall}%` }} />
-            </div>
-            <span className="shrink-0 text-sn-xs font-semibold tabular-nums text-[color:var(--t1)]">{overall}%</span>
-          </div>
-          <Link
-            href={continueHref}
-            className="inline-flex shrink-0 items-center gap-0.5 rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
-          >
-            Continue
-            <ChevronRight className="size-3.5 opacity-90" aria-hidden />
-          </Link>
-        </div>
       </div>
     </div>
   )

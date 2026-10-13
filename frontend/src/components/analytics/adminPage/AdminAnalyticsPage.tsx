@@ -2,17 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { AnalyticsErrorCard } from '@/components/analytics/ui/ChartCard';
+import { AnalyticsMotionProvider, MOTION } from '@/components/analytics/ui/motion';
+import { Reveal } from '@/components/analytics/ui/Reveal';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
-  ENTERPRISE_SURFACE_PANEL,
 } from '@/components/layout/enterprisePageChrome';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import {
   AdminAnalyticsSkeleton,
-  PANEL_MOTION,
   SELECT_TRIGGER_COMPACT,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { AnalyticsReportReading, mapReportConversations, readingForSection } from '@/components/analytics/adminPage/AnalyticsReportReading';
@@ -21,7 +22,7 @@ import { CoursesAnalyticsSection } from '@/components/analytics/adminPage/Course
 import { VoiceLiveAnalyticsSection } from '@/components/analytics/adminPage/VoiceLiveAnalyticsSection';
 import { CrmIntegrationsAnalyticsSection } from '@/components/analytics/adminPage/CrmIntegrationsAnalyticsSection';
 import { OnboardingDnaAnalyticsSection } from '@/components/analytics/adminPage/OnboardingDnaAnalyticsSection';
-import { A_EASE, A_FOCUS } from '@/components/analytics/analyticsUi';
+import { A_FOCUS } from '@/components/analytics/analyticsUi';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import {
   Select,
@@ -83,6 +84,7 @@ export default function AdminAnalyticsPage() {
   const setSelectedTeamId = useAdminAnalyticsStore((s) => s.setSelectedTeamId);
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [playIntro, setPlayIntro] = useState(true);
 
   useEffect(() => {
     const param = searchParams.get('section');
@@ -125,6 +127,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 90_000,
+    placeholderData: keepPreviousData,
     enabled: section === 'team',
   });
 
@@ -136,6 +139,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 90_000,
+    placeholderData: keepPreviousData,
     enabled: section === 'team' || section === 'courses',
   });
 
@@ -158,6 +162,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     enabled: section === 'team',
   });
 
@@ -180,6 +185,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     enabled: true,
   });
 
@@ -191,6 +197,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     enabled: section === 'crm',
   });
 
@@ -202,6 +209,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     enabled: section === 'onboarding',
   });
 
@@ -317,6 +325,53 @@ export default function AdminAnalyticsPage() {
     (section === 'onboarding' && gapsQuery.error) ||
     null;
 
+  const sectionFetching =
+    !sectionLoading &&
+    ((section === 'team' &&
+      (overviewQuery.isFetching || progressQuery.isFetching || flagsQuery.isFetching || managerBriefQuery.isFetching)) ||
+      (section === 'courses' && coursesSectionQuery.isFetching) ||
+      (section === 'voice' && voiceQuery.isFetching) ||
+      (section === 'crm' && crmQuery.isFetching) ||
+      (section === 'onboarding' && gapsQuery.isFetching));
+
+  useEffect(() => {
+    if (sectionLoading || sectionError) return;
+    setPlayIntro(false);
+  }, [sectionLoading, sectionError]);
+
+  const retrySection = useCallback(() => {
+    if (section === 'team') {
+      void overviewQuery.refetch();
+      void progressQuery.refetch();
+      void flagsQuery.refetch();
+      void managerBriefQuery.refetch();
+      return;
+    }
+    if (section === 'courses') {
+      void coursesSectionQuery.refetch();
+      return;
+    }
+    if (section === 'voice') {
+      void voiceQuery.refetch();
+      return;
+    }
+    if (section === 'crm') {
+      void crmQuery.refetch();
+      return;
+    }
+    void gapsQuery.refetch();
+  }, [
+    section,
+    overviewQuery,
+    progressQuery,
+    flagsQuery,
+    managerBriefQuery,
+    coursesSectionQuery,
+    voiceQuery,
+    crmQuery,
+    gapsQuery,
+  ]);
+
   const conversations = useMemo(
     () => mapReportConversations(voiceQuery.data?.recent_conversations),
     [voiceQuery.data?.recent_conversations],
@@ -343,14 +398,11 @@ export default function AdminAnalyticsPage() {
   const showTeamFilter = section === 'team';
 
   return (
-    <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <AnalyticsMotionProvider playIntro={playIntro}>
+    <div className={cn('w-full min-w-0 overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-        <motion.header
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: A_EASE }}
-          className="flex flex-col gap-5"
-        >
+        <Reveal delay={MOTION.delayTitle}>
+        <header className="flex flex-col gap-5">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
             <div className="min-w-0 flex-1">
               <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
@@ -403,28 +455,26 @@ export default function AdminAnalyticsPage() {
               className="min-w-max gap-6 sm:gap-7"
             />
           </div>
-        </motion.header>
+        </header>
+        </Reveal>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${section}:${selectedTeamId}:${rangeKey}:${sectionLoading ? 'load' : 'ready'}`}
-            className={cn(
-              'mt-6',
-              section === 'crm' ? 'space-y-3' : 'space-y-5 sm:space-y-6',
-            )}
-            {...PANEL_MOTION}
-          >
+        <motion.div
+          key={section}
+          className={cn(
+            'mt-6 min-w-0',
+            section === 'crm' ? 'space-y-3' : 'space-y-5 sm:space-y-6',
+          )}
+          initial={playIntro ? false : { opacity: 0 }}
+          animate={{ opacity: sectionFetching ? 0.72 : 1 }}
+          transition={{ duration: MOTION.fade, ease: MOTION.ease }}
+        >
             {sectionError ? (
-              <section className={cn(ENTERPRISE_SURFACE_PANEL, 'p-8 text-center sm:p-10')}>
-                <p className="text-sn-base font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
-                  Could not load this view
-                </p>
-                <p className="mx-auto mt-1.5 max-w-[46ch] text-sn-sm leading-[1.55] text-[color:var(--t2)]">
-                  {(sectionError as Error).message ?? 'Please try again.'}
-                </p>
-              </section>
+              <AnalyticsErrorCard
+                message={(sectionError as Error).message ?? 'Please try again.'}
+                onRetry={retrySection}
+              />
             ) : sectionLoading ? (
-              <AdminAnalyticsSkeleton />
+              <AdminAnalyticsSkeleton section={section} />
             ) : (
               <>
                 <AnalyticsReportReading
@@ -471,13 +521,13 @@ export default function AdminAnalyticsPage() {
                 ) : section === 'onboarding' && gapsQuery.data ? (
                   <OnboardingDnaAnalyticsSection sectionData={gapsQuery.data} />
                 ) : (
-                  <AdminAnalyticsSkeleton />
+                  <AdminAnalyticsSkeleton section={section} />
                 )}
               </>
             )}
-          </motion.div>
-        </AnimatePresence>
+        </motion.div>
       </div>
     </div>
+    </AnalyticsMotionProvider>
   );
 }

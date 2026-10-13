@@ -12,8 +12,6 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  CHART_AREA_ACTIVE_DOT,
-  CHART_AREA_DOT,
   CHART_AREA_STROKE_WIDTH,
   CHART_AXIS,
   CHART_CURSOR,
@@ -27,6 +25,7 @@ import {
 import { AdminSurfacePanel } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import type { VoiceVolumePoint } from '@/lib/analytics/voiceAnalyticsDerived';
+import { useChartMotion } from '@/components/analytics/ui/chartMotion';
 import { Activity } from 'lucide-react';
 
 type Props = {
@@ -34,6 +33,7 @@ type Props = {
 };
 
 export function VoicePracticeTrendChart({ series }: Props) {
+  const chartMotion = useChartMotion();
   const activeDays = useMemo(() => series.filter((d) => d.sessions > 0), [series]);
   const hasVolume = activeDays.length > 0;
   const hasScores = series.some((d) => d.avgScore != null);
@@ -112,7 +112,7 @@ export function VoicePracticeTrendChart({ series }: Props) {
               <AreaChart data={series} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
                 <defs>
                   <ChartAreaGradientDef id="voiceSessionsFill" topOpacity={0.22} />
-                  <ChartAreaGradientDef id="voiceScoreFill" color="var(--g)" topOpacity={0.18} />
+                  <ChartAreaGradientDef id="voiceScoreFill" color="var(--blue)" topOpacity={0.2} />
                 </defs>
                 <CartesianGrid {...CHART_GRID} vertical={false} />
                 <XAxis dataKey="label" {...CHART_AXIS} tickMargin={8} />
@@ -145,8 +145,10 @@ export function VoicePracticeTrendChart({ series }: Props) {
                   stroke="var(--blue)"
                   strokeWidth={CHART_AREA_STROKE_WIDTH}
                   fill="url(#voiceSessionsFill)"
-                  dot={{ ...CHART_AREA_DOT, fill: 'var(--blue)' }}
-                  activeDot={CHART_AREA_ACTIVE_DOT}
+                  dot={false}
+                  isAnimationActive={chartMotion.isAnimationActive}
+                  animationDuration={chartMotion.animationDuration}
+                  animationEasing={chartMotion.animationEasing}
                 />
                 {hasScores ? (
                   <Area
@@ -154,11 +156,13 @@ export function VoicePracticeTrendChart({ series }: Props) {
                     type="monotone"
                     dataKey="avgScore"
                     name="Avg score"
-                    stroke="var(--g)"
+                    stroke="var(--blue)"
                     strokeWidth={CHART_AREA_STROKE_WIDTH}
                     fill="url(#voiceScoreFill)"
-                    dot={{ ...CHART_AREA_DOT, fill: 'var(--g)' }}
-                    activeDot={CHART_AREA_ACTIVE_DOT}
+                    dot={false}
+                    isAnimationActive={chartMotion.isAnimationActive}
+                    animationDuration={chartMotion.animationDuration}
+                    animationEasing={chartMotion.animationEasing}
                     connectNulls
                   />
                 ) : null}

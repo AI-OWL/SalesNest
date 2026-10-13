@@ -33,6 +33,8 @@ import {
 } from '@/lib/analytics/voiceAnalyticsDerived';
 import { buildVoiceCoachingCommand } from '@/lib/analytics/voiceCoachingCommand';
 import { mapVoiceSummaryFromApi } from '@/lib/analytics/mapAdminAnalyticsApi';
+import { ChartCard } from '@/components/analytics/ui/ChartCard';
+import { Leaderboard } from '@/components/analytics/ui/Leaderboard';
 import { cn } from '@/lib/utils';
 
 export function VoiceLiveAnalyticsSection({
@@ -145,6 +147,25 @@ export function VoiceLiveAnalyticsSection({
           <div className="min-h-[280px] [&_>div]:h-full">
             <VoicePracticeTrendChart series={scoped.volume} />
           </div>
+
+          <ChartCard title="Leaderboard" subtitle="Highest average score in this range.">
+            <Leaderboard
+              rows={[...performance]
+                .filter((row) => row.avgScore != null)
+                .sort((a, b) => (b.avgScore ?? 0) - (a.avgScore ?? 0))
+                .slice(0, 6)
+                .map((row) => ({
+                  id: row.userId,
+                  name: row.name,
+                  pct: Math.round(row.avgScore ?? 0),
+                  valueLabel: row.avgScore == null ? '—' : String(Math.round(row.avgScore)),
+                  meta: row.statusLabel,
+                }))}
+              onSelect={openRep}
+              emptyTitle="No scored reps yet"
+              emptyHint="Scores appear after practice conversations are graded."
+            />
+          </ChartCard>
 
           <div id="voice-rep-performance">
             <VoicePerformanceBoard

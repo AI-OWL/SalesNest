@@ -1,17 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api/authFetch';
 import { ActivityNoticeCard, formatActivityAgo } from '@/components/ui/activity-notice-card';
-import { filterNotificationsForRole } from '@/lib/notifications/roleFilter';
 import {
   notificationActivityVisual,
   severityActivityVisual,
 } from '@/lib/notifications/activityVisual';
 import { dismissOpsNotification, readDismissedOpsNotifications } from '@/lib/notifications/opsDismiss';
-import { useAuthStore } from '@/store/authStore';
-import { requestNotificationsRefresh } from '@/lib/notifications/inboxEvents';
+import { NOTIFICATION_POLL_EVENT, requestNotificationsRefresh } from '@/lib/notifications/inboxEvents';
+import { notificationHref, resolveAppHref } from '@/lib/notifications/notificationHref';
 import {
   fetchPlatformNotifications,
   markPlatformNotificationRead,
@@ -45,31 +44,36 @@ export function RecentNotificationsCard({
 
 function InboxActivityCard({ className }: { className?: string }) {
   const router = useRouter();
-  const role = useAuthStore((s) => s.role);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<InboxNotification[]>([]);
   const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const requestSeq = useRef(0);
 
-  const load = useCallback(
-    async (nextPage: number) => {
-      const { data, error } = await api.get<{
-        notifications: InboxNotification[];
-        total: number;
-      }>(`/api/notifications?page=${nextPage}&limit=${PAGE_SIZE}&filter=all`);
-      if (error || !data) {
-        setItems([]);
-        setTotal(0);
-        return;
-      }
-      const rows = filterNotificationsForRole(data.notifications ?? [], role);
-      setItems(rows);
-      setTotal(data.total ?? rows.length);
-    },
-    [role],
-  );
+  // The API already filters by role and dedupes before paging; filtering again here
+  // left pages short and hid admin items while the client role was still loading.
+  const load = useCallback(async (nextPage: number) => {
+    const seq = ++requestSeq.current;
+    const { data, error } = await api.get<{
+      notifications: InboxNotification[];
+      total: number;
+    }>(`/api/notifications?page=${nextPage}&limit=${PAGE_SIZE}&filter=all`);
+    if (seq !== requestSeq.current) return;
+    setLoading(false);
+    if (error || !data) return;
+    const rows = data.notifications ?? [];
+    setItems(rows);
+    setTotal(data.total ?? rows.length);
+  }, []);
 
   useEffect(() => {
     void load(page);
+  }, [load, page]);
+
+  useEffect(() => {
+    const refresh = () => void load(page);
+    window.addEventListener(NOTIFICATION_POLL_EVENT, refresh);
+    return () => window.removeEventListener(NOTIFICATION_POLL_EVENT, refresh);
   }, [load, page]);
 
   return (
@@ -82,6 +86,7 @@ function InboxActivityCard({ className }: { className?: string }) {
       totalItems={total}
       onPageChange={setPage}
       serverPaged
+      loading={loading}
       emptyTitle="All clear"
       emptySubtitle="No notifications yet."
       onDelete={async (id) => {
@@ -105,9 +110,11 @@ function InboxActivityCard({ className }: { className?: string }) {
           icon: visual.icon,
           unread: !item.is_read,
           onSelect: () => {
-            if (!item.is_read) void api.post(`/api/notifications/${item.id}/read`);
-            if (item.action_url) router.push(item.action_url);
-            else router.push('/notifications');
+            if (!item.is_read) {
+              setItems((current) => current.map((row) => (row.id === item.id ? { ...row, is_read: true } : row)));
+              void api.post(`/api/notifications/${item.id}/read`).then(() => requestNotificationsRefresh());
+            }
+            router.push(notificationHref(item) ?? '/notifications');
           },
         };
       })}
@@ -148,7 +155,7 @@ function PlatformActivityCard({ className }: { className?: string }) {
       }}
       items={items.map((item) => {
         const visual = severityActivityVisual(item.severity);
-        const href = item.href || undefined;
+        const href = resolveAppHref(item.href);
         return {
           id: item.id,
           title: item.title,

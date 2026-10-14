@@ -354,6 +354,20 @@ The API then:
 
 The overlay navigates to the results page when the client session summary arrives. Scores may still be generating; the results page reads them as they land.
 
+### Call recording and objection replay
+
+The browser records the call so the rep can hear it back. `frontend/src/features/voice/livekit/callRecorder.ts` mixes the rep's microphone and the AI customer's audio track into one Opus file (32 kbps, roughly 240 KB a minute). Recording starts when the worker joins the room and stops on hang-up.
+
+1. When recording starts, the browser calls `POST /api/training/sessions/{id}/recording/start`. The API stamps `recording_started_at_ms` (server clock) on the session. That moment is 0:00 of the recording.
+2. On hang-up, the browser uploads the file with `PUT /api/training/sessions/{id}/recording`. The upload carries on in the background while the rep is on the results page.
+3. The worker sends `started_at_ms` / `ended_at_ms` (wall clock) for every transcript line. They are stored on `session_transcripts.metadata`.
+4. `GET /api/training/sessions/{id}/recording` returns the per-line timeline and **moments**. A moment is a scored objection or a coached line, matched to the buyer line that raised it and the rep's answer. Each moment has `start_ms` / `end_ms` into the recording.
+5. `GET /api/training/sessions/{id}/recording/audio` streams the audio (supports byte ranges).
+
+Calls without per-line times get estimated clip times spread over the recording length. The UI says so.
+
+Only the rep who made the call, or an admin or owner of the rep's dealership, can listen. Storage is local disk (`apps/api/storage/training-recordings/`) on a laptop and the private bucket `salesnest-dev-training-recordings` on GCP (`GCS_RECORDINGS_BUCKET`). The replay player (`CallRecordingReplay`) appears on the results page, on the rep's session page in practice history, and in the **Replay** side panel on the history list.
+
 ### Scores
 
 `ScoringEngine.score_session` waits briefly for the transcript, then asks the transcript analyzer for 0–100 scores:

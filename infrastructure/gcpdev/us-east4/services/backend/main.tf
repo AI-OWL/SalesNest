@@ -64,6 +64,28 @@ resource "google_storage_bucket_iam_member" "deal_feed_backend" {
   member = "serviceAccount:${module.backend.service_account_email}"
 }
 
+# Private store for Training Hub practice-call recordings (rep + AI customer audio).
+# Created once manually; if apply says it already exists, import
+# google_storage_bucket.training_recordings with id salesnest-dev-training-recordings.
+resource "google_storage_bucket" "training_recordings" {
+  project                     = var.project_id
+  name                        = "salesnest-${var.environment}-training-recordings"
+  location                    = var.region
+  uniform_bucket_level_access = true
+  public_access_prevention    = "enforced"
+  force_destroy               = false
+
+  versioning {
+    enabled = false
+  }
+}
+
+resource "google_storage_bucket_iam_member" "training_recordings_backend" {
+  bucket = google_storage_bucket.training_recordings.name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:${module.backend.service_account_email}"
+}
+
 module "backend" {
   source = "../../../../modules/gcp/compute"
 
@@ -90,7 +112,8 @@ module "backend" {
   fail_on_missing_secret           = var.fail_on_missing_secret
   docker_extra_args                = ""
   env_vars = merge(var.app_env_vars, {
-    GCS_MEDIA_BUCKET = google_storage_bucket.deal_feed.name
+    GCS_MEDIA_BUCKET      = google_storage_bucket.deal_feed.name
+    GCS_RECORDINGS_BUCKET = google_storage_bucket.training_recordings.name
   })
   secret_env                       = local.secret_env
   network                          = data.terraform_remote_state.network.outputs.network

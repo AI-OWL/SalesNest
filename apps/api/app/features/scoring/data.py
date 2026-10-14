@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
+from starlette.concurrency import run_in_threadpool
+
 from app.database import get_db_session
 from app.models import SessionScore, TrainingSession
 
@@ -68,7 +70,7 @@ class ScoringData:
     def __init__(self):
         pass
 
-    async def save_scores(
+    def _save_scores_sync(
         self,
         session_id: str,
         scores: Dict[str, int],
@@ -153,7 +155,7 @@ class ScoringData:
             print(f"Error saving scores: {e}")
             return None
 
-    async def delete_scores(self, session_id: str) -> bool:
+    def _delete_scores_sync(self, session_id: str) -> bool:
         """Remove stored scores so the session can be re-analysed (e.g. after a bugfix)."""
         try:
             sid = UUID(str(session_id).strip())
@@ -170,7 +172,7 @@ class ScoringData:
             print(f"Error deleting scores for {session_id}: {e}")
             return False
 
-    async def get_scores(self, session_id: str) -> Optional[SessionScoreResponse]:
+    def _get_scores_sync(self, session_id: str) -> Optional[SessionScoreResponse]:
         """
         Get scores for a session.
 
@@ -299,3 +301,33 @@ class ScoringData:
             next_steps=feedback.get("next_steps", []),
             metrics=feedback.get("metrics", {}),
         )
+
+    # Async entry points run the sync SQLAlchemy work in the threadpool so the single
+    # uvicorn worker keeps serving other requests (results pages poll /scores every 2s).
+
+    async def save_scores(
+        self,
+        session_id: str,
+        scores: Dict[str, int],
+        strengths: List[str],
+        improvements: List[str],
+        next_steps: List[str],
+        metrics: Dict,
+        objections: Optional[Dict[str, Any]] = None,
+    ) -> Optional[SessionScoreResponse]:
+        return await run_in_threadpool(
+            self._save_scores_sync,
+            session_id,
+            scores,
+            strengths,
+            improvements,
+            next_steps,
+            metrics,
+            objections,
+        )
+
+    async def delete_scores(self, session_id: str) -> bool:
+        return await run_in_threadpool(self._delete_scores_sync, session_id)
+
+    async def get_scores(self, session_id: str) -> Optional[SessionScoreResponse]:
+        return await run_in_threadpool(self._get_scores_sync, session_id)

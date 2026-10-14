@@ -232,22 +232,37 @@ export function TeamConnectionsTabContent({
         <WorkspaceKpiStatisticCard
           title="Sales reps"
           valueDisplay={String(totalReps)}
-          deltaDisplay=""
-          tone="neutral"
-          comparisonLead="on the roster"
-          priorDisplay="Rep role only"
+          priorDisplay="On the roster"
           headerIcon={UserPlus}
           headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
+          explain={{
+            meaning: 'Everyone on your team with the sales rep role.',
+            calculation: 'Managers and admins are not counted here.',
+            breakdownTitle: 'Connection status',
+            breakdown: [
+              { label: 'Fully connected', value: String(fullyConnected), share: totalReps ? (fullyConnected / totalReps) * 100 : 0 },
+              { label: 'Missing a tool', value: String(gapsCount), share: totalReps ? (gapsCount / totalReps) * 100 : 0 },
+            ],
+          }}
         />
         <WorkspaceKpiStatisticCard
           title="Needs connection"
           valueDisplay={String(gapsCount)}
-          deltaDisplay=""
-          tone="neutral"
-          comparisonLead="missing at least one tool"
-          priorDisplay="Use Remind to nudge reps"
+          priorDisplay="Missing at least one tool"
           headerIcon={AlertCircle}
           headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.amber}
+          explain={{
+            meaning: 'Reps who haven’t linked every tool your workspace requires.',
+            calculation: 'A rep counts here if even one required tool is not connected. Use Remind on their row to nudge them.',
+            breakdownTitle: 'Who is missing what',
+            breakdown: repConnections
+              .filter((r) => !r.is_fully_connected)
+              .map((r) => ({
+                label: r.full_name || r.email,
+                value: `${r.missing_count} missing`,
+              })),
+            emptyBreakdown: 'Everyone is connected.',
+          }}
         />
         <WorkspaceKpiStatisticCard
           title="Fully connected"
@@ -256,9 +271,6 @@ export function TeamConnectionsTabContent({
               ? `${fullyConnected} / ${totalReps}`
               : String(fullyConnected)
           }
-          deltaDisplay=""
-          tone="neutral"
-          comparisonLead="all required tools linked"
           priorDisplay={
             requiredToolCount > 0
               ? `${requiredToolCount} required tool${requiredToolCount !== 1 ? 's' : ''}`
@@ -266,6 +278,18 @@ export function TeamConnectionsTabContent({
           }
           headerIcon={CheckCircle2}
           headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
+          explain={{
+            meaning: 'Reps who have linked every required tool.',
+            calculation:
+              requiredToolCount > 0
+                ? `Required tools: ${(connectionData?.required_provider_labels ?? requiredProviders).join(', ')}.`
+                : 'No tools are required yet. Choose required tools in workspace settings.',
+            breakdownTitle: 'Connected reps',
+            breakdown: repConnections
+              .filter((r) => r.is_fully_connected)
+              .map((r) => ({ label: r.full_name || r.email, value: 'All linked' })),
+            emptyBreakdown: 'No reps are fully connected yet.',
+          }}
         />
       </section>
 

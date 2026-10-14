@@ -36,7 +36,7 @@ WITH notification_events AS (
     mj.created_at,
     'job_failure'::text AS category,
     CASE WHEN mj.status = 'failed' THEN 'high' ELSE 'medium' END AS severity,
-    '/dashboard/generation'::text AS href
+    '/ops/generation'::text AS href
   FROM module_jobs mj
   LEFT JOIN organizations o ON o.id::text = mj.body->>'organization_id'
   WHERE (
@@ -54,7 +54,7 @@ WITH notification_events AS (
     COALESCE(cc.last_sync_at, cc.updated_at),
     'integration',
     'high',
-    '/dashboard/reliability'
+    '/ops/reliability'
   FROM crm_connections cc
   JOIN organizations o ON o.id = cc.organization_id
   WHERE cc.last_sync_error IS NOT NULL
@@ -69,7 +69,7 @@ WITH notification_events AS (
     sr.created_at,
     'support',
     COALESCE(sr.priority, 'medium'),
-    '/dashboard/support'
+    '/ops/support'
   FROM ops_support_requests sr
   WHERE sr.created_at >= NOW() - INTERVAL '7 days'
     AND NOT EXISTS (
@@ -89,7 +89,7 @@ WITH notification_events AS (
     ed.created_at,
     'email_failure',
     'high',
-    '/dashboard/support'
+    '/ops/support'
   FROM ops_email_deliveries ed
   LEFT JOIN organizations o ON o.id = ed.organization_id
   WHERE ed.status = 'failed'
@@ -104,7 +104,7 @@ WITH notification_events AS (
     COALESCE(cm.sent_at, cm.created_at),
     'email_failure',
     'high',
-    '/dashboard/support'
+    '/ops/support'
   FROM campaign_messages cm
   JOIN campaigns c ON c.id = cm.campaign_id
   JOIN profiles p ON p.id = c.user_id
@@ -128,7 +128,7 @@ WITH notification_events AS (
       WHEN ({AUDIT_CATEGORY_SQL}) IN ('critical', 'impersonation') THEN 'urgent'
       ELSE 'medium'
     END,
-    '/dashboard/reliability'
+    '/ops/reliability'
   FROM audit_logs al
   WHERE al.created_at >= NOW() - INTERVAL '7 days'
     AND (
@@ -153,7 +153,7 @@ WITH notification_events AS (
     fs.created_at,
     'in_app_report',
     'medium',
-    '/dashboard/support'
+    '/ops/support'
   FROM form_submissions fs
   JOIN forms f ON f.id = fs.form_id
   JOIN profiles p ON p.id = f.user_id
@@ -175,7 +175,7 @@ WITH notification_events AS (
     ),
     'onboarding_review',
     'medium',
-    '/dashboard/clients?clientId=' || o.id::text || '&tab=onboarding'
+    '/ops/clients?clientId=' || o.id::text || '&tab=onboarding'
   FROM organizations o
   WHERE COALESCE(o.settings->'onboarding_admin_review'->>'status', '') = 'pending'
     AND COALESCE((o.settings->>'archived')::boolean, false) = false

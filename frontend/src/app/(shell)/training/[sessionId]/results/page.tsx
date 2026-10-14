@@ -40,6 +40,7 @@ import {
 import { cn } from '@/lib/utils';
 import { humanizeDisplayList, PRACTICE_AGAIN_WITH_HATCH } from '@/lib/copy/humanize';
 import { PracticeTranscriptReplay } from '@/components/training/PracticeTranscriptReplay';
+import { CallRecordingReplay } from '@/features/training/components/CallRecordingReplay';
 import { HATCH_ERROR_ALERT_BANNER_CLASS, REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { RepKpiCard } from '@/features/analytics/rep/RepKpiCard';
 import { repAnalyticsUi } from '@/features/analytics/rep/repAnalyticsUi';
@@ -1261,6 +1262,15 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             practiceCtaLabel={isUploadedCall ? 'Analyze another call' : undefined}
           />
         )}
+
+        {!isUploadedCall ? (
+          <CallRecordingReplay
+            sessionId={sessionId}
+            personaName={customerName}
+            refreshKey={scoreData?.scores?.overall}
+            hideWhenMissing
+          />
+        ) : null}
 
         {(whatHappened || userTurnCoaching.length > 0) && (
           <section className="space-y-6">

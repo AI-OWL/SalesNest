@@ -150,7 +150,6 @@ export function CompanyDnaResumeStrip({
 }: CompanyDnaResumeStripProps) {
   const pathname = usePathname() ?? ''
   const role = useAuthStore((s) => s.role)
-  const profile = useAuthStore((s) => s.profile)
   const [dismissed, setDismissed] = useState(false)
 
   useEffect(() => {
@@ -187,7 +186,7 @@ export function CompanyDnaResumeStrip({
   if (dnaQuery.isLoading || dnaQuery.isError || !dnaQuery.data) return null
 
   const dna = dnaQuery.data
-  const readiness = resolveCompanyDnaWorkspaceDisplayStatus(dna, profile)
+  const readiness = resolveCompanyDnaWorkspaceDisplayStatus(dna)
   if (!readiness.showNaggingResumeStrip) return null
 
   if (!suggestionsQuery.isFetched) return null

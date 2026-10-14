@@ -137,12 +137,12 @@ app.add_middleware(
 
 
 class _SkipMediaGZipMiddleware(GZipMiddleware):
-    """Do not gzip /media/* — browsers cannot play gzip-wrapped MP4s."""
+    """Do not gzip /media/* or call recordings — browsers cannot play gzip-wrapped media."""
 
     async def __call__(self, scope, receive, send):  # type: ignore[no-untyped-def]
         if scope["type"] == "http":
             path = scope.get("path") or ""
-            if path.startswith("/media/"):
+            if path.startswith("/media/") or path.endswith("/recording/audio"):
                 await self.app(scope, receive, send)
                 return
         await super().__call__(scope, receive, send)

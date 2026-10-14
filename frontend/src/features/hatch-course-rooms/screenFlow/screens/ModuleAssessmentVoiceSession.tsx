@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuthStore } from "@/store/authStore";
 import { useLiveKitVoiceCall } from "@/features/voice/useLiveKitVoiceCall";
 import { setLiveKitMicrophoneEnabled } from "@/features/voice/livekit/liveKitVoiceTransport";
+import { primeCallRecording } from "@/features/voice/livekit/callRecorder";
 import { abandonTrainingSession } from "@/features/training/api";
 import { Button } from "@/components/ui/button";
 import {
@@ -115,6 +116,7 @@ export function ModuleAssessmentVoiceSession({
   }, [isMuted, isConnected]);
 
   const handleAllowMicrophoneAndJoin = useCallback(async () => {
+    primeCallRecording();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((t) => t.stop());

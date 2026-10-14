@@ -105,7 +105,7 @@ export function WorkspaceDashboard({
   belowLeaderboard,
   compactToLog = false,
 }: WorkspaceDashboardProps) {
-  const { role, profile } = useAuthStore();
+  const { role } = useAuthStore();
   const { data: companyDna } = useQuery({
     queryKey: companyDnaQueryKeys.workspace,
     queryFn: loadCompanyDnaWire,
@@ -164,7 +164,7 @@ export function WorkspaceDashboard({
 
   const workspaceContextLine = useMemo(() => {
     const parts: string[] = [];
-    const dnaPct = resolveWorkspaceDnaDisplayPct(companyDna, profile);
+    const dnaPct = resolveWorkspaceDnaDisplayPct(companyDna);
     if (dnaPct > 0) parts.push(`Company Information ${dnaPct}%`);
     const courseTitle =
       dashboard.course_summary?.title?.trim() ||
@@ -176,7 +176,7 @@ export function WorkspaceDashboard({
       parts.push(`${modules} training modules published`);
     }
     return parts.length ? parts.join(' · ') : null;
-  }, [dashboard, companyDna, profile]);
+  }, [dashboard, companyDna]);
 
   return (
     <div className="page-enter flex min-h-0 flex-1 flex-col overflow-hidden bg-[color:var(--bg)] antialiased">
@@ -216,7 +216,13 @@ export function WorkspaceDashboard({
         ) : null}
 
         <div className="shrink-0 pb-3">
-          <KPICards dateRange={dateRange} dashboard={dashboard} cc={cc} teamAnalytics={teamAnalytics} />
+          <KPICards
+            dateRange={dateRange}
+            dashboard={dashboard}
+            cc={cc}
+            teamAnalytics={teamAnalytics}
+            enrolledProgressReps={enrolledProgressReps}
+          />
         </div>
 
         <section aria-label="Company Information and what to do next" className="min-w-0 pb-3">
@@ -233,7 +239,7 @@ export function WorkspaceDashboard({
 
           <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
             <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-              <CompanyDNACard variant="column" />
+              <CompanyDNACard />
             </div>
             <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
               <WorkspaceAttentionPanel

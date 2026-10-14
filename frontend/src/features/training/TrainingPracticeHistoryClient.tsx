@@ -19,6 +19,7 @@ import {
   ArrowUpDown,
   X,
   GraduationCap,
+  Play,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { authFetch } from '@/lib/api/authFetch';
@@ -30,6 +31,14 @@ import {
   type TrainingPracticeHistoryVariant,
 } from '@/features/training/trainingPracticeHistoryConfig';
 import { cn } from '@/lib/utils';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { CallRecordingReplay } from '@/features/training/components/CallRecordingReplay';
 import { HatchLearnHistorySkeleton } from '@/components/hatch/HatchFullPageSkeleton';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
 import { RepPageHeader } from '@/components/layout/RepPageHeader';
@@ -53,8 +62,8 @@ const KPI_TILE = cn(
 );
 
 /** Admin: Transcript + Coaching. Rep: Coaching only. */
-const HISTORY_GRID_COLS_ADMIN = '36px minmax(0,1fr) 100px 108px 84px minmax(248px,max-content)';
-const HISTORY_GRID_COLS_REP = '36px minmax(0,1fr) 100px 108px 84px minmax(120px,max-content)';
+const HISTORY_GRID_COLS_ADMIN = '36px minmax(0,1fr) 100px 108px 84px minmax(340px,max-content)';
+const HISTORY_GRID_COLS_REP = '36px minmax(0,1fr) 100px 108px 84px minmax(212px,max-content)';
 
 type SessionRecord = {
   id: string;
@@ -68,6 +77,7 @@ type SessionRecord = {
   feedbackReady: boolean;
   processing: boolean;
   feedbackSnippet: string;
+  hasRecording: boolean;
 };
 
 type SortKey = 'date' | 'score' | 'duration' | 'title';
@@ -115,6 +125,8 @@ function toSessionRecord(
   const dateMs = dt && !Number.isNaN(dt.getTime()) ? dt.getTime() : null;
   const stale = dateMs == null || Date.now() - dateMs > STALE_MS;
   const feedbackReady = analysisStatus === 'completed' || score != null;
+  const meta = row.metadata && typeof row.metadata === 'object' ? (row.metadata as Record<string, unknown>) : {};
+  const hasRecording = Boolean(meta.recording && typeof meta.recording === 'object');
   const processing =
     !feedbackReady && analysisStatus !== 'unscored' && analysisStatus !== 'skipped' && !stale;
   return {
@@ -137,6 +149,7 @@ function toSessionRecord(
       (typeof row.ai_headline === 'string' && row.ai_headline) ||
       (typeof row.summary === 'string' && row.summary) ||
       '',
+    hasRecording,
   };
 }
 
@@ -202,6 +215,7 @@ export function TrainingPracticeHistoryClient({
   const [currentPage, setCurrentPage] = useState(1);
   const [sortKey, setSortKey] = useState<SortKey>('date');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
+  const [replaySession, setReplaySession] = useState<SessionRecord | null>(null);
   const pageSize = 10;
   const rowMinH = 56;
   const tableBodyMinPx = pageSize * rowMinH;
@@ -733,6 +747,12 @@ export function TrainingPracticeHistoryClient({
                               <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
                                 {session.title}
                               </p>
+                              {session.hasRecording ? (
+                                <Headphones
+                                  className="h-3.5 w-3.5 shrink-0 text-[color:var(--blue)]"
+                                  aria-label="Call recording saved"
+                                />
+                              ) : null}
                               {!session.feedbackReady && (
                                 <span className={cn('shrink-0 rounded border bg-[color:var(--s3)] px-1.5 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-[color:var(--t2)]', LINE)}>
                                   {session.processing ? 'Processing' : 'Unscored'}
@@ -789,6 +809,19 @@ export function TrainingPracticeHistoryClient({
                                 <FileText className="h-3.5 w-3.5 shrink-0 text-[color:var(--t2)]" />
                                 Transcript
                               </Link>
+                            ) : null}
+                            {session.hasRecording ? (
+                              <button
+                                type="button"
+                                onClick={() => setReplaySession(session)}
+                                className={cn(
+                                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border bg-[color:var(--s2)] px-2.5 text-sn-xs font-medium text-[color:var(--t1)] transition-colors hover:border-[color:var(--bb)] whitespace-nowrap sm:px-3',
+                                  LINE,
+                                )}
+                              >
+                                <Play className="h-3 w-3 shrink-0 text-[color:var(--blue)]" fill="currentColor" />
+                                Replay
+                              </button>
                             ) : null}
                             <Link
                               href={session.feedbackHref}
@@ -880,6 +913,38 @@ export function TrainingPracticeHistoryClient({
           </div>
         ) : null}
       </div>
+
+      <Dialog open={replaySession != null} onOpenChange={(open) => !open && setReplaySession(null)}>
+        <DialogContent placement="right" className="sn-dashboard-readable">
+          {replaySession ? (
+            <>
+              <DialogHeader className="border-b border-[color:var(--line)] px-5 pb-4 pt-5 pr-12 text-left">
+                <DialogTitle className="truncate text-sn-md font-semibold text-[color:var(--t1)]">
+                  {replaySession.title}
+                </DialogTitle>
+                <DialogDescription className="text-sn-xs text-[color:var(--t2)]">
+                  {replaySession.dateLabel} · {replaySession.durationLabel}
+                  {replaySession.score != null ? ` · Score ${replaySession.score}` : ''}
+                </DialogDescription>
+              </DialogHeader>
+              <div className="flex-1 space-y-4 p-4">
+                <CallRecordingReplay
+                  sessionId={replaySession.id}
+                  personaName={replaySession.title}
+                  compact
+                />
+                <Link
+                  href={`${replaySession.feedbackHref}#recording`}
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-4 py-2.5 text-sn-sm font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+                >
+                  Open full coaching
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+                </Link>
+              </div>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </HatchLearnDashboardShell>
   );
 }

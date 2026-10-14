@@ -193,46 +193,49 @@ export function AdminOwnerProfilePage() {
                   <WorkspaceKpiStatisticCard
                     title="Team members"
                     valueDisplay={String(snapshot?.teamSize ?? '0')}
-                    deltaDisplay=""
-                    tone="neutral"
-                    comparisonLead="workspace"
                     priorDisplay="Everyone with access"
-                    motionDelayMs={0}
                     headerIcon={Users}
                     headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
+                    explain={{
+                      meaning: 'Everyone who can sign in to this workspace.',
+                      calculation: 'Reps, managers, and admins who accepted an invite.',
+                      action: { label: 'Open team', href: '/team' },
+                    }}
                   />
                   <WorkspaceKpiStatisticCard
                     title="Sales reps"
                     valueDisplay={String(snapshot?.repCount ?? '0')}
-                    deltaDisplay=""
-                    tone="neutral"
-                    comparisonLead="workspace"
                     priorDisplay="Active learners"
-                    motionDelayMs={55}
                     headerIcon={UserPlus}
                     headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
+                    explain={{
+                      meaning: 'Team members with the sales rep role. These are the people taking training.',
+                      action: { label: 'Open team', href: '/team' },
+                    }}
                   />
                   <WorkspaceKpiStatisticCard
                     title="Pending invites"
                     valueDisplay={String(snapshot?.pendingInvites ?? '0')}
-                    deltaDisplay={(snapshot?.pendingInvites ?? 0) > 0 ? 'Open' : ''}
-                    tone={(snapshot?.pendingInvites ?? 0) > 0 ? 'down' : 'neutral'}
-                    comparisonLead="workspace"
-                    priorDisplay="Awaiting acceptance"
-                    motionDelayMs={110}
+                    priorDisplay="Waiting to be accepted"
                     headerIcon={UserPlus}
                     headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
+                    explain={{
+                      meaning: 'Invites you sent that haven’t been accepted yet.',
+                      calculation: 'Expired invites are not counted. You can resend them from the Team page.',
+                      action: { label: 'Manage invites', href: '/settings?tab=team' },
+                    }}
                   />
                   <WorkspaceKpiStatisticCard
                     title="CRM connected"
                     valueDisplay={String(snapshot?.crmConnected ?? '0')}
-                    deltaDisplay={(snapshot?.crmConnected ?? 0) > 0 ? 'Live' : ''}
-                    tone={(snapshot?.crmConnected ?? 0) > 0 ? 'up' : 'neutral'}
-                    comparisonLead="integrations"
                     priorDisplay="HubSpot · Salesforce · FUB"
-                    motionDelayMs={165}
                     headerIcon={Plug}
                     headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.blue}
+                    explain={{
+                      meaning: 'How many CRM integrations are linked to this workspace.',
+                      calculation: 'Supported CRMs are HubSpot, Salesforce, and Follow Up Boss. A connected CRM feeds real deal context into training.',
+                      action: { label: 'Open integrations', href: '/settings?tab=integrations' },
+                    }}
                   />
                 </section>
 

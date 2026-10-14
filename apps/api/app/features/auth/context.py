@@ -17,6 +17,7 @@ from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db
 from app.models.profiles import Profile
@@ -71,21 +72,28 @@ async def get_auth_context(
     db: Session = Depends(get_db),
     unit_header: Optional[str] = Header(None, alias="X-SalesNest-Unit-Id"),
 ) -> AuthContext:
-    """Core dependency: auth + profile lookup on the request session (one pool checkout)."""
+    """Core dependency: auth + profile lookup on the request session (one pool checkout).
+
+    Runs on every authenticated request, so the profile query goes to the threadpool;
+    the tenant contextvar is set back here so it stays on the request's context.
+    """
     user_id = _extract_user_id(user)
 
-    profile = profile_for_user(db, UUID(str(user_id)))
-    role = normalize_role(profile.role)
-    home_org_id = profile.organization_id
-    org_id = home_org_id
+    def _load() -> tuple[Profile, str, Optional[UUID], Optional[UUID]]:
+        profile = profile_for_user(db, UUID(str(user_id)))
+        role = normalize_role(profile.role)
+        home_org_id = profile.organization_id
+        org_id = home_org_id
+        if is_owner_role(role) and home_org_id:
+            from app.features.owner_portfolio.tenancy import resolve_owner_active_org
 
-    if is_owner_role(role) and home_org_id:
-        from app.features.owner_portfolio.tenancy import resolve_owner_active_org
+            requested = (unit_header or "").strip() or (
+                str(profile.active_unit_id) if profile.active_unit_id else ""
+            )
+            org_id = resolve_owner_active_org(db, home_org_id, requested) or home_org_id
+        return profile, role, home_org_id, org_id
 
-        requested = (unit_header or "").strip() or (
-            str(profile.active_unit_id) if profile.active_unit_id else ""
-        )
-        org_id = resolve_owner_active_org(db, home_org_id, requested) or home_org_id
+    profile, role, home_org_id, org_id = await run_in_threadpool(_load)
 
     from app.enterprise.tenant import set_current_org_id
 

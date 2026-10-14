@@ -15,7 +15,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { ActivityNoticeCard, formatActivityAgo } from '@/components/ui/activity-notice-card';
 import { notificationActivityVisual } from '@/lib/notifications/activityVisual';
-import { filterNotificationsForRole } from '@/lib/notifications/roleFilter';
+import { notificationHref } from '@/lib/notifications/notificationHref';
 import { isStaffRole } from '@/lib/auth/roles';
 import { Info, CheckCheck, Settings } from 'lucide-react';
 import {
@@ -105,6 +105,7 @@ function NotificationsContent() {
   const [undoToast, setUndoToast] = useState<{ message: string; onUndo?: () => void } | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const hasLoadedOnceRef = useRef(false);
+  const requestSeqRef = useRef(0);
   const role = useAuthStore((s) => s.role);
 
   const apiFilter = useMemo(() => computeApiFilter(inboxTab), [inboxTab]);
@@ -126,6 +127,7 @@ function NotificationsContent() {
     async (filter: string, pg: number, options?: { showLoader?: boolean }) => {
       const showLoader = options?.showLoader ?? !hasLoadedOnceRef.current;
       if (showLoader) setLoading(true);
+      const seq = ++requestSeqRef.current;
 
       const { data, error } = await api.get<{
         notifications: Notification[];
@@ -134,6 +136,8 @@ function NotificationsContent() {
         has_more: boolean;
         counts?: Record<string, number>;
       }>(`/api/notifications?page=${pg}&limit=${PAGE_SIZE}&filter=${filter}`);
+      // A poll for an older page/tab must not overwrite the one now on screen.
+      if (seq !== requestSeqRef.current) return;
 
       if (error || !data) {
         if (showLoader || !hasLoadedOnceRef.current) {
@@ -144,22 +148,17 @@ function NotificationsContent() {
         }
       } else {
         setFetchError(null);
-        const filteredLive = filterNotificationsForRole(
-          (data.notifications ?? []).map((n) => ({
-            ...n,
-            is_read: n.is_read === true,
-          })),
-          role,
-        );
-        setNotifications(filteredLive);
-        setTotalCount(data.total ?? filteredLive.length);
+        // Role filtering and dedupe happen server-side before paging.
+        const live = (data.notifications ?? []).map((n) => ({ ...n, is_read: n.is_read === true }));
+        setNotifications(live);
+        setTotalCount(data.total ?? live.length);
         setUnreadCount(typeof data.unread_count === 'number' ? data.unread_count : 0);
         hasLoadedOnceRef.current = true;
       }
 
-      if (showLoader) setLoading(false);
+      setLoading(false);
     },
-    [role],
+    [],
   );
 
   useEffect(() => {
@@ -352,7 +351,8 @@ function NotificationsContent() {
                   unread: !item.is_read,
                   onSelect: () => {
                     if (!item.is_read) void markRead(item.id);
-                    if (item.action_url) router.push(item.action_url);
+                    const href = notificationHref(item);
+                    if (href) router.push(href);
                   },
                 };
               })}

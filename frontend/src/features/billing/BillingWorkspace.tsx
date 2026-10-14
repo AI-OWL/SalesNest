@@ -635,8 +635,8 @@ function BillingLoaded({
 
         <p className="text-center text-sn-sm leading-relaxed text-[color:var(--t2)] sm:text-left">
           Access turns on after Stripe confirms payment, not when you return from Checkout. Questions:{' '}
-          <Link href="mailto:billing@salesnest.org" className="font-medium text-[color:var(--blue)] hover:underline">
-            billing@salesnest.org
+          <Link href="mailto:info@salesnest.org" className="font-medium text-[color:var(--blue)] hover:underline">
+            info@salesnest.org
           </Link>
         </p>
       </div>

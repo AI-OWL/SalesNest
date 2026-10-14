@@ -15,6 +15,7 @@ from fastapi import (
     File,
     HTTPException,
     Query,
+    Request,
     Response,
     UploadFile,
 )
@@ -44,6 +45,7 @@ from app.features.training.frustration_persist import fetch_frustration_summary_
 from app.models.session_transcripts import SessionTranscript
 from app.services.email_service import send_post_call_notify_email
 
+from . import recordings
 from .data import TrainingData
 from .dto import TrainingSessionCreate, TrainingSessionResponse
 from .engine import TrainingEngine
@@ -439,6 +441,117 @@ async def download_analysis_pdf(session_id: str, user=Depends(get_current_user))
     )
 
 
+async def _recording_session_for(
+    session_id: str, auth: AuthContext, *, owner_only: bool
+) -> recordings.RecordingSession:
+    session = await run_in_threadpool(recordings.load_recording_session, session_id)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if owner_only:
+        allowed = session.owner_id == auth.user_id
+    else:
+        allowed = recordings.can_listen(
+            viewer_id=auth.user_id,
+            viewer_is_admin=auth.is_admin,
+            viewer_org_ids={o for o in (auth.org_id, auth.home_org_id) if o},
+            session=session,
+        )
+    if not allowed:
+        raise HTTPException(status_code=404, detail="Session not found")
+    return session
+
+
+@router.post("/sessions/{session_id}/recording/start")
+async def start_session_recording(
+    session_id: str,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """Browser started recording the call; stamp the server clock as the recording's 0:00."""
+    session = await _recording_session_for(session_id, auth, owner_only=True)
+    started = await run_in_threadpool(recordings.mark_recording_started, session.session_id)
+    return {"ok": True, "server_started_at_ms": started}
+
+
+@router.put("/sessions/{session_id}/recording")
+async def upload_session_recording(
+    session_id: str,
+    request: Request,
+    duration_ms: Optional[int] = Query(None, ge=0),
+    client_started_at_ms: Optional[int] = Query(None, ge=0),
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """Save the practice-call audio (rep + AI customer) the browser recorded."""
+    session = await _recording_session_for(session_id, auth, owner_only=True)
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > recordings.MAX_RECORDING_BYTES:
+        raise HTTPException(status_code=413, detail="The recording is too large to save.")
+    body = await request.body()
+    try:
+        info = await run_in_threadpool(
+            recordings.save_recording,
+            session,
+            body,
+            request.headers.get("content-type") or "",
+            duration_ms=duration_ms,
+            client_started_at_ms=client_started_at_ms,
+        )
+    except recordings.RecordingError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    return {"ok": True, "size_bytes": info["size_bytes"], "duration_ms": info["duration_ms"]}
+
+
+@router.get("/sessions/{session_id}/recording")
+async def get_session_recording(
+    session_id: str,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """Recording status, per-line timeline, and objection moments for the replay player."""
+    session = await _recording_session_for(session_id, auth, owner_only=False)
+    return await run_in_threadpool(recordings.load_replay, session)
+
+
+@router.get("/sessions/{session_id}/recording/audio")
+async def get_session_recording_audio(
+    session_id: str,
+    request: Request,
+    auth: AuthContext = Depends(get_auth_context),
+):
+    """Stream the saved practice-call audio (supports byte ranges for seeking)."""
+    session = await _recording_session_for(session_id, auth, owner_only=False)
+    info = recordings.recording_info(session.metadata)
+    if info is None:
+        raise HTTPException(status_code=404, detail="No recording for this call")
+    data = await run_in_threadpool(recordings.read_recording_bytes, info)
+    if not data:
+        raise HTTPException(status_code=404, detail="No recording for this call")
+
+    media_type = str(info.get("content_type") or "audio/webm")
+    headers = {"Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600"}
+    total = len(data)
+    range_header = request.headers.get("range") or ""
+    if range_header.startswith("bytes="):
+        start_raw, _, end_raw = range_header[6:].split(",", 1)[0].partition("-")
+        try:
+            if start_raw:
+                start = int(start_raw)
+                end = int(end_raw) if end_raw else total - 1
+            else:
+                start = max(0, total - int(end_raw))
+                end = total - 1
+        except ValueError:
+            start, end = 0, total - 1
+        if start >= total or start > end:
+            return Response(status_code=416, headers={"Content-Range": f"bytes */{total}"})
+        end = min(end, total - 1)
+        return Response(
+            content=data[start : end + 1],
+            status_code=206,
+            media_type=media_type,
+            headers={**headers, "Content-Range": f"bytes {start}-{end}/{total}"},
+        )
+    return Response(content=data, media_type=media_type, headers=headers)
+
+
 @router.get("/sessions/{session_id}", response_model=TrainingSessionResponse)
 async def get_training_session(
     session_id: str,
@@ -515,61 +628,65 @@ async def get_session_transcript(session_id: str, user=Depends(get_current_user)
         if str(session.user_id) != str(user_uuid):
             raise HTTPException(status_code=403, detail="Not authorized")
 
-        # Fetch transcript messages
-        with get_db_session() as db:
-            transcript_records = (
-                db.query(SessionTranscript)
-                .filter(SessionTranscript.session_id == session_uuid)
-                .order_by(SessionTranscript.timestamp.asc())
-                .all()
-            )
-
-            # Convert to list of dicts
-            messages = []
-            for record in transcript_records:
-                speaker_raw = str(record.speaker or "").strip().lower()
-                role = "user" if speaker_raw in ("user", "rep", "salesrep") else "assistant"
-                text = (record.message or "").strip()
-                if not text:
-                    continue
-                messages.append(
-                    {
-                        "id": str(record.id),
-                        "speaker": "user" if role == "user" else "ai",
-                        "role": role,
-                        "text": text,
-                        "content": text,
-                        "message": text,
-                        "timestamp": record.timestamp.isoformat() if record.timestamp else None,
-                        "audio_url": record.audio_url,
-                        "metadata": record.transcript_metadata or {},
-                    }
+        def _load_messages() -> list:
+            with get_db_session() as db:
+                transcript_records = (
+                    db.query(SessionTranscript)
+                    .filter(SessionTranscript.session_id == session_uuid)
+                    .order_by(SessionTranscript.timestamp.asc())
+                    .all()
                 )
+                out = []
+                for record in transcript_records:
+                    speaker_raw = str(record.speaker or "").strip().lower()
+                    role = "user" if speaker_raw in ("user", "rep", "salesrep") else "assistant"
+                    text = (record.message or "").strip()
+                    if not text:
+                        continue
+                    out.append(
+                        {
+                            "id": str(record.id),
+                            "speaker": "user" if role == "user" else "ai",
+                            "role": role,
+                            "text": text,
+                            "content": text,
+                            "message": text,
+                            "timestamp": (
+                                record.timestamp.isoformat() if record.timestamp else None
+                            ),
+                            "audio_url": record.audio_url,
+                            "metadata": record.transcript_metadata or {},
+                        }
+                    )
+                return out
 
-            # Calculate duration
-            duration_seconds = 0
-            if len(messages) >= 2:
-                from datetime import datetime
+        messages = await run_in_threadpool(_load_messages)
 
-                first_time = datetime.fromisoformat(messages[0]["timestamp"])
-                last_time = datetime.fromisoformat(messages[-1]["timestamp"])
-                duration_seconds = int((last_time - first_time).total_seconds())
+        duration_seconds = 0
+        if len(messages) >= 2:
+            from datetime import datetime
 
-            response_data = {
-                "session_id": session_id,
-                "transcript": messages,
-                "duration_seconds": duration_seconds,
-                "created_at": (session.created_at if hasattr(session, "created_at") else None),
-            }
-            logger.info(
-                "training.transcript.fetch_done session_id=%s user_id=%s message_count=%s duration_seconds=%s",
-                session_id,
-                user.id,
-                len(messages),
-                duration_seconds,
-            )
-            return response_data
+            first_time = datetime.fromisoformat(messages[0]["timestamp"])
+            last_time = datetime.fromisoformat(messages[-1]["timestamp"])
+            duration_seconds = int((last_time - first_time).total_seconds())
 
+        response_data = {
+            "session_id": session_id,
+            "transcript": messages,
+            "duration_seconds": duration_seconds,
+            "created_at": (session.created_at if hasattr(session, "created_at") else None),
+        }
+        logger.info(
+            "training.transcript.fetch_done session_id=%s user_id=%s message_count=%s duration_seconds=%s",
+            session_id,
+            user.id,
+            len(messages),
+            duration_seconds,
+        )
+        return response_data
+
+    except HTTPException:
+        raise
     except ValueError as e:
         logger.warning(
             "training.transcript.invalid_uuid session_id=%s error=%s",

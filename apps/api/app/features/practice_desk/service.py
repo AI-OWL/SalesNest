@@ -66,6 +66,11 @@ def _name(profile: Any) -> str:
     ).strip()
 
 
+def desk_href(listing_id: Optional[UUID]) -> str:
+    """Practice Desk has no page of its own; desk work happens on the listing's Open House practice."""
+    return f"/open-house/{listing_id}/practice" if listing_id else "/open-house"
+
+
 def overall_score(scores: dict) -> Optional[int]:
     values = []
     for value in (scores or {}).values():
@@ -90,7 +95,7 @@ def stale_notifier(repo: Any, listing: Any):
         deliver(
             repo.profile(session.owner_id),
             "listing.status_changed",
-            action_url=f"/practice-desk/{session.id}",
+            action_url=desk_href(session.linked_domain_entity_id),
             action_label="Practice desk",
         )
 
@@ -409,7 +414,7 @@ class PracticeDeskService:
             deliver(
                 people.get(rep_id),
                 "assignment.created",
-                action_url=f"/practice-desk/{rep_session.id}",
+                action_url=desk_href(assignment.listing_id),
                 action_label="Practice desk",
                 body=f"{_name(auth.profile)} assigned “{session.title}”{due}.",
             )
@@ -812,7 +817,7 @@ class PracticeDeskService:
             deliver(
                 self.repo.profile(assignment.assigned_by),
                 "assignment.completed",
-                action_url=f"/practice-desk/assignments/{assignment.id}",
+                action_url=desk_href(assignment.listing_id),
                 action_label="Assignment",
                 body=f"{_name(auth.profile)} completed “{source.title if source else 'a session'}” ({overall}).",
             )
@@ -832,7 +837,7 @@ class PracticeDeskService:
         deliver(
             self.repo.profile(assignment.assigned_by),
             "assignment.overdue",
-            action_url=f"/practice-desk/assignments/{assignment.id}",
+            action_url=desk_href(assignment.listing_id),
             action_label="Assignment",
             body=f"“{source.title if source else 'Assignment'}” is past due. Not finished: {names}.",
         )

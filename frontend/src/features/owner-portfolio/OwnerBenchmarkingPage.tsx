@@ -26,6 +26,7 @@ import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/People
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 
 const SECTION_TABS = [
   { id: 'stores' as const, label: 'Store vs Store' },
@@ -112,7 +113,7 @@ export function OwnerBenchmarkingPage() {
     );
   }
 
-  if (!model) return null;
+  if (!model) return <OwnerPageLoading />;
 
   const readinessVals = model.leaderboard
     .map((r) => r.readinessAvg)

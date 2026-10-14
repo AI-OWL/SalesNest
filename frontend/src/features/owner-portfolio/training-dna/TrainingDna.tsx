@@ -25,6 +25,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { uiTextPlaceholder } from '@/lib/ui/uiEmptyDash';
 import { FRESHNESS_META, formatPct } from './shared';
 import { DnaManagerTab } from './dna/DnaManagerTab';
@@ -76,7 +77,7 @@ export function TrainingDna() {
     setDiff(res.data);
   };
 
-  if (training.isLoading && !training.data) return null;
+  if ((training.isPending || training.isFetching) && !training.data) return <OwnerPageLoading />;
 
   if (training.error) {
     return (
@@ -93,7 +94,7 @@ export function TrainingDna() {
     );
   }
 
-  if (!training.data) return null;
+  if (!training.data) return <OwnerPageLoading />;
 
   const data = training.data;
   const openKpi = (kind: TabId) => {

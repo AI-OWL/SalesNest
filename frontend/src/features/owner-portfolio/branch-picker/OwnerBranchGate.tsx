@@ -324,7 +324,9 @@ export function OwnerStoreCatalog() {
   const attentionCount = allCards.filter(
     (c) => c.band === 'critical' || c.band === 'watch',
   ).length;
-  const loading = dealerships.isLoading || dashboard.isLoading;
+  const loading =
+    ((dealerships.isPending || dealerships.isFetching) && dealerships.data === undefined) ||
+    ((dashboard.isPending || dashboard.isFetching) && dashboard.data === undefined);
   const isEmpty = !loading && (dealerships.data?.length ?? 0) === 0;
 
   function handleCreated(id: string, opts?: { invited?: boolean; setupSelf?: boolean }) {
@@ -346,6 +348,8 @@ export function OwnerStoreCatalog() {
     }
     setFilters(next);
   }
+
+  if (loading) return null;
 
   return (
     <div className={cn(ENTERPRISE_PAGE_TYPOGRAPHY, 'relative px-5 pb-12 pt-7 sm:px-7 sm:pt-8')}>

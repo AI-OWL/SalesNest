@@ -27,6 +27,7 @@ import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/People
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { BranchesLeaderboardTab } from './leaderboards/BranchesLeaderboardTab';
 import {
   LeaderboardReportDrawer,
@@ -181,7 +182,7 @@ export function OwnerLeaderboardsPage() {
     );
   }
 
-  if (!model) return null;
+  if (!model) return <OwnerPageLoading />;
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>

@@ -80,6 +80,10 @@ export function PortfolioOverview() {
     return <OwnerNoBranchesEmpty />;
   }
 
+  if ((overview.isPending || overview.isFetching) && !data) {
+    return null;
+  }
+
   if ((overview.error || !data) && !overview.isFetching) {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>

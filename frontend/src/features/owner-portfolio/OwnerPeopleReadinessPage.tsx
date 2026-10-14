@@ -27,6 +27,7 @@ import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, ShieldCheck, Users } from 'lucide-react';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 
 const SECTION_TABS = [
   { id: 'distribution' as const, label: 'Rep Readiness' },
@@ -100,7 +101,7 @@ export function OwnerPeopleReadinessPage() {
     );
   }
 
-  if (!model) return null;
+  if (!model) return <OwnerPageLoading />;
 
   const branchName = model.activeBranch?.name ?? null;
   const branchReps = branchName

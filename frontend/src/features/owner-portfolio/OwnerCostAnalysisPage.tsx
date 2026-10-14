@@ -31,6 +31,7 @@ import {
   usagePct,
 } from '@/features/owner-portfolio/cost-analysis/model';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { cn } from '@/lib/utils';
 
 const SECTION_TABS = [
@@ -85,7 +86,7 @@ export function OwnerCostAnalysisPage() {
     [router, searchParams],
   );
 
-  if (usage.isLoading && !usage.data) return null;
+  if ((usage.isPending || usage.isFetching) && !usage.data) return <OwnerPageLoading />;
 
   if (usage.error) {
     return (
@@ -102,7 +103,7 @@ export function OwnerCostAnalysisPage() {
     );
   }
 
-  if (!usage.data) return null;
+  if (!usage.data) return <OwnerPageLoading />;
 
   const model = usage.data;
   const openKpi = (kind: 'minutes' | 'seats' | 'courses' | 'sessions', tab: SectionId) => {

@@ -27,6 +27,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { WeeklyDigestTab } from './digest/WeeklyDigestTab';
 import { ActionItemsTab } from './actions/ActionItemsTab';
 import { AlertsHistoryTab } from './history/AlertsHistoryTab';
@@ -112,7 +113,7 @@ export function AgentBriefing() {
     },
   });
 
-  if (briefing.isLoading && !briefing.data) return null;
+  if ((briefing.isPending || briefing.isFetching) && !briefing.data) return <OwnerPageLoading />;
 
   if (briefing.error) {
     return (
@@ -129,7 +130,7 @@ export function AgentBriefing() {
     );
   }
 
-  if (!briefing.data) return null;
+  if (!briefing.data) return <OwnerPageLoading />;
 
   const data = briefing.data;
   const resolvedRate = data.alerts_history.summary.resolution_rate_within_window;

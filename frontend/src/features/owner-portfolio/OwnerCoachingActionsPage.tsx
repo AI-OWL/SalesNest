@@ -26,6 +26,7 @@ import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, Lightbulb, UserCog } from 'lucide-react';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 
 const SECTION_TABS = [
   { id: 'flagged' as const, label: 'Flagged Reps' },
@@ -99,7 +100,7 @@ export function OwnerCoachingActionsPage() {
     );
   }
 
-  if (!model) return null;
+  if (!model) return <OwnerPageLoading />;
 
   const flaggedOpenRows = model.flaggedReps.filter((r) => !r.assigned);
   const disengagedRows = model.managerEngagement.filter((m) => m.disengaged);

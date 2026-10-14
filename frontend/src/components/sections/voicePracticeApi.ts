@@ -41,6 +41,23 @@ export type GateResult = {
   preview: GatePreview | null
 }
 
+export type PracticeAnalysis = {
+  scores: {
+    tonality: number
+    pacing: number
+    objection_handling: number
+    talk_listen_ratio: number
+    overall: number
+  }
+  strengths: string[]
+  improvements: string[]
+  what_happened: string
+  coaching: {
+    user_said: string
+    better_approach: string
+  } | null
+}
+
 export type VerifyResult = {
   verified: boolean
   session_token: string

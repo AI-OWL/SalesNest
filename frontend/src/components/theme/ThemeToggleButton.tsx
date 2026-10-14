@@ -9,7 +9,7 @@ import { patchAppearancePrefs } from '@/lib/appearance/applyAppearance';
 
 /**
  * Canonical single-icon light/dark theme toggle used across the app
- * (onboarding, landing nav, dashboards, salesrep boards).
+ * (onboarding, dashboards, salesrep boards).
  *
  * Shows a Sun while in dark mode and a Moon while in light mode; clicking
  * flips the theme with a smooth rotate/scale icon-swap animation.

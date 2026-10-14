@@ -16,7 +16,7 @@ import {
   type AnalyticsDateRange,
   type AnalyticsPresetDays,
 } from '@/lib/analytics/analyticsDateRange';
-import { repAnalyticsUi } from './repAnalyticsUi';
+import { REP_ANALYTICS_PRIMARY_BTN_CLASS, REP_ANALYTICS_SELECTED_CLASS, repAnalyticsUi } from './repAnalyticsUi';
 
 type RepPerformanceDateRangeControlProps = {
   value: AnalyticsDateRange;
@@ -97,11 +97,11 @@ export function RepPerformanceDateRangeControl({
         onClick={() => setOpen((o) => !o)}
         className={cn(
           repAnalyticsUi.interactive,
-          'inline-flex h-9 min-w-[168px] items-center justify-between gap-2 rounded-[10px]',
-          'border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-3',
-          'text-sn-sm font-medium text-[color:var(--t1)]',
-          'transition-colors hover:border-[color:rgba(16,24,40,0.16)] hover:bg-[color:var(--s1)] dark:hover:border-[color:rgba(255,255,255,0.12)] dark:hover:bg-[color:var(--s3)]',
-          open && 'border-[color:var(--blue)]/30 bg-[color:var(--blue)]/[0.06]',
+          'inline-flex h-10 min-w-[11rem] items-center justify-between gap-2 rounded-[12px]',
+          'border border-[color:var(--line2)] bg-[color:var(--s1)] px-3.5',
+          'text-sn-sm font-medium text-[color:var(--t1)] shadow-none',
+          'transition-colors hover:bg-[color:var(--s2)]',
+          open && 'border-[color:var(--t3)]',
         )}
       >
         <span className="flex min-w-0 items-center gap-2 truncate">
@@ -119,7 +119,7 @@ export function RepPerformanceDateRangeControl({
           id={popoverId}
           role="dialog"
           aria-label="Select date range"
-          className="absolute right-0 top-[calc(100%+6px)] z-[220] w-[min(280px,calc(100vw-24px))] overflow-hidden rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_16px_40px_-8px_rgba(0,0,0,0.5)]"
+          className="absolute right-0 top-[calc(100%+8px)] z-[220] w-[min(280px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_12px_32px_-8px_rgba(15,23,42,0.14)] dark:shadow-[0_20px_48px_-12px_rgba(0,0,0,0.45)]"
         >
           {!customMode ? (
             <ul className="p-1.5">
@@ -135,7 +135,7 @@ export function RepPerformanceDateRangeControl({
                     repAnalyticsUi.interactive,
                     'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sn-sm',
                     allActive
-                      ? 'bg-[color:var(--blue)]/[0.1] font-semibold text-[color:var(--blue)]'
+                      ? REP_ANALYTICS_SELECTED_CLASS
                       : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/60',
                   )}
                 >
@@ -155,7 +155,7 @@ export function RepPerformanceDateRangeControl({
                         repAnalyticsUi.interactive,
                         'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sn-sm',
                         active
-                          ? 'bg-[color:var(--blue)]/[0.1] font-semibold text-[color:var(--blue)]'
+                          ? REP_ANALYTICS_SELECTED_CLASS
                           : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/60',
                       )}
                     >
@@ -173,7 +173,7 @@ export function RepPerformanceDateRangeControl({
                     repAnalyticsUi.interactive,
                     'flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sn-sm',
                     customActive
-                      ? 'bg-[color:var(--blue)]/[0.1] font-semibold text-[color:var(--blue)]'
+                      ? REP_ANALYTICS_SELECTED_CLASS
                       : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/60',
                   )}
                 >
@@ -193,7 +193,7 @@ export function RepPerformanceDateRangeControl({
                     value={draftStart}
                     max={draftEnd || isoDateOnly(new Date())}
                     onChange={(e) => setDraftStart(e.target.value)}
-                    className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-sn-xs text-[color:var(--t1)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30"
+                    className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-sn-xs text-[color:var(--t1)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t3)]/40"
                   />
                 </label>
                 <label className="flex flex-col gap-1">
@@ -204,7 +204,7 @@ export function RepPerformanceDateRangeControl({
                     min={draftStart || undefined}
                     max={isoDateOnly(new Date())}
                     onChange={(e) => setDraftEnd(e.target.value)}
-                    className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-sn-xs text-[color:var(--t1)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/30"
+                    className="h-9 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2 text-sn-xs text-[color:var(--t1)] outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--t3)]/40"
                   />
                 </label>
               </div>
@@ -223,7 +223,7 @@ export function RepPerformanceDateRangeControl({
                   type="button"
                   onClick={applyCustom}
                   disabled={!draftStart || !draftEnd || customTooLong}
-                  className="rounded-lg bg-[color:var(--blue)] px-3 py-1.5 text-sn-xs font-semibold text-white disabled:opacity-50"
+                  className={cn(REP_ANALYTICS_PRIMARY_BTN_CLASS, 'h-8 disabled:opacity-50')}
                 >
                   Apply
                 </button>

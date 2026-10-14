@@ -9,8 +9,9 @@ import {
   ADMIN_EMPTY,
   type AdminMetric,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
+import type { AnalyticsKpiPart } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import type { CourseSummary } from '@/lib/analytics/coursesAnalyticsDerived';
+import type { CourseSummary, LessonCardData } from '@/lib/analytics/coursesAnalyticsDerived';
 import {
   Select,
   SelectContent,
@@ -24,10 +25,31 @@ export type CoursesView = 'lessons' | 'reps';
 
 type CourseOption = { id: string; title: string; lessonCount: number };
 
+const LESSON_HEALTH_LABEL: Record<LessonCardData['health'], string> = {
+  on_track: 'On track',
+  at_risk: 'At risk',
+  behind: 'Behind',
+};
+
 export function buildCourseMetrics(
   summary: CourseSummary,
   atRiskLessons: number,
+  options?: {
+    attentionLessons?: LessonCardData[];
+    onSelectLesson?: (moduleId: string) => void;
+  },
 ): AdminMetric[] {
+  const attention = options?.attentionLessons ?? [];
+  const onLesson = options?.onSelectLesson;
+  const lessonParts: AnalyticsKpiPart[] = attention.map((lesson) => ({
+    label: lesson.title,
+    value: LESSON_HEALTH_LABEL[lesson.health],
+    onSelect: onLesson ? () => onLesson(lesson.moduleId) : undefined,
+  }));
+  const summaryParts: AnalyticsKpiPart[] = [
+    { label: 'Stuck reps', value: String(summary.stuckReps) },
+    { label: 'Course complete', value: `${summary.courseCompletionPct}%` },
+  ];
   return [
     {
       title: 'Lessons',
@@ -89,16 +111,17 @@ export function buildCourseMetrics(
           ? WORKSPACE_KPI_ICON_SHELL.orange
           : WORKSPACE_KPI_ICON_SHELL.emerald,
       report: {
-        why: 'Lessons where reps are behind.',
-        parts: [
-          { label: 'Lessons behind', value: String(atRiskLessons) },
-          { label: 'Stuck reps', value: String(summary.stuckReps) },
-          { label: 'Training complete', value: `${summary.courseCompletionPct}%` },
-        ],
+        why:
+          atRiskLessons > 0
+            ? 'Lessons that need attention. Tap a lesson for scores and activity.'
+            : 'No lessons are behind or at risk right now.',
+        parts: lessonParts.length > 0 ? [...lessonParts, ...summaryParts] : summaryParts,
         ramp:
-          summary.stuckReps > 0
-            ? 'Coach the stuck reps on the lesson they stopped at.'
-            : 'No lesson is behind.',
+          atRiskLessons > 0 && onLesson
+            ? 'Open a lesson above, then coach reps stuck on it.'
+            : summary.stuckReps > 0
+              ? 'Coach stuck reps on the lesson they stopped at.'
+              : 'Keep monitoring pass rates as reps move through the course.',
       },
     },
   ];
@@ -114,6 +137,8 @@ export function CoursesAnalyticsHeader({
   repCount,
   summary,
   atRiskLessons,
+  attentionLessons,
+  onSelectLesson,
 }: {
   courses: CourseOption[];
   selectedCourseId: string;
@@ -124,6 +149,8 @@ export function CoursesAnalyticsHeader({
   repCount: number;
   summary: CourseSummary;
   atRiskLessons: number;
+  attentionLessons: LessonCardData[];
+  onSelectLesson: (moduleId: string) => void;
 }) {
   const tabs = [
     { id: 'lessons' as const, label: 'Lessons', count: lessonCount },
@@ -160,7 +187,12 @@ export function CoursesAnalyticsHeader({
           onChange={(id) => onViewChange(id as CoursesView)}
         />
       </div>
-      <AdminMetricRow metrics={buildCourseMetrics(summary, atRiskLessons)} />
+      <AdminMetricRow
+        metrics={buildCourseMetrics(summary, atRiskLessons, {
+          attentionLessons,
+          onSelectLesson,
+        })}
+      />
     </div>
   );
 }

@@ -780,6 +780,29 @@
   color: inherit;
 }
 
+/* Analytics card inner placeholders — low contrast on --s1 / --s3, not page --bg */
+.sn-analytics-placeholder {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--t1) 5%, var(--s1)) 0%,
+    color-mix(in oklab, var(--t1) 9%, var(--s1)) 40%,
+    color-mix(in oklab, var(--t1) 5%, var(--s1)) 80%
+  );
+  background-size: 200% auto;
+  animation: sn-shimmer 1.6s linear infinite;
+  border-radius: var(--r-sm, 6px);
+}
+
+html.dark .sn-analytics-placeholder {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--t1) 6%, var(--s3)) 0%,
+    color-mix(in oklab, var(--t1) 11%, var(--s3)) 40%,
+    color-mix(in oklab, var(--t1) 6%, var(--s3)) 80%
+  );
+  background-size: 200% auto;
+}
+
 /* table-05 chrome for raw HTML tables and shared shells */
 .sn-table-05 th {
   height: 3rem;

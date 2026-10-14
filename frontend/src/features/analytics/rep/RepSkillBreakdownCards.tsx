@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ChevronRight, Lightbulb, Target } from 'lucide-react';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import {
   plainSkillLabel,
@@ -17,7 +18,7 @@ import {
   RepScoreBar,
   scoreTextTone,
 } from './RepAnalyticsCards';
-import { repAnalyticsUi } from './repAnalyticsUi';
+import { REP_ANALYTICS_CARD_PAD, REP_ANALYTICS_PRIMARY_BTN_CLASS, repAnalyticsUi } from './repAnalyticsUi';
 
 export type SkillRow = {
   key: RadarSkillKey;
@@ -51,7 +52,7 @@ function SkillScoreBarRow({
       className={cn(
         repAnalyticsUi.interactive,
         'group w-full rounded-lg px-1 py-1.5 text-left transition-colors',
-        selected ? 'bg-[color:var(--blue)]/[0.08]' : 'hover:bg-[color:var(--s2)]/40',
+        selected ? 'bg-[color:var(--s3)]' : 'hover:bg-[color:var(--s2)]/40',
       )}
     >
       <div className="space-y-2">
@@ -82,9 +83,10 @@ export function RepSkillBreakdownCard({
   const sorted = [...rows].sort((a, b) => a.score - b.score);
 
   return (
-    <div className={cn(repAnalyticsCardSurface, 'px-5 py-6 sm:px-6')}>
+    <div className={cn(repAnalyticsCardSurface, REP_ANALYTICS_CARD_PAD)}>
       <RepAnalyticsCardHeader
         icon={Target}
+        iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
         title="All skills"
         subtitle={
           calls > 0
@@ -125,12 +127,12 @@ export function RepSkillFocusCard({
 
   if (!row) {
     return (
-      <div className={cn(repAnalyticsCardSurface, 'px-5 py-6 sm:px-6')}>
+      <div className={cn(repAnalyticsCardSurface, REP_ANALYTICS_CARD_PAD)}>
         <RepAnalyticsCardHeader
           icon={Lightbulb}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
           title="Skill focus"
           subtitle="Pick a skill on the left."
-          iconClass="bg-amber-500/12 text-amber-700 dark:text-amber-300"
         />
         <RepAnalyticsEmptyState message="No skill selected." />
       </div>
@@ -141,12 +143,12 @@ export function RepSkillFocusCard({
   const vibe = scoreVibe(row.score);
 
   return (
-    <div className={cn(repAnalyticsCardSurface, 'flex h-full flex-col px-5 py-6 sm:px-6')}>
+    <div className={cn(repAnalyticsCardSurface, 'flex h-full flex-col', REP_ANALYTICS_CARD_PAD)}>
       <RepAnalyticsCardHeader
         icon={Lightbulb}
+        iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
         title="Skill focus"
         subtitle={`Rank ${rank} of ${total} · ${trendLabel(row.delta)}`}
-        iconClass="bg-amber-500/12 text-amber-700 dark:text-amber-300"
       />
 
       <div className="flex flex-1 flex-col gap-5">
@@ -225,7 +227,8 @@ export function RepSkillFocusCard({
           href="/training"
           className={cn(
             repAnalyticsUi.interactive,
-            'mt-auto inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-xs font-semibold text-white hover:bg-[color:var(--blue-h)] sm:w-fit',
+            REP_ANALYTICS_PRIMARY_BTN_CLASS,
+            'mt-auto w-full sm:w-fit',
           )}
         >
           Practice {meta.name.toLowerCase()}

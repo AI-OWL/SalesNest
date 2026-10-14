@@ -61,7 +61,7 @@ export function buildCrmMetrics(data: CrmIntegrationsAnalyticsPayload): AdminMet
       },
     },
     {
-      title: 'Deals in Company Information',
+      title: 'Deals in company info',
       value: summary.dealsInDna.toLocaleString(),
       caption:
         summary.dealsInDna > 0

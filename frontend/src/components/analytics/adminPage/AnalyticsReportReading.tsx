@@ -1,6 +1,8 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
+import { ChevronDown, Info } from 'lucide-react';
 import {
   Select,
   SelectContent,
@@ -159,6 +161,7 @@ export function AnalyticsReportReading({
   periodLabel: string;
 }) {
   const selected = conversations.find((row) => row.id === selectedId) ?? null;
+  const [open, setOpen] = useState(false);
   const when = selected ? formatWhen(selected.practicedAt) : '';
   const who = selected
     ? [selected.repName || 'Rep', selected.prospectName ? `with ${selected.prospectName}` : null]
@@ -178,47 +181,67 @@ export function AnalyticsReportReading({
   return (
     <section
       aria-label="How to read this report"
-      className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4 sm:px-5"
+      className="rounded-[14px] border border-[color:var(--line2)] bg-[color:var(--s1)] dark:border-[color:var(--line)] dark:bg-[color:var(--s3)]"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">How to read this</p>
-        <Select
-          value={selected?.id ?? ALL}
-          onValueChange={(value) => onSelect(value === ALL ? null : value)}
-        >
-          <SelectTrigger
-            className="h-9 w-full sm:w-[min(100%,22rem)]"
-            aria-label="Conversation"
-          >
-            <SelectValue placeholder="All conversations in this period" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All conversations in this period</SelectItem>
-            {conversations.map((row) => (
-              <SelectItem key={row.id} value={row.id}>
-                {conversationLabel(row)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left sm:px-5"
+      >
+        <Info className="size-4 shrink-0 text-[color:var(--blue)]" aria-hidden />
+        <span className="shrink-0 text-sn-sm font-semibold text-[color:var(--t1)]">How to read this</span>
+        <span className="min-w-0 flex-1 truncate text-sn-xs text-[color:color-mix(in_oklab,var(--t1)_32%,var(--t2))]">
+          {why}
+        </span>
+        <ChevronDown
+          className={cn('size-4 shrink-0 text-[color:var(--t2)] transition-transform duration-200', open && 'rotate-180')}
+          aria-hidden
+        />
+      </button>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[color:var(--line2)]">
-        <Column label="Where this comes from" body={source} />
-        <Column label="Why" body={why} />
-        {improve ? <Column label="How to improve" body={improve} /> : null}
-      </div>
+      {open ? (
+        <div className="border-t border-[color:var(--line2)] px-4 py-4 sm:px-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+            <Select
+              value={selected?.id ?? ALL}
+              onValueChange={(value) => onSelect(value === ALL ? null : value)}
+            >
+              <SelectTrigger
+                className="h-9 w-full sm:w-[min(100%,22rem)]"
+                aria-label="Conversation"
+              >
+                <SelectValue placeholder="All conversations in this period" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All conversations in this period</SelectItem>
+                {conversations.map((row) => (
+                  <SelectItem key={row.id} value={row.id}>
+                    {conversationLabel(row)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-      {selected ? (
-        <p className={cn('mt-3 text-sn-xs leading-relaxed text-[color:var(--t2)]')}>
-          The charts on this page stay combined for {periodLabel.toLowerCase()}.{' '}
-          <Link
-            href={`/training/${selected.id}/results`}
-            className="font-medium text-[color:var(--blue)] hover:underline"
-          >
-            View this conversation
-          </Link>
-        </p>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-0 md:divide-x md:divide-[color:var(--line2)]">
+            <Column label="Where this comes from" body={source} />
+            <Column label="Why" body={why} />
+            {improve ? <Column label="How to improve" body={improve} /> : null}
+          </div>
+
+          {selected ? (
+            <p className={cn('mt-3 text-sn-xs leading-relaxed text-[color:var(--t2)]')}>
+              The charts on this page stay combined for {periodLabel.toLowerCase()}.{' '}
+              <Link
+                href={`/training/${selected.id}/results`}
+                className="font-medium text-[color:var(--blue)] hover:underline"
+              >
+                View this conversation
+              </Link>
+            </p>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );

@@ -51,19 +51,19 @@ export function AgentStreamPanel({ accessAllowed }: { accessAllowed: boolean }) 
   }
 
   return (
-    <Card className="border-border">
-      <CardHeader>
-        <CardTitle className="text-lg">Paid workspace agent</CardTitle>
-        <CardDescription>
-          Streams live tokens from FastAPI. Blocked with HTTP 402 if this tenant is past due or canceled.
+    <Card className="rounded-[12px] border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm font-semibold tracking-[-0.01em]">Workspace agent</CardTitle>
+        <CardDescription className="text-xs leading-relaxed">
+          Live streaming assistant for paid workspaces. Unavailable when billing is past due.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 pt-0">
         {!accessAllowed && (
           <p className="text-sm text-muted-foreground">Subscribe first. Unpaid workspaces cannot run the agent.</p>
         )}
         <textarea
-          className="min-h-[90px] w-full rounded-lg border border-border bg-background p-3 text-sm"
+          className="min-h-[90px] w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 p-3 text-sm text-foreground outline-none focus:border-[color:var(--blue)] focus:ring-2 focus:ring-[color:var(--blue)]/15"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           disabled={!accessAllowed || running}
@@ -74,7 +74,7 @@ export function AgentStreamPanel({ accessAllowed }: { accessAllowed: boolean }) 
         </Button>
         {status && <p className="text-xs text-muted-foreground">{status}</p>}
         {output && (
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-muted/40 p-3 text-sm">
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/25 p-3 text-sm">
             {output}
           </pre>
         )}

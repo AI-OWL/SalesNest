@@ -20,14 +20,13 @@ import { resolvePostAuthOnboardingHref } from '@/lib/resolvePostAuthOnboardingHr
 import { resolvePendingInviteLoginBlock } from '@/lib/auth/pendingInviteLoginGate'
 import { inviteLandingHref } from '@/lib/auth/inviteAuth'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
-import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton'
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { useLoginSplashStore } from '@/store/loginSplashStore'
 import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
 import { cn } from '@/lib/utils'
 import { AuthLegalLinks } from '@/components/legal/AuthLegalLinks'
+import { AuthFieldInput } from '@/components/ui/auth-shell-layout'
 import { useAppTopLoader } from '@/hooks/useAppTopLoader'
 
 /**
@@ -333,10 +332,6 @@ export function AuthPage() {
             </Button>
           </div>
 
-          <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
-            <ThemeToggleButton />
-          </div>
-
           <div className="mx-auto flex min-h-0 w-full max-w-[380px] flex-col justify-center gap-3 pt-10 sm:pt-8 lg:pt-0">
             <div className="flex items-center lg:hidden">
               <SalesNestLogo variant="full" className="text-base sm:text-lg" />
@@ -421,10 +416,10 @@ export function AuthPage() {
               <form onSubmit={handleLogin} className="space-y-2">
                 <p className="text-start text-sn-xs text-[color:var(--text-subhead)]">Work email and password</p>
                 <div className="relative">
-                  <Input
+                  <AuthFieldInput
                     id="auth-email"
                     placeholder="name@company.com"
-                    className="peer h-10 border-[color:var(--border)] bg-[color:var(--bg3)] ps-9 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] focus-visible:border-[color:var(--brand)] focus-visible:ring-[color:color-mix(in_oklab,var(--brand)_22%,transparent)] focus-visible:ring-offset-0"
+                    className="peer ps-9"
                     type="email"
                     autoComplete="email"
                     required
@@ -432,12 +427,12 @@ export function AuthPage() {
                     onChange={(e) => setLoginEmail(e.target.value)}
                     disabled={loading || !loginSurfaceReady}
                   />
-                  <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 text-[color:var(--text-40)] peer-disabled:opacity-50">
+                  <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 text-[#94a3b8] peer-disabled:opacity-50">
                     <AtSign className="size-4" aria-hidden />
                   </div>
                 </div>
                 <div className="relative">
-                  <Input
+                  <AuthFieldInput
                     id="auth-password"
                     type={showPw ? 'text' : 'password'}
                     autoComplete="current-password"
@@ -446,11 +441,11 @@ export function AuthPage() {
                     onChange={(e) => setLoginPassword(e.target.value)}
                     disabled={loading || !loginSurfaceReady}
                     placeholder="Password"
-                    className="h-10 border-[color:var(--border)] bg-[color:var(--bg3)] pr-10 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] focus-visible:border-[color:var(--brand)] focus-visible:ring-[color:color-mix(in_oklab,var(--brand)_22%,transparent)] focus-visible:ring-offset-0"
+                    className="pr-10"
                   />
                   <button
                     type="button"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[color:var(--text-40)] hover:bg-[color:var(--border)] hover:text-[color:var(--text)]"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#94a3b8] hover:text-[#64748b]"
                     aria-label={showPw ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPw((v) => !v)}
                   >

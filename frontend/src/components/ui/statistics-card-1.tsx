@@ -144,7 +144,7 @@ export function WorkspaceKpiStatisticCard({
   className,
   motionDelayMs: _motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
-  headerIconShellClassName: _headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
+  headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
   onClick,
   selected = false,
   ariaLabel,
@@ -175,7 +175,7 @@ export function WorkspaceKpiStatisticCard({
       onClick={interactive ? onClick : undefined}
       onKeyDown={interactive ? handleKeyDown : undefined}
       className={cn(
-        'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden [hyphens:none]',
+        'isolate flex h-full min-h-[156px] min-w-0 flex-col overflow-hidden [hyphens:none]',
         KPI_TILE_SURFACE,
         'hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
         'dark:hover:border-[color:rgba(255,255,255,0.18)] dark:hover:shadow-[0_4px_18px_rgba(0,0,0,0.35)]',
@@ -185,7 +185,7 @@ export function WorkspaceKpiStatisticCard({
         className,
       )}
     >
-      <div className="flex min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
+      <div className="flex h-full min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]">
             {title}
@@ -193,7 +193,7 @@ export function WorkspaceKpiStatisticCard({
           <div
             className={cn(
               'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
-              WORKSPACE_KPI_ICON_SHELL.neutral,
+              headerIconShellClassName,
             )}
             aria-hidden
           >

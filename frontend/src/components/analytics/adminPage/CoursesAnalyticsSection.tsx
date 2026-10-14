@@ -26,6 +26,9 @@ import {
   AdminPill,
   AdminScoreCell,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { ChartCard } from '@/components/analytics/ui/ChartCard';
+import { FunnelBars } from '@/components/analytics/ui/FunnelBars';
+import { Leaderboard } from '@/components/analytics/ui/Leaderboard';
 import { Input } from '@/components/ui/input';
 import {
   fetchCoursesSection,
@@ -97,7 +100,7 @@ function CoursesTableSearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
+        className="h-9 rounded-[10px] border-[color:var(--line2)] bg-transparent pl-9 text-sn-sm shadow-none"
         aria-label={placeholder}
       />
     </div>
@@ -166,10 +169,17 @@ export function CoursesAnalyticsSection({
   );
 
   const lessonById = useMemo(() => new Map(lessons.map((l) => [l.moduleId, l])), [lessons]);
-  const atRiskLessons = useMemo(
-    () => lessons.filter((l) => l.health !== 'on_track').length,
+  const attentionLessons = useMemo(
+    () =>
+      lessons
+        .filter((l) => l.health !== 'on_track')
+        .sort((a, b) => {
+          const rank = { behind: 0, at_risk: 1, on_track: 2 };
+          return rank[a.health] - rank[b.health] || a.order - b.order;
+        }),
     [lessons],
   );
+  const atRiskLessons = attentionLessons.length;
 
   const q = query.trim().toLowerCase();
 
@@ -220,7 +230,49 @@ export function CoursesAnalyticsSection({
         repCount={repRows.length}
         summary={summary}
         atRiskLessons={atRiskLessons}
+        attentionLessons={attentionLessons}
+        onSelectLesson={openLesson}
       />
+
+      <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>
+        <ChartCard title="Certification funnel" subtitle="Assigned through certified for this course.">
+          <FunnelBars
+            steps={(() => {
+              const assigned = repRows.length;
+              const started = repRows.filter((row) => row.status !== 'not_started' || row.progressPct > 0).length;
+              const completed = repRows.filter(
+                (row) => row.totalModules > 0 && row.completedModules >= row.totalModules,
+              ).length;
+              const certified = repRows.filter((row) => row.status === 'certified').length;
+              const base = assigned || 1;
+              return [
+                { label: 'Assigned', count: assigned, pct: assigned ? 100 : 0 },
+                { label: 'Started', count: started, pct: Math.round((started / base) * 100) },
+                { label: 'Completed', count: completed, pct: Math.round((completed / base) * 100) },
+                { label: 'Certified', count: certified, pct: Math.round((certified / base) * 100) },
+              ];
+            })()}
+            emptyTitle="No one enrolled yet"
+            emptyHint="Assign this course to see the funnel."
+          />
+        </ChartCard>
+        <ChartCard title="Leaderboard" subtitle="Highest score, then progress.">
+          <Leaderboard
+            rows={[...repRows]
+              .sort((a, b) => (b.avgScore ?? -1) - (a.avgScore ?? -1) || b.progressPct - a.progressPct)
+              .slice(0, 6)
+              .map((row) => ({
+                id: row.userId,
+                name: row.name,
+                pct: row.progressPct,
+                valueLabel: row.avgScore != null ? String(Math.round(row.avgScore)) : `${row.progressPct}%`,
+                meta: row.currentModule ?? undefined,
+              }))}
+            emptyTitle="No reps yet"
+            emptyHint="Rankings appear after someone is enrolled."
+          />
+        </ChartCard>
+      </div>
 
       {view === 'lessons' ? (
         <CoursesLessonsCharts
@@ -384,6 +436,7 @@ export function CoursesAnalyticsSection({
           <AdminDetailTable
             scrollable
             primaryColumn={1}
+            bareToolbar
             toolbar={
               <div className="flex w-full flex-wrap items-center justify-between gap-3">
                 <CoursesTableSearch
@@ -482,6 +535,7 @@ export function CoursesAnalyticsSection({
           <AdminDetailTable
             scrollable
             primaryColumn={0}
+            bareToolbar
             toolbar={
               <div className="flex w-full flex-wrap items-center justify-between gap-3">
                 <CoursesTableSearch

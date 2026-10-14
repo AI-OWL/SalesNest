@@ -22,6 +22,7 @@ def test_browser_landing_voice_paths_are_mounted():
     assert "/api/landing/voice-practice/scenarios" in paths
     assert "/api/landing/voice-practice/gate" in paths
     assert "/api/landing/voice-practice/gate/verify" in paths
+    assert "/api/landing/voice-practice/analyze" in paths
     assert "/api/v1/voice-leads" in paths
     assert "/api/public/landing/feature-voice/{feature_id}" in paths
 

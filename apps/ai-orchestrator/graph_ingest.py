@@ -29,8 +29,9 @@ def compile_workspace_ingest_graph() -> Optional[Any]:
     from nodes.ingest_enrich_context import enrich_context
     from nodes.ingest_load_queue import load_queue
     from nodes.ingest_merge_results import merge_results
+    from state import WorkspaceIngestState
 
-    graph = StateGraph(dict)
+    graph = StateGraph(WorkspaceIngestState)
     graph.add_node("load_queue", load_queue)
     graph.add_node("enrich_context", enrich_context)
     graph.add_node("detect_coaching", detect_coaching)
@@ -45,8 +46,7 @@ def compile_workspace_ingest_graph() -> Optional[Any]:
     graph.add_edge("load_queue", "analyze_content")
     graph.add_edge("enrich_context", "cluster_patterns")
     graph.add_edge("detect_coaching", "cluster_patterns")
-    graph.add_edge("cluster_patterns", "merge_results")
-    graph.add_edge("analyze_content", "merge_results")
+    graph.add_edge(["cluster_patterns", "analyze_content"], "merge_results")
     graph.add_conditional_edges(
         "merge_results",
         route_is_attention,

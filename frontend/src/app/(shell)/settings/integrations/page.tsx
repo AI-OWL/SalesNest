@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { CRMConnectFlowModal } from '@/features/crm/components/CRMConnectFlowModal'
 import { CRMConnectGuideModal } from '@/features/crm/components/CRMConnectGuideModal'
 import { resolveSyncTimelineDays } from '@/lib/crm/syncTimelineDays'
@@ -43,7 +43,10 @@ function useToast() {
 
 type SyncUiState = 'idle' | 'syncing' | 'done'
 
+const workspaceCallbackClaimed = new Set<string>()
+
 export default function IntegrationsPage() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const [fromPath, setFromPath] = useState<string | null>(null)
   const { getToken, role, user } = useAuthStore()
@@ -146,47 +149,36 @@ export default function IntegrationsPage() {
     const code = searchParams.get('code')
     const state = searchParams.get('state')
     if (!provider || !code || !state || !isWorkspaceOAuthProvider(provider)) return
+    if (workspaceCallbackClaimed.has(code)) return
+    workspaceCallbackClaimed.add(code)
 
-    let cancelled = false
+    const fromQuery = searchParams.get('from')
+    const cleanPath =
+      fromQuery && fromQuery.startsWith('/')
+        ? `/settings/integrations?from=${encodeURIComponent(fromQuery)}`
+        : '/settings/integrations'
+
     void (async () => {
       const token = await getToken()
-      if (!token || cancelled) return
+      if (!token) {
+        workspaceCallbackClaimed.delete(code)
+        return
+      }
       try {
-        console.info('[workspace] OAuth callback', { provider })
         await completeWorkspaceOAuth(provider, code, state, token)
-        if (isSalesRep) {
-          await useWorkspaceStore.getState().initialize(token, {
-            force: true,
-            repView: true,
-            ownerId: user?.id,
-          })
-        } else {
-          await useWorkspaceStore.getState().fetchConnections(token, { force: true })
-        }
         showToast('Workspace tool connected.', 'success')
-        const back =
-          fromPath && fromPath.startsWith('/')
-            ? fromPath
-            : '/settings/integrations'
-        window.history.replaceState(
-          {},
-          '',
-          fromPath
-            ? `/settings/integrations?from=${encodeURIComponent(fromPath)}`
-            : '/settings/integrations',
-        )
-        if (back.startsWith('/companydna')) {
-          window.location.assign(back)
+        if (fromQuery && fromQuery.startsWith('/companydna')) {
+          router.replace(fromQuery)
+          return
         }
+        router.replace(cleanPath)
       } catch (e) {
         console.error('[workspace] OAuth callback failed', { provider, error: e })
         showToast('Workspace connection failed.', 'error')
+        router.replace(cleanPath)
       }
     })()
-    return () => {
-      cancelled = true
-    }
-  }, [searchParams, completeWorkspaceOAuth, fromPath, getToken, showToast, isSalesRep, user?.id])
+  }, [searchParams, completeWorkspaceOAuth, getToken, showToast, router])
 
   useEffect(() => {
     let busy = false

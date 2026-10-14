@@ -7,15 +7,11 @@ import { CheckCircle, Eye, EyeOff, Loader2 } from 'lucide-react'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
 import { supabase } from '@/lib/supabase/client'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { AuthAlert, AuthShellLayout } from '@/components/ui/auth-shell-layout'
+import { AuthAlert, AuthFieldInput, AuthShellLayout } from '@/components/ui/auth-shell-layout'
 
 function normalizePasswordInput(password: string): string {
   return password.trim()
 }
-
-const inputCls =
-  'h-10 border-[color:var(--border)] bg-[color:var(--bg3)] text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] focus-visible:border-[color:var(--brand)] focus-visible:ring-[color:color-mix(in_oklab,var(--brand)_22%,transparent)] focus-visible:ring-offset-0'
 
 function ResetPasswordContent() {
   const searchParams = useSearchParams()
@@ -202,7 +198,7 @@ function ResetPasswordContent() {
           <form onSubmit={handleSubmit} className="space-y-2">
             <p className="text-start text-sn-xs text-[color:var(--text-subhead)]">New password</p>
             <div className="relative">
-              <Input
+              <AuthFieldInput
                 id="new-password"
                 type={showPassword ? 'text' : 'password'}
                 placeholder="Password"
@@ -212,11 +208,11 @@ function ResetPasswordContent() {
                 required
                 disabled={loading || isLocalMode}
                 minLength={8}
-                className={cnInputWithToggle}
+                className="pr-10"
               />
               <button
                 type="button"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[color:var(--text-40)] hover:bg-[color:var(--border)] hover:text-[color:var(--text)]"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#94a3b8] hover:text-[#64748b]"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
                 onClick={() => setShowPassword((v) => !v)}
               >
@@ -227,7 +223,7 @@ function ResetPasswordContent() {
 
             <p className="pt-0.5 text-start text-sn-xs text-[color:var(--text-subhead)]">Confirm password</p>
             <div className="relative">
-              <Input
+              <AuthFieldInput
                 id="confirm-password"
                 type={showConfirm ? 'text' : 'password'}
                 placeholder="Confirm password"
@@ -237,11 +233,11 @@ function ResetPasswordContent() {
                 required
                 disabled={loading || isLocalMode}
                 minLength={8}
-                className={cnInputWithToggle}
+                className="pr-10"
               />
               <button
                 type="button"
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[color:var(--text-40)] hover:bg-[color:var(--border)] hover:text-[color:var(--text)]"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-1.5 text-[#94a3b8] hover:text-[#64748b]"
                 aria-label={showConfirm ? 'Hide password' : 'Show password'}
                 onClick={() => setShowConfirm((v) => !v)}
               >
@@ -265,8 +261,6 @@ function ResetPasswordContent() {
     </AuthShellLayout>
   )
 }
-
-const cnInputWithToggle = `${inputCls} pr-10`
 
 function ResetPasswordFallback() {
   return (

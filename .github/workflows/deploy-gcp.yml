@@ -2,16 +2,12 @@
 # Manual deploy: build Docker images, push to Artifact Registry (us-east4), roll MIGs.
 # Set GitHub repository variables: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SERVICE_ACCOUNT.
 #
-# To deploy on every push to main, add:
-#   push:
-#     branches: [main]
+# Automatic deploys on push to main run from pr-checks.yml after ci-success.
 # ------------------------------------------------------------------------------
 name: Deploy (GCP)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 concurrency:
   group: deploy-gcp
@@ -47,25 +43,6 @@ jobs:
 
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v2
-
-      - name: Ensure Drop media bucket
-        run: |
-          BUCKET="salesnest-dev-deal-feed"
-          PROJECT="${{ env.GCP_PROJECT }}"
-          if ! gcloud storage buckets describe "gs://${BUCKET}" --project="${PROJECT}" >/dev/null 2>&1; then
-            gcloud storage buckets create "gs://${BUCKET}" \
-              --project="${PROJECT}" \
-              --location="${{ env.GCP_REGION }}" \
-              --uniform-bucket-level-access
-          fi
-          gcloud storage buckets update "gs://${BUCKET}" \
-            --project="${PROJECT}" \
-            --public-access-prevention
-          SA="salesnest-dev-backend-vm@${PROJECT}.iam.gserviceaccount.com"
-          gcloud storage buckets add-iam-policy-binding "gs://${BUCKET}" \
-            --project="${PROJECT}" \
-            --member="serviceAccount:${SA}" \
-            --role="roles/storage.objectAdmin"
 
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker "${{ env.ARTIFACT_HOST }}" --quiet

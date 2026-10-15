@@ -27,7 +27,7 @@ import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { uiTextPlaceholder } from '@/lib/ui/uiEmptyDash';
-import { FRESHNESS_META, formatPct } from './shared';
+import { FRESHNESS_META, formatPct, moduleNeedsReview, moduleReviewDetail } from './shared';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
 import { ObjectionBankTab } from './objections/ObjectionBankTab';
@@ -111,9 +111,10 @@ export function TrainingDna() {
         trailing: FRESHNESS_META[i.freshness_status]?.label ?? String(i.freshness_status),
       }));
   const flaggedModules = data.modules.items
-    .filter((m) => m.flagged_for_review)
+    .filter(moduleNeedsReview)
     .slice()
     .sort((a, b) => (a.completion_rate ?? 101) - (b.completion_rate ?? 101));
+  const modulesSummary = data.modules.summary;
   const objectionCats = [...data.objections.categories].sort(
     (a, b) => a.portfolio_avg_pass_rate - b.portfolio_avg_pass_rate,
   );
@@ -149,11 +150,17 @@ export function TrainingDna() {
               },
               {
                 title: 'Modules',
-                value: String(data.modules.summary.total_modules),
+                value: String(
+                  modulesSummary.flagged_count > 0
+                    ? modulesSummary.flagged_count
+                    : modulesSummary.total_modules,
+                ),
                 caption:
-                  data.modules.summary.total_modules === 0
+                  modulesSummary.total_modules === 0
                     ? 'No Hatch modules in this scope'
-                    : `${data.modules.summary.flagged_count} flagged`,
+                    : modulesSummary.flagged_count > 0
+                      ? `${modulesSummary.flagged_count} need review · ${modulesSummary.total_modules} in library`
+                      : `${modulesSummary.total_modules} in library`,
                 icon: BookOpen,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
                 onClick: () => openKpi('modules'),
@@ -219,6 +226,17 @@ export function TrainingDna() {
       <OwnerKpiBreakdownDrawer
         open={kpi.kind != null}
         onClose={kpi.clear}
+        value={
+          kpi.kind === 'dna'
+            ? data.dna.summary.tracked_count === 0
+              ? '0%'
+              : `${data.dna.summary.freshness_pct}%`
+            : kpi.kind === 'modules'
+              ? String(modulesSummary.flagged_count)
+              : kpi.kind === 'objections'
+                ? uiTextPlaceholder(data.objections.summary.weakest_name ?? '') || '—'
+                : undefined
+        }
         title={
           kpi.kind === 'dna'
             ? 'DNA that is not current'
@@ -231,7 +249,7 @@ export function TrainingDna() {
           kpi.kind === 'dna'
             ? 'Stale or empty DNA is what Hatch trains against. Modules that still reference it will keep teaching last year’s inventory and talk tracks.'
             : kpi.kind === 'modules'
-              ? 'Flagged modules are the ones Hatch marked because completion is low or content is out of date. Lowest completion is listed first.'
+              ? 'Flagged modules need review: low completion, stale content, or not adopted at any store yet. Lowest completion is listed first.'
               : 'Pass rate is portfolio quiz performance on that objection. Weak stores are rooftops below the bank threshold. Fix talk tracks there first.'
         }
         stats={
@@ -243,11 +261,11 @@ export function TrainingDna() {
               ]
             : kpi.kind === 'modules'
               ? [
-                  { label: 'Flagged', value: String(flaggedModules.length) },
-                  { label: 'In library', value: String(data.modules.items.length) },
+                  { label: 'Need review', value: String(modulesSummary.flagged_count) },
+                  { label: 'In library', value: String(modulesSummary.total_modules) },
                   {
-                    label: 'Lowest completion',
-                    value: flaggedModules[0] ? formatPct(flaggedModules[0].completion_rate) : '—',
+                    label: 'Avg completion',
+                    value: formatPct(modulesSummary.avg_completion_rate),
                   },
                 ]
               : [
@@ -280,8 +298,8 @@ export function TrainingDna() {
             ? flaggedModules.map((m) => ({
                 id: m.id,
                 title: m.title,
-                detail: m.flag_reason ?? 'Flagged for review',
-                trailing: formatPct(m.completion_rate),
+                detail: moduleReviewDetail(m),
+                trailing: m.unadopted ? 'Unadopted' : formatPct(m.completion_rate),
               }))
             : kpi.kind === 'objections'
               ? objectionCats.map((c) => ({

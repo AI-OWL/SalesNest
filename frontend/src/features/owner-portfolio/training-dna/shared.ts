@@ -101,3 +101,22 @@ export const DNA_CHIP_OFF =
 
 export const DNA_ROW =
   'group relative border-b border-[color:var(--line2)] px-5 py-5 transition-colors last:border-b-0 sm:px-6 hover:bg-[color:var(--s2)]/35';
+
+/** Matches API `modules_summary` flagged_count (review flag or unadopted). */
+export function moduleNeedsReview(m: {
+  flagged_for_review: boolean;
+  unadopted: boolean;
+}): boolean {
+  return m.flagged_for_review || m.unadopted;
+}
+
+export function moduleReviewDetail(m: {
+  flag_reason?: string | null;
+  unadopted_reason?: string | null;
+  unadopted: boolean;
+}): string {
+  if (m.flag_reason?.trim()) return m.flag_reason.trim();
+  if (m.unadopted_reason?.trim()) return m.unadopted_reason.trim();
+  if (m.unadopted) return 'Not adopted at any store';
+  return 'Flagged for review';
+}

@@ -125,6 +125,11 @@ export function PortfolioOverview() {
         kind={kpiDrawer}
         stores={data.stores}
         risks={data.risks}
+        counts={{
+          onFire: data.on_fire_count,
+          watch: data.watch_count,
+          healthy: data.healthy_count,
+        }}
         onClose={() => setKpiDrawer(null)}
         onOpenStore={openStore}
       />
@@ -239,7 +244,7 @@ function PortfolioOverviewReady({
           }
         >
           <>
-        <RecentNotificationsCard className="mb-4 h-full min-h-[280px] w-full max-w-2xl" />
+        <RecentNotificationsCard className="mb-4 w-full min-h-0" />
         <div role="tabpanel" className="relative z-0 min-h-[320px]">
           {tab === 'stores' ? (
             <StoresSnapshotTab

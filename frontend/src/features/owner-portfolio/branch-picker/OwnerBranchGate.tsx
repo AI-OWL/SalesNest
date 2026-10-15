@@ -574,6 +574,15 @@ export function OwnerStoreCatalog() {
 
       <OwnerKpiBreakdownDrawer
         open={kpi.kind != null}
+        value={
+          kpi.kind === 'stores'
+            ? String(allCards.length)
+            : kpi.kind === 'attention'
+              ? String(attentionCount)
+              : kpi.kind === 'ready'
+                ? String(onboardingCounts.ready)
+                : undefined
+        }
         onClose={() => {
           if (kpi.kind === 'attention') {
             setFilters((prev) => ({ ...prev, bands: [] }));

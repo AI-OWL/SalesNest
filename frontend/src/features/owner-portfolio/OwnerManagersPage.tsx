@@ -1119,6 +1119,17 @@ export function OwnerManagersPage() {
       <OwnerKpiBreakdownDrawer
         open={kpi.kind != null}
         onClose={kpi.clear}
+        value={
+          kpi.kind === 'managers'
+            ? ownerKpiCount(loading, managers.length)
+            : kpi.kind === 'courses'
+              ? ownerKpiCount(loading, coursesThisWeek)
+              : kpi.kind === 'queue'
+                ? ownerKpiCount(loading, pendingReviews)
+                : kpi.kind === 'coverage'
+                  ? ownerKpiCount(loading, storesNeedingManager)
+                  : undefined
+        }
         title={
           kpi.kind === 'managers'
             ? 'Managers on the floor'

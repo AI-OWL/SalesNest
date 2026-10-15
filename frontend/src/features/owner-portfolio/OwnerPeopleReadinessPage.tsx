@@ -188,11 +188,11 @@ export function OwnerPeopleReadinessPage() {
         onClose={kpi.clear}
         value={
           kpi.kind === 'green'
-            ? String(mix.green)
+            ? `${mixPct(mix.green)}%`
             : kpi.kind === 'yellow'
-              ? String(mix.yellow)
+              ? `${mixPct(mix.yellow)}%`
               : kpi.kind === 'red'
-                ? String(mix.red)
+                ? `${mixPct(mix.red)}%`
                 : undefined
         }
         title={

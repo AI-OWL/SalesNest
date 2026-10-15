@@ -10,6 +10,13 @@ import {
 
 export type KpiDrawerKind = 'on_fire' | 'risk_impact' | 'rooftops' | null;
 
+/** Counts from portfolio overview API — keeps drawer hero aligned with KPI cards. */
+export type PortfolioOverviewCounts = {
+  onFire: number;
+  watch: number;
+  healthy: number;
+};
+
 function bucketStores(stores: StoreSnapshot[]) {
   const ready = stores.filter((s) => !s.data_insufficient);
   const onFire = ready.filter((s) => s.health_band === 'red');
@@ -43,12 +50,14 @@ export function KpiBreakdownDrawer({
   kind,
   stores,
   risks,
+  counts,
   onClose,
   onOpenStore,
 }: {
   kind: KpiDrawerKind;
   stores: StoreSnapshot[];
   risks: PortfolioRisk[];
+  counts?: PortfolioOverviewCounts;
   onClose: () => void;
   onOpenStore: (id: string) => void;
 }) {
@@ -58,18 +67,22 @@ export function KpiBreakdownDrawer({
     [risks],
   );
 
+  const onFireCount = counts?.onFire ?? buckets.onFire.length;
+  const watchCount = counts?.watch ?? buckets.watch.length;
+  const healthyCount = counts?.healthy ?? buckets.healthy.length;
+
   const panel = useMemo(() => {
     if (kind === 'on_fire') {
       return {
         title: 'Stores on fire',
         subtitle: 'Health under 50 — breakdown by readiness and active signals.',
-        value: String(buckets.onFire.length),
+        value: String(onFireCount),
         summary:
           'Rooftops in the red health band need intervention this week. Open a store to see flagged reps and module gaps.',
         facts: countFacts([
-          { label: 'On fire', value: String(buckets.onFire.length) },
-          { label: 'Watch', value: String(buckets.watch.length) },
-          { label: 'Healthy', value: String(buckets.healthy.length) },
+          { label: 'On fire', value: String(onFireCount) },
+          { label: 'Watch', value: String(watchCount) },
+          { label: 'Healthy', value: String(healthyCount) },
         ]),
         learn: ['Start with the critical list, then check watch stores before they slip further.'],
         extra: (
@@ -117,9 +130,9 @@ export function KpiBreakdownDrawer({
         value: String(stores.length),
         summary: 'Portfolio-wide health mix. Select any store to open its branch report.',
         facts: countFacts([
-          { label: 'On fire', value: String(buckets.onFire.length) },
-          { label: 'Watch', value: String(buckets.watch.length) },
-          { label: 'Healthy', value: String(buckets.healthy.length) },
+          { label: 'On fire', value: String(onFireCount) },
+          { label: 'Watch', value: String(watchCount) },
+          { label: 'Healthy', value: String(healthyCount) },
           { label: 'Gathering data', value: String(buckets.gathering.length) },
         ]),
         learn: ['Compare healthy rooftops on Benchmarking and copy playbooks to stores that are behind.'],
@@ -155,7 +168,17 @@ export function KpiBreakdownDrawer({
       };
     }
     return null;
-  }, [kind, buckets, openRisks, onOpenStore, onClose, stores.length]);
+  }, [
+    kind,
+    buckets,
+    openRisks,
+    onOpenStore,
+    onClose,
+    stores.length,
+    onFireCount,
+    watchCount,
+    healthyCount,
+  ]);
 
   if (!panel) return null;
 

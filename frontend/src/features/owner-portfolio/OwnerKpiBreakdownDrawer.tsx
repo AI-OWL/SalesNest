@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import {
   InsightBreakdownList,
+  InsightQuickStats,
   InsightSidePanel,
   type InsightFact,
 } from '@/components/analytics/InsightSidePanel';
@@ -43,10 +44,10 @@ function statToFact(stat: OwnerKpiStat): InsightFact {
 }
 
 function itemToFact(item: OwnerKpiListItem, onClose: () => void): InsightFact {
-  const detail = (item.trailing || item.detail || '').trim();
   return {
     label: item.title,
-    detail,
+    secondary: item.detail?.trim() || undefined,
+    detail: item.trailing?.trim() || undefined,
     onSelect: item.onSelect
       ? () => {
           item.onSelect?.();
@@ -93,13 +94,24 @@ export function OwnerKpiBreakdownDrawer({
 
   const statFacts = useMemo(() => (stats ?? []).map(statToFact), [stats]);
 
-  const primaryFacts = useMemo(() => {
-    if (groups?.length) return statFacts;
-    const flat = (items ?? []).map((item) => itemToFact(item, onClose));
-    return [...statFacts, ...flat];
-  }, [groups, items, onClose, statFacts]);
+  const itemFacts = useMemo(
+    () => (items ?? []).map((item) => itemToFact(item, onClose)),
+    [items, onClose],
+  );
 
-  const displayValue = value ?? stats?.[0]?.value ?? (totalRows > 0 ? String(totalRows) : undefined);
+  const primaryFacts = useMemo(() => {
+    if (groups?.length) return [];
+    if (itemFacts.length > 0) return itemFacts;
+    return statFacts;
+  }, [groups, itemFacts, statFacts]);
+
+  const displayValue = useMemo(() => {
+    if (value != null && value !== '') return value;
+    if (groups?.length) return undefined;
+    if (itemFacts.length > 0 && !stats?.length) return String(itemFacts.length);
+    if (statFacts.length > 0 && itemFacts.length === 0) return stats![0].value;
+    return undefined;
+  }, [value, groups, itemFacts.length, statFacts.length, stats]);
 
   const summary = why ?? subtitle ?? '';
 
@@ -129,12 +141,49 @@ export function OwnerKpiBreakdownDrawer({
               key={group.title}
               title={groupTitle}
               facts={groupFacts}
+              dense
             />
           );
         })}
       </div>
     );
   }, [groups, onClose]);
+
+  const statsSummaryExtra = useMemo((): ReactNode => {
+    if (!stats?.length || groups?.length || itemFacts.length === 0) return null;
+    return (
+      <section>
+        <h3 className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+          At a glance
+        </h3>
+        <InsightQuickStats
+          className="mt-2.5"
+          items={stats.map((s) => ({ label: s.label, value: s.value }))}
+        />
+      </section>
+    );
+  }, [stats, groups, itemFacts.length]);
+
+  const groupStatsExtra = useMemo((): ReactNode => {
+    if (!groups?.length || !stats?.length) return null;
+    return (
+      <section className="mb-2">
+        <InsightQuickStats items={stats.map((s) => ({ label: s.label, value: s.value }))} />
+      </section>
+    );
+  }, [groups, stats]);
+
+  const panelExtra = useMemo((): ReactNode => {
+    if (groupExtra) {
+      return (
+        <>
+          {groupStatsExtra}
+          {groupExtra}
+        </>
+      );
+    }
+    return statsSummaryExtra;
+  }, [groupExtra, groupStatsExtra, statsSummaryExtra]);
 
   const useWide = wide ?? (Boolean(groups?.length) || primaryFacts.length > 6);
 
@@ -146,10 +195,10 @@ export function OwnerKpiBreakdownDrawer({
       subtitle={subtitle}
       value={displayValue}
       summary={summary}
-      facts={groups?.length ? statFacts : primaryFacts}
+      facts={primaryFacts}
       learnTitle="What to do"
       learn={learn}
-      extra={groupExtra}
+      extra={panelExtra}
       wide={useWide}
     />
   );

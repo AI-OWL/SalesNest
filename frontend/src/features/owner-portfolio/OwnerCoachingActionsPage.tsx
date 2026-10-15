@@ -188,6 +188,15 @@ export function OwnerCoachingActionsPage() {
       <OwnerKpiBreakdownDrawer
         open={kpi.kind != null}
         onClose={kpi.clear}
+        value={
+          kpi.kind === 'flagged'
+            ? String(flaggedOpenRows.length)
+            : kpi.kind === 'disengaged'
+              ? String(disengagedRows.length)
+              : kpi.kind === 'suggestions'
+                ? String(openInterventionRows.length)
+                : undefined
+        }
         title={
           kpi.kind === 'flagged'
             ? 'Unassigned coaching flags'

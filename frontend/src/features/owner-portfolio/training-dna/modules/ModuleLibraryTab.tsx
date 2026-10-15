@@ -28,6 +28,7 @@ import {
   MiniSpark,
   formatPct,
   formatRelativeDate,
+  moduleNeedsReview,
   trendArrow,
 } from '../shared';
 
@@ -256,7 +257,7 @@ export function ModuleLibraryTab({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return items.filter((m) => {
-      if (status === 'flagged' && !(m.flagged_for_review || m.unadopted)) return false;
+      if (status === 'flagged' && !moduleNeedsReview(m)) return false;
       if (status === 'recently_updated' && !m.recently_updated) return false;
       if (objectionType && m.tags.objection_type !== objectionType) return false;
       if (productLine && m.tags.product_line !== productLine) return false;

@@ -259,6 +259,15 @@ export function AgentBriefing() {
       <OwnerKpiBreakdownDrawer
         open={kpi.kind != null}
         onClose={kpi.clear}
+        value={
+          kpi.kind === 'unread'
+            ? String(data.unread_count)
+            : kpi.kind === 'pending'
+              ? String(data.pending_approvals_count)
+              : kpi.kind === 'resolved'
+                ? `${resolvedRate}%`
+                : undefined
+        }
         title={
           kpi.kind === 'unread'
             ? 'Unread digest flags'

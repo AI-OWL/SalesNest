@@ -201,6 +201,17 @@ export function OwnerBenchmarkingPage() {
       <OwnerKpiBreakdownDrawer
         open={kpi.kind != null}
         onClose={kpi.clear}
+        value={
+          kpi.kind === 'rooftops'
+            ? String(model.storeCount)
+            : kpi.kind === 'readiness'
+              ? avgReadiness != null
+                ? String(avgReadiness)
+                : '0'
+              : kpi.kind === 'playbooks'
+                ? String(model.playbooks.length)
+                : undefined
+        }
         title={
           kpi.kind === 'rooftops'
             ? 'Every rooftop in this group'

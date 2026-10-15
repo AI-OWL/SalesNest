@@ -281,6 +281,19 @@ export function OwnerLeaderboardsPage() {
       <OwnerKpiBreakdownDrawer
         open={kpi.kind != null}
         onClose={kpi.clear}
+        value={
+          kpi.kind === 'rooftops'
+            ? String(model.storeCount)
+            : kpi.kind === 'salesreps'
+              ? String(model.salesReps.length)
+              : kpi.kind === 'managers'
+                ? String(model.managers.length)
+                : kpi.kind === 'score'
+                  ? model.portfolio.avgRepScore != null
+                    ? String(model.portfolio.avgRepScore)
+                    : '0'
+                  : undefined
+        }
         title={
           kpi.kind === 'rooftops'
             ? 'Rooftops by rank'

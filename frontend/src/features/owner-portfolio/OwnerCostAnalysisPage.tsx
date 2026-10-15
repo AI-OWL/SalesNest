@@ -197,6 +197,17 @@ export function OwnerCostAnalysisPage() {
           <OwnerKpiBreakdownDrawer
             open={kpi.kind != null}
             onClose={kpi.clear}
+            value={
+              kpi.kind === 'minutes'
+                ? formatMinutes(minutesUsed)
+                : kpi.kind === 'seats'
+                  ? `${model.seats.used}/${model.seats.limit}`
+                  : kpi.kind === 'courses'
+                    ? String(model.courses.used)
+                    : kpi.kind === 'sessions'
+                      ? String(model.trainingSessions)
+                      : undefined
+            }
             title={
               kpi.kind === 'minutes'
                 ? 'Metered minutes this period'

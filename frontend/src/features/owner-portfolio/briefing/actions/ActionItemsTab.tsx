@@ -7,7 +7,6 @@ import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import {
-  OWNER_TABLE_PAGINATION_CLASS,
   OWNER_TABLE_SHELL_CLASS,
   PEOPLE_TABLE_PAGE_SIZE,
   usePeoplePagedRows,
@@ -22,6 +21,7 @@ import {
   BTN_PRIMARY,
   REQUEST_TYPE_META,
   requestTypeMeta,
+  BRIEFING_PAGINATION_CLASS,
 } from '../shared';
 import { ActionItemCard } from './ActionItemCard';
 
@@ -348,7 +348,7 @@ export function ActionItemsTab({
               itemsPerPage={paged.pageSize}
               onPageChange={paged.setPage}
               showWhenEmpty
-              className={OWNER_TABLE_PAGINATION_CLASS}
+              className={BRIEFING_PAGINATION_CLASS}
             />
           </>
         )}

@@ -6,6 +6,7 @@ import { ProgressBar } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { StatusChip } from '@/features/owner-portfolio/cost-analysis/costUi';
 import { formatDate, type CostAnalysisModel } from '@/features/owner-portfolio/cost-analysis/model';
+import type { CostAnalysisSelection } from '@/features/owner-portfolio/cost-analysis/CostAnalysisReportDrawer';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import {
   PeoplePagedTableShell,
@@ -30,7 +31,13 @@ const FILTERS: { id: StatusFilter; label: string }[] = [
   { id: 'archived', label: 'Archived' },
 ];
 
-export function CourseLibraryTab({ model }: { model: CostAnalysisModel }) {
+export function CourseLibraryTab({
+  model,
+  onSelect,
+}: {
+  model: CostAnalysisModel;
+  onSelect?: (s: CostAnalysisSelection) => void;
+}) {
   const [filter, setFilter] = useState<StatusFilter>('all');
 
   const rows = useMemo(
@@ -61,7 +68,7 @@ export function CourseLibraryTab({ model }: { model: CostAnalysisModel }) {
         icon={LibraryBig}
         iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
         title="Courses"
-        subtitle={`${rows.length} of ${model.courseUsage.length} · ${model.modulesCreated} modules · ${model.enrollments} enrollments`}
+        subtitle={`${rows.length} of ${model.courseUsage.length} · click a row for details`}
         toolbar={
           <div className="flex flex-wrap gap-2">
             {FILTERS.map((option) => (
@@ -101,7 +108,22 @@ export function CourseLibraryTab({ model }: { model: CostAnalysisModel }) {
         minWidthClass="min-w-[780px]"
       >
         {paged.slice.map((course, i) => (
-          <TeamTableDataRow key={course.id} index={i}>
+          <TeamTableDataRow
+            key={course.id}
+            index={i}
+            className={onSelect ? 'cursor-pointer' : undefined}
+            onClick={() => onSelect?.({ kind: 'course', row: course })}
+            onKeyDown={(e) => {
+              if (!onSelect) return;
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelect({ kind: 'course', row: course });
+              }
+            }}
+            tabIndex={onSelect ? 0 : undefined}
+            role={onSelect ? 'button' : undefined}
+            aria-label={onSelect ? `Open ${course.title}` : undefined}
+          >
             <TeamTableCell compact>
               <p className="truncate font-medium text-[color:var(--t1)]">{course.title}</p>
             </TeamTableCell>

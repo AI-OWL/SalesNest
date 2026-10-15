@@ -68,6 +68,8 @@ export function OwnerPageHeader({
           Owner · {eyebrow}
         </p>
         <h1 className={cn(OWNER_PAGE_TITLE_CLASS, titleClassName)}>{title}</h1>
+        {subtitle ? <p className={OWNER_PAGE_SUBTITLE_CLASS}>{subtitle}</p> : null}
+        {meta ? <p className={OWNER_PAGE_META_CLASS}>{meta}</p> : null}
       </div>
       {showBranchSwitcher || action ? (
         <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-end">
@@ -88,18 +90,24 @@ export function OwnerPageHeader({
 export function OwnerPageStack({
   kpis,
   tabs,
+  tabBarClassName,
   children,
   className,
 }: {
   kpis?: ReactNode;
-  tabs: ReactNode;
+  /** When omitted, children carry their own section chrome (e.g. tabs inside a card). */
+  tabs?: ReactNode;
+  /** Override tab row chrome (e.g. `border-0` to drop the divider). */
+  tabBarClassName?: string;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div className={cn('mt-5 space-y-5 sm:space-y-6', className)}>
       {kpis}
-      <div className="border-b border-[color:var(--line2)]">{tabs}</div>
+      {tabs ? (
+        <div className={cn('border-b border-[color:var(--line2)]', tabBarClassName)}>{tabs}</div>
+      ) : null}
       <div>{children}</div>
     </div>
   );

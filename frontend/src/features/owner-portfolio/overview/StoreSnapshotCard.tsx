@@ -42,20 +42,30 @@ function TrendRow({ delta }: { delta: number }) {
   );
 }
 
-function CompletionBar({ pct }: { pct: number }) {
+export function SnapshotModuleBar({ pct, className }: { pct: number; className?: string }) {
+  return (
+    <div className={className}>
+      <CompletionBar pct={pct} hideLabel />
+    </div>
+  );
+}
+
+function CompletionBar({ pct, hideLabel }: { pct: number; hideLabel?: boolean }) {
   const clamped = Math.max(0, Math.min(pct, 100));
   const tone =
     pct < 50 ? 'bg-[color:var(--r)]' : pct < 75 ? 'bg-[color:var(--a)]' : 'bg-[color:var(--blue)]';
   return (
     <div>
-      <div className="mb-1.5 flex items-baseline justify-between gap-2">
-        <span className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
-          modules
-        </span>
-        <span className="text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
-          {Math.round(pct)}%
-        </span>
-      </div>
+      {hideLabel ? null : (
+        <div className="mb-1.5 flex items-baseline justify-between gap-2">
+          <span className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            modules
+          </span>
+          <span className="text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
+            {Math.round(pct)}%
+          </span>
+        </div>
+      )}
       <div className="h-1.5 overflow-hidden rounded-full bg-[color:var(--s3)]">
         <div className={cn('h-full rounded-full transition-[width]', tone)} style={{ width: `${clamped}%` }} />
       </div>
@@ -63,11 +73,25 @@ function CompletionBar({ pct }: { pct: number }) {
   );
 }
 
-function HealthBadge({ score, insufficient }: { score: number; insufficient?: boolean }) {
+export function SnapshotHealthBadge({
+  score,
+  insufficient,
+  compact,
+}: {
+  score: number;
+  insufficient?: boolean;
+  /** Table rows use a smaller badge. */
+  compact?: boolean;
+}) {
+  const sizeClass = compact ? 'size-9 text-sn-sm' : 'size-11 text-sn-base';
+
   if (insufficient) {
     return (
       <div
-        className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]"
+        className={cn(
+          'flex shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
+          sizeClass,
+        )}
         aria-label="Still gathering data, not yet scored"
       >
         <span className="text-sn-xs text-[color:var(--t3)]">—</span>
@@ -79,7 +103,8 @@ function HealthBadge({ score, insufficient }: { score: number; insufficient?: bo
   return (
     <div
       className={cn(
-        'flex size-11 shrink-0 flex-col items-center justify-center rounded-[10px] border tabular-nums',
+        'flex shrink-0 flex-col items-center justify-center rounded-[10px] border tabular-nums',
+        sizeClass,
         atRisk
           ? 'border-[color:color-mix(in_oklab,var(--r)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_10%,var(--s2))]'
           : watch
@@ -88,9 +113,13 @@ function HealthBadge({ score, insufficient }: { score: number; insufficient?: bo
       )}
       aria-label={`Health score ${score}`}
     >
-      <span className="text-sn-base font-bold leading-none text-[color:var(--t1)]">{score}</span>
+      <span className="font-bold leading-none text-[color:var(--t1)]">{score}</span>
     </div>
   );
+}
+
+function HealthBadge(props: { score: number; insufficient?: boolean }) {
+  return <SnapshotHealthBadge {...props} />;
 }
 
 export function StoreSnapshotCard({

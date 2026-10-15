@@ -22,8 +22,15 @@ import type {
   CoachingActionsModel,
   InterventionRow,
 } from '@/features/owner-portfolio/coaching-actions/model';
+import type { CoachingActionSelection } from '@/features/owner-portfolio/coaching-actions/CoachingActionReportDrawer';
 
-export function SuggestedInterventionsTab({ model }: { model: CoachingActionsModel }) {
+export function SuggestedInterventionsTab({
+  model,
+  onSelect,
+}: {
+  model: CoachingActionsModel;
+  onSelect?: (s: CoachingActionSelection) => void;
+}) {
   const { active } = useOwnerActiveBranch();
   const [scheduledIds, setScheduledIds] = useState<Record<string, true>>({});
   const [toast, setToast] = useState<string | null>(null);
@@ -122,7 +129,20 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
             const scheduling =
               scheduleMutation.isPending && scheduleMutation.variables?.id === row.id;
             return (
-              <PeoplePanel key={row.id}>
+              <PeoplePanel
+                key={row.id}
+                className={onSelect ? 'cursor-pointer transition-colors hover:bg-[color:var(--s2)]/40' : undefined}
+                onClick={() => onSelect?.({ kind: 'intervention', row })}
+                onKeyDown={(e) => {
+                  if (!onSelect) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelect({ kind: 'intervention', row });
+                  }
+                }}
+                role={onSelect ? 'button' : undefined}
+                tabIndex={onSelect ? 0 : undefined}
+              >
                 <CardHeading
                   icon={Lightbulb}
                   iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
@@ -173,7 +193,10 @@ export function SuggestedInterventionsTab({ model }: { model: CoachingActionsMod
                     <button
                       type="button"
                       disabled={scheduleMutation.isPending}
-                      onClick={() => scheduleMutation.mutate(row)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        scheduleMutation.mutate(row);
+                      }}
                       className={cn(
                         'inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-sn-sm font-semibold text-white transition-colors',
                         'bg-[color:var(--blue)] hover:brightness-110 disabled:opacity-60',

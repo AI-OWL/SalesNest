@@ -724,10 +724,7 @@ export function OwnerManagersPage() {
                 caption: 'Store admins on this rooftop',
                 icon: Users,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-                onClick: () => {
-                  if (kpi.kind !== 'managers') handleSectionChange('managers');
-                  kpi.toggle('managers');
-                },
+                onClick: () => kpi.toggle('managers'),
                 selected: kpi.kind === 'managers',
               },
               {
@@ -736,10 +733,7 @@ export function OwnerManagersPage() {
                 caption: `${coursesCreated} in their libraries`,
                 icon: BookOpen,
                 iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-                onClick: () => {
-                  if (kpi.kind !== 'courses') handleSectionChange('managers');
-                  kpi.toggle('courses');
-                },
+                onClick: () => kpi.toggle('courses'),
                 selected: kpi.kind === 'courses',
               },
               {
@@ -752,10 +746,7 @@ export function OwnerManagersPage() {
                   pendingReviews > 0
                     ? WORKSPACE_KPI_ICON_SHELL.amber
                     : WORKSPACE_KPI_ICON_SHELL.emerald,
-                onClick: () => {
-                  if (kpi.kind !== 'queue') handleSectionChange('managers');
-                  kpi.toggle('queue');
-                },
+                onClick: () => kpi.toggle('queue'),
                 selected: kpi.kind === 'queue',
               },
               {
@@ -770,10 +761,7 @@ export function OwnerManagersPage() {
                   storesNeedingManager > 0
                     ? WORKSPACE_KPI_ICON_SHELL.amber
                     : WORKSPACE_KPI_ICON_SHELL.emerald,
-                onClick: () => {
-                  if (kpi.kind !== 'coverage') handleSectionChange('managers');
-                  kpi.toggle('coverage');
-                },
+                onClick: () => kpi.toggle('coverage'),
                 selected: kpi.kind === 'coverage',
               },
             ]}

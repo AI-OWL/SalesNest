@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { fetchCoachingActions } from '@/features/owner-portfolio/api';
@@ -11,10 +11,7 @@ import { SuggestedInterventionsTab } from '@/features/owner-portfolio/coaching-a
 import { WhatIfSimulatorTab } from '@/features/owner-portfolio/coaching-actions/WhatIfSimulatorTab';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
 import { OwnerDeliveryPatterns } from '@/features/delivery-coaching/OwnerDeliveryPatterns';
-import {
-  OwnerKpiBreakdownDrawer,
-  useOwnerKpiDrawer,
-} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { useOwnerKpiDrawer } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -24,9 +21,19 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
-import { AlertTriangle, Lightbulb, UserCog } from 'lucide-react';
+import { AlertTriangle, Clock3, Lightbulb, UserCog } from 'lucide-react';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
+import { ViewMotion } from '@/components/analytics/analyticsUi';
+import {
+  computeCoachingActionsKpiTotals,
+  type CoachingActionsKpiKind,
+} from '@/features/owner-portfolio/coaching-actions/coachingActionsKpi';
+import { CoachingActionsKpiDrawer } from '@/features/owner-portfolio/coaching-actions/CoachingActionsKpiDrawer';
+import {
+  CoachingActionReportDrawer,
+  type CoachingActionSelection,
+} from '@/features/owner-portfolio/coaching-actions/CoachingActionReportDrawer';
 
 const SECTION_TABS = [
   { id: 'flagged' as const, label: 'Flagged Reps' },
@@ -46,8 +53,9 @@ export function OwnerCoachingActionsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
-  const kpi = useOwnerKpiDrawer<'flagged' | 'disengaged' | 'suggestions'>();
-  const { activeId } = useOwnerActiveBranch();
+  const kpi = useOwnerKpiDrawer<CoachingActionsKpiKind>();
+  const [selection, setSelection] = useState<CoachingActionSelection | null>(null);
+  const { activeId, active } = useOwnerActiveBranch();
 
   const coaching = useQuery({
     queryKey: ['owner-coaching-actions', activeId ?? 'all'],
@@ -64,6 +72,11 @@ export function OwnerCoachingActionsPage() {
     if (!coaching.data) return null;
     return mapCoachingActions(coaching.data);
   }, [coaching.data]);
+
+  const scope = useMemo(
+    () => ({ branchName: active?.name ?? null }),
+    [active?.name],
+  );
 
   useEffect(() => {
     const param = searchParams.get('section');
@@ -102,184 +115,134 @@ export function OwnerCoachingActionsPage() {
 
   if (!model) return <OwnerPageLoading />;
 
-  const flaggedOpenRows = model.flaggedReps.filter((r) => !r.assigned);
-  const disengagedRows = model.managerEngagement.filter((m) => m.disengaged);
-  const openInterventionRows = model.interventions.filter((i) => !i.scheduled);
-  const criticalFlags = flaggedOpenRows.filter((r) => r.urgency === 'critical');
-  const highFlags = flaggedOpenRows.filter((r) => r.urgency === 'high');
-  const mediumFlags = flaggedOpenRows.filter((r) => r.urgency === 'medium');
-  const openKpi = (kind: 'flagged' | 'disengaged' | 'suggestions', tab: SectionId) => {
-    if (kpi.kind !== kind) handleSectionChange(tab);
-    kpi.toggle(kind);
-  };
-  const flagItem = (r: (typeof flaggedOpenRows)[number]) => ({
-    id: r.id,
-    title: r.name,
-    detail: [r.store, r.issue, r.suggestedManager ? `Ask ${r.suggestedManager}` : null]
-      .filter(Boolean)
-      .join(' · '),
-    trailing: r.dueDate ?? r.urgency,
-  });
-  const flaggedGroups = [
-    { title: 'Critical', count: criticalFlags.length, hint: 'Owner today', items: criticalFlags.map(flagItem) },
-    { title: 'High', count: highFlags.length, hint: 'This week', items: highFlags.map(flagItem) },
-    { title: 'Medium', count: mediumFlags.length, items: mediumFlags.map(flagItem) },
-  ];
+  const totals = computeCoachingActionsKpiTotals(model, scope);
+  const openKpi = (kind: CoachingActionsKpiKind) => kpi.toggle(kind);
+
+  const flaggedCaptionParts = [
+    totals.criticalUnassigned > 0 ? `${totals.criticalUnassigned} critical` : null,
+    totals.highUnassigned > 0 ? `${totals.highUnassigned} high` : null,
+    totals.assignedFlags > 0 ? `${totals.assignedFlags} assigned` : null,
+  ].filter(Boolean);
+
+  const criticalCaptionParts = [
+    totals.highUnassigned > 0 ? `${totals.highUnassigned} high next` : null,
+    totals.unassignedFlags > 0 ? `${totals.unassignedFlags} unassigned total` : null,
+  ].filter(Boolean);
+
+  const managersCaptionParts = [
+    totals.pendingReviews > 0 ? `${totals.pendingReviews} pending reviews` : null,
+    totals.disengagedPending > 0 ? `${totals.disengagedPending} on disengaged` : null,
+    totals.avgResponseHours != null ? `${totals.avgResponseHours}h avg response` : null,
+  ].filter(Boolean);
+
+  const suggestionsCaptionParts = [
+    totals.scheduledSuggestions > 0 ? `${totals.scheduledSuggestions} scheduled` : null,
+    totals.suggestionFlaggedReps > 0 ? `${totals.suggestionFlaggedReps} flagged reps` : null,
+  ].filter(Boolean);
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
         eyebrow="Executive Suite"
         title="Coaching & Actions"
-        subtitle={`Flagged reps, manager follow-through, and what-if scenarios for ${model.groupName}.`}
+        subtitle={
+          active?.name
+            ? `Flags, manager follow-through, and interventions at ${active.name}.`
+            : `Flagged reps, manager follow-through, and what-if scenarios for ${model.groupName}.`
+        }
       />
 
       <OwnerDeliveryPatterns />
 
-      <OwnerPageStack
-        kpis={
-          <PeopleKpiRow
-            metrics={[
-              {
-                title: 'Flagged reps',
-                value: String(flaggedOpenRows.length),
-                caption: `${model.flaggedReps.length} in the coaching queue`,
-                icon: AlertTriangle,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-                onClick: () => openKpi('flagged', 'flagged'),
-                selected: kpi.kind === 'flagged',
-              },
-              {
-                title: 'Disengaged managers',
-                value: String(disengagedRows.length),
-                caption: `${model.managerEngagement.length} managers tracked`,
-                icon: UserCog,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-                onClick: () => openKpi('disengaged', 'managers'),
-                selected: kpi.kind === 'disengaged',
-              },
-              {
-                title: 'Open suggestions',
-                value: String(openInterventionRows.length),
-                caption: `${model.interventions.length - openInterventionRows.length} scheduled`,
-                icon: Lightbulb,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-                onClick: () => openKpi('suggestions', 'interventions'),
-                selected: kpi.kind === 'suggestions',
-              },
-            ]}
-          />
-        }
-        tabs={
-          <PageSectionTabBar
-            tabs={SECTION_TABS}
-            active={section}
-            onChange={handleSectionChange}
-            ariaLabel="Coaching and actions sections"
-            className="overflow-x-auto"
-          />
-        }
-      >
-        {section === 'flagged' ? <FlaggedRepsTab model={model} /> : null}
-        {section === 'managers' ? <ManagerEngagementTab model={model} /> : null}
-        {section === 'interventions' ? <SuggestedInterventionsTab model={model} /> : null}
-        {section === 'what-if' ? <WhatIfSimulatorTab model={model} /> : null}
-      </OwnerPageStack>
-      <OwnerKpiBreakdownDrawer
-        open={kpi.kind != null}
+      <ViewMotion>
+        <OwnerPageStack
+          tabBarClassName="border-0"
+          kpis={
+            <PeopleKpiRow
+              singleRow
+              metrics={[
+                {
+                  title: 'Unassigned',
+                  value: String(totals.unassignedFlags),
+                  caption:
+                    totals.unassignedFlags === 0
+                      ? 'Every flag has an owner'
+                      : flaggedCaptionParts.join(' · ') || `${totals.totalFlags} in queue`,
+                  icon: AlertTriangle,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+                  onClick: () => openKpi('flagged'),
+                  selected: kpi.kind === 'flagged',
+                },
+                {
+                  title: 'Critical',
+                  value: String(totals.criticalUnassigned),
+                  caption:
+                    totals.criticalUnassigned === 0
+                      ? 'Nothing critical open'
+                      : criticalCaptionParts.join(' · ') || 'Needs owner today',
+                  icon: Clock3,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+                  onClick: () => openKpi('critical'),
+                  selected: kpi.kind === 'critical',
+                },
+                {
+                  title: 'Disengaged',
+                  value: String(totals.disengagedManagers),
+                  caption:
+                    totals.disengagedManagers === 0
+                      ? `${totals.managerCount} managers tracked`
+                      : managersCaptionParts.join(' · ') || 'Manager friction',
+                  icon: UserCog,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                  onClick: () => openKpi('managers'),
+                  selected: kpi.kind === 'managers',
+                },
+                {
+                  title: 'Suggestions',
+                  value: String(totals.openSuggestions),
+                  caption:
+                    totals.openSuggestions === 0
+                      ? 'All interventions scheduled'
+                      : suggestionsCaptionParts.join(' · ') || 'Store recommendations',
+                  icon: Lightbulb,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                  onClick: () => openKpi('suggestions'),
+                  selected: kpi.kind === 'suggestions',
+                },
+              ]}
+            />
+          }
+          tabs={
+            <PageSectionTabBar
+              tabs={SECTION_TABS}
+              active={section}
+              onChange={handleSectionChange}
+              ariaLabel="Coaching and actions sections"
+              className="overflow-x-auto"
+            />
+          }
+        >
+          {section === 'flagged' ? (
+            <FlaggedRepsTab model={model} onSelect={setSelection} />
+          ) : null}
+          {section === 'managers' ? (
+            <ManagerEngagementTab model={model} onSelect={setSelection} />
+          ) : null}
+          {section === 'interventions' ? (
+            <SuggestedInterventionsTab model={model} onSelect={setSelection} />
+          ) : null}
+          {section === 'what-if' ? <WhatIfSimulatorTab model={model} /> : null}
+        </OwnerPageStack>
+      </ViewMotion>
+
+      <CoachingActionsKpiDrawer
+        kind={kpi.kind}
+        model={model}
+        scope={scope}
         onClose={kpi.clear}
-        value={
-          kpi.kind === 'flagged'
-            ? String(flaggedOpenRows.length)
-            : kpi.kind === 'disengaged'
-              ? String(disengagedRows.length)
-              : kpi.kind === 'suggestions'
-                ? String(openInterventionRows.length)
-                : undefined
-        }
-        title={
-          kpi.kind === 'flagged'
-            ? 'Unassigned coaching flags'
-            : kpi.kind === 'disengaged'
-              ? 'Managers falling behind'
-              : 'Suggestions not scheduled'
-        }
-        subtitle={model.groupName}
-        listTitle={
-          kpi.kind === 'flagged'
-            ? 'Flags with no manager'
-            : kpi.kind === 'disengaged'
-              ? 'Managers behind on reviews'
-              : 'Unscheduled suggestions'
-        }
-        why={
-          kpi.kind === 'flagged'
-            ? 'LMS flags with no owner. Skill gap stays open until assigned.'
-            : kpi.kind === 'disengaged'
-              ? 'Slow reviews or friction. Coaching hours stuck in queue.'
-              : 'Store recommendations not scheduled yet.'
-        }
-        stats={
-          kpi.kind === 'flagged'
-            ? [
-                { label: 'Unassigned', value: String(flaggedOpenRows.length) },
-                { label: 'Critical', value: String(criticalFlags.length) },
-                { label: 'In queue', value: String(model.flaggedReps.length), hint: 'Includes assigned' },
-              ]
-            : kpi.kind === 'disengaged'
-              ? [
-                  { label: 'Disengaged', value: String(disengagedRows.length) },
-                  {
-                    label: 'Pending reviews',
-                    value: String(disengagedRows.reduce((n, m) => n + m.pendingReviews, 0)),
-                  },
-                  { label: 'Managers', value: String(model.managerEngagement.length) },
-                ]
-              : [
-                  { label: 'Open', value: String(openInterventionRows.length) },
-                  {
-                    label: 'Scheduled',
-                    value: String(model.interventions.length - openInterventionRows.length),
-                  },
-                  {
-                    label: 'Flagged reps',
-                    value: String(openInterventionRows.reduce((n, i) => n + i.flaggedCount, 0)),
-                  },
-                ]
-        }
-        groups={kpi.kind === 'flagged' ? flaggedGroups : undefined}
-        items={
-          kpi.kind === 'disengaged'
-            ? disengagedRows.map((m) => ({
-                id: m.id,
-                title: m.manager,
-                detail: [m.store, m.frictionSignalType, m.lagLabel].filter(Boolean).join(' · '),
-                trailing: `${m.pendingReviews} pending`,
-              }))
-            : kpi.kind === 'suggestions'
-              ? openInterventionRows.map((i) => ({
-                  id: i.id,
-                  title: i.store,
-                  detail: [i.recommendation, i.impactLabel].filter(Boolean).join(' · '),
-                  trailing: `${i.flaggedCount} flagged`,
-                }))
-              : undefined
-        }
-        empty={
-          kpi.kind === 'flagged'
-            ? 'Every flag has a manager assigned.'
-            : kpi.kind === 'disengaged'
-              ? 'No disengagement signals right now.'
-              : 'All suggestions are scheduled.'
-        }
-        footer={
-          kpi.kind === 'flagged'
-            ? 'Assign critical flags on Flagged Reps before the next quiz window.'
-            : kpi.kind === 'disengaged'
-              ? 'Clear oldest pending reviews on Manager Engagement.'
-              : 'Schedule the store with the most flagged reps first.'
-        }
       />
+
+      <CoachingActionReportDrawer selection={selection} onClose={() => setSelection(null)} />
     </div>
   );
 }

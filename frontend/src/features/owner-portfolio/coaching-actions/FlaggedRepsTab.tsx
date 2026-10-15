@@ -29,6 +29,7 @@ import type {
   FlaggedRepRow,
   FlaggedRepUrgency,
 } from '@/features/owner-portfolio/coaching-actions/model';
+import type { CoachingActionSelection } from '@/features/owner-portfolio/coaching-actions/CoachingActionReportDrawer';
 
 const URGENCY_META: Record<
   FlaggedRepUrgency,
@@ -39,7 +40,13 @@ const URGENCY_META: Record<
   medium: { label: 'Medium', tone: 'neutral' },
 };
 
-export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
+export function FlaggedRepsTab({
+  model,
+  onSelect,
+}: {
+  model: CoachingActionsModel;
+  onSelect?: (s: CoachingActionSelection) => void;
+}) {
   const { active } = useOwnerActiveBranch();
   const [assignedIds, setAssignedIds] = useState<Record<string, true>>({});
   const [toast, setToast] = useState<string | null>(null);
@@ -133,7 +140,7 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
         icon={AlertTriangle}
         iconShell={WORKSPACE_KPI_ICON_SHELL.orange}
         title="Flagged reps queue"
-        subtitle="LMS signal issues · coaching plan · assign to manager."
+        subtitle="Click a row for details · assign from the action column."
         columns={
           <>
             <TeamTableHeadCell>Rep</TeamTableHeadCell>
@@ -160,7 +167,22 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
           const assigning =
             assignMutation.isPending && assignMutation.variables?.id === row.id;
           return (
-            <TeamTableDataRow key={row.id} index={i}>
+            <TeamTableDataRow
+              key={row.id}
+              index={i}
+              className={onSelect ? 'cursor-pointer' : undefined}
+              onClick={() => onSelect?.({ kind: 'flagged', row })}
+              onKeyDown={(e) => {
+                if (!onSelect) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelect({ kind: 'flagged', row });
+                }
+              }}
+              tabIndex={onSelect ? 0 : undefined}
+              role={onSelect ? 'button' : undefined}
+              aria-label={onSelect ? `Open ${row.name}` : undefined}
+            >
               <TeamTableCell compact className="font-medium">
                 {row.name}
               </TeamTableCell>
@@ -195,7 +217,10 @@ export function FlaggedRepsTab({ model }: { model: CoachingActionsModel }) {
                   <button
                     type="button"
                     disabled={assignMutation.isPending}
-                    onClick={() => assignMutation.mutate(row)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      assignMutation.mutate(row);
+                    }}
                     className={cn(
                       'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-3',
                       'bg-[color:var(--blue)] text-sn-sm font-semibold text-white',

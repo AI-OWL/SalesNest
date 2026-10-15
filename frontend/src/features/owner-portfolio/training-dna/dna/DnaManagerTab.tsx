@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 import type { DnaContentItem, DnaDiff, DnaSummary } from '../api';
 import { CATEGORY_LABELS, FRESHNESS_META, formatRelativeDate } from '../shared';
 import { StoreCustomizationsPanel, VersionHistoryPanel } from './DnaItemCard';
+import { DnaSectionDrawer } from './DnaSectionDrawer';
 
 const CATEGORIES = ['product', 'persona', 'objection', 'competitive'] as const;
 
@@ -36,6 +37,7 @@ export function DnaManagerTab({
 }) {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number] | 'all'>('all');
   const [staleOnly, setStaleOnly] = useState(false);
+  const [selectedItem, setSelectedItem] = useState<DnaContentItem | null>(null);
   const [versionsItem, setVersionsItem] = useState<DnaContentItem | null>(null);
   const [customsItem, setCustomsItem] = useState<DnaContentItem | null>(null);
 
@@ -151,8 +153,8 @@ export function DnaManagerTab({
         title="Company Information"
         subtitle={
           staleOnly
-            ? `${filtered.length} flagged`
-            : `${filtered.length} of ${items.length} sections`
+            ? `${filtered.length} flagged · click a row for details`
+            : `${filtered.length} of ${items.length} sections · click a row`
         }
         columns={
           <>
@@ -186,7 +188,21 @@ export function DnaManagerTab({
           const meta = FRESHNESS_META[item.freshness_status] ?? FRESHNESS_META.current;
           const { customized, total } = item.customization_summary;
           return (
-            <TeamTableDataRow key={item.id} index={i}>
+            <TeamTableDataRow
+              key={item.id}
+              index={i}
+              className="cursor-pointer"
+              onClick={() => setSelectedItem(item)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedItem(item);
+                }
+              }}
+              tabIndex={0}
+              role="button"
+              aria-label={`Open ${item.title}`}
+            >
               <TeamTableCell>
                 <span className="block font-medium text-[color:var(--t1)]">{item.title}</span>
                 {item.freshness_reason ? (
@@ -230,14 +246,20 @@ export function DnaManagerTab({
                 <div className="inline-flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
                   <button
                     type="button"
-                    onClick={() => setVersionsItem(item)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setVersionsItem(item);
+                    }}
                     className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
                   >
                     History
                   </button>
                   <button
                     type="button"
-                    onClick={() => setCustomsItem(item)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setCustomsItem(item);
+                    }}
                     className="text-sn-sm font-medium text-[color:var(--t2)] hover:text-[color:var(--t1)] hover:underline"
                   >
                     Stores
@@ -245,6 +267,7 @@ export function DnaManagerTab({
                   {item.pending_approval ? (
                     <Link
                       href={item.pending_approval.href}
+                      onClick={(e) => e.stopPropagation()}
                       className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
                       title={item.pending_approval.reason}
                     >
@@ -258,6 +281,18 @@ export function DnaManagerTab({
         })}
       </PeoplePagedTableShell>
       ) : null}
+
+      <DnaSectionDrawer
+        item={selectedItem}
+        open={selectedItem != null}
+        onClose={() => setSelectedItem(null)}
+        onOpenHistory={() => {
+          if (selectedItem) setVersionsItem(selectedItem);
+        }}
+        onOpenStores={() => {
+          if (selectedItem) setCustomsItem(selectedItem);
+        }}
+      />
 
       {versionsItem ? (
         <VersionHistoryPanel

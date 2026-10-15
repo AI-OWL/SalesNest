@@ -5,6 +5,7 @@ import { UserRound } from 'lucide-react';
 import { ProgressBar } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { formatMinutes, type CostAnalysisModel } from '@/features/owner-portfolio/cost-analysis/model';
+import type { CostAnalysisSelection } from '@/features/owner-portfolio/cost-analysis/CostAnalysisReportDrawer';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import {
   PeoplePagedTableShell,
@@ -21,7 +22,13 @@ import {
 
 type SortId = 'minutes' | 'sessions' | 'learning';
 
-export function RepUsageTab({ model }: { model: CostAnalysisModel }) {
+export function RepUsageTab({
+  model,
+  onSelect,
+}: {
+  model: CostAnalysisModel;
+  onSelect?: (s: CostAnalysisSelection) => void;
+}) {
   const [sort, setSort] = useState<SortId>('minutes');
 
   const rows = useMemo(() => {
@@ -56,7 +63,7 @@ export function RepUsageTab({ model }: { model: CostAnalysisModel }) {
         icon={UserRound}
         iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
         title="Usage by rep"
-        subtitle={`${rows.length} active · ${idle} idle members`}
+        subtitle={`${rows.length} active · ${idle} idle · click a row`}
         toolbar={
           <PeopleToggleGroup<SortId>
             value={sort}
@@ -90,7 +97,22 @@ export function RepUsageTab({ model }: { model: CostAnalysisModel }) {
         minWidthClass="min-w-[760px]"
       >
         {paged.slice.map((rep, i) => (
-          <TeamTableDataRow key={rep.id} index={i}>
+          <TeamTableDataRow
+            key={rep.id}
+            index={i}
+            className={onSelect ? 'cursor-pointer' : undefined}
+            onClick={() => onSelect?.({ kind: 'rep', row: rep })}
+            onKeyDown={(e) => {
+              if (!onSelect) return;
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelect({ kind: 'rep', row: rep });
+              }
+            }}
+            tabIndex={onSelect ? 0 : undefined}
+            role={onSelect ? 'button' : undefined}
+            aria-label={onSelect ? `Open ${rep.name}` : undefined}
+          >
             <TeamTableCell compact>
               <p className="truncate font-medium text-[color:var(--t1)]">{rep.name}</p>
             </TeamTableCell>

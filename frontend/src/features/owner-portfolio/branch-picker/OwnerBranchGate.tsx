@@ -7,7 +7,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Building2, CheckCircle2, Plus, Search, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  BarChart3,
+  Building2,
+  CheckCircle2,
+  Plus,
+  Search,
+  UserX,
+  X,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   fetchOwnerDashboard,
@@ -38,11 +47,14 @@ import {
   type BranchFilters,
 } from './BranchFilterRail';
 import {
+  buildBranchKpiDrawerReport,
+  computeBranchCatalogKpiTotals,
+  type BranchCatalogKpiKind,
+} from './branchCatalogKpi';
+import {
   BAND_SECTION_ORDER,
-  bandLabel,
   bandSectionHint,
   bandSectionTitle,
-  onboardingLabel,
   scoreBranch,
   type BranchCatalogCard,
   type OnboardingStage,
@@ -50,7 +62,6 @@ import {
 } from './priority';
 
 type SortMode = 'priority' | 'name' | 'completion';
-type CatalogKpiKind = 'stores' | 'attention' | 'ready';
 
 function uniqueSorted(values: (string | null | undefined)[]): string[] {
   return Array.from(
@@ -75,7 +86,7 @@ export function OwnerStoreCatalog() {
   const [addOpen, setAddOpen] = useState(false);
   const [inviteIntent, setInviteIntent] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const kpi = useOwnerKpiDrawer<CatalogKpiKind>();
+  const kpi = useOwnerKpiDrawer<BranchCatalogKpiKind>();
 
   const dealerships = useQuery({
     queryKey: ['owner-dealerships'],
@@ -321,9 +332,23 @@ export function OwnerStoreCatalog() {
     allCards.find((c) => c.dealership.id === selectedId) ??
     null;
 
-  const attentionCount = allCards.filter(
-    (c) => c.band === 'critical' || c.band === 'watch',
-  ).length;
+  const kpiTotals = useMemo(
+    () => computeBranchCatalogKpiTotals(allCards, managersByOrg),
+    [allCards, managersByOrg],
+  );
+
+  const attentionCount = kpiTotals.attentionCount;
+
+  const kpiDrawer = useMemo(() => {
+    if (!kpi.kind) return null;
+    return buildBranchKpiDrawerReport(
+      kpi.kind,
+      allCards,
+      managersByOrg,
+      kpiTotals,
+      onboardingCounts,
+    );
+  }, [kpi.kind, kpiTotals, allCards, managersByOrg, onboardingCounts]);
   const loading =
     ((dealerships.isPending || dealerships.isFetching) && dealerships.data === undefined) ||
     ((dashboard.isPending || dashboard.isFetching) && dashboard.data === undefined);
@@ -413,14 +438,15 @@ export function OwnerStoreCatalog() {
 
           <div className="mt-5">
             <PeopleKpiRow
+              singleRow
               metrics={[
                 {
                   title: 'Stores',
-                  value: String(allCards.length),
+                  value: String(kpiTotals.storeCount),
                   caption:
                     filteredCards.length !== allCards.length
                       ? `Showing ${filteredCards.length}`
-                      : 'In your group',
+                      : `${kpiTotals.healthyCount} performing well`,
                   icon: Building2,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
                   onClick: () => kpi.toggle('stores'),
@@ -428,8 +454,11 @@ export function OwnerStoreCatalog() {
                 },
                 {
                   title: 'Need attention',
-                  value: String(attentionCount),
-                  caption: 'Critical or watch',
+                  value: String(kpiTotals.attentionCount),
+                  caption:
+                    kpiTotals.attentionCount > 0
+                      ? `${allCards.filter((c) => c.band === 'critical').length} critical`
+                      : 'All clear',
                   icon: AlertTriangle,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
                   onClick: () => {
@@ -445,9 +474,9 @@ export function OwnerStoreCatalog() {
                   selected: kpi.kind === 'attention',
                 },
                 {
-                  title: 'Ready',
-                  value: String(onboardingCounts.ready),
-                  caption: 'Onboarding complete',
+                  title: 'Floor ready',
+                  value: String(kpiTotals.readyCount),
+                  caption: 'Onboarding done',
                   icon: CheckCircle2,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
                   onClick: () => {
@@ -458,6 +487,29 @@ export function OwnerStoreCatalog() {
                     kpi.toggle('ready');
                   },
                   selected: kpi.kind === 'ready',
+                },
+                {
+                  title: 'No admin',
+                  value: String(kpiTotals.noAdminCount),
+                  caption:
+                    kpiTotals.noAdminCount > 0 ? 'Invite required' : 'All covered',
+                  icon: UserX,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+                  onClick: () => kpi.toggle('no_admin'),
+                  selected: kpi.kind === 'no_admin',
+                },
+                {
+                  title: 'Avg modules',
+                  value:
+                    kpiTotals.avgModulePct != null ? `${kpiTotals.avgModulePct}%` : '0%',
+                  caption:
+                    kpiTotals.stalledHires > 0
+                      ? `${kpiTotals.stalledHires} stalled hires`
+                      : 'Group average',
+                  icon: BarChart3,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                  onClick: () => kpi.toggle('training'),
+                  selected: kpi.kind === 'training',
                 },
               ]}
             />
@@ -573,16 +625,8 @@ export function OwnerStoreCatalog() {
       )}
 
       <OwnerKpiBreakdownDrawer
-        open={kpi.kind != null}
-        value={
-          kpi.kind === 'stores'
-            ? String(allCards.length)
-            : kpi.kind === 'attention'
-              ? String(attentionCount)
-              : kpi.kind === 'ready'
-                ? String(onboardingCounts.ready)
-                : undefined
-        }
+        open={kpi.kind != null && kpiDrawer != null}
+        value={kpiDrawer?.value}
         onClose={() => {
           if (kpi.kind === 'attention') {
             setFilters((prev) => ({ ...prev, bands: [] }));
@@ -592,112 +636,19 @@ export function OwnerStoreCatalog() {
           }
           kpi.clear();
         }}
-        title={
-          kpi.kind === 'attention'
-            ? 'Stores that need you this week'
-            : kpi.kind === 'ready'
-              ? 'Onboarding complete'
-              : 'Portfolio of stores'
-        }
-        listTitle={
-          kpi.kind === 'stores' ? 'All stores by band' : kpi.kind === 'ready' ? 'Onboarding complete' : 'Needs attention'
-        }
-        why={
-          kpi.kind === 'attention'
-            ? 'Critical or watch from training telemetry: stalled hires, low completion, or manager backlog.'
-            : kpi.kind === 'ready'
-              ? 'Hatch onboarding done. Can run on current DNA and modules.'
-              : 'Every rooftop. Band is health, onboarding is setup progress.'
-        }
-        stats={
-          kpi.kind === 'attention'
-            ? [
-                {
-                  label: 'Needs attention',
-                  value: String(allCards.filter((c) => c.band === 'critical').length),
-                },
-                {
-                  label: 'Warning',
-                  value: String(allCards.filter((c) => c.band === 'watch').length),
-                },
-                { label: 'All stores', value: String(allCards.length) },
-              ]
-            : kpi.kind === 'ready'
-              ? [
-                  { label: 'Ready', value: String(onboardingCounts.ready) },
-                  { label: 'In progress', value: String(onboardingCounts.in_progress) },
-                  { label: 'Behind', value: String(onboardingCounts.behind) },
-                ]
-              : BAND_SECTION_ORDER.slice(0, 3).map((band) => ({
-                  label: bandLabel(band),
-                  value: String(allCards.filter((c) => c.band === band).length),
-                }))
-        }
-        groups={
-          kpi.kind === 'stores'
-            ? BAND_SECTION_ORDER.map((band) => {
-                const rows = allCards.filter((c) => c.band === band);
-                return {
-                  title: bandSectionTitle(band),
-                  count: rows.length,
-                  hint: bandSectionHint(band),
-                  items: rows.map((c) => ({
-                    id: c.dealership.id,
-                    title: c.dealership.name,
-                    detail: [
-                      c.dealership.brand,
-                      onboardingLabel(c.onboarding),
-                      c.highlights[0]?.label,
-                    ]
-                      .filter(Boolean)
-                      .join(' · '),
-                    trailing: bandLabel(c.band),
-                    onSelect: () => {
-                      setSelectedId(c.dealership.id);
-                      kpi.clear();
-                    },
-                  })),
-                };
-              })
-            : undefined
-        }
-        items={
-          kpi.kind === 'attention' || kpi.kind === 'ready'
-            ? (kpi.kind === 'attention'
-                ? allCards.filter((c) => c.band === 'critical' || c.band === 'watch')
-                : allCards.filter((c) => c.onboarding === 'ready')
-              ).map((c) => ({
-                id: c.dealership.id,
-                title: c.dealership.name,
-                detail: [
-                  c.dealership.brand,
-                  c.dealership.location_city,
-                  c.highlights[0]?.detail || c.reasons[0],
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-                trailing: kpi.kind === 'ready' ? onboardingLabel(c.onboarding) : bandLabel(c.band),
-                onSelect: () => {
-                  setSelectedId(c.dealership.id);
-                  kpi.clear();
-                },
-              }))
-            : undefined
-        }
-        empty={
-          kpi.kind === 'attention'
-            ? 'No critical or watch stores right now.'
-            : kpi.kind === 'ready'
-              ? 'No store finished onboarding yet.'
-              : 'No stores in catalog.'
-        }
-        footer={
-          kpi.kind === 'attention'
-            ? 'Finish DNA, invite a manager, or clear coaching backlog.'
-            : kpi.kind === 'ready'
-              ? 'Benchmark these rooftops. Copy playbooks from the strongest.'
-              : 'Start with Needs attention, then stores still in setup.'
-        }
+        title={kpiDrawer?.title ?? ''}
+        listTitle={kpiDrawer?.listTitle ?? 'Stores'}
+        why={kpiDrawer?.why}
+        stats={kpiDrawer?.stats}
+        groups={kpiDrawer?.groups}
+        items={kpiDrawer?.items}
+        empty={kpiDrawer?.empty ?? 'Nothing to show.'}
+        footer={kpiDrawer?.footer}
+        wide={kpiDrawer?.wide}
+        onItemSelect={(item) => {
+          setSelectedId(item.id);
+          kpi.clear();
+        }}
       />
 
       <AddBranchDialog

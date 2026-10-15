@@ -12,10 +12,7 @@ import { TurnoverRiskTab } from '@/features/owner-portfolio/people-readiness/Tur
 import { ConfidenceCompetenceGapTab } from '@/features/owner-portfolio/people-readiness/ConfidenceCompetenceGapTab';
 import { PerformanceTrendsTab } from '@/features/owner-portfolio/people-readiness/PerformanceTrendsTab';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
-import {
-  OwnerKpiBreakdownDrawer,
-  useOwnerKpiDrawer,
-} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { useOwnerKpiDrawer } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -25,9 +22,15 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
-import { AlertTriangle, ShieldCheck, Users } from 'lucide-react';
+import { AlertTriangle, Layers, ShieldCheck, Users } from 'lucide-react';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
+import { ViewMotion } from '@/components/analytics/analyticsUi';
+import {
+  computePeopleReadinessKpiTotals,
+  type PeopleReadinessKpiKind,
+} from '@/features/owner-portfolio/people-readiness/peopleReadinessKpi';
+import { PeopleReadinessKpiDrawer } from '@/features/owner-portfolio/people-readiness/PeopleReadinessKpiDrawer';
 
 const SECTION_TABS = [
   { id: 'distribution' as const, label: 'Rep Readiness' },
@@ -49,7 +52,7 @@ export function OwnerPeopleReadinessPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
-  const kpi = useOwnerKpiDrawer<'green' | 'yellow' | 'red'>();
+  const kpi = useOwnerKpiDrawer<PeopleReadinessKpiKind>();
   const { activeId } = useOwnerActiveBranch();
 
   const people = useQuery({
@@ -104,21 +107,37 @@ export function OwnerPeopleReadinessPage() {
   if (!model) return <OwnerPageLoading />;
 
   const branchName = model.activeBranch?.name ?? null;
-  const branchReps = branchName
-    ? model.reps.filter((r) => r.store === branchName)
-    : [];
-  const mix = {
-    green: branchReps.filter((r) => r.band === 'green').length,
-    yellow: branchReps.filter((r) => r.band === 'yellow').length,
-    red: branchReps.filter((r) => r.band === 'red').length,
-    total: branchReps.length,
+  const totals = computePeopleReadinessKpiTotals(model);
+
+  const openKpi = (kind: PeopleReadinessKpiKind) => {
+    kpi.toggle(kind);
   };
-  const mixPct = (n: number) => (mix.total ? Math.round((n / mix.total) * 100) : 0);
-  const openBand = (band: 'green' | 'yellow' | 'red') => {
-    if (kpi.kind !== band) handleSectionChange('distribution');
-    kpi.toggle(band);
-  };
-  const bandReps = kpi.kind ? branchReps.filter((r) => r.band === kpi.kind) : [];
+
+  const readyCaptionParts = [
+    totals.mix.green > 0 ? `${totals.mix.green} of ${totals.mix.total} reps` : null,
+    totals.avgQuizGreen != null ? `avg quiz ${totals.avgQuizGreen}` : null,
+    totals.greenNoWeakObjections > 0
+      ? `${totals.greenNoWeakObjections} clean on objections`
+      : null,
+  ].filter(Boolean);
+
+  const watchCaptionParts = [
+    totals.yellowNoQuiz > 0 ? `${totals.yellowNoQuiz} no quiz yet` : null,
+    totals.confidenceFlagged > 0 ? `${totals.confidenceFlagged} confidence gap` : null,
+    totals.mix.yellow > 0 ? `${totals.yellowPct}% of roster` : null,
+  ].filter(Boolean);
+
+  const riskCaptionParts = [
+    totals.redWeakObjections > 0 ? `${totals.redWeakObjections} weak objections` : null,
+    totals.redLowestQuiz != null ? `low quiz ${totals.redLowestQuiz}` : null,
+    totals.turnoverElevated > 0 ? `${totals.turnoverElevated} turnover watch` : null,
+  ].filter(Boolean);
+
+  const benchCaptionParts = [
+    totals.benchCritical > 0 ? `${totals.benchCritical} critical` : null,
+    totals.keyRepsAtRisk > 0 ? `${totals.keyRepsAtRisk} key at risk` : null,
+    totals.rampBehind > 0 ? `${totals.rampBehind} ramp behind` : null,
+  ].filter(Boolean);
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -127,127 +146,93 @@ export function OwnerPeopleReadinessPage() {
         title="People Readiness"
         subtitle={
           branchName
-            ? `Ready, watch, and at risk reps at ${branchName}.`
-            : 'Select a branch to see who is ready on that rooftop.'
+            ? `Ready, watch, and at-risk reps at ${branchName}.`
+            : `Portfolio roster mix for ${model.groupName}. Pick a branch in the header to zoom one rooftop.`
         }
       />
 
-      <OwnerPageStack
-        kpis={
-          <PeopleKpiRow
-            metrics={[
-              {
-                title: 'Ready',
-                value: `${mixPct(mix.green)}%`,
-                caption: `${mix.green} of ${mix.total} reps`,
-                icon: ShieldCheck,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-                onClick: () => openBand('green'),
-                selected: kpi.kind === 'green',
-              },
-              {
-                title: 'Watch',
-                value: `${mixPct(mix.yellow)}%`,
-                caption: `${mix.yellow} of ${mix.total} reps`,
-                icon: Users,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-                onClick: () => openBand('yellow'),
-                selected: kpi.kind === 'yellow',
-              },
-              {
-                title: 'At risk',
-                value: `${mixPct(mix.red)}%`,
-                caption: `${mix.red} of ${mix.total} reps`,
-                icon: AlertTriangle,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-                onClick: () => openBand('red'),
-                selected: kpi.kind === 'red',
-              },
-            ]}
-          />
-        }
-        tabs={
-          <PageSectionTabBar
-            tabs={SECTION_TABS}
-            active={section}
-            onChange={handleSectionChange}
-            ariaLabel="People and readiness sections"
-            className="overflow-x-auto"
-          />
-        }
-      >
-        {section === 'distribution' ? <RepReadinessDistributionTab model={model} /> : null}
-        {section === 'bench' ? <BenchStrengthTab model={model} /> : null}
-        {section === 'ramp' ? <NewHireRampTrackerTab model={model} /> : null}
-        {section === 'turnover' ? <TurnoverRiskTab model={model} /> : null}
-        {section === 'confidence' ? <ConfidenceCompetenceGapTab model={model} /> : null}
-        {section === 'performance' ? <PerformanceTrendsTab model={model} /> : null}
-      </OwnerPageStack>
-      <OwnerKpiBreakdownDrawer
-        open={kpi.kind != null}
+      <ViewMotion>
+        <OwnerPageStack
+          tabBarClassName="border-0"
+          kpis={
+            <PeopleKpiRow
+              singleRow
+              metrics={[
+                {
+                  title: 'Floor ready',
+                  value: totals.mix.total === 0 ? '—' : `${totals.greenPct}%`,
+                  caption:
+                    totals.mix.total === 0
+                      ? branchName ? 'No LMS reps yet' : 'Select a branch or add learners'
+                      : readyCaptionParts.join(' · ') || 'All green reps on track',
+                  icon: ShieldCheck,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                  onClick: () => openKpi('ready'),
+                  selected: kpi.kind === 'ready',
+                },
+                {
+                  title: 'Watch',
+                  value: String(totals.mix.yellow),
+                  caption:
+                    totals.mix.yellow === 0
+                      ? 'No one on the watch list'
+                      : watchCaptionParts.join(' · ') || 'Coach this week',
+                  icon: Users,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                  onClick: () => openKpi('watch'),
+                  selected: kpi.kind === 'watch',
+                },
+                {
+                  title: 'At risk',
+                  value: String(totals.mix.red),
+                  caption:
+                    totals.mix.red === 0
+                      ? 'No red reps right now'
+                      : riskCaptionParts.join(' · ') || 'Coach before solo floor time',
+                  icon: AlertTriangle,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+                  onClick: () => openKpi('at_risk'),
+                  selected: kpi.kind === 'at_risk',
+                },
+                {
+                  title: 'Bench pressure',
+                  value: String(totals.benchExposureStores),
+                  caption:
+                    totals.benchExposureStores === 0 && totals.rampBehind === 0
+                      ? 'Coverage looks stable'
+                      : benchCaptionParts.join(' · ') || 'Thin backup or slow ramp',
+                  icon: Layers,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                  onClick: () => openKpi('bench'),
+                  selected: kpi.kind === 'bench',
+                },
+              ]}
+            />
+          }
+          tabs={
+            <PageSectionTabBar
+              tabs={SECTION_TABS}
+              active={section}
+              onChange={handleSectionChange}
+              ariaLabel="People and readiness sections"
+              className="overflow-x-auto"
+            />
+          }
+        >
+          {section === 'distribution' ? <RepReadinessDistributionTab model={model} /> : null}
+          {section === 'bench' ? <BenchStrengthTab model={model} /> : null}
+          {section === 'ramp' ? <NewHireRampTrackerTab model={model} /> : null}
+          {section === 'turnover' ? <TurnoverRiskTab model={model} /> : null}
+          {section === 'confidence' ? <ConfidenceCompetenceGapTab model={model} /> : null}
+          {section === 'performance' ? <PerformanceTrendsTab model={model} /> : null}
+        </OwnerPageStack>
+      </ViewMotion>
+
+      <PeopleReadinessKpiDrawer
+        kind={kpi.kind}
+        model={model}
         onClose={kpi.clear}
-        value={
-          kpi.kind === 'green'
-            ? `${mixPct(mix.green)}%`
-            : kpi.kind === 'yellow'
-              ? `${mixPct(mix.yellow)}%`
-              : kpi.kind === 'red'
-                ? `${mixPct(mix.red)}%`
-                : undefined
-        }
-        title={
-          kpi.kind === 'green'
-            ? 'Ready to take traffic'
-            : kpi.kind === 'yellow'
-              ? 'Watch this week'
-              : 'At risk: coach now'
-        }
-        subtitle={branchName ? `${branchName} · LMS readiness` : 'LMS readiness'}
-        listTitle="Reps in this band"
-        why={
-          kpi.kind === 'green'
-            ? 'Green band: floor ready on Hatch quiz and modules.'
-            : kpi.kind === 'yellow'
-              ? 'Yellow band: enrolled but not floor ready. Coach this week.'
-              : 'Red band: failing or stalled. No solo floor time until coached.'
-        }
-        stats={[
-          { label: 'In band', value: String(bandReps.length), hint: `${mixPct(bandReps.length)}% of ${mix.total}` },
-          {
-            label: kpi.kind === 'red' ? 'Weak objections' : 'Has quiz score',
-            value: String(
-              kpi.kind === 'red'
-                ? bandReps.filter((r) => r.weakObjectionCategories.length > 0).length
-                : bandReps.filter((r) => r.quizScore != null).length,
-            ),
-          },
-          { label: 'Rooftop total', value: String(mix.total) },
-        ]}
-        items={bandReps.map((r) => ({
-          id: r.id,
-          title: r.name,
-          detail: [
-            r.pinpointer,
-            r.weakObjectionCategories.slice(0, 2).join(', ') || null,
-          ]
-            .filter(Boolean)
-            .join(' · '),
-          trailing: r.quizScore != null ? `Quiz ${r.quizScore}` : 'No quiz yet',
-        }))}
-        empty={
-          kpi.kind === 'green'
-            ? 'No green reps yet. Scores appear after Hatch attempts.'
-            : kpi.kind === 'yellow'
-              ? 'No yellow reps. Everyone is ready or already at risk.'
-              : 'No red reps. Keep weekly coaching so watch reps do not slip.'
-        }
-        footer={
-          kpi.kind === 'green'
-            ? 'Check Bench Strength if coverage still looks thin.'
-            : kpi.kind === 'yellow'
-              ? 'Assign a pinpointer on Coaching & Actions this week.'
-              : 'Assign coaching from Flagged Reps before the next quiz cycle.'
-        }
+        onFocusSection={handleSectionChange}
       />
     </div>
   );

@@ -2,8 +2,11 @@
 
 import { useMemo, type ReactNode } from 'react';
 import type { PortfolioRisk, StoreSnapshot } from '@/features/owner-portfolio/api';
-import { OwnerSideDrawer } from './OwnerSideDrawer';
-import { cn } from '@/lib/utils';
+import {
+  InsightBreakdownList,
+  InsightSidePanel,
+  type InsightFact,
+} from '@/components/analytics/InsightSidePanel';
 
 export type KpiDrawerKind = 'on_fire' | 'risk_impact' | 'rooftops' | null;
 
@@ -16,66 +19,24 @@ function bucketStores(stores: StoreSnapshot[]) {
   return { onFire, watch, healthy, gathering, ready };
 }
 
-function StoreMiniRow({
-  store,
-  trailing,
-  onOpen,
-}: {
-  store: StoreSnapshot;
-  trailing: string;
-  onOpen: (id: string) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(store.dealership_id)}
-      className="flex w-full items-center justify-between gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 text-left transition-colors hover:border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] dark:bg-[color:var(--s3)] dark:hover:border-[color:rgba(255,255,255,0.18)]"
-    >
-      <div className="min-w-0">
-        <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
-          {store.dealership_name}
-        </p>
-        <p className="truncate text-sn-xs text-[color:var(--t3)]">
-          {[store.city, store.region].filter(Boolean).join(', ') || store.region}
-          {' · '}health {store.health_score}
-        </p>
-      </div>
-      <span className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
-        {trailing}
-      </span>
-    </button>
-  );
+function storeFact(
+  store: StoreSnapshot,
+  trailing: string,
+  onOpen: (id: string) => void,
+  onClose: () => void,
+): InsightFact {
+  return {
+    label: store.dealership_name,
+    detail: trailing || `Health ${store.health_score}`,
+    onSelect: () => {
+      onOpen(store.dealership_id);
+      onClose();
+    },
+  };
 }
 
-function Group({
-  title,
-  count,
-  hint,
-  children,
-}: {
-  title: string;
-  count: number;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
-          {title}
-          <span className="ml-2 tabular-nums text-[color:var(--t2)]">{count}</span>
-        </h3>
-        {hint ? <p className="text-sn-xs text-[color:var(--t3)]">{hint}</p> : null}
-      </div>
-      {count === 0 ? (
-        <p className="rounded-lg border border-dashed border-[color:var(--line2)] px-3 py-3 text-sn-sm text-[color:var(--t3)]">
-          None in this bucket.
-        </p>
-      ) : (
-        <div className="space-y-1.5">{children}</div>
-      )}
-    </section>
-  );
+function countFacts(rows: { label: string; value: string }[]): InsightFact[] {
+  return rows.map((row) => ({ label: row.label, detail: row.value }));
 }
 
 export function KpiBreakdownDrawer({
@@ -97,199 +58,120 @@ export function KpiBreakdownDrawer({
     [risks],
   );
 
-  const meta =
-    kind === 'on_fire'
-      ? {
-          title: 'Stores on fire',
-          subtitle: 'Health under 50 — breakdown by readiness and active signals.',
-        }
-      : kind === 'risk_impact'
-        ? {
-            title: 'Open risks',
-            subtitle: 'Active intervention signals by store and risk type.',
-          }
-        : kind === 'rooftops'
-          ? {
-              title: 'Rooftops tracked',
-              subtitle: 'Health and data readiness across the full portfolio.',
-            }
-          : { title: '', subtitle: '' };
+  const panel = useMemo(() => {
+    if (kind === 'on_fire') {
+      return {
+        title: 'Stores on fire',
+        subtitle: 'Health under 50 — breakdown by readiness and active signals.',
+        value: String(buckets.onFire.length),
+        summary:
+          'Rooftops in the red health band need intervention this week. Open a store to see flagged reps and module gaps.',
+        facts: countFacts([
+          { label: 'On fire', value: String(buckets.onFire.length) },
+          { label: 'Watch', value: String(buckets.watch.length) },
+          { label: 'Healthy', value: String(buckets.healthy.length) },
+        ]),
+        learn: ['Start with the critical list, then check watch stores before they slip further.'],
+        extra: (
+          <div className="space-y-6">
+            <InsightBreakdownList
+              title="Critical (health < 50)"
+              facts={buckets.onFire.map((s) =>
+                storeFact(s, `${s.flagged_reps} flagged`, onOpenStore, onClose),
+              )}
+            />
+            <InsightBreakdownList
+              title="Also on watch"
+              facts={buckets.watch.map((s) =>
+                storeFact(s, `${s.flagged_reps} flagged`, onOpenStore, onClose),
+              )}
+            />
+          </div>
+        ),
+        wide: true,
+      };
+    }
+    if (kind === 'risk_impact') {
+      return {
+        title: 'Open risks',
+        subtitle: 'Active intervention signals by store and risk type.',
+        value: String(openRisks.length),
+        summary: 'Each row is an open intervention signal. Open the store to see the full branch report.',
+        facts: openRisks.map((r) => ({
+          label: `${r.store_name} — ${r.risk_type}`,
+          detail: r.root_cause.slice(0, 80),
+          onSelect: () => {
+            onOpenStore(r.dealership_id);
+            onClose();
+          },
+        })),
+        learn: ['Resolve the highest-severity risks first, then confirm managers have a coaching plan.'],
+        extra: null as ReactNode,
+        wide: openRisks.length > 4,
+      };
+    }
+    if (kind === 'rooftops') {
+      return {
+        title: 'Rooftops tracked',
+        subtitle: 'Health and data readiness across the full portfolio.',
+        value: String(stores.length),
+        summary: 'Portfolio-wide health mix. Select any store to open its branch report.',
+        facts: countFacts([
+          { label: 'On fire', value: String(buckets.onFire.length) },
+          { label: 'Watch', value: String(buckets.watch.length) },
+          { label: 'Healthy', value: String(buckets.healthy.length) },
+          { label: 'Gathering data', value: String(buckets.gathering.length) },
+        ]),
+        learn: ['Compare healthy rooftops on Benchmarking and copy playbooks to stores that are behind.'],
+        extra: (
+          <div className="space-y-6">
+            <InsightBreakdownList
+              title="Healthy"
+              facts={buckets.healthy.map((s) =>
+                storeFact(s, `${s.flagged_reps} flagged`, onOpenStore, onClose),
+              )}
+            />
+            <InsightBreakdownList
+              title="Watch"
+              facts={buckets.watch.map((s) =>
+                storeFact(s, `${s.flagged_reps} flagged`, onOpenStore, onClose),
+              )}
+            />
+            <InsightBreakdownList
+              title="On fire"
+              facts={buckets.onFire.map((s) =>
+                storeFact(s, `${s.flagged_reps} flagged`, onOpenStore, onClose),
+              )}
+            />
+            {buckets.gathering.length > 0 ? (
+              <InsightBreakdownList
+                title="Gathering data"
+                facts={buckets.gathering.map((s) => storeFact(s, 'New store', onOpenStore, onClose))}
+              />
+            ) : null}
+          </div>
+        ),
+        wide: true,
+      };
+    }
+    return null;
+  }, [kind, buckets, openRisks, onOpenStore, onClose, stores.length]);
+
+  if (!panel) return null;
 
   return (
-    <OwnerSideDrawer
+    <InsightSidePanel
       open={kind != null}
       onClose={onClose}
-      title={meta.title}
-      subtitle={meta.subtitle}
-      widthClassName="max-w-xl"
-    >
-      {kind === 'on_fire' ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { label: 'On fire', n: buckets.onFire.length },
-              { label: 'Watch', n: buckets.watch.length },
-              { label: 'Healthy', n: buckets.healthy.length },
-            ].map((c) => (
-              <div
-                key={c.label}
-                className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5"
-              >
-                <p className="text-sn-xs text-[color:var(--t3)]">{c.label}</p>
-                <p className="mt-0.5 text-sn-lg font-semibold tabular-nums text-[color:var(--t1)]">
-                  {c.n}
-                </p>
-              </div>
-            ))}
-          </div>
-          <Group title="Critical (health < 50)" count={buckets.onFire.length}>
-            {buckets.onFire.map((s) => (
-              <StoreMiniRow
-                key={s.dealership_id}
-                store={s}
-                trailing={`${s.flagged_reps} flagged`}
-                onOpen={onOpenStore}
-              />
-            ))}
-          </Group>
-          <Group title="Also on watch" count={buckets.watch.length} hint="Health 50–74">
-            {buckets.watch.map((s) => (
-              <StoreMiniRow
-                key={s.dealership_id}
-                store={s}
-                trailing={`${s.flagged_reps} flagged`}
-                onOpen={onOpenStore}
-              />
-            ))}
-          </Group>
-        </div>
-      ) : null}
-
-      {kind === 'risk_impact' ? (
-        <div className="space-y-6">
-          <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3">
-            <p className="text-sn-xs text-[color:var(--t3)]">Active intervention signals</p>
-            <p className="mt-1 text-sn-xl font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]">
-              {openRisks.length}
-            </p>
-          </div>
-          <Group title="By risk" count={openRisks.length}>
-            {openRisks.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => onOpenStore(r.dealership_id)}
-                className="flex w-full items-start justify-between gap-3 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5 text-left hover:border-[color:rgba(255,255,255,0.14)]"
-              >
-                <div className="min-w-0">
-                  <p className="text-sn-sm font-medium text-[color:var(--t1)]">
-                    {r.store_name} — {r.risk_type}
-                  </p>
-                  <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">{r.root_cause}</p>
-                </div>
-              </button>
-            ))}
-          </Group>
-        </div>
-      ) : null}
-
-      {kind === 'rooftops' ? (
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {[
-              {
-                label: 'On fire',
-                n: buckets.onFire.length,
-                hint: 'Health <50',
-              },
-              {
-                label: 'Watch',
-                n: buckets.watch.length,
-                hint: 'Health 50–74',
-              },
-              {
-                label: 'Healthy',
-                n: buckets.healthy.length,
-                hint: 'Health 75+',
-              },
-              {
-                label: 'Gathering data',
-                n: buckets.gathering.length,
-                hint: 'New stores',
-              },
-            ].map((c) => (
-              <div
-                key={c.label}
-                className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5"
-              >
-                <p className="text-sn-xs text-[color:var(--t3)]">{c.label}</p>
-                <p className="mt-0.5 text-sn-lg font-semibold tabular-nums text-[color:var(--t1)]">
-                  {c.n}
-                </p>
-                <p className="text-sn-xs text-[color:var(--t3)]">{c.hint}</p>
-              </div>
-            ))}
-          </div>
-
-          <Group
-            title="Healthy"
-            count={buckets.healthy.length}
-            hint="Health 75+"
-          >
-            {buckets.healthy.map((s) => (
-              <StoreMiniRow
-                key={s.dealership_id}
-                store={s}
-                trailing={`${s.flagged_reps} flagged`}
-                onOpen={onOpenStore}
-              />
-            ))}
-          </Group>
-
-          <Group title="Watch" count={buckets.watch.length}>
-            {buckets.watch.map((s) => (
-              <StoreMiniRow
-                key={s.dealership_id}
-                store={s}
-                trailing={`${s.flagged_reps} flagged`}
-                onOpen={onOpenStore}
-              />
-            ))}
-          </Group>
-
-          <Group
-            title="On fire"
-            count={buckets.onFire.length}
-            hint="Health under 50"
-          >
-            {buckets.onFire.map((s) => (
-              <StoreMiniRow
-                key={s.dealership_id}
-                store={s}
-                trailing={`${s.flagged_reps} flagged`}
-                onOpen={onOpenStore}
-              />
-            ))}
-          </Group>
-
-          {buckets.gathering.length > 0 ? (
-            <Group title="Gathering data" count={buckets.gathering.length}>
-              {buckets.gathering.map((s) => (
-                <StoreMiniRow
-                  key={s.dealership_id}
-                  store={s}
-                  trailing=""
-                  onOpen={onOpenStore}
-                />
-              ))}
-            </Group>
-          ) : null}
-
-          <p className={cn('text-sn-xs text-[color:var(--t3)]')}>
-            Click any store to open its full branch report.
-          </p>
-        </div>
-      ) : null}
-    </OwnerSideDrawer>
+      title={panel.title}
+      subtitle={panel.subtitle}
+      value={panel.value}
+      summary={panel.summary}
+      facts={panel.facts}
+      learnTitle="What to do"
+      learn={panel.learn}
+      extra={panel.extra}
+      wide={panel.wide}
+    />
   );
 }

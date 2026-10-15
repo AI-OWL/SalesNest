@@ -45,10 +45,10 @@ import {
 } from './leaderboards/model';
 
 const AUDIENCE_TABS = [
-  { id: 'branches' as const, label: 'Branches', icon: Building2 },
-  { id: 'managers' as const, label: 'Managers', icon: UserCog },
-  { id: 'salesreps' as const, label: 'Sales Reps', icon: Users },
-  { id: 'users' as const, label: 'Users', icon: Trophy },
+  { id: 'branches' as const, label: 'Branches' },
+  { id: 'managers' as const, label: 'Managers' },
+  { id: 'salesreps' as const, label: 'Sales reps' },
+  { id: 'users' as const, label: 'Users' },
 ] as const;
 
 const INSIGHT_IDS: BranchInsightId[] = ['rooftops', 'skill-gaps', 'ramp', 'training-roi'];
@@ -256,7 +256,7 @@ export function OwnerLeaderboardsPage() {
             active={audience}
             onChange={handleAudienceChange}
             ariaLabel="Leaderboard audiences"
-            className="overflow-x-auto"
+            className="min-w-max gap-6 sm:gap-7"
           />
         }
       >

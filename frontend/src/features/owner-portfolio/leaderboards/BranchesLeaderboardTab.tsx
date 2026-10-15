@@ -4,14 +4,12 @@ import { useMemo, useState } from 'react';
 import {
   Building2,
   Clock3,
-  Flame,
   Search,
   Target,
   TrendingUp,
 } from 'lucide-react';
 import { ToneChip } from '@/components/analytics/analyticsUi';
 import { Input } from '@/components/ui/input';
-import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { PeoplePanel } from '@/features/owner-portfolio/people-readiness/PeoplePanel';
 import {
@@ -21,10 +19,8 @@ import {
   TeamTableDataRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
-import {
-  PeopleEmptyState,
-  PeopleKpiTiles,
-} from '@/features/owner-portfolio/people-readiness/peopleUi';
+import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
+import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { HEAT_META, formatPct } from '@/features/owner-portfolio/training-dna/shared';
 import { cn } from '@/lib/utils';
 import type { LeaderboardSelection } from './LeaderboardReportDrawer';
@@ -35,12 +31,19 @@ import {
   type LeaderboardsModel,
 } from './model';
 
-const INSIGHT_TABS = [
-  { id: 'rooftops' as const, label: 'Rooftop Leaderboards', icon: Building2 },
-  { id: 'skill-gaps' as const, label: 'Skill Gaps', icon: Target },
-  { id: 'ramp' as const, label: 'Ramp Up Speed', icon: Clock3 },
-  { id: 'training-roi' as const, label: 'Training ROI', icon: TrendingUp },
+const BRANCH_VIEW_OPTIONS: { id: BranchInsightId; label: string }[] = [
+  { id: 'rooftops', label: 'Rooftop rankings' },
+  { id: 'skill-gaps', label: 'Skill gaps' },
+  { id: 'ramp', label: 'Ramp speed' },
+  { id: 'training-roi', label: 'Training ROI' },
 ];
+
+const VIEW_BLURB: Record<BranchInsightId, string> = {
+  rooftops: 'Compare rooftops on completion, scores, and practice hours.',
+  'skill-gaps': 'Weak objection categories by store — open a cell for the full report.',
+  ramp: 'How fast new hires reach the floor at each store.',
+  'training-roi': 'Training completion against conversion signals (CRM fields when connected).',
+};
 
 function RankCell({ rank }: { rank: number }) {
   return (
@@ -55,14 +58,45 @@ function RankCell({ rank }: { rank: number }) {
   );
 }
 
+function RooftopSearch({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="relative w-full">
+      <Search
+        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[color:var(--t2)]"
+        aria-hidden
+      />
+      <Input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="Search store or brand"
+        className={cn(
+          'h-10 w-full rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]',
+          'pl-9 pr-3 text-sn-sm font-semibold shadow-none',
+          'dark:border-[color:rgba(255,255,255,0.14)] dark:bg-[color:var(--s3)]',
+          'placeholder:font-normal placeholder:text-[color:var(--t3)]',
+          'focus-visible:border-[color:var(--blue)]/50 focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/40',
+        )}
+        aria-label="Filter rooftops"
+      />
+    </div>
+  );
+}
+
 function RooftopsSection({
   model,
+  search,
   onSelect,
 }: {
   model: LeaderboardsModel;
+  search: string;
   onSelect: (s: LeaderboardSelection) => void;
 }) {
-  const [search, setSearch] = useState('');
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return model.rooftops;
@@ -73,146 +107,88 @@ function RooftopsSection({
   const paged = usePeoplePagedRows(filtered, 12);
 
   return (
-    <div className="space-y-5">
-      <p className="text-sn-sm text-[color:var(--t2)]">
-        Side-by-side ranking of every rooftop on training completion, average rep scores, and
-        voice-bot practice hours. Select a store for the full report.
-      </p>
-
-      <PeopleKpiTiles
-        tiles={[
-          {
-            label: 'Rooftops ranked',
-            value: String(model.storeCount),
-            sub: model.groupName,
-            icon: Building2,
-            tone: 'blue',
-          },
-          {
-            label: 'Avg completion',
-            value: model.portfolio.avgCompletion == null ? '0' : `${model.portfolio.avgCompletion}%`,
-            sub: 'Portfolio training rate',
-            icon: Flame,
-            tone: 'green',
-          },
-          {
-            label: 'Avg rep score',
-            value: model.portfolio.avgRepScore == null ? '0' : String(model.portfolio.avgRepScore),
-            sub: 'Quiz average',
-            icon: Target,
-            tone: 'neutral',
-          },
-          {
-            label: 'Practice hours',
-            value:
-              model.portfolio.practiceHoursTotal == null
-                ? '0'
-                : `${model.portfolio.practiceHoursTotal}h`,
-            sub: 'Tracked practice time',
-            icon: Clock3,
-            tone: 'amber',
-          },
-        ]}
-      />
-
-      <PeoplePagedTableShell
-        icon={Building2}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
-        title="Rooftop leaderboard"
-        subtitle="Sorted by training completion · click a row for the full report"
-        toolbar={
-          <div className="relative w-full min-w-[180px] sm:ml-auto sm:w-[240px]">
-            <Search
-              className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-[color:var(--t2)]"
-              aria-hidden
-            />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search rooftop"
-              className="h-8 border-[color:var(--line2)] bg-[color:var(--s3)] pl-8 text-sn-sm shadow-none"
-              aria-label="Filter rooftops"
-            />
-          </div>
-        }
-        columns={
-          <>
-            <TeamTableHeadCell>Rank</TeamTableHeadCell>
-            <TeamTableHeadCell>Store</TeamTableHeadCell>
-            <TeamTableHeadCell>Completion</TeamTableHeadCell>
-            <TeamTableHeadCell>Avg score</TeamTableHeadCell>
-            <TeamTableHeadCell>Practice hrs</TeamTableHeadCell>
-            <TeamTableHeadCell>Readiness</TeamTableHeadCell>
-            <TeamTableHeadCell>Close rate</TeamTableHeadCell>
-          </>
-        }
-        colSpan={7}
-        empty="No rooftops match this search."
-        emptyContent={
-          model.rooftops.length === 0 ? (
-            <PeopleEmptyState
-              icon={Building2}
-              title="No rooftops in this portfolio yet"
-              detail="Add dealerships under Branches, then return here to compare training and practice."
-            />
-          ) : undefined
-        }
-        page={paged.page}
-        totalPages={paged.totalPages}
-        totalItems={paged.totalItems}
-        pageSize={paged.pageSize}
-        onPageChange={paged.setPage}
-        onPageSizeChange={paged.setPageSize}
-        minWidthClass="min-w-[920px]"
-      >
-        {paged.slice.map((row, i) => (
-          <TeamTableDataRow
-            key={row.id}
-            index={i}
-            className="cursor-pointer"
-            onClick={() => onSelect({ kind: 'rooftop', row })}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelect({ kind: 'rooftop', row });
-              }
-            }}
-            tabIndex={0}
-            role="button"
-            aria-label={`Open report for ${row.store}`}
-          >
-            <TeamTableCell compact>
-              <RankCell rank={row.rank} />
-            </TeamTableCell>
-            <TeamTableCell compact className="font-medium">
-              <span className="block">{row.store}</span>
-              <span className="mt-0.5 block text-sn-xs font-normal text-[color:var(--t2)]">
-                {row.brand}
-              </span>
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums">
-              {Math.round(row.moduleCompletionPct)}%
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.quizAvg == null ? '0' : row.quizAvg}
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.practiceHours == null ? '0' : `${row.practiceHours}h`}
-            </TeamTableCell>
-            <TeamTableCell compact>
-              {row.readinessAvg == null ? (
-                <span className="text-[color:var(--t2)]">0</span>
-              ) : (
-                <ToneChip tone={readinessTone(row.readinessAvg)}>{row.readinessAvg}</ToneChip>
-              )}
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.closeRate == null ? '0' : `${row.closeRate}%`}
-            </TeamTableCell>
-          </TeamTableDataRow>
-        ))}
-      </PeoplePagedTableShell>
-    </div>
+    <PeoplePagedTableShell
+      icon={Building2}
+      iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
+      title="Rooftop rankings"
+      subtitle={`${model.groupName} · sorted by training completion`}
+      columns={
+        <>
+          <TeamTableHeadCell>Rank</TeamTableHeadCell>
+          <TeamTableHeadCell>Store</TeamTableHeadCell>
+          <TeamTableHeadCell>Completion</TeamTableHeadCell>
+          <TeamTableHeadCell>Avg score</TeamTableHeadCell>
+          <TeamTableHeadCell>Practice hrs</TeamTableHeadCell>
+          <TeamTableHeadCell>Readiness</TeamTableHeadCell>
+          <TeamTableHeadCell>Close rate</TeamTableHeadCell>
+        </>
+      }
+      colSpan={7}
+      empty="No rooftops match this search."
+      emptyContent={
+        model.rooftops.length === 0 ? (
+          <PeopleEmptyState
+            icon={Building2}
+            title="No rooftops in this portfolio yet"
+            detail="Add dealerships under Branches, then return here to compare training and practice."
+          />
+        ) : undefined
+      }
+      page={paged.page}
+      totalPages={paged.totalPages}
+      totalItems={paged.totalItems}
+      pageSize={paged.pageSize}
+      onPageChange={paged.setPage}
+      onPageSizeChange={paged.setPageSize}
+      minWidthClass="min-w-[920px]"
+    >
+      {paged.slice.map((row, i) => (
+        <TeamTableDataRow
+          key={row.id}
+          index={i}
+          className="cursor-pointer"
+          onClick={() => onSelect({ kind: 'rooftop', row })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onSelect({ kind: 'rooftop', row });
+            }
+          }}
+          tabIndex={0}
+          role="button"
+          aria-label={`Open report for ${row.store}`}
+        >
+          <TeamTableCell compact>
+            <RankCell rank={row.rank} />
+          </TeamTableCell>
+          <TeamTableCell compact className="font-medium">
+            <span className="block">{row.store}</span>
+            <span className="mt-0.5 block text-sn-xs font-normal text-[color:var(--t2)]">
+              {row.brand}
+            </span>
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums">
+            {Math.round(row.moduleCompletionPct)}%
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+            {row.quizAvg == null ? '0' : row.quizAvg}
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+            {row.practiceHours == null ? '0' : `${row.practiceHours}h`}
+          </TeamTableCell>
+          <TeamTableCell compact>
+            {row.readinessAvg == null ? (
+              <span className="text-[color:var(--t2)]">0</span>
+            ) : (
+              <ToneChip tone={readinessTone(row.readinessAvg)}>{row.readinessAvg}</ToneChip>
+            )}
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+            {row.closeRate == null ? '0' : `${row.closeRate}%`}
+          </TeamTableCell>
+        </TeamTableDataRow>
+      ))}
+    </PeoplePagedTableShell>
   );
 }
 
@@ -226,15 +202,10 @@ function SkillGapsSection({
   const heatmap = model.skillHeatmap;
 
   return (
-    <div className="space-y-5">
-      <p className="text-sn-sm text-[color:var(--t2)]">
-        Heatmap of common weak spots across stores. Select a store callout for the full strength /
-        struggle report.
-      </p>
-
+    <div className="space-y-4">
       {model.skillCallouts.length > 0 ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {model.skillCallouts.slice(0, 9).map((c) => (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {model.skillCallouts.slice(0, 6).map((c) => (
             <button
               key={c.storeId}
               type="button"
@@ -248,14 +219,14 @@ function SkillGapsSection({
                   weakPass: c.weakPass,
                 })
               }
-              className="rounded-[11px] border border-[color:var(--line2)] bg-[color:var(--s3)] px-4 py-3.5 text-left transition-colors hover:border-[color:var(--blue)]/40 hover:bg-[color:var(--s2)]"
+              className="rounded-[11px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3.5 text-left transition-colors hover:border-[color:var(--blue)]/40"
             >
               <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{c.storeName}</p>
               <p className="mt-2 text-sn-xs text-[color:var(--t2)]">
-                <span className="text-[color:var(--g)]">Excels</span> · {c.strongest ?? ''}
+                <span className="text-[color:var(--g)]">Excels</span> · {c.strongest ?? '—'}
               </p>
               <p className="mt-1 text-sn-xs text-[color:var(--t2)]">
-                <span className="text-[color:var(--r)]">Struggles</span> · {c.weakest ?? ''}
+                <span className="text-[color:var(--r)]">Struggles</span> · {c.weakest ?? '—'}
               </p>
             </button>
           ))}
@@ -273,6 +244,7 @@ function SkillGapsSection({
       ) : (
         <PeoplePanel padded={false} className="overflow-x-auto">
           <div className="min-w-[720px] px-4 py-4">
+            <p className="mb-3 text-sn-sm font-semibold text-[color:var(--t1)]">Pass rate by objection</p>
             <div
               className="grid gap-1"
               style={{
@@ -354,88 +326,81 @@ function RampSection({
   const paged = usePeoplePagedRows(model.rampByStore, 12);
 
   return (
-    <div className="space-y-5">
-      <p className="text-sn-sm text-[color:var(--t2)]">
-        Average days for new hires at each store to finish onboarding and hit benchmark scores before
-        live leads. Faster is better.
-      </p>
-
-      <PeoplePagedTableShell
-        icon={Clock3}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
-        title="Time to floor by store"
-        subtitle="Sorted fastest first · select a store for the ramp report"
-        columns={
-          <>
-            <TeamTableHeadCell>Store</TeamTableHeadCell>
-            <TeamTableHeadCell>New hires</TeamTableHeadCell>
-            <TeamTableHeadCell>Avg days</TeamTableHeadCell>
-            <TeamTableHeadCell>Median</TeamTableHeadCell>
-            <TeamTableHeadCell>On track</TeamTableHeadCell>
-            <TeamTableHeadCell>Avg readiness</TeamTableHeadCell>
-          </>
-        }
-        colSpan={6}
-        empty="No new hire groups yet."
-        emptyContent={
-          model.rampByStore.length === 0 ? (
-            <PeopleEmptyState
-              icon={Clock3}
-              title="No new hire ramp data yet"
-              detail="Once hires enroll and progress through modules, time to floor appears per store."
-            />
-          ) : undefined
-        }
-        page={paged.page}
-        totalPages={paged.totalPages}
-        totalItems={paged.totalItems}
-        pageSize={paged.pageSize}
-        onPageChange={paged.setPage}
-        onPageSizeChange={paged.setPageSize}
-        minWidthClass="min-w-[760px]"
-      >
-        {paged.slice.map((row, i) => (
-          <TeamTableDataRow
-            key={row.store}
-            index={i}
-            className="cursor-pointer"
-            onClick={() => onSelect({ kind: 'ramp', row })}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelect({ kind: 'ramp', row });
-              }
-            }}
-            tabIndex={0}
-            role="button"
-            aria-label={`Open ramp report for ${row.store}`}
-          >
-            <TeamTableCell compact className="font-medium">
-              {row.store}
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums">
-              {row.hireCount}
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums">
-              {row.avgDaysToFloor == null ? '0' : `${row.avgDaysToFloor}d`}
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.medianDaysToFloor == null ? '0' : `${row.medianDaysToFloor}d`}
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.onTrackPct == null ? '0' : `${row.onTrackPct}%`}
-            </TeamTableCell>
-            <TeamTableCell compact>
-              {row.avgReadiness == null ? (
-                <span className="text-[color:var(--t2)]">0</span>
-              ) : (
-                <ToneChip tone={readinessTone(row.avgReadiness)}>{row.avgReadiness}</ToneChip>
-              )}
-            </TeamTableCell>
-          </TeamTableDataRow>
-        ))}
-      </PeoplePagedTableShell>
-    </div>
+    <PeoplePagedTableShell
+      icon={Clock3}
+      iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
+      title="Time to floor"
+      subtitle="Fastest stores first · select a row for the ramp report"
+      columns={
+        <>
+          <TeamTableHeadCell>Store</TeamTableHeadCell>
+          <TeamTableHeadCell>New hires</TeamTableHeadCell>
+          <TeamTableHeadCell>Avg days</TeamTableHeadCell>
+          <TeamTableHeadCell>Median</TeamTableHeadCell>
+          <TeamTableHeadCell>On track</TeamTableHeadCell>
+          <TeamTableHeadCell>Avg readiness</TeamTableHeadCell>
+        </>
+      }
+      colSpan={6}
+      empty="No new hire groups yet."
+      emptyContent={
+        model.rampByStore.length === 0 ? (
+          <PeopleEmptyState
+            icon={Clock3}
+            title="No new hire ramp data yet"
+            detail="Once hires enroll and progress through modules, time to floor appears per store."
+          />
+        ) : undefined
+      }
+      page={paged.page}
+      totalPages={paged.totalPages}
+      totalItems={paged.totalItems}
+      pageSize={paged.pageSize}
+      onPageChange={paged.setPage}
+      onPageSizeChange={paged.setPageSize}
+      minWidthClass="min-w-[760px]"
+    >
+      {paged.slice.map((row, i) => (
+        <TeamTableDataRow
+          key={row.store}
+          index={i}
+          className="cursor-pointer"
+          onClick={() => onSelect({ kind: 'ramp', row })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onSelect({ kind: 'ramp', row });
+            }
+          }}
+          tabIndex={0}
+          role="button"
+          aria-label={`Open ramp report for ${row.store}`}
+        >
+          <TeamTableCell compact className="font-medium">
+            {row.store}
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums">
+            {row.hireCount}
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums">
+            {row.avgDaysToFloor == null ? '0' : `${row.avgDaysToFloor}d`}
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+            {row.medianDaysToFloor == null ? '0' : `${row.medianDaysToFloor}d`}
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+            {row.onTrackPct == null ? '0' : `${row.onTrackPct}%`}
+          </TeamTableCell>
+          <TeamTableCell compact>
+            {row.avgReadiness == null ? (
+              <span className="text-[color:var(--t2)]">0</span>
+            ) : (
+              <ToneChip tone={readinessTone(row.avgReadiness)}>{row.avgReadiness}</ToneChip>
+            )}
+          </TeamTableCell>
+        </TeamTableDataRow>
+      ))}
+    </PeoplePagedTableShell>
   );
 }
 
@@ -449,91 +414,84 @@ function TrainingRoiSection({
   const paged = usePeoplePagedRows(model.trainingRoi, 12);
 
   return (
-    <div className="space-y-5">
-      <p className="text-sn-sm text-[color:var(--t2)]">
-        Overlay training completion against CRM conversion signals. Gross profit per vehicle and
-        showroom appointments stay blank until those feeds are connected.
-      </p>
-
-      <PeoplePagedTableShell
-        icon={TrendingUp}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
-        title="Training ROI vs sales conversion"
-        subtitle="Completion · scores · close rate · select for the full overlay"
-        columns={
-          <>
-            <TeamTableHeadCell>Store</TeamTableHeadCell>
-            <TeamTableHeadCell>Completion</TeamTableHeadCell>
-            <TeamTableHeadCell>Avg score</TeamTableHeadCell>
-            <TeamTableHeadCell>Close rate</TeamTableHeadCell>
-            <TeamTableHeadCell>GP / vehicle</TeamTableHeadCell>
-            <TeamTableHeadCell>Showroom appts</TeamTableHeadCell>
-            <TeamTableHeadCell>ROI index</TeamTableHeadCell>
-          </>
-        }
-        colSpan={7}
-        empty="No stores to compare."
-        emptyContent={
-          model.trainingRoi.length === 0 ? (
-            <PeopleEmptyState
-              icon={TrendingUp}
-              title="No stores to overlay yet"
-              detail="Add rooftops and training activity, then return to compare completion against close rates."
-            />
-          ) : undefined
-        }
-        page={paged.page}
-        totalPages={paged.totalPages}
-        totalItems={paged.totalItems}
-        pageSize={paged.pageSize}
-        onPageChange={paged.setPage}
-        onPageSizeChange={paged.setPageSize}
-        minWidthClass="min-w-[920px]"
-      >
-        {paged.slice.map((row, i) => (
-          <TeamTableDataRow
-            key={row.id}
-            index={i}
-            className="cursor-pointer"
-            onClick={() => onSelect({ kind: 'roi', row })}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onSelect({ kind: 'roi', row });
-              }
-            }}
-            tabIndex={0}
-            role="button"
-            aria-label={`Open training ROI report for ${row.store}`}
-          >
-            <TeamTableCell compact className="font-medium">
-              <span className="block">{row.store}</span>
-              <span className="mt-0.5 block text-sn-xs font-normal text-[color:var(--t2)]">
-                {row.brand}
-              </span>
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums">
-              {Math.round(row.trainingCompletionPct)}%
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.avgRepScore == null ? '0' : row.avgRepScore}
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              {row.closeRate == null ? '0' : `${row.closeRate}%`}
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              0
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
-              0
-            </TeamTableCell>
-            <TeamTableCell compact className="tabular-nums font-medium">
-              {row.roiIndex == null ? '0' : row.roiIndex}
-            </TeamTableCell>
-          </TeamTableDataRow>
-        ))}
-      </PeoplePagedTableShell>
-    </div>
+    <PeoplePagedTableShell
+      icon={TrendingUp}
+      iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
+      title="Training vs conversion"
+      subtitle="Completion and close rate · CRM columns fill when feeds connect"
+      columns={
+        <>
+          <TeamTableHeadCell>Store</TeamTableHeadCell>
+          <TeamTableHeadCell>Completion</TeamTableHeadCell>
+          <TeamTableHeadCell>Avg score</TeamTableHeadCell>
+          <TeamTableHeadCell>Close rate</TeamTableHeadCell>
+          <TeamTableHeadCell>GP / vehicle</TeamTableHeadCell>
+          <TeamTableHeadCell>Showroom appts</TeamTableHeadCell>
+          <TeamTableHeadCell>ROI index</TeamTableHeadCell>
+        </>
+      }
+      colSpan={7}
+      empty="No stores to compare."
+      emptyContent={
+        model.trainingRoi.length === 0 ? (
+          <PeopleEmptyState
+            icon={TrendingUp}
+            title="No stores to overlay yet"
+            detail="Add rooftops and training activity, then return to compare completion against close rates."
+          />
+        ) : undefined
+      }
+      page={paged.page}
+      totalPages={paged.totalPages}
+      totalItems={paged.totalItems}
+      pageSize={paged.pageSize}
+      onPageChange={paged.setPage}
+      onPageSizeChange={paged.setPageSize}
+      minWidthClass="min-w-[920px]"
+    >
+      {paged.slice.map((row, i) => (
+        <TeamTableDataRow
+          key={row.id}
+          index={i}
+          className="cursor-pointer"
+          onClick={() => onSelect({ kind: 'roi', row })}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onSelect({ kind: 'roi', row });
+            }
+          }}
+          tabIndex={0}
+          role="button"
+          aria-label={`Open training ROI report for ${row.store}`}
+        >
+          <TeamTableCell compact className="font-medium">
+            <span className="block">{row.store}</span>
+            <span className="mt-0.5 block text-sn-xs font-normal text-[color:var(--t2)]">
+              {row.brand}
+            </span>
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums">
+            {Math.round(row.trainingCompletionPct)}%
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+            {row.avgRepScore == null ? '0' : row.avgRepScore}
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+            {row.closeRate == null ? '0' : `${row.closeRate}%`}
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+            0
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums text-[color:var(--t2)]">
+            0
+          </TeamTableCell>
+          <TeamTableCell compact className="tabular-nums font-medium">
+            {row.roiIndex == null ? '0' : row.roiIndex}
+          </TeamTableCell>
+        </TeamTableDataRow>
+      ))}
+    </PeoplePagedTableShell>
   );
 }
 
@@ -548,19 +506,46 @@ export function BranchesLeaderboardTab({
   onInsightChange: (id: BranchInsightId) => void;
   onSelect: (s: LeaderboardSelection) => void;
 }) {
+  const [rooftopSearch, setRooftopSearch] = useState('');
+
   return (
-    <div className="space-y-5">
-      <div className="border-b border-[color:var(--line2)]">
-        <PageSectionTabBar
-          tabs={INSIGHT_TABS}
-          active={insight}
-          onChange={onInsightChange}
-          ariaLabel="Branch leaderboard insights"
-          className="overflow-x-auto"
-        />
+    <div className="space-y-4">
+      <div className="space-y-2">
+        <div
+          className={cn(
+            'grid grid-cols-1 gap-3',
+            insight === 'rooftops' &&
+              'sm:flex sm:flex-wrap sm:items-end sm:justify-between sm:gap-x-12 sm:gap-y-3 lg:gap-x-20 xl:gap-x-28',
+          )}
+        >
+          <div className="min-w-0 w-full space-y-2 sm:max-w-[18rem] lg:max-w-[20rem]">
+            <span className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+              Branch view
+            </span>
+            <OwnerSelect
+              value={insight}
+              onValueChange={(v) => onInsightChange(v as BranchInsightId)}
+              options={BRANCH_VIEW_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+              ariaLabel="Branch leaderboard view"
+              className="w-full"
+              searchPlaceholder={false}
+            />
+          </div>
+          {insight === 'rooftops' ? (
+            <div className="min-w-0 w-full space-y-2 sm:max-w-[18rem] lg:max-w-[20rem]">
+              <span className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
+                Search
+              </span>
+              <RooftopSearch value={rooftopSearch} onChange={setRooftopSearch} />
+            </div>
+          ) : null}
+        </div>
+        <p className="text-sn-xs leading-relaxed text-[color:var(--t2)]">{VIEW_BLURB[insight]}</p>
       </div>
 
-      {insight === 'rooftops' ? <RooftopsSection model={model} onSelect={onSelect} /> : null}
+      {insight === 'rooftops' ? (
+        <RooftopsSection model={model} search={rooftopSearch} onSelect={onSelect} />
+      ) : null}
       {insight === 'skill-gaps' ? <SkillGapsSection model={model} onSelect={onSelect} /> : null}
       {insight === 'ramp' ? <RampSection model={model} onSelect={onSelect} /> : null}
       {insight === 'training-roi' ? (

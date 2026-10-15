@@ -186,6 +186,15 @@ export function OwnerPeopleReadinessPage() {
       <OwnerKpiBreakdownDrawer
         open={kpi.kind != null}
         onClose={kpi.clear}
+        value={
+          kpi.kind === 'green'
+            ? String(mix.green)
+            : kpi.kind === 'yellow'
+              ? String(mix.yellow)
+              : kpi.kind === 'red'
+                ? String(mix.red)
+                : undefined
+        }
         title={
           kpi.kind === 'green'
             ? 'Ready to take traffic'

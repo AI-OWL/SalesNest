@@ -1,7 +1,11 @@
 'use client';
 
-import { useCallback, useState, type ReactNode } from 'react';
-import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import {
+  InsightBreakdownList,
+  InsightSidePanel,
+  type InsightFact,
+} from '@/components/analytics/InsightSidePanel';
 
 export type OwnerKpiListItem = {
   id: string;
@@ -33,28 +37,52 @@ export function useOwnerKpiDrawer<T extends string>() {
   return { kind, toggle, clear };
 }
 
+function statToFact(stat: OwnerKpiStat): InsightFact {
+  const detail = stat.hint ? `${stat.value} · ${stat.hint}` : stat.value;
+  return { label: stat.label, detail };
+}
+
+function itemToFact(item: OwnerKpiListItem, onClose: () => void): InsightFact {
+  const detail = (item.trailing || item.detail || '').trim();
+  return {
+    label: item.title,
+    detail,
+    onSelect: item.onSelect
+      ? () => {
+          item.onSelect?.();
+          onClose();
+        }
+      : undefined,
+  };
+}
+
 export function OwnerKpiBreakdownDrawer({
   open,
   onClose,
   title,
   subtitle,
+  value,
   why,
   stats,
   groups,
   items,
   empty = 'Nothing in this bucket.',
   footer,
+  wide,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
+  /** Hero number — matches the KPI card value when provided. */
+  value?: string;
   why?: string;
   stats?: OwnerKpiStat[];
   groups?: OwnerKpiGroup[];
   items?: OwnerKpiListItem[];
   empty?: string;
   footer?: string;
+  wide?: boolean;
 }) {
   const sections = groups?.length
     ? groups
@@ -63,115 +91,66 @@ export function OwnerKpiBreakdownDrawer({
       : [];
   const totalRows = sections.reduce((n, g) => n + g.items.length, 0);
 
-  return (
-    <OwnerSideDrawer open={open} onClose={onClose} title={title} subtitle={subtitle} widthClassName="max-w-xl">
-      <div className="space-y-6">
-        {why ? <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{why}</p> : null}
+  const statFacts = useMemo(() => (stats ?? []).map(statToFact), [stats]);
 
-        {stats && stats.length > 0 ? (
-          <dl className="border-y border-[color:var(--line2)]">
-            {stats.map((stat) => (
-              <div key={stat.label} className="flex items-start justify-between gap-4 py-3">
-                <dt className="text-sn-sm text-[color:var(--t2)]">
-                  {stat.label}
-                  {stat.hint ? <span className="mt-0.5 block text-sn-xs text-[color:var(--t3)]">{stat.hint}</span> : null}
-                </dt>
-                <dd className="shrink-0 text-sn-sm font-medium tabular-nums text-[color:var(--t1)]">{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
+  const primaryFacts = useMemo(() => {
+    if (groups?.length) return statFacts;
+    const flat = (items ?? []).map((item) => itemToFact(item, onClose));
+    return [...statFacts, ...flat];
+  }, [groups, items, onClose, statFacts]);
 
-        {totalRows === 0 ? (
-          <p className="text-sn-sm text-[color:var(--t2)]">{empty}</p>
-        ) : (
-          <div className="space-y-6">
-            {sections.map((group) =>
-              group.title ? (
-                <KpiGroup key={group.title} title={group.title} count={group.count ?? group.items.length} hint={group.hint}>
-                  {group.items.map((item) => (
-                    <KpiRow key={item.id} item={item} />
-                  ))}
-                </KpiGroup>
-              ) : (
-                <div key="flat" className="space-y-1.5">
-                  {group.items.map((item) => (
-                    <KpiRow key={item.id} item={item} />
-                  ))}
-                </div>
-              ),
-            )}
-          </div>
-        )}
+  const displayValue = value ?? stats?.[0]?.value ?? (totalRows > 0 ? String(totalRows) : undefined);
 
-        {footer ? <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">{footer}</p> : null}
-      </div>
-    </OwnerSideDrawer>
-  );
-}
+  const summary = why ?? subtitle ?? '';
 
-function KpiGroup({
-  title,
-  count,
-  hint,
-  children,
-}: {
-  title: string;
-  count: number;
-  hint?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sn-sm font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
-          {title}
-          <span className="ml-2 tabular-nums font-medium text-[color:var(--t2)]">{count}</span>
-        </h3>
-        {hint ? <p className="text-sn-xs text-[color:var(--t3)]">{hint}</p> : null}
-      </div>
-      {count === 0 ? (
-        <p className="text-sn-sm text-[color:var(--t2)]">None in this group.</p>
-      ) : (
-        <div className="divide-y divide-[color:var(--line2)] border-y border-[color:var(--line2)]">{children}</div>
-      )}
-    </section>
-  );
-}
+  const learn = useMemo(() => {
+    const steps: string[] = [];
+    if (footer?.trim()) steps.push(footer.trim());
+    if (totalRows === 0 && empty.trim()) steps.push(empty.trim());
+    return steps;
+  }, [footer, empty, totalRows]);
 
-function KpiRow({ item }: { item: OwnerKpiListItem }) {
-  const interactive = typeof item.onSelect === 'function';
-  const className =
-    'flex w-full items-center justify-between gap-3 py-3 text-left';
-  const body = <KpiItemCopy item={item} />;
-  if (interactive) {
+  const groupExtra = useMemo((): ReactNode => {
+    if (!groups?.length) return null;
     return (
-      <button
-        type="button"
-        onClick={item.onSelect}
-        className={`${className} transition-colors hover:text-[color:var(--t1)]`}
-      >
-        {body}
-      </button>
-    );
-  }
-  return <div className={className}>{body}</div>;
-}
-
-function KpiItemCopy({ item }: { item: OwnerKpiListItem }) {
-  return (
-    <>
-      <div className="min-w-0">
-        <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{item.title}</p>
-        {item.detail ? (
-          <p className="truncate text-sn-xs text-[color:var(--t3)]">{item.detail}</p>
-        ) : null}
+      <div className="space-y-6">
+        {groups.map((group) => {
+          const groupFacts = group.items.map((item) => itemToFact(item, onClose));
+          if (groupFacts.length === 0) {
+            return (
+              <p key={group.title} className="text-sn-sm text-[color:var(--t2)]">
+                {group.title}: none in this group.
+              </p>
+            );
+          }
+          const groupTitle = group.count != null ? `${group.title} (${group.count})` : group.title;
+          return (
+            <InsightBreakdownList
+              key={group.title}
+              title={groupTitle}
+              facts={groupFacts}
+            />
+          );
+        })}
       </div>
-      {item.trailing ? (
-        <span className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
-          {item.trailing}
-        </span>
-      ) : null}
-    </>
+    );
+  }, [groups, onClose]);
+
+  const useWide = wide ?? (Boolean(groups?.length) || primaryFacts.length > 6);
+
+  return (
+    <InsightSidePanel
+      open={open}
+      onClose={onClose}
+      title={title}
+      subtitle={subtitle}
+      value={displayValue}
+      summary={summary}
+      facts={groups?.length ? statFacts : primaryFacts}
+      learnTitle="What to do"
+      learn={learn}
+      extra={groupExtra}
+      wide={useWide}
+    />
   );
 }

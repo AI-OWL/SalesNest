@@ -205,12 +205,19 @@ export function OwnerCoachingActionsPage() {
               : 'Suggestions not scheduled'
         }
         subtitle={model.groupName}
+        listTitle={
+          kpi.kind === 'flagged'
+            ? 'Flags with no manager'
+            : kpi.kind === 'disengaged'
+              ? 'Managers behind on reviews'
+              : 'Unscheduled suggestions'
+        }
         why={
           kpi.kind === 'flagged'
-            ? 'These LMS flags have no owner. Until a manager is assigned, the rep stays in the queue and the store keeps the same skill gap.'
+            ? 'LMS flags with no owner. Skill gap stays open until assigned.'
             : kpi.kind === 'disengaged'
-              ? 'These managers are slow on reviews or showing a friction signal. Coaching hours sit in their queue instead of reaching the floor.'
-              : 'These store recommendations are still unscheduled. They stay suggestions until someone books the hours.'
+              ? 'Slow reviews or friction. Coaching hours stuck in queue.'
+              : 'Store recommendations not scheduled yet.'
         }
         stats={
           kpi.kind === 'flagged'
@@ -260,17 +267,17 @@ export function OwnerCoachingActionsPage() {
         }
         empty={
           kpi.kind === 'flagged'
-            ? 'Every LMS flag already has a manager. Watch engagement so reviews do not stall.'
+            ? 'Every flag has a manager assigned.'
             : kpi.kind === 'disengaged'
-              ? 'No disengagement signals. Managers are clearing reviews on time.'
-              : 'Every suggestion is scheduled. Track follow-through on Flagged Reps.'
+              ? 'No disengagement signals right now.'
+              : 'All suggestions are scheduled.'
         }
         footer={
           kpi.kind === 'flagged'
-            ? 'Next: assign each critical flag on the Flagged Reps tab before the next quiz window.'
+            ? 'Assign critical flags on Flagged Reps before the next quiz window.'
             : kpi.kind === 'disengaged'
-              ? 'Next: open Manager Engagement and clear the oldest pending reviews first.'
-              : 'Next: schedule the highest flagged-count store on Suggested Interventions.'
+              ? 'Clear oldest pending reviews on Manager Engagement.'
+              : 'Schedule the store with the most flagged reps first.'
         }
       />
     </div>

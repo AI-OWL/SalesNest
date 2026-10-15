@@ -18,6 +18,7 @@ import {
   OwnerKpiBreakdownDrawer,
   useOwnerKpiDrawer,
 } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -276,24 +277,31 @@ export function AgentBriefing() {
               : 'Closed in the last 14 days'
         }
         subtitle={data.group_name}
+        listTitle={
+          kpi.kind === 'unread'
+            ? 'Unread digest items'
+            : kpi.kind === 'pending'
+              ? 'Awaiting your approval'
+              : 'Recently closed alerts'
+        }
         why={
           kpi.kind === 'unread'
-            ? 'Unread flags are still sitting in Weekly Digest. Severity is the Hatch ranking — higher means a store is asking for an owner decision, not just a FYI.'
+            ? 'Still in Weekly Digest. Higher severity needs your decision, not FYI.'
             : kpi.kind === 'pending'
-              ? 'DNA updates and module pushes do not go live until you approve or decline. Pending items block training from matching what the store actually sells.'
-              : 'Resolution rate is closed alerts in this 14-day window. Recurrence means the same store came back — those need a different coaching move, not another dismiss.'
+              ? 'DNA and module pushes wait on approve or decline.'
+              : 'Closed in 14 days. Recurrence means the same store came back.'
         }
         stats={
           kpi.kind === 'unread'
             ? [
-                { label: 'Unread', value: String(unreadEntries.length) },
-                { label: 'Stores', value: String(storesFlagged) },
+                { label: 'Stores touched', value: String(storesFlagged) },
                 {
-                  label: 'Highest sev',
+                  label: 'Top severity',
                   value: unreadEntries.length
-                    ? String(Math.max(...unreadEntries.map((e) => e.severity)))
-                    : '0',
+                    ? `${Math.max(...unreadEntries.map((e) => e.severity))} / 5`
+                    : '—',
                 },
+                { label: 'Items listed', value: String(unreadEntries.length) },
               ]
             : kpi.kind === 'pending'
               ? [
@@ -343,18 +351,21 @@ export function AgentBriefing() {
         }
         empty={
           kpi.kind === 'unread'
-            ? 'Digest is clear. Nothing unread is waiting on you.'
+            ? 'Digest is clear. Nothing unread.'
             : kpi.kind === 'pending'
-              ? 'Approval queue is clear. Stores are not blocked on DNA or module pushes.'
-              : 'No resolved alerts in this window yet.'
+              ? 'Approval queue is clear.'
+              : 'No closes in this 14-day window.'
         }
         footer={
           kpi.kind === 'unread'
-            ? 'Next: open Weekly Digest and act on the highest-severity store first.'
+            ? 'Act on highest severity in Weekly Digest first.'
             : kpi.kind === 'pending'
-              ? 'Next: approve or decline on Action Items so training can ship.'
-              : data.alerts_history.summary.recurrence_headline ||
-                'Next: if recurrence is high, send the store back to Coaching instead of closing the same alert again.'
+              ? 'Approve or decline so training can ship.'
+              : shortOwnerCopy(
+                  data.alerts_history.summary.recurrence_headline ||
+                    'High recurrence? Route to Coaching instead of re-closing.',
+                  96,
+                )
         }
       />
     </div>

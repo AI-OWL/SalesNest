@@ -245,19 +245,26 @@ export function TrainingDna() {
               : 'Objections, weakest first'
         }
         subtitle={data.group_name}
+        listTitle={
+          kpi.kind === 'dna'
+            ? 'DNA sections to fix'
+            : kpi.kind === 'modules'
+              ? 'Modules needing review'
+              : 'Objection categories'
+        }
         why={
           kpi.kind === 'dna'
-            ? 'Stale or empty DNA is what Hatch trains against. Modules that still reference it will keep teaching last year’s inventory and talk tracks.'
+            ? 'Stale DNA = Hatch trains on old inventory and talk tracks.'
             : kpi.kind === 'modules'
-              ? 'Flagged modules need review: low completion, stale content, or not adopted at any store yet. Lowest completion is listed first.'
-              : 'Pass rate is portfolio quiz performance on that objection. Weak stores are rooftops below the bank threshold. Fix talk tracks there first.'
+              ? 'Low completion, stale content, or not adopted. Worst first.'
+              : 'Quiz pass rate by objection. Fix weak stores first.'
         }
         stats={
           kpi.kind === 'dna'
             ? [
-                { label: 'Current', value: `${data.dna.summary.freshness_pct}%` },
-                { label: 'Stale', value: String(data.dna.summary.stale_count) },
-                { label: 'Gaps', value: String(data.dna.summary.gap_count) },
+                { label: 'Stale sections', value: String(data.dna.summary.stale_count) },
+                { label: 'Empty gaps', value: String(data.dna.summary.gap_count) },
+                { label: 'Tracked', value: String(data.dna.summary.tracked_count) },
               ]
             : kpi.kind === 'modules'
               ? [
@@ -312,17 +319,17 @@ export function TrainingDna() {
         }
         empty={
           kpi.kind === 'dna'
-            ? 'Every DNA section is current. Modules can keep referencing this bank.'
+            ? 'All DNA sections are current.'
             : kpi.kind === 'modules'
-              ? 'No modules are flagged. Completion and content look healthy.'
-              : 'No objection categories yet. Hatch will fill this after quizzes land.'
+              ? 'No modules flagged.'
+              : 'No objection categories yet.'
         }
         footer={
           kpi.kind === 'dna'
-            ? 'Next: restore or rewrite stale sections on Company Information Manager so modules stop teaching outdated copy.'
+            ? 'Rewrite stale DNA on Company Information Manager.'
             : kpi.kind === 'modules'
-              ? 'Next: open the flagged module in Hatch Module Library and either refresh content or push a cleaner version.'
-              : 'Next: jump to the weakest category in Objection Bank and update the talk track for those weak stores.'
+              ? 'Refresh flagged modules in Hatch Module Library.'
+              : 'Update talk tracks for the weakest objection category.'
         }
       />
     </div>

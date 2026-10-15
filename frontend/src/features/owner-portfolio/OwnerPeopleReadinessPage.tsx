@@ -203,24 +203,25 @@ export function OwnerPeopleReadinessPage() {
               : 'At risk: coach now'
         }
         subtitle={branchName ? `${branchName} · LMS readiness` : 'LMS readiness'}
+        listTitle="Reps in this band"
         why={
           kpi.kind === 'green'
-            ? 'These reps are green band on Hatch: quiz and module progress are strong enough to cover the floor at this rooftop.'
+            ? 'Green band: floor ready on Hatch quiz and modules.'
             : kpi.kind === 'yellow'
-              ? 'Yellow band reps at this rooftop are enrolled but not floor ready. A manager should pick a pinpointer this week before they slip into red.'
-              : 'Red band reps at this rooftop are failing quizzes or stalling on modules. They should not take unassisted traffic until a coaching plan is assigned.'
+              ? 'Yellow band: enrolled but not floor ready. Coach this week.'
+              : 'Red band: failing or stalled. No solo floor time until coached.'
         }
         stats={[
-          { label: 'Reps', value: String(bandReps.length), hint: `${mixPct(bandReps.length)}% of ${mix.total}` },
+          { label: 'In band', value: String(bandReps.length), hint: `${mixPct(bandReps.length)}% of ${mix.total}` },
           {
-            label: kpi.kind === 'red' ? 'Weak objections' : 'With quiz',
+            label: kpi.kind === 'red' ? 'Weak objections' : 'Has quiz score',
             value: String(
               kpi.kind === 'red'
                 ? bandReps.filter((r) => r.weakObjectionCategories.length > 0).length
                 : bandReps.filter((r) => r.quizScore != null).length,
             ),
           },
-          { label: 'On this rooftop', value: String(mix.total) },
+          { label: 'Rooftop total', value: String(mix.total) },
         ]}
         items={bandReps.map((r) => ({
           id: r.id,
@@ -231,21 +232,21 @@ export function OwnerPeopleReadinessPage() {
           ]
             .filter(Boolean)
             .join(' · '),
-          trailing: r.quizScore != null ? `Quiz ${r.quizScore}` : undefined,
+          trailing: r.quizScore != null ? `Quiz ${r.quizScore}` : 'No quiz yet',
         }))}
         empty={
           kpi.kind === 'green'
-            ? 'No ready reps on this rooftop yet. Ramp and quiz scores will land here once Hatch has enough attempts.'
+            ? 'No green reps yet. Scores appear after Hatch attempts.'
             : kpi.kind === 'yellow'
-              ? 'No watch reps on this rooftop. The mix is either ready or already at risk.'
-              : 'No at risk reps on this rooftop. Keep watch from sliding here with weekly coaching.'
+              ? 'No yellow reps. Everyone is ready or already at risk.'
+              : 'No red reps. Keep weekly coaching so watch reps do not slip.'
         }
         footer={
           kpi.kind === 'green'
-            ? 'Next: check Bench Strength if coverage is still thin on this rooftop.'
+            ? 'Check Bench Strength if coverage still looks thin.'
             : kpi.kind === 'yellow'
-              ? 'Next: open Coaching and Actions and assign the watch pinpointer to a manager.'
-              : 'Next: assign coaching from Flagged Reps. Do not wait on another quiz cycle.'
+              ? 'Assign a pinpointer on Coaching & Actions this week.'
+              : 'Assign coaching from Flagged Reps before the next quiz cycle.'
         }
       />
     </div>

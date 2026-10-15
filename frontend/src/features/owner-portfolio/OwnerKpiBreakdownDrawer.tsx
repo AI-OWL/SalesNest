@@ -7,6 +7,11 @@ import {
   InsightSidePanel,
   type InsightFact,
 } from '@/components/analytics/InsightSidePanel';
+import {
+  ownerPanelFriendlyText,
+  ownerPanelLede,
+  shortOwnerCopy,
+} from '@/features/owner-portfolio/ownerPanelShort';
 
 export type OwnerKpiListItem = {
   id: string;
@@ -38,16 +43,36 @@ export function useOwnerKpiDrawer<T extends string>() {
   return { kind, toggle, clear };
 }
 
-function statToFact(stat: OwnerKpiStat): InsightFact {
-  const detail = stat.hint ? `${stat.value} · ${stat.hint}` : stat.value;
-  return { label: stat.label, detail };
+function statDisplay(stat: OwnerKpiStat): string {
+  const value = stat.value.trim();
+  const hint = stat.hint?.trim();
+  if (!hint) return ownerPanelFriendlyText(value);
+  return ownerPanelFriendlyText(`${value}, ${hint}`);
 }
 
-function itemToFact(item: OwnerKpiListItem, onClose: () => void): InsightFact {
+function pruneRedundantStats(stats: OwnerKpiStat[], hero?: string): OwnerKpiStat[] {
+  if (!hero?.trim() || stats.length <= 1) return stats;
+  const h = hero.trim();
+  return stats.filter((s) => {
+    const v = s.value.trim();
+    if (v === h) return false;
+    if (`${v}/${stats.find((x) => x.label === 'Rooftops')?.value}` === h) return false;
+    return true;
+  });
+}
+
+/** Rich row: name + context line + metric on the right. */
+function friendlyField(value?: string): string | undefined {
+  const t = value?.trim();
+  if (!t) return undefined;
+  return ownerPanelFriendlyText(t);
+}
+
+function listItemToFact(item: OwnerKpiListItem, onClose: () => void): InsightFact {
   return {
-    label: item.title,
-    secondary: item.detail?.trim() || undefined,
-    detail: item.trailing?.trim() || undefined,
+    label: ownerPanelFriendlyText(item.title),
+    secondary: friendlyField(item.detail),
+    detail: friendlyField(item.trailing),
     onSelect: item.onSelect
       ? () => {
           item.onSelect?.();
@@ -67,7 +92,8 @@ export function OwnerKpiBreakdownDrawer({
   stats,
   groups,
   items,
-  empty = 'Nothing in this bucket.',
+  listTitle = 'Who and what counts',
+  empty = 'Nothing in this bucket right now.',
   footer,
   wide,
 }: {
@@ -75,131 +101,131 @@ export function OwnerKpiBreakdownDrawer({
   onClose: () => void;
   title: string;
   subtitle?: string;
-  /** Hero number — matches the KPI card value when provided. */
   value?: string;
   why?: string;
   stats?: OwnerKpiStat[];
   groups?: OwnerKpiGroup[];
+  listTitle?: string;
   items?: OwnerKpiListItem[];
   empty?: string;
   footer?: string;
   wide?: boolean;
 }) {
-  const sections = groups?.length
-    ? groups
-    : items
-      ? [{ title: '', count: items.length, items }]
-      : [];
-  const totalRows = sections.reduce((n, g) => n + g.items.length, 0);
-
-  const statFacts = useMemo(() => (stats ?? []).map(statToFact), [stats]);
-
-  const itemFacts = useMemo(
-    () => (items ?? []).map((item) => itemToFact(item, onClose)),
-    [items, onClose],
-  );
-
-  const primaryFacts = useMemo(() => {
-    if (groups?.length) return [];
-    if (itemFacts.length > 0) return itemFacts;
-    return statFacts;
-  }, [groups, itemFacts, statFacts]);
-
   const displayValue = useMemo(() => {
     if (value != null && value !== '') return value;
     if (groups?.length) return undefined;
-    if (itemFacts.length > 0 && !stats?.length) return String(itemFacts.length);
-    if (statFacts.length > 0 && itemFacts.length === 0) return stats![0].value;
+    const itemCount = items?.length ?? 0;
+    if (itemCount > 0 && !stats?.length) return String(itemCount);
+    if (stats?.length && itemCount === 0) return stats[0].value;
     return undefined;
-  }, [value, groups, itemFacts.length, statFacts.length, stats]);
+  }, [value, groups, items?.length, stats]);
 
-  const summary = why ?? subtitle ?? '';
+  const snapshotStats = useMemo(() => {
+    const rows = pruneRedundantStats(stats ?? [], displayValue);
+    return rows.map((s) => ({
+      label: ownerPanelFriendlyText(s.label),
+      value: statDisplay(s),
+    }));
+  }, [stats, displayValue]);
 
-  const learn = useMemo(() => {
-    const steps: string[] = [];
-    if (footer?.trim()) steps.push(footer.trim());
-    if (totalRows === 0 && empty.trim()) steps.push(empty.trim());
-    return steps;
-  }, [footer, empty, totalRows]);
+  const itemFacts = useMemo(
+    () => (items ?? []).map((item) => listItemToFact(item, onClose)),
+    [items, onClose],
+  );
+
+  const totalRows = useMemo(() => {
+    if (groups?.length) return groups.reduce((n, g) => n + g.items.length, 0);
+    return itemFacts.length;
+  }, [groups, itemFacts.length]);
+
+  const summary = ownerPanelLede([subtitle, why]);
+
+  const nextStep = footer?.trim() ? shortOwnerCopy(footer.replace(/^Next:\s*/i, ''), 96) : '';
+
+  const snapshotExtra = useMemo((): ReactNode => {
+    if (snapshotStats.length === 0) return null;
+    return (
+      <section>
+        <h3 className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+          Snapshot
+        </h3>
+        <InsightQuickStats className="mt-2.5" items={snapshotStats} />
+      </section>
+    );
+  }, [snapshotStats]);
 
   const groupExtra = useMemo((): ReactNode => {
     if (!groups?.length) return null;
     return (
       <div className="space-y-6">
         {groups.map((group) => {
-          const groupFacts = group.items.map((item) => itemToFact(item, onClose));
+          const groupFacts = group.items.map((item) => listItemToFact(item, onClose));
           if (groupFacts.length === 0) {
             return (
               <p key={group.title} className="text-sn-sm text-[color:var(--t2)]">
-                {group.title}: none in this group.
+                {group.title}: none listed.
               </p>
             );
           }
           const groupTitle = group.count != null ? `${group.title} (${group.count})` : group.title;
+          const hint = group.hint?.trim();
           return (
-            <InsightBreakdownList
-              key={group.title}
-              title={groupTitle}
-              facts={groupFacts}
-              dense
-            />
+            <div key={group.title}>
+              {hint ? (
+                <p className="mb-2 text-sn-xs leading-relaxed text-[color:var(--t2)]">
+                  {ownerPanelFriendlyText(hint)}
+                </p>
+              ) : null}
+              <InsightBreakdownList title={groupTitle} facts={groupFacts} dense={groupFacts.length > 6} />
+            </div>
           );
         })}
       </div>
     );
   }, [groups, onClose]);
 
-  const statsSummaryExtra = useMemo((): ReactNode => {
-    if (!stats?.length || groups?.length || itemFacts.length === 0) return null;
-    return (
-      <section>
-        <h3 className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
-          At a glance
-        </h3>
-        <InsightQuickStats
-          className="mt-2.5"
-          items={stats.map((s) => ({ label: s.label, value: s.value }))}
-        />
-      </section>
+  const itemsExtra = useMemo((): ReactNode => {
+    if (itemFacts.length === 0) return null;
+    const title = ownerPanelFriendlyText(
+      itemFacts.some((f) => f.onSelect) ? 'Details' : listTitle,
     );
-  }, [stats, groups, itemFacts.length]);
+    return (
+      <InsightBreakdownList
+        title={title}
+        facts={itemFacts}
+        dense={itemFacts.length > 6}
+      />
+    );
+  }, [itemFacts, listTitle]);
 
-  const groupStatsExtra = useMemo((): ReactNode => {
-    if (!groups?.length || !stats?.length) return null;
+  const emptyExtra = useMemo((): ReactNode => {
+    if (totalRows > 0 || itemFacts.length > 0) return null;
+    if (groups?.length) return null;
     return (
-      <section className="mb-2">
-        <InsightQuickStats items={stats.map((s) => ({ label: s.label, value: s.value }))} />
-      </section>
+      <p className="rounded-[10px] border border-dashed border-[color:var(--line2)] px-3.5 py-3 text-sn-sm leading-relaxed text-[color:var(--t2)]">
+        {shortOwnerCopy(empty, 140)}
+      </p>
     );
-  }, [groups, stats]);
+  }, [totalRows, itemFacts.length, groups, empty]);
 
   const panelExtra = useMemo((): ReactNode => {
-    if (groupExtra) {
-      return (
-        <>
-          {groupStatsExtra}
-          {groupExtra}
-        </>
-      );
-    }
-    return statsSummaryExtra;
-  }, [groupExtra, groupStatsExtra, statsSummaryExtra]);
-
-  const useWide = wide ?? (Boolean(groups?.length) || primaryFacts.length > 6);
+    const blocks = [snapshotExtra, itemsExtra, emptyExtra, groupExtra].filter(Boolean);
+    if (blocks.length === 0) return null;
+    return <div className="space-y-6">{blocks}</div>;
+  }, [snapshotExtra, itemsExtra, emptyExtra, groupExtra]);
 
   return (
     <InsightSidePanel
       open={open}
       onClose={onClose}
-      title={title}
-      subtitle={subtitle}
+      title={ownerPanelFriendlyText(title)}
       value={displayValue}
       summary={summary}
-      facts={primaryFacts}
-      learnTitle="What to do"
-      learn={learn}
+      facts={[]}
+      learnTitle="Next step"
+      learn={nextStep ? [nextStep] : []}
       extra={panelExtra}
-      wide={useWide}
+      wide={wide}
     />
   );
 }

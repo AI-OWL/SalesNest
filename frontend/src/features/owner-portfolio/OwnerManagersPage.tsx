@@ -1139,14 +1139,23 @@ export function OwnerManagersPage() {
                 ? 'Review queue by manager'
                 : 'Stores with no manager'
         }
+        listTitle={
+          kpi.kind === 'coverage'
+            ? 'Stores without an admin'
+            : kpi.kind === 'queue'
+              ? 'Managers with a backlog'
+              : kpi.kind === 'courses'
+                ? 'Published this week'
+                : 'Store admins'
+        }
         why={
           kpi.kind === 'managers'
-            ? 'These are store admins Hatch can see. Coverage is rooftops with at least one admin assigned, not HR headcount.'
+            ? 'Store admins Hatch sees on each rooftop. Not HR headcount.'
             : kpi.kind === 'courses'
-              ? 'Courses this week are live Hatch publishes. If a manager is at zero while others shipped, that rooftop is not moving training.'
+              ? 'Live Hatch publishes this week. Zero means that store is not shipping training.'
               : kpi.kind === 'queue'
-                ? 'Pending reviews are learner submissions waiting on that manager. Oldest hours tell you where coaching is stuck.'
-                : 'These rooftops have no store admin. Invites from this list are the only way Hatch can assign coaching there.'
+                ? 'Learner submissions waiting on that manager. Oldest hours show stuck coaching.'
+                : 'No store admin. Invite from this list so coaching can run.'
         }
         stats={
           kpi.kind === 'coverage'
@@ -1209,7 +1218,7 @@ export function OwnerManagersPage() {
                     ]
                       .filter(Boolean)
                       .join(' · '),
-                    trailing: String(m.pending_reviews ?? 0),
+                    trailing: `${m.pending_reviews ?? 0} pending`,
                   }))
               : kpi.kind === 'courses'
                 ? managers
@@ -1224,7 +1233,7 @@ export function OwnerManagersPage() {
                           ? ` · ${m.enrollments_this_week} enrollments`
                           : ''
                       }`,
-                      trailing: String(m.courses_this_week ?? 0),
+                      trailing: `${m.courses_this_week ?? 0} course${(m.courses_this_week ?? 0) === 1 ? '' : 's'}`,
                     }))
                 : managers.map((m) => ({
                     id: m.id,
@@ -1235,21 +1244,21 @@ export function OwnerManagersPage() {
         }
         empty={
           kpi.kind === 'coverage'
-            ? 'Every rooftop has a manager. Coverage is not the bottleneck.'
+            ? 'Every rooftop has an admin assigned.'
             : kpi.kind === 'queue'
-              ? 'No pending reviews. Managers are clear.'
+              ? 'No pending reviews in queue.'
               : kpi.kind === 'courses'
-                ? 'No courses published this week yet.'
-                : 'No managers loaded for this owner.'
+                ? 'No publishes this week yet.'
+                : 'No managers loaded.'
         }
         footer={
           kpi.kind === 'coverage'
-            ? 'Next: tap a store to invite a manager into that rooftop.'
+            ? 'Invite an admin for any store on this list.'
             : kpi.kind === 'queue'
-              ? 'Next: start with the manager who has the oldest pending hours.'
+              ? 'Clear the manager with the oldest pending hours first.'
               : kpi.kind === 'courses'
-                ? 'Next: if a covered store is missing from this list, that admin is not publishing.'
-                : 'Next: use coverage when a rooftop still has no admin.'
+                ? 'Missing store? That admin has not published this week.'
+                : 'Use Coverage when a rooftop has no admin.'
         }
       />
 

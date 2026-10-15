@@ -166,6 +166,7 @@ export function InsightPanelBody({
   value,
   summary,
   facts = [],
+  factsTitle = 'Breakdown',
   learnTitle = 'What to do',
   learn = [],
   action,
@@ -174,6 +175,7 @@ export function InsightPanelBody({
   value?: string
   summary: string
   facts?: InsightFact[]
+  factsTitle?: string
   learnTitle?: string
   learn?: string[]
   action?: { label: string; href: string }
@@ -213,7 +215,11 @@ export function InsightPanelBody({
       ) : null}
 
       {facts.length > 0 ? (
-        <InsightBreakdownList facts={facts} dense={interactiveFacts && facts.length > 5} />
+        <InsightBreakdownList
+          title={factsTitle}
+          facts={facts}
+          dense={interactiveFacts && facts.length > 5}
+        />
       ) : null}
 
       {extra}
@@ -258,6 +264,7 @@ export function InsightSidePanel({
   value,
   summary,
   facts,
+  factsTitle,
   learnTitle,
   learn,
   action,
@@ -271,6 +278,7 @@ export function InsightSidePanel({
   value?: string
   summary: string
   facts?: InsightFact[]
+  factsTitle?: string
   learnTitle?: string
   learn?: string[]
   action?: { label: string; href: string }
@@ -289,6 +297,7 @@ export function InsightSidePanel({
         value={value}
         summary={summary}
         facts={facts}
+        factsTitle={factsTitle}
         learnTitle={learnTitle}
         learn={learn}
         action={action}

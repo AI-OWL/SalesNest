@@ -4,9 +4,11 @@ import { useMemo, type ReactNode } from 'react';
 import type { PortfolioRisk, StoreSnapshot } from '@/features/owner-portfolio/api';
 import {
   InsightBreakdownList,
+  InsightQuickStats,
   InsightSidePanel,
   type InsightFact,
 } from '@/components/analytics/InsightSidePanel';
+import { ownerPanelFriendlyText, shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 
 export type KpiDrawerKind = 'on_fire' | 'risk_impact' | 'rooftops' | null;
 
@@ -26,24 +28,33 @@ function bucketStores(stores: StoreSnapshot[]) {
   return { onFire, watch, healthy, gathering, ready };
 }
 
-function storeFact(
-  store: StoreSnapshot,
-  trailing: string,
-  onOpen: (id: string) => void,
-  onClose: () => void,
-): InsightFact {
+function storeFact(store: StoreSnapshot): InsightFact {
+  const band =
+    store.health_band === 'red'
+      ? 'On fire'
+      : store.health_band === 'yellow'
+        ? 'Watch'
+        : store.health_band === 'green'
+          ? 'Healthy'
+          : 'Gathering data';
+  const secondary = ownerPanelFriendlyText(
+    `${band}, health ${store.health_score}, ${store.flagged_reps} flagged rep${store.flagged_reps === 1 ? '' : 's'}`,
+  );
   return {
-    label: store.dealership_name,
-    detail: trailing || `Health ${store.health_score}`,
-    onSelect: () => {
-      onOpen(store.dealership_id);
-      onClose();
-    },
+    label: ownerPanelFriendlyText(store.dealership_name),
+    secondary,
+    detail: `${store.module_completion_pct}% modules`,
   };
 }
 
-function countFacts(rows: { label: string; value: string }[]): InsightFact[] {
-  return rows.map((row) => ({ label: row.label, detail: row.value }));
+function riskFact(risk: PortfolioRisk): InsightFact {
+  return {
+    label: ownerPanelFriendlyText(risk.store_name),
+    secondary: ownerPanelFriendlyText(
+      `${risk.risk_type}, ${shortOwnerCopy(risk.root_cause, 100)}`,
+    ),
+    detail: `Priority ${risk.priority_score}`,
+  };
 }
 
 export function KpiBreakdownDrawer({
@@ -52,7 +63,7 @@ export function KpiBreakdownDrawer({
   risks,
   counts,
   onClose,
-  onOpenStore,
+  onOpenStore: _onOpenStore,
 }: {
   kind: KpiDrawerKind;
   stores: StoreSnapshot[];
@@ -61,6 +72,7 @@ export function KpiBreakdownDrawer({
   onClose: () => void;
   onOpenStore: (id: string) => void;
 }) {
+  void _onOpenStore;
   const buckets = useMemo(() => bucketStores(stores), [stores]);
   const openRisks = useMemo(
     () => risks.filter((r) => r.status !== 'resolved'),
@@ -72,99 +84,95 @@ export function KpiBreakdownDrawer({
   const healthyCount = counts?.healthy ?? buckets.healthy.length;
 
   const panel = useMemo(() => {
+    const mixStats = [
+      { label: 'On fire', value: String(onFireCount) },
+      { label: 'Watch', value: String(watchCount) },
+      { label: 'Healthy', value: String(healthyCount) },
+    ];
+
     if (kind === 'on_fire') {
       return {
         title: 'Stores on fire',
-        subtitle: 'Health under 50 — breakdown by readiness and active signals.',
         value: String(onFireCount),
-        summary:
-          'Rooftops in the red health band need intervention this week. Open a store to see flagged reps and module gaps.',
-        facts: countFacts([
-          { label: 'On fire', value: String(onFireCount) },
-          { label: 'Watch', value: String(watchCount) },
-          { label: 'Healthy', value: String(healthyCount) },
-        ]),
-        learn: ['Start with the critical list, then check watch stores before they slip further.'],
+        summary: shortOwnerCopy(
+          'Red health under 50. Full list below. Give these rooftops a manager plan this week.',
+        ),
+        facts: [] as InsightFact[],
+        learn: ['Start with critical stores, then watch list before they slip.'],
         extra: (
           <div className="space-y-6">
+            <section>
+              <h3 className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                Snapshot
+              </h3>
+              <InsightQuickStats className="mt-2.5" items={mixStats} />
+            </section>
             <InsightBreakdownList
-              title="Critical (health < 50)"
-              facts={buckets.onFire.map((s) =>
-                storeFact(s, `${s.flagged_reps} flagged`, onOpenStore, onClose),
-              )}
+              title="Critical rooftops"
+              facts={buckets.onFire.map(storeFact)}
+              dense
             />
-            <InsightBreakdownList
-              title="Also on watch"
-              facts={buckets.watch.map((s) =>
-                storeFact(s, `${s.flagged_reps} flagged`, onOpenStore, onClose),
-              )}
-            />
+            {buckets.watch.length > 0 ? (
+              <InsightBreakdownList title="Also on watch" facts={buckets.watch.map(storeFact)} dense />
+            ) : null}
           </div>
         ),
-        wide: true,
       };
     }
     if (kind === 'risk_impact') {
       return {
         title: 'Open risks',
-        subtitle: 'Active intervention signals by store and risk type.',
         value: String(openRisks.length),
-        summary: 'Each row is an open intervention signal. Open the store to see the full branch report.',
-        facts: openRisks.map((r) => ({
-          label: `${r.store_name} — ${r.risk_type}`,
-          detail: r.root_cause.slice(0, 80),
-          onSelect: () => {
-            onOpenStore(r.dealership_id);
-            onClose();
-          },
-        })),
-        learn: ['Resolve the highest-severity risks first, then confirm managers have a coaching plan.'],
+        summary: shortOwnerCopy('Each row shows store, risk type, and cause.'),
+        facts: openRisks.map(riskFact),
+        factsTitle: 'Open signals',
+        learn: ['Clear highest priority first. Confirm coaching is assigned.'],
         extra: null as ReactNode,
-        wide: openRisks.length > 4,
       };
     }
     if (kind === 'rooftops') {
       return {
         title: 'Rooftops tracked',
-        subtitle: 'Health and data readiness across the full portfolio.',
         value: String(stores.length),
-        summary: 'Portfolio-wide health mix. Select any store to open its branch report.',
-        facts: countFacts([
-          { label: 'On fire', value: String(onFireCount) },
-          { label: 'Watch', value: String(watchCount) },
-          { label: 'Healthy', value: String(healthyCount) },
-          { label: 'Gathering data', value: String(buckets.gathering.length) },
-        ]),
-        learn: ['Compare healthy rooftops on Benchmarking and copy playbooks to stores that are behind.'],
+        summary: shortOwnerCopy('Every store with health, flags, and training progress.'),
+        facts: [] as InsightFact[],
+        learn: ['Copy playbooks from healthy stores to watch and on fire rooftops.'],
         extra: (
           <div className="space-y-6">
-            <InsightBreakdownList
-              title="Healthy"
-              facts={buckets.healthy.map((s) =>
-                storeFact(s, `${s.flagged_reps} flagged`, onOpenStore, onClose),
-              )}
-            />
-            <InsightBreakdownList
-              title="Watch"
-              facts={buckets.watch.map((s) =>
-                storeFact(s, `${s.flagged_reps} flagged`, onOpenStore, onClose),
-              )}
-            />
-            <InsightBreakdownList
-              title="On fire"
-              facts={buckets.onFire.map((s) =>
-                storeFact(s, `${s.flagged_reps} flagged`, onOpenStore, onClose),
-              )}
-            />
+            <section>
+              <h3 className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t2)]">
+                Snapshot
+              </h3>
+              <InsightQuickStats
+                className="mt-2.5"
+                items={[
+                  ...mixStats,
+                  { label: 'Gathering data', value: String(buckets.gathering.length) },
+                ]}
+              />
+            </section>
+            {buckets.healthy.length > 0 ? (
+              <InsightBreakdownList title="Healthy" facts={buckets.healthy.map(storeFact)} dense />
+            ) : null}
+            {buckets.watch.length > 0 ? (
+              <InsightBreakdownList title="Watch" facts={buckets.watch.map(storeFact)} dense />
+            ) : null}
+            {buckets.onFire.length > 0 ? (
+              <InsightBreakdownList title="On fire" facts={buckets.onFire.map(storeFact)} dense />
+            ) : null}
             {buckets.gathering.length > 0 ? (
               <InsightBreakdownList
                 title="Gathering data"
-                facts={buckets.gathering.map((s) => storeFact(s, 'New store', onOpenStore, onClose))}
+                facts={buckets.gathering.map((s) => ({
+                  label: ownerPanelFriendlyText(s.dealership_name),
+                  secondary: ownerPanelFriendlyText(
+                    'New store. Not enough Hatch activity to score yet.',
+                  ),
+                }))}
               />
             ) : null}
           </div>
         ),
-        wide: true,
       };
     }
     return null;
@@ -172,8 +180,6 @@ export function KpiBreakdownDrawer({
     kind,
     buckets,
     openRisks,
-    onOpenStore,
-    onClose,
     stores.length,
     onFireCount,
     watchCount,
@@ -186,15 +192,14 @@ export function KpiBreakdownDrawer({
     <InsightSidePanel
       open={kind != null}
       onClose={onClose}
-      title={panel.title}
-      subtitle={panel.subtitle}
+      title={ownerPanelFriendlyText(panel.title)}
       value={panel.value}
       summary={panel.summary}
       facts={panel.facts}
-      learnTitle="What to do"
-      learn={panel.learn}
+      factsTitle={ownerPanelFriendlyText(panel.factsTitle ?? 'Stores')}
+      learnTitle="Next step"
+      learn={panel.learn.map((line) => ownerPanelFriendlyText(line))}
       extra={panel.extra}
-      wide={panel.wide}
     />
   );
 }

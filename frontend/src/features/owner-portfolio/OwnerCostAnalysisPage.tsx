@@ -27,6 +27,7 @@ import { PlanUsageTab } from '@/features/owner-portfolio/cost-analysis/PlanUsage
 import { RepUsageTab } from '@/features/owner-portfolio/cost-analysis/RepUsageTab';
 import {
   formatMinutes,
+  minutesKpiCaption,
   totalMeteredMinutes,
   usagePct,
 } from '@/features/owner-portfolio/cost-analysis/model';
@@ -143,7 +144,7 @@ export function OwnerCostAnalysisPage() {
                 {
                   title: 'Minutes used',
                   value: formatMinutes(totalMeteredMinutes(model)),
-                  caption: model.periodLabel,
+                  caption: minutesKpiCaption(model),
                   icon: Clock3,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
                   onClick: () => openKpi('minutes', 'trend'),
@@ -210,29 +211,35 @@ export function OwnerCostAnalysisPage() {
             }
             title={
               kpi.kind === 'minutes'
-                ? 'Metered minutes this period'
+                ? 'Minutes used'
                 : kpi.kind === 'seats'
                   ? 'Seat consumption'
                   : kpi.kind === 'courses'
                     ? 'Courses with the weakest completion'
                     : 'Heaviest session usage'
             }
-            subtitle={`${model.branchName ?? 'This rooftop'} · ${model.periodLabel}`}
+            subtitle={model.branchName ?? 'This rooftop'}
+            listTitle={
+              kpi.kind === 'courses'
+                ? 'Weakest completion'
+                : kpi.kind === 'sessions'
+                  ? 'Heaviest learners'
+                  : 'Where minutes go'
+            }
             why={
               kpi.kind === 'minutes'
-                ? 'Practice, call, and learning minutes all draw the same Hatch allowance. If remaining is thin, coaching time is what gets cut first.'
+                ? 'Practice, calls, and learning share one allowance.'
                 : kpi.kind === 'seats'
-                  ? 'Used seats include active members plus pending invites. Remaining is headroom before the plan cap blocks a hire.'
+                  ? 'Used = members + pending invites; remaining = room before cap.'
                   : kpi.kind === 'courses'
-                    ? 'Low completion means paid content is sitting unused. These are the courses to retire, rewrite, or assign with a manager.'
-                    : 'These learners burned the most session minutes. Use this to see who is practicing versus who is idle on the same plan.'
+                    ? 'Low completion means paid content is idle. Retire, rewrite, or reassign.'
+                    : 'Who used the most session time on this plan.'
             }
             stats={
               kpi.kind === 'minutes'
                 ? [
-                    { label: 'Used', value: formatMinutes(minutesUsed) },
                     {
-                      label: 'Of plan',
+                      label: 'Plan used',
                       value: minutesPct != null ? `${minutesPct}%` : 'Uncapped',
                     },
                     {
@@ -242,12 +249,17 @@ export function OwnerCostAnalysisPage() {
                           ? formatMinutes(model.minutes.remaining)
                           : '0',
                     },
+                    {
+                      label: 'Plan limit',
+                      value:
+                        model.minutes.limit != null ? formatMinutes(model.minutes.limit) : 'Not capped',
+                    },
                   ]
                 : kpi.kind === 'seats'
                   ? [
-                      { label: 'Used', value: `${model.seats.used}/${model.seats.limit}` },
                       { label: 'Members', value: String(model.seats.members) },
                       { label: 'Pending invites', value: String(model.seats.pendingInvites) },
+                      { label: 'Remaining seats', value: String(model.seats.remaining) },
                     ]
                   : kpi.kind === 'courses'
                     ? [
@@ -317,15 +329,15 @@ export function OwnerCostAnalysisPage() {
                         trailing: formatMinutes(r.minutes),
                       }))
             }
-            empty="No usage rows for this rooftop in the current period."
+            empty="No usage rows for this period."
             footer={
               kpi.kind === 'minutes'
-                ? 'Next: if remaining is low, shift Watch reps to shorter drills before buying more minutes.'
+                ? 'If remaining is low, use shorter drills before buying minutes.'
                 : kpi.kind === 'seats'
-                  ? 'Next: revoke stale invites on Team & Managers before you hit the cap on a hire you actually need.'
+                  ? 'Revoke stale invites before the cap blocks a real hire.'
                   : kpi.kind === 'courses'
-                    ? 'Next: archive or rewrite the lowest-completion published courses on the Courses tab.'
-                    : 'Next: compare heavy users with People Readiness. High minutes and red-band means practice is not converting.'
+                    ? 'Archive or rewrite the lowest-completion courses.'
+                    : 'Compare heavy users with People Readiness bands.'
             }
           />
         </>

@@ -599,12 +599,15 @@ export function OwnerStoreCatalog() {
               ? 'Onboarding complete'
               : 'Portfolio of stores'
         }
+        listTitle={
+          kpi.kind === 'stores' ? 'All stores by band' : kpi.kind === 'ready' ? 'Onboarding complete' : 'Needs attention'
+        }
         why={
           kpi.kind === 'attention'
-            ? 'Critical and watch bands come from training telemetry: stalled hires, low completion, or a manager backlog. Tap a store to open its report.'
+            ? 'Critical or watch from training telemetry: stalled hires, low completion, or manager backlog.'
             : kpi.kind === 'ready'
-              ? 'Ready means Hatch onboarding finished. These rooftops can take traffic on the current DNA and modules.'
-              : 'Every rooftop you own. Band is live health; onboarding is setup progress. Tap a store to inspect it.'
+              ? 'Hatch onboarding done. Can run on current DNA and modules.'
+              : 'Every rooftop. Band is health, onboarding is setup progress.'
         }
         stats={
           kpi.kind === 'attention'
@@ -683,17 +686,17 @@ export function OwnerStoreCatalog() {
         }
         empty={
           kpi.kind === 'attention'
-            ? 'No critical or watch stores. The catalog is healthy or still gathering data.'
+            ? 'No critical or watch stores right now.'
             : kpi.kind === 'ready'
-              ? 'No store has finished Hatch onboarding yet.'
-              : 'No stores in this catalog.'
+              ? 'No store finished onboarding yet.'
+              : 'No stores in catalog.'
         }
         footer={
           kpi.kind === 'attention'
-            ? 'Next: open the store and finish DNA, invite a manager, or clear the coaching backlog.'
+            ? 'Finish DNA, invite a manager, or clear coaching backlog.'
             : kpi.kind === 'ready'
-              ? 'Next: compare these rooftops on Benchmarking. They are the ones ready to copy playbooks from.'
-              : 'Next: start with Needs attention, then Needs setup stores that have no telemetry yet.'
+              ? 'Benchmark these rooftops. Copy playbooks from the strongest.'
+              : 'Start with Needs attention, then stores still in setup.'
         }
       />
 

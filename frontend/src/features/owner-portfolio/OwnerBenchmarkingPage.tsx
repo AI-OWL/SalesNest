@@ -220,12 +220,13 @@ export function OwnerBenchmarkingPage() {
               : 'Practices you can copy'
         }
         subtitle={model.groupName}
+        listTitle={kpi.kind === 'playbooks' ? 'Playbooks to copy' : 'Rooftops ranked'}
         why={
           kpi.kind === 'rooftops'
-            ? 'This is the set that feeds every other owner KPI. Risk is the live dashboard label, not a CRM guess.'
+            ? 'Every store in your group. Risk label is live LMS, not CRM.'
             : kpi.kind === 'readiness'
-              ? 'Readiness is LMS completion plus quiz when Hatch has enough attempts. Stores without a score are still gathering data, not “average.”'
-              : 'Playbooks are mechanisms that already work at a source store. Adoption and resulting lift stay blank until Hatch measures a push. We never invent those.'
+              ? 'LMS and quiz readiness. Gathering means not enough attempts yet.'
+              : 'Proven moves from a source store. Lift only when measured.'
         }
         stats={
           kpi.kind === 'playbooks'
@@ -273,13 +274,13 @@ export function OwnerBenchmarkingPage() {
         }
         empty={
           kpi.kind === 'playbooks'
-            ? 'No playbooks yet. They appear when a store’s training setup is strong enough to copy.'
-            : 'No rooftops in this group yet.'
+            ? 'No playbooks yet. They appear when a store is strong enough to copy.'
+            : 'No rooftops in this group.'
         }
         footer={
           kpi.kind === 'playbooks'
-            ? 'Next: push a suggested playbook to target stores that share the same objection gap.'
-            : 'Next: open Store vs Store and start with the lowest readiness rooftop that still has a score.'
+            ? 'Push a suggested playbook to stores with the same objection gap.'
+            : 'In Store vs Store, start with the lowest readiness score.'
         }
       />
     </div>

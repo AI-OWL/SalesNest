@@ -401,9 +401,7 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
         name_by_org[group.id] = group.name
 
     profiles: list[Profile] = []
-    for store_id, p in iter_store_admin_profiles(
-        db, group, scoped, exclude_user_id=auth.user_id
-    ):
+    for store_id, p in iter_store_admin_profiles(db, group, scoped, exclude_user_id=auth.user_id):
         setattr(p, "_owner_store_id", store_id)
         profiles.append(p)
 

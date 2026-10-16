@@ -8,13 +8,13 @@ from typing import Any, Optional
 from uuid import UUID
 
 from app.features.owner_portfolio.overview import _first_stalled_at, _signal_spark
-from app.features.owner_portfolio.store_dna import owner_portfolio_dna_completion_pct
 from app.features.owner_portfolio.schemas import (
     FingerprintOut,
     ManagerLagOut,
     PortfolioRiskOut,
     StoreRowOut,
 )
+from app.features.owner_portfolio.store_dna import owner_portfolio_dna_completion_pct
 from app.models.company_dna import CompanyDna
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_progress import HatchModuleProgress

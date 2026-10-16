@@ -19,7 +19,13 @@ import { cn } from '@/lib/utils';
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import type { DnaContentItem, DnaDiff, DnaVersion } from '../api';
-import { CATEGORY_LABELS, DNA_ROW, FRESHNESS_META, formatRelativeDate } from '../shared';
+import {
+  CATEGORY_LABELS,
+  DNA_ROW,
+  FRESHNESS_META,
+  formatRelativeDate,
+  trainingDnaOwnerCopy,
+} from '../shared';
 
 function DiffView({
   before,
@@ -232,7 +238,9 @@ export function StoreCustomizationsPanel({
                 <TeamTableCell>
                   <span className="font-medium text-[color:var(--t1)]">{row.store_name}</span>
                   {row.behind_master ? (
-                    <p className="mt-0.5 text-sn-xs text-[color:var(--a)]">{row.drift_reason}</p>
+                    <p className="mt-0.5 text-sn-xs text-[color:var(--a)]">
+                      {row.drift_reason ? trainingDnaOwnerCopy(row.drift_reason) : null}
+                    </p>
                   ) : null}
                 </TeamTableCell>
                 <TeamTableCell className="text-[color:var(--t2)]">
@@ -302,7 +310,7 @@ export function DnaItemCard({
 
           {item.freshness_reason ? (
             <p className="mt-2 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t1)]/75">
-              {item.freshness_reason.detail}
+              {trainingDnaOwnerCopy(item.freshness_reason.detail)}
             </p>
           ) : null}
         </div>
@@ -326,7 +334,7 @@ export function DnaItemCard({
             <Link
               href={item.pending_approval.href}
               className="rounded-full bg-[color:var(--blue)] px-3 py-1.5 text-sn-sm font-semibold text-white hover:bg-[color:var(--blue-h)]"
-              title={item.pending_approval.reason}
+              title={trainingDnaOwnerCopy(item.pending_approval.reason)}
             >
               {item.pending_approval.label}
             </Link>

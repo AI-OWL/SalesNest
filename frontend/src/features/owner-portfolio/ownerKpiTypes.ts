@@ -4,7 +4,6 @@ export type OwnerKpiListItem = {
   detail?: string;
   chips?: string[];
   trailing?: string;
-  onSelect?: () => void;
 };
 
 export type OwnerKpiStat = {

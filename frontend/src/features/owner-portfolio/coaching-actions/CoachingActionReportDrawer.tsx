@@ -4,14 +4,9 @@ import { type ReactNode } from 'react';
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
 import { shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 import { cn } from '@/lib/utils';
-import type {
-  FlaggedRepRow,
-  InterventionRow,
-  ManagerEngagementRow,
-} from './model';
+import type { InterventionRow, ManagerEngagementRow } from './model';
 
 export type CoachingActionSelection =
-  | { kind: 'flagged'; row: FlaggedRepRow }
   | { kind: 'manager'; row: ManagerEngagementRow }
   | { kind: 'intervention'; row: InterventionRow };
 
@@ -84,58 +79,10 @@ function Hero({
   );
 }
 
-function urgencyTone(u: FlaggedRepRow['urgency']): 'bad' | 'warn' | 'neutral' {
-  if (u === 'critical') return 'bad';
-  if (u === 'high') return 'warn';
-  return 'neutral';
-}
-
-function urgencyLabel(u: FlaggedRepRow['urgency']): string {
-  if (u === 'critical') return 'Critical';
-  if (u === 'high') return 'High';
-  return 'Medium';
-}
-
 function formatResponse(h: number | null): string {
   if (h == null) return '—';
   if (h < 24) return `${Math.round(h)}h`;
   return `${Math.round(h / 24)}d`;
-}
-
-function FlaggedReport({ row }: { row: FlaggedRepRow }) {
-  const next = row.assigned
-    ? 'Manager was notified — confirm follow-up in the next quiz window.'
-    : row.suggestedManager
-      ? `Assign to ${row.suggestedManager} using the row action.`
-      : 'Assign to the store manager from the table action.';
-
-  return (
-    <div className="flex flex-col gap-5 pb-2">
-      <Hero
-        label="Urgency"
-        value={urgencyLabel(row.urgency)}
-        tone={urgencyTone(row.urgency)}
-      />
-      <StatPills
-        stats={[
-          { label: 'Store', value: row.store },
-          { label: 'Due', value: row.dueDate ?? '—' },
-          { label: 'Quiz', value: row.quizScore != null ? String(row.quizScore) : '—' },
-          { label: 'Status', value: row.assigned ? 'Assigned' : 'Open' },
-        ]}
-      />
-      <div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
-          Issue
-        </p>
-        <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t1)]">{row.issue}</p>
-      </div>
-      {row.coachingPlan ? (
-        <p className="text-sn-sm text-[color:var(--t2)] line-clamp-4">{row.coachingPlan}</p>
-      ) : null}
-      <NextLine>{next}</NextLine>
-    </div>
-  );
 }
 
 function ManagerReport({ row }: { row: ManagerEngagementRow }) {
@@ -212,11 +159,7 @@ export function CoachingActionReportDrawer({
   let subtitle: string | undefined;
   let body: ReactNode = null;
 
-  if (selection?.kind === 'flagged') {
-    title = selection.row.name;
-    subtitle = `${selection.row.store} · LMS flag`;
-    body = <FlaggedReport row={selection.row} />;
-  } else if (selection?.kind === 'manager') {
+  if (selection?.kind === 'manager') {
     title = selection.row.manager;
     subtitle = selection.row.store;
     body = <ManagerReport row={selection.row} />;

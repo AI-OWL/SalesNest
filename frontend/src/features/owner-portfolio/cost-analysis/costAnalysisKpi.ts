@@ -112,10 +112,10 @@ export function buildCostAnalysisKpiDrawerReport(
       return {
         title: 'Minutes used',
         value: formatMinutes(totals.minutesUsed),
-        subtitle: `${totals.branchLabel} · ${model.periodLabel}`,
-        why: 'Practice, calls, and learning share one allowance.',
+        subtitle: totals.branchLabel,
+        why: 'How much training time your team has used this period.',
         listTitle: 'Where minutes go',
-        footer: 'If remaining is low, use shorter drills before buying minutes.',
+        footer: 'If you are running low, shorten drills or review your plan before buying more time.',
         empty: 'No metered usage this period.',
         wide: false,
         stats: [
@@ -153,12 +153,12 @@ export function buildCostAnalysisKpiDrawerReport(
       };
     case 'seats':
       return {
-        title: 'Seat consumption',
+        title: 'Seats',
         value: `${totals.seatsUsed}/${totals.seatsLimit}`,
         subtitle: totals.branchLabel,
-        why: 'Used = members + pending invites; remaining = room before cap.',
+        why: 'Active people and open invites both count toward your seat limit.',
         listTitle: 'Seat pool',
-        footer: 'Revoke stale invites before the cap blocks a real hire.',
+        footer: 'Cancel old invites before you need seats for new hires.',
         empty: 'No seat data.',
         wide: false,
         stats: [
@@ -183,9 +183,9 @@ export function buildCostAnalysisKpiDrawerReport(
         title: 'Course usage',
         value: String(totals.coursesUsed),
         subtitle: totals.branchLabel,
-        why: 'Low completion means paid content is idle.',
+        why: 'Courses with low completion are not paying off yet.',
         listTitle: 'Weakest completion',
-        footer: 'Archive or rewrite the lowest-completion courses.',
+        footer: 'Focus on the lowest completion courses or retire ones nobody finishes.',
         empty: 'No courses with usage yet.',
         wide: lowCourses.length > 6,
         stats: [
@@ -200,9 +200,9 @@ export function buildCostAnalysisKpiDrawerReport(
         title: 'Training sessions',
         value: String(totals.trainingSessions),
         subtitle: totals.branchLabel,
-        why: 'Session volume and average length on this plan.',
+        why: 'How often your team trains and how long sessions run.',
         listTitle: 'Heaviest learners',
-        footer: 'Compare heavy users with People Readiness bands.',
+        footer: 'Check People Readiness if a few reps are using most of the time.',
         empty: 'No sessions logged this period.',
         wide: heavyReps.length > 6,
         stats: [

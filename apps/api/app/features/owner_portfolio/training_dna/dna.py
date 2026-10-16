@@ -60,7 +60,7 @@ def section_content(dna: CompanyDna, category: str) -> str:
         return _join(
             [
                 f"{o.get('text') or ''}"
-                + (f" — {o.get('ai_response')}" if o.get("ai_response") else "")
+                + (f". {o.get('ai_response')}" if o.get("ai_response") else "")
                 for o in obs
             ]
         )
@@ -232,7 +232,7 @@ def build_dna_items(
                 "route": SuggestedActionRoute.BRIEFING_APPROVALS.value,
                 "href": "/owner/briefing?tab=actions",
                 "label": "Approve Suggested Update",
-                "reason": "Agent drafted a DNA update — approve in Agent Briefing, not here.",
+                "reason": "Agent drafted a DNA update. Approve in Agent Briefing, not here.",
             }
 
         items.append(

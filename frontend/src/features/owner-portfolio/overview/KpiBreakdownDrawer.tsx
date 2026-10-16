@@ -24,14 +24,12 @@ export function KpiBreakdownDrawer({
   risks,
   counts,
   onClose,
-  onOpenStore,
 }: {
   kind: KpiDrawerKind;
   stores: StoreSnapshot[];
   risks: PortfolioRisk[];
   counts?: PortfolioOverviewCounts;
   onClose: () => void;
-  onOpenStore: (id: string) => void;
 }) {
   const totals = useMemo(
     () =>
@@ -60,7 +58,6 @@ export function KpiBreakdownDrawer({
       empty={report?.empty ?? 'Nothing to show.'}
       footer={report?.footer}
       wide={report?.wide}
-      onItemSelect={(item) => onOpenStore(item.id)}
     />
   );
 }

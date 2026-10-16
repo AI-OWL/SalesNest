@@ -123,26 +123,31 @@ export function OwnerCostAnalysisPage() {
 
   const minutesCaptionParts = [
     minutesKpiCaption(model),
-    totals.minutesRemaining != null ? `${formatMinutes(totals.minutesRemaining)} left` : null,
-    `${formatMinutes(totals.practiceMinutes)} practice`,
+    totals.minutesRemaining != null ? `${formatMinutes(totals.minutesRemaining)} still available` : null,
   ].filter(Boolean);
 
   const seatsCaptionParts = [
-    totals.seatsPct != null ? `${totals.seatsPct}% of plan` : null,
-    totals.pendingInvites > 0 ? `${totals.pendingInvites} pending invites` : null,
-    `${totals.seatsRemaining} remaining`,
+    totals.seatsPct != null ? `${totals.seatsPct}% of your plan` : null,
+    totals.seatsRemaining > 0
+      ? `${totals.seatsRemaining} seat${totals.seatsRemaining === 1 ? '' : 's'} open`
+      : 'No seats left',
+    totals.pendingInvites > 0 ? `${totals.pendingInvites} invite${totals.pendingInvites === 1 ? '' : 's'} out` : null,
   ].filter(Boolean);
 
   const coursesCaptionParts = [
-    `${totals.publishedCourses} published`,
-    totals.draftCourses > 0 ? `${totals.draftCourses} draft` : null,
-    totals.lowCompletionCourses > 0 ? `${totals.lowCompletionCourses} under 40%` : null,
+    totals.publishedCourses > 0 ? `${totals.publishedCourses} live` : null,
+    totals.lowCompletionCourses > 0
+      ? `${totals.lowCompletionCourses} need attention`
+      : totals.draftCourses > 0
+        ? `${totals.draftCourses} in draft`
+        : null,
   ].filter(Boolean);
 
   const sessionsCaptionParts = [
-    `${totals.avgSessionMinutes}m avg`,
-    `${totals.voiceSessions} voice · ${totals.textSessions} text`,
-    totals.activeLearners > 0 ? `${totals.activeLearners} active` : null,
+    totals.trainingSessions > 0 ? `${totals.avgSessionMinutes} min average` : null,
+    totals.activeLearners > 0
+      ? `${totals.activeLearners} rep${totals.activeLearners === 1 ? '' : 's'} active`
+      : null,
   ].filter(Boolean);
 
   return (

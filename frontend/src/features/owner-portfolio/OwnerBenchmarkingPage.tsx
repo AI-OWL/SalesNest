@@ -262,7 +262,6 @@ export function OwnerBenchmarkingPage() {
         model={model}
         scope={scope}
         onClose={kpi.clear}
-        onFocusSection={handleSectionChange}
       />
     </div>
   );

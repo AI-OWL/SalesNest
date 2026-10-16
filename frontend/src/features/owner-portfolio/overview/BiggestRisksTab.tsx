@@ -300,7 +300,7 @@ export function BiggestRisksTab({
           <PeopleEmptyState
             icon={CheckCircle2}
             title="Nothing is on fire right now"
-            detail="Risks show up when a rooftop has stalled hires, slow ramp, a coaching backlog, or weak module completion. Keep training moving and this list stays quiet."
+            detail="Stalled hires, slow ramp, coaching backlog, or weak completion will show here."
           />
         </section>
       ) : (

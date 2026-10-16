@@ -1,7 +1,6 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { ChevronRight } from 'lucide-react';
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
 import { ownerPanelFriendlyText, shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 import { cn } from '@/lib/utils';
@@ -52,19 +51,12 @@ function badgeTone(trailing?: string): 'neutral' | 'warn' | 'bad' | 'good' {
   return 'neutral';
 }
 
-function StoreRow({
-  item,
-  onSelect,
-}: {
-  item: OwnerKpiListItem;
-  onSelect?: () => void;
-}) {
-  const interactive = Boolean(onSelect);
+function StoreRow({ item }: { item: OwnerKpiListItem }) {
   const chips = item.chips?.filter(Boolean).slice(0, 4) ?? [];
   const sub = item.detail?.trim();
 
-  const body = (
-    <>
+  return (
+    <div className="rounded-[12px] border border-[color:var(--line2)]/90 bg-[color:var(--s1)]/40 p-3">
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 text-sn-sm font-semibold leading-snug text-[color:var(--t1)]">
           {ownerPanelFriendlyText(item.title)}
@@ -74,7 +66,7 @@ function StoreRow({
         ) : null}
       </div>
       {sub ? (
-        <p className="mt-1 text-sn-xs text-[color:var(--t3)] line-clamp-1">{ownerPanelFriendlyText(sub)}</p>
+        <p className="mt-1 text-sn-xs text-[color:var(--t3)] line-clamp-2">{ownerPanelFriendlyText(sub)}</p>
       ) : null}
       {chips.length > 0 ? (
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -88,33 +80,6 @@ function StoreRow({
           ))}
         </div>
       ) : null}
-    </>
-  );
-
-  if (interactive) {
-    return (
-      <button
-        type="button"
-        onClick={onSelect}
-        className={cn(
-          'group w-full rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)]/60 p-3 text-left',
-          'transition-[border-color,background-color] hover:border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] hover:bg-[color:var(--s2)]/50',
-        )}
-      >
-        <div className="flex gap-2">
-          <div className="min-w-0 flex-1">{body}</div>
-          <ChevronRight
-            className="size-4 shrink-0 text-[color:var(--t3)] transition-transform group-hover:translate-x-0.5 group-hover:text-[color:var(--blue)]"
-            aria-hidden
-          />
-        </div>
-      </button>
-    );
-  }
-
-  return (
-    <div className="rounded-[12px] border border-[color:var(--line2)]/90 bg-[color:var(--s1)]/40 p-3">
-      {body}
     </div>
   );
 }
@@ -149,6 +114,7 @@ export function OwnerKpiPanel({
   open,
   onClose,
   title,
+  scope,
   value,
   lede,
   stats,
@@ -158,11 +124,11 @@ export function OwnerKpiPanel({
   empty,
   action,
   wide,
-  onItemSelect,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  scope?: string;
   value?: string;
   lede?: string;
   stats?: OwnerKpiStat[];
@@ -172,7 +138,6 @@ export function OwnerKpiPanel({
   empty?: string;
   action?: string;
   wide?: boolean;
-  onItemSelect?: (item: OwnerKpiListItem) => void;
 }) {
   const chipStats =
     stats?.map((s) => ({
@@ -183,22 +148,7 @@ export function OwnerKpiPanel({
   const totalRows =
     (groups?.reduce((n, g) => n + g.items.length, 0) ?? 0) + (items?.length ?? 0);
 
-  const renderItem = (item: OwnerKpiListItem) => (
-    <StoreRow
-      key={item.id}
-      item={item}
-      onSelect={
-        item.onSelect
-          ? () => {
-              item.onSelect?.();
-              onClose();
-            }
-          : onItemSelect
-            ? () => onItemSelect(item)
-            : undefined
-      }
-    />
-  );
+  const renderItem = (item: OwnerKpiListItem) => <StoreRow key={item.id} item={item} />;
 
   return (
     <OwnerSideDrawer
@@ -215,14 +165,22 @@ export function OwnerKpiPanel({
               'bg-gradient-to-br from-[color:var(--s2)]/70 via-[color:var(--s1)]/40 to-transparent',
             )}
           >
+            {scope?.trim() ? (
+              <p className="text-sn-xs font-medium text-[color:var(--t3)]">{scope}</p>
+            ) : null}
             {value?.trim() ? (
-              <p className="text-[2.5rem] font-semibold leading-none tracking-[-0.04em] text-[color:var(--blue)] tabular-nums">
+              <p
+                className={cn(
+                  'text-[2.5rem] font-semibold leading-none tracking-[-0.04em] text-[color:var(--blue)] tabular-nums',
+                  scope?.trim() ? 'mt-1' : '',
+                )}
+              >
                 {value}
               </p>
             ) : null}
             {lede?.trim() ? (
-              <p className={cn('text-sn-sm text-[color:var(--t2)]', value?.trim() ? 'mt-2' : '')}>
-                {shortOwnerCopy(lede, 88)}
+              <p className={cn('text-sn-sm leading-relaxed text-[color:var(--t2)]', value?.trim() || scope?.trim() ? 'mt-2' : '')}>
+                {ownerPanelFriendlyText(lede)}
               </p>
             ) : null}
           </div>
@@ -256,8 +214,8 @@ export function OwnerKpiPanel({
             <p className="text-sn-xs font-semibold uppercase tracking-wide text-[color:var(--t3)]">
               Do this next
             </p>
-            <p className="mt-1.5 text-sn-sm font-medium leading-snug text-[color:var(--t1)]">
-              {shortOwnerCopy(action, 100)}
+            <p className="mt-1.5 text-sn-sm font-medium leading-relaxed text-[color:var(--t1)]">
+              {ownerPanelFriendlyText(action)}
             </p>
           </div>
         ) : null}

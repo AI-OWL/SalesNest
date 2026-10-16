@@ -14,7 +14,12 @@ import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/pe
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import type { DnaContentItem, DnaDiff, DnaSummary } from '../api';
-import { CATEGORY_LABELS, FRESHNESS_META, formatRelativeDate } from '../shared';
+import {
+  CATEGORY_LABELS,
+  FRESHNESS_META,
+  formatRelativeDate,
+  trainingDnaOwnerCopy,
+} from '../shared';
 import { StoreCustomizationsPanel, VersionHistoryPanel } from './DnaItemCard';
 import { DnaSectionDrawer } from './DnaSectionDrawer';
 
@@ -207,7 +212,7 @@ export function DnaManagerTab({
                 <span className="block font-medium text-[color:var(--t1)]">{item.title}</span>
                 {item.freshness_reason ? (
                   <span className="mt-0.5 block max-w-[340px] truncate text-sn-xs font-normal text-[color:var(--t2)]">
-                    {item.freshness_reason.detail}
+                    {trainingDnaOwnerCopy(item.freshness_reason.detail)}
                   </span>
                 ) : null}
               </TeamTableCell>
@@ -269,7 +274,7 @@ export function DnaManagerTab({
                       href={item.pending_approval.href}
                       onClick={(e) => e.stopPropagation()}
                       className="text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
-                      title={item.pending_approval.reason}
+                      title={trainingDnaOwnerCopy(item.pending_approval.reason)}
                     >
                       Approve
                     </Link>

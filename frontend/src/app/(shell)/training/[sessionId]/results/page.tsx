@@ -42,7 +42,8 @@ import { humanizeDisplayList, humanizeDisplayText, PRACTICE_AGAIN_WITH_HATCH } f
 import { TrainingPostCallCoachingSections } from '@/components/training/TrainingPostCallCoachingSections';
 import { parseUserTurnCoachingFromMetrics } from '@/features/training/coachingMetricDetail';
 import { CallRecordingReplay } from '@/features/training/components/CallRecordingReplay';
-import { HATCH_ERROR_ALERT_BANNER_CLASS, REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { PostCallBanner } from '@/components/training/PostCallBanner';
 import { RepKpiCard } from '@/features/analytics/rep/RepKpiCard';
 import { repAnalyticsUi } from '@/features/analytics/rep/repAnalyticsUi';
 import { useAuthStore } from '@/store/authStore';
@@ -1186,28 +1187,24 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           meta={personaMeta || undefined}
         />
 
-        {/* ── Generating banner ── */}
-        {isGenerating && (
-          <div className="flex items-center gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] px-4 py-3">
-            <div className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-[color:var(--line2)] border-t-[color:var(--blue)]" />
-            <span className="text-sn-sm font-medium text-[color:var(--t2)]">
-              {isUploadedCall
-                ? 'Hatch is reading the full transcript. Almost there…'
-                : 'Hatch is chewing on your call. Almost there…'}
-            </span>
-          </div>
-        )}
+        {isGenerating ? (
+          <PostCallBanner
+            variant="loading"
+            title="Analysis in progress"
+            description={
+              isUploadedCall
+                ? 'Hatch is reading the full transcript. Scores and coaching will appear in a moment.'
+                : 'Hatch is reviewing your call. Scores and coaching will appear in a moment.'
+            }
+          />
+        ) : null}
 
-        {/* ── Scoring error ── */}
-        {scoringError && !isGenerating && (
-          <div
-            className={cn(
-              HATCH_ERROR_ALERT_BANNER_CLASS,
-              'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between',
-            )}
-            role="alert"
+        {scoringError && !isGenerating ? (
+          <PostCallBanner
+            variant="error"
+            title="Could not finish analysis"
+            description={humanizeDisplayText(scoringError)}
           >
-            <span className="font-medium">{scoringError}</span>
             <Button
               variant="outline"
               size="sm"
@@ -1215,12 +1212,12 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
                 scoreTriggeredRef.current = false;
                 void triggerScoring({ force: true });
               }}
-              className="shrink-0 gap-2 rounded-lg border-red-500/35 bg-transparent font-semibold text-red-800 hover:bg-red-500/10 dark:text-red-200"
+              className="shrink-0 gap-2 rounded-lg border-[color:var(--line2)] bg-[color:var(--s1)] font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s2)]"
             >
               <RotateCw className="h-4 w-4" /> Retry
             </Button>
-          </div>
-        )}
+          </PostCallBanner>
+        ) : null}
 
         {scoreData && scores && (
           <AISessionDebriefSection

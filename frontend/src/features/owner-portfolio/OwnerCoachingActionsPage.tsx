@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { fetchCoachingActions } from '@/features/owner-portfolio/api';
 import { mapCoachingActions } from '@/features/owner-portfolio/coaching-actions/model';
-import { FlaggedRepsTab } from '@/features/owner-portfolio/coaching-actions/FlaggedRepsTab';
 import { ManagerEngagementTab } from '@/features/owner-portfolio/coaching-actions/ManagerEngagementTab';
 import { SuggestedInterventionsTab } from '@/features/owner-portfolio/coaching-actions/SuggestedInterventionsTab';
 import { WhatIfSimulatorTab } from '@/features/owner-portfolio/coaching-actions/WhatIfSimulatorTab';
@@ -21,7 +20,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
-import { AlertTriangle, Clock3, Lightbulb, UserCog } from 'lucide-react';
+import { ClipboardList, Lightbulb, UserCog } from 'lucide-react';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { ViewMotion } from '@/components/analytics/analyticsUi';
@@ -36,7 +35,6 @@ import {
 } from '@/features/owner-portfolio/coaching-actions/CoachingActionReportDrawer';
 
 const SECTION_TABS = [
-  { id: 'flagged' as const, label: 'Flagged Reps' },
   { id: 'managers' as const, label: 'Manager Engagement' },
   { id: 'interventions' as const, label: 'Suggested Interventions' },
   { id: 'what-if' as const, label: 'What If Simulator' },
@@ -45,8 +43,9 @@ const SECTION_TABS = [
 type SectionId = (typeof SECTION_TABS)[number]['id'];
 
 function parseSection(raw: string | null): SectionId {
+  if (raw === 'flagged') return 'managers';
   if (raw && SECTION_TABS.some((t) => t.id === raw)) return raw as SectionId;
-  return 'flagged';
+  return 'managers';
 }
 
 export function OwnerCoachingActionsPage() {
@@ -118,15 +117,9 @@ export function OwnerCoachingActionsPage() {
   const totals = computeCoachingActionsKpiTotals(model, scope);
   const openKpi = (kind: CoachingActionsKpiKind) => kpi.toggle(kind);
 
-  const flaggedCaptionParts = [
-    totals.criticalUnassigned > 0 ? `${totals.criticalUnassigned} critical` : null,
-    totals.highUnassigned > 0 ? `${totals.highUnassigned} high` : null,
-    totals.assignedFlags > 0 ? `${totals.assignedFlags} assigned` : null,
-  ].filter(Boolean);
-
-  const criticalCaptionParts = [
-    totals.highUnassigned > 0 ? `${totals.highUnassigned} high next` : null,
-    totals.unassignedFlags > 0 ? `${totals.unassignedFlags} unassigned total` : null,
+  const pendingCaptionParts = [
+    totals.disengagedPending > 0 ? `${totals.disengagedPending} on disengaged managers` : null,
+    totals.avgResponseHours != null ? `${totals.avgResponseHours}h avg response` : null,
   ].filter(Boolean);
 
   const managersCaptionParts = [
@@ -147,8 +140,8 @@ export function OwnerCoachingActionsPage() {
         title="Coaching & Actions"
         subtitle={
           active?.name
-            ? `Flags, manager follow-through, and interventions at ${active.name}.`
-            : `Flagged reps, manager follow-through, and what-if scenarios for ${model.groupName}.`
+            ? `Manager follow-through and store interventions at ${active.name}.`
+            : `Manager engagement, interventions, and what-if scenarios for ${model.groupName}.`
         }
       />
 
@@ -162,28 +155,16 @@ export function OwnerCoachingActionsPage() {
               singleRow
               metrics={[
                 {
-                  title: 'Unassigned',
-                  value: String(totals.unassignedFlags),
+                  title: 'Pending reviews',
+                  value: String(totals.pendingReviews),
                   caption:
-                    totals.unassignedFlags === 0
-                      ? 'Every flag has an owner'
-                      : flaggedCaptionParts.join(' · ') || `${totals.totalFlags} in queue`,
-                  icon: AlertTriangle,
+                    totals.pendingReviews === 0
+                      ? 'Queues are clear'
+                      : pendingCaptionParts.join(' · ') || `${totals.managerCount} managers`,
+                  icon: ClipboardList,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-                  onClick: () => openKpi('flagged'),
-                  selected: kpi.kind === 'flagged',
-                },
-                {
-                  title: 'Critical',
-                  value: String(totals.criticalUnassigned),
-                  caption:
-                    totals.criticalUnassigned === 0
-                      ? 'Nothing critical open'
-                      : criticalCaptionParts.join(' · ') || 'Needs owner today',
-                  icon: Clock3,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-                  onClick: () => openKpi('critical'),
-                  selected: kpi.kind === 'critical',
+                  onClick: () => openKpi('pending'),
+                  selected: kpi.kind === 'pending',
                 },
                 {
                   title: 'Disengaged',
@@ -222,9 +203,6 @@ export function OwnerCoachingActionsPage() {
             />
           }
         >
-          {section === 'flagged' ? (
-            <FlaggedRepsTab model={model} onSelect={setSelection} />
-          ) : null}
           {section === 'managers' ? (
             <ManagerEngagementTab model={model} onSelect={setSelection} />
           ) : null}

@@ -246,8 +246,7 @@ export function buildTeamManagersKpiDrawerReport(
             id: d.id,
             title: d.name,
             detail: d.brand ?? 'No admin assigned',
-            trailing: 'Invite',
-            onSelect: opts?.onInviteStore ? () => opts.onInviteStore!(d.id) : undefined,
+            trailing: 'No admin',
           })),
       };
   }

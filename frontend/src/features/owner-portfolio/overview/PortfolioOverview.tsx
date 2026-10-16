@@ -131,7 +131,6 @@ export function PortfolioOverview() {
           healthy: data.healthy_count,
         }}
         onClose={() => setKpiDrawer(null)}
-        onOpenStore={openStore}
       />
     </>
   );

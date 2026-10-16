@@ -10,23 +10,14 @@ export function BriefingKpiDrawer({
   kind,
   data,
   onClose,
-  onFocusTab,
 }: {
   kind: BriefingKpiDrawerKind;
   data: AgentBriefing;
   onClose: () => void;
-  onFocusTab?: (tab: 'digest' | 'actions' | 'history') => void;
 }) {
   if (!kind) return null;
 
   const report = buildBriefingKpiDrawerReport(kind, data);
-
-  const tabForKind: Record<BriefingKpiKind, 'digest' | 'actions' | 'history'> = {
-    unread: 'digest',
-    urgent: 'digest',
-    pending: 'actions',
-    resolved: 'history',
-  };
 
   return (
     <OwnerKpiBreakdownDrawer
@@ -42,14 +33,6 @@ export function BriefingKpiDrawer({
       empty={report.empty}
       footer={report.footer}
       wide={report.wide}
-      onItemSelect={
-        onFocusTab
-          ? () => {
-              onFocusTab(tabForKind[kind]);
-              onClose();
-            }
-          : undefined
-      }
     />
   );
 }

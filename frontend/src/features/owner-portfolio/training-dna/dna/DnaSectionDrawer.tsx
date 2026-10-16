@@ -4,7 +4,13 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
 import type { DnaContentItem } from '../api';
-import { CATEGORY_LABELS, FRESHNESS_META, formatRelativeDate } from '../shared';
+import {
+  CATEGORY_LABELS,
+  FRESHNESS_META,
+  formatRelativeDate,
+  TRAINING_DNA_EMPTY,
+  trainingDnaOwnerCopy,
+} from '../shared';
 
 export function DnaSectionDrawer({
   item,
@@ -57,7 +63,9 @@ export function DnaSectionDrawer({
             { label: 'Stores customized', value: `${customized}/${total}` },
             {
               label: 'Last edit',
-              value: item.is_gap ? '—' : formatRelativeDate(item.last_edited_at) || '—',
+              value: item.is_gap
+                ? TRAINING_DNA_EMPTY
+                : formatRelativeDate(item.last_edited_at) || TRAINING_DNA_EMPTY,
             },
           ].map((s) => (
             <div
@@ -78,7 +86,7 @@ export function DnaSectionDrawer({
               Why this status
             </p>
             <p className="mt-1 text-sn-sm leading-snug text-[color:var(--t1)]">
-              {item.freshness_reason.detail}
+              {trainingDnaOwnerCopy(item.freshness_reason.detail)}
             </p>
           </div>
         ) : null}

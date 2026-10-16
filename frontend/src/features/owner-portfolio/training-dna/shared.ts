@@ -1,4 +1,10 @@
+import { ownerPanelFriendlyText } from '@/features/owner-portfolio/ownerPanelShort';
 import type { DnaCategory, FreshnessStatus, HeatCellLevel } from './api';
+
+/** Owner-facing Training & DNA copy: no em dashes or hyphenated words. */
+export function trainingDnaOwnerCopy(text: string): string {
+  return ownerPanelFriendlyText(text);
+}
 
 export const CATEGORY_LABELS: Record<DnaCategory | string, string> = {
   product: 'Products',
@@ -63,6 +69,9 @@ export const HEAT_META: Record<
   },
 };
 
+/** Empty metric cells (no em dash or hyphen). */
+export const TRAINING_DNA_EMPTY = 'n/a';
+
 export function formatPct(value: number, digits = 0): string {
   return `${value.toFixed(digits)}%`;
 }
@@ -115,8 +124,8 @@ export function moduleReviewDetail(m: {
   unadopted_reason?: string | null;
   unadopted: boolean;
 }): string {
-  if (m.flag_reason?.trim()) return m.flag_reason.trim();
-  if (m.unadopted_reason?.trim()) return m.unadopted_reason.trim();
+  if (m.flag_reason?.trim()) return trainingDnaOwnerCopy(m.flag_reason.trim());
+  if (m.unadopted_reason?.trim()) return trainingDnaOwnerCopy(m.unadopted_reason.trim());
   if (m.unadopted) return 'Not adopted at any store';
   return 'Flagged for review';
 }

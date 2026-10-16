@@ -26,7 +26,7 @@ import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/People
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
-import { formatPct } from './shared';
+import { formatPct, TRAINING_DNA_EMPTY } from './shared';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
 import { ObjectionBankTab } from './objections/ObjectionBankTab';
@@ -40,7 +40,7 @@ const SECTION_TABS = [
 ];
 
 /**
- * Owner Training & Company Information — same chrome as Benchmarking / Agent Briefing.
+ * Owner Training & Company Information (same chrome as Benchmarking / Agent Briefing).
  */
 export function TrainingDna() {
   const [tab, setTab] = useState<TabId>('dna');
@@ -175,7 +175,7 @@ export function TrainingDna() {
                   title: 'Adoption',
                   value:
                     totals.modulesTotal === 0
-                      ? '—'
+                      ? TRAINING_DNA_EMPTY
                       : formatPct(totals.avgCompletion),
                   caption:
                     totals.modulesTotal === 0
@@ -200,7 +200,7 @@ export function TrainingDna() {
                   value:
                     totals.weakestPassPct != null
                       ? formatPct(totals.weakestPassPct)
-                      : '—',
+                      : TRAINING_DNA_EMPTY,
                   caption:
                     objectionCaptionParts.length > 0
                       ? objectionCaptionParts.join(' · ')
@@ -256,12 +256,7 @@ export function TrainingDna() {
         </OwnerPageStack>
       </ViewMotion>
 
-      <TrainingDnaKpiDrawer
-        kind={kpi.kind}
-        data={data}
-        onClose={kpi.clear}
-        onFocusTab={setTab}
-      />
+      <TrainingDnaKpiDrawer kind={kpi.kind} data={data} onClose={kpi.clear} />
     </div>
   );
 }

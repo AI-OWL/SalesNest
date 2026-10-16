@@ -385,81 +385,25 @@ def list_managers(db: Session, auth: AuthContext, *, portfolio: bool = False) ->
     """Return store admins with live Hatch/coaching activity for the selected branch."""
     from app.models.hatch_courses import HatchCourse
     from app.models.hatch_enrollments import HatchEnrollment
-    from app.models.team_invitations import TeamInvitation
     from app.models.workspace_coaching import WorkspaceCoachingAlert
+
+    from .manager_resolution import iter_store_admin_profiles
 
     group = ensure_group(db, auth)
     units = list_child_dealerships(db, group.id)
     selected = None if portfolio else selected_unit_id(db, auth, group.id)
     scoped = scope_units(units, selected)
     unit_ids = [u.id for u in scoped]
-    unit_id_set = set(unit_ids)
-    all_org_ids = unit_ids if selected else unit_ids + [group.id]
-    if not all_org_ids:
+    if not unit_ids:
         return []
     name_by_org = {u.id: u.name for u in scoped}
     if not selected:
         name_by_org[group.id] = group.name
 
-    admin_invites = (
-        db.query(TeamInvitation)
-        .filter(
-            TeamInvitation.organization_id.in_(all_org_ids),
-            TeamInvitation.role.in_(["admin", "manager"]),
-            TeamInvitation.status.in_(["accepted", "pending"]),
-        )
-        .all()
-    )
-    invite_store_by_user: dict[UUID, UUID] = {}
-    invite_store_by_email: dict[str, UUID] = {}
-    for inv in admin_invites:
-        store_id = inv.organization_id
-        if store_id not in unit_id_set and store_id != group.id:
-            continue
-        if store_id == group.id and len(unit_ids) == 1:
-            store_id = unit_ids[0]
-        if inv.accepted_by_id:
-            invite_store_by_user[inv.accepted_by_id] = store_id
-        em = (inv.email or "").strip().lower()
-        if em:
-            invite_store_by_email[em] = store_id
-
-    extra_emails = set(invite_store_by_email.keys())
-    extra_user_ids = set(invite_store_by_user.keys())
-    clauses = []
-    if all_org_ids:
-        clauses.append(Profile.organization_id.in_(all_org_ids))
-    if unit_ids:
-        clauses.append(Profile.active_unit_id.in_(unit_ids))
-    if extra_user_ids:
-        clauses.append(Profile.id.in_(extra_user_ids))
-    if extra_emails:
-        clauses.append(func.lower(func.trim(Profile.email)).in_(extra_emails))
-    if not clauses:
-        return []
-    raw_profiles = (
-        db.query(Profile)
-        .filter(Profile.id != auth.user_id, Profile.role.in_(["admin", "manager"]), or_(*clauses))
-        .all()
-    )
     profiles: list[Profile] = []
-    seen_pids: set[UUID] = set()
-    for p in raw_profiles:
-        email_key = (p.email or "").strip().lower()
-        store_id = None
-        if p.organization_id in unit_id_set:
-            store_id = p.organization_id
-        elif p.active_unit_id in unit_id_set:
-            store_id = p.active_unit_id
-        elif p.id in invite_store_by_user:
-            store_id = invite_store_by_user[p.id]
-        elif email_key in extra_emails:
-            store_id = invite_store_by_email[email_key]
-        elif p.organization_id == group.id and len(unit_ids) == 1:
-            store_id = unit_ids[0]
-        if store_id is None or p.id in seen_pids:
-            continue
-        seen_pids.add(p.id)
+    for store_id, p in iter_store_admin_profiles(
+        db, group, scoped, exclude_user_id=auth.user_id
+    ):
         setattr(p, "_owner_store_id", store_id)
         profiles.append(p)
 

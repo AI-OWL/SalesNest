@@ -9,35 +9,18 @@ import { OwnerKpiBreakdownDrawer } from '@/features/owner-portfolio/OwnerKpiBrea
 
 export type PeopleReadinessKpiDrawerKind = PeopleReadinessKpiKind | null;
 
-type SectionId =
-  | 'distribution'
-  | 'bench'
-  | 'ramp'
-  | 'turnover'
-  | 'confidence'
-  | 'performance';
-
 export function PeopleReadinessKpiDrawer({
   kind,
   model,
   onClose,
-  onFocusSection,
 }: {
   kind: PeopleReadinessKpiDrawerKind;
   model: PeopleReadinessModel;
   onClose: () => void;
-  onFocusSection?: (section: SectionId) => void;
 }) {
   if (!kind) return null;
 
   const report = buildPeopleReadinessKpiDrawerReport(kind, model);
-
-  const sectionForKind: Record<PeopleReadinessKpiKind, SectionId> = {
-    ready: 'distribution',
-    watch: 'distribution',
-    at_risk: 'distribution',
-    bench: 'bench',
-  };
 
   return (
     <OwnerKpiBreakdownDrawer
@@ -54,14 +37,6 @@ export function PeopleReadinessKpiDrawer({
       empty={report.empty}
       footer={report.footer}
       wide={report.wide}
-      onItemSelect={
-        onFocusSection
-          ? () => {
-              onFocusSection(sectionForKind[kind]);
-              onClose();
-            }
-          : undefined
-      }
     />
   );
 }

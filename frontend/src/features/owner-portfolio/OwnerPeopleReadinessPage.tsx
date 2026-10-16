@@ -232,7 +232,6 @@ export function OwnerPeopleReadinessPage() {
         kind={kpi.kind}
         model={model}
         onClose={kpi.clear}
-        onFocusSection={handleSectionChange}
       />
     </div>
   );

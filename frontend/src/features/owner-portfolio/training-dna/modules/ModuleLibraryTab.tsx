@@ -29,6 +29,7 @@ import {
   formatPct,
   formatRelativeDate,
   moduleNeedsReview,
+  trainingDnaOwnerCopy,
   trendArrow,
 } from '../shared';
 
@@ -51,17 +52,20 @@ function ModuleCard({
   const callout =
     module.flagged_for_review && module.flag_reason
       ? {
-          text: module.flag_reason,
+          text: trainingDnaOwnerCopy(module.flag_reason),
           className: 'bg-[color:var(--r)]/10 text-[color:var(--t2)]',
         }
       : module.unadopted && module.unadopted_reason
         ? {
-            text: module.unadopted_reason,
+            text: trainingDnaOwnerCopy(module.unadopted_reason),
             className: 'bg-[color:var(--a)]/10 text-[color:var(--t2)]',
           }
         : null;
 
-  const gatheringLine = module.gathering_data ? module.gathering_reason : null;
+  const gatheringLine =
+    module.gathering_data && module.gathering_reason
+      ? trainingDnaOwnerCopy(module.gathering_reason)
+      : null;
 
   return (
     <article className="flex h-full flex-col rounded-[11px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-5 py-4 transition-colors hover:bg-[color:var(--s2)]/25">

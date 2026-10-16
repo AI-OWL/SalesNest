@@ -261,7 +261,6 @@ export function AgentBriefing() {
         kind={kpi.kind}
         data={data}
         onClose={kpi.clear}
-        onFocusTab={setTab}
       />
     </div>
   );

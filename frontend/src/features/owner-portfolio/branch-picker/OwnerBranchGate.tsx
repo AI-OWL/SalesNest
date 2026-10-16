@@ -645,10 +645,6 @@ export function OwnerStoreCatalog() {
         empty={kpiDrawer?.empty ?? 'Nothing to show.'}
         footer={kpiDrawer?.footer}
         wide={kpiDrawer?.wide}
-        onItemSelect={(item) => {
-          setSelectedId(item.id);
-          kpi.clear();
-        }}
       />
 
       <AddBranchDialog

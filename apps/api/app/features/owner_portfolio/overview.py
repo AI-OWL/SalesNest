@@ -269,6 +269,22 @@ def _is_new_store(unit: Organization) -> bool:
     return (_now() - created).days <= 14
 
 
+def _thin_lms_signal(store: StoreRowOut) -> bool:
+    return (
+        (store.active_new_hires or 0) == 0
+        and (store.module_completion_pct or 0) < 5
+        and store.avg_onboarding_days is None
+    )
+
+
+def _dna_not_meaningfully_started(store: StoreRowOut, unit: Organization) -> bool:
+    """Align with Branches table: shell DNA rows do not count as started."""
+    mode = (getattr(unit, "dna_setup_mode", None) or "later").strip().lower()
+    if getattr(unit, "dna_completed_at", None) is not None or mode == "done":
+        return False
+    return store.dna_completion_pct is None
+
+
 def _data_insufficient(store: StoreRowOut, unit: Organization) -> tuple[bool, int | None]:
     """New rooftops without enough signal — don't show health 0 as 'failing'."""
     settings = unit.settings if isinstance(unit.settings, dict) else {}
@@ -281,14 +297,34 @@ def _data_insufficient(store: StoreRowOut, unit: Organization) -> tuple[bool, in
     age_days = 21
     if created is not None:
         age_days = max(0, (_now() - created).days)
-    thin = (
-        (store.active_new_hires or 0) == 0
-        and (store.module_completion_pct or 0) < 5
-        and store.avg_onboarding_days is None
-    )
+    thin = _thin_lms_signal(store)
+    days_ready = max(1, 14 - age_days) if created is not None and age_days < 14 else None
+    # No LMS + Company Information not started → gathering (not a fake ~40 health score).
+    if thin and _dna_not_meaningfully_started(store, unit):
+        return True, days_ready
     if thin and age_days < 14:
-        return True, max(1, 14 - age_days)
+        return True, days_ready if days_ready is not None else max(1, 14 - age_days)
     return False, None
+
+
+def _dealership_contact_name(unit: Organization | None) -> str | None:
+    """Rooftop contact from settings — same fallback as Branches catalog cards."""
+    if not unit:
+        return None
+    settings = unit.settings if isinstance(unit.settings, dict) else {}
+    name = (settings.get("contact_name") or "").strip()
+    return name or None
+
+
+def _snapshot_manager_name(
+    dealership_id: UUID,
+    unit: Organization | None,
+    managers: dict[UUID, str],
+) -> str | None:
+    resolved = managers.get(dealership_id)
+    if resolved:
+        return resolved
+    return _dealership_contact_name(unit)
 
 
 def build_store_snapshots(
@@ -338,7 +374,7 @@ def build_store_snapshots(
                 flagged_reps=int(s.high_risk_dropoffs or 0),
                 risk=s.risk,
                 module_completion_pct=s.module_completion_pct,
-                manager_name=managers.get(s.dealership_id),
+                manager_name=_snapshot_manager_name(s.dealership_id, unit, managers),
                 dna_days_ago=_dna_days_ago(unit, kpi) if unit else None,
                 data_insufficient=insufficient,
                 days_until_ready=days_ready,
@@ -349,29 +385,22 @@ def build_store_snapshots(
     return out
 
 
-def load_manager_names(db: Session, units: list[Organization]) -> dict[UUID, str]:
+def load_manager_names(
+    db: Session,
+    units: list[Organization],
+    group: Organization | None = None,
+) -> dict[UUID, str]:
     if not units:
         return {}
-    try:
-        rows = (
-            db.query(Profile)
-            .filter(
-                Profile.organization_id.in_([u.id for u in units]),
-                Profile.role.in_(["admin", "manager"]),
-            )
-            .all()
-        )
-    except Exception:
-        db.rollback()
+    if group is None:
+        parent_ids = {u.parent_id for u in units if getattr(u, "parent_id", None)}
+        if len(parent_ids) == 1:
+            group = db.query(Organization).filter(Organization.id == parent_ids.pop()).first()
+    if group is None:
         return {}
-    out: dict[UUID, str] = {}
-    for p in rows:
-        if p.organization_id in out:
-            continue
-        name = (p.full_name or "").strip() or (p.email or "").split("@")[0]
-        if name:
-            out[p.organization_id] = name
-    return out
+    from app.features.owner_portfolio.manager_resolution import manager_names_by_unit
+
+    return manager_names_by_unit(db, group, units)
 
 
 def _dismissed_map(group: Organization) -> dict[str, dict[str, Any]]:
@@ -909,7 +938,7 @@ def build_portfolio_overview(
 ) -> PortfolioOverviewOut:
     resolved_kpi = kpi_map if kpi_map is not None else load_kpi_map(db, units)
     lms_by_org = load_lms_by_org(db, units)
-    managers = load_manager_names(db, units)
+    managers = load_manager_names(db, units, group)
     snapshots = build_store_snapshots(stores, units, resolved_kpi, managers, lms_by_org)
     risks = build_portfolio_risks(
         stores,
@@ -976,7 +1005,7 @@ def build_store_report(
 
     kpi_map = load_kpi_map(db, [unit])
     lms_by_org = load_lms_by_org(db, [unit])
-    managers = load_manager_names(db, [unit])
+    managers = load_manager_names(db, [unit], group)
     snap = build_store_snapshots([store], [unit], kpi_map, managers, lms_by_org)[0]
     risks = [
         r

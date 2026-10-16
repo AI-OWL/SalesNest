@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { OwnerKpiPanel } from '@/features/owner-portfolio/OwnerKpiPanel';
-import { ownerPanelFriendlyText, shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
+import { ownerPanelFriendlyText } from '@/features/owner-portfolio/ownerPanelShort';
 
 export type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
 import type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
@@ -36,7 +36,6 @@ export function OwnerKpiBreakdownDrawer({
   empty = 'Nothing in this bucket right now.',
   footer,
   wide,
-  onItemSelect,
 }: {
   open: boolean;
   onClose: () => void;
@@ -51,7 +50,6 @@ export function OwnerKpiBreakdownDrawer({
   empty?: string;
   footer?: string;
   wide?: boolean;
-  onItemSelect?: (item: OwnerKpiListItem) => void;
 }) {
   const displayValue = useMemo(() => {
     if (value != null && value !== '') return value;
@@ -68,13 +66,18 @@ export function OwnerKpiBreakdownDrawer({
   );
 
   const lede = useMemo(() => {
-    const parts = [subtitle, why].map((p) => (p ?? '').trim()).filter(Boolean);
-    if (parts.length === 0) return '';
-    return shortOwnerCopy(parts.join('. '), 88);
-  }, [subtitle, why]);
+    const w = (why ?? '').trim();
+    if (!w) return '';
+    return ownerPanelFriendlyText(w);
+  }, [why]);
+
+  const scope = useMemo(() => {
+    const s = (subtitle ?? '').trim();
+    return s ? ownerPanelFriendlyText(s) : undefined;
+  }, [subtitle]);
 
   const action = footer?.trim()
-    ? shortOwnerCopy(footer.replace(/^Next:\s*/i, ''), 100)
+    ? ownerPanelFriendlyText(footer.replace(/^Next:\s*/i, ''))
     : undefined;
 
   return (
@@ -82,6 +85,7 @@ export function OwnerKpiBreakdownDrawer({
       open={open}
       onClose={onClose}
       title={ownerPanelFriendlyText(title)}
+      scope={scope}
       value={displayValue}
       lede={lede}
       stats={panelStats}
@@ -91,7 +95,6 @@ export function OwnerKpiBreakdownDrawer({
       empty={empty}
       action={action}
       wide={wide}
-      onItemSelect={onItemSelect}
     />
   );
 }

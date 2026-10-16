@@ -52,7 +52,7 @@ function StatusPill({ band }: { band: PriorityBand }) {
 
 function dnaLabel(card: BranchCatalogCard): string {
   const pct = card.metrics?.dna_completion_pct;
-  if (pct == null) return '0';
+  if (pct == null) return '—';
   return `${Math.round(pct)}%`;
 }
 

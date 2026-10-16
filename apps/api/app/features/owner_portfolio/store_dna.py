@@ -36,6 +36,40 @@ def _health_overall(dna: CompanyDna | None) -> int:
         return 0
 
 
+# Shell rows (company name only) often score ~3% — hide until setup starts or score is meaningful.
+DNA_PORTFOLIO_DISPLAY_MIN = 15
+
+
+def owner_portfolio_dna_completion_pct(
+    org: Organization,
+    dna: CompanyDna | None,
+) -> float | None:
+    """DNA % for owner portfolio tables; None means not started / no meaningful progress."""
+    if not dna:
+        return None
+    scores = dna.health_scores if isinstance(dna.health_scores, dict) else {}
+    raw = scores.get("overall")
+    if raw is None:
+        return None
+    try:
+        pct = float(raw)
+    except (TypeError, ValueError):
+        return None
+
+    if org.dna_completed_at is not None:
+        return pct
+    if (org.dna_setup_mode or "").strip().lower() == "done":
+        return pct
+
+    mode = (org.dna_setup_mode or "later").strip().lower()
+    if mode in {"self", "invite"}:
+        return pct
+
+    if pct < DNA_PORTFOLIO_DISPLAY_MIN:
+        return None
+    return pct
+
+
 def store_dna_complete(db: Session, org_id: UUID | None) -> bool:
     """Live check: this dealership's DNA is done (store, not person)."""
     if not org_id:

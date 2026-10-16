@@ -33,6 +33,7 @@ from .schemas import (
     RepReadinessSignalOut,
     StoreRowOut,
 )
+from .store_dna import owner_portfolio_dna_completion_pct
 from .tenancy import list_child_dealerships
 
 
@@ -174,17 +175,8 @@ def build_store_rows(
         avg_days = round(mean(onboard_days), 1) if onboard_days else None
         quiz_avg = round(mean(quizzes), 1) if quizzes else None
 
-        dna_pct: float | None = None
         dna = dna_map.get(unit.id)
-        if (
-            dna
-            and isinstance(dna.health_scores, dict)
-            and dna.health_scores.get("overall") is not None
-        ):
-            try:
-                dna_pct = float(dna.health_scores.get("overall"))
-            except (TypeError, ValueError):
-                dna_pct = None
+        dna_pct = owner_portfolio_dna_completion_pct(unit, dna)
 
         rows.append(
             StoreRowOut(

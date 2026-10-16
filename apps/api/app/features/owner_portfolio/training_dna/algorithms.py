@@ -71,7 +71,7 @@ def compute_freshness(
     if not has_content or last_edited_at is None:
         return FreshnessStatus.GAP.value, {
             "type": FreshnessReasonType.TIME_BASED.value,
-            "detail": "No content yet — nothing for modules or roleplay to reference.",
+            "detail": "No content yet. Nothing for modules or roleplay to reference.",
         }
 
     edited = ensure_aware(last_edited_at)
@@ -85,9 +85,9 @@ def compute_freshness(
             return FreshnessStatus.STALE.value, {
                 "type": FreshnessReasonType.SIGNAL_BASED.value,
                 "detail": (
-                    f"Flagged stale — {signal_detail} "
-                    f"{signal_age} day{'s' if signal_age != 1 else ''} ago, "
-                    f"this section last updated {age} day{'s' if age != 1 else ''} ago."
+                    f"Flagged stale. {signal_detail} "
+                    f"{signal_age} day{'s' if signal_age != 1 else ''} ago. "
+                    f"This section last updated {age} day{'s' if age != 1 else ''} ago."
                 ),
             }
 
@@ -95,13 +95,13 @@ def compute_freshness(
         return FreshnessStatus.STALE.value, {
             "type": FreshnessReasonType.TIME_BASED.value,
             "detail": (
-                f"Flagged stale — untouched for {age} days " f"(threshold {stale_days} days)."
+                f"Flagged stale. Untouched for {age} days " f"(threshold {stale_days} days)."
             ),
         }
     if age >= aging_days:
         return FreshnessStatus.AGING.value, {
             "type": FreshnessReasonType.TIME_BASED.value,
-            "detail": (f"Aging — last updated {age} days ago " f"(amber after {aging_days} days)."),
+            "detail": (f"Aging. Last updated {age} days ago " f"(amber after {aging_days} days)."),
         }
     return FreshnessStatus.CURRENT.value, None
 
@@ -176,7 +176,7 @@ def stores_behind_master(
                     **row,
                     "behind_master": True,
                     "drift_reason": (
-                        "Customized, but no customization timestamp — cannot confirm inheritance."
+                        "Customized, but no customization timestamp. Cannot confirm inheritance."
                     ),
                 }
             )
@@ -190,7 +190,7 @@ def stores_behind_master(
                     "behind_master": True,
                     "drift_reason": (
                         f"Store last customized {days} day{'s' if days != 1 else ''} "
-                        f"before the latest master update — content may be behind."
+                        f"before the latest master update. Content may be behind."
                     ),
                 }
             )
@@ -221,8 +221,8 @@ def evaluate_module_flag(
     n = len(weak_stores)
     denom = total_active or len(store_performance)
     return True, (
-        f"Flagged: pass rate below {weak_threshold:.0f}% at {n} of {denom} stores — "
-        f"likely a module design issue, not a rep issue."
+        f"Flagged: pass rate below {weak_threshold:.0f}% at {n} of {denom} stores. "
+        f"Likely a module design issue, not a rep issue."
     )
 
 
@@ -240,8 +240,8 @@ def evaluate_module_unadopted(
     if age < unadopted_days:
         return False, None
     return True, (
-        f"Published {age} days ago, not yet assigned to any store — "
-        f"unused content is its own kind of decay."
+        f"Published {age} days ago, not yet assigned to any store. "
+        f"Unused content is its own kind of decay."
     )
 
 
@@ -253,7 +253,7 @@ def evaluate_module_gathering(
     if total_completions >= min_completions:
         return False, None
     return True, (
-        f"Gathering performance data — check back after {min_completions}+ completions "
+        f"Gathering performance data. Check back after {min_completions}+ completions "
         f"(currently {total_completions})."
     )
 
@@ -365,8 +365,8 @@ def suggest_objection_action(
         return {
             "route": SuggestedActionRoute.MODULE_LIBRARY.value,
             "label": (
-                f"This objection is weak at {weak_store_count} of {total_stores} stores — "
-                f"consider reviewing the related Hatch module."
+                f"This objection is weak at {weak_store_count} of {total_stores} stores. "
+                f"Consider reviewing the related Hatch module."
             ),
         }
     if store_level == HeatCellLevel.WEAK.value and weak_rep_count > 0:
@@ -380,11 +380,11 @@ def suggest_objection_action(
     if store_level == HeatCellLevel.MODERATE.value:
         return {
             "route": SuggestedActionRoute.COACHING.value,
-            "label": "Moderate weakness — spot-coach the lowest-scoring reps before it spreads.",
+            "label": "Moderate weakness. Spot coach the lowest scoring reps before it spreads.",
         }
     return {
         "route": SuggestedActionRoute.MODULE_LIBRARY.value,
-        "label": "Performance looks healthy here — keep the related module current.",
+        "label": "Performance looks healthy here. Keep the related module current.",
     }
 
 

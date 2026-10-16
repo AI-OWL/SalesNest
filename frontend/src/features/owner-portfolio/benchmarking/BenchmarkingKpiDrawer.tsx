@@ -10,31 +10,20 @@ import { OwnerKpiBreakdownDrawer } from '@/features/owner-portfolio/OwnerKpiBrea
 
 export type BenchmarkingKpiDrawerKind = BenchmarkingKpiKind | null;
 
-type SectionId = 'stores' | 'peers' | 'playbooks';
-
 export function BenchmarkingKpiDrawer({
   kind,
   model,
   scope,
   onClose,
-  onFocusSection,
 }: {
   kind: BenchmarkingKpiDrawerKind;
   model: BenchmarkingModel;
   scope: BenchmarkingScope;
   onClose: () => void;
-  onFocusSection?: (section: SectionId) => void;
 }) {
   if (!kind) return null;
 
   const report = buildBenchmarkingKpiDrawerReport(kind, model, scope);
-
-  const sectionForKind: Record<BenchmarkingKpiKind, SectionId> = {
-    lagging: 'stores',
-    portfolio: 'stores',
-    peers: 'peers',
-    playbooks: 'playbooks',
-  };
 
   return (
     <OwnerKpiBreakdownDrawer
@@ -51,14 +40,6 @@ export function BenchmarkingKpiDrawer({
       empty={report.empty}
       footer={report.footer}
       wide={report.wide}
-      onItemSelect={
-        onFocusSection
-          ? () => {
-              onFocusSection(sectionForKind[kind]);
-              onClose();
-            }
-          : undefined
-      }
     />
   );
 }

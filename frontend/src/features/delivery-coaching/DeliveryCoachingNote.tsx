@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api/authFetch';
 import { humanizeDisplayText } from '@/lib/copy/humanize';
+import { PostCallBanner } from '@/components/training/PostCallBanner';
+import { cn } from '@/lib/utils';
 
 type RepNote = {
   message: string | null;
@@ -11,6 +13,17 @@ type RepNote = {
   pace_note: string | null;
   can_say_not_me: boolean;
 };
+
+const pillClass = cn(
+  'rounded-full px-3 py-1.5 text-sn-xs font-semibold transition-colors disabled:opacity-50',
+  'bg-[color:color-mix(in_oklab,var(--blue)_8%,var(--s2))] text-[color:var(--t1)]',
+  'hover:bg-[color:color-mix(in_oklab,var(--blue)_14%,var(--s2))]',
+);
+
+const pillMutedClass = cn(
+  pillClass,
+  'bg-[color:var(--s2)] text-[color:var(--t2)] hover:bg-[color:var(--s3)]',
+);
 
 export function DeliveryCoachingNote({ sessionId }: { sessionId: string }) {
   const [note, setNote] = useState<RepNote | null>(null);
@@ -28,6 +41,9 @@ export function DeliveryCoachingNote({ sessionId }: { sessionId: string }) {
   }, [sessionId]);
 
   if (!note || (!note.message && !note.pace_note)) return null;
+
+  const message = note.message ? humanizeDisplayText(note.message) : '';
+  const paceNote = note.pace_note ? humanizeDisplayText(note.pace_note) : '';
 
   async function markHelpful(helpful: boolean) {
     if (!note?.message_id || busy) return;
@@ -49,50 +65,43 @@ export function DeliveryCoachingNote({ sessionId }: { sessionId: string }) {
   }
 
   return (
-    <section
-      aria-label="What to try on the next call"
-      className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3"
+    <PostCallBanner
+      variant="insight"
+      title="For your next call"
+      description={message || paceNote || undefined}
+      body={
+        message && paceNote ? (
+          <p className="text-sn-sm text-[color:var(--t3)]">{paceNote}</p>
+        ) : undefined
+      }
     >
       {note.message ? (
-        <p className="text-sn-sm font-medium text-[color:var(--t1)]">{humanizeDisplayText(note.message)}</p>
-      ) : null}
-      {note.pace_note ? (
-        <p className="mt-1 text-sn-sm text-[color:var(--t2)]">{humanizeDisplayText(note.pace_note)}</p>
-      ) : null}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {note.message ? (
-          <>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void markHelpful(true)}
-              className="rounded-full border border-[color:var(--line2)] px-3 py-1 text-sn-xs font-semibold text-[color:var(--t1)] disabled:opacity-50"
-              aria-pressed={note.helpful === true}
-            >
-              This helped
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void markHelpful(false)}
-              className="rounded-full border border-[color:var(--line2)] px-3 py-1 text-sn-xs font-semibold text-[color:var(--t1)] disabled:opacity-50"
-              aria-pressed={note.helpful === false}
-            >
-              Not helpful
-            </button>
-          </>
-        ) : null}
-        {note.can_say_not_me ? (
+        <>
           <button
             type="button"
             disabled={busy}
-            onClick={() => void notMe()}
-            className="rounded-full border border-[color:var(--line2)] px-3 py-1 text-sn-xs font-semibold text-[color:var(--t2)] disabled:opacity-50"
+            onClick={() => void markHelpful(true)}
+            className={pillClass}
+            aria-pressed={note.helpful === true}
           >
-            This doesn&apos;t sound like me
+            This helped
           </button>
-        ) : null}
-      </div>
-    </section>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void markHelpful(false)}
+            className={pillMutedClass}
+            aria-pressed={note.helpful === false}
+          >
+            Not helpful
+          </button>
+        </>
+      ) : null}
+      {note.can_say_not_me ? (
+        <button type="button" disabled={busy} onClick={() => void notMe()} className={pillMutedClass}>
+          This doesn&apos;t sound like me
+        </button>
+      ) : null}
+    </PostCallBanner>
   );
 }

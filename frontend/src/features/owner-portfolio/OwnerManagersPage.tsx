@@ -29,11 +29,15 @@ import { cn } from '@/lib/utils';
 import { listDealerships, selectDealership, createDealership } from '@/features/owner-portfolio/api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import { ViewMotion } from '@/components/analytics/analyticsUi';
 import { ownerKpiCount } from '@/features/owner-portfolio/ownerKpiDisplay';
+import { useOwnerKpiDrawer } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { TeamManagersKpiDrawer } from '@/features/owner-portfolio/team-managers/TeamManagersKpiDrawer';
 import {
-  OwnerKpiBreakdownDrawer,
-  useOwnerKpiDrawer,
-} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+  buildTeamManagersKpiContext,
+  computeTeamManagersKpiTotals,
+  type TeamManagersKpiKind,
+} from '@/features/owner-portfolio/team-managers/teamManagersKpi';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import { RankingsTabContent } from '@/features/leaderboard/RankingsTabContent';
 import {
@@ -483,14 +487,14 @@ export function OwnerManagersPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
-  const { activeId } = useOwnerActiveBranch();
+  const { activeId, active: activeBranch } = useOwnerActiveBranch();
   const [q, setQ] = useState('');
   const [storeFilter, setStoreFilter] = useState('all');
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteStoreId, setInviteStoreId] = useState<string | null>(null);
   const [hireRole, setHireRole] = useState<'admin' | 'salesrep'>('admin');
   const { toast, show } = useSettingsToast();
-  const kpi = useOwnerKpiDrawer<'managers' | 'courses' | 'queue' | 'coverage'>();
+  const kpi = useOwnerKpiDrawer<TeamManagersKpiKind>();
   const qc = useQueryClient();
 
   const handleSectionChange = useCallback(
@@ -620,16 +624,36 @@ export function OwnerManagersPage() {
     [dealershipQuery.data],
   );
 
-  const coveredStoreIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const m of managers) {
-      if (m.organization_id) ids.add(m.organization_id);
-    }
-    return ids;
-  }, [managers]);
+  const scopedPendingInvites = useMemo(() => {
+    const pending = invitations.filter((inv) => inv.status === 'pending');
+    if (!activeId) return pending.length;
+    return pending.filter((inv) => inv.organization_id === activeId).length;
+  }, [invitations, activeId]);
 
-  const storesCovered = coveredStoreIds.size;
-  const storesNeedingManager = Math.max(0, dealerships.length - storesCovered);
+  const kpiContext = useMemo(
+    () =>
+      buildTeamManagersKpiContext(managers, dealerships, scopedPendingInvites, {
+        branchId: activeId,
+        branchName: activeBranch?.name ?? null,
+      }),
+    [managers, dealerships, scopedPendingInvites, activeId, activeBranch?.name],
+  );
+
+  const kpiTotals = useMemo(() => computeTeamManagersKpiTotals(kpiContext), [kpiContext]);
+
+  const openKpi = useCallback(
+    (kind: TeamManagersKpiKind) => {
+      kpi.toggle(kind);
+    },
+    [kpi],
+  );
+
+  const handleInviteFromCoverage = useCallback(
+    (storeId: string) => {
+      openHire('admin', storeId);
+    },
+    [],
+  );
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -658,9 +682,42 @@ export function OwnerManagersPage() {
   }, [invitations, q, storeFilter]);
 
   const loading = managersQuery.isLoading || dealershipQuery.isLoading;
-  const coursesThisWeek = managers.reduce((n, m) => n + (m.courses_this_week ?? 0), 0);
-  const pendingReviews = managers.reduce((n, m) => n + (m.pending_reviews ?? 0), 0);
-  const coursesCreated = managers.reduce((n, m) => n + (m.courses_created ?? 0), 0);
+
+  const managersCaptionParts = [
+    kpiTotals.storeCount > 0
+      ? `${kpiTotals.storesCovered}/${kpiTotals.storeCount} stores covered`
+      : null,
+    kpiTotals.managersWithQueue > 0
+      ? `${kpiTotals.managersWithQueue} with queue`
+      : null,
+    kpiTotals.pendingInvites > 0 ? `${kpiTotals.pendingInvites} pending invites` : null,
+  ].filter(Boolean);
+
+  const coursesCaptionParts = [
+    kpiTotals.coursesCreated > 0 ? `${kpiTotals.coursesCreated} in libraries` : null,
+    kpiTotals.managersPublishedWeek > 0
+      ? `${kpiTotals.managersPublishedWeek} manager${kpiTotals.managersPublishedWeek === 1 ? '' : 's'} shipped`
+      : null,
+    kpiTotals.enrollmentsThisWeek > 0
+      ? `${kpiTotals.enrollmentsThisWeek} enrollments`
+      : null,
+  ].filter(Boolean);
+
+  const queueCaptionParts = [
+    kpiTotals.managersWithQueue > 0
+      ? `${kpiTotals.managersWithQueue} manager${kpiTotals.managersWithQueue === 1 ? '' : 's'}`
+      : null,
+    kpiTotals.maxOldestPendingHours != null
+      ? `oldest ${Math.round(kpiTotals.maxOldestPendingHours)}h`
+      : null,
+  ].filter(Boolean);
+
+  const coverageCaptionParts = [
+    kpiTotals.storesNeedingManager > 0 && kpiTotals.storeCount > 0
+      ? `${kpiTotals.storesNeedingManager} open rooftop${kpiTotals.storesNeedingManager === 1 ? '' : 's'}`
+      : null,
+    kpiTotals.pendingInvites > 0 ? `${kpiTotals.pendingInvites} invites out` : null,
+  ].filter(Boolean);
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -672,29 +729,36 @@ export function OwnerManagersPage() {
           !loading && managersQuery.isSuccess ? (
             <>
               <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                {managers.length}
+                {kpiTotals.managerCount}
               </span>{' '}
-              manager{managers.length !== 1 ? 's' : ''}
-              {pendingInviteCount > 0 ? (
+              manager{kpiTotals.managerCount !== 1 ? 's' : ''}
+              {activeBranch?.name ? (
                 <>
                   {' '}
-                  ·{' '}
-                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {pendingInviteCount}
-                  </span>{' '}
-                  pending invite{pendingInviteCount !== 1 ? 's' : ''}
+                  at{' '}
+                  <span className="font-semibold text-[color:var(--t1)]">{activeBranch.name}</span>
                 </>
               ) : null}
-              {dealerships.length > 0 ? (
+              {scopedPendingInvites > 0 ? (
                 <>
                   {' '}
                   ·{' '}
                   <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {storesCovered}
+                    {scopedPendingInvites}
+                  </span>{' '}
+                  pending invite{scopedPendingInvites !== 1 ? 's' : ''}
+                </>
+              ) : null}
+              {kpiTotals.storeCount > 0 ? (
+                <>
+                  {' '}
+                  ·{' '}
+                  <span className="font-semibold tabular-nums text-[color:var(--t1)]">
+                    {kpiTotals.storesCovered}
                   </span>{' '}
                   of{' '}
                   <span className="font-semibold tabular-nums text-[color:var(--t1)]">
-                    {dealerships.length}
+                    {kpiTotals.storeCount}
                   </span>{' '}
                   stores covered
                 </>
@@ -714,69 +778,82 @@ export function OwnerManagersPage() {
         }
       />
 
-      <OwnerPageStack
-        kpis={
-          <PeopleKpiRow
-            metrics={[
-              {
-                title: 'Managers',
-                value: ownerKpiCount(loading, managers.length),
-                caption: 'Store admins on this rooftop',
-                icon: Users,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-                onClick: () => kpi.toggle('managers'),
-                selected: kpi.kind === 'managers',
-              },
-              {
-                title: 'Courses this week',
-                value: ownerKpiCount(loading, coursesThisWeek),
-                caption: `${coursesCreated} in their libraries`,
-                icon: BookOpen,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-                onClick: () => kpi.toggle('courses'),
-                selected: kpi.kind === 'courses',
-              },
-              {
-                title: 'Coaching queue',
-                value: ownerKpiCount(loading, pendingReviews),
-                caption:
-                  pendingReviews > 0 ? 'Flags waiting on managers' : 'No pending reviews',
-                icon: Clock3,
-                iconShell:
-                  pendingReviews > 0
-                    ? WORKSPACE_KPI_ICON_SHELL.amber
-                    : WORKSPACE_KPI_ICON_SHELL.emerald,
-                onClick: () => kpi.toggle('queue'),
-                selected: kpi.kind === 'queue',
-              },
-              {
-                title: 'Need a manager',
-                value: ownerKpiCount(loading, storesNeedingManager),
-                caption:
-                  storesNeedingManager > 0
-                    ? 'Invite an admin for each open store'
-                    : 'Every store has coverage',
-                icon: Shield,
-                iconShell:
-                  storesNeedingManager > 0
-                    ? WORKSPACE_KPI_ICON_SHELL.amber
-                    : WORKSPACE_KPI_ICON_SHELL.emerald,
-                onClick: () => kpi.toggle('coverage'),
-                selected: kpi.kind === 'coverage',
-              },
-            ]}
-          />
-        }
-        tabs={
-          <PageSectionTabBar
-            tabs={SECTION_TABS}
-            active={section}
-            onChange={handleSectionChange}
-            ariaLabel="Team sections"
-            className="overflow-x-auto"
-          />
-        }
-      >
+      <ViewMotion>
+        <OwnerPageStack
+          tabBarClassName="border-0"
+          kpis={
+            <PeopleKpiRow
+              singleRow
+              metrics={[
+                {
+                  title: 'Managers',
+                  value: ownerKpiCount(loading, kpiTotals.managerCount),
+                  caption:
+                    kpiTotals.managerCount === 0
+                      ? activeBranch?.name
+                        ? 'No store admin on this rooftop'
+                        : 'Invite admins per rooftop'
+                      : managersCaptionParts.join(' · ') || 'Store admins in scope',
+                  icon: Users,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                  onClick: () => openKpi('managers'),
+                  selected: kpi.kind === 'managers',
+                },
+                {
+                  title: 'Published this week',
+                  value: ownerKpiCount(loading, kpiTotals.coursesThisWeek),
+                  caption:
+                    kpiTotals.coursesThisWeek === 0
+                      ? 'No live publishes yet'
+                      : coursesCaptionParts.join(' · ') || 'Training shipped this week',
+                  icon: BookOpen,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                  onClick: () => openKpi('courses'),
+                  selected: kpi.kind === 'courses',
+                },
+                {
+                  title: 'Coaching queue',
+                  value: ownerKpiCount(loading, kpiTotals.pendingReviews),
+                  caption:
+                    kpiTotals.pendingReviews === 0
+                      ? 'No pending reviews'
+                      : queueCaptionParts.join(' · ') || 'Submissions waiting on managers',
+                  icon: Clock3,
+                  iconShell:
+                    kpiTotals.pendingReviews > 0
+                      ? WORKSPACE_KPI_ICON_SHELL.amber
+                      : WORKSPACE_KPI_ICON_SHELL.emerald,
+                  onClick: () => openKpi('queue'),
+                  selected: kpi.kind === 'queue',
+                },
+                {
+                  title: 'Need a manager',
+                  value: ownerKpiCount(loading, kpiTotals.storesNeedingManager),
+                  caption:
+                    kpiTotals.storesNeedingManager === 0
+                      ? 'Every rooftop has an admin'
+                      : coverageCaptionParts.join(' · ') || 'Invite from coverage drawer',
+                  icon: Shield,
+                  iconShell:
+                    kpiTotals.storesNeedingManager > 0
+                      ? WORKSPACE_KPI_ICON_SHELL.amber
+                      : WORKSPACE_KPI_ICON_SHELL.emerald,
+                  onClick: () => openKpi('coverage'),
+                  selected: kpi.kind === 'coverage',
+                },
+              ]}
+            />
+          }
+          tabs={
+            <PageSectionTabBar
+              tabs={SECTION_TABS}
+              active={section}
+              onChange={handleSectionChange}
+              ariaLabel="Team sections"
+              className="overflow-x-auto"
+            />
+          }
+        >
       {section === 'salesreps' ? (
           <RankingsTabContent asManager embedded />
       ) : section === 'invitations' ? (
@@ -1103,151 +1180,14 @@ export function OwnerManagersPage() {
         )}
       </div>
       )}
-      </OwnerPageStack>
-      <OwnerKpiBreakdownDrawer
-        open={kpi.kind != null}
+        </OwnerPageStack>
+      </ViewMotion>
+
+      <TeamManagersKpiDrawer
+        kind={kpi.kind}
+        context={kpiContext}
         onClose={kpi.clear}
-        value={
-          kpi.kind === 'managers'
-            ? ownerKpiCount(loading, managers.length)
-            : kpi.kind === 'courses'
-              ? ownerKpiCount(loading, coursesThisWeek)
-              : kpi.kind === 'queue'
-                ? ownerKpiCount(loading, pendingReviews)
-                : kpi.kind === 'coverage'
-                  ? ownerKpiCount(loading, storesNeedingManager)
-                  : undefined
-        }
-        title={
-          kpi.kind === 'managers'
-            ? 'Managers on the floor'
-            : kpi.kind === 'courses'
-              ? 'Who published this week'
-              : kpi.kind === 'queue'
-                ? 'Review queue by manager'
-                : 'Stores with no manager'
-        }
-        listTitle={
-          kpi.kind === 'coverage'
-            ? 'Stores without an admin'
-            : kpi.kind === 'queue'
-              ? 'Managers with a backlog'
-              : kpi.kind === 'courses'
-                ? 'Published this week'
-                : 'Store admins'
-        }
-        why={
-          kpi.kind === 'managers'
-            ? 'Store admins Hatch sees on each rooftop. Not HR headcount.'
-            : kpi.kind === 'courses'
-              ? 'Live Hatch publishes this week. Zero means that store is not shipping training.'
-              : kpi.kind === 'queue'
-                ? 'Learner submissions waiting on that manager. Oldest hours show stuck coaching.'
-                : 'No store admin. Invite from this list so coaching can run.'
-        }
-        stats={
-          kpi.kind === 'coverage'
-            ? [
-                { label: 'Uncovered', value: String(storesNeedingManager) },
-                { label: 'Covered', value: String(storesCovered) },
-                { label: 'Rooftops', value: String(dealerships.length) },
-              ]
-            : kpi.kind === 'queue'
-              ? [
-                  { label: 'Pending reviews', value: String(pendingReviews) },
-                  {
-                    label: 'Managers with a queue',
-                    value: String(managers.filter((m) => (m.pending_reviews ?? 0) > 0).length),
-                  },
-                  { label: 'Managers', value: String(managers.length) },
-                ]
-              : kpi.kind === 'courses'
-                ? [
-                    { label: 'This week', value: String(coursesThisWeek) },
-                    { label: 'Created (all time)', value: String(coursesCreated) },
-                    {
-                      label: 'Managers who shipped',
-                      value: String(managers.filter((m) => (m.courses_this_week ?? 0) > 0).length),
-                    },
-                  ]
-                : [
-                    { label: 'Managers', value: String(managers.length) },
-                    { label: 'Stores covered', value: `${storesCovered}/${dealerships.length}` },
-                    { label: 'Pending reviews', value: String(pendingReviews) },
-                  ]
-        }
-        items={
-          kpi.kind === 'coverage'
-            ? dealerships
-                .filter((d) => !coveredStoreIds.has(d.id))
-                .map((d) => ({
-                  id: d.id,
-                  title: d.name,
-                  detail: d.brand ?? 'No admin assigned',
-                  trailing: 'Invite',
-                  onSelect: () => {
-                    openHire('admin', d.id);
-                    kpi.clear();
-                  },
-                }))
-            : kpi.kind === 'queue'
-              ? managers
-                  .filter((m) => (m.pending_reviews ?? 0) > 0)
-                  .slice()
-                  .sort((a, b) => (b.pending_reviews ?? 0) - (a.pending_reviews ?? 0))
-                  .map((m) => ({
-                    id: m.id,
-                    title: m.full_name?.trim() || m.email,
-                    detail: [
-                      m.dealership_name ?? m.email,
-                      m.oldest_pending_hours != null
-                        ? `oldest ${Math.round(m.oldest_pending_hours)}h`
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · '),
-                    trailing: `${m.pending_reviews ?? 0} pending`,
-                  }))
-              : kpi.kind === 'courses'
-                ? managers
-                    .filter((m) => (m.courses_this_week ?? 0) > 0)
-                    .slice()
-                    .sort((a, b) => (b.courses_this_week ?? 0) - (a.courses_this_week ?? 0))
-                    .map((m) => ({
-                      id: m.id,
-                      title: m.full_name?.trim() || m.email,
-                      detail: `${m.dealership_name ?? m.email}${
-                        m.enrollments_this_week
-                          ? ` · ${m.enrollments_this_week} enrollments`
-                          : ''
-                      }`,
-                      trailing: `${m.courses_this_week ?? 0} course${(m.courses_this_week ?? 0) === 1 ? '' : 's'}`,
-                    }))
-                : managers.map((m) => ({
-                    id: m.id,
-                    title: m.full_name?.trim() || m.email,
-                    detail: m.dealership_name ?? m.email,
-                    trailing: roleLabel(m.role),
-                  }))
-        }
-        empty={
-          kpi.kind === 'coverage'
-            ? 'Every rooftop has an admin assigned.'
-            : kpi.kind === 'queue'
-              ? 'No pending reviews in queue.'
-              : kpi.kind === 'courses'
-                ? 'No publishes this week yet.'
-                : 'No managers loaded.'
-        }
-        footer={
-          kpi.kind === 'coverage'
-            ? 'Invite an admin for any store on this list.'
-            : kpi.kind === 'queue'
-              ? 'Clear the manager with the oldest pending hours first.'
-              : kpi.kind === 'courses'
-                ? 'Missing store? That admin has not published this week.'
-                : 'Use Coverage when a rooftop has no admin.'
-        }
+        onInviteStore={handleInviteFromCoverage}
       />
 
       <InviteManagerDialog

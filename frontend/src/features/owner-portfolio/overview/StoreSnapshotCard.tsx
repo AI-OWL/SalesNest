@@ -80,41 +80,33 @@ export function SnapshotHealthBadge({
 }: {
   score: number;
   insufficient?: boolean;
-  /** Table rows use a smaller badge. */
+  /** Table rows use a slightly smaller score. */
   compact?: boolean;
 }) {
-  const sizeClass = compact ? 'size-9 text-sn-sm' : 'size-11 text-sn-base';
-
   if (insufficient) {
     return (
-      <div
-        className={cn(
-          'flex shrink-0 items-center justify-center rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s3)]',
-          sizeClass,
-        )}
-        aria-label="Still gathering data, not yet scored"
-      >
-        <span className="text-sn-xs text-[color:var(--t3)]">—</span>
-      </div>
+      <span className="text-sn-sm text-[color:var(--t3)]" aria-label="Still gathering data, not yet scored">
+        —
+      </span>
     );
   }
   const atRisk = score < 50;
   const watch = score >= 50 && score < 75;
   return (
-    <div
+    <span
       className={cn(
-        'flex shrink-0 flex-col items-center justify-center rounded-[10px] border tabular-nums',
-        sizeClass,
+        'shrink-0 font-bold tabular-nums leading-none',
+        compact ? 'text-sn-base' : 'text-sn-lg',
         atRisk
-          ? 'border-[color:color-mix(in_oklab,var(--r)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--r)_10%,var(--s2))]'
+          ? 'text-[color:var(--r)]'
           : watch
-            ? 'border-[color:color-mix(in_oklab,var(--a)_35%,var(--line2))] bg-[color:color-mix(in_oklab,var(--a)_10%,var(--s2))]'
-            : 'border-[color:color-mix(in_oklab,var(--g)_30%,var(--line2))] bg-[color:color-mix(in_oklab,var(--g)_8%,var(--s2))]',
+            ? 'text-[color:var(--a)]'
+            : 'text-[color:var(--g)]',
       )}
       aria-label={`Health score ${score}`}
     >
-      <span className="font-bold leading-none text-[color:var(--t1)]">{score}</span>
-    </div>
+      {score}
+    </span>
   );
 }
 
@@ -126,12 +118,12 @@ export function StoreSnapshotCard({
   store,
   index,
   onOpen,
-  scoreLine,
+  healthSubline,
 }: {
   store: StoreSnapshot;
   index: number;
   onOpen: () => void;
-  scoreLine?: string;
+  healthSubline?: string;
 }) {
   const dnaDays = store.dna_days_ago ?? null;
   const place = [store.city, store.region].filter(Boolean).join(', ') || store.region;
@@ -172,15 +164,13 @@ export function StoreSnapshotCard({
 
       <div className="space-y-3">
         {store.data_insufficient ? (
-          <p className="text-sn-sm leading-snug text-[color:var(--t2)]">
-            {store.dealership_name} — still gathering data, not yet scored.
-          </p>
+          <p className="text-sn-sm text-[color:var(--t2)]">Gathering data — not scored yet.</p>
         ) : (
           <>
-            <TrendRow delta={store.trend_7d} />
-            {scoreLine ? (
-              <p className="text-sn-xs leading-snug text-[color:var(--t2)]">{scoreLine}</p>
+            {healthSubline ? (
+              <p className="text-sn-sm font-medium text-[color:var(--t2)]">{healthSubline}</p>
             ) : null}
+            <TrendRow delta={store.trend_7d} />
             <div className="grid grid-cols-2 gap-3">
               <CompletionBar pct={store.module_completion_pct} />
               <div>

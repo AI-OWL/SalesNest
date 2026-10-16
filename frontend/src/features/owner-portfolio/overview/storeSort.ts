@@ -44,9 +44,22 @@ export function snapshotHealthLabel(key: SnapshotHealthKey): string {
   }
 }
 
+/** One short line for snapshot table/cards — not the long portfolio score paragraph. */
+export function snapshotHealthSubline(
+  store: StoreSnapshot,
+  rank?: { rank: number; of: number } | null,
+): string {
+  if (store.data_insufficient) return 'Gathering data';
+  const label = snapshotHealthLabel(snapshotHealthKey(store));
+  if (!rank || rank.of <= 1) return label;
+  if (rank.rank === 1) return `${label} · needs attention first`;
+  if (rank.rank === rank.of) return `${label} · strongest`;
+  return label;
+}
+
+/** Advanced filters only (health bands use SnapshotHealthPills). */
 export function countActiveSnapshotFilters(filters: SnapshotFilters): number {
   return (
-    filters.health.length +
     filters.types.length +
     filters.regions.length +
     filters.cities.length +

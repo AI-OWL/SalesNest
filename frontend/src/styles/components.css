@@ -780,6 +780,12 @@
   color: inherit;
 }
 
+/* Blue primary actions in table cells (e.g. Branches → Invite admin). */
+.sn-data-table tbody td .sn-table-primary-btn,
+.sn-data-table tbody td .sn-table-primary-btn svg {
+  color: #fff;
+}
+
 /* Analytics card inner placeholders — low contrast on --s1 / --s3, not page --bg */
 .sn-analytics-placeholder {
   background: linear-gradient(

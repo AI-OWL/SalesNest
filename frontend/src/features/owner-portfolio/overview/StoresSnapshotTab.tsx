@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Building2, LayoutGrid, List, Search, UserPlus, X } from 'lucide-react';
-import { formatLocationScore, locationRiskRanks, type LocationScoreInput } from '@/lib/wording';
+import { locationRiskRanks, type LocationScoreInput } from '@/lib/wording';
 import { cn } from '@/lib/utils';
 import type { StoreSnapshot } from '@/features/owner-portfolio/api';
 import { TrendSparkline } from '@/components/analytics/analyticsUi';
@@ -22,6 +22,7 @@ import {
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { SnapshotFiltersBar } from './SnapshotFiltersBar';
+import { SnapshotHealthPills } from './SnapshotHealthPills';
 import {
   SnapshotHealthBadge,
   SnapshotModuleBar,
@@ -32,6 +33,7 @@ import {
   filterAndSortStores,
   healthTrendStroke,
   snapshotHealthKey,
+  snapshotHealthSubline,
   storeHealthTrendSeries,
   type SnapshotFilters,
   type SnapshotHealthKey,
@@ -107,11 +109,11 @@ function StoresTable({
   total,
   pageSize,
   onPageChange,
-  scoreLines,
+  healthRanks,
 }: {
   rows: StoreSnapshot[];
   onOpenStore: (id: string) => void;
-  scoreLines?: Map<string, string>;
+  healthRanks: Map<string, { rank: number; of: number }>;
   empty: ReactNode;
   page: number;
   pageCount: number;
@@ -170,15 +172,16 @@ function StoresTable({
                   </TeamTableCell>
                   <TeamTableCell compact>
                     {s.data_insufficient ? (
-                      <SnapshotDash />
+                      <div className="flex flex-col gap-1">
+                        <SnapshotDash />
+                        <span className="text-sn-xs text-[color:var(--t2)]">Gathering data</span>
+                      </div>
                     ) : (
-                      <div className="flex items-start gap-2.5">
+                      <div className="flex flex-col items-start gap-1">
                         <SnapshotHealthBadge score={s.health_score} compact />
-                        {scoreLines?.get(s.dealership_id) ? (
-                          <p className="line-clamp-2 max-w-[9rem] pt-0.5 text-sn-xs leading-snug text-[color:var(--t2)]">
-                            {scoreLines.get(s.dealership_id)}
-                          </p>
-                        ) : null}
+                        <span className="text-sn-xs font-medium text-[color:var(--t2)]">
+                          {snapshotHealthSubline(s, healthRanks.get(s.dealership_id))}
+                        </span>
                       </div>
                     )}
                   </TeamTableCell>
@@ -276,7 +279,7 @@ export function StoresSnapshotTab({
     () => stores.filter((s) => s.flagged_reps > 0).length,
     [stores],
   );
-  const scoreLines = useMemo(() => {
+  const healthRanks = useMemo(() => {
     const input: LocationScoreInput[] = stores.map((store) => ({
       id: store.dealership_id,
       name: store.dealership_name,
@@ -284,10 +287,7 @@ export function StoresSnapshotTab({
       trend7d: store.trend_7d,
       insufficient: Boolean(store.data_insufficient),
     }));
-    const ranks = locationRiskRanks(input);
-    const lines = new Map<string, string>();
-    for (const location of input) lines.set(location.id, formatLocationScore(location, ranks));
-    return lines;
+    return locationRiskRanks(input);
   }, [stores]);
 
   useEffect(() => {
@@ -345,6 +345,12 @@ export function StoresSnapshotTab({
 
   return (
     <div className="space-y-4">
+      <SnapshotHealthPills
+        filters={filters}
+        onChange={handleFiltersChange}
+        healthCounts={healthCounts}
+      />
+
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <SnapshotFiltersBar
           filters={filters}
@@ -453,7 +459,7 @@ export function StoresSnapshotTab({
           total={paged.totalItems}
           pageSize={paged.pageSize}
           onPageChange={paged.setPage}
-          scoreLines={scoreLines}
+          healthRanks={healthRanks}
         />
       ) : (
         <div className="space-y-4">
@@ -466,7 +472,7 @@ export function StoresSnapshotTab({
                   key={s.dealership_id}
                   store={s}
                   index={i}
-                  scoreLine={scoreLines.get(s.dealership_id)}
+                  healthSubline={snapshotHealthSubline(s, healthRanks.get(s.dealership_id))}
                   onOpen={() => onOpenStore(s.dealership_id)}
                 />
               ))}

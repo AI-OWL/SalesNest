@@ -38,8 +38,9 @@ import {
   parsePracticeAgainMeta,
 } from '@/features/training/practiceAgainHref';
 import { cn } from '@/lib/utils';
-import { humanizeDisplayList, PRACTICE_AGAIN_WITH_HATCH } from '@/lib/copy/humanize';
-import { PracticeTranscriptReplay } from '@/components/training/PracticeTranscriptReplay';
+import { humanizeDisplayList, humanizeDisplayText, PRACTICE_AGAIN_WITH_HATCH } from '@/lib/copy/humanize';
+import { TrainingPostCallCoachingSections } from '@/components/training/TrainingPostCallCoachingSections';
+import { parseUserTurnCoachingFromMetrics } from '@/features/training/coachingMetricDetail';
 import { CallRecordingReplay } from '@/features/training/components/CallRecordingReplay';
 import { HATCH_ERROR_ALERT_BANNER_CLASS, REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { RepKpiCard } from '@/features/analytics/rep/RepKpiCard';
@@ -243,7 +244,7 @@ function buildDebriefNarrative(
   }
   if (userTurns + aiTurns > 0) {
     lines.push(
-      `You spoke **${userTurns}** times. ${customerName} spoke **${aiTurns}** times. Scroll the replay below for quick tips under your lines.`,
+      `You spoke **${userTurns}** times. ${customerName} spoke **${aiTurns}** times. Open **What happened** below for coaching, then the full transcript.`,
     );
   }
   if (friendlyStrengths.length) {
@@ -319,10 +320,10 @@ function AISessionDebriefSection({
                     {parts.map((part, j) =>
                       j % 2 === 1 ? (
                         <strong key={j} className="text-[color:var(--t1)]">
-                          {part}
+                          {humanizeDisplayText(part)}
                         </strong>
                       ) : (
-                        part
+                        humanizeDisplayText(part)
                       ),
                     )}
                   </span>
@@ -744,7 +745,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           low.includes('too short')
             ? 'Your call was too short to grade. Try a longer conversation next time.'
             : recoverable
-              ? "Analysis isn't ready yet — we'll keep checking. You can also tap Retry."
+              ? "Analysis isn't ready yet. We'll keep checking. You can also tap Retry."
               : err
         );
         return false;
@@ -892,7 +893,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           setIsGenerating(false);
           setScoringError((prev) =>
             prev ??
-              'Analysis is taking longer than usual. Tap Retry — your transcript is saved.',
+              'Analysis is taking longer than usual. Tap Retry. Your transcript is saved.',
           );
         }
       }
@@ -1002,41 +1003,15 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
     [sessionMeta],
   );
 
-  const userTurnCoaching = useMemo((): UserTurnCoaching[] => {
-    const raw = scoreData?.metrics?.user_turn_coaching;
-    if (!Array.isArray(raw)) return [];
-    return raw
-      .filter(
-        (x): x is UserTurnCoaching =>
-          Boolean(x) &&
-          typeof x === 'object' &&
-          typeof (x as UserTurnCoaching).user_said === 'string' &&
-          (x as UserTurnCoaching).user_said.trim().length > 0,
-      )
-      .map((x) => ({
-        user_said: String((x as UserTurnCoaching).user_said).trim(),
-        what_was_wrong:
-          typeof (x as UserTurnCoaching).what_was_wrong === 'string'
-            ? (x as UserTurnCoaching).what_was_wrong
-            : undefined,
-        better_approach:
-          typeof (x as UserTurnCoaching).better_approach === 'string'
-            ? (x as UserTurnCoaching).better_approach
-            : undefined,
-        coaching:
-          typeof (x as UserTurnCoaching).coaching === 'string'
-            ? (x as UserTurnCoaching).coaching
-            : undefined,
-      }));
-  }, [scoreData?.metrics]);
+  const userTurnCoaching = useMemo(
+    (): UserTurnCoaching[] => parseUserTurnCoachingFromMetrics(scoreData?.metrics),
+    [scoreData?.metrics],
+  );
 
   const coachingByIndex = useMemo(
     () => coachingByTranscriptIndex(transcript, userTurnCoaching),
     [transcript, userTurnCoaching],
   );
-
-  const whatHappened =
-    typeof scoreData?.metrics?.what_happened === 'string' ? scoreData.metrics.what_happened.trim() : '';
 
   const handleDownloadPdf = async () => {
     try {
@@ -1148,7 +1123,7 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
               {isUploadedCall ? 'Call analysis' : 'Hatch practice'}
             </p>
             <h1 className="text-[clamp(1.375rem,3vw,1.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-[color:var(--t1)]">
-              {isUploadedCall ? 'Your call analysis' : 'Your practice analysis'}
+              {isUploadedCall ? 'Call analysis' : 'Practice analysis'}
             </h1>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -1272,43 +1247,18 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
           />
         ) : null}
 
-        {(whatHappened || userTurnCoaching.length > 0) && (
-          <section className="space-y-6">
-            {whatHappened ? (
-              <div>
-                <h2 className="text-sn-md font-semibold text-[color:var(--t1)]">What happened</h2>
-                <p className="mt-3 max-w-3xl text-sn-base leading-relaxed text-[color:var(--t2)]">{whatHappened}</p>
-              </div>
-            ) : null}
-            {userTurnCoaching.length > 0 ? (
-              <div>
-                <h2 className="text-sn-md font-semibold text-[color:var(--t1)]">What to say instead</h2>
-                <ul className="mt-3 space-y-3">
-                  {userTurnCoaching.map((item, index) => (
-                    <li key={index} className="rounded-xl bg-[color:var(--s2)]/70 px-4 py-3">
-                      <p className="text-sn-sm text-[color:var(--t2)]">
-                        <span className="font-semibold text-[color:var(--t1)]">Said. </span>
-                        {item.user_said}
-                      </p>
-                      {item.what_was_wrong ? (
-                        <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
-                          <span className="font-semibold text-[color:var(--t1)]">What happened. </span>
-                          {item.what_was_wrong}
-                        </p>
-                      ) : null}
-                      {item.better_approach ? (
-                        <p className="mt-1.5 text-sn-sm text-[color:var(--t2)]">
-                          <span className="font-semibold text-[color:var(--t1)]">Say this. </span>
-                          {item.better_approach}
-                        </p>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-          </section>
-        )}
+        {transcript.length > 0 || userTurns > 0 ? (
+          <TrainingPostCallCoachingSections
+            coachingItems={userTurnCoaching}
+            transcript={transcript}
+            personaName={customerName}
+            coachingByIndex={coachingByIndex}
+            isLoadingCoaching={isGenerating && !scoreData}
+            hasScoreData={Boolean(scoreData)}
+            userTurnCount={userTurns}
+            showCoachingHint={Boolean(scoreData && userTurnCoaching.length === 0 && userTurns > 0 && !isGenerating)}
+          />
+        ) : null}
 
         {isPlayground && !isGenerating ? (
           <div className="flex flex-wrap items-center gap-2 text-sn-xs text-[color:var(--t3)]">
@@ -1330,14 +1280,6 @@ function ResultsPageInner({ params }: { params: { sessionId?: string } }) {
             />
           </div>
         ) : null}
-
-        <PracticeTranscriptReplay
-          messages={transcript}
-          personaName={customerName}
-          coachingByIndex={coachingByIndex}
-          showCoachingHint={Boolean(scoreData && userTurnCoaching.length === 0 && userTurns > 0 && !isGenerating)}
-          defaultOpen
-        />
 
         {/* Footer actions */}
         <div className="flex flex-wrap items-center gap-4 pt-4">

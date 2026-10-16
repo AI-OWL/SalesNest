@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api/authFetch';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 
 type RepNote = {
   message: string | null;
@@ -53,10 +54,10 @@ export function DeliveryCoachingNote({ sessionId }: { sessionId: string }) {
       className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3"
     >
       {note.message ? (
-        <p className="text-sn-sm font-medium text-[color:var(--t1)]">{note.message}</p>
+        <p className="text-sn-sm font-medium text-[color:var(--t1)]">{humanizeDisplayText(note.message)}</p>
       ) : null}
       {note.pace_note ? (
-        <p className="mt-1 text-sn-sm text-[color:var(--t2)]">{note.pace_note}</p>
+        <p className="mt-1 text-sn-sm text-[color:var(--t2)]">{humanizeDisplayText(note.pace_note)}</p>
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         {note.message ? (

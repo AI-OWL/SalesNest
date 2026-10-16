@@ -11,9 +11,9 @@ import {
   Play,
   RotateCcw,
   RotateCw,
-  Sparkles,
   Square,
 } from 'lucide-react';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 import { cn } from '@/lib/utils';
 import {
   useCallRecordingReplay,
@@ -484,7 +484,7 @@ export function CallRecordingReplay({
               >
                 {currentLine.speaker === 'user' ? 'You' : personaName}
               </span>
-              {currentLine.text}
+              {humanizeDisplayText(currentLine.text)}
             </p>
           ) : (
             <p className="text-sn-sm text-[color:var(--t3)]">
@@ -591,36 +591,40 @@ export function CallRecordingReplay({
                     >
                       {clock(m.start_ms)}
                     </button>
-                    <p className="min-w-0 flex-1 truncate text-sn-sm font-semibold text-[color:var(--t1)]">{m.title}</p>
+                    <p className="min-w-0 flex-1 truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                      {humanizeDisplayText(m.title)}
+                    </p>
                   </div>
 
                   <div className="mt-3 space-y-2">
                     {m.buyer_line ? (
                       <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         <span className="mr-1.5 font-semibold text-[color:var(--t1)]">{personaName}</span>
-                        &ldquo;{m.buyer_line}&rdquo;
+                        &ldquo;{humanizeDisplayText(m.buyer_line)}&rdquo;
                       </p>
                     ) : null}
                     {m.rep_line ? (
                       <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         <span className="mr-1.5 font-semibold text-[color:var(--blue)]">You</span>
-                        &ldquo;{m.rep_line}&rdquo;
+                        &ldquo;{humanizeDisplayText(m.rep_line)}&rdquo;
                       </p>
                     ) : null}
                     {m.why && m.status !== 'handled' ? (
                       <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         <span className="mr-1.5 font-semibold text-[color:var(--t1)]">Why it missed</span>
-                        {m.why}
+                        {humanizeDisplayText(m.why)}
                       </p>
                     ) : null}
                   </div>
 
                   {m.better_line && m.status !== 'handled' ? (
                     <div className="mt-3 rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)] px-3 py-2.5 ring-1 ring-inset ring-[color:var(--bb)]">
-                      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
-                        <Sparkles className="size-3" aria-hidden /> Say this instead
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
+                        Say this instead
                       </p>
-                      <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t1)]">{m.better_line}</p>
+                      <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t1)]">
+                        {humanizeDisplayText(m.better_line)}
+                      </p>
                     </div>
                   ) : null}
 

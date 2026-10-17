@@ -1,9 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Building2, Flame, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Eye, Flame } from 'lucide-react';
 import {
   fetchPortfolioOverview,
   type PortfolioOverview as OverviewData,
@@ -11,7 +10,7 @@ import {
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import { A_BODY, A_META, ViewMotion } from '@/components/analytics/analyticsUi';
+import { A_BODY, ViewMotion } from '@/components/analytics/analyticsUi';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -23,10 +22,12 @@ import { BiggestRisksTab } from './BiggestRisksTab';
 import { PortfolioTrendTab } from './PortfolioTrendTab';
 import { StoreReportDialog } from './StoreReportDialog';
 import { KpiBreakdownDrawer, type KpiDrawerKind } from './KpiBreakdownDrawer';
+import {
+  computePortfolioHealthTotals,
+  type PortfolioKpiKind,
+} from './portfolioHealthKpi';
 import { formatAsOf } from './storeSort';
 import { OwnerNoBranchesEmpty, useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
-import { RecentNotificationsCard } from '@/components/notifications/RecentNotificationsCard';
-
 type TabId = 'stores' | 'risks' | 'trends';
 type RangeKey = '90d' | '6m' | '12m';
 
@@ -71,13 +72,16 @@ export function PortfolioOverview() {
     setReportStoreId(dealershipId);
   };
 
-  const openKpi = (kind: NonNullable<KpiDrawerKind>) => {
-    // Open from already-loaded overview payload — no refetch.
+  const openKpi = (kind: PortfolioKpiKind) => {
     setKpiDrawer(kind);
   };
 
   if (!hasBranches) {
     return <OwnerNoBranchesEmpty />;
+  }
+
+  if ((overview.isPending || overview.isFetching) && !data) {
+    return null;
   }
 
   if ((overview.error || !data) && !overview.isFetching) {
@@ -121,8 +125,12 @@ export function PortfolioOverview() {
         kind={kpiDrawer}
         stores={data.stores}
         risks={data.risks}
+        counts={{
+          onFire: data.on_fire_count,
+          watch: data.watch_count,
+          healthy: data.healthy_count,
+        }}
         onClose={() => setKpiDrawer(null)}
-        onOpenStore={openStore}
       />
     </>
   );
@@ -154,9 +162,21 @@ function PortfolioOverviewReady({
   compareYoy: boolean;
   setCompareYoy: (v: boolean) => void;
   onOpenStore: (id: string) => void;
-  onOpenKpi: (k: NonNullable<KpiDrawerKind>) => void;
+  onOpenKpi: (k: PortfolioKpiKind) => void;
   kpiDrawer: KpiDrawerKind;
 }) {
+  const healthTotals = useMemo(
+    () =>
+      computePortfolioHealthTotals(data.stores, data.risks, {
+        onFire: data.on_fire_count,
+        watch: data.watch_count,
+        healthy: data.healthy_count,
+      }),
+    [data],
+  );
+
+  const openRiskCount = healthTotals.openRisks;
+
   const weakestName = useMemo(() => {
     const worst = [...data.stores]
       .filter((s) => !s.data_insufficient)
@@ -181,40 +201,37 @@ function PortfolioOverviewReady({
 
       <ViewMotion>
         <OwnerPageStack
+          tabBarClassName="border-0"
           kpis={
             <PeopleKpiRow
+              singleRow
               metrics={[
                 {
-                  title: 'Stores on fire',
+                  title: 'On fire',
                   value: String(data.on_fire_count),
-                  caption:
-                    data.on_fire_count === 0
-                      ? 'Health 50 or better across the board'
-                      : `${data.watch_count} more on watch`,
+                  caption: data.on_fire_count === 0 ? 'None under 50' : 'Health under 50',
                   icon: Flame,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
                   onClick: () => onOpenKpi('on_fire'),
                   selected: kpiDrawer === 'on_fire',
                 },
                 {
-                  title: 'Open risks',
-                  value: String(data.risks.filter((risk) => risk.status !== 'resolved').length),
-                  caption: 'Needs intervention',
-                  icon: AlertTriangle,
+                  title: 'On watch',
+                  value: String(data.watch_count),
+                  caption: data.watch_count > 0 ? 'Yellow band' : 'All clear',
+                  icon: Eye,
                   iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-                  onClick: () => onOpenKpi('risk_impact'),
-                  selected: kpiDrawer === 'risk_impact',
+                  onClick: () => onOpenKpi('watch'),
+                  selected: kpiDrawer === 'watch',
                 },
                 {
-                  title: 'Rooftops tracked',
-                  value: String(data.stores.length),
-                  caption: data.regions.length
-                    ? data.regions.slice(0, 4).join(' · ')
-                    : 'Across your group',
-                  icon: Building2,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-                  onClick: () => onOpenKpi('rooftops'),
-                  selected: kpiDrawer === 'rooftops',
+                  title: 'Open risks',
+                  value: String(openRiskCount),
+                  caption: openRiskCount > 0 ? 'Needs action' : 'Clear',
+                  icon: AlertTriangle,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+                  onClick: () => onOpenKpi('risk_impact'),
+                  selected: kpiDrawer === 'risk_impact',
                 },
               ]}
             />
@@ -235,7 +252,6 @@ function PortfolioOverviewReady({
           }
         >
           <>
-        <RecentNotificationsCard className="mb-4 h-full min-h-[280px] w-full max-w-2xl" />
         <div role="tabpanel" className="relative z-0 min-h-[320px]">
           {tab === 'stores' ? (
             <StoresSnapshotTab
@@ -264,23 +280,6 @@ function PortfolioOverviewReady({
               onCompareChange={setCompareYoy}
             />
           ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[color:var(--line2)] pt-4">
-          <Link
-            href="/owner/leaderboards"
-            className="inline-flex items-center gap-1.5 text-sn-sm font-medium text-[color:var(--blue)] transition-colors hover:underline"
-          >
-            <TrendingUp className="size-3.5" aria-hidden />
-            Leaderboards
-          </Link>
-          <Link
-            href="/owner/benchmarking"
-            className="inline-flex items-center gap-1.5 text-sn-sm font-medium text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)] hover:underline"
-          >
-            Full benchmarking
-          </Link>
-          <p className={A_META}>Open any store for the full branch report.</p>
         </div>
           </>
         </OwnerPageStack>

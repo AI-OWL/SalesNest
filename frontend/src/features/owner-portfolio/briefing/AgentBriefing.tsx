@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, ClipboardCheck, Mail } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, Flame, Mail } from 'lucide-react';
 import {
   actOnDigestEntry,
   bulkApproveActions,
@@ -14,10 +14,11 @@ import {
 } from './api';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
-import {
-  OwnerKpiBreakdownDrawer,
-  useOwnerKpiDrawer,
-} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { useOwnerKpiDrawer } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { BriefingKpiDrawer } from './BriefingKpiDrawer';
+import { computeBriefingKpiTotals, type BriefingKpiKind } from './briefingKpi';
+import { digestPriorityWord } from './shared';
+import { ViewMotion } from '@/components/analytics/analyticsUi';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -27,6 +28,7 @@ import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { WeeklyDigestTab } from './digest/WeeklyDigestTab';
 import { ActionItemsTab } from './actions/ActionItemsTab';
 import { AlertsHistoryTab } from './history/AlertsHistoryTab';
@@ -34,9 +36,9 @@ import { AlertsHistoryTab } from './history/AlertsHistoryTab';
 type TabId = 'digest' | 'actions' | 'history';
 
 const SECTION_TABS = [
-  { id: 'digest' as const, label: 'Weekly Digest' },
-  { id: 'actions' as const, label: 'Action Items & Approvals' },
-  { id: 'history' as const, label: 'Alerts History' },
+  { id: 'digest' as const, label: 'Digest' },
+  { id: 'actions' as const, label: 'Approvals' },
+  { id: 'history' as const, label: 'History' },
 ];
 
 /**
@@ -45,7 +47,7 @@ const SECTION_TABS = [
 export function AgentBriefing() {
   const [tab, setTab] = useState<TabId>('digest');
   const [actingId, setActingId] = useState<string | null>(null);
-  const kpi = useOwnerKpiDrawer<'unread' | 'pending' | 'resolved'>();
+  const kpi = useOwnerKpiDrawer<BriefingKpiKind>();
   const qc = useQueryClient();
   const { activeId } = useOwnerActiveBranch();
   const briefingKey = [...ownerBriefingQueryKey, activeId ?? 'none'] as const;
@@ -112,7 +114,7 @@ export function AgentBriefing() {
     },
   });
 
-  if (briefing.isLoading && !briefing.data) return null;
+  if ((briefing.isPending || briefing.isFetching) && !briefing.data) return <OwnerPageLoading />;
 
   if (briefing.error) {
     return (
@@ -129,89 +131,88 @@ export function AgentBriefing() {
     );
   }
 
-  if (!briefing.data) return null;
+  if (!briefing.data) return <OwnerPageLoading />;
 
   const data = briefing.data;
-  const resolvedRate = data.alerts_history.summary.resolution_rate_within_window;
-  const storesFlagged = new Set(
-    data.digest.entries.filter((e) => !e.is_snoozed).map((e) => e.store_id),
-  ).size;
-  const openKpi = (kind: 'unread' | 'pending' | 'resolved', nextTab: TabId) => {
-    if (kpi.kind !== kind) setTab(nextTab);
+  const kpiTotals = computeBriefingKpiTotals(data);
+  const openKpi = (kind: BriefingKpiKind) => {
     kpi.toggle(kind);
   };
-  const unreadEntries = data.digest.entries.filter(
-    (e) => e.read_status === 'unread' && !e.is_snoozed,
-  );
-  const topicLabel = (cat: string) =>
-    cat === 'people' ? 'People' : cat === 'training' ? 'Training' : cat === 'turnover' ? 'Turnover' : cat;
-  const unreadGroups = ['people', 'training', 'turnover'].map((cat) => {
-    const rows = unreadEntries.filter((e) => e.topic_category === cat);
-    return {
-      title: topicLabel(cat),
-      count: rows.length,
-      items: rows
-        .slice()
-        .sort((a, b) => b.severity - a.severity)
-        .map((e) => ({
-          id: e.id,
-          title: e.headline,
-          detail: `${e.store_name} · ${e.detail_line}`,
-          trailing: `Sev ${e.severity}`,
-        })),
-    };
-  });
-  const resolvedRows = data.alerts_history.records
-    .filter((r) => r.outcome === 'resolved')
-    .slice()
-    .sort((a, b) => b.days_open - a.days_open)
-    .slice(0, 12);
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
         eyebrow="Executive Suite"
         title="Briefing"
-        subtitle={`Flags and approvals for ${data.group_name}.`}
+        subtitle={`Weekly flags and approvals for ${data.group_name}.`}
       />
 
+      <ViewMotion>
       <OwnerPageStack
+        tabBarClassName="border-0"
         kpis={
         <PeopleKpiRow
+          singleRow
           metrics={[
             {
-              title: 'Unread digest',
-              value: String(data.unread_count),
+              title: 'Unread',
+              value: String(kpiTotals.unread),
               caption:
-                storesFlagged > 0
-                  ? `${storesFlagged} store${storesFlagged === 1 ? '' : 's'} flagged`
-                  : 'Nothing open in digest',
+                kpiTotals.unread === 0
+                  ? 'Digest clear'
+                  : [
+                      kpiTotals.maxUnreadSeverity != null
+                        ? `Highest: ${digestPriorityWord(kpiTotals.maxUnreadSeverity)}`
+                        : null,
+                      kpiTotals.storesFlagged > 0
+                        ? `${kpiTotals.storesFlagged} store${kpiTotals.storesFlagged === 1 ? '' : 's'}`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || 'In digest',
               icon: Mail,
               iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-              onClick: () => openKpi('unread', 'digest'),
+              onClick: () => openKpi('unread'),
               selected: kpi.kind === 'unread',
             },
             {
-              title: 'Pending approvals',
-              value: String(data.pending_approvals_count),
+              title: 'High priority',
+              value: String(kpiTotals.urgent),
               caption:
-                data.pending_approvals_count > 0
-                  ? 'Waiting on your decision'
-                  : 'Approval queue clear',
-              icon: ClipboardCheck,
+                kpiTotals.urgent > 0
+                  ? 'Critical and high flags'
+                  : kpiTotals.stillOpen > 0
+                    ? `${kpiTotals.stillOpen} alert${kpiTotals.stillOpen === 1 ? '' : 's'} still open`
+                    : 'None high priority',
+              icon: Flame,
               iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
-              onClick: () => openKpi('pending', 'actions'),
+              onClick: () => openKpi('urgent'),
+              selected: kpi.kind === 'urgent',
+            },
+            {
+              title: 'Pending',
+              value: String(kpiTotals.pending),
+              caption:
+                kpiTotals.pending === 0
+                  ? 'Queue clear'
+                  : [
+                      kpiTotals.pendingDna > 0 ? `${kpiTotals.pendingDna} DNA` : null,
+                      kpiTotals.pendingModules > 0 ? `${kpiTotals.pendingModules} modules` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || 'Needs decision',
+              icon: ClipboardCheck,
+              iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+              onClick: () => openKpi('pending'),
               selected: kpi.kind === 'pending',
             },
             {
-              title: 'Resolved in 14 days',
-              value: `${resolvedRate}%`,
-              caption:
-                data.alerts_history.summary.recurrence_headline ||
-                `${data.alerts_history.summary.recurrence_rate}% recurrence`,
+              title: '14d closure',
+              value: `${kpiTotals.resolvedRate}%`,
+              caption: `Avg ${kpiTotals.avgDaysToClose}d · ${kpiTotals.recurrenceRate}% recur`,
               icon: CheckCircle2,
               iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-              onClick: () => openKpi('resolved', 'history'),
+              onClick: () => openKpi('resolved'),
               selected: kpi.kind === 'resolved',
             },
           ]}
@@ -255,97 +256,11 @@ export function AgentBriefing() {
           />
         ) : null}
       </OwnerPageStack>
-      <OwnerKpiBreakdownDrawer
-        open={kpi.kind != null}
+      </ViewMotion>
+      <BriefingKpiDrawer
+        kind={kpi.kind}
+        data={data}
         onClose={kpi.clear}
-        title={
-          kpi.kind === 'unread'
-            ? 'Unread digest flags'
-            : kpi.kind === 'pending'
-              ? 'Waiting on your decision'
-              : 'Closed in the last 14 days'
-        }
-        subtitle={data.group_name}
-        why={
-          kpi.kind === 'unread'
-            ? 'Unread flags are still sitting in Weekly Digest. Severity is the Hatch ranking — higher means a store is asking for an owner decision, not just a FYI.'
-            : kpi.kind === 'pending'
-              ? 'DNA updates and module pushes do not go live until you approve or decline. Pending items block training from matching what the store actually sells.'
-              : 'Resolution rate is closed alerts in this 14-day window. Recurrence means the same store came back — those need a different coaching move, not another dismiss.'
-        }
-        stats={
-          kpi.kind === 'unread'
-            ? [
-                { label: 'Unread', value: String(unreadEntries.length) },
-                { label: 'Stores', value: String(storesFlagged) },
-                {
-                  label: 'Highest sev',
-                  value: unreadEntries.length
-                    ? String(Math.max(...unreadEntries.map((e) => e.severity)))
-                    : '0',
-                },
-              ]
-            : kpi.kind === 'pending'
-              ? [
-                  { label: 'Pending', value: String(data.actions.pending.length) },
-                  {
-                    label: 'DNA',
-                    value: String(
-                      data.actions.pending.filter((a) => a.request_type === 'dna_update').length,
-                    ),
-                  },
-                  {
-                    label: 'Modules',
-                    value: String(
-                      data.actions.pending.filter((a) => a.request_type === 'module_push').length,
-                    ),
-                  },
-                ]
-              : [
-                  { label: 'Resolved', value: `${resolvedRate}%` },
-                  {
-                    label: 'Avg days',
-                    value: String(data.alerts_history.summary.avg_days_to_resolution),
-                  },
-                  {
-                    label: 'Recurrence',
-                    value: `${data.alerts_history.summary.recurrence_rate}%`,
-                  },
-                ]
-        }
-        groups={kpi.kind === 'unread' ? unreadGroups : undefined}
-        items={
-          kpi.kind === 'pending'
-            ? data.actions.pending.map((a) => ({
-                id: a.id,
-                title: a.headline,
-                detail: `${a.store_name} · ${a.reason_line}`,
-                trailing: String(a.request_type).replace('_', ' '),
-              }))
-            : kpi.kind === 'resolved'
-              ? resolvedRows.map((r) => ({
-                  id: r.id,
-                  title: r.detail?.headline || r.alert_type,
-                  detail: r.store_name ?? r.store_id,
-                  trailing: `${r.days_open}d open`,
-                }))
-              : undefined
-        }
-        empty={
-          kpi.kind === 'unread'
-            ? 'Digest is clear. Nothing unread is waiting on you.'
-            : kpi.kind === 'pending'
-              ? 'Approval queue is clear. Stores are not blocked on DNA or module pushes.'
-              : 'No resolved alerts in this window yet.'
-        }
-        footer={
-          kpi.kind === 'unread'
-            ? 'Next: open Weekly Digest and act on the highest-severity store first.'
-            : kpi.kind === 'pending'
-              ? 'Next: approve or decline on Action Items so training can ship.'
-              : data.alerts_history.summary.recurrence_headline ||
-                'Next: if recurrence is high, send the store back to Coaching instead of closing the same alert again.'
-        }
       />
     </div>
   );

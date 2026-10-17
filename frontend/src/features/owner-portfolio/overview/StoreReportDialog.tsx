@@ -1,260 +1,199 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import {
-  Building2,
-  GraduationCap,
-  TrendingUp,
-  UserPlus,
-  Users,
-} from 'lucide-react';
+import { UserPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { TrendSparkline } from '@/components/analytics/analyticsUi';
 import { fetchStoreReport, type StoreReport } from '@/features/owner-portfolio/api';
-import { formatAsOf } from './storeSort';
+import { shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
+import {
+  formatAsOf,
+  healthScoreTrendSeries,
+  healthTrendStroke,
+  inviteManagerHref,
+} from './storeSort';
 import { OwnerSideDrawer } from './OwnerSideDrawer';
 
-function Stat({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
+function bandLabel(band: string): string {
+  if (band === 'red') return 'On fire';
+  if (band === 'yellow') return 'Watch';
+  return 'Healthy';
+}
+
+function bandTone(band: string): 'bad' | 'warn' | 'good' {
+  if (band === 'red') return 'bad';
+  if (band === 'yellow') return 'warn';
+  return 'good';
+}
+
+function BandBadge({ band }: { band: string }) {
+  const tone = bandTone(band);
   return (
-    <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-      <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-        {label}
-      </p>
-      <p className="mt-1 text-sn-lg font-semibold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]">
-        {value}
-      </p>
-      {hint ? <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{hint}</p> : null}
+    <span
+      className={cn(
+        'rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide',
+        tone === 'bad' && 'bg-[color:var(--rt)] text-[color:var(--r)]',
+        tone === 'warn' && 'bg-[color:var(--at)] text-[color:var(--a)]',
+        tone === 'good' && 'bg-[color:var(--gt)] text-[color:var(--g)]',
+      )}
+    >
+      {bandLabel(band)}
+    </span>
+  );
+}
+
+function StatPills({ stats }: { stats: { label: string; value: string }[] }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {stats.map((s) => (
+        <div
+          key={s.label}
+          className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-3 py-1.5"
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+            {s.label}
+          </span>
+          <span className="ml-1.5 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
+            {s.value}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
 
-function Section({
-  title,
-  icon: Icon,
-  children,
-}: {
-  title: string;
-  icon: typeof Users;
-  children: ReactNode;
-}) {
-  return (
-    <section className="space-y-2.5">
-      <h3 className="inline-flex items-center gap-1.5 text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
-        <Icon className="size-3.5" aria-hidden />
-        {title}
-      </h3>
-      {children}
-    </section>
+function CompactReportBody({ report }: { report: StoreReport }) {
+  const series = healthScoreTrendSeries(report.health_score, report.trend_7d);
+  const delta = report.trend_7d;
+  const deltaLabel = delta > 0 ? `+${delta}` : delta < 0 ? String(delta) : '0';
+  const deltaTone =
+    delta > 0
+      ? 'text-[color:var(--g)]'
+      : delta < 0
+        ? 'text-[color:var(--r)]'
+        : 'text-[color:var(--t3)]';
+
+  const stats: { label: string; value: string }[] = [
+    { label: 'Modules', value: `${Math.round(report.module_completion_pct)}%` },
+    { label: 'Flagged', value: report.flagged_reps > 0 ? String(report.flagged_reps) : '—' },
+    { label: 'Team', value: String(report.headcount) },
+  ];
+  if (report.new_hires_active > 0) {
+    stats.push({ label: 'New hires', value: String(report.new_hires_active) });
+  }
+  if (report.avg_quiz_score != null && report.avg_quiz_score > 0) {
+    stats.push({ label: 'Quiz avg', value: String(Math.round(report.avg_quiz_score)) });
+  }
+
+  const topRisks = report.open_risks.slice(0, 2);
+  const nextStep = shortOwnerCopy(
+    report.open_risks[0]?.primary_action ||
+      report.analysis[0] ||
+      (report.flagged_reps > 0
+        ? 'Open Coaching Actions and work flagged reps first.'
+        : 'Share playbooks from a healthy store if modules lag.'),
+    120,
   );
-}
 
-function ReportBody({ report }: { report: StoreReport }) {
-  const place = [report.city, report.region].filter(Boolean).join(', ') || report.region;
+  const managerName = report.manager?.full_name?.trim() || report.manager?.email;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sn-sm text-[color:var(--t2)]">
-            {[report.brand, place].filter(Boolean).join(' · ')}
-          </p>
-          <p className="mt-1 text-sn-xs text-[color:var(--t3)]">{formatAsOf(report.as_of)}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-            Health
-          </p>
-          <p
-            className={cn(
-              'text-sn-xl font-semibold tabular-nums tracking-[-0.03em]',
-              report.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
-            )}
-          >
-            {report.health_score}
-          </p>
-          <p className="text-sn-xs text-[color:var(--t3)]">
-            7-day {report.trend_7d > 0 ? '+' : ''}
-            {report.trend_7d}%
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Stat label="Headcount" value={String(report.headcount)} />
-        <Stat label="New hires" value={String(report.new_hires_active)} />
-        <Stat label="Flagged reps" value={String(report.flagged_reps)} />
-        <Stat label="Modules complete" value={`${Math.round(report.module_completion_pct)}%`} />
-      </div>
-
-      <Section title="Performance" icon={TrendingUp}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 text-sn-sm">
-          <div>
-            <p className="text-[color:var(--t3)]">Avg quiz</p>
-            <p className="font-medium tabular-nums text-[color:var(--t1)]">
-              {report.avg_quiz_score != null ? Math.round(report.avg_quiz_score) : '0'}
-            </p>
-          </div>
-          <div>
-            <p className="text-[color:var(--t3)]">Lead → sale</p>
-            <p className="font-medium tabular-nums text-[color:var(--t1)]">
-              {report.lead_to_sale_pct != null ? `${report.lead_to_sale_pct.toFixed(1)}%` : '0'}
-            </p>
-          </div>
-          <div>
-            <p className="text-[color:var(--t3)]">CSI</p>
-            <p className="font-medium tabular-nums text-[color:var(--t1)]">
-              {report.csi_score != null ? report.csi_score.toFixed(1) : '0'}
-            </p>
-          </div>
-          <div>
-            <p className="text-[color:var(--t3)]">DNA completion</p>
-            <p className="font-medium tabular-nums text-[color:var(--t1)]">
-              {report.dna_completion_pct != null ? `${Math.round(report.dna_completion_pct)}%` : '0'}
-            </p>
-          </div>
-        </div>
-      </Section>
-
-      <Section title="People & manager" icon={Users}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat label="Headcount" value={String(report.headcount)} />
-          <Stat label="Reps" value={String(report.reps_count)} hint={`${report.admins_count} admin/manager`} />
-          <Stat label="New hires" value={String(report.new_hires_active)} />
-          <Stat label="Flagged" value={String(report.flagged_reps)} />
-        </div>
-        <div className="rounded-lg border border-[color:var(--line2)] px-3 py-2.5">
-          <p className="text-sn-xs text-[color:var(--t3)]">Branch manager</p>
-          {report.manager ? (
-            <p className="mt-0.5 text-sn-base font-medium text-[color:var(--t1)]">
-              {report.manager.full_name || report.manager.email}
-              <span className="ml-2 text-sn-xs font-normal text-[color:var(--t3)]">
-                {report.manager.email}
-              </span>
-            </p>
-          ) : (
-            <p className="mt-0.5 text-sn-base text-[color:var(--t2)]">No manager assigned</p>
-          )}
-        </div>
-        {report.team.length > 0 ? (
-          <ul className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-[color:var(--line2)] px-3 py-2">
-            {report.team.map((p) => (
-              <li
-                key={p.id}
-                className="flex items-center justify-between gap-2 text-sn-sm"
-              >
-                <span className="min-w-0 truncate text-[color:var(--t1)]">
-                  {p.full_name || p.email}
-                </span>
-                <span className="shrink-0 text-sn-xs uppercase tracking-wide text-[color:var(--t3)]">
-                  {p.role}
-                  {p.training_status ? ` · ${p.training_status.replace('_', ' ')}` : ''}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </Section>
-
-      <Section title="Training & new hires" icon={GraduationCap}>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat label="In training" value={String(report.people_in_training)} />
-          <Stat label="Completed" value={String(report.people_completed)} />
-          <Stat
-            label="Module completion"
-            value={`${Math.round(report.module_completion_pct)}%`}
-          />
-          <Stat
-            label="Avg quiz"
-            value={report.avg_quiz_score != null ? `${Math.round(report.avg_quiz_score)}` : '0'}
-            hint={
-              report.avg_onboarding_days != null
-                ? `Ramp ${report.avg_onboarding_days.toFixed(0)}d`
-                : undefined
-            }
-          />
-        </div>
-        {report.trainees.length > 0 ? (
-          <ul className="max-h-48 space-y-2 overflow-y-auto rounded-lg border border-[color:var(--line2)] px-3 py-2">
-            {report.trainees.map((t, i) => (
-              <li key={`${t.name}-${i}`} className="text-sn-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-[color:var(--t1)]">{t.name}</span>
-                  <span className="text-sn-xs text-[color:var(--t3)]">
-                    {t.status.replace('_', ' ')}
-                    {t.days_in_ramp != null ? ` · ${t.days_in_ramp}d` : ''}
-                  </span>
-                </div>
-                <div className="mt-1 h-1 overflow-hidden rounded-full bg-[color:var(--s1)]">
-                  <div
-                    className="h-full rounded-full bg-[color:var(--t2)]/50"
-                    style={{ width: `${Math.min(100, t.progress_pct)}%` }}
-                  />
-                </div>
-                <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
-                  {t.modules_done}/{t.modules_total || '0'} modules · {Math.round(t.progress_pct)}%
-                </p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sn-sm text-[color:var(--t3)]">
-            No active enrollments yet — {report.new_hires_active} new hire
-            {report.new_hires_active !== 1 ? 's' : ''} tracked via overlay metrics.
-          </p>
+    <div className="flex min-h-full flex-col gap-5 pb-2">
+      <div
+        className={cn(
+          'rounded-[14px] border border-[color:var(--line2)] px-4 py-4',
+          'bg-gradient-to-br from-[color:var(--s2)]/70 via-[color:var(--s1)]/40 to-transparent',
         )}
-      </Section>
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+              Health score
+            </p>
+            <p
+              className={cn(
+                'mt-1 text-4xl font-bold tabular-nums tracking-[-0.04em]',
+                report.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
+              )}
+            >
+              {report.health_score}
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <BandBadge band={report.health_band} />
+              <span className={cn('text-sn-xs font-semibold tabular-nums', deltaTone)}>
+                {deltaLabel}
+                <span className="ml-1 font-medium text-[color:var(--t3)]">7d</span>
+              </span>
+            </div>
+          </div>
+          <div className="w-[88px] shrink-0 pt-1">
+            <TrendSparkline values={series} stroke={healthTrendStroke(delta)} className="w-full" />
+          </div>
+        </div>
+        <p className="mt-3 text-sn-xs text-[color:var(--t3)]">{formatAsOf(report.as_of)}</p>
+      </div>
 
-      {report.open_risks.length > 0 ? (
-        <Section title="Open risks" icon={TrendingUp}>
-          <ul className="space-y-2">
-            {report.open_risks.map((r) => (
-              <li
+      <StatPills stats={stats.slice(0, 4)} />
+
+      <section className="rounded-[12px] border border-[color:var(--line2)]/90 bg-[color:var(--s1)]/40 p-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+          Manager
+        </p>
+        {managerName ? (
+          <p className="mt-1 text-sn-sm font-semibold text-[color:var(--t1)]">{managerName}</p>
+        ) : (
+          <Link
+            href={inviteManagerHref(report.dealership_id)}
+            className="mt-1 inline-flex items-center gap-1.5 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
+          >
+            <UserPlus className="size-3.5" aria-hidden />
+            Invite manager
+          </Link>
+        )}
+      </section>
+
+      {topRisks.length > 0 ? (
+        <section>
+          <h3 className="mb-2.5 text-sn-xs font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+            Open risks
+          </h3>
+          <div className="space-y-2">
+            {topRisks.map((r) => (
+              <div
                 key={r.id}
-                className="rounded-lg border border-[color:var(--line2)] px-3 py-2.5"
+                className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)]/60 p-3"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sn-sm font-medium text-[color:var(--t1)]">{r.risk_type}</p>
-                    <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">{r.root_cause}</p>
-                  </div>
+                <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
+                  {shortOwnerCopy(r.risk_type, 48)}
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <span className="rounded-md bg-[color:var(--s3)]/90 px-2 py-0.5 text-[11px] font-medium tabular-nums text-[color:var(--t2)]">
+                    P{r.priority_score}
+                  </span>
+                  {r.primary_action ? (
+                    <span className="rounded-md bg-[color:var(--s3)]/90 px-2 py-0.5 text-[11px] font-medium text-[color:var(--t2)]">
+                      {shortOwnerCopy(r.primary_action, 36)}
+                    </span>
+                  ) : null}
                 </div>
-              </li>
+              </div>
             ))}
-          </ul>
-        </Section>
+            {report.open_risks.length > 2 ? (
+              <p className="text-sn-xs text-[color:var(--t3)]">
+                +{report.open_risks.length - 2} more on the Risks tab
+              </p>
+            ) : null}
+          </div>
+        </section>
       ) : null}
 
-      <Section title="Owner analysis" icon={Building2}>
-        <ul className="space-y-2">
-          {report.analysis.map((line) => (
-            <li
-              key={line}
-              className="border-l-2 border-[color:var(--line2)] pl-3 text-sn-sm leading-snug text-[color:var(--t2)]"
-            >
-              {line}
-            </li>
-          ))}
-        </ul>
-        {report.dna_completion_pct != null || report.dna_days_ago != null ? (
-          <p className="text-sn-xs text-[color:var(--t3)]">
-            DNA{' '}
-            {report.dna_completion_pct != null
-              ? `${Math.round(report.dna_completion_pct)}% complete`
-              : 'tracked'}
-            {report.dna_days_ago != null
-              ? ` · last update ${report.dna_days_ago === 0 ? 'today' : `${report.dna_days_ago}d ago`}`
-              : ''}
-          </p>
-        ) : null}
-      </Section>
+      <footer className="mt-auto rounded-[12px] border border-[color:color-mix(in_oklab,var(--blue)_22%,var(--line2))] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))] px-3.5 py-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--blue)]">
+          Do this next
+        </p>
+        <p className="mt-1 text-sn-sm leading-snug text-[color:var(--t1)]">{nextStep}</p>
+      </footer>
     </div>
   );
 }
@@ -281,28 +220,22 @@ export function StoreReportDialog({
 
   const place = report.data
     ? [report.data.brand, report.data.city, report.data.region].filter(Boolean).join(' · ')
-    : 'Full owner view — people, training, risks, and analysis.';
+    : undefined;
 
   return (
     <OwnerSideDrawer
       open={open}
       onClose={() => onOpenChange(false)}
-      title={report.data?.dealership_name ?? 'Branch report'}
+      title={report.data?.dealership_name ?? 'Store'}
       subtitle={place}
-      widthClassName="max-w-2xl"
+      widthClassName="max-w-md"
     >
-      {report.isLoading ? null : report.error || !report.data ? (
-        <p className="text-sn-base text-[color:var(--t2)]">
-          Could not load this branch report. Try again.
-        </p>
+      {report.isLoading ? (
+        <p className="text-sn-sm text-[color:var(--t2)]">Loading…</p>
+      ) : report.error || !report.data ? (
+        <p className="text-sn-sm text-[color:var(--t2)]">Could not load this store. Try again.</p>
       ) : (
-        <div className="space-y-5 pb-6">
-          <ReportBody report={report.data} />
-          <p className="inline-flex items-center gap-1.5 text-sn-xs text-[color:var(--t3)]">
-            <UserPlus className="size-3.5" aria-hidden />
-            Invite or message managers from Team &amp; Managers
-          </p>
-        </div>
+        <CompactReportBody report={report.data} />
       )}
     </OwnerSideDrawer>
   );

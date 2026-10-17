@@ -16,6 +16,7 @@ import {
 } from '@/features/owner-portfolio/branch';
 import { cn } from '@/lib/utils';
 import type { CoachingActionsModel } from '@/features/owner-portfolio/coaching-actions/model';
+import type { CoachingActionSelection } from '@/features/owner-portfolio/coaching-actions/CoachingActionReportDrawer';
 
 function formatHours(h: number | null) {
   if (h == null) return '0';
@@ -23,7 +24,13 @@ function formatHours(h: number | null) {
   return `${Math.round(h / 24)}d`;
 }
 
-export function ManagerEngagementTab({ model }: { model: CoachingActionsModel }) {
+export function ManagerEngagementTab({
+  model,
+  onSelect,
+}: {
+  model: CoachingActionsModel;
+  onSelect?: (s: CoachingActionSelection) => void;
+}) {
   const { active } = useOwnerActiveBranch();
   const scoped = active
     ? model.managerEngagement.filter((m) => m.store === active.name)
@@ -45,7 +52,7 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
         icon={Activity}
         iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
         title="Manager engagement"
-        subtitle="Pending reviews · response time · lag flag. Other columns await source feeds."
+        subtitle="Click a row for a compact engagement summary."
         columns={
           <>
             <TeamTableHeadCell>Manager</TeamTableHeadCell>
@@ -71,7 +78,22 @@ export function ManagerEngagementTab({ model }: { model: CoachingActionsModel })
         minWidthClass="min-w-[1100px]"
       >
         {paged.slice.map((row, i) => (
-          <TeamTableDataRow key={row.id} index={i}>
+          <TeamTableDataRow
+            key={row.id}
+            index={i}
+            className={onSelect ? 'cursor-pointer' : undefined}
+            onClick={() => onSelect?.({ kind: 'manager', row })}
+            onKeyDown={(e) => {
+              if (!onSelect) return;
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelect({ kind: 'manager', row });
+              }
+            }}
+            tabIndex={onSelect ? 0 : undefined}
+            role={onSelect ? 'button' : undefined}
+            aria-label={onSelect ? `Open ${row.manager}` : undefined}
+          >
             <TeamTableCell compact className="font-medium">
               {row.manager}
             </TeamTableCell>

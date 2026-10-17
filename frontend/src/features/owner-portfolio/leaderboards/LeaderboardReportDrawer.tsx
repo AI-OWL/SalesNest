@@ -1,20 +1,10 @@
 'use client';
 
 import { type ReactNode } from 'react';
-import {
-  Building2,
-  Clock3,
-  GraduationCap,
-  Target,
-  TrendingUp,
-  UserCog,
-  Users,
-} from 'lucide-react';
-import { ToneChip } from '@/components/analytics/analyticsUi';
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
+import { shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 import { cn } from '@/lib/utils';
 import {
-  formatMoneyShort,
   readinessTone,
   type ManagerRankRow,
   type RampStoreRow,
@@ -31,266 +21,290 @@ export type LeaderboardSelection =
   | { kind: 'user'; row: UserRankRow }
   | { kind: 'ramp'; row: RampStoreRow }
   | { kind: 'roi'; row: TrainingRoiRow }
-  | { kind: 'skill-store'; storeName: string; strongest: string | null; weakest: string | null; strongPass: number | null; weakPass: number | null };
+  | {
+      kind: 'skill-store';
+      storeName: string;
+      strongest: string | null;
+      weakest: string | null;
+      strongPass: number | null;
+      weakPass: number | null;
+    };
 
-function Stat({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
+function StatPills({ stats }: { stats: { label: string; value: string }[] }) {
+  const visible = stats.filter((s) => s.value && s.value !== '—');
+  if (visible.length === 0) return null;
   return (
-    <div className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2.5">
-      <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-        {label}
-      </p>
-      <p className="mt-1 text-sn-lg font-semibold tabular-nums tracking-[-0.02em] text-[color:var(--t1)]">
-        {value}
-      </p>
-      {hint ? <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">{hint}</p> : null}
+    <div className="flex flex-wrap gap-2">
+      {visible.map((s) => (
+        <div
+          key={s.label}
+          className="rounded-full border border-[color:var(--line2)] bg-[color:var(--s2)]/80 px-3 py-1.5"
+        >
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-[color:var(--t3)]">
+            {s.label}
+          </span>
+          <span className="ml-1.5 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
+            {s.value}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
 
-function Section({
-  title,
-  icon: Icon,
-  children,
+function NextLine({ children }: { children: string }) {
+  const text = shortOwnerCopy(children, 140);
+  if (!text) return null;
+  return (
+    <div className="rounded-[12px] border border-[color:var(--line2)]/90 bg-[color:var(--s1)]/40 px-3 py-3">
+      <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+        Do this next
+      </p>
+      <p className="mt-1 text-sn-sm leading-snug text-[color:var(--t1)]">{text}</p>
+    </div>
+  );
+}
+
+function Hero({
+  label,
+  value,
+  tone = 'neutral',
 }: {
-  title: string;
-  icon: typeof Users;
-  children: ReactNode;
+  label: string;
+  value: string;
+  tone?: 'neutral' | 'good' | 'warn' | 'bad';
 }) {
   return (
-    <section className="space-y-2.5">
-      <h3 className="inline-flex items-center gap-1.5 text-sn-xs font-semibold uppercase tracking-[0.07em] text-[color:var(--t3)]">
-        <Icon className="size-3.5" aria-hidden />
-        {title}
-      </h3>
-      {children}
-    </section>
+    <div
+      className={cn(
+        'rounded-[14px] border border-[color:var(--line2)] px-4 py-4',
+        'bg-gradient-to-br from-[color:var(--s2)]/70 via-[color:var(--s1)]/40 to-transparent',
+      )}
+    >
+      <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[color:var(--t2)]">
+        {label}
+      </p>
+      <p
+        className={cn(
+          'mt-1 text-4xl font-bold tabular-nums tracking-[-0.04em]',
+          tone === 'bad' && 'text-[color:var(--r)]',
+          tone === 'warn' && 'text-[color:var(--a)]',
+          tone === 'good' && 'text-[color:var(--g)]',
+          tone === 'neutral' && 'text-[color:var(--t1)]',
+        )}
+      >
+        {value}
+      </p>
+    </div>
   );
 }
 
 function fmtPct(n: number | null | undefined): string {
-  if (n == null) return '0';
+  if (n == null) return '—';
   return `${Math.round(n)}%`;
 }
 
 function fmtNum(n: number | null | undefined, suffix = ''): string {
-  if (n == null) return '0';
+  if (n == null) return '—';
   return `${n}${suffix}`;
 }
 
+function readinessHeroTone(value: number | null): 'neutral' | 'good' | 'warn' | 'bad' {
+  const t = readinessTone(value);
+  if (t === 'green') return 'good';
+  if (t === 'amber') return 'warn';
+  if (t === 'red') return 'bad';
+  return 'neutral';
+}
+
+function bandTone(band: SalesRepRankRow['band']): 'good' | 'warn' | 'bad' {
+  if (band === 'green') return 'good';
+  if (band === 'yellow') return 'warn';
+  return 'bad';
+}
+
+function bandLabel(band: SalesRepRankRow['band']): string {
+  if (band === 'green') return 'Ready';
+  if (band === 'yellow') return 'Watch';
+  return 'At risk';
+}
+
 function RooftopReport({ row }: { row: RooftopRankRow }) {
+  const next =
+    row.moduleCompletionPct >= 75 && (row.quizAvg == null || row.quizAvg >= 70)
+      ? 'Use this store as a playbook source for lagging rooftops.'
+      : row.moduleCompletionPct < 50
+        ? 'Push module completion and manager check-ins before comparing sales.'
+        : 'Compare skill gaps and ramp speed to the top-ranked store.';
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sn-sm text-[color:var(--t2)]">{row.brand}</p>
-          <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Rank #{row.rank} · {row.risk}</p>
-        </div>
-        <div className="text-right">
-          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
-            Readiness
-          </p>
-          <p
-            className={cn(
-              'text-sn-xl font-semibold tabular-nums tracking-[-0.03em]',
-              readinessTone(row.readinessAvg) === 'red'
-                ? 'text-[color:var(--r)]'
-                : 'text-[color:var(--t1)]',
-            )}
-          >
-            {row.readinessAvg ?? '0'}
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Stat label="Training completion" value={fmtPct(row.moduleCompletionPct)} />
-        <Stat label="Avg rep score" value={fmtNum(row.quizAvg)} hint="Quiz average" />
-        <Stat
-          label="Practice hours"
-          value={fmtNum(row.practiceHours, 'h')}
-          hint="Voice / roleplay time when tracked"
-        />
-        <Stat label="Ramp days" value={fmtNum(row.rampDays, 'd')} />
-        <Stat label="Close rate" value={fmtPct(row.closeRate)} />
-        <Stat label="Active hires" value={String(row.activeHires)} />
-      </div>
-
-      <Section title="What this means" icon={TrendingUp}>
-        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-          {row.moduleCompletionPct >= 75 && (row.quizAvg == null || row.quizAvg >= 70)
-            ? `${row.store} is among the stronger rooftops on training completion and scores. Use it as a playbook source for lagging stores.`
-            : row.moduleCompletionPct < 50
-              ? `${row.store} is behind on training completion. Prioritize module adoption and manager check-ins before comparing sales outcomes.`
-              : `${row.store} is mid-pack. Compare skill gaps and ramp speed against top-ranked rooftops to find the fastest lift.`}
+    <div className="flex flex-col gap-5 pb-2">
+      <Hero
+        label="Readiness"
+        value={row.readinessAvg != null ? String(row.readinessAvg) : '—'}
+        tone={readinessHeroTone(row.readinessAvg)}
+      />
+      <StatPills
+        stats={[
+          { label: 'Rank', value: `#${row.rank}` },
+          { label: 'Modules', value: fmtPct(row.moduleCompletionPct) },
+          { label: 'Quiz', value: fmtNum(row.quizAvg) },
+          { label: 'Ramp', value: fmtNum(row.rampDays, 'd') },
+          { label: 'Close', value: fmtPct(row.closeRate) },
+          { label: 'Hires', value: row.activeHires > 0 ? String(row.activeHires) : '—' },
+        ]}
+      />
+      {row.practiceHours != null && row.practiceHours > 0 ? (
+        <p className="text-sn-xs text-[color:var(--t2)]">
+          {row.practiceHours}h voice / roleplay logged for this rooftop.
         </p>
-      </Section>
+      ) : null}
+      <NextLine>{next}</NextLine>
     </div>
   );
 }
 
 function ManagerReport({ row }: { row: ManagerRankRow }) {
+  const response =
+    row.responseHours == null
+      ? '—'
+      : row.responseHours < 24
+        ? `${Math.round(row.responseHours)}h`
+        : `${Math.round(row.responseHours / 24)}d`;
+
+  const next = row.disengaged
+    ? 'Clear the oldest pending reviews and reset weekly coaching cadence.'
+    : row.lagLabel
+      ? `Address lag (${row.lagLabel}) and keep responses under 24h.`
+      : 'Keep this review pace when hiring volume rises.';
+
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-sn-sm text-[color:var(--t2)]">{row.store}</p>
-        <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Rank #{row.rank}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Stat label="Pending reviews" value={String(row.pendingReviews)} />
-        <Stat
-          label="Response time"
-          value={
-            row.responseHours == null
-              ? '0'
-              : row.responseHours < 24
-                ? `${Math.round(row.responseHours)}h`
-                : `${Math.round(row.responseHours / 24)}d`
-          }
-        />
-        <Stat label="Engagement" value={fmtNum(row.engagementScore)} />
-        <Stat label="Status" value={row.disengaged ? 'Needs attention' : 'On track'} />
-      </div>
-      <Section title="Coaching signal" icon={UserCog}>
-        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-          {row.disengaged
-            ? `${row.name} shows lag or bottleneck friction. Clear the oldest pending reviews and confirm weekly coaching cadence.`
-            : row.lagLabel
-              ? `Current lag: ${row.lagLabel}. Keep response time under 24h so new-hire ramp does not stall.`
-              : `${row.name} is keeping reviews moving. Protect this cadence when hiring volume rises.`}
-        </p>
-      </Section>
+    <div className="flex flex-col gap-5 pb-2">
+      <Hero
+        label="Engagement"
+        value={row.engagementScore != null ? String(row.engagementScore) : '—'}
+        tone={row.disengaged ? 'bad' : 'good'}
+      />
+      <StatPills
+        stats={[
+          { label: 'Rank', value: `#${row.rank}` },
+          { label: 'Pending', value: String(row.pendingReviews) },
+          { label: 'Response', value: response },
+          { label: 'Status', value: row.disengaged ? 'Needs attention' : 'On track' },
+        ]}
+      />
+      <NextLine>{next}</NextLine>
     </div>
   );
 }
 
 function SalesRepReport({ row }: { row: SalesRepRankRow }) {
+  const weak = row.weakSkills.slice(0, 2).join(', ');
+  const next =
+    row.band === 'red'
+      ? 'Coach objections before solo floor time.'
+      : row.weakSkills.length > 0
+        ? `Drill: ${row.weakSkills[0]}.`
+        : row.pinpointer || 'Keep weekly pinpointer check-ins.';
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sn-sm text-[color:var(--t2)]">
-            {row.store}
-            {row.region ? ` · ${row.region}` : ''}
-          </p>
-          <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Rank #{row.rank}</p>
-        </div>
-        <ToneChip
-          tone={row.band === 'green' ? 'green' : row.band === 'yellow' ? 'amber' : 'red'}
-        >
-          {row.band}
-        </ToneChip>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Stat label="Quiz score" value={fmtNum(row.quizScore)} />
-        <Stat label="Program tenure" value={`${row.tenureDays}d`} />
-      </div>
-      <Section title="Skill focus" icon={Target}>
-        {row.weakSkills.length === 0 ? (
-          <p className="text-sn-sm text-[color:var(--t2)]">No weak objection categories flagged.</p>
-        ) : (
-          <ul className="space-y-1.5">
-            {row.weakSkills.map((s) => (
-              <li
-                key={s}
-                className="rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 py-2 text-sn-sm text-[color:var(--t1)]"
-              >
-                {s}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-      {row.pinpointer ? (
-        <Section title="Pinpointer" icon={GraduationCap}>
-          <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{row.pinpointer}</p>
-        </Section>
+    <div className="flex flex-col gap-5 pb-2">
+      <Hero
+        label={bandLabel(row.band)}
+        value={row.quizScore != null ? String(row.quizScore) : '—'}
+        tone={bandTone(row.band)}
+      />
+      <StatPills
+        stats={[
+          { label: 'Rank', value: `#${row.rank}` },
+          { label: 'Tenure', value: `${row.tenureDays}d` },
+          { label: 'Store', value: row.store },
+        ]}
+      />
+      {weak ? (
+        <p className="text-sn-sm text-[color:var(--t2)]">
+          <span className="font-medium text-[color:var(--t1)]">Focus:</span> {weak}
+        </p>
       ) : null}
+      <NextLine>{next}</NextLine>
     </div>
   );
 }
 
 function UserReport({ row }: { row: UserRankRow }) {
+  const roleLabel = row.role === 'salesrep' ? 'Sales rep' : row.role;
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="text-sn-sm capitalize text-[color:var(--t2)]">
-          {row.role === 'salesrep' ? 'Sales rep' : row.role} · {row.store}
-        </p>
-        <p className="mt-1 text-sn-xs text-[color:var(--t3)]">Rank #{row.rank}</p>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Stat label="Performance score" value={fmtNum(row.score)} />
-        <Stat label="Role" value={row.role === 'salesrep' ? 'Sales rep' : row.role} />
-      </div>
-      <Section title="Summary" icon={Users}>
+    <div className="flex flex-col gap-5 pb-2">
+      <Hero label="Score" value={row.score != null ? String(row.score) : '—'} tone="neutral" />
+      <StatPills
+        stats={[
+          { label: 'Rank', value: `#${row.rank}` },
+          { label: 'Role', value: roleLabel },
+          { label: 'Store', value: row.store },
+        ]}
+      />
+      {row.detail ? (
         <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{row.detail}</p>
-      </Section>
+      ) : null}
+      <NextLine>Open the matching Branches or People tab for full coaching history.</NextLine>
     </div>
   );
 }
 
 function RampReport({ row }: { row: RampStoreRow }) {
+  const next =
+    row.avgDaysToFloor == null
+      ? 'Need more onboarding completions to estimate time-to-floor.'
+      : row.avgDaysToFloor <= 45
+        ? 'Clone this onboarding sequence to slower stores.'
+        : `Target under 45 days — currently about ${row.avgDaysToFloor}d.`;
+
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-2">
-        <Stat label="New hires" value={String(row.hireCount)} />
-        <Stat label="Avg days to floor" value={fmtNum(row.avgDaysToFloor, 'd')} />
-        <Stat label="Median days" value={fmtNum(row.medianDaysToFloor, 'd')} />
-        <Stat label="On track" value={fmtPct(row.onTrackPct)} />
-        <Stat label="Avg readiness" value={fmtNum(row.avgReadiness)} />
-      </div>
-      <Section title="Time to floor" icon={Clock3}>
-        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-          {row.avgDaysToFloor == null
-            ? 'Not enough onboarding completions to estimate time-to-floor yet.'
-            : row.avgDaysToFloor <= 45
-              ? `${row.store} gets new hires floor-ready faster than a 45-day benchmark. Clone their onboarding sequence.`
-              : `${row.store} takes about ${row.avgDaysToFloor} days to hit benchmark. Shorten modules that stall and add manager checkpoints in week 2.`}
-        </p>
-      </Section>
+    <div className="flex flex-col gap-5 pb-2">
+      <Hero
+        label="Avg days to floor"
+        value={row.avgDaysToFloor != null ? String(row.avgDaysToFloor) : '—'}
+        tone={
+          row.avgDaysToFloor != null && row.avgDaysToFloor > 45
+            ? 'warn'
+            : 'good'
+        }
+      />
+      <StatPills
+        stats={[
+          { label: 'Hires', value: String(row.hireCount) },
+          { label: 'On track', value: fmtPct(row.onTrackPct) },
+          { label: 'Readiness', value: fmtNum(row.avgReadiness) },
+        ]}
+      />
+      <NextLine>{next}</NextLine>
     </div>
   );
 }
 
 function RoiReport({ row }: { row: TrainingRoiRow }) {
+  const next =
+    row.closeRate == null
+      ? 'Close rate not wired — use LMS completion only for now.'
+      : row.trainingCompletionPct >= 70 && row.closeRate < 15
+        ? 'High training but low close — coach objections, not more modules.'
+        : 'Lift completion first, then re-check close rate after cert.';
+
   return (
-    <div className="space-y-6">
-      <p className="text-sn-sm text-[color:var(--t2)]">{row.brand}</p>
-      <div className="grid grid-cols-2 gap-2">
-        <Stat label="Training completion" value={fmtPct(row.trainingCompletionPct)} />
-        <Stat label="Avg rep score" value={fmtNum(row.avgRepScore)} />
-        <Stat label="Close rate" value={fmtPct(row.closeRate)} />
-        <Stat
-          label="GP / vehicle"
-          value={row.grossProfitPerVehicle == null ? '0' : formatMoneyShort(row.grossProfitPerVehicle)}
-          hint="Needs CRM feed"
-        />
-        <Stat
-          label="Showroom appts"
-          value={fmtNum(row.showroomAppointments)}
-          hint="Needs CRM feed"
-        />
-        <Stat label="ROI index" value={fmtNum(row.roiIndex)} hint="Completion × close composite" />
-      </div>
-      <Section title="Training vs conversion" icon={TrendingUp}>
-        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-          {row.closeRate == null
-            ? 'Close-rate CRM metrics are not wired for this store yet. Training completion is shown from LMS only.'
-            : row.trainingCompletionPct >= 70 && row.closeRate >= 20
-              ? 'High training completion lines up with solid close rate — a positive ROI signal.'
-              : row.trainingCompletionPct >= 70 && row.closeRate < 15
-                ? 'Training completion is high but close rate lags — dig into objection skill gaps and floor coaching, not more modules.'
-                : 'Lift training completion first, then re-check close rate once the cohort is certified.'}
-        </p>
-      </Section>
+    <div className="flex flex-col gap-5 pb-2">
+      <Hero
+        label="ROI index"
+        value={row.roiIndex != null ? String(row.roiIndex) : '—'}
+        tone="neutral"
+      />
+      <StatPills
+        stats={[
+          { label: 'Training', value: fmtPct(row.trainingCompletionPct) },
+          { label: 'Quiz', value: fmtNum(row.avgRepScore) },
+          { label: 'Close', value: fmtPct(row.closeRate) },
+        ]}
+      />
+      <NextLine>{next}</NextLine>
     </div>
   );
 }
@@ -308,27 +322,30 @@ function SkillStoreReport({
   strongPass: number | null;
   weakPass: number | null;
 }) {
+  const next =
+    strongest && weakest
+      ? `Clone ${strongest} drills into ${weakest} for ${storeName}.`
+      : `Need more objection attempts at ${storeName} to call strengths.`;
+
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <Stat
-          label="Excels at"
-          value={strongest ?? ''}
-          hint={strongPass == null ? undefined : `${Math.round(strongPass)}% pass`}
-        />
-        <Stat
-          label="Struggles with"
-          value={weakest ?? ''}
-          hint={weakPass == null ? undefined : `${Math.round(weakPass)}% pass`}
-        />
-      </div>
-      <Section title="Skill gap" icon={Target}>
-        <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
-          {strongest && weakest
-            ? `${storeName} is strong on ${strongest} but weak on ${weakest}. Clone the strong module pattern into the weak category, then assign roleplay drills to the bottom quartile.`
-            : `Not enough objection attempts yet at ${storeName} to call a clear strength/weakness pair.`}
-        </p>
-      </Section>
+    <div className="flex flex-col gap-5 pb-2">
+      <StatPills
+        stats={[
+          {
+            label: 'Strong',
+            value: strongest
+              ? `${strongest}${strongPass != null ? ` ${Math.round(strongPass)}%` : ''}`
+              : '—',
+          },
+          {
+            label: 'Weak',
+            value: weakest
+              ? `${weakest}${weakPass != null ? ` ${Math.round(weakPass)}%` : ''}`
+              : '—',
+          },
+        ]}
+      />
+      <NextLine>{next}</NextLine>
     </div>
   );
 }
@@ -341,44 +358,37 @@ export function LeaderboardReportDrawer({
   onClose: () => void;
 }) {
   const open = selection != null;
-  let title = 'Performance report';
+  let title = 'Details';
   let subtitle: string | undefined;
   let body: ReactNode = null;
-  let Icon = Building2;
 
   if (selection?.kind === 'rooftop') {
     title = selection.row.store;
-    subtitle = 'Rooftop performance report';
+    subtitle = [selection.row.brand, `Rank #${selection.row.rank}`].filter(Boolean).join(' · ');
     body = <RooftopReport row={selection.row} />;
-    Icon = Building2;
   } else if (selection?.kind === 'manager') {
     title = selection.row.name;
-    subtitle = 'Manager performance report';
+    subtitle = `${selection.row.store} · Rank #${selection.row.rank}`;
     body = <ManagerReport row={selection.row} />;
-    Icon = UserCog;
   } else if (selection?.kind === 'salesrep') {
     title = selection.row.name;
-    subtitle = 'Sales rep performance report';
+    subtitle = [selection.row.store, selection.row.region].filter(Boolean).join(' · ');
     body = <SalesRepReport row={selection.row} />;
-    Icon = Users;
   } else if (selection?.kind === 'user') {
     title = selection.row.name;
-    subtitle = 'User performance report';
+    subtitle = `${selection.row.store} · Rank #${selection.row.rank}`;
     body = <UserReport row={selection.row} />;
-    Icon = Users;
   } else if (selection?.kind === 'ramp') {
     title = selection.row.store;
-    subtitle = 'Ramp up / time to floor report';
+    subtitle = 'New hire ramp';
     body = <RampReport row={selection.row} />;
-    Icon = Clock3;
   } else if (selection?.kind === 'roi') {
     title = selection.row.store;
-    subtitle = 'Training ROI vs sales conversion';
+    subtitle = selection.row.brand || 'Training vs conversion';
     body = <RoiReport row={selection.row} />;
-    Icon = TrendingUp;
   } else if (selection?.kind === 'skill-store') {
     title = selection.storeName;
-    subtitle = 'Skill gaps across the group';
+    subtitle = 'Objection strengths & gaps';
     body = (
       <SkillStoreReport
         storeName={selection.storeName}
@@ -388,7 +398,6 @@ export function LeaderboardReportDrawer({
         weakPass={selection.weakPass}
       />
     );
-    Icon = Target;
   }
 
   return (
@@ -397,12 +406,8 @@ export function LeaderboardReportDrawer({
       onClose={onClose}
       title={title}
       subtitle={subtitle}
-      widthClassName="max-w-2xl"
+      widthClassName="max-w-md"
     >
-      <div className="mb-4 inline-flex items-center gap-2 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-1.5 text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t3)]">
-        <Icon className="size-3.5" aria-hidden />
-        Full report
-      </div>
       {body}
     </OwnerSideDrawer>
   );

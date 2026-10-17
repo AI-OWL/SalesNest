@@ -33,6 +33,18 @@ export function formatDate(value: string | null): string {
   });
 }
 
+/** Short line under the Minutes used KPI (not the full API period sentence). */
+export function minutesKpiCaption(model: CostAnalysisModel): string {
+  const pct = usagePct(model.minutes.used, model.minutes.limit);
+  if (pct != null) return `${pct}% of plan`;
+  const label = model.periodLabel.trim();
+  if (/current billing period/i.test(label)) return 'This billing period';
+  const trailing = label.match(/trailing\s+(\d+)\s+days/i);
+  if (trailing) return `Last ${trailing[1]} days`;
+  if (label.length <= 24) return label;
+  return `${label.slice(0, 22).trimEnd()}…`;
+}
+
 /** Total consumption across every metered surface, for the headline tile. */
 export function totalMeteredMinutes(model: CostAnalysisModel): number {
   return (

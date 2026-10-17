@@ -52,7 +52,7 @@ def test_freshness_time_thresholds():
         now=NOW,
     )
     assert status == FreshnessStatus.STALE.value
-    assert "untouched" in reason["detail"]
+    assert "untouched" in reason["detail"].lower()
 
 
 def test_signal_based_stale_beats_recent_edit_age():

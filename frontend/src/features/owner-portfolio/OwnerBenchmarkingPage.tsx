@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Download, Building2, Gauge, BookOpen } from 'lucide-react';
+import { Download, AlertTriangle, BarChart3, BookOpen, Gauge } from 'lucide-react';
 import { fetchOwnerDashboard, ownerReportUrl } from '@/features/owner-portfolio/api';
 import { getAuthToken } from '@/lib/api/authFetch';
 import { buildBenchmarkingModel } from '@/features/owner-portfolio/benchmarking/model';
@@ -11,10 +11,7 @@ import { StoreVsStoreTab } from '@/features/owner-portfolio/benchmarking/StoreVs
 import { PeerBenchmarkTab } from '@/features/owner-portfolio/benchmarking/PeerBenchmarkTab';
 import { BestPracticePlaybooksTab } from '@/features/owner-portfolio/benchmarking/BestPracticePlaybooksTab';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
-import {
-  OwnerKpiBreakdownDrawer,
-  useOwnerKpiDrawer,
-} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { useOwnerKpiDrawer } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -26,6 +23,13 @@ import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/People
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
+import { ViewMotion } from '@/components/analytics/analyticsUi';
+import {
+  computeBenchmarkingKpiTotals,
+  type BenchmarkingKpiKind,
+} from '@/features/owner-portfolio/benchmarking/benchmarkingKpi';
+import { BenchmarkingKpiDrawer } from '@/features/owner-portfolio/benchmarking/BenchmarkingKpiDrawer';
 
 const SECTION_TABS = [
   { id: 'stores' as const, label: 'Store vs Store' },
@@ -44,8 +48,8 @@ export function OwnerBenchmarkingPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
-  const kpi = useOwnerKpiDrawer<'rooftops' | 'readiness' | 'playbooks'>();
-  const { activeId } = useOwnerActiveBranch();
+  const kpi = useOwnerKpiDrawer<BenchmarkingKpiKind>();
+  const { activeId, active } = useOwnerActiveBranch();
 
   const dash = useQuery({
     queryKey: ['owner-dashboard', activeId ?? 'all'],
@@ -62,6 +66,14 @@ export function OwnerBenchmarkingPage() {
     if (!dash.data) return null;
     return buildBenchmarkingModel(dash.data, dash.data.fingerprints);
   }, [dash.data]);
+
+  const scope = useMemo(
+    () => ({
+      branchId: active?.id ?? null,
+      branchName: active?.name ?? null,
+    }),
+    [active?.id, active?.name],
+  );
 
   useEffect(() => {
     const param = searchParams.get('section');
@@ -112,22 +124,54 @@ export function OwnerBenchmarkingPage() {
     );
   }
 
-  if (!model) return null;
+  if (!model) return <OwnerPageLoading />;
 
-  const readinessVals = model.leaderboard
-    .map((r) => r.readinessAvg)
-    .filter((n): n is number => n != null);
-  const avgReadiness =
-    readinessVals.length > 0
-      ? Math.round(readinessVals.reduce((s, n) => s + n, 0) / readinessVals.length)
-      : null;
+  const totals = computeBenchmarkingKpiTotals(model, scope);
+
+  const openKpi = (kind: BenchmarkingKpiKind) => {
+    kpi.toggle(kind);
+  };
+
+  const laggingCaptionParts = [
+    totals.gathering > 0 ? `${totals.gathering} gathering` : null,
+    totals.amberStores > 0 ? `${totals.amberStores} watch band` : null,
+    totals.worstReadiness != null ? `low ${totals.worstReadiness}` : null,
+  ].filter(Boolean);
+
+  const portfolioCaptionParts = [
+    totals.readinessSpread != null ? `${totals.readinessSpread} pt spread` : null,
+    totals.redStores > 0 ? `${totals.redStores} under 40` : null,
+    model.peerCohortKpiCaption,
+  ].filter(Boolean);
+
+  const peerCaptionParts = [
+    totals.peerAhead > 0 ? `${totals.peerAhead} ahead` : null,
+    totals.peerMetricsLive > 0
+      ? `${totals.peerMetricsLive} gauges live`
+      : model.peerCohortKpiCaption,
+    active?.name && totals.activeStoreReadiness != null
+      ? `${active.name} ${totals.activeStoreReadiness}`
+      : null,
+  ].filter(Boolean);
+
+  const playbookCaptionParts = [
+    totals.playbookTargetStores > 0 ? `${totals.playbookTargetStores} target stores` : null,
+    totals.playbooksMeasured > 0 ? `${totals.playbooksMeasured} measured` : null,
+    totals.playbooksTotal > totals.playbooksSuggested
+      ? `${totals.playbooksTotal - totals.playbooksSuggested} in flight`
+      : null,
+  ].filter(Boolean);
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <OwnerPageHeader
         eyebrow="Executive Suite"
         title="Benchmarking"
-        subtitle={`Compare stores and borrow what top performers do in ${model.groupName}.`}
+        subtitle={
+          active?.name
+            ? `Compare ${active.name} to ${model.groupName} and copy what top stores do.`
+            : `Compare stores and borrow what top performers do in ${model.groupName}.`
+        }
         action={
           <button
             type="button"
@@ -140,135 +184,84 @@ export function OwnerBenchmarkingPage() {
         }
       />
 
-      <OwnerPageStack
-        kpis={
-          <PeopleKpiRow
-            metrics={[
-              {
-                title: 'Rooftops',
-                value: String(model.storeCount),
-                caption: model.peerCohortKpiCaption,
-                icon: Building2,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-                onClick: () => {
-                  if (kpi.kind !== 'rooftops') handleSectionChange('stores');
-                  kpi.toggle('rooftops');
+      <ViewMotion>
+        <OwnerPageStack
+          tabBarClassName="border-0"
+          kpis={
+            <PeopleKpiRow
+              singleRow
+              metrics={[
+                {
+                  title: 'Need lift',
+                  value: String(totals.belowFloor),
+                  caption:
+                    totals.belowFloor === 0 && totals.gathering === 0
+                      ? 'All stores above 40 floor'
+                      : laggingCaptionParts.join(' · ') || 'Below readiness floor',
+                  icon: AlertTriangle,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.orange,
+                  onClick: () => openKpi('lagging'),
+                  selected: kpi.kind === 'lagging',
                 },
-                selected: kpi.kind === 'rooftops',
-              },
-              {
-                title: 'Avg readiness',
-                value: avgReadiness != null ? String(avgReadiness) : '0',
-                caption: 'Portfolio LMS average',
-                icon: Gauge,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-                onClick: () => {
-                  if (kpi.kind !== 'readiness') handleSectionChange('stores');
-                  kpi.toggle('readiness');
+                {
+                  title: 'Portfolio avg',
+                  value: totals.avgReadiness != null ? String(totals.avgReadiness) : '—',
+                  caption:
+                    totals.avgReadiness == null
+                      ? 'Scores appear after LMS attempts'
+                      : portfolioCaptionParts.join(' · ') || `${totals.storeCount} rooftops`,
+                  icon: Gauge,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                  onClick: () => openKpi('portfolio'),
+                  selected: kpi.kind === 'portfolio',
                 },
-                selected: kpi.kind === 'readiness',
-              },
-              {
-                title: 'Playbooks',
-                value: String(model.playbooks.length),
-                caption: 'Suggested practices',
-                icon: BookOpen,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-                onClick: () => {
-                  if (kpi.kind !== 'playbooks') handleSectionChange('playbooks');
-                  kpi.toggle('playbooks');
+                {
+                  title: 'Behind median',
+                  value: String(totals.peerBehind),
+                  caption:
+                    peerCaptionParts.join(' · ') ||
+                    (active?.name ? 'Peer gauges for this branch' : 'Pick a branch for store view'),
+                  icon: BarChart3,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                  onClick: () => openKpi('peers'),
+                  selected: kpi.kind === 'peers',
                 },
-                selected: kpi.kind === 'playbooks',
-              },
-            ]}
-          />
-        }
-        tabs={
-          <PageSectionTabBar
-            tabs={SECTION_TABS}
-            active={section}
-            onChange={handleSectionChange}
-            ariaLabel="Benchmarking sections"
-            className="overflow-x-auto"
-          />
-        }
-      >
-        {section === 'stores' ? <StoreVsStoreTab model={model} /> : null}
-        {section === 'peers' ? <PeerBenchmarkTab model={model} /> : null}
-        {section === 'playbooks' ? <BestPracticePlaybooksTab model={model} /> : null}
-      </OwnerPageStack>
-      <OwnerKpiBreakdownDrawer
-        open={kpi.kind != null}
+                {
+                  title: 'Playbooks',
+                  value: String(totals.playbooksSuggested),
+                  caption:
+                    totals.playbooksSuggested === 0
+                      ? 'Appear when a store leads the group'
+                      : playbookCaptionParts.join(' · ') || 'Suggested copies',
+                  icon: BookOpen,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                  onClick: () => openKpi('playbooks'),
+                  selected: kpi.kind === 'playbooks',
+                },
+              ]}
+            />
+          }
+          tabs={
+            <PageSectionTabBar
+              tabs={SECTION_TABS}
+              active={section}
+              onChange={handleSectionChange}
+              ariaLabel="Benchmarking sections"
+              className="overflow-x-auto"
+            />
+          }
+        >
+          {section === 'stores' ? <StoreVsStoreTab model={model} /> : null}
+          {section === 'peers' ? <PeerBenchmarkTab model={model} /> : null}
+          {section === 'playbooks' ? <BestPracticePlaybooksTab model={model} /> : null}
+        </OwnerPageStack>
+      </ViewMotion>
+
+      <BenchmarkingKpiDrawer
+        kind={kpi.kind}
+        model={model}
+        scope={scope}
         onClose={kpi.clear}
-        title={
-          kpi.kind === 'rooftops'
-            ? 'Every rooftop in this group'
-            : kpi.kind === 'readiness'
-              ? 'Readiness, weakest first'
-              : 'Practices you can copy'
-        }
-        subtitle={model.groupName}
-        why={
-          kpi.kind === 'rooftops'
-            ? 'This is the set that feeds every other owner KPI. Risk is the live dashboard label, not a CRM guess.'
-            : kpi.kind === 'readiness'
-              ? 'Readiness is LMS completion plus quiz when Hatch has enough attempts. Stores without a score are still gathering data, not “average.”'
-              : 'Playbooks are mechanisms that already work at a source store. Adoption and resulting lift stay blank until Hatch measures a push. We never invent those.'
-        }
-        stats={
-          kpi.kind === 'playbooks'
-            ? [
-                { label: 'Playbooks', value: String(model.playbooks.length) },
-                {
-                  label: 'Suggested',
-                  value: String(model.playbooks.filter((p) => p.status === 'suggested').length),
-                },
-                {
-                  label: 'Measured',
-                  value: String(model.playbooks.filter((p) => p.status === 'measured').length),
-                },
-              ]
-            : [
-                { label: 'Rooftops', value: String(model.storeCount) },
-                { label: 'Avg readiness', value: avgReadiness != null ? String(avgReadiness) : '0' },
-                {
-                  label: 'Below 40',
-                  value: String(
-                    model.leaderboard.filter((s) => s.readinessAvg != null && s.readinessAvg < 40)
-                      .length,
-                  ),
-                },
-              ]
-        }
-        items={
-          kpi.kind === 'playbooks'
-            ? model.playbooks.map((p) => ({
-                id: p.id,
-                title: p.headline,
-                detail: `${p.sourceStore} · ${p.detail}`,
-                trailing: p.resultingImprovement ?? p.status,
-              }))
-            : [...model.leaderboard]
-                .sort((a, b) => (a.readinessAvg ?? 101) - (b.readinessAvg ?? 101))
-                .map((s) => ({
-                  id: s.id,
-                  title: s.store,
-                  detail: [s.brand, s.risk, s.activeHires ? `${s.activeHires} ramping` : null]
-                    .filter(Boolean)
-                    .join(' · '),
-                  trailing: s.readinessAvg != null ? String(s.readinessAvg) : 'Gathering',
-                }))
-        }
-        empty={
-          kpi.kind === 'playbooks'
-            ? 'No playbooks yet. They appear when a store’s training setup is strong enough to copy.'
-            : 'No rooftops in this group yet.'
-        }
-        footer={
-          kpi.kind === 'playbooks'
-            ? 'Next: push a suggested playbook to target stores that share the same objection gap.'
-            : 'Next: open Store vs Store and start with the lowest readiness rooftop that still has a score.'
-        }
       />
     </div>
   );

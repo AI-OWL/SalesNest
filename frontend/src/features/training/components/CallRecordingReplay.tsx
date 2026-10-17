@@ -11,9 +11,10 @@ import {
   Play,
   RotateCcw,
   RotateCw,
-  Sparkles,
   Square,
 } from 'lucide-react';
+import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { humanizeDisplayText } from '@/lib/copy/humanize';
 import { cn } from '@/lib/utils';
 import {
   useCallRecordingReplay,
@@ -28,20 +29,20 @@ const TONE = {
   missed: {
     label: 'Missed',
     dot: 'bg-[color:var(--r)]',
-    chip: 'bg-[color:color-mix(in_oklab,var(--r)_14%,transparent)] text-[color:var(--r)] ring-[color:color-mix(in_oklab,var(--r)_30%,transparent)]',
-    band: 'bg-[color:color-mix(in_oklab,var(--r)_16%,transparent)]',
+    chip: 'bg-[color:color-mix(in_oklab,var(--r)_12%,var(--s2))] text-[color:var(--r)]',
+    band: 'bg-[color:color-mix(in_oklab,var(--r)_12%,transparent)]',
   },
   coaching: {
     label: 'Rework',
-    dot: 'bg-[color:var(--a)]',
-    chip: 'bg-[color:color-mix(in_oklab,var(--a)_14%,transparent)] text-[color:var(--a)] ring-[color:color-mix(in_oklab,var(--a)_30%,transparent)]',
-    band: 'bg-[color:color-mix(in_oklab,var(--a)_14%,transparent)]',
+    dot: 'bg-[color:var(--pu)]',
+    chip: 'bg-[color:color-mix(in_oklab,var(--pu)_12%,var(--s2))] text-[color:var(--pu)]',
+    band: 'bg-[color:color-mix(in_oklab,var(--pu)_10%,transparent)]',
   },
   handled: {
     label: 'Handled',
-    dot: 'bg-[color:var(--g)]',
-    chip: 'bg-[color:color-mix(in_oklab,var(--g)_14%,transparent)] text-[color:var(--g)] ring-[color:color-mix(in_oklab,var(--g)_30%,transparent)]',
-    band: 'bg-[color:color-mix(in_oklab,var(--g)_12%,transparent)]',
+    dot: 'bg-[color:var(--blue)]',
+    chip: 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[color:var(--blue)]',
+    band: 'bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)]',
   },
 } as const;
 
@@ -276,20 +277,25 @@ export function CallRecordingReplay({
   if (hideWhenMissing && loading && !pendingUpload) return null;
 
   const shell = cn(
-    'overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:color-mix(in_oklab,var(--s2)_88%,var(--bg))]',
+    ENTERPRISE_SURFACE_STATIC,
+    'overflow-hidden border-t-[3px] border-t-[color:color-mix(in_oklab,var(--blue)_50%,var(--line2))]',
     className,
   );
 
+  const headerPad = compact ? 'px-4 py-4' : 'px-5 py-4 sm:px-6';
+
   const header = (
-    <div className={cn('flex items-center justify-between gap-3', compact ? 'px-4 pt-4' : 'px-5 pt-5 sm:px-6')}>
-      <div className="flex min-w-0 items-center gap-2.5">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_14%,transparent)] text-[color:var(--blue)]">
+    <div className={cn('flex flex-wrap items-center justify-between gap-3', headerPad)}>
+      <div className="flex min-w-0 items-center gap-3">
+        <span
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))] text-[color:var(--blue)]"
+        >
           <Headphones className="size-4" aria-hidden />
         </span>
         <div className="min-w-0">
-          <h2 className="text-sn-md font-semibold text-[color:var(--t1)]">Full call recording</h2>
-          <p className="truncate text-sn-xs text-[color:var(--t2)]">
-            You and {personaName || 'the buyer'}, start to finish. Press play to listen back.
+          <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Call recording</h2>
+          <p className="mt-0.5 text-sn-xs leading-relaxed text-[color:var(--t3)]">
+            Listen back with {personaName || 'the buyer'} and jump to key moments
           </p>
         </div>
       </div>
@@ -297,10 +303,10 @@ export function CallRecordingReplay({
         <a
           href={audioUrl}
           download={`practice-call-${sessionId}.${extensionFor(payload?.recording?.content_type)}`}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 text-sn-xs font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)]"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_10%,var(--s2))] px-3 text-sn-xs font-semibold text-[color:var(--blue)] transition-colors hover:bg-[color:color-mix(in_oklab,var(--blue)_16%,var(--s2))]"
         >
           <Download className="size-3.5" aria-hidden />
-          Download
+          Download audio
         </a>
       ) : null}
     </div>
@@ -310,7 +316,7 @@ export function CallRecordingReplay({
     return (
       <section id="recording" className={shell} aria-label="Call recording">
         {header}
-        <div className={cn('flex items-center gap-3', compact ? 'p-4' : 'px-5 py-6 sm:px-6')}>
+        <div className={cn('flex items-center gap-3 bg-[color:var(--s1)]', compact ? 'px-4 pb-5' : 'px-5 pb-6 sm:px-6')}>
           {pendingUpload || loading ? (
             <>
               <Loader2 className="size-4 shrink-0 animate-spin text-[color:var(--blue)]" aria-hidden />
@@ -345,7 +351,13 @@ export function CallRecordingReplay({
       {audioUrl ? <audio ref={audioRef} src={audioUrl} preload="auto" className="hidden" /> : null}
 
       {/* Player */}
-      <div className={cn(compact ? 'px-4 pb-4 pt-4' : 'px-5 pb-5 pt-5 sm:px-6')}>
+      <div className={cn('bg-[color:var(--s1)]', compact ? 'px-4 pb-4' : 'px-5 pb-5 sm:px-6')}>
+        <div
+          className={cn(
+            'rounded-xl bg-[color:color-mix(in_oklab,var(--s2)_50%,var(--s1))] p-4 sm:p-5',
+            compact && 'p-3.5',
+          )}
+        >
         <div className="flex items-center gap-3 sm:gap-4">
           <button
             type="button"
@@ -365,7 +377,7 @@ export function CallRecordingReplay({
 
           <div className="min-w-0 flex-1">
             {/* Waveform + objection bands */}
-            <div className="relative h-12 select-none">
+            <div className="relative h-14 select-none rounded-lg bg-[color:var(--s1)] px-1 py-2">
               {moments.map((m) =>
                 durationMs > 0 ? (
                   <div
@@ -387,7 +399,7 @@ export function CallRecordingReplay({
                       key={i}
                       className={cn(
                         'min-w-0 flex-1 rounded-full transition-colors duration-150',
-                        played ? 'bg-[color:var(--blue)]' : 'bg-[color:color-mix(in_oklab,var(--t3)_45%,transparent)]',
+                        played ? 'bg-[color:var(--blue)]' : 'bg-[color:color-mix(in_oklab,var(--t3)_35%,transparent)]',
                       )}
                       style={{ height: `${Math.round(h * 100)}%` }}
                     />
@@ -427,7 +439,7 @@ export function CallRecordingReplay({
                     title={`${toneFor(m).label} · ${clock(m.start_ms)} · ${m.title}`}
                     aria-label={`Play ${toneFor(m).label.toLowerCase()} moment at ${clock(m.start_ms)}`}
                     className={cn(
-                      'absolute top-0 size-2.5 -translate-x-1/2 rounded-full ring-2 ring-[color:var(--s2)] transition-transform hover:scale-150',
+                      'absolute top-0 size-2.5 -translate-x-1/2 rounded-full ring-2 ring-[color:var(--s1)] transition-transform hover:scale-150',
                       toneFor(m).dot,
                     )}
                     style={{ left: `${(m.start_ms / durationMs) * 100}%` }}
@@ -473,7 +485,10 @@ export function CallRecordingReplay({
         </div>
 
         {/* Live caption */}
-        <div className="mt-3 min-h-[2.75rem] rounded-xl bg-[color:var(--s1)]/60 px-3.5 py-2.5" aria-live="polite">
+        <div
+          className="mt-4 min-h-[3rem] rounded-xl bg-[color:var(--s1)] px-3.5 py-3 ring-1 ring-inset ring-[color:color-mix(in_oklab,var(--line2)_80%,transparent)]"
+          aria-live="polite"
+        >
           {currentLine && (playing || currentMs > 0) ? (
             <p className="line-clamp-2 text-sn-sm leading-relaxed text-[color:var(--t2)]">
               <span
@@ -484,7 +499,7 @@ export function CallRecordingReplay({
               >
                 {currentLine.speaker === 'user' ? 'You' : personaName}
               </span>
-              {currentLine.text}
+              {humanizeDisplayText(currentLine.text)}
             </p>
           ) : (
             <p className="text-sn-sm text-[color:var(--t3)]">
@@ -496,28 +511,29 @@ export function CallRecordingReplay({
                   </button>
                 </>
               ) : (
-                'Press play to hear the full call, or jump straight to a moment below.'
+                'Press play for the full call, or open a moment below.'
               )}
             </p>
           )}
         </div>
+        </div>
       </div>
 
       {/* Moments */}
-      <div className={cn('border-t border-[color:var(--line)]', compact ? 'px-4 py-4' : 'px-5 py-5 sm:px-6')}>
+      <div className={cn('bg-[color:var(--s1)]', compact ? 'px-4 pb-5' : 'px-5 pb-6 sm:px-6')}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">Moments to replay</h3>
-            <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
+            <h3 className="text-sn-base font-semibold text-[color:var(--t1)]">Moments on the recording</h3>
+            <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">
               {moments.length
-                ? `${missedCount} to work on · ${moments.length - missedCount} handled well`
+                ? `${missedCount} to work on, ${moments.length - missedCount} handled well`
                 : payload?.scored
                   ? 'No objections to replay on this call.'
-                  : 'Hatch is lining up your objections with the audio…'}
+                  : 'Lining up objections with the audio…'}
             </p>
           </div>
           {moments.length > 0 && missedCount > 0 && missedCount < moments.length ? (
-            <div className="flex rounded-lg bg-[color:var(--s1)]/70 p-0.5" role="tablist" aria-label="Filter moments">
+            <div className="flex rounded-full bg-[color:var(--s2)] p-0.5" role="tablist" aria-label="Filter moments">
               {(['missed', 'all'] as const).map((f) => (
                 <button
                   key={f}
@@ -528,8 +544,8 @@ export function CallRecordingReplay({
                   className={cn(
                     'h-7 rounded-md px-2.5 text-sn-xs font-semibold transition-colors',
                     activeFilter === f
-                      ? 'bg-[color:var(--s3)] text-[color:var(--t1)] shadow-sm'
-                      : 'text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                      ? 'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-sm'
+                      : 'text-[color:var(--t3)] hover:text-[color:var(--t1)]',
                   )}
                 >
                   {f === 'missed' ? `To work on (${missedCount})` : `All (${moments.length})`}
@@ -545,7 +561,12 @@ export function CallRecordingReplay({
           </div>
         ) : null}
 
-        <ul className="mt-4 space-y-3">
+        <ul
+          className={cn(
+            'mt-4 space-y-3',
+            !compact && moments.length > 2 && 'sn-scrollbar-none max-h-[min(28rem,50vh)] overflow-y-auto pr-1',
+          )}
+        >
           {visibleMoments.map((m) => {
             const tone = toneFor(m);
             const isActive = clip?.momentId === m.id;
@@ -558,10 +579,10 @@ export function CallRecordingReplay({
               <li
                 key={m.id}
                 className={cn(
-                  'relative overflow-hidden rounded-xl border bg-[color:var(--s1)]/50 transition-colors',
+                  'relative overflow-hidden rounded-xl bg-[color:var(--s2)]/50 transition-colors',
                   isActive || isRepActive
-                    ? 'border-[color:var(--bb)] bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s1))]'
-                    : 'border-[color:var(--line)]',
+                    ? 'bg-[color:color-mix(in_oklab,var(--blue)_6%,var(--s2))] shadow-[0_2px_12px_-8px_rgba(0,0,0,0.25)]'
+                    : '',
                 )}
               >
                 {isActive ? (
@@ -573,7 +594,7 @@ export function CallRecordingReplay({
                 ) : null}
                 <div className={cn(compact ? 'p-3.5' : 'p-4')}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className={cn('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset', tone.chip)}>
+                    <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold', tone.chip)}>
                       {m.status === 'handled' ? (
                         <CheckCircle2 className="size-3" aria-hidden />
                       ) : (
@@ -591,36 +612,42 @@ export function CallRecordingReplay({
                     >
                       {clock(m.start_ms)}
                     </button>
-                    <p className="min-w-0 flex-1 truncate text-sn-sm font-semibold text-[color:var(--t1)]">{m.title}</p>
+                    <p className="min-w-0 flex-1 truncate text-sn-sm font-semibold text-[color:var(--t1)]">
+                      {humanizeDisplayText(m.title)}
+                    </p>
                   </div>
 
                   <div className="mt-3 space-y-2">
                     {m.buyer_line ? (
                       <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         <span className="mr-1.5 font-semibold text-[color:var(--t1)]">{personaName}</span>
-                        &ldquo;{m.buyer_line}&rdquo;
+                        &ldquo;{humanizeDisplayText(m.buyer_line)}&rdquo;
                       </p>
                     ) : null}
                     {m.rep_line ? (
                       <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         <span className="mr-1.5 font-semibold text-[color:var(--blue)]">You</span>
-                        &ldquo;{m.rep_line}&rdquo;
+                        &ldquo;{humanizeDisplayText(m.rep_line)}&rdquo;
                       </p>
                     ) : null}
                     {m.why && m.status !== 'handled' ? (
                       <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">
                         <span className="mr-1.5 font-semibold text-[color:var(--t1)]">Why it missed</span>
-                        {m.why}
+                        {humanizeDisplayText(m.why)}
                       </p>
                     ) : null}
                   </div>
 
                   {m.better_line && m.status !== 'handled' ? (
-                    <div className="mt-3 rounded-lg bg-[color:color-mix(in_oklab,var(--blue)_8%,transparent)] px-3 py-2.5 ring-1 ring-inset ring-[color:var(--bb)]">
-                      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--blue)]">
-                        <Sparkles className="size-3" aria-hidden /> Say this instead
+                    <div
+                      className="mt-3 rounded-[1rem] rounded-bl-sm bg-[color:color-mix(in_oklab,var(--pu)_11%,var(--s1))] px-3.5 py-2.5"
+                    >
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[color:var(--pu)]">
+                        Say this instead
                       </p>
-                      <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t1)]">{m.better_line}</p>
+                      <p className="mt-1.5 text-sn-sm font-medium leading-relaxed text-[color:var(--t1)]">
+                        &ldquo;{humanizeDisplayText(m.better_line)}&rdquo;
+                      </p>
                     </div>
                   ) : null}
 
@@ -651,7 +678,7 @@ export function CallRecordingReplay({
                         type="button"
                         onClick={() => playRange(`${m.id}-rep`, m.rep_start_ms!, m.end_ms)}
                         disabled={!audioUrl}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[color:var(--line2)] px-3 text-sn-xs font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-40"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[color:var(--s3)]/80 px-3 text-sn-xs font-medium text-[color:var(--t1)] transition-colors hover:bg-[color:var(--s3)] disabled:opacity-40"
                       >
                         {isRepActive && playing ? (
                           <>

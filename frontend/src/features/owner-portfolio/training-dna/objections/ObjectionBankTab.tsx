@@ -33,6 +33,8 @@ import {
   MiniSpark,
   formatPct,
   trendArrow,
+  TRAINING_DNA_EMPTY,
+  trainingDnaOwnerCopy,
 } from '../shared';
 
 function CellDetailPanel({
@@ -125,7 +127,7 @@ function CellDetailPanel({
                 {detail.data.frequency_trend === 'rising' &&
                 detail.data.cell_trend_direction === 'falling' ? (
                   <p className="mt-2 text-sn-xs text-[color:var(--r)]">
-                    Rising frequency + falling pass rate — most urgent combination.
+                    Rising frequency and falling pass rate. Highest priority.
                   </p>
                 ) : null}
               </div>
@@ -168,7 +170,7 @@ function CellDetailPanel({
                   Suggested action
                 </p>
                 <p className="mt-1 text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                  {detail.data.suggested_action.label}
+                  {trainingDnaOwnerCopy(detail.data.suggested_action.label)}
                 </p>
                 {detail.data.suggested_action.route === 'coaching' ? (
                   <Link
@@ -335,7 +337,7 @@ function Heatmap({
                     compact
                     className="px-2 text-center font-semibold tabular-nums text-[color:var(--t1)]"
                   >
-                    {avg == null ? '—' : Math.round(avg)}
+                    {avg == null ? TRAINING_DNA_EMPTY : Math.round(avg)}
                   </TeamTableCell>
                 );
               })}
@@ -440,7 +442,7 @@ export function ObjectionBankTab({
           <PeopleEmptyState
             icon={ClipboardCheck}
             title="No objection categories yet"
-            detail="Objections come from Company Information, plus Hatch practice scores. Finish Company Information or run practice to fill this tab."
+            detail="Talk tracks from Company Information, scores from store training. Add objections there and assign training to your teams."
           />
         </PeoplePanel>
       ) : (

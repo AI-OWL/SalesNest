@@ -68,6 +68,8 @@ export type WorkspaceKpiStatisticCardProps = {
   /** Values over time, oldest first — draws a small trend line. */
   trend?: number[];
   loading?: boolean;
+  /** Tighter tile for dense KPI rows (e.g. five cards in one line). */
+  density?: 'default' | 'compact';
 };
 
 function DeltaPill({
@@ -220,7 +222,9 @@ export function WorkspaceKpiStatisticCard({
   explain,
   trend,
   loading = false,
+  density = 'default',
 }: WorkspaceKpiStatisticCardProps) {
+  const compact = density === 'compact';
   const [detailOpen, setDetailOpen] = useState(false);
   const metricValue = uiMetricPlaceholder(valueDisplay);
   const animatedValue = useCountUpDisplay(metricValue);
@@ -238,7 +242,15 @@ export function WorkspaceKpiStatisticCard({
 
   if (loading) {
     return (
-      <div className={cn('flex min-h-[156px] flex-col justify-between gap-3 p-5', KPI_TILE_SURFACE, className)} aria-busy="true">
+      <div
+        className={cn(
+          'flex flex-col justify-between gap-3 p-5',
+          compact ? 'min-h-[112px] gap-2 p-3.5' : 'min-h-[156px]',
+          KPI_TILE_SURFACE,
+          className,
+        )}
+        aria-busy="true"
+      >
         <div className="flex items-start justify-between">
           <span className="h-3.5 w-28 animate-pulse rounded bg-[color:var(--s4)]" />
           <span className="size-9 animate-pulse rounded-xl bg-[color:var(--s4)]" />
@@ -261,7 +273,8 @@ export function WorkspaceKpiStatisticCard({
       onClick={interactive ? handleClick : undefined}
       onKeyDown={interactive ? handleKeyDown : undefined}
       className={cn(
-        'isolate flex h-full min-h-[156px] min-w-0 flex-col overflow-hidden [hyphens:none]',
+        'isolate flex h-full min-w-0 flex-col overflow-hidden [hyphens:none]',
+        compact ? 'min-h-[112px]' : 'min-h-[156px]',
         KPI_TILE_SURFACE,
         'hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
         'dark:hover:border-[color:rgba(255,255,255,0.18)] dark:hover:shadow-[0_4px_18px_rgba(0,0,0,0.35)]',
@@ -271,28 +284,42 @@ export function WorkspaceKpiStatisticCard({
         className,
       )}
     >
-      <div className="flex h-full min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]">
+      <div
+        className={cn(
+          'flex h-full min-w-0 flex-col justify-between',
+          compact ? 'min-h-[112px] gap-2 p-3.5' : 'min-h-[156px] gap-3 p-5',
+        )}
+      >
+        <div className={cn('flex items-start justify-between', compact ? 'gap-2' : 'gap-3')}>
+          <h3
+            className={cn(
+              'min-w-0 flex-1 font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]',
+              compact ? 'text-sn-xs line-clamp-2' : 'text-sn-sm',
+            )}
+          >
             {title}
           </h3>
           <div
             className={cn(
-              'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+              'flex shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+              compact ? 'size-8' : 'size-9',
               headerIconShellClassName,
             )}
             aria-hidden
           >
-            <HeaderIcon className="size-[18px]" strokeWidth={2} />
+            <HeaderIcon className={compact ? 'size-4' : 'size-[18px]'} strokeWidth={2} />
           </div>
         </div>
 
-        <div className="flex min-w-0 items-end justify-between gap-3">
-          <div className="flex min-w-0 flex-wrap items-baseline gap-2.5">
+        <div className="flex min-w-0 items-end justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-2">
             <span
               className={cn(
-                'min-w-0 max-w-full truncate text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-normal',
+                'min-w-0 max-w-full truncate font-semibold leading-[1.05] tracking-normal',
                 'text-[color:var(--t1)] [font-variant-numeric:tabular-nums] [hyphens:none]',
+                compact
+                  ? 'text-[clamp(1.35rem,2.2vw,1.75rem)]'
+                  : 'text-[clamp(1.875rem,3.6vw,2.35rem)]',
               )}
             >
               {animatedValue}

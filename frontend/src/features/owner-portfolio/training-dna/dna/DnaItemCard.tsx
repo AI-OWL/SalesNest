@@ -16,9 +16,16 @@ import {
   TableHeader,
 } from '@/components/ui/animated-table';
 import { cn } from '@/lib/utils';
+import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
 import { OwnerSelect } from '@/features/owner-portfolio/OwnerSelect';
 import type { DnaContentItem, DnaDiff, DnaVersion } from '../api';
-import { CATEGORY_LABELS, DNA_ROW, FRESHNESS_META, formatRelativeDate } from '../shared';
+import {
+  CATEGORY_LABELS,
+  DNA_ROW,
+  FRESHNESS_META,
+  formatRelativeDate,
+  trainingDnaOwnerCopy,
+} from '../shared';
 
 function DiffView({
   before,
@@ -67,48 +74,6 @@ function DiffView({
   );
 }
 
-function DrawerShell({
-  eyebrow,
-  title,
-  onClose,
-  children,
-  wide,
-}: {
-  eyebrow: string;
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-  wide?: boolean;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/30" role="dialog" aria-modal>
-      <div
-        className={cn(
-          'flex h-full w-full flex-col border-l border-[color:var(--line2)] bg-[color:var(--s1)] shadow-xl',
-          wide ? 'max-w-xl' : 'max-w-lg',
-        )}
-      >
-        <div className="flex items-start justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
-          <div className="min-w-0">
-            <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
-              {eyebrow}
-            </p>
-            <h2 className="mt-0.5 text-sn-md font-semibold text-[color:var(--t1)]">{title}</h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg px-2 py-1 text-sn-sm text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]"
-          >
-            Close
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
-      </div>
-    </div>
-  );
-}
-
 export function VersionHistoryPanel({
   item,
   onClose,
@@ -130,8 +95,14 @@ export function VersionHistoryPanel({
   const [right, setRight] = useState(versions[0]?.version_id ?? '');
 
   return (
-    <DrawerShell eyebrow="Version history" title={item.title} onClose={onClose}>
-      <div className="space-y-5">
+    <OwnerSideDrawer
+      open
+      onClose={onClose}
+      title={item.title}
+      subtitle="Version history"
+      widthClassName="max-w-lg"
+    >
+      <div className="space-y-5 pb-4">
         <ol className="divide-y divide-[color:var(--line2)]">
           {versions.map((v: DnaVersion) => (
             <li key={v.version_id} className="py-3.5 first:pt-0">
@@ -232,7 +203,7 @@ export function VersionHistoryPanel({
           .
         </p>
       </div>
-    </DrawerShell>
+    </OwnerSideDrawer>
   );
 }
 
@@ -244,8 +215,14 @@ export function StoreCustomizationsPanel({
   onClose: () => void;
 }) {
   return (
-    <DrawerShell eyebrow="Store customizations" title={item.title} onClose={onClose} wide>
-      <div className={OWNER_TABLE_SHELL_CLASS}>
+    <OwnerSideDrawer
+      open
+      onClose={onClose}
+      title={item.title}
+      subtitle="Store alignment"
+      widthClassName="max-w-xl"
+    >
+      <div className={cn(OWNER_TABLE_SHELL_CLASS, 'mb-4')}>
         <Table className="min-w-[420px] text-left" containerClassName="overflow-visible">
           <TableHeader>
             <TeamTableHeadRow>
@@ -261,7 +238,9 @@ export function StoreCustomizationsPanel({
                 <TeamTableCell>
                   <span className="font-medium text-[color:var(--t1)]">{row.store_name}</span>
                   {row.behind_master ? (
-                    <p className="mt-0.5 text-sn-xs text-[color:var(--a)]">{row.drift_reason}</p>
+                    <p className="mt-0.5 text-sn-xs text-[color:var(--a)]">
+                      {row.drift_reason ? trainingDnaOwnerCopy(row.drift_reason) : null}
+                    </p>
                   ) : null}
                 </TeamTableCell>
                 <TeamTableCell className="text-[color:var(--t2)]">
@@ -278,7 +257,7 @@ export function StoreCustomizationsPanel({
           </TableBody>
         </Table>
       </div>
-    </DrawerShell>
+    </OwnerSideDrawer>
   );
 }
 
@@ -331,7 +310,7 @@ export function DnaItemCard({
 
           {item.freshness_reason ? (
             <p className="mt-2 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t1)]/75">
-              {item.freshness_reason.detail}
+              {trainingDnaOwnerCopy(item.freshness_reason.detail)}
             </p>
           ) : null}
         </div>
@@ -355,7 +334,7 @@ export function DnaItemCard({
             <Link
               href={item.pending_approval.href}
               className="rounded-full bg-[color:var(--blue)] px-3 py-1.5 text-sn-sm font-semibold text-white hover:bg-[color:var(--blue-h)]"
-              title={item.pending_approval.reason}
+              title={trainingDnaOwnerCopy(item.pending_approval.reason)}
             >
               {item.pending_approval.label}
             </Link>

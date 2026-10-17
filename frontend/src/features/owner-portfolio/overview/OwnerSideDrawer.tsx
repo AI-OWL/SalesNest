@@ -65,12 +65,17 @@ export function OwnerSideDrawer({
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
               'absolute inset-y-0 right-0 flex w-full flex-col border-l border-[color:var(--line2)]',
-              'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[-16px_0_48px_rgba(0,0,0,0.35)]',
+              'bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[-20px_0_56px_rgba(0,0,0,0.42)]',
               widthClassName,
             )}
           >
-            <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[color:var(--line2)] px-5 py-4">
-              <div className="min-w-0">
+            <header
+              className={cn(
+                'flex shrink-0 items-start justify-between gap-3 border-b border-[color:var(--line2)]',
+                'bg-[color:var(--s1)]/90 px-5 py-4 backdrop-blur-sm sm:px-6',
+              )}
+            >
+              <div className="min-w-0 pr-2">
                 <h2 className="text-sn-lg font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
                   {title}
                 </h2>
@@ -81,13 +86,13 @@ export function OwnerSideDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="rounded-lg border border-[color:var(--line2)] p-2 text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                className="rounded-full border border-[color:var(--line2)] p-2 text-[color:var(--t2)] transition-colors hover:border-[color:var(--line2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
                 aria-label="Close"
               >
                 <X className="size-4" aria-hidden />
               </button>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6 sm:py-6">{children}</div>
           </motion.aside>
         </div>
       ) : null}

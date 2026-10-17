@@ -72,7 +72,7 @@ export function ConsumptionTrendTab({ model }: { model: CostAnalysisModel }) {
           icon={TrendingUp}
           iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
           title="Monthly consumption"
-          subtitle="Voice minutes and practice sessions over the last 6 months"
+          subtitle="Last 6 months"
         />
         <div className="mt-5 grid grid-cols-3 gap-4 border-b border-[color:var(--line2)] pb-5">
           <CostFact label="Last 6 months" value={formatMinutes(summary.totalMinutes)} />

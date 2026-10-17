@@ -1,28 +1,11 @@
 'use client';
 
-import { useCallback, useState, type ReactNode } from 'react';
-import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
+import { useCallback, useMemo, useState } from 'react';
+import { OwnerKpiPanel } from '@/features/owner-portfolio/OwnerKpiPanel';
+import { ownerPanelFriendlyText } from '@/features/owner-portfolio/ownerPanelShort';
 
-export type OwnerKpiListItem = {
-  id: string;
-  title: string;
-  detail?: string;
-  trailing?: string;
-  onSelect?: () => void;
-};
-
-export type OwnerKpiStat = {
-  label: string;
-  value: string;
-  hint?: string;
-};
-
-export type OwnerKpiGroup = {
-  title: string;
-  count?: number;
-  hint?: string;
-  items: OwnerKpiListItem[];
-};
+export type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
+import type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
 
 export function useOwnerKpiDrawer<T extends string>() {
   const [kind, setKind] = useState<T | null>(null);
@@ -33,145 +16,85 @@ export function useOwnerKpiDrawer<T extends string>() {
   return { kind, toggle, clear };
 }
 
+function pruneRedundantStats(stats: OwnerKpiStat[], hero?: string): OwnerKpiStat[] {
+  if (!hero?.trim() || stats.length <= 1) return stats;
+  const h = hero.trim();
+  return stats.filter((s) => s.value.trim() !== h);
+}
+
 export function OwnerKpiBreakdownDrawer({
   open,
   onClose,
   title,
   subtitle,
+  value,
   why,
   stats,
   groups,
   items,
-  empty = 'Nothing in this bucket.',
+  listTitle = 'Included',
+  empty = 'Nothing in this bucket right now.',
   footer,
+  wide,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
+  value?: string;
   why?: string;
   stats?: OwnerKpiStat[];
   groups?: OwnerKpiGroup[];
+  listTitle?: string;
   items?: OwnerKpiListItem[];
   empty?: string;
   footer?: string;
+  wide?: boolean;
 }) {
-  const sections = groups?.length
-    ? groups
-    : items
-      ? [{ title: '', count: items.length, items }]
-      : [];
-  const totalRows = sections.reduce((n, g) => n + g.items.length, 0);
+  const displayValue = useMemo(() => {
+    if (value != null && value !== '') return value;
+    if (groups?.length) return undefined;
+    const itemCount = items?.length ?? 0;
+    if (itemCount > 0 && !stats?.length) return String(itemCount);
+    if (stats?.length && itemCount === 0) return stats[0].value;
+    return undefined;
+  }, [value, groups, items?.length, stats]);
 
-  return (
-    <OwnerSideDrawer open={open} onClose={onClose} title={title} subtitle={subtitle} widthClassName="max-w-xl">
-      <div className="space-y-6">
-        {why ? <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{why}</p> : null}
-
-        {stats && stats.length > 0 ? (
-          <dl className="border-y border-[color:var(--line2)]">
-            {stats.map((stat) => (
-              <div key={stat.label} className="flex items-start justify-between gap-4 py-3">
-                <dt className="text-sn-sm text-[color:var(--t2)]">
-                  {stat.label}
-                  {stat.hint ? <span className="mt-0.5 block text-sn-xs text-[color:var(--t3)]">{stat.hint}</span> : null}
-                </dt>
-                <dd className="shrink-0 text-sn-sm font-medium tabular-nums text-[color:var(--t1)]">{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-
-        {totalRows === 0 ? (
-          <p className="text-sn-sm text-[color:var(--t2)]">{empty}</p>
-        ) : (
-          <div className="space-y-6">
-            {sections.map((group) =>
-              group.title ? (
-                <KpiGroup key={group.title} title={group.title} count={group.count ?? group.items.length} hint={group.hint}>
-                  {group.items.map((item) => (
-                    <KpiRow key={item.id} item={item} />
-                  ))}
-                </KpiGroup>
-              ) : (
-                <div key="flat" className="space-y-1.5">
-                  {group.items.map((item) => (
-                    <KpiRow key={item.id} item={item} />
-                  ))}
-                </div>
-              ),
-            )}
-          </div>
-        )}
-
-        {footer ? <p className="text-sn-sm leading-relaxed text-[color:var(--t1)]">{footer}</p> : null}
-      </div>
-    </OwnerSideDrawer>
+  const panelStats = useMemo(
+    () => pruneRedundantStats(stats ?? [], displayValue),
+    [stats, displayValue],
   );
-}
 
-function KpiGroup({
-  title,
-  count,
-  hint,
-  children,
-}: {
-  title: string;
-  count: number;
-  hint?: string;
-  children: ReactNode;
-}) {
+  const lede = useMemo(() => {
+    const w = (why ?? '').trim();
+    if (!w) return '';
+    return ownerPanelFriendlyText(w);
+  }, [why]);
+
+  const scope = useMemo(() => {
+    const s = (subtitle ?? '').trim();
+    return s ? ownerPanelFriendlyText(s) : undefined;
+  }, [subtitle]);
+
+  const action = footer?.trim()
+    ? ownerPanelFriendlyText(footer.replace(/^Next:\s*/i, ''))
+    : undefined;
+
   return (
-    <section className="space-y-2">
-      <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-sn-sm font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
-          {title}
-          <span className="ml-2 tabular-nums font-medium text-[color:var(--t2)]">{count}</span>
-        </h3>
-        {hint ? <p className="text-sn-xs text-[color:var(--t3)]">{hint}</p> : null}
-      </div>
-      {count === 0 ? (
-        <p className="text-sn-sm text-[color:var(--t2)]">None in this group.</p>
-      ) : (
-        <div className="divide-y divide-[color:var(--line2)] border-y border-[color:var(--line2)]">{children}</div>
-      )}
-    </section>
-  );
-}
-
-function KpiRow({ item }: { item: OwnerKpiListItem }) {
-  const interactive = typeof item.onSelect === 'function';
-  const className =
-    'flex w-full items-center justify-between gap-3 py-3 text-left';
-  const body = <KpiItemCopy item={item} />;
-  if (interactive) {
-    return (
-      <button
-        type="button"
-        onClick={item.onSelect}
-        className={`${className} transition-colors hover:text-[color:var(--t1)]`}
-      >
-        {body}
-      </button>
-    );
-  }
-  return <div className={className}>{body}</div>;
-}
-
-function KpiItemCopy({ item }: { item: OwnerKpiListItem }) {
-  return (
-    <>
-      <div className="min-w-0">
-        <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">{item.title}</p>
-        {item.detail ? (
-          <p className="truncate text-sn-xs text-[color:var(--t3)]">{item.detail}</p>
-        ) : null}
-      </div>
-      {item.trailing ? (
-        <span className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
-          {item.trailing}
-        </span>
-      ) : null}
-    </>
+    <OwnerKpiPanel
+      open={open}
+      onClose={onClose}
+      title={ownerPanelFriendlyText(title)}
+      scope={scope}
+      value={displayValue}
+      lede={lede}
+      stats={panelStats}
+      groups={groups}
+      items={items}
+      listTitle={listTitle}
+      empty={empty}
+      action={action}
+      wide={wide}
+    />
   );
 }

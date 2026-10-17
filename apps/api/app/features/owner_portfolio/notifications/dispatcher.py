@@ -385,7 +385,7 @@ def dispatch_owner_notifications(
     fingerprints = aggregates.build_fingerprints(db, units, stores, manager_lag)
     lms_by_org = overview_agg.load_lms_by_org(db, units)
     kpi_map = overview_agg.load_kpi_map(db, units)
-    managers = overview_agg.load_manager_names(db, units)
+    managers = overview_agg.load_manager_names(db, units, group)
     snapshots = overview_agg.build_store_snapshots(stores, units, kpi_map, managers, lms_by_org)
     risks = overview_agg.build_portfolio_risks(
         stores,

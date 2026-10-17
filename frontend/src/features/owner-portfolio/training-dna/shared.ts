@@ -1,4 +1,10 @@
+import { ownerPanelFriendlyText } from '@/features/owner-portfolio/ownerPanelShort';
 import type { DnaCategory, FreshnessStatus, HeatCellLevel } from './api';
+
+/** Owner-facing Training & DNA copy: no em dashes or hyphenated words. */
+export function trainingDnaOwnerCopy(text: string): string {
+  return ownerPanelFriendlyText(text);
+}
 
 export const CATEGORY_LABELS: Record<DnaCategory | string, string> = {
   product: 'Products',
@@ -63,6 +69,9 @@ export const HEAT_META: Record<
   },
 };
 
+/** Empty metric cells (no em dash or hyphen). */
+export const TRAINING_DNA_EMPTY = 'n/a';
+
 export function formatPct(value: number, digits = 0): string {
   return `${value.toFixed(digits)}%`;
 }
@@ -101,3 +110,22 @@ export const DNA_CHIP_OFF =
 
 export const DNA_ROW =
   'group relative border-b border-[color:var(--line2)] px-5 py-5 transition-colors last:border-b-0 sm:px-6 hover:bg-[color:var(--s2)]/35';
+
+/** Matches API `modules_summary` flagged_count (review flag or unadopted). */
+export function moduleNeedsReview(m: {
+  flagged_for_review: boolean;
+  unadopted: boolean;
+}): boolean {
+  return m.flagged_for_review || m.unadopted;
+}
+
+export function moduleReviewDetail(m: {
+  flag_reason?: string | null;
+  unadopted_reason?: string | null;
+  unadopted: boolean;
+}): string {
+  if (m.flag_reason?.trim()) return trainingDnaOwnerCopy(m.flag_reason.trim());
+  if (m.unadopted_reason?.trim()) return trainingDnaOwnerCopy(m.unadopted_reason.trim());
+  if (m.unadopted) return 'Not adopted at any store';
+  return 'Flagged for review';
+}

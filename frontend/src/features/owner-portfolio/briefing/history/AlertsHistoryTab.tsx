@@ -240,7 +240,7 @@ export function AlertsHistoryTab({
                         detail={
                           records.length === 0
                             ? 'When you act on a digest flag or approve a request, it is logged here so you can see what happened and how long it took.'
-                            : 'Adjust the date range, store, type, or outcome — or clear filters to see the full ledger.'
+                            : 'Adjust the date range, store, type, or outcome. Or clear filters to see the full ledger.'
                         }
                       />
                     </TableCell>

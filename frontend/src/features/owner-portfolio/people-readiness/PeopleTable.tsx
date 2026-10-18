@@ -4,8 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { DataTableToolbar } from '@/components/ui/data-table-toolbar';
-import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
-import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { WorkspaceKpiMetricStrip } from '@/components/analytics/ui/workspaceMetricStrip';
 import {
   Table,
   TableBody,
@@ -42,62 +41,45 @@ export const OWNER_TABLE_PAGINATION_CLASS = '';
 export type PeopleKpi = {
   title: string;
   value: string;
-  caption: string;
+  caption?: string;
   icon: LucideIcon;
   iconShell?: string;
+  delta?: number | null;
+  deltaSuffix?: string;
+  invertDelta?: boolean;
   onClick?: () => void;
   selected?: boolean;
-  ariaLabel?: string;
-  /** When false, caption uses stronger primary text (default muted). */
+  /** @deprecated Caption styling matches workspace admin StatCard. */
   priorMuted?: boolean;
+  /** @deprecated StatCard uses title for tooltips. */
+  ariaLabel?: string;
 };
 
 export function PeopleKpiRow({
   metrics,
-  /** From `lg`, fit every card in one row (for 4–5 catalog style KPIs). */
-  singleRow,
+  /** @deprecated Layout matches workspace admin KpiGrid. */
+  singleRow: _singleRow,
 }: {
   metrics: PeopleKpi[];
   singleRow?: boolean;
 }) {
-  const cols = singleRow
-    ? metrics.length === 5
-      ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
-      : metrics.length === 4
-        ? 'grid-cols-2 lg:grid-cols-4'
-        : metrics.length === 3
-          ? 'grid-cols-3'
-          : 'grid-cols-2 lg:grid-cols-3'
-    : metrics.length <= 3
-      ? 'sm:grid-cols-3'
-      : metrics.length === 4
-        ? 'sm:grid-cols-2 xl:grid-cols-4'
-        : 'sm:grid-cols-2 xl:grid-cols-3';
-
-  const compact = singleRow && metrics.length >= 4;
-
   return (
-    <section aria-label="Key metrics" className="shrink-0 min-w-0">
-      <div className={cn('grid grid-cols-1 gap-2 sm:gap-3 lg:gap-2.5', cols)}>
-        {metrics.map((m, i) => (
-          <WorkspaceKpiStatisticCard
-            key={m.title}
-            title={m.title}
-            valueDisplay={m.value}
-            comparisonLead=""
-            priorDisplay={m.caption}
-            priorMuted={m.priorMuted ?? true}
-            headerIcon={m.icon}
-            headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.blue}
-            motionDelayMs={i * 40}
-            density={compact ? 'compact' : 'default'}
-            onClick={m.onClick}
-            selected={m.selected}
-            ariaLabel={m.onClick ? (m.ariaLabel ?? `Open ${m.title} breakdown`) : undefined}
-          />
-        ))}
-      </div>
-    </section>
+    <div className="shrink-0 min-w-0">
+      <WorkspaceKpiMetricStrip
+        metrics={metrics.map((m) => ({
+          title: m.title,
+          value: m.value,
+          caption: m.caption,
+          icon: m.icon,
+          iconShell: m.iconShell,
+          delta: m.delta,
+          deltaSuffix: m.deltaSuffix,
+          invertDelta: m.invertDelta,
+          active: m.selected,
+          onClick: m.onClick,
+        }))}
+      />
+    </div>
   );
 }
 

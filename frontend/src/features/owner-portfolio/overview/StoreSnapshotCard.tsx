@@ -11,6 +11,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { OWNER_KPI_ZERO, OWNER_TABLE_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 import type { StoreSnapshot } from '@/features/owner-portfolio/api';
 import { inviteManagerHref, managerInitials } from './storeSort';
 
@@ -86,7 +87,7 @@ export function SnapshotHealthBadge({
   if (insufficient) {
     return (
       <span className="text-sn-sm text-[color:var(--t3)]" aria-label="Still gathering data, not yet scored">
-        —
+        {compact ? OWNER_TABLE_EMPTY : OWNER_KPI_ZERO}
       </span>
     );
   }
@@ -164,7 +165,7 @@ export function StoreSnapshotCard({
 
       <div className="space-y-3">
         {store.data_insufficient ? (
-          <p className="text-sn-sm text-[color:var(--t2)]">Gathering data — not scored yet.</p>
+          <p className="text-sn-sm text-[color:var(--t2)]">Gathering data. Not scored yet.</p>
         ) : (
           <>
             {healthSubline ? (

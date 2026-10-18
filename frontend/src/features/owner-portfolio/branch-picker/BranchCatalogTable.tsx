@@ -17,6 +17,7 @@ import { DataTablePagination } from '@/components/ui/data-table-pagination';
 import { SETTINGS_INPUT_CLASS, SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormTokens';
 import { sendInvitations } from '@/features/invitations/api';
 import { assignStoreDna } from '@/features/owner-portfolio/api';
+import { OWNER_TABLE_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 import {
   bandAccentClass,
   bandDotClass,
@@ -52,7 +53,7 @@ function StatusPill({ band }: { band: PriorityBand }) {
 
 function dnaLabel(card: BranchCatalogCard): string {
   const pct = card.metrics?.dna_completion_pct;
-  if (pct == null) return '—';
+  if (pct == null) return OWNER_TABLE_EMPTY;
   return `${Math.round(pct)}%`;
 }
 

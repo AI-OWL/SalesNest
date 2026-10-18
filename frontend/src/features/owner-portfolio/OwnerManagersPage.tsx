@@ -358,7 +358,6 @@ function InviteManagerDialog({
                 value={dealershipId}
                 onValueChange={setDealershipId}
                 ariaLabel="Assign to rooftop"
-                leading={<Building2 className="size-4" aria-hidden />}
                 searchPlaceholder="Search rooftops"
                 disablePortal
                 options={dealerships.map((d) => ({

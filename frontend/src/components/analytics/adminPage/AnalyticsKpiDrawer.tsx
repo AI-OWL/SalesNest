@@ -7,6 +7,7 @@ import { projectSeries } from '@/lib/analytics/forecastSeries';
 export type AnalyticsKpiPart = {
   label: string;
   value: string;
+  secondary?: string;
   onSelect?: () => void;
 };
 
@@ -61,27 +62,37 @@ export function AnalyticsKpiDrawer({
   open,
   onClose,
   title,
+  subtitle,
   value,
   why,
   parts,
   ramp,
+  learnSteps,
+  factsTitle = 'Breakdown',
   series,
+  wide,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: string;
   value: string;
   why: string;
   parts: AnalyticsKpiPart[];
   ramp: string;
+  /** When set, replaces the single `ramp` line (up to 4 steps). */
+  learnSteps?: string[];
+  factsTitle?: string;
   /** Observed points. A short pace line is drawn when there are at least two. */
   series?: ReadonlyArray<number>;
+  wide?: boolean;
 }) {
   const facts = parts
     .filter((part) => part.label.trim())
     .map((part) => ({
       label: part.label,
-      detail: part.value,
+      detail: part.value?.trim() ? part.value : undefined,
+      secondary: part.secondary,
       onSelect: part.onSelect
         ? () => {
             part.onSelect?.();
@@ -96,17 +107,29 @@ export function AnalyticsKpiDrawer({
   });
   const showOutlook = outlook.some((point) => point.forecast != null);
 
+  const learn =
+    learnSteps && learnSteps.length > 0
+      ? learnSteps.slice(0, 4)
+      : ramp
+        ? [ramp]
+        : [];
+
+  const denseFacts = facts.length > 5;
+
   return (
     <InsightSidePanel
       open={open}
       onClose={onClose}
       title={title}
+      subtitle={subtitle}
       value={value}
       summary={why}
       facts={facts}
+      factsTitle={factsTitle}
+      factsDense={denseFacts}
       learnTitle="What to do"
-      learn={ramp ? [ramp] : []}
-      wide={showOutlook}
+      learn={learn}
+      wide={wide ?? showOutlook}
       extra={
         showOutlook ? (
           <section>

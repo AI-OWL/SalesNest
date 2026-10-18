@@ -1,13 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Building2, LayoutGrid } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import AnimatedDropdown, {
-  type AnimatedDropdownItem,
-} from '@/components/ui/animated-dropdown';
+import { Combobox } from '@/components/ui/combobox';
 import { persistOwnerBranchSelection, PORTFOLIO_ALL_ID, useOwnerActiveBranch } from './useOwnerBranch';
 import { AddBranchDialog } from '@/features/owner-portfolio/AddBranchDialog';
 import { isOwnerRole } from '@/lib/auth/roles';
@@ -30,6 +27,26 @@ export function DealershipSwitcher({
   const qc = useQueryClient();
   const [addOpen, setAddOpen] = useState(false);
   const { locations, activeId, isLoading, hasBranches } = useOwnerActiveBranch();
+
+  const options = useMemo(() => {
+    return [
+      ...(showPortfolioAll
+        ? [
+            {
+              value: PORTFOLIO_ALL_ID,
+              label: 'All portfolio',
+              description: 'Every branch',
+            },
+          ]
+        : []),
+      ...locations.map((d) => ({
+        value: d.id,
+        label: d.name,
+        description:
+          [d.brand, d.location_city, d.location_region].filter(Boolean).join(' · ') || undefined,
+      })),
+    ];
+  }, [showPortfolioAll, locations]);
 
   const pick = useMutation({
     mutationFn: (id: string | null) => persistOwnerBranchSelection(qc, id),
@@ -56,7 +73,6 @@ export function DealershipSwitcher({
             'hover:border-[color:var(--blue)]/40 hover:text-[color:var(--t1)] transition-colors',
           )}
         >
-          <Building2 className="size-3.5 shrink-0" aria-hidden />
           Add a branch
         </button>
         <AddBranchDialog
@@ -76,28 +92,6 @@ export function DealershipSwitcher({
     );
   }
 
-  const items: AnimatedDropdownItem[] = [
-    ...(showPortfolioAll
-      ? [
-          {
-            id: PORTFOLIO_ALL_ID,
-            label: 'All portfolio',
-            sublabel: 'Every branch',
-            icon: LayoutGrid,
-            color: 'var(--t2)',
-          } satisfies AnimatedDropdownItem,
-        ]
-      : []),
-    ...locations.map((d) => ({
-      id: d.id,
-      label: d.name,
-      sublabel:
-        [d.brand, d.location_city, d.location_region].filter(Boolean).join(' · ') || undefined,
-      icon: Building2,
-      color: 'var(--blue)',
-    })),
-  ];
-
   const value = activeId ?? (showPortfolioAll ? PORTFOLIO_ALL_ID : '');
 
   return (
@@ -108,25 +102,21 @@ export function DealershipSwitcher({
         className,
       )}
     >
-      <AnimatedDropdown
-        options={items}
+      <Combobox
         value={value}
-        onChange={(id) => {
+        onValueChange={(id) => {
           if (id === PORTFOLIO_ALL_ID) {
             pick.mutate(null);
             return;
           }
           pick.mutate(id);
         }}
+        options={options}
         placeholder="Select a branch"
         searchPlaceholder="Search branches…"
         disabled={pick.isPending || isLoading}
-        variant="boxed"
-        showTriggerSublabel={placement === 'header'}
-        triggerClassName={cn(
-          placement === 'header' && 'min-h-10 rounded-[10px] pr-2.5',
-          pick.isPending && 'opacity-70',
-        )}
+        triggerClassName={cn(pick.isPending && 'opacity-70')}
+        ariaLabel="Active branch"
       />
     </div>
   );

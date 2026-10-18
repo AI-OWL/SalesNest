@@ -322,7 +322,7 @@ export function CoverageMapPanel({
         {(
           [
             { label: 'Under 0.7', hint: 'Exposure' },
-            { label: '0.7–1.5', hint: 'Watch' },
+            { label: '0.7 to 1.5', hint: 'Watch' },
             { label: '1.5+', hint: 'Covered' },
           ] as const
         ).map((item) => (

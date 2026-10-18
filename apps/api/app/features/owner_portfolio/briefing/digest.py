@@ -109,7 +109,7 @@ def build_digest_entries(
                 "store_name": risk.store_name,
                 "topic_category": topic,
                 "severity": severity,
-                "headline": f"{risk.store_name} — {risk.risk_type.lower()}",
+                "headline": f"{risk.store_name}. {risk.risk_type.lower()}",
                 "detail_line": risk.root_cause,
                 "supporting_metric": {
                     "type": "sparkline" if spark else "number",
@@ -165,8 +165,8 @@ def build_digest_entries(
                 "topic_category": topic,
                 "severity": TOPIC_SEVERITY[topic],
                 "headline": (
-                    f"{lag.dealership_name} — manager hasn't cleared coaching flags "
-                    f"in {days} day{'s' if days != 1 else ''}"
+                    f"Manager has not cleared coaching flags in {days} "
+                    f"day{'s' if days != 1 else ''}"
                 ),
                 "detail_line": (
                     f"{lag.pending_reviews} coaching item"
@@ -219,8 +219,7 @@ def build_digest_entries(
                         "topic_category": topic,
                         "severity": TOPIC_SEVERITY[topic],
                         "headline": (
-                            f"{store.dealership_name} — {store.high_risk_dropoffs} reps "
-                            "showing turnover-risk signals"
+                            f"{store.high_risk_dropoffs} reps showing turnover risk signals"
                         ),
                         "detail_line": (
                             f"Completion at {store.module_completion_pct:.0f}% with "
@@ -268,7 +267,7 @@ def build_digest_entries(
                         "topic_category": topic,
                         "severity": TOPIC_SEVERITY[topic],
                         "headline": (
-                            f"{store.dealership_name} — readiness slipped; ramp at "
+                            f"Readiness slipped. Ramp at "
                             f"{store.module_completion_pct:.0f}% completion"
                         ),
                         "detail_line": (
@@ -330,10 +329,10 @@ def build_digest_entries(
                 "topic_category": topic,
                 "severity": 3 if weak else 2,
                 "headline": (
-                    f"{unit.name} — Company Information "
+                    f"Company Information "
                     + (
                         f"health at {overall:.0f}%"
-                        if overall is not None
+                        if overall is not None and weak
                         else f"last updated {days_ago}d ago"
                     )
                 ),
@@ -387,7 +386,7 @@ def build_digest_entries(
                 "store_name": sig.store,
                 "topic_category": TopicCategory.PEOPLE.value,
                 "severity": 4,
-                "headline": f"{sig.store} — {sig.rep_name} high-risk training signal",
+                "headline": f"{sig.rep_name or 'Rep'} high risk training signal",
                 "detail_line": sig.pinpointer,
                 "supporting_metric": {
                     "type": "percentage",

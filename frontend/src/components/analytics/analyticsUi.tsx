@@ -246,10 +246,11 @@ export function CardHeading({
         className,
       )}
     >
-      <div className="flex min-w-0 items-start gap-2.5">
-        {icon ? <IconWell icon={icon} shell={iconShell} className="mt-0.5" /> : null}
+      <div className="flex min-w-0 items-center gap-2.5">
+        {icon ? <IconWell icon={icon} shell={iconShell} /> : null}
         <div className="min-w-0">
-          <h3 className={A_CARD_TITLE}>{title}</h3>
+          <h3 className={cn(A_CARD_TITLE, 'leading-none')}>{title}</h3>
+          {subtitle ? <p className={cn(A_META, 'mt-1')}>{subtitle}</p> : null}
         </div>
       </div>
       {action ? <div className="w-full min-w-0 shrink-0 sm:w-auto sm:max-w-[420px]">{action}</div> : null}

@@ -69,7 +69,7 @@ const FILTER_TYPE_META: Record<
   city: { label: 'City', icon: MapPin },
 }
 
-/** Shared chip segment chrome — matches Branches search / sort height & tokens. */
+/** Shared chip segment chrome. matches Branches search / sort height & tokens. */
 const CHIP_SEG = cn(
   'inline-flex h-9 items-center gap-1.5 px-2.5 text-sn-sm font-medium tracking-[-0.01em]',
   'bg-[color:var(--s3)] text-[color:var(--t1)]',

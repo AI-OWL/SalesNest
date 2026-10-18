@@ -1,6 +1,6 @@
 import type { Dealership, OwnerManager, StoreRow } from '@/features/owner-portfolio/api';
 
-/** Catalog health buckets — filters + category sections. */
+/** Catalog health buckets. filters + category sections. */
 export type PriorityBand = 'critical' | 'watch' | 'healthy' | 'new';
 
 /** Onboarding progress derived from training telemetry. */
@@ -127,7 +127,7 @@ export function buildBranchHighlights(
   const issues: BranchHighlight[] = [];
   const wins: BranchHighlight[] = [];
 
-  // DNA is the brand foundation — surface it whenever it is off track.
+  // DNA is the brand foundation. surface it whenever it is off track.
   if (dna != null && dna < 40) {
     issues.push({
       label: `Company Information ${Math.round(dna)}%`,

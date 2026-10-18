@@ -88,7 +88,7 @@ export function PortfolioOverview() {
     return (
       <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
         <p className={A_BODY}>
-          Could not load Portfolio Overview. Refresh once — if it stays blank, the API is still
+          Could not load Portfolio Overview. Refresh once. If it stays blank, the API is still
           failing.
         </p>
       </div>

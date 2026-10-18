@@ -1,4 +1,10 @@
-import type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
+import type {
+  OwnerKpiDrawerReport,
+  OwnerKpiGroup,
+  OwnerKpiListItem,
+  OwnerKpiStat,
+} from '@/features/owner-portfolio/ownerKpiTypes';
+import { OWNER_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 import {
   readinessTone,
   type BenchmarkingModel,
@@ -161,7 +167,7 @@ function storeRowToItem(s: StoreLeaderboardRow): OwnerKpiListItem {
       `${s.moduleCompletionPct}% modules`,
       s.quizAvg != null ? `Quiz ${s.quizAvg}` : null,
     ].filter(Boolean) as string[],
-    trailing: s.readinessAvg != null ? String(s.readinessAvg) : '—',
+    trailing: s.readinessAvg != null ? String(s.readinessAvg) : OWNER_EMPTY,
   };
 }
 
@@ -179,19 +185,7 @@ export function buildBenchmarkingKpiDrawerReport(
   kind: BenchmarkingKpiKind,
   model: BenchmarkingModel,
   scope: BenchmarkingScope,
-): {
-  title: string;
-  value: string;
-  subtitle: string;
-  why: string;
-  listTitle: string;
-  footer: string;
-  empty: string;
-  stats: OwnerKpiStat[];
-  groups?: OwnerKpiGroup[];
-  items?: OwnerKpiListItem[];
-  wide: boolean;
-} {
+): OwnerKpiDrawerReport {
   const totals = computeBenchmarkingKpiTotals(model, scope);
   const peerRows = peerMetricsForScope(model, scope);
 
@@ -209,7 +203,7 @@ export function buildBenchmarkingKpiDrawerReport(
           items: floor.map(storeRowToItem),
         },
         {
-          title: 'Watch 40–69',
+          title: 'Watch 40 to 69',
           count: watch.length,
           items: watch.map(storeRowToItem),
         },
@@ -219,7 +213,12 @@ export function buildBenchmarkingKpiDrawerReport(
         title: 'Stores needing lift',
         value: String(totals.belowFloor),
         subtitle: `${model.groupName} · LMS readiness floor`,
-        why: 'Readiness under 40: not enough quiz and module signal for fair store-to-store compare.',
+        why: 'Readiness under 40: not enough quiz and module signal for fair store to store compare.',
+        ramp: [
+          'Run a module and quiz sprint at every store under 40.',
+          'Pair each weak rooftop with a mentor store from the top of the list.',
+          'Ask managers to clear reviews so scores refresh within 7 days.',
+        ],
         listTitle: 'Rooftops',
         footer: 'Open Store vs Store and start with the lowest score.',
         empty: 'No stores below the 40 floor.',
@@ -229,7 +228,7 @@ export function buildBenchmarkingKpiDrawerReport(
           { label: 'Gathering data', value: String(totals.gathering) },
           {
             label: 'Weakest',
-            value: totals.worstReadiness != null ? String(totals.worstReadiness) : '—',
+            value: totals.worstReadiness != null ? String(totals.worstReadiness) : OWNER_EMPTY,
           },
         ],
         groups: groups.length > 0 ? groups : undefined,
@@ -247,9 +246,14 @@ export function buildBenchmarkingKpiDrawerReport(
       );
       return {
         title: 'Portfolio readiness',
-        value: totals.avgReadiness != null ? String(totals.avgReadiness) : '—',
+        value: totals.avgReadiness != null ? String(totals.avgReadiness) : OWNER_EMPTY,
         subtitle: totals.scopeLabel,
         why: 'Blended module completion and quiz signal across rooftops.',
+        ramp: [
+          'Copy the training calendar from your highest readiness store.',
+          'Coach the bottom three rooftops until spread shrinks.',
+          'Review quiz pass rate with every manager each week.',
+        ],
         listTitle: 'Ranked rooftops',
         footer: 'Borrow playbooks from the top row before pushing training wide.',
         empty: 'No readiness scores yet.',
@@ -258,15 +262,15 @@ export function buildBenchmarkingKpiDrawerReport(
           { label: 'Rooftops', value: String(totals.storeCount) },
           {
             label: 'Spread',
-            value: totals.readinessSpread != null ? `${totals.readinessSpread} pts` : '—',
+            value: totals.readinessSpread != null ? `${totals.readinessSpread} pts` : '0 pts',
             hint:
               totals.bestReadiness != null && totals.worstReadiness != null
-                ? `${totals.worstReadiness}–${totals.bestReadiness}`
+                ? `${totals.worstReadiness} to ${totals.bestReadiness}`
                 : undefined,
           },
           {
             label: 'Median ramp',
-            value: totals.medianRampDays != null ? `${totals.medianRampDays}d` : '—',
+            value: totals.medianRampDays != null ? `${totals.medianRampDays}d` : '0d',
           },
         ],
         items: sorted.map(storeRowToItem),
@@ -296,7 +300,12 @@ export function buildBenchmarkingKpiDrawerReport(
         subtitle: scope.branchName
           ? 'Metrics behind your portfolio median'
           : `${model.groupName} · group average`,
-        why: 'Median and top quartile use your own rooftops only — never invented competitors.',
+        why: 'Median and top quartile use your own rooftops only, never invented competitors.',
+        ramp: [
+          'Close gaps behind median before you add headcount.',
+          'Assign one metric fix per store from the list below.',
+          'Pair a behind store with a rooftop that leads the same gauge.',
+        ],
         listTitle: 'Metrics',
         footer: scope.branchName
           ? 'Open Peer Benchmark for gauge detail.'
@@ -316,7 +325,7 @@ export function buildBenchmarkingKpiDrawerReport(
                 ? String(totals.activeStoreReadiness)
                 : totals.avgReadiness != null
                   ? String(totals.avgReadiness)
-                  : '—',
+                  : OWNER_EMPTY,
           },
         ],
         items,
@@ -344,6 +353,11 @@ export function buildBenchmarkingKpiDrawerReport(
         value: String(totals.playbooksSuggested),
         subtitle: `${model.groupName} · from top performers`,
         why: 'Surfaced when a store beats group readiness by a meaningful margin.',
+        ramp: [
+          'Push one suggested playbook to stores with the same skill gap.',
+          'Check scores after 2 weeks and drop playbooks that do not move.',
+          'Ask the winning manager to record a short walkthrough for peers.',
+        ],
         listTitle: 'Playbooks',
         footer: 'Push a suggested playbook to stores with the same objection gap.',
         empty: 'No playbooks yet. They appear when a store is strong enough to copy.',

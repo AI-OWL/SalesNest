@@ -116,7 +116,14 @@ function InsightFactRow({ fact, index }: { fact: InsightFact; index: number }) {
       key={key}
       className="flex items-center justify-between gap-3 rounded-[10px] border border-transparent px-3 py-2"
     >
-      <dt className="min-w-0 text-sn-sm text-[color:var(--t2)]">{fact.label}</dt>
+      <dt className="min-w-0 text-sn-sm text-[color:var(--t2)]">
+        {fact.label}
+        {secondary ? (
+          <span className="mt-0.5 block line-clamp-2 text-sn-xs font-normal leading-relaxed text-[color:var(--t3)]">
+            {secondary}
+          </span>
+        ) : null}
+      </dt>
       {detail ? (
         <dd className="shrink-0 text-right text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
           {detail}
@@ -167,6 +174,7 @@ export function InsightPanelBody({
   summary,
   facts = [],
   factsTitle = 'Breakdown',
+  factsDense,
   learnTitle = 'What to do',
   learn = [],
   action,
@@ -176,6 +184,7 @@ export function InsightPanelBody({
   summary: string
   facts?: InsightFact[]
   factsTitle?: string
+  factsDense?: boolean
   learnTitle?: string
   learn?: string[]
   action?: { label: string; href: string }
@@ -218,7 +227,9 @@ export function InsightPanelBody({
         <InsightBreakdownList
           title={factsTitle}
           facts={facts}
-          dense={interactiveFacts && facts.length > 5}
+          dense={
+            factsDense ?? ((interactiveFacts && facts.length > 5) || facts.length > 5)
+          }
         />
       ) : null}
 
@@ -265,6 +276,7 @@ export function InsightSidePanel({
   summary,
   facts,
   factsTitle,
+  factsDense,
   learnTitle,
   learn,
   action,
@@ -279,6 +291,7 @@ export function InsightSidePanel({
   summary: string
   facts?: InsightFact[]
   factsTitle?: string
+  factsDense?: boolean
   learnTitle?: string
   learn?: string[]
   action?: { label: string; href: string }
@@ -298,6 +311,7 @@ export function InsightSidePanel({
         summary={summary}
         facts={facts}
         factsTitle={factsTitle}
+        factsDense={factsDense}
         learnTitle={learnTitle}
         learn={learn}
         action={action}

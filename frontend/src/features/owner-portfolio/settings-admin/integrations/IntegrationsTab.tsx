@@ -233,7 +233,7 @@ function SyncLogDialog({
     <Dialog open={Boolean(integration)} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-2xl border-[color:var(--line2)] bg-[color:var(--s2)]">
         <DialogHeader>
-          <DialogTitle>Sync log — {integration?.display_name}</DialogTitle>
+          <DialogTitle>Sync log. {integration?.display_name}</DialogTitle>
           <DialogDescription className="text-[color:var(--t3)]">
             Chronological sync events with record counts and failure reasons.
           </DialogDescription>
@@ -344,7 +344,7 @@ function MappingDialog({
     <Dialog open={Boolean(integration)} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-xl border-[color:var(--line2)] bg-[color:var(--s2)]">
         <DialogHeader>
-          <DialogTitle>Field mapping — {integration?.display_name}</DialogTitle>
+          <DialogTitle>Field mapping. {integration?.display_name}</DialogTitle>
           <DialogDescription className="text-[color:var(--t3)]">
             SalesNest field ↔ CRM field. Invalid mappings are highlighted when a CRM field was
             renamed or removed.

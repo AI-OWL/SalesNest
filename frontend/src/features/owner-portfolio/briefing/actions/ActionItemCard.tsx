@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ownerPanelFriendlyText } from '@/features/owner-portfolio/ownerPanelShort';
 import { cn } from '@/lib/utils';
 import type { ActionItem } from '../api';
 import {
@@ -209,10 +210,10 @@ export function ActionItemCard({
           </div>
 
           <h3 className="mt-1 text-sn-base font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)]">
-            {item.headline}
+            {ownerPanelFriendlyText(item.headline)}
           </h3>
           <p className="mt-0.5 line-clamp-2 max-w-3xl text-sn-sm leading-snug text-[color:var(--t1)]/75">
-            {item.reason_line}
+            {ownerPanelFriendlyText(item.reason_line)}
           </p>
 
           {hasPreview ? (

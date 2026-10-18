@@ -235,7 +235,7 @@ export function PortfolioTrendTab({
       <div className="space-y-4">
         <ChartBlock
           title="Average readiness score"
-          subtitle="Portfolio mean with min–max store spread band"
+          subtitle="Portfolio mean with min to max store spread band"
           icon={Activity}
           iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
         >
@@ -280,7 +280,7 @@ export function PortfolioTrendTab({
                       <p className="text-sn-xs text-[color:var(--t2)]">
                         Range{' '}
                         <span className="font-semibold text-[color:var(--t1)]">
-                          {Number(row?.readiness_bot ?? 0).toFixed(0)}–
+                          {Number(row?.readiness_bot ?? 0).toFixed(0)} to{' '}
                           {Number(row?.readiness_top ?? 0).toFixed(0)}
                         </span>
                       </p>

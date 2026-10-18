@@ -121,7 +121,7 @@ function subtitleForVariant(variant: OwnerPagePlaceholderVariant, surfaceName: s
 }
 
 /**
- * Owner page shell with a clear next step — add branch or select branch.
+ * Owner page shell with a clear next step. add branch or select branch.
  * Loading is handled by the global route progress bar (no in-page spinners).
  */
 export function OwnerPagePlaceholder({

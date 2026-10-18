@@ -91,7 +91,7 @@ function FilterPill({
   );
 }
 
-/** Compact filter body for popover / sheet — no sidebar chrome. */
+/** Compact filter body for popover / sheet. no sidebar chrome. */
 export function BranchFiltersPanel({
   filters,
   onChange,
@@ -241,7 +241,7 @@ export function BranchFiltersPanel({
   );
 }
 
-/** @deprecated Prefer BranchFiltersPanel — kept for existing imports. */
+/** @deprecated Prefer BranchFiltersPanel. kept for existing imports. */
 export const BranchFilterRail = BranchFiltersPanel;
 
 type Chip = { key: string; label: string; onRemove: () => void };

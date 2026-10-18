@@ -26,7 +26,7 @@ import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/People
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
-import { formatPct, TRAINING_DNA_EMPTY } from './shared';
+import { formatPct, TRAINING_DNA_KPI_EMPTY } from './shared';
 import { DnaManagerTab } from './dna/DnaManagerTab';
 import { ModuleLibraryTab } from './modules/ModuleLibraryTab';
 import { ObjectionBankTab } from './objections/ObjectionBankTab';
@@ -175,7 +175,7 @@ export function TrainingDna() {
                   title: 'Adoption',
                   value:
                     totals.modulesTotal === 0
-                      ? TRAINING_DNA_EMPTY
+                      ? TRAINING_DNA_KPI_EMPTY
                       : formatPct(totals.avgCompletion),
                   caption:
                     totals.modulesTotal === 0
@@ -200,7 +200,7 @@ export function TrainingDna() {
                   value:
                     totals.weakestPassPct != null
                       ? formatPct(totals.weakestPassPct)
-                      : TRAINING_DNA_EMPTY,
+                      : TRAINING_DNA_KPI_EMPTY,
                   caption:
                     objectionCaptionParts.length > 0
                       ? objectionCaptionParts.join(' · ')

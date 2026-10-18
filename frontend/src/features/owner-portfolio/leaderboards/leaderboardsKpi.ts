@@ -1,5 +1,11 @@
 import { readinessTone } from '@/features/owner-portfolio/benchmarking/model';
-import type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
+import type {
+  OwnerKpiDrawerReport,
+  OwnerKpiGroup,
+  OwnerKpiListItem,
+  OwnerKpiStat,
+} from '@/features/owner-portfolio/ownerKpiTypes';
+import { OWNER_EMPTY, OWNER_KPI_ZERO_PCT } from '@/features/owner-portfolio/ownerKpiDisplay';
 import type {
   LeaderboardsModel,
   ManagerRankRow,
@@ -132,19 +138,7 @@ function userItem(r: UserRankRow): OwnerKpiListItem {
 export function buildLeaderboardsKpiDrawerReport(
   kind: LeaderboardsKpiKind,
   model: LeaderboardsModel,
-): {
-  title: string;
-  value: string;
-  subtitle: string;
-  why: string;
-  listTitle: string;
-  footer: string;
-  empty: string;
-  stats: OwnerKpiStat[];
-  groups?: OwnerKpiGroup[];
-  items?: OwnerKpiListItem[];
-  wide: boolean;
-} {
+): OwnerKpiDrawerReport {
   const totals = computeLeaderboardsKpiTotals(model);
 
   switch (kind) {
@@ -182,13 +176,13 @@ export function buildLeaderboardsKpiDrawerReport(
         stats: [
           {
             label: 'Leader',
-            value: totals.topReadiness != null ? String(totals.topReadiness) : '—',
+            value: totals.topReadiness != null ? String(totals.topReadiness) : OWNER_EMPTY,
             hint: totals.topStoreName ?? undefined,
           },
           { label: 'Below 40', value: String(totals.belowFloorStores) },
           {
             label: 'Avg completion',
-            value: totals.avgCompletion != null ? `${totals.avgCompletion}%` : '—',
+            value: totals.avgCompletion != null ? `${totals.avgCompletion}%` : OWNER_KPI_ZERO_PCT,
           },
         ],
         groups: groups.length > 0 ? groups : undefined,
@@ -228,7 +222,7 @@ export function buildLeaderboardsKpiDrawerReport(
           { label: 'At risk', value: String(totals.repsAtRisk) },
           {
             label: 'Top quiz',
-            value: totals.topRepQuiz != null ? String(totals.topRepQuiz) : '—',
+            value: totals.topRepQuiz != null ? String(totals.topRepQuiz) : OWNER_EMPTY,
           },
         ],
         groups: groups.length > 0 ? groups : undefined,
@@ -274,7 +268,7 @@ export function buildLeaderboardsKpiDrawerReport(
                         model.managers.length,
                     ),
                   )
-                : '—',
+                : OWNER_EMPTY,
           },
         ],
         groups: groups.length > 0 ? groups : undefined,
@@ -284,7 +278,7 @@ export function buildLeaderboardsKpiDrawerReport(
     case 'score': {
       return {
         title: 'Portfolio session quality',
-        value: totals.avgRepScore != null ? String(totals.avgRepScore) : '—',
+        value: totals.avgRepScore != null ? String(totals.avgRepScore) : OWNER_EMPTY,
         subtitle: model.groupName,
         why: 'Blended quiz and Hatch activity across managers and reps.',
         listTitle: 'Users by composite score',
@@ -299,12 +293,12 @@ export function buildLeaderboardsKpiDrawerReport(
           },
           {
             label: 'Top score',
-            value: totals.topUserScore != null ? String(totals.topUserScore) : '—',
+            value: totals.topUserScore != null ? String(totals.topUserScore) : OWNER_EMPTY,
           },
           {
             label: 'Practice hours',
             value:
-              totals.practiceHoursTotal != null ? `${totals.practiceHoursTotal}h` : '—',
+              totals.practiceHoursTotal != null ? `${totals.practiceHoursTotal}h` : '0h',
             hint:
               totals.rooftopsWithPractice > 0
                 ? `${totals.rooftopsWithPractice} stores`

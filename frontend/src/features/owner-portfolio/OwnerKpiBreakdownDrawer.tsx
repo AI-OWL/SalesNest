@@ -2,10 +2,24 @@
 
 import { useCallback, useMemo, useState } from 'react';
 import { OwnerKpiPanel } from '@/features/owner-portfolio/OwnerKpiPanel';
+import {
+  OWNER_KPI_DRAWER_EMPTY,
+  OWNER_KPI_DRAWER_PAGE_SIZE,
+  ownerKpiInferRamp,
+  ownerKpiNormalizeBullets,
+  ownerKpiPeopleFromItems,
+  ownerKpiStatsToChart,
+} from '@/features/owner-portfolio/ownerKpiDrawerHelpers';
 import { ownerPanelFriendlyText } from '@/features/owner-portfolio/ownerPanelShort';
+import type {
+  OwnerKpiChartBar,
+  OwnerKpiGroup,
+  OwnerKpiListItem,
+  OwnerKpiPeopleFocus,
+  OwnerKpiStat,
+} from '@/features/owner-portfolio/ownerKpiTypes';
 
 export type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
-import type { OwnerKpiGroup, OwnerKpiListItem, OwnerKpiStat } from '@/features/owner-portfolio/ownerKpiTypes';
 
 export function useOwnerKpiDrawer<T extends string>() {
   const [kind, setKind] = useState<T | null>(null);
@@ -29,11 +43,14 @@ export function OwnerKpiBreakdownDrawer({
   subtitle,
   value,
   why,
+  ramp,
   stats,
+  chart,
+  people,
   groups,
   items,
   listTitle = 'Included',
-  empty = 'Nothing in this bucket right now.',
+  empty = OWNER_KPI_DRAWER_EMPTY,
   footer,
   wide,
 }: {
@@ -43,7 +60,10 @@ export function OwnerKpiBreakdownDrawer({
   subtitle?: string;
   value?: string;
   why?: string;
+  ramp?: string | string[];
   stats?: OwnerKpiStat[];
+  chart?: OwnerKpiChartBar[];
+  people?: OwnerKpiPeopleFocus;
   groups?: OwnerKpiGroup[];
   listTitle?: string;
   items?: OwnerKpiListItem[];
@@ -65,10 +85,9 @@ export function OwnerKpiBreakdownDrawer({
     [stats, displayValue],
   );
 
-  const lede = useMemo(() => {
+  const whyText = useMemo(() => {
     const w = (why ?? '').trim();
-    if (!w) return '';
-    return ownerPanelFriendlyText(w);
+    return w ? ownerPanelFriendlyText(w) : '';
   }, [why]);
 
   const scope = useMemo(() => {
@@ -76,9 +95,35 @@ export function OwnerKpiBreakdownDrawer({
     return s ? ownerPanelFriendlyText(s) : undefined;
   }, [subtitle]);
 
-  const action = footer?.trim()
+  const nextPlan = footer?.trim()
     ? ownerPanelFriendlyText(footer.replace(/^Next:\s*/i, ''))
-    : undefined;
+    : '';
+
+  const rampBullets = useMemo(() => {
+    const explicit = ownerKpiNormalizeBullets(ramp);
+    if (explicit.length > 0) return explicit;
+    return ownerKpiInferRamp({
+      footer: footer ?? '',
+      stats: panelStats,
+      items: items ?? groups?.flatMap((g) => g.items),
+    });
+  }, [ramp, footer, panelStats, items, groups]);
+
+  const chartData = useMemo(() => {
+    if (chart?.length) return chart;
+    return ownerKpiStatsToChart(panelStats);
+  }, [chart, panelStats]);
+
+  const peopleFocus = useMemo(() => {
+    if (people) return people;
+    const flat = items ?? groups?.flatMap((g) => g.items);
+    if (!flat || flat.length <= OWNER_KPI_DRAWER_PAGE_SIZE) return undefined;
+    return ownerKpiPeopleFromItems(flat, 'People to talk to');
+  }, [people, items, groups]);
+
+  const useWide =
+    wide ??
+    ((groups?.reduce((n, g) => n + g.items.length, 0) ?? 0) + (items?.length ?? 0) > 5);
 
   return (
     <OwnerKpiPanel
@@ -87,14 +132,17 @@ export function OwnerKpiBreakdownDrawer({
       title={ownerPanelFriendlyText(title)}
       scope={scope}
       value={displayValue}
-      lede={lede}
+      why={whyText}
+      ramp={rampBullets}
+      nextPlan={nextPlan}
       stats={panelStats}
+      chart={chartData}
+      people={peopleFocus}
       groups={groups}
       items={items}
       listTitle={listTitle}
       empty={empty}
-      action={action}
-      wide={wide}
+      wide={useWide}
     />
   );
 }

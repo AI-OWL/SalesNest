@@ -557,7 +557,7 @@ export function OwnerStoreCatalog() {
                 [
                   ['priority', 'Priority'],
                   ['completion', 'Completion'],
-                  ['name', 'A–Z'],
+                  ['name', 'A to Z'],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -639,6 +639,9 @@ export function OwnerStoreCatalog() {
         title={kpiDrawer?.title ?? ''}
         listTitle={kpiDrawer?.listTitle ?? 'Stores'}
         why={kpiDrawer?.why}
+        ramp={kpiDrawer?.ramp}
+        chart={kpiDrawer?.chart}
+        people={kpiDrawer?.people}
         stats={kpiDrawer?.stats}
         groups={kpiDrawer?.groups}
         items={kpiDrawer?.items}

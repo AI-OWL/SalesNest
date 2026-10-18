@@ -2,6 +2,7 @@
 
 import { type ReactNode } from 'react';
 import { OwnerSideDrawer } from '@/features/owner-portfolio/overview/OwnerSideDrawer';
+import { OWNER_EMPTY, ownerStatEmpty } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 import { cn } from '@/lib/utils';
 import {
@@ -31,7 +32,7 @@ export type LeaderboardSelection =
     };
 
 function StatPills({ stats }: { stats: { label: string; value: string }[] }) {
-  const visible = stats.filter((s) => s.value && s.value !== '—');
+  const visible = stats.filter((s) => s.value && !ownerStatEmpty(s.value));
   if (visible.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-2">
@@ -100,12 +101,12 @@ function Hero({
 }
 
 function fmtPct(n: number | null | undefined): string {
-  if (n == null) return '—';
+  if (n == null) return OWNER_EMPTY;
   return `${Math.round(n)}%`;
 }
 
 function fmtNum(n: number | null | undefined, suffix = ''): string {
-  if (n == null) return '—';
+  if (n == null) return OWNER_EMPTY;
   return `${n}${suffix}`;
 }
 
@@ -141,7 +142,7 @@ function RooftopReport({ row }: { row: RooftopRankRow }) {
     <div className="flex flex-col gap-5 pb-2">
       <Hero
         label="Readiness"
-        value={row.readinessAvg != null ? String(row.readinessAvg) : '—'}
+        value={row.readinessAvg != null ? String(row.readinessAvg) : OWNER_EMPTY}
         tone={readinessHeroTone(row.readinessAvg)}
       />
       <StatPills
@@ -151,7 +152,7 @@ function RooftopReport({ row }: { row: RooftopRankRow }) {
           { label: 'Quiz', value: fmtNum(row.quizAvg) },
           { label: 'Ramp', value: fmtNum(row.rampDays, 'd') },
           { label: 'Close', value: fmtPct(row.closeRate) },
-          { label: 'Hires', value: row.activeHires > 0 ? String(row.activeHires) : '—' },
+          { label: 'Hires', value: String(row.activeHires) },
         ]}
       />
       {row.practiceHours != null && row.practiceHours > 0 ? (
@@ -167,7 +168,7 @@ function RooftopReport({ row }: { row: RooftopRankRow }) {
 function ManagerReport({ row }: { row: ManagerRankRow }) {
   const response =
     row.responseHours == null
-      ? '—'
+      ? OWNER_EMPTY
       : row.responseHours < 24
         ? `${Math.round(row.responseHours)}h`
         : `${Math.round(row.responseHours / 24)}d`;
@@ -182,7 +183,7 @@ function ManagerReport({ row }: { row: ManagerRankRow }) {
     <div className="flex flex-col gap-5 pb-2">
       <Hero
         label="Engagement"
-        value={row.engagementScore != null ? String(row.engagementScore) : '—'}
+        value={row.engagementScore != null ? String(row.engagementScore) : OWNER_EMPTY}
         tone={row.disengaged ? 'bad' : 'good'}
       />
       <StatPills
@@ -211,7 +212,7 @@ function SalesRepReport({ row }: { row: SalesRepRankRow }) {
     <div className="flex flex-col gap-5 pb-2">
       <Hero
         label={bandLabel(row.band)}
-        value={row.quizScore != null ? String(row.quizScore) : '—'}
+        value={row.quizScore != null ? String(row.quizScore) : OWNER_EMPTY}
         tone={bandTone(row.band)}
       />
       <StatPills
@@ -235,7 +236,7 @@ function UserReport({ row }: { row: UserRankRow }) {
   const roleLabel = row.role === 'salesrep' ? 'Sales rep' : row.role;
   return (
     <div className="flex flex-col gap-5 pb-2">
-      <Hero label="Score" value={row.score != null ? String(row.score) : '—'} tone="neutral" />
+      <Hero label="Score" value={row.score != null ? String(row.score) : OWNER_EMPTY} tone="neutral" />
       <StatPills
         stats={[
           { label: 'Rank', value: `#${row.rank}` },
@@ -257,13 +258,13 @@ function RampReport({ row }: { row: RampStoreRow }) {
       ? 'Need more onboarding completions to estimate time-to-floor.'
       : row.avgDaysToFloor <= 45
         ? 'Clone this onboarding sequence to slower stores.'
-        : `Target under 45 days — currently about ${row.avgDaysToFloor}d.`;
+        : `Target under 45 days. Currently about ${row.avgDaysToFloor}d.`;
 
   return (
     <div className="flex flex-col gap-5 pb-2">
       <Hero
         label="Avg days to floor"
-        value={row.avgDaysToFloor != null ? String(row.avgDaysToFloor) : '—'}
+        value={row.avgDaysToFloor != null ? String(row.avgDaysToFloor) : OWNER_EMPTY}
         tone={
           row.avgDaysToFloor != null && row.avgDaysToFloor > 45
             ? 'warn'
@@ -285,16 +286,16 @@ function RampReport({ row }: { row: RampStoreRow }) {
 function RoiReport({ row }: { row: TrainingRoiRow }) {
   const next =
     row.closeRate == null
-      ? 'Close rate not wired — use LMS completion only for now.'
+      ? 'Close rate not wired. Use training completion only for now.'
       : row.trainingCompletionPct >= 70 && row.closeRate < 15
-        ? 'High training but low close — coach objections, not more modules.'
+        ? 'High training but low close. Coach objections, not more modules.'
         : 'Lift completion first, then re-check close rate after cert.';
 
   return (
     <div className="flex flex-col gap-5 pb-2">
       <Hero
         label="ROI index"
-        value={row.roiIndex != null ? String(row.roiIndex) : '—'}
+        value={row.roiIndex != null ? String(row.roiIndex) : OWNER_EMPTY}
         tone="neutral"
       />
       <StatPills
@@ -335,13 +336,13 @@ function SkillStoreReport({
             label: 'Strong',
             value: strongest
               ? `${strongest}${strongPass != null ? ` ${Math.round(strongPass)}%` : ''}`
-              : '—',
+              : OWNER_EMPTY,
           },
           {
             label: 'Weak',
             value: weakest
               ? `${weakest}${weakPass != null ? ` ${Math.round(weakPass)}%` : ''}`
-              : '—',
+              : OWNER_EMPTY,
           },
         ]}
       />

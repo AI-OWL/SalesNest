@@ -1,5 +1,10 @@
 import type { AgentBriefing, BriefingEntry, ActionItem, AlertHistoryRecord } from './api';
-import type { OwnerKpiGroup, OwnerKpiListItem } from '@/features/owner-portfolio/ownerKpiTypes';
+import type {
+  OwnerKpiDrawerReport,
+  OwnerKpiGroup,
+  OwnerKpiListItem,
+} from '@/features/owner-portfolio/ownerKpiTypes';
+import { OWNER_TABLE_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { shortOwnerCopy } from '@/features/owner-portfolio/ownerPanelShort';
 import {
   DIGEST_URGENT_PRIORITY,
@@ -114,18 +119,7 @@ function resolvedToItem(r: AlertHistoryRecord): OwnerKpiListItem {
 export function buildBriefingKpiDrawerReport(
   kind: BriefingKpiKind,
   data: AgentBriefing,
-): {
-  title: string;
-  value: string;
-  why: string;
-  listTitle: string;
-  footer: string;
-  empty: string;
-  stats: { label: string; value: string; hint?: string }[];
-  groups?: OwnerKpiGroup[];
-  items?: OwnerKpiListItem[];
-  wide: boolean;
-} {
+): OwnerKpiDrawerReport {
   const summary = data.alerts_history.summary;
   const resolvedRate = summary.resolution_rate_within_window;
   const totals = computeBriefingKpiTotals(data);
@@ -167,7 +161,7 @@ export function buildBriefingKpiDrawerReport(
             label: 'Highest',
             value: unreadEntries.length
               ? digestPriorityWord(Math.max(...unreadEntries.map((e) => e.severity)))
-              : '—',
+              : OWNER_TABLE_EMPTY,
           },
         ],
         groups: groups.length > 0 ? groups : undefined,

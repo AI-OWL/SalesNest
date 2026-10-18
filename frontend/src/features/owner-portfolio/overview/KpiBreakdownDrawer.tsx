@@ -51,6 +51,9 @@ export function KpiBreakdownDrawer({
       title={report?.title ?? ''}
       value={report?.value}
       why={report?.why}
+      ramp={report?.ramp}
+      chart={report?.chart}
+      people={report?.people}
       stats={report?.stats}
       groups={report?.groups}
       items={report?.items}

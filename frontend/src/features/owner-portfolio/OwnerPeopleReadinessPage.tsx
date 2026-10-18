@@ -21,6 +21,7 @@ import {
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { OWNER_KPI_ZERO_PCT } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { cn } from '@/lib/utils';
 import { AlertTriangle, Layers, ShieldCheck, Users } from 'lucide-react';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
@@ -160,7 +161,7 @@ export function OwnerPeopleReadinessPage() {
               metrics={[
                 {
                   title: 'Floor ready',
-                  value: totals.mix.total === 0 ? '—' : `${totals.greenPct}%`,
+                  value: totals.mix.total === 0 ? OWNER_KPI_ZERO_PCT : `${totals.greenPct}%`,
                   caption:
                     totals.mix.total === 0
                       ? branchName ? 'No LMS reps yet' : 'Select a branch or add learners'

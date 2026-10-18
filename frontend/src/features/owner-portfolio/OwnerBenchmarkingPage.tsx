@@ -21,6 +21,7 @@ import { SETTINGS_PRIMARY_BUTTON } from '@/components/settings/settingsFormToken
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { OWNER_EMPTY } from '@/features/owner-portfolio/ownerKpiDisplay';
 import { cn } from '@/lib/utils';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
 import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
@@ -205,7 +206,7 @@ export function OwnerBenchmarkingPage() {
                 },
                 {
                   title: 'Portfolio avg',
-                  value: totals.avgReadiness != null ? String(totals.avgReadiness) : '—',
+                  value: totals.avgReadiness != null ? String(totals.avgReadiness) : OWNER_EMPTY,
                   caption:
                     totals.avgReadiness == null
                       ? 'Scores appear after LMS attempts'

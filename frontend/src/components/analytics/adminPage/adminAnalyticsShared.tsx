@@ -27,9 +27,8 @@ import { AnalyticsKpiDrawer, type AnalyticsKpiPart } from '@/components/analytic
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { KpiGrid, kpiColumnsFor } from '@/components/analytics/ui/KpiGrid';
-import { Reveal } from '@/components/analytics/ui/Reveal';
 import { Skeleton } from '@/components/analytics/ui/Skeleton';
-import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
+import { WorkspaceKpiMetricStrip } from '@/components/analytics/ui/workspaceMetricStrip';
 import {
   ANALYTICS_CARD,
   MOTION,
@@ -290,79 +289,27 @@ function formatMetricDelta(delta: number | null | undefined, suffix = ''): strin
   return `${delta > 0 ? '+' : ''}${delta}${suffix}`;
 }
 
-function metricAttention(shell?: string): StatTone {
-  const value = shell ?? '';
-  if (value.includes('red')) return 'risk';
-  if (value.includes('orange') || value.includes('amber') || value.includes('yellow')) return 'watch';
-  return 'default';
-}
-
-function heroProgress(metric: AdminMetric): number {
-  const pct = metric.value.match(/(\d+(?:\.\d+)?)\s*%/);
-  if (pct) return Math.max(0, Math.min(100, Number(pct[1])));
-  const ratio = metric.value.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
-  if (ratio) {
-    const den = Number(ratio[2]);
-    if (!den) return 0;
-    return Math.max(0, Math.min(100, Math.round((Number(ratio[1]) / den) * 100)));
-  }
-  const plain = Number(metric.value.replace(/,/g, ''));
-  if (Number.isFinite(plain) && plain >= 0 && plain <= 100 && /score|health/i.test(metric.title)) {
-    return plain;
-  }
-  return 0;
-}
-
-function heroIndexFor(metrics: AdminMetric[]) {
-  const match = metrics.findIndex((metric) => {
-    const title = metric.title.toLowerCase();
-    if (title.includes('drop') || title.includes('at risk') || title.includes('gap')) return false;
-    return /%/.test(metric.value) || /health|score|success/.test(title);
-  });
-  return match >= 0 ? match : 0;
-}
-
-function heroStatus(metric: AdminMetric, progress: number) {
-  if (metric.value.trim() === '0' || metric.value.trim() === '0%') {
-    return metric.caption || 'none yet';
-  }
-  if (progress === 0 && /%/.test(metric.value)) return metric.caption || 'none started yet';
-  return metric.caption;
-}
-
 /** Executive KPI strip — shared by all five analytics sections. */
 export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
   const [openTitle, setOpenTitle] = useState<string | null>(null);
   const open = metrics.find((metric) => metric.title === openTitle) ?? null;
-  const heroIndex = heroIndexFor(metrics);
 
   return (
-    <section aria-label="Key metrics" className="w-full min-w-0">
-      <KpiGrid columns={kpiColumnsFor(metrics.length)} label="Key metrics">
-        {metrics.map((m, i) => {
-          const featured = i === heroIndex;
-          const progress = featured ? heroProgress(m) : null;
-          return (
-            <Reveal key={m.title} delay={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)} stretch>
-            <StatCard
-              cardDelaySeconds={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)}
-              title={m.title}
-              value={m.value}
-              hint={featured && progress != null ? heroStatus(m, progress) : m.caption}
-              delta={m.delta}
-              deltaSuffix={m.deltaSuffix}
-              invertDelta={m.invertDelta}
-              icon={m.icon}
-              tone={metricAttention(m.iconShell)}
-              highlight={featured}
-              progress={progress}
-              active={openTitle === m.title}
-              onClick={() => setOpenTitle((current) => (current === m.title ? null : m.title))}
-            />
-            </Reveal>
-          );
-        })}
-      </KpiGrid>
+    <>
+      <WorkspaceKpiMetricStrip
+        metrics={metrics.map((m) => ({
+          title: m.title,
+          value: m.value,
+          caption: m.caption,
+          icon: m.icon,
+          iconShell: m.iconShell,
+          delta: m.delta,
+          deltaSuffix: m.deltaSuffix,
+          invertDelta: m.invertDelta,
+          active: openTitle === m.title,
+          onClick: () => setOpenTitle((current) => (current === m.title ? null : m.title)),
+        }))}
+      />
       <AnalyticsKpiDrawer
         open={open != null}
         onClose={() => setOpenTitle(null)}
@@ -372,7 +319,7 @@ export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
         parts={open?.report?.parts ?? []}
         ramp={open?.report?.ramp ?? 'Open the chart below for the next step.'}
       />
-    </section>
+    </>
   );
 }
 

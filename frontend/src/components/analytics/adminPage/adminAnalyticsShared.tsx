@@ -254,6 +254,42 @@ export function AdminToolbarField({
   );
 }
 
+/** Team roster / leaderboard names — wrap instead of hard truncate; full string on hover. */
+export function AnalyticsMemberName({
+  name,
+  meta,
+  size = 'sm',
+  className,
+}: {
+  name: string;
+  meta?: string;
+  size?: 'sm' | 'md';
+  className?: string;
+}) {
+  const title = meta ? `${name} — ${meta}` : name;
+  return (
+    <div className={cn('min-w-0 max-w-full', className)} title={title}>
+      <p
+        className={cn(
+          'font-semibold leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]',
+          size === 'md' ? 'text-sn-base tracking-[-0.01em]' : 'text-sn-sm',
+        )}
+      >
+        {name}
+      </p>
+      {meta ? (
+        <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)] [overflow-wrap:anywhere]">
+          {meta}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Table column width for rep / member name cells. */
+export const ADMIN_TABLE_MEMBER_COLUMN =
+  'min-w-[10rem] w-[min(28%,14rem)] sm:min-w-[12rem] sm:w-[min(32%,16rem)]';
+
 export type AdminMetricReport = {
   why: string;
   parts: AnalyticsKpiPart[];

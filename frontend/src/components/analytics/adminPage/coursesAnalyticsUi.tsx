@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { ALL_COURSES_ID } from '@/store/adminAnalyticsStore';
 import { cn } from '@/lib/utils';
 
 export type CoursesView = 'lessons' | 'reps';
@@ -54,7 +55,7 @@ export function buildCourseMetrics(
     {
       title: 'Lessons',
       value: String(summary.lessonCount),
-      caption: 'In this course',
+      caption: summary.courseTitle === 'All programs' ? 'Across programs' : 'In this course',
       icon: Layers,
       iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
       report: {
@@ -172,6 +173,7 @@ export function CoursesAnalyticsHeader({
               <SelectValue placeholder="Select course" />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value={ALL_COURSES_ID}>All programs (whole team)</SelectItem>
               {courses.map((c) => (
                 <SelectItem key={c.id} value={c.id}>
                   {c.title} · {c.lessonCount} lessons

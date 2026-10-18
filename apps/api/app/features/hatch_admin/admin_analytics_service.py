@@ -48,7 +48,10 @@ from app.features.hatch_admin.dna_advanced_analytics import (
     score_dna_quality,
 )
 from app.features.hatch_admin.manager_brief import build_manager_brief
-from app.features.hatch_admin.monitoring_service import HatchMonitoringService
+from app.features.hatch_admin.monitoring_service import (
+    HatchMonitoringService,
+    resolve_monitored_learner_user_ids,
+)
 from app.features.hatch_admin.onboarding_section_analytics import (
     build_area_rows,
     build_dna_health_distribution,
@@ -91,6 +94,15 @@ class AdminAnalyticsService:
         self._monitoring = HatchMonitoringService()
         self._dna = CompanyDnaSalesnestService()
 
+    @staticmethod
+    def _learner_user_ids(
+        organization_id: UUID, viewer_id: UUID, viewer_role: str
+    ) -> set[UUID]:
+        with get_db_session() as db:
+            return resolve_monitored_learner_user_ids(
+                db, organization_id, viewer_id, viewer_role
+            )
+
     def get_manager_brief(
         self,
         organization_id: UUID,
@@ -117,14 +129,15 @@ class AdminAnalyticsService:
             reps = [r for r in reps if str(r.course_id or "") == team_id]
             if any(c.course_id for c in heatmap):
                 heatmap = [c for c in heatmap if str(c.course_id or "") == team_id]
+        learner_ids = self._learner_user_ids(organization_id, user_id, role)
         windowed_avg, windowed_by_rep = get_org_windowed_call_scores(
-            organization_id, window.start_dt, window.end_dt
+            organization_id, window.start_dt, window.end_dt, learner_ids
         )
         objection_samples = get_objection_practice_breakdown(
-            organization_id, window.start_dt, window.end_dt
+            organization_id, window.start_dt, window.end_dt, learner_ids
         )
         hub_skill_samples = get_training_hub_skill_samples(
-            organization_id, window.start_dt, window.end_dt
+            organization_id, window.start_dt, window.end_dt, learner_ids
         )
         brief = build_manager_brief(
             reps,
@@ -136,7 +149,9 @@ class AdminAnalyticsService:
             objection_samples=objection_samples,
             hub_skill_samples=hub_skill_samples,
         )
-        trends = get_rep_score_trends(organization_id, window.start_dt, window.end_dt)
+        trends = get_rep_score_trends(
+            organization_id, window.start_dt, window.end_dt, learner_ids
+        )
         return brief.model_copy(update={"rep_trends": trends})
 
     def get_section_insight(
@@ -170,8 +185,9 @@ class AdminAnalyticsService:
                 reps = [r for r in reps if str(r.course_id or "") == team_id]
                 if any(c.course_id for c in heatmap):
                     heatmap = [c for c in heatmap if str(c.course_id or "") == team_id]
+            learner_ids = self._learner_user_ids(organization_id, user_id, role)
             windowed_avg, windowed_by_rep = get_org_windowed_call_scores(
-                organization_id, window.start_dt, window.end_dt
+                organization_id, window.start_dt, window.end_dt, learner_ids
             )
             return build_team_insights(
                 reps,
@@ -198,11 +214,13 @@ class AdminAnalyticsService:
             return build_courses_insights(heatmap, course_title)
 
         if section == "voice":
+            learner_ids = self._learner_user_ids(organization_id, user_id, role)
             voice = get_voice_live_analytics(
                 organization_id,
                 range_days=range_days,
                 start_date=start_date,
                 end_date=end_date,
+                learner_user_ids=learner_ids,
             )
             return build_voice_insights(voice, period)
 
@@ -252,24 +270,29 @@ class AdminAnalyticsService:
         heatmap = list(overview.heatmap)
         reps = list(overview.reps)
         courses = list_courses_from_heatmap(heatmap, cohort_dicts)
-        selected = course_id or (courses[0].id if courses else None)
+        selected: Optional[str] = None
+        if course_id and course_id not in ("all", "_all"):
+            selected = course_id
 
         if selected:
             heatmap = filter_heatmap_by_course(heatmap, selected)
             reps = filter_reps_by_course(reps, selected)
 
-        course_uuid = _parse_course_uuid(selected)
+        learner_ids = self._learner_user_ids(organization_id, user_id, role)
+        course_uuid = _parse_course_uuid(selected) if selected else None
         time_data = get_module_time_spent(
             organization_id,
             course_id=course_uuid,
             start_dt=window.start_dt,
             end_dt=window.end_dt,
+            learner_user_ids=learner_ids,
         )
         attempts_data = get_module_attempts_to_pass(
             organization_id,
             course_id=course_uuid,
             start_dt=window.start_dt,
             end_dt=window.end_dt,
+            learner_user_ids=learner_ids,
         )
 
         summary = build_course_summary(heatmap, reps)
@@ -479,6 +502,8 @@ class AdminAnalyticsService:
         response,
         *,
         organization_id: UUID,
+        viewer_id: UUID,
+        viewer_role: str,
         reps,
         heatmap,
         period_caption: str,
@@ -490,11 +515,16 @@ class AdminAnalyticsService:
 
         if not isinstance(response, TeamAnalyticsResponse):
             return response
+        learner_ids = self._learner_user_ids(organization_id, viewer_id, viewer_role)
         windowed_avg, windowed_by_rep = get_org_windowed_call_scores(
-            organization_id, start_dt, end_dt
+            organization_id, start_dt, end_dt, learner_ids
         )
-        objection_samples = get_objection_practice_breakdown(organization_id, start_dt, end_dt)
-        hub_skill_samples = get_training_hub_skill_samples(organization_id, start_dt, end_dt)
+        objection_samples = get_objection_practice_breakdown(
+            organization_id, start_dt, end_dt, learner_ids
+        )
+        hub_skill_samples = get_training_hub_skill_samples(
+            organization_id, start_dt, end_dt, learner_ids
+        )
         brief = build_manager_brief(
             reps,
             heatmap,
@@ -505,7 +535,7 @@ class AdminAnalyticsService:
             objection_samples=objection_samples,
             hub_skill_samples=hub_skill_samples,
         )
-        trends = get_rep_score_trends(organization_id, start_dt, end_dt)
+        trends = get_rep_score_trends(organization_id, start_dt, end_dt, learner_ids)
         brief = brief.model_copy(update={"rep_trends": trends})
         return response.model_copy(
             update={

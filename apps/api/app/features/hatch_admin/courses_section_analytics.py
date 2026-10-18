@@ -145,17 +145,25 @@ def _aggregate_throughput(heatmap: list[Any]) -> list[dict[str, Any]]:
 
 
 def build_course_summary(heatmap: list[Any], reps: list[Any]) -> CourseSummaryResponse:
-    course_title = (
-        next(
-            (
-                str(_cell_get(c, "course_title") or "").strip()
-                for c in heatmap
-                if _cell_get(c, "course_title")
-            ),
-            "Program",
+    course_ids = {
+        str(_cell_get(c, "course_id") or "").strip()
+        for c in heatmap
+        if str(_cell_get(c, "course_id") or "").strip()
+    }
+    if len(course_ids) > 1:
+        course_title = "All programs"
+    else:
+        course_title = (
+            next(
+                (
+                    str(_cell_get(c, "course_title") or "").strip()
+                    for c in heatmap
+                    if _cell_get(c, "course_title")
+                ),
+                "Program",
+            )
+            or "Program"
         )
-        or "Program"
-    )
     module_ids = {str(_cell_get(c, "module_id")) for c in heatmap if _cell_get(c, "module_id")}
     throughput = _aggregate_throughput(heatmap)
     pass_rates = [r["pass_rate"] for r in throughput if r["pass_rate"] is not None]

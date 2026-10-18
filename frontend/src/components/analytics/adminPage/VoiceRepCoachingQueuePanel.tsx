@@ -9,8 +9,10 @@ import {
   ADMIN_EMPTY,
   AdminBlock,
   AdminDetailTable,
+  ADMIN_TABLE_MEMBER_COLUMN,
   AdminIndexCell,
   AdminTableAction,
+  AnalyticsMemberName,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { adminTrainingScenariosQueryKey } from '@/components/library/LibraryTrainingScenariosSection';
 import { Input } from '@/components/ui/input';
@@ -191,7 +193,7 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
         footerLabel={`${filtered.length} of ${queue.length}`}
         columns={[
           { label: '#', className: 'w-10' },
-          'Rep',
+          { label: 'Rep', className: ADMIN_TABLE_MEMBER_COLUMN },
           { label: 'Avg', align: 'right' },
           'Focus skill',
           { label: 'Sessions', align: 'right' },
@@ -224,21 +226,18 @@ export function VoiceRepCoachingQueuePanel({ perRep, onRepClick }: Props) {
                 />
                 <AdminIndexCell value={index + 1} />
               </div>,
-              <div key="rep" className="flex min-w-0 items-center gap-3">
+              <div key="rep" className="flex min-w-0 items-start gap-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                   {initials(row.name)}
                 </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sn-sm font-medium text-[color:var(--t1)]">
-                    {row.name}
-                  </p>
-                  <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
-                    {row.statusLabel}
-                    {row.abandonPct != null && row.abandonPct >= 25
-                      ? ` · ${row.abandonPct}% drop`
-                      : ''}
-                  </p>
-                </div>
+                <AnalyticsMemberName
+                  name={row.name}
+                  meta={
+                    row.abandonPct != null && row.abandonPct >= 25
+                      ? `${row.statusLabel} · ${row.abandonPct}% drop`
+                      : row.statusLabel
+                  }
+                />
               </div>,
               <ScoreText key="avg" value={row.avgScore} />,
               <div key="focus" className="min-w-0 max-w-[12rem]">

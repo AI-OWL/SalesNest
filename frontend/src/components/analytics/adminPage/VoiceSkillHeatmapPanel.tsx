@@ -239,8 +239,11 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                                 A_FOCUS,
                               )}
                             >
-                              <span className="truncate text-sn-xs text-[color:var(--t1)]">
-                                Only {skill.reps[0].name.split(/\s+/)[0]} has practiced
+                              <span
+                                className="min-w-0 text-sn-xs leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]"
+                                title={skill.reps[0].name}
+                              >
+                                Only {skill.reps[0].name} has practiced
                                 {skill.reps[0].lastPracticedAt
                                   ? ` · ${formatPracticeDate(skill.reps[0].lastPracticedAt)}`
                                   : ''}
@@ -269,7 +272,10 @@ export function VoiceSkillHeatmapPanel({ skills, onRepClick }: Props) {
                                       A_FOCUS,
                                     )}
                                   >
-                                    <span className="min-w-0 truncate text-sn-xs text-[color:var(--t1)]">
+                                    <span
+                                      className="min-w-0 flex-1 text-sn-xs leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]"
+                                      title={rep.name}
+                                    >
                                       {rep.name}
                                       <span className="text-[color:var(--t3)]">
                                         {rep.lastPracticedAt

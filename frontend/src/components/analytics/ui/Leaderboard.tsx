@@ -49,11 +49,23 @@ function LeaderboardRowItem({
     <>
       <AvatarInitial name={row.name} className="size-8 text-[10px]" />
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{row.name}</p>
+        <div className="flex items-start justify-between gap-3">
+          <p
+            className="min-w-0 flex-1 text-sn-sm font-semibold leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]"
+            title={row.name}
+          >
+            {row.name}
+          </p>
           <p className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">{row.valueLabel}</p>
         </div>
-        {row.meta ? <p className={cn('mt-0.5 truncate text-sn-xs', ANALYTICS_SECONDARY)}>{row.meta}</p> : null}
+        {row.meta ? (
+          <p
+            className={cn('mt-0.5 text-sn-xs leading-snug [overflow-wrap:anywhere]', ANALYTICS_SECONDARY)}
+            title={row.meta}
+          >
+            {row.meta}
+          </p>
+        ) : null}
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--line2)_80%,transparent)]">
           <motion.div
             className="h-full w-full origin-left rounded-full bg-[color:var(--blue)]"

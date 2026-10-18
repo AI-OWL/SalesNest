@@ -50,10 +50,12 @@ import {
   AdminBlock,
   AdminDenseDelta,
   AdminDetailTable,
+  ADMIN_TABLE_MEMBER_COLUMN,
   AdminHBarChart,
   AdminIndexCell,
   AdminPill,
   AdminSurfacePanel,
+  AnalyticsMemberName,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { ManagerIndividualPanel } from '@/components/analytics/manager/ManagerIndividualPanel';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
@@ -439,7 +441,12 @@ function SkillMixDetailDialog({
                                 key={`${p.name}-${p.score}`}
                                 className="flex items-center justify-between gap-2 text-sn-sm"
                               >
-                                <span className="min-w-0 truncate text-[color:var(--t2)]">{p.name}</span>
+                                <span
+                                  className="min-w-0 text-[color:var(--t2)] [overflow-wrap:anywhere]"
+                                  title={p.name}
+                                >
+                                  {p.name}
+                                </span>
                                 <span className="shrink-0 font-medium tabular-nums text-[color:var(--t1)]">
                                   {p.score}
                                 </span>
@@ -804,9 +811,12 @@ export function TeamAnalyticsSection({
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex min-w-0 items-start gap-2.5">
                       <AvatarInitial name={row.name} />
-                      <span className="truncate text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                      <span
+                        className="min-w-0 text-sn-base font-semibold leading-snug tracking-[-0.01em] text-[color:var(--t1)] [overflow-wrap:anywhere]"
+                        title={row.name}
+                      >
                         {row.name}
                       </span>
                     </div>
@@ -922,7 +932,11 @@ export function TeamAnalyticsSection({
                 <span key="c" className="tabular-nums text-sn-sm font-semibold text-[color:var(--a)]">
                   {row.behindCount}
                 </span>,
-                <span key="p" className="line-clamp-1 text-sn-sm text-[color:var(--t2)]">
+                <span
+                  key="p"
+                  className="text-sn-sm leading-snug text-[color:var(--t2)] [overflow-wrap:anywhere]"
+                  title={row.people.map((p) => p.name).join(', ')}
+                >
                   {row.people
                     .slice(0, 4)
                     .map((p) => p.name)
@@ -1275,7 +1289,7 @@ export function TeamAnalyticsSection({
           footerLabel={`${roster.length} of ${reps.length} reps · click row for detail`}
           columns={[
             { label: '#', className: 'w-10' },
-            'Rep',
+            { label: 'Rep', className: ADMIN_TABLE_MEMBER_COLUMN },
             { label: 'Progress', align: 'right' },
             { label: 'Score', align: 'right' },
             { label: 'WoW', align: 'right' },
@@ -1321,16 +1335,11 @@ export function TeamAnalyticsSection({
                   />
                   <AdminIndexCell value={index + 1} />
                 </div>,
-                <div key="rep" className="flex min-w-0 items-center gap-3">
+                <div key="rep" className="flex min-w-0 items-start gap-3">
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                     {initials(displayName)}
                   </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
-                      {displayName}
-                    </p>
-                    <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">{stage}</p>
-                  </div>
+                  <AnalyticsMemberName name={displayName} meta={stage} />
                 </div>,
                 <div key="prog" className="text-right">
                   <p className="tabular-nums text-sn-sm font-medium text-[color:var(--t1)]">
@@ -1373,7 +1382,11 @@ export function TeamAnalyticsSection({
                 >
                   {r.voice_practice_pending ?? 0}
                 </span>,
-                <span key="stuck" className="line-clamp-1 max-w-[14ch] text-sn-sm text-[color:var(--t2)]">
+                <span
+                  key="stuck"
+                  className="block min-w-[6rem] max-w-[18rem] text-sn-sm leading-snug text-[color:var(--t2)] [overflow-wrap:anywhere]"
+                  title={stuckByUser.get(r.user_id) ?? undefined}
+                >
                   {stuckByUser.get(r.user_id) ?? ADMIN_EMPTY}
                 </span>,
                 <span key="la" className="text-sn-xs tabular-nums text-[color:var(--t2)]">

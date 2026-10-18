@@ -20,7 +20,9 @@ import {
   AdminBlock,
   ADMIN_DENSE_GAP,
   ADMIN_EMPTY,
+  ADMIN_TABLE_MEMBER_COLUMN,
   AdminDetailTable,
+  AnalyticsMemberName,
   AdminIndexCell,
   AdminPctCell,
   AdminPill,
@@ -49,6 +51,7 @@ import {
   effectiveRangeDays,
   type AnalyticsDateRange,
 } from '@/lib/analytics/analyticsDateRange';
+import { ALL_COURSES_ID } from '@/store/adminAnalyticsStore';
 import { cn } from '@/lib/utils';
 
 const REP_STATUS: Record<string, { label: string; tone: AnalyticsTone }> = {
@@ -111,14 +114,17 @@ export function CoursesAnalyticsSection({
   sectionData: initialData,
   dateRange,
   heatmap = [],
+  preferredCourseId,
 }: {
   sectionData: CoursesSectionPayload;
   dateRange: AnalyticsDateRange;
   heatmap?: HatchTeamHeatmapCell[];
+  /** Sync with page team filter: `all` = every program, or a single course id. */
+  preferredCourseId?: string;
 }) {
   const rangeKey = analyticsRangeQueryKey(dateRange);
   const [selectedCourseId, setSelectedCourseId] = useState<string>(
-    () => initialData.courses[0]?.id ?? '',
+    () => preferredCourseId ?? ALL_COURSES_ID,
   );
   const [view, setView] = useState<CoursesView>('lessons');
   const [query, setQuery] = useState('');
@@ -128,14 +134,17 @@ export function CoursesAnalyticsSection({
   const sectionQuery = useQuery({
     queryKey: ['admin-analytics-courses-section', rangeKey, selectedCourseId],
     queryFn: async () => {
-      const res = await fetchCoursesSection(dateRange, selectedCourseId || undefined);
+      const res = await fetchCoursesSection(dateRange, selectedCourseId);
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load courses analytics');
       return res.data;
     },
     staleTime: 90_000,
     placeholderData: keepPreviousData,
-    enabled: Boolean(selectedCourseId),
   });
+
+  useEffect(() => {
+    if (preferredCourseId) setSelectedCourseId(preferredCourseId);
+  }, [preferredCourseId]);
 
   const sectionData = sectionQuery.data ?? initialData;
   const courses = useMemo(
@@ -145,8 +154,9 @@ export function CoursesAnalyticsSection({
 
   useEffect(() => {
     if (courses.length === 0) return;
+    if (selectedCourseId === ALL_COURSES_ID) return;
     if (!courses.some((c) => c.id === selectedCourseId)) {
-      setSelectedCourseId(courses[0]!.id);
+      setSelectedCourseId(ALL_COURSES_ID);
     }
   }, [courses, selectedCourseId]);
 
@@ -212,8 +222,10 @@ export function CoursesAnalyticsSection({
   }
 
   const searchPlaceholder = view === 'lessons' ? 'Search lessons' : 'Search reps';
-  const selectedCourse = courses.find((c) => c.id === selectedCourseId);
-  const courseTitle = selectedCourse?.title ?? summary.courseTitle;
+  const selectedCourse =
+    selectedCourseId === ALL_COURSES_ID ? null : courses.find((c) => c.id === selectedCourseId);
+  const courseTitle =
+    selectedCourseId === ALL_COURSES_ID ? 'All programs' : (selectedCourse?.title ?? summary.courseTitle);
 
   return (
     <ViewMotion>
@@ -282,7 +294,7 @@ export function CoursesAnalyticsSection({
         />
       ) : null}
 
-      {view === 'reps' && selectedCourseId ? (
+      {view === 'reps' && selectedCourseId && selectedCourseId !== ALL_COURSES_ID ? (
         <CoursesProgressMatrixPanel
           heatmap={heatmap}
           courseId={selectedCourseId}
@@ -550,7 +562,7 @@ export function CoursesAnalyticsSection({
             }
             footerLabel={`${filteredReps.length} rep${filteredReps.length === 1 ? '' : 's'}`}
             columns={[
-              'Rep',
+              { label: 'Rep', className: ADMIN_TABLE_MEMBER_COLUMN },
               'Progress',
               { label: 'Avg score', align: 'right' },
               'Current lesson',
@@ -563,7 +575,7 @@ export function CoursesAnalyticsSection({
               return {
                 key: r.userId,
                 cells: [
-                  <div key="n" className="flex min-w-0 items-center gap-2.5">
+                  <div key="n" className="flex min-w-0 items-start gap-2.5">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                       {r.name
                         .split(' ')
@@ -573,7 +585,7 @@ export function CoursesAnalyticsSection({
                         .join('')
                         .toUpperCase()}
                     </span>
-                    <span className="truncate font-semibold text-[color:var(--t1)]">{r.name}</span>
+                    <AnalyticsMemberName name={r.name} />
                   </div>,
                   <div key="p" className="min-w-[9rem] max-w-[13rem]">
                     <div className="mb-1.5 flex justify-between gap-2 text-sn-xs tabular-nums">
@@ -592,7 +604,11 @@ export function CoursesAnalyticsSection({
                     key="sc"
                     value={r.avgScore == null || r.avgScore <= 0 ? null : r.avgScore}
                   />,
-                  <span key="cur" className="line-clamp-1 max-w-[16ch] text-[color:var(--t2)]">
+                  <span
+                    key="cur"
+                    className="block min-w-[6rem] max-w-[16rem] text-sn-sm leading-snug text-[color:var(--t2)] [overflow-wrap:anywhere]"
+                    title={r.currentModule ?? undefined}
+                  >
                     {r.currentModule ?? 'Not started'}
                   </span>,
                   <span key="la" className="tabular-nums text-sn-xs text-[color:var(--t2)]">

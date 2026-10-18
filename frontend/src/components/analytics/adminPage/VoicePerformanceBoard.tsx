@@ -7,7 +7,9 @@ import {
   ADMIN_EMPTY,
   AdminBlock,
   AdminDetailTable,
+  ADMIN_TABLE_MEMBER_COLUMN,
   AdminIndexCell,
+  AnalyticsMemberName,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { Input } from '@/components/ui/input';
 import {
@@ -223,12 +225,11 @@ export function VoicePerformanceBoard({
                   )}
                 >
                   <AdminIndexCell value={i + 1} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{r.name}</p>
-                    <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
-                      {r.weakestSkill ? r.weakestSkill : `${r.sessionCount} sessions`}
-                    </p>
-                  </div>
+                  <AnalyticsMemberName
+                    className="flex-1"
+                    name={r.name}
+                    meta={r.weakestSkill ? r.weakestSkill : `${r.sessionCount} sessions`}
+                  />
                   <ScoreText value={r.avgScore} />
                   <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
                 </button>
@@ -251,7 +252,12 @@ export function VoicePerformanceBoard({
                 >
                   <AdminIndexCell value={i + 1} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{r.name}</p>
+                    <p
+                      className="text-sn-sm font-semibold leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]"
+                      title={r.name}
+                    >
+                      {r.name}
+                    </p>
                     <p className="mt-0.5 text-sn-xs text-[color:var(--t2)]">
                       <TrajectoryCell trajectory={r.trajectory} delta={r.scoreDelta} />
                     </p>
@@ -330,7 +336,7 @@ export function VoicePerformanceBoard({
           empty="No reps match this filter."
           columns={[
             { label: '#', className: 'w-10' },
-            'Rep',
+            { label: 'Rep', className: ADMIN_TABLE_MEMBER_COLUMN },
             { label: 'Avg', align: 'right' },
             { label: 'Trend', align: 'right' },
             { label: 'Activity', align: 'right' },
@@ -352,19 +358,18 @@ export function VoicePerformanceBoard({
                 />
                 <AdminIndexCell value={index + 1} />
               </div>,
-              <div key="rep" className="flex min-w-0 items-center gap-3">
+              <div key="rep" className="flex min-w-0 items-start gap-3">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--s2)] text-sn-xs font-semibold tracking-wide text-[color:var(--t2)]">
                   {initials(r.name)}
                 </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">
-                    {r.name}
-                  </p>
-                  <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
-                    {r.statusLabel}
-                    {r.sessionCount > 0 ? ` · ${r.sessionCount} sessions` : ''}
-                  </p>
-                </div>
+                <AnalyticsMemberName
+                  name={r.name}
+                  meta={
+                    r.sessionCount > 0
+                      ? `${r.statusLabel} · ${r.sessionCount} sessions`
+                      : r.statusLabel
+                  }
+                />
               </div>,
               <ScoreText key="avg" value={r.avgScore} />,
               <TrajectoryCell key="t" trajectory={r.trajectory} delta={r.scoreDelta} />,

@@ -50,6 +50,7 @@ import { wording } from '@/lib/wording/wording';
 import { cn } from '@/lib/utils';
 import {
   ADMIN_ANALYTICS_SECTIONS,
+  ALL_COURSES_ID,
   ALL_TEAMS_ID,
   useAdminAnalyticsStore,
   type AdminAnalyticsSection,
@@ -104,6 +105,7 @@ export default function AdminAnalyticsPage() {
   );
 
   const rangeKey = analyticsRangeQueryKey(dateRange);
+  const teamFiltered = selectedTeamId !== ALL_TEAMS_ID;
 
   const overviewQuery = useQuery({
     queryKey: ['admin-analytics-overview', rangeKey],
@@ -172,13 +174,16 @@ export default function AdminAnalyticsPage() {
       return res.data.teams ?? [];
     },
     staleTime: 120_000,
-    enabled: section === 'team' || section === 'courses',
+    enabled: section === 'team' || section === 'courses' || section === 'voice',
   });
 
   const voiceQuery = useQuery({
-    queryKey: ['admin-analytics-voice', rangeKey],
+    queryKey: ['admin-analytics-voice', rangeKey, selectedTeamId],
     queryFn: async () => {
-      const res = await fetchVoiceLiveAnalytics(dateRange);
+      const res = await fetchVoiceLiveAnalytics(
+        dateRange,
+        teamFiltered ? selectedTeamId : undefined,
+      );
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load voice analytics');
       return res.data;
     },
@@ -214,7 +219,10 @@ export default function AdminAnalyticsPage() {
   const coursesSectionQuery = useQuery({
     queryKey: ['admin-analytics-courses-section', rangeKey, selectedTeamId],
     queryFn: async () => {
-      const res = await fetchCoursesSection(dateRange);
+      const res = await fetchCoursesSection(
+        dateRange,
+        teamFiltered ? selectedTeamId : ALL_COURSES_ID,
+      );
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load courses analytics');
       return res.data;
     },
@@ -270,7 +278,6 @@ export default function AdminAnalyticsPage() {
     () => new Set(flagsQuery.data?.flagged_rep_ids ?? []),
     [flagsQuery.data],
   );
-  const teamFiltered = selectedTeamId !== ALL_TEAMS_ID;
   const reps = useMemo(() => {
     if (!teamFiltered) return repsAll;
     return repsAll.filter((r) => r.course_id === selectedTeamId);
@@ -396,7 +403,8 @@ export default function AdminAnalyticsPage() {
     [section, dateRange, sectionInsight, voiceQuery.data],
   );
   const showDateRange = section !== 'onboarding';
-  const showTeamFilter = section === 'team';
+  const showTeamFilter =
+    section === 'team' || section === 'courses' || section === 'voice';
 
   return (
     <AnalyticsMotionProvider sequence={sequence} quickActive={quickActive}>
@@ -507,6 +515,7 @@ export default function AdminAnalyticsPage() {
                     sectionData={coursesSectionQuery.data}
                     dateRange={dateRange}
                     heatmap={scopedHeatmap}
+                    preferredCourseId={teamFiltered ? selectedTeamId : ALL_COURSES_ID}
                   />
                 ) : section === 'voice' && voiceQuery.data ? (
                   <VoiceLiveAnalyticsSection

@@ -235,10 +235,16 @@ def _focus_themes_from_counter(counter: Counter[str], limit: int = 8) -> list[Vo
     return [VoiceFocusTheme(label=label, count=n) for label, n in counter.most_common(limit)]
 
 
-def _voice_base(db: Session, organization_id: UUID, start_dt: datetime, end_dt: datetime):
+def _voice_base(
+    db: Session,
+    organization_id: UUID,
+    start_dt: datetime,
+    end_dt: datetime,
+    learner_user_ids: Optional[set[UUID]] = None,
+):
     # TODO(query-cost): join training_sessions → profiles (org filter) + optional scores.
     # Index today is (user_id, started_at). Org filter is via profiles.organization_id.
-    return (
+    q = (
         db.query(TrainingSession)
         .join(Profile, Profile.id == TrainingSession.user_id)
         .outerjoin(SessionScore, SessionScore.session_id == TrainingSession.id)
@@ -247,6 +253,11 @@ def _voice_base(db: Session, organization_id: UUID, start_dt: datetime, end_dt: 
         .filter(TrainingSession.created_at >= start_dt)
         .filter(TrainingSession.created_at <= end_dt)
     )
+    if learner_user_ids is not None:
+        if not learner_user_ids:
+            return q.filter(TrainingSession.user_id.in_([]))
+        q = q.filter(TrainingSession.user_id.in_(learner_user_ids))
+    return q
 
 
 def _assigned_scenario_status(session_count: int, completed_sessions: int) -> str:
@@ -379,11 +390,12 @@ def _recent_conversations(
     start_dt: datetime,
     end_dt: datetime,
     limit: int = 12,
+    learner_user_ids: Optional[set[UUID]] = None,
 ) -> list[AnalyticsConversationRow]:
     """Latest practice conversations in the report window, for the analytics picker."""
     score = _score_expr()
     rows = (
-        _voice_base(db, organization_id, start_dt, end_dt)
+        _voice_base(db, organization_id, start_dt, end_dt, learner_user_ids)
         .with_entities(
             TrainingSession.id,
             Profile.full_name,
@@ -451,9 +463,13 @@ def get_voice_live_analytics(
     range_days: int = 30,
     start_date: Optional[date] = None,
     end_date: Optional[date] = None,
+    *,
+    learner_user_ids: Optional[set[UUID]] = None,
 ) -> VoiceLiveAnalyticsResponse:
     """Org voice/training-hub analytics via ~4–5 SQL aggregations (not N round-trips)."""
     window = resolve_analytics_window(range_days, start_date, end_date)
+    if learner_user_ids is not None and len(learner_user_ids) == 0:
+        return VoiceLiveAnalyticsResponse(range_days=window.days)
     with get_db_session() as db:
         score = _score_expr()
         stale_cutoff = _stale_cutoff()
@@ -461,7 +477,13 @@ def get_voice_live_analytics(
 
         # --- Query 1: org status/type/score/band/dim summary ---
         summary_row = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
+            _voice_base(
+                db,
+                organization_id,
+                window.start_dt,
+                window.end_dt,
+                learner_user_ids,
+            )
             .with_entities(
                 func.count(TrainingSession.id),
                 func.sum(completed_c),
@@ -532,7 +554,13 @@ def get_voice_live_analytics(
         # --- Query 2: day volume (+ per-user) with avg score ---
         day_col = cast(TrainingSession.created_at, Date)
         user_day_rows = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
+            _voice_base(
+                db,
+                organization_id,
+                window.start_dt,
+                window.end_dt,
+                learner_user_ids,
+            )
             .with_entities(
                 TrainingSession.user_id,
                 day_col.label("day"),
@@ -574,7 +602,13 @@ def get_voice_live_analytics(
 
         # --- Query 3: per-rep aggregates (status / type / bands / dims) ---
         rep_rows = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
+            _voice_base(
+                db,
+                organization_id,
+                window.start_dt,
+                window.end_dt,
+                learner_user_ids,
+            )
             .with_entities(
                 Profile.id,
                 Profile.full_name,
@@ -603,7 +637,13 @@ def get_voice_live_analytics(
 
         # --- Query 4: report cards for skill radar / focus themes ---
         card_rows = (
-            _voice_base(db, organization_id, window.start_dt, window.end_dt)
+            _voice_base(
+                db,
+                organization_id,
+                window.start_dt,
+                window.end_dt,
+                learner_user_ids,
+            )
             .filter(SessionReportCard.id.isnot(None))
             .with_entities(TrainingSession.user_id, SessionReportCard.growth_insights_json)
             .all()
@@ -695,7 +735,11 @@ def get_voice_live_analytics(
             db, organization_id, window.start_dt, window.end_dt
         )
         recent_conversations = _recent_conversations(
-            db, organization_id, window.start_dt, window.end_dt
+            db,
+            organization_id,
+            window.start_dt,
+            window.end_dt,
+            learner_user_ids=learner_user_ids,
         )
 
         # --- Coaching command aggregations (extra queries; does not rewrite Q1–5) ---
@@ -999,15 +1043,18 @@ def get_org_windowed_call_scores(
     organization_id: UUID,
     start_dt: datetime,
     end_dt: datetime,
+    learner_user_ids: Optional[set[UUID]] = None,
 ) -> tuple[Optional[float], list[tuple[str, str, float]]]:
     """Returns (org_avg_score, [(user_id, full_name, avg_score), ...]) from training sessions
     with coalesce(report_card.overall_score, session_score.overall_score) in the window.
     Only include reps with at least one scored session.
     """
     score = _score_expr()
+    if learner_user_ids is not None and len(learner_user_ids) == 0:
+        return None, []
     with get_db_session() as db:
         org_avg = (
-            _voice_base(db, organization_id, start_dt, end_dt)
+            _voice_base(db, organization_id, start_dt, end_dt, learner_user_ids)
             .filter(score.isnot(None))
             .with_entities(func.avg(score))
             .scalar()
@@ -1015,7 +1062,7 @@ def get_org_windowed_call_scores(
         org_avg_f = round(float(org_avg), 1) if org_avg is not None else None
 
         rows = (
-            _voice_base(db, organization_id, start_dt, end_dt)
+            _voice_base(db, organization_id, start_dt, end_dt, learner_user_ids)
             .filter(score.isnot(None))
             .with_entities(Profile.id, Profile.full_name, func.avg(score))
             .group_by(Profile.id, Profile.full_name)
@@ -1072,12 +1119,15 @@ def get_objection_practice_breakdown(
     organization_id: UUID,
     start_dt: datetime,
     end_dt: datetime,
+    learner_user_ids: Optional[set[UUID]] = None,
 ) -> list[tuple[str, str, str, float]]:
     """Scored practice rows as (objection_name, user_id, full_name, score)."""
+    if learner_user_ids is not None and len(learner_user_ids) == 0:
+        return []
     score = _score_expr()
     with get_db_session() as db:
         rows = (
-            _voice_base(db, organization_id, start_dt, end_dt)
+            _voice_base(db, organization_id, start_dt, end_dt, learner_user_ids)
             .filter(score.isnot(None))
             .with_entities(
                 SessionReportCard.scenario_title,
@@ -1122,11 +1172,14 @@ def get_training_hub_skill_samples(
     organization_id: UUID,
     start_dt: datetime,
     end_dt: datetime,
+    learner_user_ids: Optional[set[UUID]] = None,
 ) -> list[tuple[str, str, str, str, float]]:
     """Training Hub call analysis as (skill, title, user_id, full_name, score)."""
+    if learner_user_ids is not None and len(learner_user_ids) == 0:
+        return []
     with get_db_session() as db:
         rows = (
-            _voice_base(db, organization_id, start_dt, end_dt)
+            _voice_base(db, organization_id, start_dt, end_dt, learner_user_ids)
             .with_entities(
                 SessionReportCard.scenario_title,
                 TrainingSession.session_metadata,
@@ -1169,17 +1222,20 @@ def get_rep_score_trends(
     organization_id: UUID,
     start_dt: datetime,
     end_dt: datetime,
+    learner_user_ids: Optional[set[UUID]] = None,
 ) -> list:
     """Per-rep daily score/session points in the window, plus week-over-week deltas."""
     from datetime import timedelta
 
     from app.features.hatch_admin.admin_analytics_schemas import RepTrendPoint, RepTrendRow
 
+    if learner_user_ids is not None and len(learner_user_ids) == 0:
+        return []
     score = _score_expr()
     day_col = cast(TrainingSession.created_at, Date)
     with get_db_session() as db:
         rows = (
-            _voice_base(db, organization_id, start_dt, end_dt)
+            _voice_base(db, organization_id, start_dt, end_dt, learner_user_ids)
             .with_entities(
                 Profile.id,
                 Profile.full_name,
@@ -1264,6 +1320,7 @@ def get_module_time_spent(
     course_id: Optional[UUID] = None,
     start_dt: Optional[datetime] = None,
     end_dt: Optional[datetime] = None,
+    learner_user_ids: Optional[set[UUID]] = None,
 ) -> ModuleTimeSpentResponse:
     """
     TODO(query-cost): AVG(hatch_module_progress.time_spent_seconds) grouped by module,
@@ -1271,6 +1328,8 @@ def get_module_time_spent(
     don't pull the mean down. Fine at typical org size.
     When start_dt/end_dt are set, filter on progress.updated_at within the window.
     """
+    if learner_user_ids is not None and len(learner_user_ids) == 0:
+        return ModuleTimeSpentResponse(modules=[], org_avg_seconds=None)
     with get_db_session() as db:
         from app.models.hatch_enrollments import HatchEnrollment
         from app.models.hatch_module_progress import HatchModuleProgress
@@ -1289,6 +1348,8 @@ def get_module_time_spent(
             .filter(HatchEnrollment.organization_id == organization_id)
             .filter(HatchModuleProgress.time_spent_seconds > 0)
         )
+        if learner_user_ids is not None:
+            q = q.filter(HatchEnrollment.user_id.in_(learner_user_ids))
         if course_id is not None:
             q = q.filter(HatchEnrollment.course_id == course_id)
         if start_dt is not None:
@@ -1322,6 +1383,7 @@ def get_module_attempts_to_pass(
     course_id: Optional[UUID] = None,
     start_dt: Optional[datetime] = None,
     end_dt: Optional[datetime] = None,
+    learner_user_ids: Optional[set[UUID]] = None,
 ) -> ModuleAttemptsToPassResponse:
     """
     TODO(query-cost): load quiz + call attempts for org enrollments, then average
@@ -1329,6 +1391,8 @@ def get_module_attempts_to_pass(
     (nothing writes those rows yet). Fine at typical org size.
     When start_dt/end_dt are set, only count attempts created in the window.
     """
+    if learner_user_ids is not None and len(learner_user_ids) == 0:
+        return ModuleAttemptsToPassResponse(modules=[])
     from app.models.hatch_call_attempts import HatchCallAttempt
     from app.models.hatch_enrollments import HatchEnrollment
     from app.models.hatch_module_progress import HatchModuleProgress
@@ -1341,6 +1405,8 @@ def get_module_attempts_to_pass(
             .join(HatchEnrollment, HatchEnrollment.id == HatchModuleProgress.enrollment_id)
             .filter(HatchEnrollment.organization_id == organization_id)
         )
+        if learner_user_ids is not None:
+            prog_q = prog_q.filter(HatchEnrollment.user_id.in_(learner_user_ids))
         if course_id is not None:
             prog_q = prog_q.filter(HatchEnrollment.course_id == course_id)
         progress_rows = prog_q.all()

@@ -656,10 +656,18 @@ export type AdminSectionInsightPayload = {
   actions: string[];
 };
 
-export async function fetchVoiceLiveAnalytics(range: AnalyticsDateRange) {
-  return api.get<VoiceLiveAnalyticsPayload>(
-    withAnalyticsRange('/api/hatch/admin/analytics/voice-live', range),
-  );
+export async function fetchVoiceLiveAnalytics(
+  range: AnalyticsDateRange,
+  teamId?: string,
+) {
+  const base = withAnalyticsRange('/api/hatch/admin/analytics/voice-live', range);
+  if (teamId && teamId !== 'all') {
+    const sep = base.includes('?') ? '&' : '?';
+    return api.get<VoiceLiveAnalyticsPayload>(
+      `${base}${sep}team_id=${encodeURIComponent(teamId)}`,
+    );
+  }
+  return api.get<VoiceLiveAnalyticsPayload>(base);
 }
 
 export type CrmIntegrationsAnalyticsPayload = {
@@ -811,10 +819,12 @@ export type CoursesSectionPayload = {
 export async function fetchCoursesSection(
   range: AnalyticsDateRange,
   courseId?: string,
+  teamId?: string,
 ) {
   const qs = analyticsRangeQueryString(range);
   const params = new URLSearchParams(qs);
-  if (courseId) params.set('course_id', courseId);
+  const cohort = courseId ?? (teamId && teamId !== 'all' ? teamId : undefined);
+  if (cohort && cohort !== 'all') params.set('course_id', cohort);
   return api.get<CoursesSectionPayload>(
     `/api/hatch/admin/analytics/courses-section?${params.toString()}`,
   );

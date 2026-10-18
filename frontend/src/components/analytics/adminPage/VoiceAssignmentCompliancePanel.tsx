@@ -84,8 +84,11 @@ export function VoiceAssignmentCompliancePanel({ compliance, onRepClick }: Props
                       A_FOCUS,
                     )}
                   >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sn-sm font-medium text-[color:var(--t1)]">
+                    <span className="min-w-0 flex-1">
+                      <span
+                        className="block text-sn-sm font-medium leading-snug text-[color:var(--t1)] [overflow-wrap:anywhere]"
+                        title={r.name}
+                      >
                         {r.name}
                       </span>
                       <span className="block truncate text-sn-xs text-[color:var(--t2)]">

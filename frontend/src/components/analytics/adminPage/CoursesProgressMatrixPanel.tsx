@@ -74,11 +74,13 @@ export function CoursesProgressMatrixPanel({
                   {reps.map((r) => (
                     <th
                       key={r.userId}
-                      className="min-w-[52px] px-1 py-2 text-center font-medium text-[color:var(--t2)]"
-                      title={r.name}
+                      className="min-w-[4.75rem] max-w-[7rem] px-1.5 py-2 align-bottom text-center font-medium text-[color:var(--t2)]"
                     >
-                      <span className="mx-auto block max-w-[48px] truncate">
-                        {r.name.split(/\s+/)[0]}
+                      <span
+                        className="mx-auto block text-[10px] font-medium leading-[1.2] [overflow-wrap:anywhere] [hyphens:auto]"
+                        title={r.name}
+                      >
+                        {r.name}
                       </span>
                     </th>
                   ))}
@@ -88,10 +90,12 @@ export function CoursesProgressMatrixPanel({
                 {modules.map((mod) => (
                   <tr key={mod.id} className="border-t border-[color:var(--line2)]">
                     <td
-                      className="sticky left-0 z-10 max-w-[160px] truncate bg-[color:var(--s1)] px-2 py-1.5 font-medium text-[color:var(--t1)]"
+                      className="sticky left-0 z-10 min-w-[8rem] max-w-[11rem] bg-[color:var(--s1)] px-2 py-1.5 align-top font-medium text-[color:var(--t1)]"
                       title={mod.title}
                     >
-                      {mod.title}
+                      <span className="line-clamp-3 text-sn-xs leading-snug [overflow-wrap:anywhere]">
+                        {mod.title}
+                      </span>
                     </td>
                     {reps.map((r) => {
                       const cell = cellMap.get(`${mod.id}:${r.userId}`);

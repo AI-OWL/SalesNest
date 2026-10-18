@@ -15,6 +15,7 @@ import { isStaffRole } from '@/lib/auth/roles';
 import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards';
 import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
 import { KPICards } from '@/components/workspace/KPICards';
+import { OverviewHeroChart } from '@/components/workspace/OverviewHeroChart';
 import { QuickActions } from '@/components/workspace/QuickActions';
 import { SkillRadar, type SkillRadarSix } from '@/components/workspace/SkillRadar';
 import { WorkspaceRecentActivity } from '@/components/workspace/WorkspaceActivityCoaching';
@@ -34,6 +35,7 @@ import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
 import { WorkspaceCoachingAlertsPanel } from '@/components/workspace/WorkspaceCoachingAlertsPanel';
+import { WorkspaceOpsSection } from '@/components/workspace/ops/WorkspaceOpsSection';
 
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 
@@ -225,6 +227,10 @@ export function WorkspaceDashboard({
           />
         </div>
 
+        <div className="w-full min-w-0 shrink-0 pb-3">
+          <OverviewHeroChart />
+        </div>
+
         <section aria-label="Company Information and what to do next" className="min-w-0 pb-3">
           <div className="mb-3 mt-2 flex flex-col gap-2">
             <div>
@@ -237,22 +243,31 @@ export function WorkspaceDashboard({
             </div>
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4 xl:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]">
-            <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+          <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4">
+            <div className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col">
               <CompanyDNACard />
             </div>
-            <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+            <div className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col">
               <WorkspaceAttentionPanel
                 cc={cc}
                 dashboard={dashboard}
                 teamAnalytics={teamAnalytics}
                 onboardingPhase={onboardingPhase}
                 enrolledProgressReps={enrolledProgressReps}
-                className="min-h-0 flex-1"
+                dateRange={dateRange}
+                className="h-full min-h-0 flex-1"
               />
             </div>
           </div>
         </section>
+
+        <WorkspaceOpsSection
+          dateRange={dateRange}
+          dashboard={dashboard}
+          cc={cc}
+          teamAnalytics={teamAnalytics}
+          enrolledProgressReps={enrolledProgressReps}
+        />
 
         {isStaffRole(role) ? (
           <WorkspaceCoachingAlertsPanel className="shrink-0" />
@@ -275,18 +290,7 @@ export function WorkspaceDashboard({
           emptyActionPhase={repProgressActionPhase}
         />
 
-        {!compactToLog ? (
-          <>
-            <QuickActions />
 
-            <div className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4">
-              <SkillRadar team_avg={skillSix.team} top_performer={skillSix.top} />
-              <WorkspaceRecentActivity activity={[]} fillHeight />
-            </div>
-
-            <WorkspaceLeaderboard reps={leaderboardRows} />
-          </>
-        ) : null}
 
         {belowLeaderboard ? <div className="mt-auto min-w-0 pb-2 pt-2">{belowLeaderboard}</div> : null}
       </div>

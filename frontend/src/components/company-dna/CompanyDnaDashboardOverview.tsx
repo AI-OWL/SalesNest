@@ -240,6 +240,7 @@ export function CompanyDnaDashboardOverview({
         <StatCard
           title="Profile depth"
           value={readiness}
+          unit="%"
           change={trend}
           changeDescription="after company details"
           icon={<ArrowUpRight className="h-4 w-4 text-green-600 dark:text-green-400" aria-hidden />}
@@ -247,6 +248,7 @@ export function CompanyDnaDashboardOverview({
         <StatCard
           title="Product clarity"
           value={Math.min(100, product?.score ?? 0)}
+          unit="%"
           change={(product?.score ?? 0) >= 60 ? 12 : -4}
           changeDescription="vs. empty playbook"
           icon={
@@ -260,6 +262,7 @@ export function CompanyDnaDashboardOverview({
         <StatCard
           title="Prospect fit"
           value={Math.min(100, icp?.score ?? 0)}
+          unit="%"
           change={6}
           changeDescription="this week"
           icon={<ArrowUpRight className="h-4 w-4 text-green-600 dark:text-green-400" aria-hidden />}

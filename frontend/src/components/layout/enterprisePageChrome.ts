@@ -1,9 +1,13 @@
 import { cn } from '@/lib/utils';
 import { WORKSPACE_CONTENT_MAX } from '@/components/workspace/workspaceLayoutTokens';
 
-/** Typography + canvas text default — matches `LearningAnalyticsClient` / workspace operator pages. */
+/**
+ * Typography + canvas text default for enterprise/dashboard pages.
+ * Page titles (h1 / .sn-page-title) use Inter roman semibold — same face as
+ * empty titles like “No teammates yet” and dashboard greetings.
+ */
 export const ENTERPRISE_PAGE_TYPOGRAPHY =
-  'antialiased text-[color:var(--t1)]';
+  'antialiased font-sans text-[color:var(--t1)] [&_h1]:font-sans [&_h1]:not-italic [&_h1]:font-semibold [&_.sn-page-title]:font-sans [&_.sn-page-title]:not-italic [&_.sn-page-title]:font-semibold';
 
 /**
  * Centered column for enterprise pages.

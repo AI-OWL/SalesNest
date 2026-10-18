@@ -12,9 +12,9 @@ import { ownerPathShowsPortfolioAll } from '@/features/owner-portfolio/branch/ow
 export const OWNER_PAGE_EYEBROW_CLASS =
   'text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]';
 
-/** Branches-page h1. */
+/** Branches-page h1 — Newsreader italic, same as dashboard greetings / sn-page-title. */
 export const OWNER_PAGE_TITLE_CLASS =
-  'mt-1 text-sn-xl font-bold leading-[1.08] tracking-[-0.04em] text-[color:var(--t1)]';
+  'sn-page-title mt-1 text-[color:var(--t1)]';
 
 /** Branches-page supporting sentence. */
 export const OWNER_PAGE_SUBTITLE_CLASS =

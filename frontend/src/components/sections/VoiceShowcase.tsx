@@ -49,7 +49,7 @@ const SCORE_SKILLS: { key: keyof PracticeAnalysis['scores']; label: string }[] =
   { key: 'tonality', label: 'Tonality' },
   { key: 'pacing', label: 'Pacing' },
   { key: 'objection_handling', label: 'Objections' },
-  { key: 'talk_listen_ratio', label: 'Talk / listen' },
+  { key: 'talk_listen_ratio', label: 'Talk to listen' },
 ]
 
 function scoreTier(score: number) {
@@ -589,57 +589,68 @@ export function VoiceShowcase() {
   const activeStep = stepIndex(step)
 
   return (
-    <section id="voice" className="relative flex h-full min-h-0 flex-col overflow-hidden px-[clamp(16px,4vw,48px)] pb-[clamp(0.75rem,2vh,1.5rem)] pt-[4.75rem]">
-      <div
-        className="pointer-events-none absolute left-[12%] top-[18%] h-52 w-52 rounded-full bg-[#4f8ef7]/10 blur-3xl"
-        aria-hidden
-      />
-      <div className="mx-auto flex h-full min-h-0 w-full max-w-6xl flex-col">
-        <div className="mb-3 shrink-0 max-w-2xl sm:mb-4">
-          <p className="font-mono text-sn-xs font-medium uppercase tracking-[0.32em] text-[#4f8ef7]">
+    <section
+      id="voice"
+      className="relative flex h-full min-h-0 flex-col overflow-hidden bg-[color:var(--bg)] px-[clamp(20px,5vw,56px)] pb-[clamp(1rem,2.5vh,2rem)] pt-[4.75rem]"
+    >
+      <div className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-col">
+        <header className="mb-6 shrink-0 sm:mb-8">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#4f8ef7]">
             Voice practice
           </p>
-          <h2 className="mt-2 font-display text-[clamp(1.55rem,3vw,2.5rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[color:var(--text)]">
+          <h2 className="mt-2.5 max-w-xl font-display text-[clamp(1.65rem,3.2vw,2.35rem)] font-bold leading-[1.15] tracking-[-0.03em] text-[color:var(--text)]">
             Practice that sounds like the{' '}
             <span className="text-[#4f8ef7]">real call</span>
           </h2>
-        </div>
+        </header>
 
-        <ol className="mb-3 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5" aria-label="Practice steps">
+        <ol
+          className="mb-8 flex shrink-0 items-center gap-0 overflow-x-auto pb-1"
+          aria-label="Practice steps"
+        >
           {STEPS.map((item, index) => {
             const done = index < activeStep
             const current = index === activeStep
             return (
-              <li key={item.id} className="flex items-center gap-2" aria-current={current ? 'step' : undefined}>
-                <span
-                  className={cn(
-                    'flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-xs font-semibold transition-colors',
-                    current && 'bg-[#4f8ef7]/12 text-[#4f8ef7]',
-                    done && 'text-[color:var(--text-60)]',
-                    !current && !done && 'text-[color:var(--text-40)]',
-                  )}
-                >
+              <li
+                key={item.id}
+                className="flex items-center"
+                aria-current={current ? 'step' : undefined}
+              >
+                <span className="flex items-center gap-2 whitespace-nowrap px-0.5">
                   <span
                     className={cn(
-                      'flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold',
-                      current && 'bg-[#4f8ef7] text-white',
-                      done && 'bg-[#4f8ef7]/15 text-[#4f8ef7]',
-                      !current && !done && 'border border-[color:var(--line2)]',
+                      'flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold transition-colors',
+                      current && 'bg-[#4f8ef7] text-white shadow-[0_6px_16px_-6px_rgba(79,142,247,0.55)]',
+                      done && 'bg-[#4f8ef7]/12 text-[#4f8ef7]',
+                      !current && !done && 'bg-[color:var(--s3)] text-[color:var(--text-40)]',
                     )}
                   >
-                    {done ? <Check className="h-3 w-3" strokeWidth={3} /> : index + 1}
+                    {done ? <Check className="h-3.5 w-3.5" strokeWidth={2.75} /> : index + 1}
                   </span>
-                  {item.label}
+                  <span
+                    className={cn(
+                      'text-sm font-medium',
+                      current && 'text-[color:var(--text)]',
+                      done && 'text-[color:var(--text-60)]',
+                      !current && !done && 'text-[color:var(--text-40)]',
+                    )}
+                  >
+                    {item.label}
+                  </span>
                 </span>
                 {index < STEPS.length - 1 ? (
-                  <span className="h-px w-5 bg-[color:var(--line2)]" aria-hidden />
+                  <span
+                    className="mx-3 h-px w-6 shrink-0 bg-[color:var(--line2)] sm:mx-4 sm:w-8"
+                    aria-hidden
+                  />
                 ) : null}
               </li>
             )
           })}
         </ol>
 
-        <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+        <div className="grid min-h-0 flex-1 gap-6 lg:grid-cols-2 lg:items-stretch lg:gap-10">
           {step === 'analysis' ? (
             <AnalysisPane
               buyerName={scenario?.buyer_name ?? 'Your buyer'}
@@ -818,18 +829,18 @@ function SetupPane({
   return (
     <div className={cn('flex flex-col', compactStep ? '' : 'h-full min-h-0')}>
       {step !== 'domain' ? (
-        <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-3 pt-1">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-5 pb-4 pt-0">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[color:var(--text)]">{heading}</p>
+            <p className="text-base font-semibold tracking-[-0.01em] text-[color:var(--text)]">{heading}</p>
             {step === 'scenario' && domain ? (
-              <p className="mt-0.5 truncate text-xs text-[color:var(--text-40)]">{domain.label}</p>
+              <p className="mt-1 truncate text-xs text-[color:var(--text-40)]">{domain.label}</p>
             ) : null}
           </div>
           {showBack ? (
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#4f8ef7]"
+              className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#4f8ef7] hover:text-[#3d7de0]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {step === 'scenario' ? 'Change industry' : 'Back'}
@@ -876,7 +887,7 @@ function SetupPane({
       ) : null}
 
       {step === 'scenario' && !scenariosLoading && !scenarioError ? (
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 py-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 py-2">
           {scenarios.map((item) => {
             const highlighted = item.id === scenarioPreviewId || item.id === scenario?.id
             return (
@@ -890,15 +901,15 @@ function SetupPane({
               className={cn(
                 'group flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-left transition-colors',
                 highlighted
-                  ? 'border-[#4f8ef7]/55 bg-[#4f8ef7]/[0.08]'
-                  : 'border-[color:var(--line2)] hover:border-[#4f8ef7]/50 hover:bg-[#4f8ef7]/[0.06]',
+                  ? 'border-[#4f8ef7]/45 bg-[#4f8ef7]/[0.06]'
+                  : 'border-transparent bg-[color:var(--s2)]/50 hover:border-[color:var(--line2)] hover:bg-[color:var(--s2)]',
               )}
             >
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[color:var(--text)]">{item.buyer_name}</span>
-                  <span className="text-sn-xs font-medium uppercase tracking-wider text-[color:var(--text-40)]">
-                    {item.gender === 'male' ? 'Male voice' : 'Female voice'}
+                  <span className="font-semibold tracking-[-0.01em] text-[color:var(--text)]">{item.buyer_name}</span>
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-[color:var(--text-40)]">
+                    {item.gender === 'male' ? 'Male' : 'Female'}
                   </span>
                 </span>
                 <span className="mt-0.5 block text-xs text-[color:var(--text-40)]">
@@ -1061,10 +1072,12 @@ function AnalysisPane({
   const tooShort = Boolean(error && !busy && error.toLowerCase().includes('too short'))
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-[color:var(--line2)] bg-[color:var(--s2)] shadow-[0_24px_80px_-32px_rgba(0,0,0,0.55)] lg:col-span-2">
-      <div className="shrink-0 border-b border-[color:var(--line2)] px-5 py-4">
-        <p className="text-sn-xs font-semibold uppercase tracking-[0.16em] text-[#4f8ef7]">Practice analysis</p>
-        <p className="mt-1 text-sm font-semibold text-[color:var(--text)]">How you did with {buyerName}</p>
+    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[1.75rem] border border-[color:var(--line2)] bg-[color:var(--s2)]/50 shadow-[0_1px_2px_rgba(0,0,0,0.04)] lg:col-span-2 dark:bg-[color:var(--s2)]/40 dark:shadow-none">
+      <div className="shrink-0 border-b border-[color:var(--line2)] px-6 py-5">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#4f8ef7]">Practice analysis</p>
+        <p className="mt-1.5 text-base font-semibold tracking-[-0.01em] text-[color:var(--text)]">
+          How you did with {buyerName}
+        </p>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
@@ -1184,17 +1197,20 @@ function IndustryInput({
 
   return (
     <form
-      className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-4"
+      className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-2 py-6 sm:px-4"
       onSubmit={(event) => {
         event.preventDefault()
         if (valid) onSubmit(name)
       }}
     >
-      <label htmlFor="practice-industry" className="text-center text-lg font-semibold text-[color:var(--text)]">
+      <label
+        htmlFor="practice-industry"
+        className="text-center text-xl font-semibold tracking-[-0.02em] text-[color:var(--text)]"
+      >
         What industry do you sell into?
       </label>
 
-      <div className="relative mt-4">
+      <div className="relative mt-6">
         <Building2
           className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[color:var(--text-40)]"
           aria-hidden
@@ -1210,32 +1226,38 @@ function IndustryInput({
           placeholder="e.g. Commercial insurance"
           aria-invalid={showHint}
           aria-describedby={showHint ? 'practice-industry-hint' : undefined}
-          className="w-full rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] py-3.5 pl-11 pr-14 text-sm text-[color:var(--text)] outline-none transition-colors placeholder:text-[color:var(--text-40)] focus:border-[#4f8ef7] focus:ring-4 focus:ring-[#4f8ef7]/10"
+          className={cn(
+            'w-full rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] py-3.5 pl-11 pr-14 text-sm text-[color:var(--text)]',
+            'shadow-[0_8px_30px_-18px_rgba(15,23,42,0.35)] outline-none transition-[border-color,box-shadow]',
+            'placeholder:text-[color:var(--text-40)]',
+            'focus:border-[#4f8ef7]/70 focus:shadow-[0_10px_36px_-16px_rgba(79,142,247,0.45)] focus:ring-0',
+            'dark:shadow-none dark:focus:shadow-none',
+          )}
         />
         <button
           type="submit"
           disabled={!valid}
           aria-label="Write my buyers"
-          className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl bg-[#4f8ef7] text-white transition-opacity hover:bg-[#3d7de0] disabled:opacity-30"
+          className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#4f8ef7] text-white transition-opacity hover:bg-[#3d7de0] disabled:opacity-30"
         >
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>
       <p
         id="practice-industry-hint"
-        className={cn('mt-2 min-h-4 text-center text-xs text-[#f07178]', !showHint && 'invisible')}
+        className={cn('mt-2.5 min-h-4 text-center text-xs text-[#f07178]', !showHint && 'invisible')}
       >
         Use letters and numbers only, like Commercial insurance.
       </p>
 
-      <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
         <span className="text-xs text-[color:var(--text-40)]">Try</span>
         {INDUSTRY_EXAMPLES.map((example) => (
           <button
             key={example}
             type="button"
             onClick={() => onSubmit(example)}
-            className="rounded-full border border-[color:var(--line2)] px-2.5 py-1 text-xs text-[color:var(--text-60)] transition-colors hover:border-[#4f8ef7]/50 hover:text-[#4f8ef7]"
+            className="rounded-full bg-[color:var(--s3)] px-3 py-1.5 text-xs font-medium text-[color:var(--text-60)] transition-colors hover:bg-[#4f8ef7]/12 hover:text-[#4f8ef7]"
           >
             {example}
           </button>

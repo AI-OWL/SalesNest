@@ -27,6 +27,7 @@ from .call_capture import (
 )
 from .company_dna import CompanyDna
 from .crm_connections import CRMConnection
+from .dashboard_chart_preferences import DashboardChartPreference
 from .deal_feed import (
     CredLedgerEntry,
     CredRule,
@@ -161,6 +162,7 @@ __all__ = [
     "ScoutingReport",
     "ResearchCache",
     "CRMConnection",
+    "DashboardChartPreference",
     "WorkspaceConnection",
     "WorkspaceUserConnection",
     "WorkspaceOAuthState",

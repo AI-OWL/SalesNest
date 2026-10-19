@@ -1,11 +1,12 @@
 'use client';
 
+import { useMemo } from 'react';
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import type { CommandCenterResponse, TeamAnalyticsLite } from '@/features/hatch-admin/types/commandCenterTypes';
 import { RecentNotificationsCard } from '@/components/notifications/RecentNotificationsCard';
 import type { WorkspaceOnboardingPhase } from '@/lib/workspace/workspaceOnboardingCta';
-import { presetRange, type AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
-import { useWorkspaceOpsData } from '@/components/workspace/ops/useWorkspaceOpsData';
+import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import { buildOpsTrainingFallback } from '@/components/workspace/ops/useWorkspaceOpsData';
 import { cn } from '@/lib/utils';
 
 export type WorkspaceAttentionPanelProps = {
@@ -20,28 +21,20 @@ export type WorkspaceAttentionPanelProps = {
 
 /** Notifications beside Company Information — falls back to Training in progress when empty. */
 export function WorkspaceAttentionPanel({
-  cc,
   dashboard,
   teamAnalytics,
-  enrolledProgressReps,
-  dateRange = presetRange(30),
   className,
 }: WorkspaceAttentionPanelProps) {
-  const ops = useWorkspaceOpsData({
-    dateRange,
-    dashboard,
-    cc,
-    teamAnalytics,
-    enrolledProgressReps,
-  });
+  // Local derive only — do not kick off workspace-ops network (voice/CRM/billing).
+  const trainingFallback = useMemo(
+    () => buildOpsTrainingFallback(teamAnalytics, dashboard),
+    [teamAnalytics, dashboard],
+  );
 
   return (
     <RecentNotificationsCard
       className={cn('h-full min-h-0 w-full flex-1', className)}
-      trainingFallback={{
-        courses: ops.courses,
-        lowPassModules: ops.lowPassModules,
-      }}
+      trainingFallback={trainingFallback}
     />
   );
 }

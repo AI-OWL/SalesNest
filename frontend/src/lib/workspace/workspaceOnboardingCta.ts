@@ -162,6 +162,7 @@ export type WorkspaceOnboardingSignals = {
 export function resolveWorkspaceOnboardingPhase(
   signals: WorkspaceOnboardingSignals,
 ): WorkspaceOnboardingPhase {
+  const rosterUnknown = signals.rosterMemberCount == null;
   const roster = signals.rosterMemberCount ?? 0;
   const enrolled = signals.totalEnrolled ?? 0;
   const modules = signals.moduleCount ?? 0;
@@ -169,6 +170,9 @@ export function resolveWorkspaceOnboardingPhase(
     (signals.hasRepAnalyticsData ?? false) || enrolled > 0;
 
   if (hasLearnerData) return 'active';
+
+  // Roster still loading — do not flash "No teammates yet".
+  if (rosterUnknown) return modules === 0 ? 'create_course' : 'assign_course';
 
   // Pending email invites ≠ joined teammates — wait for accept before assign/create flows.
   if (roster === 0) return 'invite_team';

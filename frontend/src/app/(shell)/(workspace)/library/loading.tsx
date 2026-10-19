@@ -1,5 +1,7 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading'
-
+/**
+ * Soft-nav friendly: library courses paint from an in-memory list cache.
+ * A morph loader made every revisit feel like a cold load.
+ */
 export default function LibraryLoading() {
-  return <RouteMorphLoading label="Loading courses" variant="embedded" />
+  return null
 }

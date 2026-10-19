@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
-import dynamic from 'next/dynamic';
+import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
 import type {
@@ -28,30 +28,10 @@ import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
 import { WorkspaceCoachingAlertsPanel } from '@/components/workspace/WorkspaceCoachingAlertsPanel';
+import { OverviewHeroChart } from '@/components/workspace/OverviewHeroChart';
+import { WorkspaceOpsSection } from '@/components/workspace/ops/WorkspaceOpsSection';
 
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
-
-/** Below-the-fold / heavier panels load after KPI shell paints. */
-const OverviewHeroChart = dynamic(
-  () =>
-    import('@/components/workspace/OverviewHeroChart').then((m) => ({
-      default: m.OverviewHeroChart,
-    })),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="h-[22rem] w-full animate-pulse rounded-xl bg-[color:var(--s2)] ring-1 ring-[color:var(--bb)]" />
-    ),
-  },
-);
-
-const WorkspaceOpsSection = dynamic(
-  () =>
-    import('@/components/workspace/ops/WorkspaceOpsSection').then((m) => ({
-      default: m.WorkspaceOpsSection,
-    })),
-  { ssr: false },
-);
 
 function programRoleEyebrow(role: string | undefined | null): string {
   if (role === 'owner') return 'Owner';
@@ -102,18 +82,26 @@ export function WorkspaceDashboard({
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
-  const showDataSetupPrompt =
-    (teamAnalytics?.heatmap?.length ?? 0) === 0 &&
-    (dashboard.team_stats?.total_enrolled ?? 0) === 0;
+  const enrolledCount = Math.max(
+    dashboard.team_stats?.total_enrolled ?? 0,
+    enrolledProgressReps?.length ?? 0,
+    cc.rep_details?.length ?? 0,
+  );
+  const hasHeatmap = (teamAnalytics?.heatmap?.length ?? 0) > 0;
 
-  const { phase: onboardingPhase, repProgressActionPhase, pendingInviteCount } =
+  const { phase: onboardingPhase, repProgressActionPhase, pendingInviteCount, hasTeam } =
     useWorkspaceOnboardingPhase({
-      totalEnrolled: dashboard.team_stats?.total_enrolled,
+      totalEnrolled: enrolledCount,
       moduleCount: dashboard.course_summary?.module_count,
       hasRepAnalyticsData:
-        (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
+        hasHeatmap || (cc.rep_details?.length ?? 0) > 0 || (enrolledProgressReps?.length ?? 0) > 0,
     });
   const setupCopy = workspaceEmptyStateCopy(onboardingPhase, { pendingInviteCount });
+
+  // Never show the empty invite banner when we already know teammates exist
+  // (progress rows, heatmap, roster, or command-center reps).
+  const showDataSetupPrompt =
+    !hasHeatmap && enrolledCount === 0 && !hasTeam && onboardingPhase === 'invite_team';
 
   const workspaceContextLine = useMemo(() => {
     const parts: string[] = [];
@@ -168,7 +156,12 @@ export function WorkspaceDashboard({
           </section>
         ) : null}
 
-        <div className="shrink-0 pb-3">
+        <motion.div
+          className="shrink-0 pb-3"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1], delay: 0.04 }}
+        >
           <KPICards
             dateRange={dateRange}
             dashboard={dashboard}
@@ -176,13 +169,24 @@ export function WorkspaceDashboard({
             teamAnalytics={teamAnalytics}
             enrolledProgressReps={enrolledProgressReps}
           />
-        </div>
+        </motion.div>
 
-        <div className="w-full min-w-0 shrink-0 pb-3">
+        <motion.div
+          className="w-full min-w-0 shrink-0 pb-3"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1], delay: 0.04 }}
+        >
           <OverviewHeroChart />
-        </div>
+        </motion.div>
 
-        <section aria-label="Company Information and what to do next" className="min-w-0 pb-3">
+        <motion.section
+          aria-label="Company Information and what to do next"
+          className="min-w-0 pb-3"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1], delay: 0.32 }}
+        >
           <div className="mb-3 mt-2 flex flex-col gap-2">
             <div>
               <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
@@ -195,10 +199,20 @@ export function WorkspaceDashboard({
           </div>
 
           <div className="grid min-w-0 grid-cols-1 items-stretch gap-3 lg:grid-cols-2 lg:gap-4">
-            <div className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col">
+            <motion.div
+              className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col"
+              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 30, delay: 0.38 }}
+            >
               <CompanyDNACard />
-            </div>
-            <div className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col">
+            </motion.div>
+            <motion.div
+              className="flex h-full min-h-[28rem] min-w-0 flex-1 flex-col"
+              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 30, delay: 0.46 }}
+            >
               <WorkspaceAttentionPanel
                 cc={cc}
                 dashboard={dashboard}
@@ -208,9 +222,9 @@ export function WorkspaceDashboard({
                 dateRange={dateRange}
                 className="h-full min-h-0 flex-1"
               />
-            </div>
+            </motion.div>
           </div>
-        </section>
+        </motion.section>
 
         <WorkspaceOpsSection
           dateRange={dateRange}

@@ -1,6 +1,9 @@
 'use client'
 
 import { useMemo } from 'react'
+import { Plus } from 'lucide-react'
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
+import { cn } from '@/lib/utils'
 
 export type CompanyDnaAdminGapsStripProps = {
   gaps: string[]
@@ -8,48 +11,59 @@ export type CompanyDnaAdminGapsStripProps = {
   onAddFile: () => void
 }
 
-/** Suggested evidence adds — shown directly under the Company Information page title. */
+/** Compact suggestions — one action per row, readable titles (no slug underscores). */
 export function CompanyDnaAdminGapsStrip({ gaps, onAddUrl, onAddFile }: CompanyDnaAdminGapsStripProps) {
-  const lines = useMemo(() => gaps.map((g) => g.trim()).filter(Boolean), [gaps])
+  const lines = useMemo(
+    () =>
+      gaps
+        .map((g) => formatLibraryCourseTitle(g.trim()))
+        .filter(Boolean)
+        .slice(0, 4),
+    [gaps],
+  )
   if (lines.length === 0) return null
 
   return (
     <div
-      className="mb-5 rounded-xl border border-[color:color-mix(in_oklab,var(--line)_42%,transparent)] bg-[color:color-mix(in_oklab,var(--t1)_2.5%,var(--s2))] px-4 py-4 sm:px-5"
-      aria-label="Suggested evidence to strengthen training"
+      className="mb-4 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.06)] sm:px-5"
+      aria-label="Suggested adds"
     >
-      <div className="min-w-0 flex-1">
-        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Suggested adds for sharper training</p>
-        <p className="mt-0.5 text-sn-xs leading-snug text-[color:var(--t2)]">
-          Optional — upload or link evidence so scores and module ideas stay grounded in real materials.
-        </p>
-        <ul className="mt-3 space-y-2">
-          {lines.slice(0, 5).map((g) => (
-            <li
-              key={g}
-              className="flex flex-col gap-2 rounded-lg border border-[color:color-mix(in_oklab,var(--line)_38%,transparent)] bg-[color:color-mix(in_oklab,var(--t1)_2%,transparent)] px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <span className="min-w-0 text-sn-xs leading-snug text-[color:var(--t1)]">{g}</span>
-              <span className="flex shrink-0 flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={onAddFile}
-                  className="rounded-md bg-[color:var(--s3)] px-2.5 py-1 text-sn-xs font-semibold text-[color:var(--t1)] ring-1 ring-[color:var(--line2)] hover:bg-[color:var(--s4)]"
-                >
-                  Upload / paste
-                </button>
-                <button
-                  type="button"
-                  onClick={onAddUrl}
-                  className="rounded-md bg-[color:var(--blue)] px-2.5 py-1 text-sn-xs font-semibold text-white hover:opacity-90"
-                >
-                  Add link
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-sn-sm font-semibold text-[color:var(--t1)]">Suggested adds</p>
+          <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">Optional evidence for sharper training</p>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            onClick={onAddFile}
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 text-sn-xs font-semibold text-[color:var(--t1)] hover:bg-[color:var(--s4)]"
+          >
+            <Plus className="size-3.5" aria-hidden />
+            Upload
+          </button>
+          <button
+            type="button"
+            onClick={onAddUrl}
+            className="inline-flex h-8 items-center gap-1 rounded-lg bg-[color:var(--blue)] px-3 text-sn-xs font-semibold text-white hover:opacity-90"
+          >
+            <Plus className="size-3.5" aria-hidden />
+            Add link
+          </button>
+        </div>
       </div>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {lines.map((g) => (
+          <li
+            key={g}
+            className={cn(
+              'inline-flex items-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s3)] px-3 py-1 text-sn-xs font-medium text-[color:var(--t1)]',
+            )}
+          >
+            {g}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

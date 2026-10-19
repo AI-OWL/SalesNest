@@ -1,220 +1,240 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
-import { BarChart3, BookOpenCheck, BrainCircuit, ChevronLeft, ChevronRight, FileText, Mic2, Rocket, ShieldCheck, Users } from 'lucide-react'
-import { fadeUp, staggerContainer, viewportOnce } from '@/lib/animations'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
+import {
+  BookOpenCheck,
+  BrainCircuit,
+  Building2,
+  Headphones,
+  Mic2,
+  ShieldCheck,
+  Users,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
 import styles from './Journey.module.css'
 
-const useCases = [
-  {
-    icon: Rocket,
-    label: 'New hire ramp',
-    title: 'Get reps ready before they touch pipeline',
-    problem: 'New hires learn from scattered decks, shadowing, and manager memory.',
-    how: ['Build modules from Company Information', 'Assign ramp paths by role', 'Track readiness before live calls'],
-    outcome: 'Ramp faster',
-  },
-  {
-    icon: Mic2,
-    label: 'Hatch practice',
-    title: 'Let reps practice the moments that lose deals',
-    problem: 'Discovery, pricing, and objection handling get practiced on real prospects.',
-    how: ['Practice with prospect personas', 'Score voice practice', 'Retry weak moments until confident'],
-    outcome: 'Train with clarity',
-  },
-  {
-    icon: FileText,
-    label: 'Tactical feedback',
-    title: 'Turn every practice session into clear next steps',
-    problem: 'Feedback is too generic, too late, or buried in long call notes.',
-    how: ['Summarize what happened', 'Flag talk track gaps', 'Recommend the next drill'],
-    outcome: 'Improve faster',
-  },
-  {
-    icon: BarChart3,
-    label: 'Performance management',
-    title: 'Know who is ready and who needs coaching',
-    problem: 'Managers cannot see readiness until a rep is already struggling.',
-    how: ['Track score movement', 'Surface skill gaps', 'Prioritize manager follow up'],
-    outcome: 'Close more',
-  },
+const STEPS = [
   {
     icon: BrainCircuit,
-    label: 'Company Information',
-    title: 'Keep training specific to your products and prospects',
-    problem: 'Generic training does not match your ideal prospects, objections, or proof.',
-    how: ['Add your website and documents', 'Connect your CRM', 'Build a company snapshot'],
-    outcome: 'Stay on brand',
-  },
-  {
-    icon: Users,
-    label: 'Team coaching',
-    title: 'Give every manager the same coaching system',
-    problem: 'Coaching quality depends on which manager a rep happens to get.',
-    how: ['Standardize coaching prompts', 'Assign focused modules', 'Measure follow through'],
-    outcome: 'Coach consistently',
-  },
-]
-
-const flow = [
-  {
-    icon: BrainCircuit,
-    title: 'Build Your Standard',
-    body: 'Add your playbooks, products, processes, prospect profiles, and real sales conversations.',
+    title: 'Capture your playbook',
+    line: 'Products, buyers, talk tracks, and real conversations become your source of truth.',
+    tone: 'blue' as const,
   },
   {
     icon: BookOpenCheck,
-    title: 'Create the Training',
-    body: 'Turn company knowledge into role specific modules, drills, assessments, and practice scenarios.',
+    title: 'Build the training',
+    line: 'Hatch turns that knowledge into role ready modules, drills, and scenarios.',
+    tone: 'sky' as const,
   },
   {
     icon: Mic2,
-    title: 'Develop the Skills',
-    body: 'Reps rehearse realistic conversations and receive immediate, targeted feedback.',
+    title: 'Practice the hard calls',
+    line: 'Reps rehearse discovery, objections, and close before revenue is on the line.',
+    tone: 'indigo' as const,
   },
   {
     icon: ShieldCheck,
-    title: 'Measure Readiness',
-    body: 'Managers see progress, identify skill gaps, and know exactly where coaching is needed.',
+    title: 'See who is ready',
+    line: 'Managers get skill gaps, progress, and clear coaching priorities.',
+    tone: 'teal' as const,
   },
-]
+] as const
 
-function cardsPerView(width: number) {
-  if (width >= 1100) return 3
-  if (width >= 700) return 2
-  return 1
-}
+const AUDIENCES = [
+  {
+    id: 'business',
+    icon: Building2,
+    title: 'For the business',
+    color: '#4f8ef7',
+    points: [
+      'One selling standard across every rooftop and cohort',
+      'Faster ramp without burning pipeline on practice',
+      'Readiness you can see before forecast risk shows up',
+    ],
+  },
+  {
+    id: 'reps',
+    icon: Headphones,
+    title: 'For reps',
+    color: '#6366f1',
+    points: [
+      'Realistic buyers matched to your industry and motion',
+      'Scored practice with clear next drills, not vague notes',
+      'Confidence before the live objection, not after',
+    ],
+  },
+  {
+    id: 'managers',
+    icon: Users,
+    title: 'For managers',
+    color: '#0d9488',
+    points: [
+      'See who is ready and who needs the next coaching hour',
+      'One coaching system for every manager, not tribal knowledge',
+      'Prioritize the skill gaps that actually move forecast',
+    ],
+  },
+] as const
+
+const TONE = {
+  blue: {
+    iconBg: 'rgba(79, 142, 247, 0.14)',
+    icon: '#4f8ef7',
+    glow: 'rgba(79, 142, 247, 0.18)',
+    ring: 'rgba(79, 142, 247, 0.4)',
+  },
+  sky: {
+    iconBg: 'rgba(56, 189, 248, 0.16)',
+    icon: '#0ea5e9',
+    glow: 'rgba(14, 165, 233, 0.16)',
+    ring: 'rgba(14, 165, 233, 0.35)',
+  },
+  indigo: {
+    iconBg: 'rgba(99, 102, 241, 0.14)',
+    icon: '#6366f1',
+    glow: 'rgba(99, 102, 241, 0.16)',
+    ring: 'rgba(99, 102, 241, 0.35)',
+  },
+  teal: {
+    iconBg: 'rgba(45, 212, 191, 0.16)',
+    icon: '#0d9488',
+    glow: 'rgba(13, 148, 136, 0.16)',
+    ring: 'rgba(13, 148, 136, 0.35)',
+  },
+} as const
+
+const CYCLE_MS = 3400
 
 export function Journey() {
-  const [page, setPage] = useState(0)
-  const [perPage, setPerPage] = useState(3)
+  const reduceMotion = useReducedMotion() ?? false
+  const [active, setActive] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [inView, setInView] = useState(false)
 
   useEffect(() => {
-    const sync = () => setPerPage(cardsPerView(window.innerWidth))
-    sync()
-    window.addEventListener('resize', sync)
-    return () => window.removeEventListener('resize', sync)
+    const el = document.getElementById('journey')
+    if (!el) return
+    const io = new IntersectionObserver(
+      ([entry]) => setInView(Boolean(entry?.isIntersecting)),
+      { threshold: 0.3 },
+    )
+    io.observe(el)
+    return () => io.disconnect()
   }, [])
 
-  const pageCount = Math.max(1, Math.ceil(useCases.length / perPage))
-  const current = Math.min(page, pageCount - 1)
-  const visible = useCases.slice(current * perPage, current * perPage + perPage)
+  useEffect(() => {
+    if (reduceMotion || paused || !inView) return
+    const t = window.setTimeout(() => setActive((i) => (i + 1) % STEPS.length), CYCLE_MS)
+    return () => window.clearTimeout(t)
+  }, [active, paused, reduceMotion, inView])
+
   return (
     <section className={styles.section} id="journey">
       <div className={styles.container}>
-        <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
+        <motion.header
           className={styles.header}
+          initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.4 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
         >
-          <motion.p
-            variants={fadeUp}
-            className="font-[family-name:var(--font-mono)] text-sn-xs font-medium uppercase tracking-[0.32em] text-[#4f8ef7]"
-          >
-            How SalesNest works
-          </motion.p>
-          <motion.h2 variants={fadeUp} className={styles.h2}>
-            Turn Your Sales Playbook
-            <br />
-            Into Repeatable Performance.
-          </motion.h2>
-          <motion.p variants={fadeUp} className={styles.sub}>
-            SalesNest transforms your company knowledge into structured training, realistic practice, and measurable
-            readiness, so every rep learns and performs to the same standard.
-          </motion.p>
-        </motion.div>
+          <p className={styles.eyebrow}>How SalesNest works</p>
+          <h2 className={styles.h2}>From your playbook to ready reps</h2>
+          <p className={styles.sub}>
+            Capture how you sell, train to that standard, practice before live deals, and coach with
+            visibility for the business, the floor, and every manager in between.
+          </p>
+        </motion.header>
+
+        <div
+          className={styles.flowWrap}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+        >
+          <ol className={styles.flow} aria-label="How SalesNest works">
+            {STEPS.map(({ icon: Icon, title, line, tone }, index) => {
+              const t = TONE[tone]
+              const isActive = active === index
+              return (
+                <motion.li
+                  key={title}
+                  className={styles.step}
+                  initial={reduceMotion ? false : { opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{
+                    duration: 0.4,
+                    delay: reduceMotion ? 0 : 0.1 + index * 0.08,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                >
+                  {index > 0 ? (
+                    <span className={styles.bridge} aria-hidden>
+                      <span className={styles.bridgeLine} />
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    className={cn(styles.card, isActive && styles.cardActive)}
+                    style={
+                      {
+                        '--step-glow': t.glow,
+                        '--step-ring': t.ring,
+                        '--step-icon-bg': t.iconBg,
+                        '--step-icon': t.icon,
+                      } as CSSProperties
+                    }
+                    onClick={() => setActive(index)}
+                    onFocus={() => setActive(index)}
+                    aria-current={isActive ? 'step' : undefined}
+                  >
+                    <span className={styles.stepNum} aria-hidden>
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                    <span className={styles.iconWrap}>
+                      <Icon size={22} strokeWidth={1.75} aria-hidden />
+                    </span>
+                    <h3 className={styles.stepTitle}>{title}</h3>
+                    <p className={styles.stepLine}>{line}</p>
+                    {!reduceMotion && isActive ? (
+                      <span key={active} className={styles.cardProgress} aria-hidden />
+                    ) : null}
+                  </button>
+                </motion.li>
+              )
+            })}
+          </ol>
+        </div>
 
         <motion.div
-          variants={staggerContainer}
-          initial="hidden"
-          whileInView="visible"
-          viewport={viewportOnce}
-          className={styles.flow}
-          aria-label="How SalesNest works"
+          className={styles.audienceBlock}
+          initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.45, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
         >
-          {flow.map(({ icon: Icon, title, body }, index) => (
-            <motion.div key={title} variants={fadeUp} className={styles.flowItem}>
-              <span className={styles.flowNumber}>{index + 1}</span>
-              <span className={styles.flowIcon}>
-                <Icon size={17} aria-hidden />
-              </span>
-              <span>
-                <strong>{title}</strong>
-                <small>{body}</small>
-              </span>
-            </motion.div>
-          ))}
-        </motion.div>
-
-        <div className={styles.carousel} aria-label="SalesNest use cases" aria-live="polite">
-          <div className={styles.stage}>
-            {pageCount > 1 ? (
-              <button
-                type="button"
-                className={`${styles.arrow} ${styles.arrowPrev}`}
-                onClick={() => setPage(current - 1)}
-                disabled={current === 0}
-                aria-label="Previous use cases"
+          <p className={styles.audienceEyebrow}>Who it helps</p>
+          <div className={styles.audienceGrid}>
+            {AUDIENCES.map(({ id, icon: Icon, title, color, points }) => (
+              <article
+                key={id}
+                className={styles.audienceCard}
+                style={{ '--aud-accent': color } as CSSProperties}
               >
-                <ChevronLeft size={18} aria-hidden />
-              </button>
-            ) : null}
-            <div
-              className={styles.carouselTrack}
-              style={{ gridTemplateColumns: `repeat(${perPage}, minmax(0, 1fr))` }}
-            >
-              {visible.map(({ icon: Icon, label, title, problem, how, outcome }) => (
-                <article key={label} className={styles.card}>
-                  <div className={styles.cardTop}>
-                    <span className={styles.cardIcon}>
-                      <Icon size={18} aria-hidden />
-                    </span>
-                    <span className={styles.badge}>{outcome}</span>
-                  </div>
-                  <p className={styles.label}>{label}</p>
-                  <h3 className={styles.title}>{title}</h3>
-                  <p className={styles.problem}>{problem}</p>
-                  <div className={styles.how}>
-                    <p>How SalesNest solves it</p>
-                    {how.map((item) => (
-                      <span key={item}>{item}</span>
-                    ))}
-                  </div>
-                </article>
-              ))}
-            </div>
-            {pageCount > 1 ? (
-              <button
-                type="button"
-                className={`${styles.arrow} ${styles.arrowNext}`}
-                onClick={() => setPage(current + 1)}
-                disabled={current === pageCount - 1}
-                aria-label="Next use cases"
-              >
-                <ChevronRight size={18} aria-hidden />
-              </button>
-            ) : null}
+                <span className={styles.audienceIcon}>
+                  <Icon size={18} strokeWidth={1.75} aria-hidden />
+                </span>
+                <h3 className={styles.audienceTitle}>{title}</h3>
+                <ul className={styles.audienceList}>
+                  {points.map((point) => (
+                    <li key={point}>{point}</li>
+                  ))}
+                </ul>
+              </article>
+            ))}
           </div>
-          {pageCount > 1 ? (
-            <nav className={styles.pager} aria-label="Use case pages">
-              <div className={styles.dots}>
-                {Array.from({ length: pageCount }, (_, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    onClick={() => setPage(index)}
-                    aria-label={`Use cases page ${index + 1}`}
-                    aria-current={index === current ? 'page' : undefined}
-                    className={index === current ? styles.dotOn : styles.dot}
-                  />
-                ))}
-              </div>
-            </nav>
-          ) : null}
-        </div>
+        </motion.div>
       </div>
     </section>
   )

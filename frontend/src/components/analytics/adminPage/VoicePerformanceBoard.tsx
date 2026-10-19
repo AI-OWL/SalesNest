@@ -197,10 +197,7 @@ export function VoicePerformanceBoard({
 
   if (rows.length === 0) {
     return (
-      <AdminBlock
-        title="Whole-team rep performance"
-        subtitle={`${rows.length} practicing · scores, consistency, and trajectory from Training Hub.`}
-      >
+      <AdminBlock title="Rep performance" subtitle="Scores, consistency, and trajectory in Training Hub.">
         <EmptyPanel
           title="No practice yet"
           hint="When reps run Training Hub sessions, this board fills with scores and trends."

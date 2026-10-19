@@ -32,7 +32,7 @@ type ActiveJob = {
 type AlertAction = 'approve' | 'dismiss' | 'generate'
 
 const ACTION_BTN = 'h-9 rounded-lg px-4 text-sn-sm font-semibold'
-const ALERTS_CACHE_TTL_MS = 90_000
+const ALERTS_CACHE_TTL_MS = 5 * 60_000
 
 let coachingAlertsCache: { at: number; alerts: CoachingAlert[] } | null = null
 
@@ -165,7 +165,10 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
   return (
     <section
       id="coaching-alerts"
-      className={cn('rounded-2xl border border-[color:var(--line)] bg-[color:var(--s2)]', className)}
+      className={cn(
+        'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_1px_2px_rgba(15,23,42,0.06)]',
+        className,
+      )}
     >
       <header className="flex items-center gap-2.5 px-6 pb-2 pt-5">
         <AlertTriangle className="size-4 text-[color:var(--a)]" aria-hidden />

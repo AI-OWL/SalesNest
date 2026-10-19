@@ -1,5 +1,4 @@
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
-
+/** Soft-nav friendly: keep prior screen until the client dashboard mounts. */
 export default function LabLoading() {
-  return <RouteMorphLoading label="Loading workspace" variant="embedded" />;
+  return null;
 }

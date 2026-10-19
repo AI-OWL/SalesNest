@@ -37,6 +37,7 @@ import {
   Wand2,
 } from 'lucide-react'
 import type { ModuleSummary } from '@/features/hatch-learning/api'
+import { formatLibraryCourseTitle } from '@/lib/library/libraryCourseDisplay'
 import {
   getLearnerOutlineLessonAccess,
   isModuleUnlocked,
@@ -1373,7 +1374,7 @@ function SortableModuleRow({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sn-base font-semibold leading-snug text-[color:var(--t1)]">
-              {module.title}
+              {formatLibraryCourseTitle(module.title)}
             </span>
             <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sn-xs text-[color:var(--t2)]">
               <span>{empty ? 'No lessons' : `${lessons.length} lessons`}</span>

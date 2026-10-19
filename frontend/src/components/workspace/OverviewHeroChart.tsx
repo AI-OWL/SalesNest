@@ -23,8 +23,8 @@ const FALLBACK_METRICS: { key: ImprovementMetricKey; label: string; description:
 
 const STORAGE_KEY = 'sn:overview-rep-improvement:v1';
 /** Keep chart warm across route changes so revisiting overview does not refetch. */
-const CHART_STALE_MS = 5 * 60_000;
-const CHART_GC_MS = 30 * 60_000;
+const CHART_STALE_MS = 15 * 60_000;
+const CHART_GC_MS = 60 * 60_000;
 
 type PersistedChartState = {
   period: HeroPeriod;
@@ -59,7 +59,7 @@ function writePersisted(state: PersistedChartState) {
 }
 
 function formatValue(value: number | null | undefined, unit: string): string {
-  if (value == null || Number.isNaN(value)) return '—';
+  if (value == null || Number.isNaN(value)) return 'None';
   if (unit === 'percent') return `${Math.round(value * 10) / 10}%`;
   if (unit === 'count') return `${Math.round(value)}`;
   return `${Math.round(value * 10) / 10}`;
@@ -124,17 +124,20 @@ export function OverviewHeroChart() {
   const persisted = useMemo(() => readPersisted(), []);
   const [period, setPeriod] = useState<HeroPeriod>(persisted?.period ?? '90d');
   const [metric, setMetric] = useState<ImprovementMetricKey>(persisted?.metric ?? 'readiness');
-  const [selectedUserIds, setSelectedUserIds] = useState<string[] | null>(
+  /** Explicit picks (persisted or user). Null = let the API auto-select; do not refetch when adopting defaults. */
+  const [userPickedIds, setUserPickedIds] = useState<string[] | null>(
     persisted?.selectedUserIds?.length ? persisted.selectedUserIds : null,
   );
+  const [serverDefaultIds, setServerDefaultIds] = useState<string[] | null>(null);
 
-  const selectionKey = selectedUserIds?.length ? selectedUserIds.join(',') : 'auto';
+  const selectedUserIds = userPickedIds ?? serverDefaultIds;
+  const selectionKey = userPickedIds?.length ? userPickedIds.join(',') : 'auto';
 
   const chartQuery = useQuery({
     queryKey: ['dashboard', 'rep-improvement', period, metric, selectionKey],
     queryFn: () =>
       fetchRepImprovement({
-        userIds: selectedUserIds?.length ? selectedUserIds : undefined,
+        userIds: userPickedIds?.length ? userPickedIds : undefined,
         window: period,
         metric,
       }),
@@ -148,18 +151,31 @@ export function OverviewHeroChart() {
 
   const data = chartQuery.data;
 
-  // Adopt server defaults once; avoid a second round-trip for the same payload.
+  // Adopt server defaults for the people picker only — keep query key on `auto` to avoid a second fetch.
   useEffect(() => {
     if (!data) return;
-    if (selectedUserIds == null && data.selected_user_ids?.length) {
-      setSelectedUserIds(data.selected_user_ids);
+    const rosterIds = new Set((data.reps ?? []).map((r) => r.user_id));
+    const serverIds = data.selected_user_ids ?? [];
+    if (userPickedIds == null) {
+      if (serverIds.length) setServerDefaultIds(serverIds);
+      return;
     }
-  }, [data, selectedUserIds]);
+    const stillValid = userPickedIds.filter((id) => rosterIds.has(id));
+    if (stillValid.length === 0 && (serverIds.length || rosterIds.size > 0)) {
+      setUserPickedIds(
+        serverIds.length ? serverIds : [...rosterIds].slice(0, 2),
+      );
+      return;
+    }
+    if (stillValid.length !== userPickedIds.length) {
+      setUserPickedIds(stillValid);
+    }
+  }, [data, userPickedIds]);
 
   useEffect(() => {
-    if (!selectedUserIds?.length) return;
-    writePersisted({ period, metric, selectedUserIds });
-  }, [period, metric, selectedUserIds]);
+    if (!userPickedIds?.length) return;
+    writePersisted({ period, metric, selectedUserIds: userPickedIds });
+  }, [period, metric, userPickedIds]);
 
   const peopleOptions: PeopleOption[] = useMemo(() => {
     const roster = data?.reps ?? [];
@@ -174,7 +190,7 @@ export function OverviewHeroChart() {
 
   const onSelectedUserIdsChange = useCallback((ids: string[]) => {
     if (!ids.length) return;
-    setSelectedUserIds(ids.slice(0, 8));
+    setUserPickedIds(ids.slice(0, 8));
   }, []);
 
   const { rows, keys, config } = useMemo(() => {
@@ -193,7 +209,7 @@ export function OverviewHeroChart() {
         initials: s.initials,
         amountLabel: formatValue(s.current_value, data.unit),
         change:
-          delta == null ? '—' : `${isPositive ? '+' : ''}${Math.round(delta * 10) / 10}%`,
+          delta == null ? 'None' : `${isPositive ? '+' : ''}${Math.round(delta * 10) / 10}%`,
         isPositive,
         color: metricLineColor(i),
         unit: data.unit,

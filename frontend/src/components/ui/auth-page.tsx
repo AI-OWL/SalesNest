@@ -3,6 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
 import { motion, useReducedMotion, AnimatePresence } from 'framer-motion'
 import {
   Apple,
@@ -23,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { useLoginSplashStore } from '@/store/loginSplashStore'
+import { prefetchWorkspaceNav } from '@/lib/nav/prefetchMainNav'
 import { isInviteSwitchLogin, loginHintFromSearchParams } from '@/lib/auth/inviteAuth'
 import { cn } from '@/lib/utils'
 import { AuthLegalLinks } from '@/components/legal/AuthLegalLinks'
@@ -153,6 +155,7 @@ function AuthAlert({ variant, children }: { variant: 'warn' | 'ok' | 'error'; ch
  */
 export function AuthPage() {
   const router = useRouter()
+  const queryClient = useQueryClient()
   const searchParams = useSearchParams()
   const redirectTo = searchParams.get('redirect')
   const message = searchParams.get('message')
@@ -241,6 +244,10 @@ export function AuthPage() {
       showLoginSplash()
 
       const st = useAuthStore.getState()
+      // Overlap splash with workspace payload so overview paints from cache.
+      if (st.role === 'admin' || st.role === 'owner') {
+        void prefetchWorkspaceNav(queryClient)
+      }
       // Invite check is only needed when org is unknown; skip the extra round-trip otherwise.
       const inviteBlock = st.profile?.organization_id
         ? null

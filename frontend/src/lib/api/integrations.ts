@@ -76,15 +76,12 @@ function featuresFor(provider: CRMProvider, connected: boolean, dealsSynced: num
   })
 }
 
+/**
+ * Truly unavailable connectors. Do not list workspace-live apps here
+ * (Gmail, Slack, Drive, HubSpot, Salesforce, …) — those render in
+ * Workspace tools / CRM with real connection status.
+ */
 export const COMING_SOON_DEFAULT: ComingSoonItem[] = [
-  {
-    id: 'gmail',
-    name: 'Gmail',
-    initials: 'GM',
-    color: '#C5221F',
-    bg: '#FEF2F2',
-    desc: 'Ingest thread tone & follow-up patterns.',
-  },
   {
     id: 'pipedrive',
     name: 'Pipedrive',
@@ -110,6 +107,39 @@ export const COMING_SOON_DEFAULT: ComingSoonItem[] = [
     desc: 'Sequences + replies for outbound coaching.',
   },
 ]
+
+/** Map coming-soon marketing ids → live workspace provider ids. */
+const COMING_SOON_TO_WORKSPACE: Record<string, string[]> = {
+  gmail: ['google_gmail'],
+  google_gmail: ['google_gmail'],
+  slack: ['slack'],
+  hubspot: ['hubspot'],
+  salesforce: ['salesforce'],
+  followupboss: ['followupboss'],
+}
+
+/**
+ * Drop "coming soon" tiles that are already live as workspace/CRM providers
+ * or already connected (prevents Gmail showing connected above and coming soon below).
+ */
+export function filterComingSoonAgainstLive(input: {
+  comingSoon: ComingSoonItem[]
+  liveProviderIds: Iterable<string>
+  connectedProviderIds: Iterable<string>
+}): ComingSoonItem[] {
+  const live = new Set([...input.liveProviderIds].map((id) => id.toLowerCase()))
+  const connected = new Set([...input.connectedProviderIds].map((id) => id.toLowerCase()))
+  return input.comingSoon.filter((item) => {
+    const id = item.id.toLowerCase()
+    if (live.has(id) || connected.has(id)) return false
+    const aliases = COMING_SOON_TO_WORKSPACE[id] ?? []
+    if (aliases.some((a) => live.has(a) || connected.has(a))) return false
+    // Name collision e.g. "Gmail" vs provider label
+    const name = item.name.trim().toLowerCase()
+    if (name === 'gmail' && (live.has('google_gmail') || connected.has('google_gmail'))) return false
+    return true
+  })
+}
 
 function buildActivityLog(
   connections: CRMConnection[],

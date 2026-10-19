@@ -2,13 +2,13 @@
 
 import { useMemo } from 'react';
 import { EmptyPanel } from '@/components/analytics/analyticsUi';
+import { FunnelBars } from '@/components/analytics/ui/FunnelBars';
 import {
   ADMIN_EMPTY,
   AdminPill,
   AdminSurfacePanel,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import { SuiteFunnelChart } from '@/features/analytics/suite/suiteCharts';
 import type { VoiceFunnelStep } from '@/lib/analytics/voiceAnalyticsDerived';
 import { Filter } from 'lucide-react';
 
@@ -53,7 +53,7 @@ export function VoiceSessionFunnelChart({
         icon={Filter}
         iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
         title="Session funnel"
-        subtitle="Started to completed to scored"
+        subtitle="Started → completed → scored"
         className="h-full"
       >
         <EmptyPanel
@@ -73,13 +73,14 @@ export function VoiceSessionFunnelChart({
       subtitle={actionHint}
       className="h-full"
     >
-      <SuiteFunnelChart
-        stages={steps.map((step, i) => ({
-          key: `s${i}`,
+      <FunnelBars
+        steps={steps.map((step) => ({
           label: step.label,
           count: step.count,
+          pct: step.reachPct,
         }))}
-        emptyMessage="No practice yet. When reps start training, this funnel fills."
+        emptyTitle="No practice yet"
+        emptyHint="When reps start voice or text training, this funnel fills."
       />
 
       <div className="mt-4 flex flex-wrap gap-2 border-t border-[color:var(--line2)] pt-3">

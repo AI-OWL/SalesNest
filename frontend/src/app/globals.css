@@ -15,12 +15,12 @@
   overflow: hidden;
 }
 
-/* Inner app chrome: strip elevation / blur (Section 17) */
+/* Inner app chrome: strip blur (Section 17). Keep light box-shadow so cards
+   stay visible on the light canvas — borders alone were too faint. */
 .sn-inner-app,
 .sn-inner-app *,
 .sn-inner-app *::before,
 .sn-inner-app *::after {
-  box-shadow: none !important;
   filter: none !important;
   backdrop-filter: none !important;
 }
@@ -398,12 +398,12 @@ textarea {
 
     /* ===== Core Canvas =====
        Tailwind maps these with hsl(var(--token)) — store HSL channels only, not oklch(). */
-    --background: 210 20% 98%;              /* ~ #f5f7fa / --bg */
+    --background: 214 33% 93%;              /* ~ #e8edf4 / --bg — distinct from white cards */
     --foreground: 222 47% 11%;              /* ~ #0f1728 / --t1 */
 
     /* Surface layers */
     --surface: 0 0% 100%;
-    --surface-alt: 220 14% 96%;
+    --surface-alt: 214 24% 96%;
 
     /* Card & Popover */
     --card: 0 0% 100%;
@@ -444,9 +444,9 @@ textarea {
     --muted-foreground: 215 16% 34%;        /* ~ #344054 / --t2 */
 
     /* ===== Borders & Inputs ===== */
-    --border: 220 13% 91%;
-    --border-strong: 220 14% 68%;
-    --input: 220 13% 91%;
+    --border: 215 16% 78%;                  /* ~ #c5cdd8 — readable card edges in light mode */
+    --border-strong: 215 14% 62%;
+    --input: 215 16% 78%;
 
     /* Screen flow (hatch course) shared */
     --sf-card-shadow:

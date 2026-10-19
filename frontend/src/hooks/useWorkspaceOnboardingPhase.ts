@@ -35,12 +35,17 @@ export function useWorkspaceOnboardingPhase(overrides: WorkspaceOnboardingOverri
     }
   }, [fetchInvitations, invitationsInitialized]);
 
-  const { data: rosterMemberCount = 0, isFetching: rosterFetching } = useQuery({
+  const {
+    data: rosterMemberCount,
+    isFetching: rosterFetching,
+    isPending: rosterPending,
+  } = useQuery({
     queryKey: TEAM_ROSTER_QUERY_KEY,
     queryFn: fetchRosterMemberCount,
-    staleTime: 60_000,
-    gcTime: 5 * 60_000,
-    placeholderData: 0,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
   });
 
   const pendingInviteCount = useMemo(
@@ -52,13 +57,22 @@ export function useWorkspaceOnboardingPhase(overrides: WorkspaceOnboardingOverri
 
   const signals: WorkspaceOnboardingSignals = useMemo(
     () => ({
-      rosterMemberCount,
+      // null while first load — do not treat as "0 teammates" on revisit.
+      rosterMemberCount: rosterPending && rosterMemberCount == null ? null : (rosterMemberCount ?? 0),
       pendingInviteCount: invitationsInitialized ? pendingInviteCount : 0,
       totalEnrolled,
       moduleCount,
       hasRepAnalyticsData,
     }),
-    [rosterMemberCount, pendingInviteCount, invitationsInitialized, totalEnrolled, moduleCount, hasRepAnalyticsData],
+    [
+      rosterMemberCount,
+      rosterPending,
+      pendingInviteCount,
+      invitationsInitialized,
+      totalEnrolled,
+      moduleCount,
+      hasRepAnalyticsData,
+    ],
   );
 
   const phase: WorkspaceOnboardingPhase = useMemo(
@@ -69,14 +83,14 @@ export function useWorkspaceOnboardingPhase(overrides: WorkspaceOnboardingOverri
   const repProgressActionPhase = repProgressEmptyActionPhase(signals);
 
   /** True once background refresh finished — buttons render immediately regardless. */
-  const onboardingReady = !rosterFetching && invitationsInitialized;
+  const onboardingReady = !rosterPending && !rosterFetching && invitationsInitialized;
 
   return {
     phase,
     onboardingReady,
-    rosterMemberCount,
+    rosterMemberCount: rosterMemberCount ?? 0,
     pendingInviteCount,
-    rosterLoading: rosterFetching,
+    rosterLoading: rosterPending || rosterFetching,
     hasTeam: hasWorkspaceTeam(signals),
     repProgressActionPhase,
   };

@@ -67,7 +67,7 @@ export function WorkspaceModuleThroughputSection({
       {moduleRows?.length ? (
         <ModulePerformanceTable bare modules={moduleRows} rangeDays={rangeDays} />
       ) : (
-        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-4">
+        <div className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] px-4 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
           <p className="text-sn-sm font-semibold text-[color:var(--t1)]">
             {emptyCopy?.title || workspaceCopy.modulePerformance.emptyTitle}
           </p>

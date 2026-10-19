@@ -11,7 +11,6 @@ import {
   DatabaseZap,
   FileText,
   Globe,
-  Info,
   Layers,
   Link2,
   MessageSquare,
@@ -1130,12 +1129,15 @@ export function CompanyDnaPageClient() {
           onBack={() => router.push(workspaceBackHref)}
         />
 
-        <div className="space-y-3">
-          <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+        <section aria-label="Key metrics" className="shrink-0">
+          <p className="mb-2.5 text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+            Key metrics
+          </p>
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
             <DnaMetricCard
               title="Profile strength"
               value={`${score}%`}
-              subtitle={canBuildModules ? 'Ready to generate modules.' : `Need ${MODULE_SCORE_MIN}% to build modules.`}
+              subtitle={canBuildModules ? 'Ready to train' : `Need ${MODULE_SCORE_MIN}% to train`}
               icon={TrendingUp}
               iconTone="sky"
               onClick={() => openMetricDrawer('profile-strength')}
@@ -1143,7 +1145,7 @@ export function CompanyDnaPageClient() {
             <DnaMetricCard
               title="Sources saved"
               value={String(sourceInventory?.counts.total ?? 0)}
-              subtitle="From onboarding and your DNA library."
+              subtitle="All evidence"
               icon={Database}
               iconTone="blue"
               onClick={() => openMetricDrawer('sources')}
@@ -1151,7 +1153,7 @@ export function CompanyDnaPageClient() {
             <DnaMetricCard
               title="Web & URLs"
               value={String(sourceInventory?.counts.urls ?? 0)}
-              subtitle="Sites scraped during setup."
+              subtitle="Sites linked"
               icon={Link2}
               iconTone="violet"
               onClick={() => openMetricDrawer('urls')}
@@ -1159,21 +1161,13 @@ export function CompanyDnaPageClient() {
             <DnaMetricCard
               title="Documents"
               value={String(sourceInventory?.counts.docs ?? 0)}
-              subtitle="PDFs and decks you uploaded."
+              subtitle="Files uploaded"
               icon={FileText}
               iconTone="amber"
               onClick={() => openMetricDrawer('documents')}
             />
-          </section>
-
-          <p className="flex items-start gap-1.5 text-sn-xs leading-snug text-[color:var(--t3)]">
-            <Info className="mt-0.5 size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden="true" />
-            <span>
-              Profile strength rises when you add sources and answer gap questions. Sources
-              feed the AI; questions fill the remaining profile gaps.
-            </span>
-          </p>
-        </div>
+          </div>
+        </section>
 
         {canReviewCompanyInfo ? (
           <CompanyInformationReviewPanel

@@ -120,6 +120,14 @@ function priorScoreDelta(voice: VoiceLiveAnalyticsPayload | undefined): number |
   return Math.round(avg(second) - avg(first));
 }
 
+/** Derive training fallback cards from data already on the workspace (no network). */
+export function buildOpsTrainingFallback(
+  teamAnalytics: TeamAnalyticsLite,
+  dashboard: EnhancedDashboardData,
+): { courses: OpsCourseCard[]; lowPassModules: OpsModuleCallout[] } {
+  return groupCoursesFromHeatmap(teamAnalytics, dashboard);
+}
+
 function groupCoursesFromHeatmap(
   teamAnalytics: TeamAnalyticsLite,
   dashboard: EnhancedDashboardData,
@@ -239,44 +247,53 @@ export function useWorkspaceOpsData({
   cc,
   teamAnalytics,
   enrolledProgressReps,
+  remoteEnabled = true,
 }: {
   dateRange: AnalyticsDateRange;
   dashboard: EnhancedDashboardData;
   cc: CommandCenterResponse;
   teamAnalytics: TeamAnalyticsLite;
   enrolledProgressReps?: readonly HatchRepProgressRow[];
+  /** When false, skip network (for panels that only need heatmap-derived cards). */
+  remoteEnabled?: boolean;
 }) {
   const getToken = useAuthStore((s) => s.getToken);
+  const rangeKey = analyticsRangeQueryKey(dateRange);
+  const weekKey = analyticsRangeQueryKey(WEEK_RANGE);
+  const rangeIsWeek = rangeKey === weekKey;
 
   const opsQueryOpts = {
-    staleTime: 120_000,
-    gcTime: 30 * 60_000,
+    staleTime: 5 * 60_000,
+    gcTime: 60 * 60_000,
     refetchOnMount: false as const,
     refetchOnWindowFocus: false as const,
     refetchOnReconnect: false as const,
   };
 
-  const voiceWeekQuery = useQuery({
-    queryKey: ['workspace-ops', 'voice-week', analyticsRangeQueryKey(WEEK_RANGE)],
-    queryFn: async () => {
-      const res = await fetchVoiceLiveAnalytics(WEEK_RANGE);
-      if (res.error) throw new Error(res.error);
-      return res.data!;
-    },
-    ...opsQueryOpts,
-    staleTime: 90_000,
-  });
-
   const voiceRangeQuery = useQuery({
-    queryKey: ['workspace-ops', 'voice-range', analyticsRangeQueryKey(dateRange)],
+    queryKey: ['workspace-ops', 'voice-range', rangeKey],
     queryFn: async () => {
       const res = await fetchVoiceLiveAnalytics(dateRange);
       if (res.error) throw new Error(res.error);
       return res.data!;
     },
     ...opsQueryOpts,
-    staleTime: 90_000,
+    enabled: remoteEnabled,
   });
+
+  // Skip a second voice-live call when the page range is already 7d.
+  const voiceWeekQuery = useQuery({
+    queryKey: ['workspace-ops', 'voice-week', weekKey],
+    queryFn: async () => {
+      const res = await fetchVoiceLiveAnalytics(WEEK_RANGE);
+      if (res.error) throw new Error(res.error);
+      return res.data!;
+    },
+    ...opsQueryOpts,
+    enabled: remoteEnabled && !rangeIsWeek,
+  });
+
+  const voiceWeekData = rangeIsWeek ? voiceRangeQuery.data : voiceWeekQuery.data;
 
   const billingQuery = useQuery({
     queryKey: ['workspace-ops', 'billing'],
@@ -286,16 +303,18 @@ export function useWorkspaceOpsData({
       return res.data!;
     },
     ...opsQueryOpts,
+    enabled: remoteEnabled,
   });
 
   const crmQuery = useQuery({
-    queryKey: ['workspace-ops', 'crm', analyticsRangeQueryKey(dateRange)],
+    queryKey: ['workspace-ops', 'crm', rangeKey],
     queryFn: async () => {
       const res = await fetchCrmIntegrationsAnalytics(dateRange);
       if (res.error) throw new Error(res.error);
       return res.data!;
     },
     ...opsQueryOpts,
+    enabled: remoteEnabled,
   });
 
   const callCaptureQuery = useQuery({
@@ -321,7 +340,7 @@ export function useWorkspaceOpsData({
       }
     },
     ...opsQueryOpts,
-    staleTime: 90_000,
+    enabled: remoteEnabled,
   });
 
   const userId = useAuthStore((s) => s.user?.id ?? null);
@@ -362,7 +381,7 @@ export function useWorkspaceOpsData({
       };
     },
     ...opsQueryOpts,
-    staleTime: 90_000,
+    enabled: remoteEnabled,
   });
 
   const progressReps = useMemo(
@@ -374,11 +393,11 @@ export function useWorkspaceOpsData({
 
   const voiceByRep = useMemo(() => {
     const map = new Map<string, VoiceLiveAnalyticsPayload['per_rep'][number]>();
-    for (const r of voiceWeekQuery.data?.per_rep ?? []) {
+    for (const r of voiceWeekData?.per_rep ?? []) {
       if (r.user_id) map.set(r.user_id, r);
     }
     return map;
-  }, [voiceWeekQuery.data]);
+  }, [voiceWeekData]);
 
   const pulseRows: OpsPulseRow[] = useMemo(() => {
     return [...progressReps]
@@ -421,11 +440,11 @@ export function useWorkspaceOpsData({
     () =>
       buildGaps(
         voiceRangeQuery.data,
-        voiceWeekQuery.data?.coaching_command
+        voiceWeekData?.coaching_command
           ? undefined
           : crmQuery.data?.field_intelligence?.objections,
       ),
-    [voiceRangeQuery.data, voiceWeekQuery.data, crmQuery.data],
+    [voiceRangeQuery.data, voiceWeekData, crmQuery.data],
   );
 
   // Prefer CRM objections when practice gaps are thin
@@ -450,8 +469,8 @@ export function useWorkspaceOpsData({
     Boolean(billing?.plan_label?.trim()) &&
     !/^none$/i.test(billing?.plan_label?.trim() || '');
 
-  const practicedThisWeek = practicedThisWeekCount(voiceWeekQuery.data);
-  const practicedDelta = voiceWeekQuery.data
+  const practicedThisWeek = practicedThisWeekCount(voiceWeekData);
+  const practicedDelta = voiceWeekData
     ? null // week-over-week not exposed yet — hide delta rather than invent
     : null;
 
@@ -496,9 +515,10 @@ export function useWorkspaceOpsData({
 
   return {
     loading:
-      voiceWeekQuery.isLoading ||
-      voiceRangeQuery.isLoading ||
-      billingQuery.isLoading,
+      remoteEnabled &&
+      (voiceRangeQuery.isLoading ||
+        (!rangeIsWeek && voiceWeekQuery.isLoading) ||
+        billingQuery.isLoading),
     totalReps,
     practicedThisWeek,
     practicedDelta,

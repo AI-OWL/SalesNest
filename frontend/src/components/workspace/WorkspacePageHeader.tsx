@@ -2,6 +2,7 @@
 
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import { CommandPaletteTrigger } from '@/components/command/CommandPalette';
 
 export type WorkspacePageHeaderProps = {
   roleLabel: string;
@@ -36,16 +37,17 @@ export function WorkspacePageHeader({
           {greeting}, {displayFirstName}
         </h1>
       </div>
-      {showDateRange ? (
-        <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
+        <CommandPaletteTrigger />
+        {showDateRange ? (
           <AnalyticsDateRangeControl
             value={dateRange}
             onChange={onDateRangeChange}
             ariaLabel="Dashboard time range"
             className="shrink-0"
           />
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </header>
   );
 }

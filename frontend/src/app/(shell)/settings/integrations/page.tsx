@@ -13,7 +13,8 @@ import { submitIntegrationRequest } from '@/features/crm/api'
 import { useCRMStore } from '@/store/crmStore'
 import { useAuthStore } from '@/store/authStore'
 import type { CRMProvider } from '@/types'
-import { buildIntegrationsPageData } from '@/lib/api/integrations'
+import { buildIntegrationsPageData, filterComingSoonAgainstLive } from '@/lib/api/integrations'
+import { WORKSPACE_CRM_PROVIDER_IDS } from '@/features/workspace/api'
 import type { Integration } from '@/lib/types/integrations'
 import IntegrationsSection, { type IntegrationsSectionItem } from '@/components/ui/integrations-component'
 import { IntegrationsStatsStrip } from '@/components/integrations/IntegrationsStatsStrip'
@@ -54,6 +55,7 @@ export default function IntegrationsPage() {
   const { toast, showToast } = useToast()
   const completeWorkspaceOAuth = useWorkspaceStore((s) => s.completeOAuth)
   const workspaceConnections = useWorkspaceStore((s) => s.connections)
+  const workspaceProviders = useWorkspaceStore((s) => s.providers)
 
   const {
     providers,
@@ -125,7 +127,12 @@ export default function IntegrationsPage() {
             ownerId: user?.id,
           })
         } else {
-          await Promise.all([fetchProviders(token), fetchConnections(token)])
+          await Promise.all([
+            fetchProviders(token),
+            fetchConnections(token),
+            // Keep workspace tools (Drive, Gmail, Slack, …) in sync with Company Information.
+            useWorkspaceStore.getState().initialize(token, { force: true, ownerId: user?.id }),
+          ])
           const list = useCRMStore.getState().connections
           list.forEach((conn) => {
             if (conn.last_sync_at) {
@@ -341,15 +348,27 @@ export default function IntegrationsPage() {
       </div>
     ) : null
 
+    const workspaceByProvider = new Map(
+      workspaceConnections.map((c) => [c.provider, c] as const),
+    )
+
     const mapIntegration = (intg: Integration): IntegrationsSectionItem => {
-      const connected = intg.status === 'connected' || intg.status === 'connected_warning'
+      const workspaceCrm = WORKSPACE_CRM_PROVIDER_IDS.has(intg.id as import('@/features/workspace/api').WorkspaceProviderId)
+        ? workspaceByProvider.get(intg.id as import('@/features/workspace/api').WorkspaceProviderId)
+        : undefined
+      const workspaceLinked =
+        workspaceCrm?.status === 'connected' || workspaceCrm?.status === 'error'
+      const crmConnected = intg.status === 'connected' || intg.status === 'connected_warning'
+      const connected = crmConnected || workspaceLinked
       const isLiveSyncing = manualSyncingId === intg.id || syncUiById[intg.id] === 'syncing'
       const isDone = syncUiById[intg.id] === 'done'
       const isConn = isConnecting === intg.id || connecting === intg.id
       const isFub = intg.isApiKeyProvider
       const showKeyUi = isFub && showFubInput
 
-      const meta = `Last sync: ${intg.lastSyncAgo} · ${intg.leadsLabel}: ${intg.leadsCount ?? '—'}`
+      const meta = workspaceLinked && !crmConnected
+        ? 'Connected via workspace · manage sync below'
+        : `Last sync: ${intg.lastSyncAgo} · ${intg.leadsLabel}: ${intg.leadsCount ?? '—'}`
 
       if (!connected) {
         return {
@@ -377,7 +396,9 @@ export default function IntegrationsPage() {
         }
       }
 
-      const warn = intg.status === 'connected_warning'
+      const warn =
+        intg.status === 'connected_warning' ||
+        (workspaceLinked && workspaceCrm?.status === 'error')
       return {
         id: intg.id,
         title: intg.name,
@@ -391,21 +412,48 @@ export default function IntegrationsPage() {
         status: warn ? 'connected_warning' : 'connected',
         meta,
         features: intg.features,
-        primaryAction: {
-          label: isLiveSyncing ? 'Syncing…' : isDone ? 'Synced ✓' : 'Sync now',
-          onClick: () => handleSync(intg.id),
-          disabled: isLiveSyncing || isDone,
-          loading: isLiveSyncing,
-          variant: warn ? 'outline' : 'default',
-        },
-        onManage: () => openManage(intg.id),
+        primaryAction: crmConnected
+          ? {
+              label: isLiveSyncing ? 'Syncing…' : isDone ? 'Synced ✓' : 'Sync now',
+              onClick: () => handleSync(intg.id),
+              disabled: isLiveSyncing || isDone,
+              loading: isLiveSyncing,
+              variant: warn ? 'outline' : 'default',
+            }
+          : {
+              label: 'Open workspace tools',
+              onClick: () => {
+                document.getElementById('integrations-workspace-heading')?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start',
+                })
+              },
+              variant: 'outline',
+            },
+        onManage: crmConnected ? () => openManage(intg.id) : undefined,
         onLearnMore: () => openGuide(intg.id),
       }
     }
 
     const crmItems = pageData.integrations.map(mapIntegration)
 
-    const soonItems: IntegrationsSectionItem[] = pageData.comingSoon.map((c) => ({
+    const soonFiltered = filterComingSoonAgainstLive({
+      comingSoon: pageData.comingSoon,
+      liveProviderIds: [
+        ...workspaceProviders.map((p) => p.id),
+        ...pageData.integrations.map((i) => i.id),
+      ],
+      connectedProviderIds: [
+        ...workspaceConnections
+          .filter((c) => c.status === 'connected' || c.status === 'error')
+          .map((c) => c.provider),
+        ...pageData.integrations
+          .filter((i) => i.status === 'connected' || i.status === 'connected_warning')
+          .map((i) => i.id),
+      ],
+    })
+
+    const soonItems: IntegrationsSectionItem[] = soonFiltered.map((c) => ({
       id: c.id,
       title: c.name,
       description: c.desc,
@@ -423,6 +471,8 @@ export default function IntegrationsPage() {
   }, [
     pageData.integrations,
     pageData.comingSoon,
+    workspaceConnections,
+    workspaceProviders,
     manualSyncingId,
     syncUiById,
     isConnecting,
@@ -457,7 +507,9 @@ export default function IntegrationsPage() {
           : 'Back to workspace'
 
   const connectedWorkspaceCount = useMemo(
-    () => workspaceConnections.filter((c) => c.status === 'connected').length,
+    () =>
+      workspaceConnections.filter((c) => c.status === 'connected' || c.status === 'error')
+        .length,
     [workspaceConnections],
   )
 
@@ -465,6 +517,8 @@ export default function IntegrationsPage() {
     () => pageData.integrations.filter((i) => i.status === 'connected').length,
     [pageData.integrations],
   )
+
+  const totalConnectedCount = connectedWorkspaceCount + crmHealthyCount
 
   const crmNeedsSetupCount = useMemo(
     () =>
@@ -513,8 +567,8 @@ export default function IntegrationsPage() {
               title={isSalesRep ? 'Connect your workspace tools' : 'Connect your CRM pipeline'}
               description={
                 isSalesRep
-                  ? 'Link Gmail, Slack, Google Calendar, and other apps you use — your coach uses this context to personalize practice.'
-                  : 'Pull deals, objections, and stage context from HubSpot, Salesforce, or Follow Up Boss — then sync that intelligence into Company Information for coaching.'
+                  ? 'Link Gmail, Slack, Google Calendar, and other apps you use. Your coach uses this context to personalize practice.'
+                  : 'Connect workspace apps and CRMs. Sync feeds Company Information for coaching.'
               }
               backHref={backHref}
               backLabel={backLabel}
@@ -523,7 +577,7 @@ export default function IntegrationsPage() {
                   <div
                     className={cn(
                       'flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sn-xs font-semibold',
-                      (isSalesRep ? connectedWorkspaceCount : crmHealthyCount) > 0
+                      (isSalesRep ? connectedWorkspaceCount : totalConnectedCount) > 0
                         ? 'border-[color:color-mix(in_oklab,var(--blue)_30%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--blue)]'
                         : 'border-[color:var(--line2)] bg-[color:var(--s3)] text-[color:var(--t2)]',
                     )}
@@ -531,7 +585,7 @@ export default function IntegrationsPage() {
                     <span
                       className={cn(
                         'size-1.5 rounded-full',
-                        (isSalesRep ? connectedWorkspaceCount : crmHealthyCount) > 0
+                        (isSalesRep ? connectedWorkspaceCount : totalConnectedCount) > 0
                           ? 'bg-[color:var(--blue)]'
                           : 'bg-[color:var(--t2)]',
                       )}
@@ -540,8 +594,8 @@ export default function IntegrationsPage() {
                       ? connectedWorkspaceCount > 0
                         ? `${connectedWorkspaceCount} connected`
                         : 'None connected'
-                      : crmHealthyCount > 0
-                        ? `${crmHealthyCount} CRM connected`
+                      : totalConnectedCount > 0
+                        ? `${totalConnectedCount} connected`
                         : crmNeedsSetupCount > 0
                           ? `${crmNeedsSetupCount} need setup`
                           : 'None connected'}
@@ -553,8 +607,9 @@ export default function IntegrationsPage() {
             <div className="flex flex-col gap-6 sm:gap-7">
               {!isSalesRep ? (
                 <IntegrationsStatsStrip
-                  availableCount={providers.length}
+                  availableCount={Math.max(providers.length, 1) + Math.max(workspaceProviders.length, 0)}
                   metrics={pageData.metrics}
+                  workspaceConnectedCount={connectedWorkspaceCount}
                   loading={isInitializing}
                 />
               ) : null}

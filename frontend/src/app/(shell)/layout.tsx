@@ -60,21 +60,26 @@ function loadingLabelForPath(pathname: string): string {
   return 'Loading your workspace';
 }
 
+/**
+ * Keep a single AppShell mounted across auth gate transitions so sidebar /
+ * query prefetch effects are not torn down when ProtectedRoute flips from
+ * loading → authenticated.
+ */
 export default function AppShellLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '';
   const enterpriseFrame = pathUsesEnterpriseFrame(pathname);
 
   return (
-    <ProtectedRoute
-      loadingFallback={
-        <AppShell enterpriseFrame={enterpriseFrame}>
-          {pathname.startsWith('/owner') ? null : (
+    <AppShell enterpriseFrame={enterpriseFrame}>
+      <ProtectedRoute
+        loadingFallback={
+          pathname.startsWith('/owner') ? null : (
             <RouteMorphLoading label={loadingLabelForPath(pathname)} variant="embedded" />
-          )}
-        </AppShell>
-      }
-    >
-      <AppShell enterpriseFrame={enterpriseFrame}>{children}</AppShell>
-    </ProtectedRoute>
+          )
+        }
+      >
+        {children}
+      </ProtectedRoute>
+    </AppShell>
   );
 }

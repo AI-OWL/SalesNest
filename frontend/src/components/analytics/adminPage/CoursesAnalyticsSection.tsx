@@ -13,7 +13,6 @@ import { CoursesLessonsCharts } from '@/components/analytics/adminPage/CoursesLe
 import { CoursesModuleDetailDialog } from '@/components/analytics/adminPage/CoursesModuleDetailDialog';
 import { CoursesProgressMatrixPanel } from '@/components/analytics/adminPage/CoursesProgressMatrixPanel';
 import {
-  buildCourseTeamRollup,
   CoursesAnalyticsHeader,
   type CoursesView,
 } from '@/components/analytics/adminPage/coursesAnalyticsUi';
@@ -46,7 +45,6 @@ import {
 } from '@/lib/analytics/mapAdminAnalyticsApi';
 import type { LessonCardData } from '@/lib/analytics/coursesAnalyticsDerived';
 import {
-  analyticsRangeMetricsCaption,
   analyticsRangeQueryKey,
   effectiveRangeDays,
   type AnalyticsDateRange,
@@ -122,11 +120,10 @@ export function CoursesAnalyticsSection({
   const [selectedCourseId, setSelectedCourseId] = useState<string>(
     () => initialData.courses[0]?.id ?? '',
   );
-  const [view, setView] = useState<CoursesView>('reps');
+  const [view, setView] = useState<CoursesView>('lessons');
   const [query, setQuery] = useState('');
   const [selectedLesson, setSelectedLesson] = useState<LessonCardData | null>(null);
   const rangeDays = effectiveRangeDays(dateRange);
-  const periodLabel = analyticsRangeMetricsCaption(dateRange);
 
   const sectionQuery = useQuery({
     queryKey: ['admin-analytics-courses-section', rangeKey, selectedCourseId],
@@ -135,7 +132,7 @@ export function CoursesAnalyticsSection({
       if (res.error || !res.data) throw new Error(res.error ?? 'Failed to load courses analytics');
       return res.data;
     },
-    staleTime: 90_000,
+    staleTime: 5 * 60_000,
     placeholderData: keepPreviousData,
     enabled: Boolean(selectedCourseId),
   });
@@ -183,7 +180,6 @@ export function CoursesAnalyticsSection({
     [lessons],
   );
   const atRiskLessons = attentionLessons.length;
-  const teamRollup = useMemo(() => buildCourseTeamRollup(repRows), [repRows]);
 
   const q = query.trim().toLowerCase();
 
@@ -236,21 +232,18 @@ export function CoursesAnalyticsSection({
         atRiskLessons={atRiskLessons}
         attentionLessons={attentionLessons}
         onSelectLesson={openLesson}
-        teamRollup={teamRollup}
-        periodLabel={periodLabel}
       />
 
       <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>
-        <ChartCard
-          title="Whole-team certification funnel"
-          subtitle={`${teamRollup.enrolled} enrolled · ${teamRollup.started} started · ${teamRollup.certified} certified`}
-        >
+        <ChartCard title="Certification funnel" subtitle="Assigned through certified for this course.">
           <FunnelBars
             steps={(() => {
-              const assigned = teamRollup.enrolled;
-              const started = teamRollup.started;
-              const completed = teamRollup.completed;
-              const certified = teamRollup.certified;
+              const assigned = repRows.length;
+              const started = repRows.filter((row) => row.status !== 'not_started' || row.progressPct > 0).length;
+              const completed = repRows.filter(
+                (row) => row.totalModules > 0 && row.completedModules >= row.totalModules,
+              ).length;
+              const certified = repRows.filter((row) => row.status === 'certified').length;
               const base = assigned || 1;
               return [
                 { label: 'Assigned', count: assigned, pct: assigned ? 100 : 0 },
@@ -263,20 +256,17 @@ export function CoursesAnalyticsSection({
             emptyHint="Assign this course to see the funnel."
           />
         </ChartCard>
-        <ChartCard
-          title="Team leaderboard"
-          subtitle={`${teamRollup.scoredCount} scored · ranked by score, then progress`}
-        >
+        <ChartCard title="Leaderboard" subtitle="Highest score, then progress.">
           <Leaderboard
             rows={[...repRows]
               .sort((a, b) => (b.avgScore ?? -1) - (a.avgScore ?? -1) || b.progressPct - a.progressPct)
-              .slice(0, 8)
+              .slice(0, 6)
               .map((row) => ({
                 id: row.userId,
                 name: row.name,
                 pct: row.progressPct,
                 valueLabel: row.avgScore != null ? String(Math.round(row.avgScore)) : `${row.progressPct}%`,
-                meta: `${REP_STATUS[row.status]?.label ?? row.status}${row.currentModule ? ` · ${row.currentModule}` : ''}`,
+                meta: row.currentModule ?? undefined,
               }))}
             emptyTitle="No reps yet"
             emptyHint="Rankings appear after someone is enrolled."

@@ -122,7 +122,8 @@ export function CategoryBarChart({
                   <TooltipContent sideOffset={4}>
                     <p className="text-xs text-muted-foreground">
                       {item.label}
-                      {item.count != null ? ` · ${item.count}` : ''} —{' '}
+                      {item.count != null ? ` · ${item.count}` : ''}
+                      {' · '}
                       <span className="font-medium tracking-[-0.006em] text-foreground">
                         {Math.round(item.width)}%
                       </span>

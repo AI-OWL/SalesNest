@@ -1,12 +1,7 @@
-import { HatchLeadLibraryPageChrome } from '@/components/hatch/HatchLeadLibraryPageChrome';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
-
+/**
+ * Intentional no-op: overview is a client dashboard with in-memory caches.
+ * A RouteMorph loading shell made revisits look like a full reload for seconds.
+ */
 export default function WorkspaceLoading() {
-  return (
-    <HatchLeadLibraryPageChrome className="flex min-h-0 flex-1 flex-col" flat>
-      <div aria-busy aria-label="Loading workspace">
-        <RouteMorphLoading label="Loading workspace" variant="embedded" />
-      </div>
-    </HatchLeadLibraryPageChrome>
-  );
+  return null;
 }

@@ -5,6 +5,7 @@ import {
   Activity,
   BookOpen,
   CalendarClock,
+  ChevronLeft,
   ChevronRight,
   ClipboardCheck,
   Mic,
@@ -788,6 +789,8 @@ function statusBadge(status: ModulePerformanceStatus) {
  *
  * No hover “Click for module summary” overlay — rows open the modal via click / keyboard only.
  */
+const MODULE_PAGE_SIZE = 8;
+
 export function ModulePerformanceTable({
   title = 'Module performance',
   subtitle = 'Compare participation, pass rates, and scores to identify coaching opportunities.',
@@ -802,11 +805,16 @@ export function ModulePerformanceTable({
   const [selected, setSelected] = useState<ModulePerformanceRow | null>(null);
   const [sort, setSort] = useState<ModulePerformanceSort>('training_order');
   const [courseFilter, setCourseFilter] = useState('all');
+  const [page, setPage] = useState(0);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     setModules(initialModules ?? DEFAULT_MODULES);
   }, [initialModules]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [courseFilter, sort, modules.length]);
 
   const courseOptions = useMemo(() => {
     const seen = new Map<string, string>();
@@ -827,13 +835,20 @@ export function ModulePerformanceTable({
     [filteredModules, sort],
   );
 
+  const pageCount = Math.max(1, Math.ceil(sortedModules.length / MODULE_PAGE_SIZE));
+  const safePage = Math.min(page, pageCount - 1);
+  const pagedModules = useMemo(() => {
+    const start = safePage * MODULE_PAGE_SIZE;
+    return sortedModules.slice(start, start + MODULE_PAGE_SIZE);
+  }, [sortedModules, safePage]);
+
   const groupedForTrainingOrder = useMemo(() => {
     if (sort !== 'training_order' || courseFilter !== 'all' || courseOptions.length < 2) {
       return null;
     }
     const groups: { id: string; title: string; rows: ModulePerformanceRow[] }[] = [];
     const index = new Map<string, number>();
-    for (const m of sortedModules) {
+    for (const m of pagedModules) {
       const id = m.courseId || m.track || 'program';
       const title = m.track || 'Program';
       let gi = index.get(id);
@@ -845,7 +860,7 @@ export function ModulePerformanceTable({
       groups[gi]!.rows.push(m);
     }
     return groups;
-  }, [sortedModules, sort, courseFilter, courseOptions.length]);
+  }, [pagedModules, sort, courseFilter, courseOptions.length]);
 
   const handleStatusChange = (moduleId: string, _newStatus: ModuleHealthOverride) => {
     onStatusChange?.(moduleId, _newStatus);
@@ -933,11 +948,17 @@ export function ModulePerformanceTable({
         <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 pb-0.5">
           <p className="text-sn-xs text-[color:var(--t3)]">
             {sortedModules.length} module{sortedModules.length === 1 ? '' : 's'}
+            {sortedModules.length > MODULE_PAGE_SIZE
+              ? ` · showing ${safePage * MODULE_PAGE_SIZE + 1}–${Math.min(
+                  (safePage + 1) * MODULE_PAGE_SIZE,
+                  sortedModules.length,
+                )}`
+              : null}
           </p>
           {sortControl}
         </div>
 
-        <div className="hidden grid-cols-12 gap-x-3 rounded-md border border-[color:var(--line2)] bg-[color:var(--s2)] px-2.5 py-2 text-sn-xs font-medium text-[color:var(--t2)] sm:grid">
+        <div className="hidden grid-cols-12 gap-x-3 rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-2.5 py-2 text-sn-xs font-medium text-[color:var(--t2)] sm:grid">
           <div className="col-span-1">#</div>
           <div className="col-span-3">Module</div>
           <div className="col-span-3">Participation</div>
@@ -952,8 +973,9 @@ export function ModulePerformanceTable({
           variants={{ visible: { transition: { staggerChildren: 0.04, delayChildren: 0.02 } } }}
           initial="hidden"
           animate="visible"
+          key={`module-page-${safePage}`}
         >
-          {(groupedForTrainingOrder ?? [{ id: 'flat', title: '', rows: sortedModules }]).map((group) => (
+          {(groupedForTrainingOrder ?? [{ id: 'flat', title: '', rows: pagedModules }]).map((group) => (
             <div key={group.id} className="space-y-1">
               {group.title ? (
                 <p className="px-1 pt-2 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)] first:pt-0">
@@ -968,10 +990,10 @@ export function ModulePerformanceTable({
               tabIndex={0}
               aria-label={`${m.moduleTitle}. Open module summary.`}
               className={cn(
-                'group relative cursor-pointer rounded-md border border-[color:var(--line)] shadow-sm transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-[color:var(--bb)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2',
+                'group relative cursor-pointer rounded-md border border-[color:var(--line2)] shadow-sm transition-[border-color,background-color,box-shadow] duration-200 ease-out hover:border-[color:var(--bb)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)] focus-visible:ring-offset-2',
                 bare
-                  ? 'bg-[color:var(--s2)] hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s2)_45%)] focus-visible:ring-offset-[color:var(--bg)]'
-                  : 'bg-[color:var(--s3)] hover:bg-[color:var(--s2)]/35 focus-visible:ring-offset-[color:var(--s3)]',
+                  ? 'bg-[color:var(--s1)] hover:bg-[color:color-mix(in_oklab,var(--s3)_55%,var(--s1)_45%)] focus-visible:ring-offset-[color:var(--bg)]'
+                  : 'bg-[color:var(--s1)] hover:bg-[color:var(--s3)] focus-visible:ring-offset-[color:var(--s3)]',
               )}
               onClick={() => setSelected(m)}
               onKeyDown={(e) => {
@@ -1021,6 +1043,40 @@ export function ModulePerformanceTable({
             </div>
           ))}
         </motion.div>
+
+        {sortedModules.length > MODULE_PAGE_SIZE ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[color:var(--line2)] px-0.5 pt-2">
+            <p className="text-sn-xs text-[color:var(--t3)]">
+              Page {safePage + 1} of {pageCount}
+            </p>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1 border-[color:var(--line2)] bg-[color:var(--s1)] px-2 text-sn-xs"
+                disabled={safePage <= 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                aria-label="Previous modules page"
+              >
+                <ChevronLeft className="size-3.5" aria-hidden />
+                Prev
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1 border-[color:var(--line2)] bg-[color:var(--s1)] px-2 text-sn-xs"
+                disabled={safePage >= pageCount - 1}
+                onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
+                aria-label="Next modules page"
+              >
+                Next
+                <ChevronRight className="size-3.5" aria-hidden />
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   );

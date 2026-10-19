@@ -7,6 +7,7 @@ import { HeroSection3D } from '@/components/sections/HeroSection3D'
 import { PainPoints } from '@/components/sections/PainPoints'
 import { Journey } from '@/components/sections/Journey'
 import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
+import { ImpactStatsSection } from '@/components/sections/ImpactStatsSection'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
 import { ConnectSystemsSection } from '@/components/sections/ConnectSystemsSection'
 import { PricingClose } from '@/components/sections/PricingClose'
@@ -57,6 +58,11 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
               <VoiceShowcase />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <ImpactStatsSection />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>

@@ -140,7 +140,12 @@ def _readiness_series_batch(
     if not user_ids:
         return {}
     rows = (
-        db.query(TrainingSession.user_id, SessionScore, TrainingSession)
+        db.query(
+            TrainingSession.user_id,
+            SessionScore.overall_score,
+            SessionScore.created_at,
+            TrainingSession.created_at,
+        )
         .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
         .filter(
             TrainingSession.user_id.in_(user_ids),
@@ -151,14 +156,14 @@ def _readiness_series_batch(
         .all()
     )
     by_user: dict[UUID, dict[date, list[float]]] = defaultdict(lambda: defaultdict(list))
-    for user_id, score, session in rows:
-        ts = score.created_at or session.created_at
+    for user_id, overall_score, score_created, session_created in rows:
+        ts = score_created or session_created
         if ts is None:
             continue
         d = ts.date() if hasattr(ts, "date") else ts
         if d < window.start or d > window.end:
             continue
-        by_user[user_id][_bucket_key(d, gran)].append(float(score.overall_score))
+        by_user[user_id][_bucket_key(d, gran)].append(float(overall_score))
 
     return {uid: _points_from_score_buckets(by_user.get(uid, {}), window, gran) for uid in user_ids}
 

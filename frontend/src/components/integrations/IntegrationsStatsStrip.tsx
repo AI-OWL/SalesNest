@@ -1,70 +1,100 @@
 'use client'
 
 import { AlertTriangle, Briefcase, Link2, Plug } from 'lucide-react'
-import { DnaMetricCard } from '@/components/company-dna/DnaMetricCard'
+import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1'
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens'
 import type { IntegrationsMetrics } from '@/lib/types/integrations'
 import { isUiEmDash } from '@/lib/ui/uiEmptyDash'
 
 type IntegrationsStatsStripProps = {
   availableCount: number
   metrics: IntegrationsMetrics
+  /** Workspace apps already linked (Drive, Slack, …). */
+  workspaceConnectedCount?: number
   loading?: boolean
 }
 
-export function IntegrationsStatsStrip({ availableCount, metrics, loading = false }: IntegrationsStatsStripProps) {
-  const connectedSubtitle = loading
-    ? ''
-    : metrics.connected > 0
-      ? metrics.connectedName
-      : 'Connect a CRM to sync pipeline data'
+/**
+ * Same chrome as Overview key metrics: eyebrow, 4-up grid, WorkspaceKpiStatisticCard.
+ */
+export function IntegrationsStatsStrip({
+  availableCount,
+  metrics,
+  workspaceConnectedCount = 0,
+  loading = false,
+}: IntegrationsStatsStripProps) {
+  const connectedTotal = metrics.connected + workspaceConnectedCount
 
-  const dealsSubtitle = loading
-    ? ''
-    : metrics.leadsStatus === 'warning'
-      ? 'Run a sync to pull deals and objections'
-      : metrics.leadsMapped > 0
-        ? 'Pipeline + objections in Company Information'
-        : 'No deals synced yet'
+  const connectedCaption =
+    loading
+      ? 'Loading'
+      : connectedTotal > 0
+        ? workspaceConnectedCount > 0 && metrics.connected > 0
+          ? `${metrics.connected} CRM · ${workspaceConnectedCount} apps`
+          : metrics.connected > 0
+            ? metrics.connectedName || 'CRM linked'
+            : `${workspaceConnectedCount} app${workspaceConnectedCount === 1 ? '' : 's'} linked`
+        : 'None linked yet'
 
-  const setupSubtitle = loading
-    ? ''
-    : isUiEmDash(metrics.pendingNames)
-      ? 'All CRMs connected'
-      : metrics.pendingNames
+  const dealsCaption =
+    loading
+      ? 'Loading'
+      : metrics.leadsStatus === 'warning'
+        ? 'Run a sync'
+        : metrics.leadsMapped > 0
+          ? 'In Company Information'
+          : 'No deals yet'
+
+  const setupCaption =
+    loading
+      ? 'Loading'
+      : metrics.pendingSetup <= 0 || isUiEmDash(metrics.pendingNames)
+        ? 'All set'
+        : metrics.pendingNames
 
   return (
-    <section
-      aria-label="Integrations KPIs"
-      className="grid grid-cols-1 gap-3 px-7 py-5 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
-    >
-      <DnaMetricCard
-        title="Available"
-        value={loading ? '0' : availableCount.toLocaleString()}
-        subtitle="CRM connectors you can enable"
-        icon={Plug}
-        iconTone="violet"
-      />
-      <DnaMetricCard
-        title="Connected"
-        value={loading ? '0' : metrics.connected.toLocaleString()}
-        subtitle={connectedSubtitle}
-        icon={Link2}
-        iconTone="blue"
-      />
-      <DnaMetricCard
-        title="Deals synced"
-        value={loading ? '0' : metrics.leadsMapped.toLocaleString()}
-        subtitle={dealsSubtitle}
-        icon={Briefcase}
-        iconTone="emerald"
-      />
-      <DnaMetricCard
-        title="Needs setup"
-        value={loading ? '0' : metrics.pendingSetup.toLocaleString()}
-        subtitle={setupSubtitle}
-        icon={AlertTriangle}
-        iconTone="orange"
-      />
+    <section aria-label="Key metrics" className="shrink-0 px-7 py-5">
+      <p className="mb-2.5 text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
+        Key metrics
+      </p>
+      <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
+        <WorkspaceKpiStatisticCard
+          loading={loading}
+          title="Available"
+          valueDisplay={availableCount.toLocaleString()}
+          priorDisplay="Connectors you can enable"
+          headerIcon={Plug}
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
+          motionDelayMs={0}
+        />
+        <WorkspaceKpiStatisticCard
+          loading={loading}
+          title="Connected"
+          valueDisplay={connectedTotal.toLocaleString()}
+          priorDisplay={connectedCaption}
+          headerIcon={Link2}
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.blue}
+          motionDelayMs={40}
+        />
+        <WorkspaceKpiStatisticCard
+          loading={loading}
+          title="Deals synced"
+          valueDisplay={metrics.leadsMapped.toLocaleString()}
+          priorDisplay={dealsCaption}
+          headerIcon={Briefcase}
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
+          motionDelayMs={80}
+        />
+        <WorkspaceKpiStatisticCard
+          loading={loading}
+          title="Needs setup"
+          valueDisplay={metrics.pendingSetup.toLocaleString()}
+          priorDisplay={setupCaption}
+          headerIcon={AlertTriangle}
+          headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.orange}
+          motionDelayMs={120}
+        />
+      </div>
     </section>
   )
 }

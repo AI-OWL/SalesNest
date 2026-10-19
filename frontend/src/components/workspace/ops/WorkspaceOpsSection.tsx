@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -68,7 +68,7 @@ export type WorkspaceOpsSectionProps = {
 };
 
 const READINESS_OPS_CARD = cn(
-  'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-[0_1px_2px_rgba(0,0,0,0.04)]',
+  'rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_1px_2px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.04)]',
   'dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]',
 );
 
@@ -158,7 +158,7 @@ function MeterBar({
 
 function Sparkline({ values }: { values: number[] }) {
   if (values.length < 2) {
-    return <span className="text-sn-xs text-[color:var(--t3)]">—</span>;
+    return <span className="text-sn-xs text-[color:var(--t3)]">None</span>;
   }
   const min = Math.min(...values);
   const max = Math.max(...values);
@@ -449,8 +449,8 @@ function AvgPracticeScoreCard({
         ) : null
       }
       footer={
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p>
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+          <p className="min-w-0 flex-1">
             Session mix by score band. Coach where Needs coaching and Solid share is highest.
           </p>
           <Link
@@ -459,7 +459,7 @@ function AvgPracticeScoreCard({
                 ? `/analytics?rep=${encodeURIComponent(selected.id)}`
                 : '/analytics'
             }
-            className="inline-flex shrink-0 items-center gap-1 font-medium text-[color:var(--blue)]"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-1.5 text-sn-xs font-semibold text-[color:var(--blue)] hover:bg-[color:var(--s3)]"
           >
             {selected ? 'View performance' : 'Open analytics'}
             <ArrowRight className="size-3.5" aria-hidden />
@@ -593,23 +593,30 @@ function TeamPulseCard({ data }: { data: WorkspaceOpsData }) {
         ))}
       </ul>
 
-      <div className="mx-6 mb-2 min-h-0 flex-1 overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s2)] dark:bg-[color:var(--s3)]/40 sm:mx-8">
+      <div className="mx-6 mb-2 min-h-0 flex-1 overflow-hidden rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] dark:bg-[color:var(--s3)]/40 sm:mx-8">
         <div className="overflow-x-auto">
           <table
             className={cn(
-              'sn-table-05 sn-data-table w-full min-w-[720px] border-collapse text-left text-sn-sm',
+              'sn-table-05 sn-data-table w-full min-w-[760px] table-fixed border-collapse text-left text-sn-sm',
               TABLE_BODY_TEXT_CLASS,
             )}
           >
+            <colgroup>
+              <col className="w-[28%]" />
+              <col className="w-[18%]" />
+              <col className="w-[26%]" />
+              <col className="w-[14%]" />
+              <col className="w-[14%]" />
+            </colgroup>
             <thead className={HATCH_LEARN_TABLE_THEAD_STICKY_CLASS}>
               <tr>
-                <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS)}>
+                <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-left')}>
                   Rep
                 </th>
-                <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS)}>
+                <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-left')}>
                   Stage
                 </th>
-                <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS)}>
+                <th className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, HATCH_LEARN_TABLE_HEAD_TEXT_CLASS, 'text-left')}>
                   Last practiced
                 </th>
                 <th
@@ -667,8 +674,13 @@ function TeamPulseCard({ data }: { data: WorkspaceOpsData }) {
                   >
                     {row.averageScore != null ? Math.round(row.averageScore) : 'None'}
                   </td>
-                  <td className={cn(HATCH_LEARN_TABLE_CELL_PAD_CLASS, 'py-3.5 align-middle')}>
-                    <div className="flex justify-end">
+                  <td
+                    className={cn(
+                      HATCH_LEARN_TABLE_CELL_PAD_CLASS,
+                      'py-3.5 text-right align-middle',
+                    )}
+                  >
+                    <div className="inline-flex w-full justify-end">
                       <Sparkline values={row.trend7d} />
                     </div>
                   </td>
@@ -1011,12 +1023,38 @@ export function WorkspaceOpsSection({
   enrolledProgressReps,
   className,
 }: WorkspaceOpsSectionProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [remoteEnabled, setRemoteEnabled] = useState(false);
+
+  // Defer heavy voice/CRM/billing until the ops block is near the viewport so
+  // Training improvement and KPIs get bandwidth first.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setRemoteEnabled(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setRemoteEnabled(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '280px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const data = useWorkspaceOpsData({
     dateRange,
     dashboard,
     cc,
     teamAnalytics,
     enrolledProgressReps,
+    remoteEnabled,
   });
 
   const showActiveReps = data.totalReps > 0;
@@ -1030,7 +1068,11 @@ export function WorkspaceOpsSection({
   }, [showActiveReps, showPlan]);
 
   return (
-    <section aria-label="Workspace operations" className={cn('min-w-0 space-y-6 pb-4', className)}>
+    <section
+      ref={sectionRef}
+      aria-label="Workspace operations"
+      className={cn('min-w-0 space-y-6 pb-4', className)}
+    >
       <div className="mb-1 mt-1">
         <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t2)]">
           Team operations

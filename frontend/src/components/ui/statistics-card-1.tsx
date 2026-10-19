@@ -136,7 +136,7 @@ export function StatisticsCard1({ title, value, lastMonthValue, delta, suffix }:
 }
 
 const KPI_TILE_SURFACE =
-  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]';
+  'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t1)] shadow-[0_1px_2px_rgba(15,23,42,0.06),0_0_0_1px_rgba(15,23,42,0.04)] dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]';
 
 const NUMBER_PARTS = /^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/;
 
@@ -210,7 +210,7 @@ export function WorkspaceKpiStatisticCard({
   priorDisplay,
   priorClassName,
   className,
-  motionDelayMs: _motionDelayMs = 0,
+  motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
   headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
   onClick,
@@ -226,11 +226,21 @@ export function WorkspaceKpiStatisticCard({
 }: WorkspaceKpiStatisticCardProps) {
   const compact = density === 'compact';
   const [detailOpen, setDetailOpen] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
   const metricValue = uiMetricPlaceholder(valueDisplay);
   const animatedValue = useCountUpDisplay(metricValue);
   const showDelta = Boolean(deltaDisplay?.trim()) && !/^[-–—]$/.test(deltaDisplay!.trim());
   const handleClick = onClick ?? (explain ? () => setDetailOpen(true) : undefined);
   const interactive = typeof handleClick === 'function' && !loading;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduceMotion(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!interactive) return;
@@ -242,7 +252,14 @@ export function WorkspaceKpiStatisticCard({
 
   if (loading) {
     return (
-      <div
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0.55, y: 10, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{
+          duration: 0.28,
+          delay: reduceMotion ? 0 : motionDelayMs / 1000,
+          ease: [0.22, 1, 0.36, 1],
+        }}
         className={cn(
           'flex flex-col justify-between gap-3 p-5',
           compact ? 'min-h-[112px] gap-2 p-3.5' : 'min-h-[156px]',
@@ -257,15 +274,23 @@ export function WorkspaceKpiStatisticCard({
         </div>
         <span className="h-9 w-20 animate-pulse rounded-lg bg-[color:var(--s4)]" />
         <span className="h-3 w-24 animate-pulse rounded bg-[color:var(--s4)]" />
-      </div>
+      </motion.div>
     );
   }
 
   return (
     <>
     <motion.article
-      initial={false}
-      whileHover={interactive ? { y: -1 } : undefined}
+      initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.94 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{
+        type: 'spring',
+        stiffness: 420,
+        damping: 28,
+        mass: 0.85,
+        delay: reduceMotion ? 0 : motionDelayMs / 1000,
+      }}
+      whileHover={interactive ? { y: -2, transition: { duration: 0.18 } } : undefined}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-pressed={interactive ? selected : undefined}

@@ -42,9 +42,13 @@ function isRetryableDashboardError(error: string | null, status?: number): boole
 let enhancedDashboardInflight: Promise<void> | null = null;
 let basicDashboardInflight: Promise<void> | null = null;
 let enhancedDashboardStartedAt = 0;
+/** When the last successful enhanced (or basic) dashboard payload landed. */
+let dashboardFetchedAt = 0;
 
 /** Abandon a hung enhanced fetch so Retry / remount can start a fresh request. */
 const ENHANCED_INFLIGHT_STALE_MS = 20_000;
+/** Keep command-center aggregates warm across route changes / remounts. */
+const DASHBOARD_CACHE_TTL_MS = 30 * 60_000;
 
 interface HatchAdminState {
   // Data
@@ -131,8 +135,12 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
           return;
         }
         // Basic data is enough to paint — leave enhanced to upgrade in background.
+        // Never replace a rich enhanced dashboard snapshot with the basic payload
+        // (basic has no team_stats and would zero overview KPIs on revisit).
+        dashboardFetchedAt = Date.now();
+        const keepEnhanced = Boolean(get().enhancedDashboard);
         set({
-          dashboard: result.data,
+          dashboard: keepEnhanced ? get().dashboard : result.data,
           checklist: result.data?.checklist ?? get().checklist,
           loading: false,
           dashboardLoading: false,
@@ -156,6 +164,15 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
 
   fetchEnhancedDashboard: async (opts?: { force?: boolean }) => {
     const force = Boolean(opts?.force);
+    const existing = get().enhancedDashboard || get().dashboard;
+    if (
+      !force &&
+      existing &&
+      dashboardFetchedAt > 0 &&
+      Date.now() - dashboardFetchedAt < DASHBOARD_CACHE_TTL_MS
+    ) {
+      return;
+    }
     if (
       enhancedDashboardInflight &&
       !force &&
@@ -167,7 +184,13 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
     enhancedDashboardInflight = null;
     enhancedDashboardStartedAt = Date.now();
     enhancedDashboardInflight = (async () => {
-      set({ loading: true, dashboardLoading: true, error: null });
+      // Keep showing cached dashboard while a background refresh runs.
+      const hadData = Boolean(get().enhancedDashboard || get().dashboard);
+      set({
+        loading: !hadData,
+        dashboardLoading: !hadData,
+        error: null,
+      });
       try {
         const result = await getEnhancedDashboard();
         if (result.error) {
@@ -185,6 +208,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
           });
           return;
         }
+        dashboardFetchedAt = Date.now();
         set({
           enhancedDashboard: result.data,
           dashboard: result.data,
@@ -355,6 +379,7 @@ export const useHatchAdminStore = create<HatchAdminState>((set, get) => ({
     enhancedDashboardInflight = null;
     basicDashboardInflight = null;
     enhancedDashboardStartedAt = 0;
+    dashboardFetchedAt = 0;
     set({
       companyDna: null,
       hatchConfig: null,

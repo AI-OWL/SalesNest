@@ -3,7 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ChevronRight, FileText } from 'lucide-react';
+import { BarChart3, ChevronRight, FileText } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/authStore';
 import { useIndustryContextStore } from '@/store/industryContextStore';
@@ -69,6 +69,28 @@ export default function PracticeHubPage() {
           pageTitle="Training Hub"
           subtitle="Practice customer conversations with realistic scenarios, or create your own"
         />
+        {role === 'admin' ? (
+          <Link
+            href="/analytics?section=voice"
+            className="group flex items-center gap-4 rounded-2xl bg-[color:var(--s2)]/70 px-5 py-4 transition-colors hover:bg-[color:var(--s3)]"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s3))] text-[color:var(--blue)]">
+              <BarChart3 className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sn-base font-semibold text-[color:var(--t1)]">
+                Training Hub analytics
+              </span>
+              <span className="mt-0.5 block text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                Compare reps, pick a date range, or open your own scenario practice.
+              </span>
+            </span>
+            <ChevronRight
+              className="size-4 shrink-0 text-[color:var(--t3)] transition-colors group-hover:text-[color:var(--blue)]"
+              aria-hidden
+            />
+          </Link>
+        ) : null}
         <Link
           href="/training/analyze"
           className="group flex items-center gap-4 rounded-2xl bg-[color:var(--s2)]/70 px-5 py-4 transition-colors hover:bg-[color:var(--s3)]"

@@ -4,13 +4,40 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
-  Search, LayoutDashboard, Users, Phone, Trophy,
-  Settings, Bell, GraduationCap, Zap, Swords,
-  Award, MessageSquare, Mic, BarChart2,
-  ChevronRight, Clock, X, ArrowRight
+  Search,
+  LayoutDashboard,
+  Users,
+  Phone,
+  Trophy,
+  Settings,
+  Bell,
+  GraduationCap,
+  Zap,
+  Swords,
+  MessageSquare,
+  Mic,
+  BarChart2,
+  ArrowRight,
+  X,
+  Dna,
+  BookOpen,
+  Plug,
+  DoorOpen,
+  History,
+  CreditCard,
 } from 'lucide-react'
 import { useAuthStore, type UserRole } from '@/store/authStore'
-import { isOwnerRole } from '@/lib/auth/roles'
+import { isOwnerRole, isPlatformAdminRole, isStaffRole } from '@/lib/auth/roles'
+import { defaultAppHomeForRole } from '@/lib/defaultAppHome'
+import { openSettingsToTab } from '@/store/settingsModalStore'
+import { cn } from '@/lib/utils'
+
+export const OPEN_COMMAND_PALETTE_EVENT = 'sn:open-command-palette'
+
+export function openCommandPalette() {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT))
+}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 interface PaletteItem {
@@ -25,62 +52,149 @@ interface PaletteItem {
 
 // ─── All available items ──────────────────────────────────────────────────────
 function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): PaletteItem[] {
-  const nav = (label: string, icon: React.ElementType, href: string, sub?: string): PaletteItem => ({
+  const home = defaultAppHomeForRole(role)
+
+  const nav = (
+    label: string,
+    icon: React.ElementType,
+    href: string,
+    sub?: string,
+    keywords?: string,
+  ): PaletteItem => ({
     id: href,
     label,
     sublabel: sub,
     icon,
     section: 'navigation',
     action: () => router.push(href),
-    keywords: label.toLowerCase(),
+    keywords: keywords ?? label.toLowerCase(),
   })
 
-  const action = (id: string, label: string, icon: React.ElementType, href: string, sub?: string): PaletteItem => ({
+  const action = (
+    id: string,
+    label: string,
+    icon: React.ElementType,
+    run: () => void,
+    sub?: string,
+    keywords?: string,
+  ): PaletteItem => ({
     id,
     label,
     sublabel: sub,
     icon,
     section: 'actions',
-    action: () => router.push(href),
-    keywords: label.toLowerCase(),
+    action: run,
+    keywords: keywords ?? label.toLowerCase(),
   })
 
-  const navigation: PaletteItem[] = [
-    nav('Workspace', LayoutDashboard, '/home', 'Overview & stats'),
-    ...(role === 'salesrep' ? [nav('Training Hub', Phone, '/training', 'Hatch practice & scenarios')] : []),
-    nav('Team', Trophy, '/team?tab=rankings', 'Team rankings'),
-    nav('Analytics', BarChart2, '/analytics', 'Skills & performance trends'),
-    nav('Skill Radar', BarChart2, '/analytics/skills', 'Your 8-axis skill profile'),
-    nav('Voice Mirror', Mic, '/analytics/voice-mirror', 'WPM, fillers, pacing'),
-    nav('Daily Challenge', Zap, '/daily-challenge', "Today's scenario"),
-    nav('Certifications', Award, '/certifications', 'Earn verified certs'),
+  const navigation: PaletteItem[] = []
+
+  if (isPlatformAdminRole(role)) {
+    navigation.push(
+      nav('Ops overview', LayoutDashboard, '/ops/overview', 'Platform operations'),
+      nav('Settings', Settings, '/settings', 'Account settings'),
+    )
+  } else if (isOwnerRole(role)) {
+    navigation.push(
+      nav('Portfolio health', LayoutDashboard, '/owner', 'Owner overview'),
+      nav('Branches', LayoutDashboard, '/owner/locations', 'Locations'),
+      nav('Briefing', Bell, '/owner/briefing', 'Owner briefing inbox'),
+      nav('People readiness', Users, '/owner/people', 'Team readiness'),
+      nav('Benchmarking', BarChart2, '/owner/benchmarking', 'Compare stores'),
+      nav('Leaderboards', Trophy, '/owner/leaderboards', 'Rankings'),
+      nav('Coaching & actions', MessageSquare, '/owner/coaching', 'Coach queue'),
+      nav('Content library', BookOpen, '/library', 'Courses & modules', 'library courses modules'),
+      nav('Company Information', Dna, '/companydna', 'Company DNA profile', 'dna company information'),
+      nav('Practice desk', DoorOpen, '/open-house', 'Live practice floor'),
+      nav('Flock', MessageSquare, '/flock', 'Team chat'),
+      nav('Billing', CreditCard, '/billing', 'Plan & invoices'),
+    )
+  } else if (isStaffRole(role)) {
+    navigation.push(
+      nav('Overview', LayoutDashboard, home, 'Workspace dashboard', 'home workspace overview'),
+      nav('Company Information', Dna, '/companydna', 'Company DNA profile', 'dna company information'),
+      nav('Library', BookOpen, '/library', 'Courses & modules', 'library courses modules content'),
+      nav('Training Hub', Phone, '/training', 'Practice & scenarios', 'training practice hatch'),
+      nav('Practice desk', DoorOpen, '/open-house', 'Live practice floor'),
+      nav('Practice history', History, '/training/history', 'Past sessions'),
+      nav('Team', Users, '/team', 'People & rankings'),
+      nav('Analytics', BarChart2, '/analytics', 'Performance trends'),
+      nav('Flock', MessageSquare, '/flock', 'Team chat'),
+      nav('Integrations', Plug, '/settings/integrations', 'Connected tools', 'integrations crm slack'),
+      nav('Billing', CreditCard, '/billing', 'Plan & invoices'),
+    )
+  } else {
+    navigation.push(
+      nav('Home', LayoutDashboard, '/home', 'Your dashboard'),
+      nav('Training', GraduationCap, '/home/programs', 'Programs & courses'),
+      nav('Training Hub', Phone, '/training', 'Practice & scenarios'),
+      nav('Analytics', BarChart2, '/hatch/learn/analytics', 'Your progress'),
+      nav('Leaderboard', Trophy, '/hatch/learn/leaderboard', 'Team rankings'),
+      nav('Flock', MessageSquare, '/flock', 'Team chat'),
+      nav('Practice desk', DoorOpen, '/open-house', 'Live practice floor'),
+      nav('Skill Radar', BarChart2, '/analytics/skills', 'Your skill profile'),
+      nav('Voice Mirror', Mic, '/analytics/voice-mirror', 'WPM, fillers, pacing'),
+      nav('Daily Challenge', Zap, '/daily-challenge', "Today's scenario"),
+    )
+  }
+
+  navigation.push(
     nav('Notifications', Bell, '/notifications', 'Alerts & updates'),
-    nav(
-      'Settings',
-      Settings,
-      isOwnerRole(role) ? '/settings?tab=owner_users' : '/settings',
-      isOwnerRole(role)
-        ? 'Account, stores, alerts, CRM'
-        : role === 'salesrep'
-          ? 'Profile and security'
-          : 'Profile, security, and team',
-    ),
-    nav('Training courses', GraduationCap, '/hatch/learn', 'Hatch-powered learning'),
-  ]
+  )
 
   const actions: PaletteItem[] = [
-    action('start-daily', 'Start Today\'s Challenge', Zap, '/daily-challenge', 'Quick 5-min scenario'),
+    action(
+      'settings',
+      'Open settings',
+      Settings,
+      () => openSettingsToTab('profile'),
+      'Profile, security, preferences',
+      'settings profile account',
+    ),
     ...(role === 'salesrep'
-      ? [action('battle', 'Challenge a Teammate', Swords, '/training?mode=battle', 'Live battle mode')]
+      ? [
+          action(
+            'start-daily',
+            "Start today's challenge",
+            Zap,
+            () => router.push('/daily-challenge'),
+            'Quick practice scenario',
+          ),
+          action(
+            'battle',
+            'Challenge a teammate',
+            Swords,
+            () => router.push('/training?mode=battle'),
+            'Live battle mode',
+          ),
+        ]
       : []),
-    action('ai-coach', 'Open Hatch Coach Chat', MessageSquare, '/team', 'Post-call debrief'),
+    ...(isStaffRole(role)
+      ? [
+          action(
+            'new-course',
+            'Create a course',
+            BookOpen,
+            () => router.push('/library/create'),
+            'New course in Library',
+            'create course new library',
+          ),
+          action(
+            'company-dna',
+            'Edit company information',
+            Dna,
+            () => router.push('/companydna'),
+            'Company DNA editor',
+            'dna company information',
+          ),
+        ]
+      : []),
   ]
 
   const settingsShortcuts: PaletteItem[] = [
-    // Settings shortcuts
     {
       id: 'settings-notifications',
-      label: 'Notification Settings',
+      label: 'Notification settings',
       sublabel: 'Manage alerts',
       icon: Bell,
       section: 'settings',
@@ -89,20 +203,20 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
     },
     {
       id: 'settings-profile',
-      label: 'Edit Profile',
+      label: 'Edit profile',
       sublabel: 'Name, avatar, timezone',
       icon: Settings,
       section: 'settings',
-      action: () => router.push('/settings?tab=profile'),
+      action: () => openSettingsToTab('profile'),
       keywords: 'profile edit name avatar',
     },
     {
       id: 'settings-security',
-      label: 'Account & Security',
+      label: 'Account & security',
       sublabel: 'Password, 2FA',
       icon: Settings,
       section: 'settings',
-      action: () => router.push('/settings?tab=security'),
+      action: () => openSettingsToTab('security'),
       keywords: 'security password account 2fa',
     },
     ...(isOwnerRole(role)
@@ -113,7 +227,7 @@ function buildItems(router: ReturnType<typeof useRouter>, role: UserRole): Palet
             sublabel: 'Users, stores, alerts, CRM',
             icon: Settings,
             section: 'settings' as const,
-            action: () => router.push('/settings?tab=owner_users'),
+            action: () => openSettingsToTab('owner_users'),
             keywords: 'portfolio admin stores crm users owner',
           },
         ]
@@ -137,11 +251,13 @@ function fuzzyScore(query: string, item: PaletteItem): number {
   if (sub.includes(q)) return 40
   if (kw.includes(q)) return 30
 
-  // Character-level fuzzy
   let score = 0
   let qi = 0
   for (let i = 0; i < label.length && qi < q.length; i++) {
-    if (label[i] === q[qi]) { score += 10; qi++ }
+    if (label[i] === q[qi]) {
+      score += 10
+      qi++
+    }
   }
   return qi === q.length ? score : 0
 }
@@ -150,7 +266,7 @@ function fuzzyScore(query: string, item: PaletteItem): number {
 const SECTION_LABELS: Record<string, string> = {
   recent: 'Recent',
   navigation: 'Navigation',
-  actions: 'Quick Actions',
+  actions: 'Quick actions',
   settings: 'Settings',
 }
 
@@ -164,226 +280,262 @@ export function CommandPalette() {
   const router = useRouter()
   const { profile, role } = useAuthStore()
 
-  // Retrieve recent pages from sessionStorage
   const [recentItems, setRecentItems] = useState<string[]>([])
 
   useEffect(() => {
     try {
       const stored = JSON.parse(sessionStorage.getItem('sn-cmd-recent') || '[]')
       setRecentItems(stored.slice(0, 5))
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
   }, [open])
 
   const allItems = buildItems(router, role)
 
-  // Filter + score
   const filtered: PaletteItem[] = query
     ? allItems
-        .map(item => ({ item, score: fuzzyScore(query, item) }))
-        .filter(x => x.score > 0)
+        .map((item) => ({ item, score: fuzzyScore(query, item) }))
+        .filter((x) => x.score > 0)
         .sort((a, b) => b.score - a.score)
-        .map(x => x.item)
+        .map((x) => x.item)
     : [
-        // Show recent first when no query
         ...recentItems
-          .map(id => allItems.find(i => i.id === id))
+          .map((id) => allItems.find((i) => i.id === id))
           .filter(Boolean)
-          .map(i => ({ ...i!, section: 'recent' as const })),
-        ...allItems.filter(i => ['navigation', 'actions'].includes(i.section)).slice(0, 8),
+          .map((i) => ({ ...i!, section: 'recent' as const })),
+        ...allItems.filter((i) => ['navigation', 'actions'].includes(i.section)).slice(0, 10),
       ]
 
-  // Group by section
   const sections: Record<string, PaletteItem[]> = {}
-  filtered.forEach(item => {
+  filtered.forEach((item) => {
     if (!sections[item.section]) sections[item.section] = []
     sections[item.section].push(item)
   })
 
   const flatList = Object.values(sections).flat()
 
-  // Keyboard shortcut: Cmd+K / Ctrl+K
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault()
-        setOpen(prev => !prev)
+  const close = useCallback(() => {
+    setOpen(false)
+    setQuery('')
+    setSelectedIdx(0)
+  }, [])
+
+  const toggle = useCallback(() => {
+    setOpen((prev) => {
+      if (prev) {
         setQuery('')
         setSelectedIdx(0)
       }
+      return !prev
+    })
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        toggle()
+      }
       if (e.key === 'Escape' && open) {
-        setOpen(false)
+        e.preventDefault()
+        close()
       }
     }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [open])
+    const onOpenEvent = () => {
+      setOpen(true)
+      setQuery('')
+      setSelectedIdx(0)
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener(OPEN_COMMAND_PALETTE_EVENT, onOpenEvent)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener(OPEN_COMMAND_PALETTE_EVENT, onOpenEvent)
+    }
+  }, [open, toggle, close])
 
-  // Focus input on open
   useEffect(() => {
     if (open) {
-      setTimeout(() => inputRef.current?.focus(), 50)
+      const t = window.setTimeout(() => inputRef.current?.focus(), 40)
+      return () => window.clearTimeout(t)
     }
   }, [open])
 
-  // Arrow key navigation
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      setSelectedIdx(i => Math.min(i + 1, flatList.length - 1))
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      setSelectedIdx(i => Math.max(i - 1, 0))
-    } else if (e.key === 'Enter') {
-      e.preventDefault()
-      const item = flatList[selectedIdx]
-      if (item) executeItem(item)
-    }
-  }, [flatList, selectedIdx])
+  const executeItem = useCallback(
+    (item: PaletteItem) => {
+      try {
+        const recent = JSON.parse(sessionStorage.getItem('sn-cmd-recent') || '[]') as string[]
+        const next = [item.id, ...recent.filter((id) => id !== item.id)].slice(0, 5)
+        sessionStorage.setItem('sn-cmd-recent', JSON.stringify(next))
+      } catch {
+        /* ignore */
+      }
+      item.action()
+      close()
+    },
+    [close],
+  )
 
-  // Scroll selected into view
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setSelectedIdx((i) => Math.min(i + 1, Math.max(flatList.length - 1, 0)))
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setSelectedIdx((i) => Math.max(i - 1, 0))
+      } else if (e.key === 'Enter') {
+        e.preventDefault()
+        const item = flatList[selectedIdx]
+        if (item) executeItem(item)
+      }
+    },
+    [flatList, selectedIdx, executeItem],
+  )
+
   useEffect(() => {
     const el = listRef.current?.querySelector(`[data-idx="${selectedIdx}"]`)
     el?.scrollIntoView({ block: 'nearest' })
   }, [selectedIdx])
 
-  const executeItem = (item: PaletteItem) => {
-    // Save to recent
-    try {
-      const recent = JSON.parse(sessionStorage.getItem('sn-cmd-recent') || '[]') as string[]
-      const next = [item.id, ...recent.filter(id => id !== item.id)].slice(0, 5)
-      sessionStorage.setItem('sn-cmd-recent', JSON.stringify(next))
-    } catch { /* ignore */ }
-
-    item.action()
-    setOpen(false)
-    setQuery('')
-  }
-
   return (
-    <>
-      {/* Trigger button (shown in header — exported separately) */}
-      <AnimatePresence>
-        {open && (
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          key="backdrop"
+          className="fixed inset-0 z-[80] flex items-start justify-center px-4 pt-[12vh] sm:pt-[15vh]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14 }}
+          style={{ background: 'color-mix(in oklab, var(--bg) 35%, rgba(0,0,0,0.55))', backdropFilter: 'blur(6px)' }}
+          onClick={close}
+          role="presentation"
+        >
           <motion.div
-            key="backdrop"
-            className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}
-            onClick={() => setOpen(false)}
+            key="panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Search"
+            className="relative w-full"
+            style={{ maxWidth: 560 }}
+            initial={{ opacity: 0, scale: 0.96, y: -10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            onClick={(e) => e.stopPropagation()}
           >
-            <motion.div
-              key="panel"
-              className="relative w-full mx-4"
-              style={{ maxWidth: 600 }}
-              initial={{ opacity: 0, scale: 0.95, y: -8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -8 }}
-              transition={{ duration: 0.2, ease: [0.34, 1.56, 0.64, 1] }}
-              onClick={e => e.stopPropagation()}
+            <div
+              className="overflow-hidden rounded-2xl border border-[color:var(--line2)] bg-[color:var(--s1)] shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)]"
             >
-              {/* Panel */}
-              <div
-                className="rounded-xl overflow-hidden shadow-2xl border"
-                style={{
-                  background: 'var(--sn-bg-elevated, #1C1F33)',
-                  borderColor: 'var(--sn-border-md, rgba(255,255,255,0.12))',
-                  boxShadow: '0 24px 48px rgba(0,0,0,0.55)',
-                }}
-              >
-                {/* Search input */}
-                <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: 'var(--sn-border, rgba(255,255,255,0.07))' }}>
-                  <Search className="w-4 h-4 shrink-0 text-muted-foreground" />
-                  <input
-                    ref={inputRef}
-                    value={query}
-                    onChange={e => { setQuery(e.target.value); setSelectedIdx(0) }}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Search or jump to..."
-                    className="flex-1 bg-transparent outline-none text-sn-base text-foreground placeholder:text-muted-foreground"
-                  />
-                  <div className="flex items-center gap-1">
-                    <kbd className="px-1.5 py-0.5 text-sn-xs rounded border text-muted-foreground" style={{ borderColor: 'var(--sn-border-md)' }}>esc</kbd>
-                    {query && (
-                      <button onClick={() => setQuery('')} className="ml-1 text-muted-foreground hover:text-foreground transition-colors">
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Results */}
-                <div ref={listRef} className="overflow-y-auto" style={{ maxHeight: 420 }}>
-                  {flatList.length === 0 ? (
-                    <div className="py-10 text-center text-sm text-muted-foreground">
-                      No results for &ldquo;{query}&rdquo;
-                    </div>
-                  ) : (
-                    Object.entries(sections).map(([section, items]) => (
-                      <div key={section}>
-                        <div className="px-4 pt-3 pb-1 text-sn-xs font-semibold uppercase tracking-widest text-muted-foreground">
-                          {SECTION_LABELS[section] || section}
-                        </div>
-                        {items.map(item => {
-                          const globalIdx = flatList.indexOf(item)
-                          const isSelected = globalIdx === selectedIdx
-                          const Icon = item.icon
-                          return (
-                            <button
-                              key={item.id}
-                              data-idx={globalIdx}
-                              onClick={() => executeItem(item)}
-                              onMouseEnter={() => setSelectedIdx(globalIdx)}
-                              className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-colors"
-                              style={{
-                                background: isSelected ? 'var(--sn-bg-hover, #232640)' : 'transparent',
-                              }}
-                            >
-                              <div
-                                className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors"
-                                style={{
-                                  background: isSelected ? 'rgba(45,212,191,0.14)' : 'hsl(var(--muted))',
-                                  color: isSelected ? 'var(--sn-red)' : 'var(--sn-text-2, #8B90A7)',
-                                }}
-                              >
-                                <Icon className="w-4 h-4" />
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <div className="text-sm font-medium text-foreground truncate">{item.label}</div>
-                                {item.sublabel && (
-                                  <div className="text-xs text-muted-foreground truncate">{item.sublabel}</div>
-                                )}
-                              </div>
-                              {isSelected && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
-                            </button>
-                          )
-                        })}
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                {/* Footer */}
-                <div
-                  className="flex items-center justify-between px-4 py-2 text-sn-xs text-muted-foreground border-t"
-                  style={{ borderColor: 'var(--sn-border, rgba(255,255,255,0.07))' }}
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="flex items-center gap-1"><kbd className="px-1 rounded border" style={{ borderColor: 'var(--sn-border-md)' }}>↑↓</kbd> Navigate</span>
-                    <span className="flex items-center gap-1"><kbd className="px-1 rounded border" style={{ borderColor: 'var(--sn-border-md)' }}>↵</kbd> Open</span>
-                  </div>
-                  {profile?.full_name && (
-                    <span className="truncate max-w-[160px]">Signed in as {profile.full_name}</span>
-                  )}
+              <div className="flex items-center gap-3 border-b border-[color:var(--line)] px-4 py-3.5">
+                <Search className="size-4 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                <input
+                  ref={inputRef}
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value)
+                    setSelectedIdx(0)
+                  }}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Search pages, actions, settings…"
+                  className="min-w-0 flex-1 bg-transparent text-sn-base text-[color:var(--t1)] outline-none placeholder:text-[color:var(--t3)]"
+                  aria-label="Search"
+                />
+                <div className="flex items-center gap-1.5">
+                  {query ? (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      className="rounded-md p-1 text-[color:var(--t3)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]"
+                      aria-label="Clear search"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  ) : null}
+                  <kbd className="hidden rounded border border-[color:var(--line2)] bg-[color:var(--s2)] px-1.5 py-0.5 text-sn-xs text-[color:var(--t3)] sm:inline">
+                    esc
+                  </kbd>
                 </div>
               </div>
-            </motion.div>
+
+              <div ref={listRef} className="max-h-[min(420px,52vh)] overflow-y-auto py-1.5">
+                {flatList.length === 0 ? (
+                  <div className="px-4 py-10 text-center text-sm text-[color:var(--t3)]">
+                    No results for &ldquo;{query}&rdquo;
+                  </div>
+                ) : (
+                  Object.entries(sections).map(([section, items]) => (
+                    <div key={section} className="pb-1">
+                      <div className="px-4 pb-1 pt-2.5 text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+                        {SECTION_LABELS[section] || section}
+                      </div>
+                      {items.map((item) => {
+                        const globalIdx = flatList.indexOf(item)
+                        const isSelected = globalIdx === selectedIdx
+                        const Icon = item.icon
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            data-idx={globalIdx}
+                            onClick={() => executeItem(item)}
+                            onMouseEnter={() => setSelectedIdx(globalIdx)}
+                            className={cn(
+                              'flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors',
+                              isSelected
+                                ? 'bg-[color:color-mix(in_oklab,var(--blue)_12%,var(--s2))]'
+                                : 'hover:bg-[color:var(--s2)]',
+                            )}
+                          >
+                            <div
+                              className={cn(
+                                'flex size-8 shrink-0 items-center justify-center rounded-lg',
+                                isSelected
+                                  ? 'bg-[color:color-mix(in_oklab,var(--blue)_18%,transparent)] text-[color:var(--blue)]'
+                                  : 'bg-[color:var(--s3)] text-[color:var(--t2)]',
+                              )}
+                            >
+                              <Icon className="size-4" strokeWidth={1.75} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-sm font-medium text-[color:var(--t1)]">{item.label}</div>
+                              {item.sublabel ? (
+                                <div className="truncate text-xs text-[color:var(--t3)]">{item.sublabel}</div>
+                              ) : null}
+                            </div>
+                            {isSelected ? (
+                              <ArrowRight className="size-3.5 shrink-0 text-[color:var(--t3)]" aria-hidden />
+                            ) : null}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-[color:var(--line)] px-4 py-2 text-sn-xs text-[color:var(--t3)]">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1">
+                    <kbd className="rounded border border-[color:var(--line2)] bg-[color:var(--s2)] px-1">↑↓</kbd>
+                    Navigate
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <kbd className="rounded border border-[color:var(--line2)] bg-[color:var(--s2)] px-1">↵</kbd>
+                    Open
+                  </span>
+                </div>
+                {profile?.full_name ? (
+                  <span className="max-w-[160px] truncate">Signed in as {profile.full_name}</span>
+                ) : null}
+              </div>
+            </div>
           </motion.div>
-        )}
-      </AnimatePresence>
-    </>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   )
 }
 
@@ -391,16 +543,21 @@ export function CommandPalette() {
 export function CommandPaletteTrigger({ className }: { className?: string }) {
   return (
     <button
-      onClick={() => {
-        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true }))
-      }}
-      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm text-muted-foreground transition-all hover:text-foreground hover:border-primary/40 ${className ?? ''}`}
-      style={{ borderColor: 'var(--sn-border-md)', background: 'var(--sn-bg-elevated)' }}
+      type="button"
+      onClick={() => openCommandPalette()}
+      className={cn(
+        'inline-flex h-9 items-center gap-2 rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-3 text-sm text-[color:var(--t2)]',
+        'transition-colors hover:border-[color:var(--line)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--blue)]/35',
+        className,
+      )}
+      aria-label="Search (Command K)"
     >
-      <Search className="w-3.5 h-3.5" />
-      <span className="hidden sm:inline">Search...</span>
-      <kbd className="hidden sm:flex items-center gap-0.5 text-sn-xs opacity-60">
-        <span>⌘</span><span>K</span>
+      <Search className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+      <span className="hidden sm:inline">Search</span>
+      <kbd className="ml-1 hidden items-center gap-0.5 rounded-md border border-[color:var(--line2)] bg-[color:var(--s1)] px-1.5 py-0.5 text-sn-xs text-[color:var(--t3)] sm:inline-flex">
+        <span className="text-[10px] leading-none">⌘</span>
+        <span className="leading-none">K</span>
       </kbd>
     </button>
   )

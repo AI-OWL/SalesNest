@@ -15,14 +15,15 @@
   --color-warning-ghost: #fffaeb;
   --color-warning-border: rgba(247, 144, 9, 0.28);
 
-  --bg: #f5f7fa;
+  /* Canvas slightly cooler/darker than white cards so panels read clearly. */
+  --bg: #e8edf4;
   --s1: #ffffff;
-  --s2: #fafbfc;
-  --s3: #f9fafb;
-  --s4: #f2f4f7;
+  --s2: #ffffff;
+  --s3: #f4f6fa;
+  --s4: #e6ebf2;
 
-  --line: rgba(16, 24, 40, 0.08);
-  --line2: #eaecf0;
+  --line: rgba(15, 23, 42, 0.14);
+  --line2: #c5cdd8;
 
   --blue: #4f8cff;
   --blue-h: #3b7cff;
@@ -59,8 +60,8 @@
 
   --ease: 150ms cubic-bezier(0.4, 0, 0.2, 1);
 
-  --sidebar-rail-bg: #fcfcfd;
-  --sidebar-rail-border: #eaecf0;
+  --sidebar-rail-bg: #f8fafc;
+  --sidebar-rail-border: #c5cdd8;
   --sn-nav-active-bg: rgba(79, 140, 255, 0.1);
   --sn-nav-active-fg: #175cd3;
   --sn-nav-active-icon: #175cd3;

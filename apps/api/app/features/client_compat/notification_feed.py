@@ -6,6 +6,8 @@ Read/dismiss state lives on profiles.onboarding_data.notification_inbox.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 import math
 import time
@@ -42,6 +44,19 @@ LEGACY_SKIP_NOTIFICATION_IDS = frozenset({"team_invites_pending_summary"})
 STRONG_CALL_SCORE_THRESHOLD = 90
 XP_MILESTONE_THRESHOLDS = (100, 500, 1000)
 STREAK_MILESTONE_DAYS = (7, 30, 100)
+# Mirrors DNA_COMPLETENESS_ALERT_MAX_PERCENT in hatch.notifications.admin_inbox.
+DNA_GAPS_ALERT_MAX_PERCENT = 70
+
+# Admin insights that describe current state; older copies are outdated, not history.
+SNAPSHOT_INSIGHT_TYPES = frozenset(
+    {
+        "rep_stalled",
+        "dna_gaps",
+        "billing_seats",
+        "team_milestone",
+        "module_completed_weekly",
+    }
+)
 
 # Rep-only gamification (XP, streaks, badges) — excluded from admin inboxes.
 GAMIFICATION_NOTIFICATION_TYPES = frozenset(
@@ -197,11 +212,33 @@ def dedupe_notifications(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return dedupe_notifications_by_content(dedupe_notifications_by_id(cleaned))
 
 
+def _snapshot_key(item: Dict[str, Any]) -> Optional[Tuple[str, str]]:
+    ntype = str(item.get("type") or "").lower()
+    if ntype not in SNAPSHOT_INSIGHT_TYPES:
+        return None
+    meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+    return ntype, str(meta.get("module_id") or "")
+
+
+def collapse_snapshot_insights(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Weekly insights are re-pushed with a new id each week; only the newest reflects live data."""
+    newest: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    for p in rows:
+        key = _snapshot_key(p)
+        if key is None:
+            continue
+        cur = newest.get(key)
+        if cur is None or str(p.get("created_at") or "") >= str(cur.get("created_at") or ""):
+            newest[key] = p
+    keep = {id(p) for p in newest.values()}
+    return [p for p in rows if _snapshot_key(p) is None or id(p) in keep]
+
+
 def dedupe_pushed_items(pushed: List[Any]) -> List[Dict[str, Any]]:
     """Remove duplicate pushed inbox rows before they enter the feed."""
     rows: List[Dict[str, Any]] = [p for p in pushed if isinstance(p, dict)]
     rows = [p for p in rows if not should_skip_notification(p)]
-    return dedupe_notifications_by_content(rows)
+    return collapse_snapshot_insights(dedupe_notifications_by_content(rows))
 
 
 def maybe_compact_pushed_items(profile: Optional[Profile]) -> bool:
@@ -696,11 +733,9 @@ def build_notifications(
                 nid,
                 "research",
                 headline,
-                "Lead enrichment finished. Open Leads to review firmographics and talking points.",
+                "Lead enrichment finished with firmographics and talking points.",
                 lead.updated_at or lead.created_at or datetime.now(timezone.utc),
                 read_ids,
-                action_url="/leads",
-                action_label="View leads",
             )
         )
 
@@ -1037,7 +1072,28 @@ def build_notifications(
                         )
                     )
 
+    if profile and profile.organization_id and any(n.get("type") == "dna_gaps" for n in items):
+        live = _live_dna_overall(db, profile.organization_id)
+        if live is not None and live >= DNA_GAPS_ALERT_MAX_PERCENT:
+            items = [n for n in items if n.get("type") != "dna_gaps"]
+
     return dedupe_notifications(items)
+
+
+def _live_dna_overall(db: Session, organization_id: Any) -> Optional[int]:
+    from app.models.company_dna import CompanyDna
+
+    row = (
+        db.query(CompanyDna.health_scores)
+        .filter(CompanyDna.organization_id == organization_id)
+        .first()
+    )
+    if not row or not isinstance(row[0], dict):
+        return None
+    try:
+        return int(round(float(row[0].get("overall") or 0)))
+    except (TypeError, ValueError):
+        return None
 
 
 def notification_is_read(n: Dict[str, Any]) -> bool:
@@ -1150,7 +1206,18 @@ def compute_tab_counts(all_items: List[Dict[str, Any]]) -> Dict[str, int]:
 
 
 _FEED_CACHE_TTL_SEC = 45.0
-_feed_cache: Dict[str, tuple[float, List[Dict[str, Any]]]] = {}
+_feed_cache: Dict[str, tuple[float, str, List[Dict[str, Any]]]] = {}
+
+
+def _inbox_stamp(profile: Optional[Profile]) -> str:
+    """Read/dismiss/pushed state lives on the profile. Keying the cache on it means a
+    write handled by another API instance invalidates this instance's copy too."""
+    od = profile.onboarding_data if profile is not None else None
+    inbox = od.get(INBOX_KEY) if isinstance(od, dict) else None
+    if not isinstance(inbox, dict):
+        return ""
+    blob = json.dumps(inbox, sort_keys=True, default=str)
+    return hashlib.sha1(blob.encode("utf-8")).hexdigest()
 
 
 def build_notifications_cached(
@@ -1162,12 +1229,13 @@ def build_notifications_cached(
     if synced:
         _feed_cache.pop(key, None)
     now = time.monotonic()
+    stamp = _inbox_stamp(profile)
     hit = _feed_cache.get(key)
-    if hit and (now - hit[0]) < _FEED_CACHE_TTL_SEC:
-        return hit[1] + _flock_items(db, user_id)
+    if hit and (now - hit[0]) < _FEED_CACHE_TTL_SEC and hit[1] == stamp:
+        return [dict(n) for n in hit[2]] + _flock_items(db, user_id)
     items = build_notifications(db, user_id, profile)
-    _feed_cache[key] = (now, items)
-    return items + _flock_items(db, user_id)
+    _feed_cache[key] = (now, stamp, items)
+    return [dict(n) for n in items] + _flock_items(db, user_id)
 
 
 def _flock_items(db: Session, user_id: Any) -> List[Dict[str, Any]]:

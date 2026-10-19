@@ -13,6 +13,7 @@ from pydantic import BaseModel, EmailStr, Field
 from app.core.config import settings
 from app.features.landing.ae_intro import AE_INTRO_SCRIPT, AE_INTRO_VOICE
 from app.features.landing.features import get_feature
+from app.features.landing.practice_analysis import analyze_practice_call
 from app.features.landing.practice_catalog import public_catalog
 from app.features.landing.practice_leads import (
     create_scenario_draft,
@@ -50,7 +51,6 @@ class PracticeScenariosRequest(BaseModel):
 
 
 class PracticeGateRequest(BaseModel):
-    email: EmailStr
     phone: str = Field(min_length=7, max_length=32)
     draft_id: str
     scenario_id: str
@@ -58,13 +58,17 @@ class PracticeGateRequest(BaseModel):
 
 class PracticeVerifyRequest(BaseModel):
     lead_id: str
-    email_code: str = Field(min_length=4, max_length=8)
-    phone_code: str = ""
-    firebase_id_token: str = ""
+    firebase_id_token: str = Field(min_length=10)
 
 
 class PracticeResendRequest(BaseModel):
     lead_id: str
+
+
+class PracticeAnalyzeRequest(BaseModel):
+    persona_id: str
+    history: list[dict[str, str]] = Field(default_factory=list)
+    session_token: str = ""
 
 
 def _practice_token(request: Request, explicit: str | None = None) -> str:
@@ -134,9 +138,8 @@ async def landing_voice_scenarios(body: PracticeScenariosRequest):
 
 @router.post("/voice-practice/gate")
 async def landing_voice_gate(body: PracticeGateRequest):
-    """Capture the lead and email a code. Firebase texts the mobile code. The call stays locked."""
+    """Capture the lead; Firebase texts the mobile code. One free call per phone."""
     return await start_verification(
-        email=str(body.email),
         phone=body.phone,
         draft_id=body.draft_id,
         scenario_id=body.scenario_id,
@@ -147,7 +150,6 @@ async def landing_voice_gate(body: PracticeGateRequest):
 async def landing_voice_gate_verify(body: PracticeVerifyRequest):
     return await verify_codes(
         lead_id=body.lead_id,
-        email_code=body.email_code,
         firebase_id_token=body.firebase_id_token,
     )
 
@@ -167,6 +169,17 @@ async def landing_voice_session_start(request: Request):
 async def landing_voice_session_end(request: Request):
     mark_call_ended(_practice_token(request))
     return {"ok": True}
+
+
+@router.post("/voice-practice/analyze")
+async def landing_voice_analyze(body: PracticeAnalyzeRequest, request: Request):
+    """Light post-call read: the same scores Training Hub uses, without the full debrief."""
+    persona = persona_for_call(_practice_token(request, body.session_token), body.persona_id)
+    return await analyze_practice_call(
+        buyer_name=persona["name"],
+        opening=persona["opening"],
+        history=body.history,
+    )
 
 
 @router.post("/voice-practice/turn")

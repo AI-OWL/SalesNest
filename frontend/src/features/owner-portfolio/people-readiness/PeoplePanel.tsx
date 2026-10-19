@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
 import { cn } from '@/lib/utils';
 
@@ -13,11 +13,12 @@ export function PeoplePanel({
   className,
   padded = true,
   children,
+  ...props
 }: {
   className?: string;
   padded?: boolean;
   children: ReactNode;
-}) {
+} & Omit<ComponentPropsWithoutRef<'section'>, 'children'>) {
   return (
     <section
       className={cn(
@@ -26,6 +27,7 @@ export function PeoplePanel({
         padded && 'px-6 py-[22px]',
         className,
       )}
+      {...props}
     >
       {children}
     </section>

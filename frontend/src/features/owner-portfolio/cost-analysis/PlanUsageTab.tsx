@@ -20,6 +20,7 @@ import {
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { PR } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { cn } from '@/lib/utils';
+import type { CostAnalysisSelection } from '@/features/owner-portfolio/cost-analysis/CostAnalysisReportDrawer';
 
 type AllowanceRow = {
   id: string;
@@ -31,7 +32,13 @@ type AllowanceRow = {
   tone: 'green' | 'amber' | 'red' | 'info';
 };
 
-export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
+export function PlanUsageTab({
+  model,
+  onSelect,
+}: {
+  model: CostAnalysisModel;
+  onSelect?: (s: CostAnalysisSelection) => void;
+}) {
   const statusTone =
     model.subscriptionStatus === 'active'
       ? 'green'
@@ -127,7 +134,7 @@ export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
         icon={ReceiptText}
         iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
         title="Allowances"
-        subtitle="What this plan includes versus what this rooftop has used"
+        subtitle="Click a row for allowance details"
         columns={
           <>
             <TeamTableHeadCell>Item</TeamTableHeadCell>
@@ -148,7 +155,30 @@ export function PlanUsageTab({ model }: { model: CostAnalysisModel }) {
         minWidthClass="min-w-[640px]"
       >
         {paged.slice.map((row, i) => (
-          <TeamTableDataRow key={row.id} index={i}>
+          <TeamTableDataRow
+            key={row.id}
+            index={i}
+            className={onSelect ? 'cursor-pointer' : undefined}
+            onClick={() =>
+              onSelect?.({
+                kind: 'allowance',
+                allowanceId: row.id as 'seats' | 'minutes' | 'courses',
+              })
+            }
+            onKeyDown={(e) => {
+              if (!onSelect) return;
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelect({
+                  kind: 'allowance',
+                  allowanceId: row.id as 'seats' | 'minutes' | 'courses',
+                });
+              }
+            }}
+            tabIndex={onSelect ? 0 : undefined}
+            role={onSelect ? 'button' : undefined}
+            aria-label={onSelect ? `Open ${row.name}` : undefined}
+          >
             <TeamTableCell compact>
               <p className="font-medium text-[color:var(--t1)]">{row.name}</p>
             </TeamTableCell>

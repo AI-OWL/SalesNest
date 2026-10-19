@@ -149,7 +149,7 @@ def render_invoice_html(
 ) -> str:
     """HTML a bookkeeper can read: who billed whom, for what, and whether it is paid."""
     seller_name = _html_escape(str(seller.get("legal_name") or "SalesNest"))
-    seller_email = _html_escape(str(seller.get("email") or "billing@salesnest.org"))
+    seller_email = _html_escape(str(seller.get("email") or "info@salesnest.org"))
     seller_support = _html_escape(str(seller.get("support_email") or "info@salesnest.org"))
     seller_address = _html_escape(str(seller.get("address") or "").strip())
     seller_tax = _html_escape(str(seller.get("tax_id") or "").strip())

@@ -1,1 +1,1 @@
-export { StatCard, type StatCardProps } from "@/components/ui/stat-card";
+export { StatCard, type StatCardProps, type StatCardTone } from "@/components/ui/stat-card";

@@ -112,7 +112,10 @@ function methodologyNote(metric: CoachingMetricKey, hasAudio: boolean): string {
   return 'Scored from turn taking and discovery in the transcript (ideal balance ~40% talk and ~60% listen).';
 }
 
-function userTurnCoaching(metrics: Record<string, unknown> | undefined): UserTurnCoachingRow[] {
+/** Per-line coaching rows from training session scoring (`metrics.user_turn_coaching`). */
+export function parseUserTurnCoachingFromMetrics(
+  metrics: Record<string, unknown> | undefined,
+): UserTurnCoachingRow[] {
   const raw = metrics?.user_turn_coaching;
   if (!Array.isArray(raw)) return [];
   return raw
@@ -121,8 +124,14 @@ function userTurnCoaching(metrics: Record<string, unknown> | undefined): UserTur
       user_said: String(item.user_said ?? '').trim(),
       what_was_wrong: String(item.what_was_wrong ?? item.issue ?? '').trim() || undefined,
       better_approach: String(item.better_approach ?? item.coaching ?? '').trim() || undefined,
+      coaching:
+        typeof item.coaching === 'string' && String(item.coaching).trim() ? String(item.coaching).trim() : undefined,
     }))
     .filter((r) => r.user_said.length > 0);
+}
+
+function userTurnCoaching(metrics: Record<string, unknown> | undefined): UserTurnCoachingRow[] {
+  return parseUserTurnCoachingFromMetrics(metrics);
 }
 
 export function buildCoachingMetricDetail(input: CoachingMetricDetailInput): CoachingMetricDetailContent {

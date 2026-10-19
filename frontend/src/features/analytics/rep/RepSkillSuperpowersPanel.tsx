@@ -2,7 +2,7 @@
 
 /** Skill snapshot panel — KPI row + skill breakdown / focus cards. */
 import { useEffect, useMemo, useState } from 'react';
-import { Award, Loader2, Phone, Target, TrendingUp } from 'lucide-react';
+import { Award, Phone, Target, TrendingUp } from 'lucide-react';
 import {
   capSkillScore,
   type SkillRadarData,
@@ -13,12 +13,15 @@ import {
   type RadarSkillKey,
 } from './repAnalyticsCopy';
 import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
-import { segmentColor } from '@/components/analytics/analyticsAccent';
 import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
-import { REP_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { repSegmentColor } from '@/components/analytics/analyticsAccent';
+import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
+import { Reveal } from '@/components/analytics/ui/Reveal';
+import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
+import { staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
 import { wording } from '@/lib/wording/wording';
+import { cn } from '@/lib/utils';
 import { repAnalyticsUi } from './repAnalyticsUi';
-import { RepKpiCard } from './RepKpiCard';
 import {
   RepSkillBreakdownCard,
   RepSkillFocusCard,
@@ -91,9 +94,11 @@ export function RepSkillSuperpowersPanel({
 
   if (loading || !mounted) {
     return (
-      <div className="flex min-h-[280px] items-center justify-center">
-        <Loader2 className="size-6 animate-spin text-[color:var(--t2)]" aria-label="Loading skills" />
-      </div>
+      <div
+        className={cn(repAnalyticsUi.panel, 'min-h-[280px]')}
+        aria-busy="true"
+        aria-label="Loading skill snapshot"
+      />
     );
   }
 
@@ -106,12 +111,12 @@ export function RepSkillSuperpowersPanel({
   }
 
   const calls = data.current.calls_analyzed ?? 0;
-  const segments = rows.map((row, index) => ({
+  const segments = rows.map((row) => ({
     label: plainSkillLabel(row.key),
     value: row.score,
     max: 100,
     detail: `${row.score}/100`,
-    color: segmentColor(index),
+    color: repSegmentColor(rows.indexOf(row)),
   }));
 
   function openSkill(title: string, headline: string, comparison: string, bottleneck: string | null) {
@@ -132,78 +137,92 @@ export function RepSkillSuperpowersPanel({
 
   return (
     <div className={repAnalyticsUi.sectionGap}>
-      <dl className={repAnalyticsUi.kpiGrid}>
-        <RepKpiCard
-          label="Overall average"
-          value={String(avgScore ?? 0)}
-          change={`${calls} call${calls === 1 ? '' : 's'} scored`}
-          icon={Award}
-          iconShell={REP_KPI_ICON_SHELL.violet}
-          accent="violet"
-          onClick={() =>
-            openSkill(
-              'Overall average',
-              avgScore == null ? 'No score' : `${avgScore}/100`,
-              `${calls} scored call${calls === 1 ? '' : 's'}`,
-              weakest ? `Lowest skill is ${plainSkillLabel(weakest.key)} at ${weakest.score}/100` : null,
-            )
-          }
-        />
-        <RepKpiCard
-          label="Focus today"
-          value={weakest ? String(weakest.score) : '0'}
-          change={weakest ? plainSkillLabel(weakest.key) : 'No data yet'}
-          changeClassName="text-amber-700 dark:text-amber-300/90"
-          icon={Target}
-          iconShell={REP_KPI_ICON_SHELL.amber}
-          accent="amber"
-          onClick={() =>
-            weakest
-              ? openSkill(
-                  plainSkillLabel(weakest.key),
-                  `${weakest.score}/100`,
-                  `Lowest of ${rows.length} skills`,
-                  `You are at ${weakest.score}/100 on ${plainSkillLabel(weakest.key)}`,
-                )
-              : undefined
-          }
-        />
-        <RepKpiCard
-          label="Strongest skill"
-          value={strongest ? String(strongest.score) : '0'}
-          change={strongest ? plainSkillLabel(strongest.key) : 'No data yet'}
-          changeClassName="text-emerald-700 dark:text-emerald-400"
-          icon={TrendingUp}
-          iconShell={REP_KPI_ICON_SHELL.emerald}
-          accent="emerald"
-          onClick={() =>
-            strongest
-              ? openSkill(
-                  plainSkillLabel(strongest.key),
-                  `${strongest.score}/100`,
-                  `Highest of ${rows.length} skills`,
-                  weakest ? `The gap to close is ${plainSkillLabel(weakest.key)} at ${weakest.score}/100` : null,
-                )
-              : undefined
-          }
-        />
-        <RepKpiCard
-          label="Calls scored"
-          value={String(calls)}
-          change={calls === 1 ? '1 session' : `${calls} sessions`}
-          icon={Phone}
-          iconShell={REP_KPI_ICON_SHELL.sky}
-          accent="sky"
-          onClick={() =>
-            openSkill(
-              'Calls scored',
-              String(calls),
-              calls === 1 ? '1 scored call' : `${calls} scored calls`,
-              weakest ? `Lowest skill is ${plainSkillLabel(weakest.key)} at ${weakest.score}/100` : null,
-            )
-          }
-        />
-      </dl>
+      <KpiGrid columns={4} label="Skill summary">
+        {(
+          [
+            {
+              key: 'avg',
+              title: 'Overall average',
+              value: avgScore == null ? 'No score' : String(avgScore),
+              hint: `${calls} call${calls === 1 ? '' : 's'} scored`,
+              icon: Award,
+              tone: 'default' as const,
+              onClick: () =>
+                openSkill(
+                  'Overall average',
+                  avgScore == null ? 'No score' : `${avgScore}/100`,
+                  `${calls} scored call${calls === 1 ? '' : 's'}`,
+                  weakest ? `Lowest skill is ${plainSkillLabel(weakest.key)} at ${weakest.score}/100` : null,
+                ),
+            },
+            {
+              key: 'focus',
+              title: 'Focus today',
+              value: weakest ? String(weakest.score) : '0',
+              hint: weakest ? plainSkillLabel(weakest.key) : 'No data yet',
+              icon: Target,
+              tone: (weakest && weakest.score < 70 ? 'watch' : 'default') as StatTone,
+              onClick: weakest
+                ? () =>
+                    openSkill(
+                      plainSkillLabel(weakest.key),
+                      `${weakest.score}/100`,
+                      `Lowest of ${rows.length} skills`,
+                      `You are at ${weakest.score}/100 on ${plainSkillLabel(weakest.key)}`,
+                    )
+                : undefined,
+            },
+            {
+              key: 'strong',
+              title: 'Strongest skill',
+              value: strongest ? String(strongest.score) : '0',
+              hint: strongest ? plainSkillLabel(strongest.key) : 'No data yet',
+              icon: TrendingUp,
+              tone: 'default' as const,
+              onClick: strongest
+                ? () =>
+                    openSkill(
+                      plainSkillLabel(strongest.key),
+                      `${strongest.score}/100`,
+                      `Highest of ${rows.length} skills`,
+                      weakest ? `The gap to close is ${plainSkillLabel(weakest.key)} at ${weakest.score}/100` : null,
+                    )
+                : undefined,
+            },
+            {
+              key: 'calls',
+              title: 'Calls scored',
+              value: String(calls),
+              hint: calls === 1 ? '1 session' : `${calls} sessions`,
+              icon: Phone,
+              tone: 'default' as const,
+              onClick: () =>
+                openSkill(
+                  'Calls scored',
+                  String(calls),
+                  calls === 1 ? '1 scored call' : `${calls} scored calls`,
+                  weakest ? `Lowest skill is ${plainSkillLabel(weakest.key)} at ${weakest.score}/100` : null,
+                ),
+            },
+          ] as const
+        ).map((tile, index) => (
+          <Reveal
+            key={tile.key}
+            delay={staggerDelay(TIMELINE.readinessHeading, index, TIMELINE.kpiCardStagger)}
+            stretch
+          >
+            <StatCard
+              cardDelaySeconds={staggerDelay(TIMELINE.readinessHeading, index, TIMELINE.kpiCardStagger)}
+              title={tile.title}
+              value={tile.value}
+              hint={tile.hint}
+              icon={tile.icon}
+              tone={tile.tone}
+              onClick={tile.onClick}
+            />
+          </Reveal>
+        ))}
+      </KpiGrid>
       <AnalyticsNumberBreakdown open={openPanel != null} onClose={() => setOpenPanel(null)} panel={openPanel} />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

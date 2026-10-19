@@ -78,6 +78,16 @@ def _as_list_str(v: Any) -> List[str]:
     return []
 
 
+# Frontend mirrors these as DNA_PILLAR_WEIGHT_PCT in lib/companyDna/dnaGuidance.ts.
+HEALTH_SCORE_WEIGHTS: Dict[str, float] = {
+    "product": 0.22,
+    "objections": 0.22,
+    "competitors": 0.18,
+    "icp": 0.22,
+    "pricing": 0.16,
+}
+
+
 def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
     """Compute health buckets per product spec."""
     product_fields = [
@@ -191,13 +201,7 @@ def recalculate_health_scores(dna: CompanyDna) -> Dict[str, int]:
     if any(str(v).strip() for v in vps):
         product = min(100, product + 8)
 
-    weights = {
-        "product": 0.22,
-        "objections": 0.22,
-        "competitors": 0.18,
-        "icp": 0.22,
-        "pricing": 0.16,
-    }
+    weights = HEALTH_SCORE_WEIGHTS
     overall = int(
         round(
             product * weights["product"]

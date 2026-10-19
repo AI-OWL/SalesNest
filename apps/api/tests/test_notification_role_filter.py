@@ -85,6 +85,58 @@ def test_dedupe_pushed_items():
     assert [p["id"] for p in dedupe_pushed_items(pushed)] == ["a", "c"]
 
 
+def test_dedupe_pushed_items_keeps_newest_weekly_snapshot():
+    from app.features.client_compat.notification_feed import dedupe_pushed_items
+
+    pushed = [
+        {
+            "id": "rep_stalled_2026-W30",
+            "type": "rep_stalled",
+            "title": "2 reps",
+            "created_at": "2026-07-21T19:20:00+00:00",
+        },
+        {
+            "id": "tm_a_w30",
+            "type": "team_milestone",
+            "title": "100%",
+            "created_at": "2026-07-21T19:20:00+00:00",
+            "metadata": {"module_id": "a"},
+        },
+        {
+            "id": "score_1",
+            "type": "call_score_ready",
+            "title": "Scored 23",
+            "created_at": "2026-07-22T10:00:00+00:00",
+        },
+        {
+            "id": "rep_stalled_2026-W31",
+            "type": "rep_stalled",
+            "title": "1 rep",
+            "created_at": "2026-07-28T19:36:00+00:00",
+        },
+        {
+            "id": "tm_b_w31",
+            "type": "team_milestone",
+            "title": "60%",
+            "created_at": "2026-07-28T19:36:00+00:00",
+            "metadata": {"module_id": "b"},
+        },
+        {
+            "id": "tm_a_w31",
+            "type": "team_milestone",
+            "title": "100%",
+            "created_at": "2026-07-28T19:36:00+00:00",
+            "metadata": {"module_id": "a"},
+        },
+    ]
+    assert [p["id"] for p in dedupe_pushed_items(pushed)] == [
+        "score_1",
+        "rep_stalled_2026-W31",
+        "tm_b_w31",
+        "tm_a_w31",
+    ]
+
+
 def test_filter_notifications_for_profile():
     items = [
         {"id": "1", "type": "points", "title": "+10 XP"},

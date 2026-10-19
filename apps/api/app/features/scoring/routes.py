@@ -5,6 +5,7 @@ Scoring API Routes
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
 from app.database import get_db_session
@@ -89,7 +90,7 @@ async def get_session_scores(session_id: str, current_user=Depends(get_current_u
     from app.features.scoring.background import schedule_score_session
 
     schedule_score_session(session_id)
-    fallback = engine.scoring_data.scores_from_report_card(session_id)
+    fallback = await run_in_threadpool(engine.scoring_data.scores_from_report_card, session_id)
     if fallback:
         return GetScoresResponse(status="ready", scores=fallback)
 
@@ -97,7 +98,7 @@ async def get_session_scores(session_id: str, current_user=Depends(get_current_u
 
 
 @router.get("/leads/{lead_id}/practice-grades", response_model=List[PracticeGradeResponse])
-async def get_lead_practice_grades(lead_id: str, current_user=Depends(get_current_user)):
+def get_lead_practice_grades(lead_id: str, current_user=Depends(get_current_user)):
     """
     Get all practice grades for a specific lead.
 
@@ -153,7 +154,7 @@ async def get_lead_practice_grades(lead_id: str, current_user=Depends(get_curren
 
 
 @router.get("/sessions/{session_id}/detail", response_model=PracticeSessionDetailResponse)
-async def get_practice_session_detail(session_id: str, current_user=Depends(get_current_user)):
+def get_practice_session_detail(session_id: str, current_user=Depends(get_current_user)):
     """
     Get full details of a practice session including transcript, scores, and feedback.
     """

@@ -220,17 +220,6 @@ class WorkspaceEngine:
             )
             raise ValueError("Connection established but token validation failed")
 
-        row = self.data.get_connection_row(organization_id, provider_id)
-        if row:
-            try:
-                await self.ingestion.run_pull_sync(row, trigger="oauth_connect")
-            except Exception:
-                logger.exception(
-                    "Initial ingestion after OAuth failed org=%s provider=%s",
-                    organization_id,
-                    provider_id,
-                )
-
         return connection
 
     async def handle_api_key_connect(

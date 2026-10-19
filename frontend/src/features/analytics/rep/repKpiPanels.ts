@@ -1,4 +1,4 @@
-import { segmentColor } from '@/components/analytics/analyticsAccent';
+import { repSegmentColor } from '@/components/analytics/analyticsAccent';
 import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
 import { projectSeries } from '@/lib/analytics/forecastSeries';
 import { firstName, getComparisonText } from '@/lib/wording/kpiMath';
@@ -235,7 +235,7 @@ function skillSegments(skills: RepSkillPoint[]): NumberBreakdown['segments'] {
       value: Math.round(skill.score),
       max: 100,
       detail: `${Math.round(skill.score)}/100`,
-      color: segmentColor(index),
+      color: repSegmentColor(index),
     }));
 }
 

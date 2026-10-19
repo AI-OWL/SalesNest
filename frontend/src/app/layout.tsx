@@ -21,7 +21,7 @@ const newsreader = Newsreader({
   display: 'swap',
   variable: '--font-newsreader',
   style: ['normal', 'italic'],
-  weight: ['500'],
+  weight: ['500', '600'],
   adjustFontFallback: false,
 })
 

@@ -22,7 +22,16 @@ export const DNA_MIN_SOURCE_COUNT = 2;
 /** Building tone from this overall % upward (until profile-ready). */
 export const DNA_BUILDING_OVERALL_PCT = 45;
 
-export type WorkspaceDnaPillarKey = 'product' | 'objections' | 'competitors' | 'icp';
+export type WorkspaceDnaPillarKey = 'product' | 'objections' | 'competitors' | 'icp' | 'pricing';
+
+/** Mirrors the weights in backend `recalculate_health_scores` (sum = 100). */
+export const DNA_PILLAR_WEIGHT_PCT: Record<WorkspaceDnaPillarKey, number> = {
+  product: 22,
+  objections: 22,
+  icp: 22,
+  competitors: 18,
+  pricing: 16,
+};
 
 export type CompanyDnaReadinessPhase =
   | 'needs_bootstrap'
@@ -52,49 +61,25 @@ const PILLAR_TO_ONBOARDING_STEP: Record<WorkspaceDnaPillarKey, string> = {
   objections: 'icp',
   competitors: 'what_you_sell',
   icp: 'icp',
+  pricing: 'what_you_sell',
 };
 
 export function clampOverallPct(overall: number | null | undefined): number {
   return Math.min(100, Math.max(0, Math.round(Number(overall) || 0)));
 }
 
-/** Onboarding gap-fill / display % stored on the signed-in admin profile. */
-export function onboardingDnaDisplayPctFromProfile(
-  profile: { onboarding_data?: Record<string, unknown> | null } | null | undefined,
-): number {
-  const od = profile?.onboarding_data;
-  if (!od || typeof od !== 'object') return 0;
-  const direct = Math.round(Number(od.display_dna_pct) || 0);
-  const gap = od.gap_report;
-  const gapPct =
-    gap && typeof gap === 'object'
-      ? Math.round(Number((gap as { dna_pct?: number }).dna_pct) || 0)
-      : 0;
-  return Math.max(0, direct, gapPct);
-}
-
 /**
- * Single workspace DNA % for header, wallet card, resume strip, and admin dashboard.
- * Uses live health scores plus onboarding display % (never lower than setup progress).
+ * Single workspace DNA % for header, wallet card, resume strip, and admin dashboard:
+ * the server's weighted `health_scores.overall`. Do not blend in per-user onboarding
+ * values (`display_dna_pct`, `gap_report.dna_pct`) — they are LLM-estimated or
+ * ratcheted, differ between admins, and made the % flip between page loads.
  */
-export function resolveWorkspaceDnaDisplayPct(
-  dna: CompanyDnaWire | null | undefined,
-  profile?: { onboarding_data?: Record<string, unknown> | null } | null,
-): number {
-  const healthOverall = clampOverallPct(dna?.health_scores?.overall);
-  const onboardingPct = onboardingDnaDisplayPctFromProfile(profile);
-  return Math.min(100, Math.max(healthOverall, onboardingPct));
+export function resolveWorkspaceDnaDisplayPct(dna: CompanyDnaWire | null | undefined): number {
+  return clampOverallPct(dna?.health_scores?.overall);
 }
 
-/** Readiness for UI surfaces that show a % — badge/phase from health scores, pct from {@link resolveWorkspaceDnaDisplayPct}. */
-export function resolveCompanyDnaWorkspaceDisplayStatus(
-  dna: CompanyDnaWire,
-  profile?: { onboarding_data?: Record<string, unknown> | null } | null,
-): CompanyDnaReadinessStatus {
-  return {
-    ...resolveCompanyDnaReadinessStatus(dna),
-    overallPct: resolveWorkspaceDnaDisplayPct(dna, profile),
-  };
+export function resolveCompanyDnaWorkspaceDisplayStatus(dna: CompanyDnaWire): CompanyDnaReadinessStatus {
+  return resolveCompanyDnaReadinessStatus(dna);
 }
 
 export function countDnaSourceKinds(files: Record<string, unknown>[]) {

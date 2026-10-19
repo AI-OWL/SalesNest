@@ -56,7 +56,7 @@ def test_salesnest_invoice_has_seller_buyer_and_totals():
     seller = {
         "legal_name": "SalesNest",
         "entity": "SalesNest",
-        "email": "billing@salesnest.org",
+        "email": "info@salesnest.org",
         "support_email": "info@salesnest.org",
         "address": "United States",
         "tax_id": "",
@@ -116,5 +116,5 @@ def test_salesnest_invoice_has_seller_buyer_and_totals():
     assert "$792.00" in html
     assert "$793.80" in html
     assert "PAID" in html
-    assert "billing@salesnest.org" in html
+    assert "info@salesnest.org" in html
     assert seller_snapshot()["legal_name"]

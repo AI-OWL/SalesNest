@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type MouseEvent } from 'react';
 import { A_FOCUS, A_META, EmptyPanel } from '@/components/analytics/analyticsUi';
+import { FunnelBars } from '@/components/analytics/ui/FunnelBars';
 import { AdminBlock } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import {
   DnaMatrixAreaDetailDialog,
@@ -427,6 +428,7 @@ export function RampToReadyFunnel({
         className={cn(
           SURFACE,
           'flex min-h-[280px] flex-1 flex-col justify-center p-4 sm:p-5',
+          className,
         )}
       >
         {!hasSignal ? (
@@ -436,34 +438,15 @@ export function RampToReadyFunnel({
             minHeight={0}
           />
         ) : (
-          <div className={cn('flex flex-col justify-center gap-3', className)}>
-            {steps.map((step) => (
-              <div key={step.key} className="min-w-0">
-                <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                  <span className="text-sn-sm font-medium text-[color:var(--t1)]">
-                    {step.label}
-                  </span>
-                  <span className="text-sn-xs tabular-nums text-[color:var(--t2)]">
-                    <span className="font-semibold text-[color:var(--t1)]">{step.count}</span>
-                    <span className="mx-1 text-[color:var(--t3)]">·</span>
-                    {step.reachPct}%
-                    {step.dropPct != null && step.dropPct > 0 ? (
-                      <span className="ml-1.5 text-[color:var(--a)]">−{step.dropPct}%</span>
-                    ) : null}
-                  </span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--line2)_70%,transparent)]">
-                  <div
-                    className="h-full rounded-full bg-[color:var(--blue)] transition-[width] duration-500"
-                    style={{
-                      width: `${Math.max(4, step.reachPct)}%`,
-                      opacity: step.reachPct < 40 ? 0.55 : 1,
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
+          <FunnelBars
+            steps={steps.map((step) => ({
+              label: step.label,
+              count: step.count,
+              pct: step.reachPct,
+            }))}
+            emptyTitle="No ramp yet"
+            emptyHint="Once invites go out, this funnel shows accept, enroll, then the first module."
+          />
         )}
       </div>
     </AdminBlock>

@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     # still empty there, the API uses salesnest-dev-deal-feed via the VM account.
     GCS_MEDIA_BUCKET: str = ""
 
+    # Training Hub practice-call recordings. Same rules as GCS_MEDIA_BUCKET; on a
+    # GCP VM with this empty the API uses salesnest-dev-training-recordings.
+    GCS_RECORDINGS_BUCKET: str = ""
+
     # Pulse. Market cards refresh on this interval. Store cards on the longer one.
     PULSE_MARKET_HOURS: int = 6
     PULSE_STORE_HOURS: int = 12
@@ -231,7 +235,7 @@ class Settings(BaseSettings):
     BILLING_TRIAL_DAYS: int = 0
     SALESNEST_LEGAL_NAME: str = "SalesNest"
     SALESNEST_LEGAL_ENTITY: str = "SalesNest"
-    SALESNEST_BILLING_EMAIL: str = "billing@salesnest.org"
+    SALESNEST_BILLING_EMAIL: str = "info@salesnest.org"
     SALESNEST_SUPPORT_EMAIL: str = "info@salesnest.org"
     SALESNEST_LEGAL_ADDRESS: str = ""
     SALESNEST_TAX_ID: str = ""

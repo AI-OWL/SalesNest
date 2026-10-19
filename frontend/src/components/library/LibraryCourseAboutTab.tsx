@@ -69,6 +69,13 @@ const INCLUDE_STATS: {
   },
 ]
 
+const INCLUDE_MEANING: Partial<Record<keyof CourseIncludes, string>> = {
+  rolePlays: 'Practice calls where reps talk to an AI buyer and get feedback.',
+  readings: 'Lessons reps read to learn the material.',
+  quizzes: 'Short questions that check reps understood the lesson.',
+  assessments: 'Scored voice calls reps must pass to certify on a module.',
+}
+
 function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
   const stats = INCLUDE_STATS.map((item) => ({
     ...item,
@@ -101,11 +108,12 @@ function WhatsIncludedKpiCards({ includes }: { includes: CourseIncludes }) {
             key={stat.key}
             title={stat.label}
             valueDisplay={String(stat.count)}
-            tone="neutral"
-            comparisonLead=""
             priorDisplay={stat.sublabel}
-            priorMuted
             motionDelayMs={index * 55}
+            explain={{
+              meaning: INCLUDE_MEANING[stat.key] ?? stat.sublabel,
+              calculation: 'Counted across every module in this course.',
+            }}
             headerIcon={stat.icon}
             headerIconShellClassName={stat.iconShell}
             className="min-h-[132px] [&>div]:min-h-[132px]"

@@ -1,4 +1,6 @@
-/** Route shell stays mounted; page client renders its own skeleton. */
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
+
+/** Same in-app loader as Library, Team, and Hatch admin: top bar only. */
 export default function AnalyticsLoading() {
-  return null;
+  return <RouteMorphLoading label="Loading analytics" variant="embedded" />;
 }

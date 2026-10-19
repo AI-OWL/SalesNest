@@ -111,13 +111,6 @@ function valueLabel(type: SnapshotFilterType, value: string) {
 
 function filtersToActive(filters: SnapshotFilters): ActiveFilter[] {
   const rows: ActiveFilter[] = [];
-  if (filters.health.length) {
-    rows.push({
-      type: 'health',
-      operator: filters.health.length > 1 ? 'is any of' : 'is',
-      values: [...filters.health],
-    });
-  }
   if (filters.types.length) {
     rows.push({
       type: 'type',
@@ -353,10 +346,7 @@ export function SnapshotFiltersBar({
     [healthCounts, typeOptions, regionOptions, cityOptions, flaggedCount],
   );
 
-  const filterTypeGroups: SnapshotFilterType[][] = [
-    ['health', 'flagged'],
-    ['type', 'region', 'city'],
-  ];
+  const filterTypeGroups: SnapshotFilterType[][] = [['flagged'], ['type', 'region', 'city']];
 
   function setActive(rows: ActiveFilter[]) {
     onChange(applyActive(rows));

@@ -59,7 +59,6 @@ async def analyze_content(state: dict[str, Any]) -> dict[str, Any]:
         severity = "critical" if has_sensitive else "high"
 
     return {
-        **state,
         "analysis": {
             "issues": issues,
             "issue_count": len(issues),

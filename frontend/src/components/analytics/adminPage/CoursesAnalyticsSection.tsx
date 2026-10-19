@@ -13,6 +13,7 @@ import { CoursesLessonsCharts } from '@/components/analytics/adminPage/CoursesLe
 import { CoursesModuleDetailDialog } from '@/components/analytics/adminPage/CoursesModuleDetailDialog';
 import { CoursesProgressMatrixPanel } from '@/components/analytics/adminPage/CoursesProgressMatrixPanel';
 import {
+  buildCourseTeamRollup,
   CoursesAnalyticsHeader,
   type CoursesView,
 } from '@/components/analytics/adminPage/coursesAnalyticsUi';
@@ -26,6 +27,9 @@ import {
   AdminPill,
   AdminScoreCell,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { ChartCard } from '@/components/analytics/ui/ChartCard';
+import { FunnelBars } from '@/components/analytics/ui/FunnelBars';
+import { Leaderboard } from '@/components/analytics/ui/Leaderboard';
 import { Input } from '@/components/ui/input';
 import {
   fetchCoursesSection,
@@ -42,6 +46,7 @@ import {
 } from '@/lib/analytics/mapAdminAnalyticsApi';
 import type { LessonCardData } from '@/lib/analytics/coursesAnalyticsDerived';
 import {
+  analyticsRangeMetricsCaption,
   analyticsRangeQueryKey,
   effectiveRangeDays,
   type AnalyticsDateRange,
@@ -97,7 +102,7 @@ function CoursesTableSearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
+        className="h-9 rounded-[10px] border-[color:var(--line2)] bg-transparent pl-9 text-sn-sm shadow-none"
         aria-label={placeholder}
       />
     </div>
@@ -117,10 +122,11 @@ export function CoursesAnalyticsSection({
   const [selectedCourseId, setSelectedCourseId] = useState<string>(
     () => initialData.courses[0]?.id ?? '',
   );
-  const [view, setView] = useState<CoursesView>('lessons');
+  const [view, setView] = useState<CoursesView>('reps');
   const [query, setQuery] = useState('');
   const [selectedLesson, setSelectedLesson] = useState<LessonCardData | null>(null);
   const rangeDays = effectiveRangeDays(dateRange);
+  const periodLabel = analyticsRangeMetricsCaption(dateRange);
 
   const sectionQuery = useQuery({
     queryKey: ['admin-analytics-courses-section', rangeKey, selectedCourseId],
@@ -166,10 +172,18 @@ export function CoursesAnalyticsSection({
   );
 
   const lessonById = useMemo(() => new Map(lessons.map((l) => [l.moduleId, l])), [lessons]);
-  const atRiskLessons = useMemo(
-    () => lessons.filter((l) => l.health !== 'on_track').length,
+  const attentionLessons = useMemo(
+    () =>
+      lessons
+        .filter((l) => l.health !== 'on_track')
+        .sort((a, b) => {
+          const rank = { behind: 0, at_risk: 1, on_track: 2 };
+          return rank[a.health] - rank[b.health] || a.order - b.order;
+        }),
     [lessons],
   );
+  const atRiskLessons = attentionLessons.length;
+  const teamRollup = useMemo(() => buildCourseTeamRollup(repRows), [repRows]);
 
   const q = query.trim().toLowerCase();
 
@@ -220,7 +234,55 @@ export function CoursesAnalyticsSection({
         repCount={repRows.length}
         summary={summary}
         atRiskLessons={atRiskLessons}
+        attentionLessons={attentionLessons}
+        onSelectLesson={openLesson}
+        teamRollup={teamRollup}
+        periodLabel={periodLabel}
       />
+
+      <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>
+        <ChartCard
+          title="Whole-team certification funnel"
+          subtitle={`${teamRollup.enrolled} enrolled · ${teamRollup.started} started · ${teamRollup.certified} certified`}
+        >
+          <FunnelBars
+            steps={(() => {
+              const assigned = teamRollup.enrolled;
+              const started = teamRollup.started;
+              const completed = teamRollup.completed;
+              const certified = teamRollup.certified;
+              const base = assigned || 1;
+              return [
+                { label: 'Assigned', count: assigned, pct: assigned ? 100 : 0 },
+                { label: 'Started', count: started, pct: Math.round((started / base) * 100) },
+                { label: 'Completed', count: completed, pct: Math.round((completed / base) * 100) },
+                { label: 'Certified', count: certified, pct: Math.round((certified / base) * 100) },
+              ];
+            })()}
+            emptyTitle="No one enrolled yet"
+            emptyHint="Assign this course to see the funnel."
+          />
+        </ChartCard>
+        <ChartCard
+          title="Team leaderboard"
+          subtitle={`${teamRollup.scoredCount} scored · ranked by score, then progress`}
+        >
+          <Leaderboard
+            rows={[...repRows]
+              .sort((a, b) => (b.avgScore ?? -1) - (a.avgScore ?? -1) || b.progressPct - a.progressPct)
+              .slice(0, 8)
+              .map((row) => ({
+                id: row.userId,
+                name: row.name,
+                pct: row.progressPct,
+                valueLabel: row.avgScore != null ? String(Math.round(row.avgScore)) : `${row.progressPct}%`,
+                meta: `${REP_STATUS[row.status]?.label ?? row.status}${row.currentModule ? ` · ${row.currentModule}` : ''}`,
+              }))}
+            emptyTitle="No reps yet"
+            emptyHint="Rankings appear after someone is enrolled."
+          />
+        </ChartCard>
+      </div>
 
       {view === 'lessons' ? (
         <CoursesLessonsCharts
@@ -384,6 +446,7 @@ export function CoursesAnalyticsSection({
           <AdminDetailTable
             scrollable
             primaryColumn={1}
+            bareToolbar
             toolbar={
               <div className="flex w-full flex-wrap items-center justify-between gap-3">
                 <CoursesTableSearch
@@ -482,6 +545,7 @@ export function CoursesAnalyticsSection({
           <AdminDetailTable
             scrollable
             primaryColumn={0}
+            bareToolbar
             toolbar={
               <div className="flex w-full flex-wrap items-center justify-between gap-3">
                 <CoursesTableSearch

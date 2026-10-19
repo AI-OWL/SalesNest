@@ -308,12 +308,13 @@ textarea {
 }
 
 /* Global heading consistency across all app pages.
-   h1 / .sn-page-title use Newsreader. Everything else stays Inter. */
+   h1 / .sn-page-title use Inter roman semibold (same face as empty-state titles
+   like “No teammates yet”). */
 .sn-headings-consistent h1,
 .sn-page-title {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--text-xl);
-  font-weight: 500;
+  font-weight: 600;
   font-style: normal;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -325,29 +326,30 @@ textarea {
   letter-spacing: -0.015em;
 }
 
-/* Empty-state headline. Newsreader italic, never below 20px. */
+/* Empty-state headline. Same Inter semibold as page titles, never below 20px. */
 .sn-empty-title {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--text-xl);
-  font-style: italic;
-  font-weight: 500;
+  font-style: normal;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
 }
 
-/* Hero only. Newsreader, 36–40px. */
+/* Hero only. Inter roman semibold, 36–40px. */
 .sn-hero-title {
-  font-family: var(--font-display);
+  font-family: var(--font-sans);
   font-size: var(--text-2xl);
   font-style: normal;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
 
-/* Dashboard welcome. Inter, so greetings are not the Newsreader page-title face.
+/* Dashboard welcome / Good afternoon — same Inter roman semibold as page titles.
    Specificity beats `.sn-headings-consistent h1`. */
-.sn-home-welcome-title {
+.sn-home-welcome-title,
+.sn-dashboard-welcome {
   font-family: var(--font-sans);
   font-size: var(--text-2xl);
   font-weight: 600;
@@ -391,7 +393,7 @@ textarea {
 
 @layer base {
   :root {
-    /* ===== App font — Inter for UI, Newsreader for page titles ===== */
+    /* ===== App font — Inter for UI and page titles ===== */
     --font-app: var(--font-sans);
 
     /* ===== Core Canvas =====

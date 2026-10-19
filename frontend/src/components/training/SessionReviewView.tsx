@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -65,6 +65,8 @@ type SessionReviewViewProps = {
   practiceAgainBusy?: boolean;
   /** When false, practice button stays disabled until a target scenario URL is ready. */
   practiceAgainReady?: boolean;
+  /** Call recording + objection replay, shown above coaching. */
+  recordingSlot?: ReactNode;
 };
 
 const METRICS: { key: keyof ScoreBreakdown; label: string; icon: typeof MessageSquare }[] = [
@@ -409,6 +411,7 @@ export function SessionReviewView({
   onPracticeAgain,
   practiceAgainBusy = false,
   practiceAgainReady = true,
+  recordingSlot,
 }: SessionReviewViewProps) {
   const ready = coaching?.status === 'ready' && Boolean(coaching.scores);
   // Transcript often lands before scores. Treat missing coaching as still processing
@@ -490,6 +493,8 @@ export function SessionReviewView({
           ) : null}
         </div>
       </header>
+
+      {recordingSlot}
 
       <section aria-labelledby="coaching-feedback-heading" className="space-y-4">
         <h2

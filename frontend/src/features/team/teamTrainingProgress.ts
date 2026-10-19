@@ -105,6 +105,7 @@ export type TrainingProgressRep = {
   stage: TeamTrainingProgressStage
   sessionCount: number
   averageScore: number | null
+  lastActiveAt: string | null
 }
 
 function dimAverage(dimensions: Record<SkillRadarDimension, number> | undefined): number | null {
@@ -160,6 +161,7 @@ export function buildTrainingProgressReps(
       stage,
       sessionCount: input.sessionCount ?? 0,
       averageScore: input.averageScore,
+      lastActiveAt: input.lastActiveAt ?? null,
     })
   }
 

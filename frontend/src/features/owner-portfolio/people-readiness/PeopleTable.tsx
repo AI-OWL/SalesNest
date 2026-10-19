@@ -52,17 +52,33 @@ export type PeopleKpi = {
   priorMuted?: boolean;
 };
 
-export function PeopleKpiRow({ metrics }: { metrics: PeopleKpi[] }) {
-  const cols =
-    metrics.length <= 3
+export function PeopleKpiRow({
+  metrics,
+  /** From `lg`, fit every card in one row (for 4–5 catalog style KPIs). */
+  singleRow,
+}: {
+  metrics: PeopleKpi[];
+  singleRow?: boolean;
+}) {
+  const cols = singleRow
+    ? metrics.length === 5
+      ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+      : metrics.length === 4
+        ? 'grid-cols-2 lg:grid-cols-4'
+        : metrics.length === 3
+          ? 'grid-cols-3'
+          : 'grid-cols-2 lg:grid-cols-3'
+    : metrics.length <= 3
       ? 'sm:grid-cols-3'
       : metrics.length === 4
         ? 'sm:grid-cols-2 xl:grid-cols-4'
         : 'sm:grid-cols-2 xl:grid-cols-3';
 
+  const compact = singleRow && metrics.length >= 4;
+
   return (
-    <section aria-label="Key metrics" className="shrink-0">
-      <div className={cn('grid grid-cols-1 gap-3 sm:gap-4', cols)}>
+    <section aria-label="Key metrics" className="shrink-0 min-w-0">
+      <div className={cn('grid grid-cols-1 gap-2 sm:gap-3 lg:gap-2.5', cols)}>
         {metrics.map((m, i) => (
           <WorkspaceKpiStatisticCard
             key={m.title}
@@ -74,6 +90,7 @@ export function PeopleKpiRow({ metrics }: { metrics: PeopleKpi[] }) {
             headerIcon={m.icon}
             headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.blue}
             motionDelayMs={i * 40}
+            density={compact ? 'compact' : 'default'}
             onClick={m.onClick}
             selected={m.selected}
             ariaLabel={m.onClick ? (m.ariaLabel ?? `Open ${m.title} breakdown`) : undefined}

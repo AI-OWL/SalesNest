@@ -197,7 +197,10 @@ export function VoicePerformanceBoard({
 
   if (rows.length === 0) {
     return (
-      <AdminBlock title="Rep performance" subtitle="Scores, consistency, and trajectory in Training Hub.">
+      <AdminBlock
+        title="Whole-team rep performance"
+        subtitle={`${rows.length} practicing · scores, consistency, and trajectory from Training Hub.`}
+      >
         <EmptyPanel
           title="No practice yet"
           hint="When reps run Training Hub sessions, this board fills with scores and trends."
@@ -288,6 +291,7 @@ export function VoicePerformanceBoard({
           density="compact"
           scrollable
           primaryColumn={1}
+          bareToolbar
           toolbar={
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-1">
@@ -319,7 +323,7 @@ export function VoicePerformanceBoard({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search reps or skills"
-                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
+                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-transparent pl-9 text-sn-sm shadow-none"
                   aria-label="Search rep roster"
                 />
               </div>

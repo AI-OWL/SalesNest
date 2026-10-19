@@ -1,7 +1,9 @@
 'use client';
 
+import { ChevronRight } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { AnalyticsCard, CardHeading, EmptyPanel, ToneChip } from '@/components/analytics/analyticsUi';
+import { ADMIN_MICRO_LABEL } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { DonutChart, type DonutChartSegment } from '@/components/ui/donut-chart';
 import type { LessonHealthBucket } from '@/lib/analytics/coursesAnalyticsDerived';
 import { cn } from '@/lib/utils';
@@ -76,7 +78,6 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
 
   const focusLabel = activeBucket?.label ?? 'Lessons';
   const visibleLessons = activeBucket?.lessons ?? [];
-  const hiddenCount = Math.max(0, visibleLessons.length - 5);
 
   return (
     <AnalyticsCard className="flex h-full min-w-0 flex-col">
@@ -84,13 +85,13 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
         title="Lesson health"
         subtitle={
           onTrackPct === 100
-            ? 'All lessons are on track for this course.'
-            : `${onTrackPct}% on track · select a status to inspect lessons.`
+            ? 'Every lesson is on track.'
+            : `${onTrackPct}% on track across this course.`
         }
       />
 
-      <div className="mt-3 space-y-2.5">
-        <div className="flex h-1.5 overflow-hidden rounded-full bg-[color:var(--s2)]">
+      <div className="mt-4 flex min-h-0 flex-1 flex-col gap-4">
+        <div className="flex h-2 overflow-hidden rounded-full bg-[color:var(--s2)] ring-1 ring-[color:var(--line2)]/60">
           {ALL_BUCKETS.map((health) => {
             const bucket = bucketMap.get(health);
             const count = bucket?.count ?? 0;
@@ -103,23 +104,24 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
                 type="button"
                 onClick={() => setFocused(health)}
                 className={cn(
-                  'h-full transition-opacity',
-                  active ? 'opacity-100' : 'opacity-70 hover:opacity-100',
+                  'h-full min-w-[6px] transition-[opacity,transform] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[color:var(--blue)]',
+                  active ? 'opacity-100' : 'opacity-75 hover:opacity-100',
                 )}
                 style={{ width: `${pct}%`, background: BUCKET_COLOR[health] }}
                 title={`${bucket?.label ?? health}: ${count}`}
                 aria-label={`${bucket?.label ?? health}, ${count} lessons`}
+                aria-pressed={active}
               />
             );
           })}
         </div>
 
-        <div className="flex items-start gap-4">
-          <div className="shrink-0 pt-0.5">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 sm:flex-row sm:items-start">
+          <div className="flex shrink-0 justify-center sm:justify-start">
             <DonutChart
               data={segments}
-              size={108}
-              strokeWidth={13}
+              size={116}
+              strokeWidth={14}
               highlightOnHover
               peerHoveredLabel={activeBucket?.label ?? null}
               onSegmentHover={(seg) => {
@@ -129,19 +131,17 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
               }}
               centerContent={
                 <div className="text-center">
-                  <p className="text-sn-lg font-semibold tabular-nums leading-none text-[color:var(--t1)]">
+                  <p className="text-sn-xl font-semibold tabular-nums leading-none tracking-[-0.02em] text-[color:var(--t1)]">
                     {onTrackPct}%
                   </p>
-                  <p className="mt-1 text-[9px] font-medium uppercase tracking-[0.08em] text-[color:var(--t2)]">
-                    On track
-                  </p>
+                  <p className={cn('mt-1', ADMIN_MICRO_LABEL)}>On track</p>
                 </div>
               }
             />
           </div>
 
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="flex flex-wrap gap-1.5">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+            <div className="flex flex-wrap gap-2">
               {ALL_BUCKETS.map((health) => {
                 const bucket = bucketMap.get(health);
                 const count = bucket?.count ?? 0;
@@ -152,20 +152,21 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
                     key={health}
                     type="button"
                     onClick={() => setFocused(health)}
+                    aria-pressed={active}
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sn-xs font-medium transition-colors',
+                      'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sn-xs font-semibold transition-colors',
                       active
-                        ? 'border-[color:color-mix(in_oklab,var(--blue)_35%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--t1)]'
-                        : 'border-[color:var(--line2)] bg-[color:var(--s2)]/30 text-[color:var(--t2)] hover:text-[color:var(--t1)]',
+                        ? 'border-[color:color-mix(in_oklab,var(--blue)_40%,var(--line2))] bg-[color:var(--bt)] text-[color:var(--t1)] shadow-[0_1px_2px_rgba(0,0,0,0.06)]'
+                        : 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)] hover:border-[color:var(--line2)] hover:text-[color:var(--t1)]',
                     )}
                   >
                     <span
-                      className="size-1.5 shrink-0 rounded-full"
+                      className="size-2 shrink-0 rounded-full ring-2 ring-[color:var(--s1)]"
                       style={{ background: BUCKET_COLOR[health] }}
                       aria-hidden
                     />
                     {bucket!.label}
-                    <ToneChip tone={BUCKET_TONE[health]} className="ml-0.5 min-h-0 px-1.5 py-0 text-sn-xs">
+                    <ToneChip tone={BUCKET_TONE[health]} className="min-h-0 px-1.5 py-0 text-[10px]">
                       {count}
                     </ToneChip>
                   </button>
@@ -173,34 +174,59 @@ export function CoursesLessonHealthPanel({ buckets, totalLessons, onSelectLesson
               })}
             </div>
 
-            <div className="rounded-[10px] border border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-3 py-2.5">
-              <p className="text-sn-xs font-semibold uppercase tracking-[0.06em] text-[color:var(--t2)]">
-                {focusLabel}
-              </p>
+            <div
+              className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s1)]/50"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-[color:var(--line2)] px-3 py-2.5">
+                <p className={ADMIN_MICRO_LABEL}>{focusLabel}</p>
+                <span className="text-sn-xs tabular-nums text-[color:var(--t3)]">
+                  {visibleLessons.length} lesson{visibleLessons.length === 1 ? '' : 's'}
+                </span>
+              </div>
               {visibleLessons.length === 0 ? (
-                <p className="mt-1.5 text-sn-xs text-[color:var(--t2)]">No lessons in this bucket.</p>
+                <p className="px-3 py-4 text-sn-sm text-[color:var(--t2)]">No lessons in this bucket.</p>
               ) : (
-                <ul className="mt-1.5 space-y-1">
-                  {visibleLessons.slice(0, 5).map((lesson) => (
-                    <li key={lesson.moduleId} className="min-w-0">
-                      {onSelectLesson ? (
-                        <button
-                          type="button"
-                          onClick={() => onSelectLesson(lesson.moduleId)}
-                          className="block w-full truncate text-left text-sn-xs text-[color:var(--t2)] transition-colors hover:text-[color:var(--blue)]"
-                        >
-                          {lesson.title}
-                        </button>
-                      ) : (
-                        <span className="block truncate text-sn-xs text-[color:var(--t2)]">
+                <ul className="max-h-[min(14rem,40vh)] min-h-0 overflow-y-auto overscroll-contain p-1.5">
+                  {visibleLessons.map((lesson) => {
+                    const interactive = Boolean(onSelectLesson);
+                    const rowClass = cn(
+                      'flex w-full min-w-0 items-center gap-2 rounded-[10px] px-2.5 py-2 text-left transition-colors',
+                      interactive && 'hover:bg-[color:var(--s2)]/80 group',
+                    );
+                    const content = (
+                      <>
+                        <span
+                          className="size-1.5 shrink-0 rounded-full"
+                          style={{ background: BUCKET_COLOR[activeHealth] }}
+                          aria-hidden
+                        />
+                        <span className="min-w-0 flex-1 truncate text-sn-sm font-medium text-[color:var(--t1)]">
                           {lesson.title}
                         </span>
-                      )}
-                    </li>
-                  ))}
-                  {hiddenCount > 0 ? (
-                    <li className="text-sn-xs text-[color:var(--t2)]">+{hiddenCount} more</li>
-                  ) : null}
+                        {interactive ? (
+                          <ChevronRight
+                            className="size-4 shrink-0 text-[color:var(--t3)] transition-transform group-hover:translate-x-0.5 group-hover:text-[color:var(--blue)]"
+                            aria-hidden
+                          />
+                        ) : null}
+                      </>
+                    );
+                    return (
+                      <li key={lesson.moduleId}>
+                        {interactive ? (
+                          <button
+                            type="button"
+                            onClick={() => onSelectLesson!(lesson.moduleId)}
+                            className={rowClass}
+                          >
+                            {content}
+                          </button>
+                        ) : (
+                          <div className={rowClass}>{content}</div>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </div>

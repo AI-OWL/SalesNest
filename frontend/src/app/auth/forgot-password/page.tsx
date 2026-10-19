@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { AtSign, Loader2, Mail } from 'lucide-react'
 import { useAuthStore, isLocalMode } from '@/store/authStore'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { AuthAlert, AuthShellLayout } from '@/components/ui/auth-shell-layout'
+import { AuthAlert, AuthFieldInput, AuthShellLayout } from '@/components/ui/auth-shell-layout'
+import { cn } from '@/lib/utils'
 
 export default function ForgotPasswordPage() {
   const { resetPasswordForEmail, checkEmailExists } = useAuthStore()
@@ -107,7 +107,7 @@ export default function ForgotPasswordPage() {
           <form onSubmit={handleSubmit} className="space-y-2">
             <p className="text-start text-sn-xs text-[color:var(--text-subhead)]">Work email</p>
             <div className="relative">
-              <Input
+              <AuthFieldInput
                 id="reset-email"
                 type="email"
                 placeholder="name@company.com"
@@ -116,9 +116,9 @@ export default function ForgotPasswordPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 disabled={loading || isLocalMode}
-                className="peer h-10 border-[color:var(--border)] bg-[color:var(--bg3)] ps-9 text-sm text-[color:var(--text)] placeholder:text-[color:var(--text-40)] hover:border-[color:var(--border-hover)] focus-visible:border-[color:var(--brand)] focus-visible:ring-[color:color-mix(in_oklab,var(--brand)_22%,transparent)] focus-visible:ring-offset-0"
+                className="peer ps-9"
               />
-              <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 text-[color:var(--text-40)] peer-disabled:opacity-50">
+              <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center justify-center ps-3 text-[#94a3b8] peer-disabled:opacity-50">
                 <AtSign className="size-4" aria-hidden />
               </div>
             </div>

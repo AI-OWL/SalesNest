@@ -25,7 +25,6 @@ async def merge_results(state: dict[str, Any]) -> dict[str, Any]:
         ingest_status = "compliance_issue"
 
     return {
-        **state,
         "has_issue": has_issue,
         "ingest_status": ingest_status,
         "attention_clusters": attention_clusters,

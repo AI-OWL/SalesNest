@@ -36,7 +36,7 @@ def require_provision_service_key(
 
 
 @router.post("/provision-org", response_model=ProvisionOrgAdminResponse)
-async def provision_org_admin(
+def provision_org_admin(
     payload: ProvisionOrgAdminRequest,
     db: Session = Depends(get_db),
     _: None = Depends(require_provision_service_key),

@@ -11,6 +11,7 @@ import {
   Track,
 } from 'livekit-client';
 import type { LiveKitTokenPayload } from '@/features/voice/livekit/fetchLiveKitToken';
+import { startCallRecording, stopCallRecording } from '@/features/voice/livekit/callRecorder';
 
 const log = createLogger('voice.livekit');
 
@@ -148,6 +149,7 @@ export async function connectLiveKitVoice(
     await room.connect(payload.livekit_url, payload.token);
     await room.localParticipant.setMicrophoneEnabled(true);
     await agentJoinedPromise;
+    if (activeRoom === room) startCallRecording(room, payload.session_id);
   } catch (err) {
     log.error('livekit_connect_failed', withError(err));
     if (agentJoinTimer) clearTimeout(agentJoinTimer);
@@ -166,6 +168,7 @@ export async function connectLiveKitVoice(
 
 export async function disconnectLiveKitVoice(): Promise<void> {
   if (!activeRoom) return;
+  void stopCallRecording();
   try {
     activeRoom.removeAllListeners();
     await activeRoom.disconnect();

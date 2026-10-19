@@ -11,6 +11,7 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db, get_db_session
 from app.features.auth.context import AuthContext, get_auth_context
@@ -31,8 +32,10 @@ _MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 
 
 async def _run(fn):
+    # Service methods use a sync SQLAlchemy Session; calling them on the event loop
+    # stalls every request (and /health) on this single-worker API.
     try:
-        result = fn()
+        result = await run_in_threadpool(fn)
         if inspect.isawaitable(result):
             return await result
         return result

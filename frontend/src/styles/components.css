@@ -146,18 +146,14 @@
 
 .sn-sidebar__section-label {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.07em;
   color: var(--t2);
   padding: 0 10px;
-  margin: 14px 0 4px;
+  margin: 20px 0 4px;
   white-space: nowrap;
   overflow: hidden;
-}
-
-.sn-sidebar__section-label:first-of-type {
-  margin-top: 10px;
 }
 
 .sn-sidebar__section-toggle {
@@ -778,6 +774,35 @@
 .sn-data-table thead th [class*='--t1'],
 .sn-data-table tbody td [class*='--t1'] {
   color: inherit;
+}
+
+/* Blue primary actions in table cells (e.g. Branches → Invite admin). */
+.sn-data-table tbody td .sn-table-primary-btn,
+.sn-data-table tbody td .sn-table-primary-btn svg {
+  color: #fff;
+}
+
+/* Analytics card inner placeholders — low contrast on --s1 / --s3, not page --bg */
+.sn-analytics-placeholder {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--t1) 5%, var(--s1)) 0%,
+    color-mix(in oklab, var(--t1) 9%, var(--s1)) 40%,
+    color-mix(in oklab, var(--t1) 5%, var(--s1)) 80%
+  );
+  background-size: 200% auto;
+  animation: sn-shimmer 1.6s linear infinite;
+  border-radius: var(--r-sm, 6px);
+}
+
+html.dark .sn-analytics-placeholder {
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--t1) 6%, var(--s3)) 0%,
+    color-mix(in oklab, var(--t1) 11%, var(--s3)) 40%,
+    color-mix(in oklab, var(--t1) 6%, var(--s3)) 80%
+  );
+  background-size: 200% auto;
 }
 
 /* table-05 chrome for raw HTML tables and shared shells */

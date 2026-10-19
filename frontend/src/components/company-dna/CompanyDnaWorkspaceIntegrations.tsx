@@ -87,7 +87,9 @@ function ConnectedWorkspaceCard({
           {meta.defaultDescription}
         </p>
         <p className="mt-3 text-sn-xs text-[color:var(--t3)]">
-          Last sync · {formatWorkspaceSyncTime(connection.last_sync_at)}
+          {connection.last_sync_at
+            ? `Last sync · ${formatWorkspaceSyncTime(connection.last_sync_at)}`
+            : 'Not synced yet'}
         </p>
         {connection.last_sync_error ? (
           <p className="mt-1 text-sn-xs text-[#ff6b6b]">{connection.last_sync_error}</p>

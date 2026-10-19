@@ -12,7 +12,6 @@ async def detect_coaching(state: dict[str, Any]) -> dict[str, Any]:
     provider = state.get("provider")
     signals = await detect_signals_from_payloads(payloads, provider=provider, use_llm=True)
     return {
-        **state,
         "coaching_signals": [s.model_dump(mode="json") for s in signals],
         "coaching_signal_count": len(signals),
     }

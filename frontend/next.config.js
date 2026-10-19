@@ -30,6 +30,23 @@ const nextConfig = {
       'framer-motion',
     ],
   },
+  // Links already stored in notifications, emails, and shares point at routes the app no longer serves.
+  async redirects() {
+    return [
+      { source: '/practice-desk', destination: '/open-house', permanent: false },
+      { source: '/practice-desk/:path*', destination: '/open-house', permanent: false },
+      {
+        source: '/dashboard/:section(clients|engagement|generation|metering|reliability|support)',
+        destination: '/ops/:section',
+        permanent: false,
+      },
+      { source: '/ops/finance', destination: '/ops/metering', permanent: false },
+      { source: '/ops/marketing', destination: '/ops/leads', permanent: false },
+      { source: '/ops/people', destination: '/ops/clients', permanent: false },
+      { source: '/leads', destination: '/notifications', permanent: false },
+      { source: '/leads/:path*', destination: '/notifications', permanent: false },
+    ]
+  },
   // Allow Spline to load scenes from their CDN
   async headers() {
     return [

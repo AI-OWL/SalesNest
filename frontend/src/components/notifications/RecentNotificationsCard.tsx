@@ -1,22 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api/authFetch';
-import { ActivityNoticeCard, formatActivityAgo } from '@/components/ui/activity-notice-card';
-import { filterNotificationsForRole } from '@/lib/notifications/roleFilter';
-import {
-  notificationActivityVisual,
-  severityActivityVisual,
-} from '@/lib/notifications/activityVisual';
+import { ActivityTimeline } from '@/components/ui/timeline-3';
 import { dismissOpsNotification, readDismissedOpsNotifications } from '@/lib/notifications/opsDismiss';
-import { useAuthStore } from '@/store/authStore';
-import { requestNotificationsRefresh } from '@/lib/notifications/inboxEvents';
+import { NOTIFICATION_POLL_EVENT, requestNotificationsRefresh } from '@/lib/notifications/inboxEvents';
+import { notificationHref, resolveAppHref } from '@/lib/notifications/notificationHref';
+import {
+  groupTimelineEvents,
+  mapNotificationToTimelineEvent,
+} from '@/lib/notifications/activityTimeline';
 import {
   fetchPlatformNotifications,
   markPlatformNotificationRead,
 } from '@/features/platform-ops/api/services';
 import type { PlatformNotification } from '@/features/platform-ops/api/types';
+import { cn } from '@/lib/utils';
+import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
+import { TrainingInProgressNotice } from '@/components/workspace/ops/TrainingInProgressNotice';
+import type { OpsCourseCard, OpsModuleCallout } from '@/components/workspace/ops/useWorkspaceOpsData';
 
 type InboxNotification = {
   id: string;
@@ -28,96 +31,136 @@ type InboxNotification = {
   created_at: string;
 };
 
-const PAGE_SIZE = 4;
+/** Visible rows per page — keeps the card height aligned with Company Information. */
+const PAGE_SIZE = 5;
+/** Pull a larger window once; page client-side so Next/Prev is instant and reliable. */
+const FETCH_LIMIT = 60;
+
+export type TrainingFallback = {
+  courses: OpsCourseCard[];
+  lowPassModules?: OpsModuleCallout[];
+};
 
 export function RecentNotificationsCard({
   className,
   source = 'inbox',
+  trainingFallback,
 }: {
   className?: string;
   source?: 'inbox' | 'platform';
+  /** When the inbox is empty, show Training in progress (notification-style). */
+  trainingFallback?: TrainingFallback;
 }) {
   if (source === 'platform') {
     return <PlatformActivityCard className={className} />;
   }
-  return <InboxActivityCard className={className} />;
+  return <InboxActivityCard className={className} trainingFallback={trainingFallback} />;
 }
 
-function InboxActivityCard({ className }: { className?: string }) {
+function InboxActivityCard({
+  className,
+  trainingFallback,
+}: {
+  className?: string;
+  trainingFallback?: TrainingFallback;
+}) {
   const router = useRouter();
-  const role = useAuthStore((s) => s.role);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<InboxNotification[]>([]);
-  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
 
-  const load = useCallback(
-    async (nextPage: number) => {
-      const { data, error } = await api.get<{
-        notifications: InboxNotification[];
-        total: number;
-      }>(`/api/notifications?page=${nextPage}&limit=${PAGE_SIZE}&filter=all`);
-      if (error || !data) {
-        setItems([]);
-        setTotal(0);
-        return;
-      }
-      const rows = filterNotificationsForRole(data.notifications ?? [], role);
-      setItems(rows);
-      setTotal(data.total ?? rows.length);
-    },
-    [role],
-  );
+  const load = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await api.get<{
+      notifications: InboxNotification[];
+      total: number;
+    }>(`/api/notifications?page=1&limit=${FETCH_LIMIT}&filter=all`);
+    setLoading(false);
+    if (error || !data) return;
+    setItems(data.notifications ?? []);
+  }, []);
 
   useEffect(() => {
-    void load(page);
-  }, [load, page]);
+    void load();
+  }, [load]);
+
+  useEffect(() => {
+    const refresh = () => void load();
+    window.addEventListener(NOTIFICATION_POLL_EVENT, refresh);
+    return () => window.removeEventListener(NOTIFICATION_POLL_EVENT, refresh);
+  }, [load]);
+
+  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
+
+  const pageItems = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return items.slice(start, start + PAGE_SIZE);
+  }, [items, page]);
+
+  const groups = useMemo(() => {
+    const events = pageItems.map((item) =>
+      mapNotificationToTimelineEvent(item, notificationHref(item) ?? '/notifications'),
+    );
+    return groupTimelineEvents(events);
+  }, [pageItems]);
+
+  const showTrainingFallback = !loading && items.length === 0 && Boolean(trainingFallback);
 
   return (
-    <ActivityNoticeCard
-      className={className}
-      title="Recent activity"
-      viewAllHref="/notifications"
-      pageSize={PAGE_SIZE}
-      page={page}
-      totalItems={total}
-      onPageChange={setPage}
-      serverPaged
-      emptyTitle="All clear"
-      emptySubtitle="No notifications yet."
-      onDelete={async (id) => {
-        const { error } = await api.delete(`/api/notifications/${id}`);
-        if (error) throw new Error(error);
-        requestNotificationsRefresh();
-        const nextTotal = Math.max(0, total - 1);
-        const lastPage = Math.max(1, Math.ceil(nextTotal / PAGE_SIZE));
-        const nextPage = Math.min(page, lastPage);
-        if (nextPage !== page) setPage(nextPage);
-        else await load(nextPage);
-      }}
-      items={items.map((item) => {
-        const visual = notificationActivityVisual(item.type);
-        return {
-          id: item.id,
-          title: item.title,
-          subtitle: item.body,
-          meta: formatActivityAgo(item.created_at),
-          tone: visual.tone,
-          icon: visual.icon,
-          unread: !item.is_read,
-          onSelect: () => {
-            if (!item.is_read) void api.post(`/api/notifications/${item.id}/read`);
-            if (item.action_url) router.push(item.action_url);
-            else router.push('/notifications');
-          },
-        };
-      })}
-    />
+    <section
+      className={cn(
+        ENTERPRISE_SURFACE_STATIC,
+        'flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-5',
+        className,
+      )}
+    >
+      {showTrainingFallback ? (
+        <TrainingInProgressNotice
+          embedded
+          courses={trainingFallback!.courses}
+          lowPassModules={trainingFallback!.lowPassModules}
+          className="min-h-0 flex-1"
+        />
+      ) : (
+        <ActivityTimeline
+          embedded
+          className="min-h-0 flex-1"
+          title="Recent activity"
+          description="Notifications, billing, reps, performance, and call alerts."
+          groups={groups}
+          updateCount={items.length}
+          viewAllHref="/notifications"
+          loading={loading}
+          emptyTitle="All clear"
+          emptySubtitle="No notifications yet."
+          page={page}
+          pageCount={pageCount}
+          onPageChange={setPage}
+          onEventSelect={(event) => {
+            const item = items.find((row) => row.id === event.id);
+            if (item && !item.is_read) {
+              setItems((current) =>
+                current.map((row) => (row.id === item.id ? { ...row, is_read: true } : row)),
+              );
+              void api.post(`/api/notifications/${item.id}/read`).then(() => requestNotificationsRefresh());
+            }
+            router.push(event.href || '/notifications');
+          }}
+        />
+      )}
+    </section>
   );
 }
 
 function PlatformActivityCard({ className }: { className?: string }) {
   const router = useRouter();
+  const [page, setPage] = useState(1);
   const [items, setItems] = useState<PlatformNotification[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
@@ -126,6 +169,8 @@ function PlatformActivityCard({ className }: { className?: string }) {
       setItems((data.items ?? []).filter((item) => !hidden.has(item.id)));
     } catch {
       setItems([]);
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -133,37 +178,65 @@ function PlatformActivityCard({ className }: { className?: string }) {
     void load();
   }, [load]);
 
-  return (
-    <ActivityNoticeCard
-      className={className}
-      title="Recent activity"
-      viewAllHref="/ops/notifications"
-      pageSize={PAGE_SIZE}
-      emptyTitle="All clear"
-      emptySubtitle="No platform alerts right now."
-      onDelete={async (id) => {
-        await markPlatformNotificationRead(id);
-        dismissOpsNotification(id);
-        setItems((current) => current.filter((item) => item.id !== id));
-      }}
-      items={items.map((item) => {
-        const visual = severityActivityVisual(item.severity);
-        const href = item.href || undefined;
-        return {
+  const pageCount = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+  const pageItems = useMemo(() => {
+    const start = (page - 1) * PAGE_SIZE;
+    return items.slice(start, start + PAGE_SIZE);
+  }, [items, page]);
+
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
+
+  const groups = useMemo(() => {
+    const events = pageItems.map((item) =>
+      mapNotificationToTimelineEvent(
+        {
           id: item.id,
+          type: item.severity || 'system',
           title: item.title,
-          subtitle: item.body,
-          meta: formatActivityAgo(item.created_at),
-          tone: visual.tone,
-          icon: visual.icon,
-          unread: item.status === 'unread',
-          onSelect: () => {
-            if (item.status === 'unread') void markPlatformNotificationRead(item.id);
-            if (href) router.push(href);
-            else router.push('/ops/notifications');
-          },
-        };
-      })}
-    />
+          body: item.body,
+          created_at: item.created_at,
+          action_url: item.href,
+          is_read: item.status !== 'unread',
+        },
+        resolveAppHref(item.href) ?? '/ops/notifications',
+      ),
+    );
+    return groupTimelineEvents(events);
+  }, [pageItems]);
+
+  return (
+    <section
+      className={cn(
+        ENTERPRISE_SURFACE_STATIC,
+        'flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden p-5',
+        className,
+      )}
+    >
+      <ActivityTimeline
+        embedded
+        className="min-h-0 flex-1"
+        title="Recent activity"
+        description="Platform alerts that need your attention."
+        groups={groups}
+        updateCount={items.length}
+        viewAllHref="/ops/notifications"
+        loading={loading}
+        emptyTitle="All clear"
+        emptySubtitle="No platform alerts right now."
+        page={page}
+        pageCount={pageCount}
+        onPageChange={setPage}
+        onEventSelect={(event) => {
+          const item = items.find((row) => row.id === event.id);
+          if (item?.status === 'unread') {
+            void markPlatformNotificationRead(item.id);
+            dismissOpsNotification(item.id);
+          }
+          router.push(event.href || '/ops/notifications');
+        }}
+      />
+    </section>
   );
 }

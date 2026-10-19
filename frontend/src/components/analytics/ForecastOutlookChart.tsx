@@ -59,11 +59,18 @@ export function ForecastOutlookChart({
   points,
   unit = '',
   height = 220,
+  accent = 'var(--blue)',
+  forecast,
 }: {
   points: ForecastPoint[];
   unit?: string;
   height?: number;
+  /** Stroke and fill for the observed series. */
+  accent?: string;
+  /** Dashed pace line. Defaults to the observed color. */
+  forecast?: string;
 }) {
+  const forecastColor = forecast ?? accent;
   const gradientId = useId().replace(/:/g, '');
   const actualCount = points.filter((point) => point.actual != null).length;
   if (actualCount < 2) {
@@ -81,8 +88,8 @@ export function ForecastOutlookChart({
           <ComposedChart data={rows(points)} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <defs>
               <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--blue)" stopOpacity={0.38} />
-                <stop offset="100%" stopColor="var(--blue)" stopOpacity={0.04} />
+                <stop offset="0%" stopColor={accent} stopOpacity={0.38} />
+                <stop offset="100%" stopColor={accent} stopOpacity={0.04} />
               </linearGradient>
             </defs>
             <CartesianGrid stroke="var(--line2)" strokeDasharray="3 4" vertical={false} />
@@ -115,26 +122,26 @@ export function ForecastOutlookChart({
               dataKey="bandSpan"
               stackId="band"
               stroke="none"
-              fill="var(--pu)"
-              fillOpacity={0.22}
+              fill={accent}
+              fillOpacity={0.16}
               isAnimationActive={false}
               legendType="none"
             />
             <Area
               type="monotone"
               dataKey="actual"
-              stroke="var(--blue)"
+              stroke={accent}
               strokeWidth={2.5}
               fill={`url(#${gradientId})`}
               connectNulls={false}
               isAnimationActive={false}
-              dot={{ r: 3, fill: 'var(--blue)', strokeWidth: 0 }}
+              dot={{ r: 3, fill: accent, strokeWidth: 0 }}
               activeDot={{ r: 5 }}
             />
             <Line
               type="monotone"
               dataKey="forecast"
-              stroke="var(--pu)"
+              stroke={forecastColor}
               strokeWidth={2.5}
               strokeDasharray="6 4"
               dot={false}
@@ -146,15 +153,15 @@ export function ForecastOutlookChart({
       </div>
       <div className="mt-3 flex flex-wrap gap-3 text-sn-xs text-[color:var(--t2)]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-4 rounded-full bg-[color:var(--blue)]" />
+          <span className="h-0.5 w-4 rounded-full" style={{ background: accent }} />
           Observed
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-4 rounded-full border-t-2 border-dashed border-[color:var(--pu)]" />
+          <span className="h-0.5 w-4 rounded-full border-t-2 border-dashed" style={{ borderColor: forecastColor }} />
           If this pace holds
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="size-2.5 rounded-sm bg-[color:var(--pu)]/30" />
+          <span className="size-2.5 rounded-sm" style={{ background: accent, opacity: 0.3 }} />
           Recent range
         </span>
       </div>

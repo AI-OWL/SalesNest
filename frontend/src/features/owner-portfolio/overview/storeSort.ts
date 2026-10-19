@@ -44,9 +44,22 @@ export function snapshotHealthLabel(key: SnapshotHealthKey): string {
   }
 }
 
+/** One short line for snapshot table/cards — not the long portfolio score paragraph. */
+export function snapshotHealthSubline(
+  store: StoreSnapshot,
+  rank?: { rank: number; of: number } | null,
+): string {
+  if (store.data_insufficient) return 'Gathering data';
+  const label = snapshotHealthLabel(snapshotHealthKey(store));
+  if (!rank || rank.of <= 1) return label;
+  if (rank.rank === 1) return `${label} · needs attention first`;
+  if (rank.rank === rank.of) return `${label} · strongest`;
+  return label;
+}
+
+/** Advanced filters only (health bands use SnapshotHealthPills). */
 export function countActiveSnapshotFilters(filters: SnapshotFilters): number {
   return (
-    filters.health.length +
     filters.types.length +
     filters.regions.length +
     filters.cities.length +
@@ -65,6 +78,26 @@ export function healthTone(band: string): 'red' | 'amber' | 'green' {
   if (band === 'red') return 'red';
   if (band === 'yellow') return 'amber';
   return 'green';
+}
+
+/** Seven daily points ending at current health; slope from `trend_7d`. */
+export function healthScoreTrendSeries(end: number, trend7d: number): number[] {
+  const start = Math.max(0, Math.min(100, end - trend7d));
+  const n = 7;
+  return Array.from({ length: n }, (_, i) =>
+    Math.round(start + ((end - start) * i) / (n - 1)),
+  );
+}
+
+export function storeHealthTrendSeries(store: StoreSnapshot): number[] {
+  if (store.data_insufficient) return [];
+  return healthScoreTrendSeries(store.health_score, store.trend_7d);
+}
+
+export function healthTrendStroke(delta: number): string {
+  if (delta > 0) return 'var(--g)';
+  if (delta < 0) return 'var(--r)';
+  return 'var(--t3)';
 }
 
 export function accentBarClass(_band: string): string {

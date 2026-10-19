@@ -146,7 +146,11 @@ export function buildVoiceSummary(data: VoiceLiveAnalyticsPayload): VoiceSummary
     needsCoachingReps: data.needs_coaching_reps ?? 0,
     weakestSkill: data.weakest_skill,
     weakestSkillScore: data.weakest_skill_score,
-    activeReps: data.per_rep.length,
+    // Prefer server rollup; otherwise count reps who actually practiced in range.
+    activeReps:
+      data.summary?.active_reps != null
+        ? Number(data.summary.active_reps)
+        : data.per_rep.filter((r) => (r.session_count ?? 0) > 0).length,
   };
 }
 

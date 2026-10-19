@@ -8,7 +8,8 @@ export const SETTINGS_PANEL = cn(
 export const SETTINGS_FIELD_LABEL = 'block text-sn-xs font-medium text-[color:var(--t2)]'
 
 export const SETTINGS_PRIMARY_BUTTON = cn(
-  'rounded-xl bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold text-white hover:opacity-90 disabled:opacity-50',
+  'rounded-xl bg-[color:var(--blue)] px-4 py-2 text-sn-sm font-semibold !text-white hover:!text-white hover:opacity-90 disabled:opacity-50',
+  '[&_svg]:!text-white',
 )
 
 /** Filled controls for Settings — matches workspace / analytics form rhythm. */

@@ -1,27 +1,25 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { AnalyticsErrorCard } from '@/components/analytics/ui/ChartCard';
+import { AnalyticsMotionProvider, MOTION, TIMELINE } from '@/components/analytics/ui/motion';
+import { Reveal } from '@/components/analytics/ui/Reveal';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
-  ENTERPRISE_SURFACE_PANEL,
 } from '@/components/layout/enterprisePageChrome';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
-import {
-  AdminAnalyticsSkeleton,
-  PANEL_MOTION,
-  SELECT_TRIGGER_COMPACT,
-} from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { SELECT_TRIGGER_COMPACT } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { AnalyticsReportReading, mapReportConversations, readingForSection } from '@/components/analytics/adminPage/AnalyticsReportReading';
+import { AnalyticsSuite } from '@/features/analytics/suite/AnalyticsSuite';
 import { TeamAnalyticsSection } from '@/components/analytics/adminPage/TeamAnalyticsSection';
 import { CoursesAnalyticsSection } from '@/components/analytics/adminPage/CoursesAnalyticsSection';
 import { VoiceLiveAnalyticsSection } from '@/components/analytics/adminPage/VoiceLiveAnalyticsSection';
 import { CrmIntegrationsAnalyticsSection } from '@/components/analytics/adminPage/CrmIntegrationsAnalyticsSection';
 import { OnboardingDnaAnalyticsSection } from '@/components/analytics/adminPage/OnboardingDnaAnalyticsSection';
-import { A_EASE, A_FOCUS } from '@/components/analytics/analyticsUi';
+import { A_FOCUS } from '@/components/analytics/analyticsUi';
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import {
   Select,
@@ -60,8 +58,8 @@ import {
 
 const SECTION_TABS = [
   { id: 'team' as const, label: 'Team' },
-  { id: 'courses' as const, label: 'Training' },
-  { id: 'voice' as const, label: 'Training Hub' },
+  { id: 'courses' as const, label: 'Courses' },
+  { id: 'voice' as const, label: 'Voice practice' },
   { id: 'crm' as const, label: 'CRM' },
   { id: 'onboarding' as const, label: 'Onboarding' },
 ] as const;
@@ -83,6 +81,9 @@ export default function AdminAnalyticsPage() {
   const setSelectedTeamId = useAdminAnalyticsStore((s) => s.setSelectedTeamId);
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(DEFAULT_ANALYTICS_DATE_RANGE);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [sequence, setSequence] = useState<'full' | 'idle'>('full');
+  const [quickActive, setQuickActive] = useState(false);
+  const skipQuickRef = useRef(true);
 
   useEffect(() => {
     const param = searchParams.get('section');
@@ -125,6 +126,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 90_000,
+    placeholderData: keepPreviousData,
     enabled: section === 'team',
   });
 
@@ -136,6 +138,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 90_000,
+    placeholderData: keepPreviousData,
     enabled: section === 'team' || section === 'courses',
   });
 
@@ -158,6 +161,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     enabled: section === 'team',
   });
 
@@ -180,6 +184,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     enabled: true,
   });
 
@@ -191,6 +196,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     enabled: section === 'crm',
   });
 
@@ -202,6 +208,7 @@ export default function AdminAnalyticsPage() {
       return res.data;
     },
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
     enabled: section === 'onboarding',
   });
 
@@ -317,6 +324,56 @@ export default function AdminAnalyticsPage() {
     (section === 'onboarding' && gapsQuery.error) ||
     null;
 
+  const contentReady = !sectionLoading && !sectionError;
+
+  useEffect(() => {
+    const end = window.setTimeout(() => setSequence('idle'), MOTION.fullSequenceMs);
+    return () => window.clearTimeout(end);
+  }, []);
+
+  useEffect(() => {
+    if (skipQuickRef.current) {
+      skipQuickRef.current = false;
+      return;
+    }
+    setQuickActive(true);
+    const end = window.setTimeout(() => setQuickActive(false), MOTION.quickSequenceMs);
+    return () => window.clearTimeout(end);
+  }, [section, dateRange, selectedTeamId]);
+
+  const retrySection = useCallback(() => {
+    if (section === 'team') {
+      void overviewQuery.refetch();
+      void progressQuery.refetch();
+      void flagsQuery.refetch();
+      void managerBriefQuery.refetch();
+      return;
+    }
+    if (section === 'courses') {
+      void coursesSectionQuery.refetch();
+      return;
+    }
+    if (section === 'voice') {
+      void voiceQuery.refetch();
+      return;
+    }
+    if (section === 'crm') {
+      void crmQuery.refetch();
+      return;
+    }
+    void gapsQuery.refetch();
+  }, [
+    section,
+    overviewQuery,
+    progressQuery,
+    flagsQuery,
+    managerBriefQuery,
+    coursesSectionQuery,
+    voiceQuery,
+    crmQuery,
+    gapsQuery,
+  ]);
+
   const conversations = useMemo(
     () => mapReportConversations(voiceQuery.data?.recent_conversations),
     [voiceQuery.data?.recent_conversations],
@@ -339,31 +396,42 @@ export default function AdminAnalyticsPage() {
       }),
     [section, dateRange, sectionInsight, voiceQuery.data],
   );
-  const showDateRange = section !== 'onboarding';
+  const showDateRange = true;
   const showTeamFilter = section === 'team';
 
   return (
-    <div className={cn('w-full bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
+    <AnalyticsMotionProvider sequence={sequence} quickActive={quickActive}>
+    <div className={cn('w-full min-w-0 overflow-x-clip bg-[color:var(--bg)]', ENTERPRISE_PAGE_TYPOGRAPHY)}>
       <div className={ENTERPRISE_MAIN_SCROLL_CLASS}>
-        <motion.header
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: A_EASE }}
-          className="flex flex-col gap-5"
-        >
+        <header className="flex flex-col gap-5">
           <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
-            <div className="min-w-0 flex-1">
+            <Reveal delay={TIMELINE.headerTitle} className="min-w-0 flex-1">
               <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
                 Analytics
               </p>
               <h1 className="mt-1.5 text-[clamp(1.45rem,2.4vw,1.7rem)] font-semibold leading-[1.2] tracking-[-0.035em] text-[color:var(--t1)]">
                 {section === 'team'
                   ? wording.manager.screens.analytics.defaultView
-                  : (sectionMeta?.label ?? 'Analytics')}
+                  : section === 'voice'
+                    ? 'Voice practice'
+                    : section === 'courses'
+                      ? 'Courses'
+                      : section === 'crm'
+                        ? 'CRM and integrations'
+                        : section === 'onboarding'
+                          ? 'Onboarding and DNA'
+                          : (sectionMeta?.label ?? 'Analytics')}
               </h1>
-            </div>
+              {section === 'voice' || section === 'courses' ? (
+                <p className="mt-1.5 max-w-[52ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
+                  {section === 'voice'
+                    ? 'Practice volume, scores, drop offs, and coaching needs for every practicing rep.'
+                    : 'Enrollment, lesson pass rates, and per rep progress for the selected course.'}
+                </p>
+              ) : null}
+            </Reveal>
 
-            <div className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+            <Reveal delay={TIMELINE.headerControls} className="flex w-full shrink-0 flex-col items-stretch gap-2.5 sm:w-auto sm:flex-row sm:items-center">
               {showTeamFilter ? (
                 <Select value={selectedTeamId} onValueChange={setSelectedTeamId}>
                   <SelectTrigger
@@ -391,93 +459,107 @@ export default function AdminAnalyticsPage() {
                   ariaLabel="Analytics time range"
                 />
               ) : null}
+            </Reveal>
+          </div>
+
+          <Reveal delay={TIMELINE.headerTabs}>
+            <div className="overflow-x-auto border-b border-[color:var(--line2)]">
+              <PageSectionTabBar
+                tabs={SECTION_TABS}
+                active={section}
+                onChange={handleSectionChange}
+                ariaLabel="Analytics section"
+                className="min-w-max gap-6 sm:gap-7"
+              />
+            </div>
+          </Reveal>
+        </header>
+
+        <div className="mt-6 min-w-0 space-y-5 sm:space-y-6">
+          <AnalyticsSuite
+            section={section}
+            dateRange={dateRange}
+            overviewKpis={
+              overviewQuery.data?.workspace_kpis ??
+              teamAnalyticsQuery.data?.workspace_kpis ??
+              null
+            }
+            flaggedCount={flaggedIds.size}
+          />
+
+          <div className="border-t border-[color:var(--line2)] pt-5">
+            <p className="mb-3 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--t3)]">
+              Details
+            </p>
+            <div
+              key={section}
+              className={cn(
+                'min-w-0',
+                section === 'crm' ? 'space-y-3' : 'space-y-5 sm:space-y-6',
+              )}
+            >
+              {sectionError ? (
+                <AnalyticsErrorCard
+                  message={(sectionError as Error).message ?? 'Please try again.'}
+                  onRetry={retrySection}
+                />
+              ) : sectionLoading ? null : (
+                <>
+                  {section === 'team' ? (
+                    <>
+                      <Reveal delay={TIMELINE.infoRow}>
+                        <AnalyticsReportReading
+                          combined={combinedReading}
+                          conversations={conversations}
+                          selectedId={selectedConversation?.id ?? null}
+                          onSelect={setConversationId}
+                          periodLabel={analyticsRangeMetricsCaption(dateRange)}
+                        />
+                      </Reveal>
+                      <TeamAnalyticsSection
+                        reps={reps}
+                        heatmap={scopedHeatmap}
+                        completion={completion}
+                        flaggedIds={flaggedIds}
+                        teamFiltered={teamFiltered}
+                        dateRange={dateRange}
+                        managerBrief={managerBriefQuery.data ?? null}
+                        workspaceKpis={
+                          overviewQuery.data?.workspace_kpis ??
+                          teamAnalyticsQuery.data?.workspace_kpis ??
+                          null
+                        }
+                        scoreDistribution={
+                          overviewQuery.data?.score_distribution ??
+                          teamAnalyticsQuery.data?.score_distribution ??
+                          []
+                        }
+                      />
+                    </>
+                  ) : section === 'courses' && coursesSectionQuery.data ? (
+                    <CoursesAnalyticsSection
+                      sectionData={coursesSectionQuery.data}
+                      dateRange={dateRange}
+                      heatmap={scopedHeatmap}
+                    />
+                  ) : section === 'voice' && voiceQuery.data ? (
+                    <VoiceLiveAnalyticsSection
+                      data={voiceQuery.data}
+                      dateRange={dateRange}
+                      focusConversation={selectedConversation}
+                    />
+                  ) : section === 'crm' && crmQuery.data ? (
+                    <CrmIntegrationsAnalyticsSection data={crmQuery.data} dateRange={dateRange} />
+                  ) : section === 'onboarding' && gapsQuery.data ? (
+                    <OnboardingDnaAnalyticsSection sectionData={gapsQuery.data} />
+                  ) : null}
+                </>
+              )}
             </div>
           </div>
-
-          <div className="overflow-x-auto border-b border-[color:var(--line2)]">
-            <PageSectionTabBar
-              tabs={SECTION_TABS}
-              active={section}
-              onChange={handleSectionChange}
-              ariaLabel="Analytics section"
-              className="min-w-max gap-6 sm:gap-7"
-            />
-          </div>
-        </motion.header>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`${section}:${selectedTeamId}:${rangeKey}:${sectionLoading ? 'load' : 'ready'}`}
-            className={cn(
-              'mt-6',
-              section === 'crm' ? 'space-y-3' : 'space-y-5 sm:space-y-6',
-            )}
-            {...PANEL_MOTION}
-          >
-            {sectionError ? (
-              <section className={cn(ENTERPRISE_SURFACE_PANEL, 'p-8 text-center sm:p-10')}>
-                <p className="text-sn-base font-semibold tracking-[-0.015em] text-[color:var(--t1)]">
-                  Could not load this view
-                </p>
-                <p className="mx-auto mt-1.5 max-w-[46ch] text-sn-sm leading-[1.55] text-[color:var(--t2)]">
-                  {(sectionError as Error).message ?? 'Please try again.'}
-                </p>
-              </section>
-            ) : sectionLoading ? (
-              <AdminAnalyticsSkeleton />
-            ) : (
-              <>
-                <AnalyticsReportReading
-                  combined={combinedReading}
-                  conversations={conversations}
-                  selectedId={selectedConversation?.id ?? null}
-                  onSelect={setConversationId}
-                  periodLabel={analyticsRangeMetricsCaption(dateRange)}
-                />
-                {section === 'team' ? (
-                  <TeamAnalyticsSection
-                    reps={reps}
-                    heatmap={scopedHeatmap}
-                    completion={completion}
-                    flaggedIds={flaggedIds}
-                    teamFiltered={teamFiltered}
-                    dateRange={dateRange}
-                    managerBrief={managerBriefQuery.data ?? null}
-                    workspaceKpis={
-                      overviewQuery.data?.workspace_kpis ??
-                      teamAnalyticsQuery.data?.workspace_kpis ??
-                      null
-                    }
-                    scoreDistribution={
-                      overviewQuery.data?.score_distribution ??
-                      teamAnalyticsQuery.data?.score_distribution ??
-                      []
-                    }
-                  />
-                ) : section === 'courses' && coursesSectionQuery.data ? (
-                  <CoursesAnalyticsSection
-                    sectionData={coursesSectionQuery.data}
-                    dateRange={dateRange}
-                    heatmap={scopedHeatmap}
-                  />
-                ) : section === 'voice' && voiceQuery.data ? (
-                  <VoiceLiveAnalyticsSection
-                    data={voiceQuery.data}
-                    dateRange={dateRange}
-                    focusConversation={selectedConversation}
-                  />
-                ) : section === 'crm' && crmQuery.data ? (
-                  <CrmIntegrationsAnalyticsSection data={crmQuery.data} dateRange={dateRange} />
-                ) : section === 'onboarding' && gapsQuery.data ? (
-                  <OnboardingDnaAnalyticsSection sectionData={gapsQuery.data} />
-                ) : (
-                  <AdminAnalyticsSkeleton />
-                )}
-              </>
-            )}
-          </motion.div>
-        </AnimatePresence>
+        </div>
       </div>
     </div>
+    </AnalyticsMotionProvider>
   );
 }

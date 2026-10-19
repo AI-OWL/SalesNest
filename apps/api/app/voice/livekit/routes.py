@@ -7,6 +7,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from starlette.concurrency import run_in_threadpool
 
 from app.features.auth import AuthContext, get_auth_context
 from app.features.auth.routes import get_token
@@ -127,7 +128,7 @@ async def internal_session_complete(
     except Exception as exc:
         log.warning("session.abandon_check_skip session_id=%s error=%s", sid, exc)
 
-    persist_voice_transcript_to_db(sid, entries)
+    await run_in_threadpool(persist_voice_transcript_to_db, sid, entries)
 
     try:
         from app.features.feedback.background import schedule_report_card_generation

@@ -1,5 +1,6 @@
-import { InAppRouteLoading } from '@/components/layout/InAppRouteLoading';
+import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 
+/** Same in-app loader as admin Analytics: top bar only. */
 export default function HatchLearnAnalyticsLoading() {
-  return <InAppRouteLoading label="Loading analytics" embedded skeleton="analytics" />;
+  return <RouteMorphLoading label="Loading analytics" variant="embedded" />;
 }

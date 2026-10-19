@@ -2,8 +2,9 @@
 
 import type { KeyboardEvent } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { MetricDetailPanel, type MetricExplain } from '@/components/ui/metric-detail-panel';
 import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
 import type { AnalyticsAccent } from '@/components/analytics/analyticsAccent';
 import { cn } from '@/lib/utils';
@@ -38,12 +39,10 @@ export type WorkspaceKpiStatisticCardProps = {
   /** When omitted or empty, the delta pill is hidden (no comparison available). */
   deltaDisplay?: string;
   tone?: WorkspaceKpiStatisticTone;
-  /**
-   * Lead-in for a period comparison ("Vs {comparisonLead}: …").
-   * Pass empty/omit to show supporting copy only via priorDisplay — no "Vs" phrasing.
-   */
+  /** @deprecated No longer rendered; put the explanation in `explain` instead. */
   comparisonLead?: string;
-  priorDisplay: string;
+  /** One short muted caption under the number. */
+  priorDisplay?: string;
   priorClassName?: string;
   className?: string;
   /** Staggered entrance delay (ms) for row polish. */
@@ -58,12 +57,19 @@ export type WorkspaceKpiStatisticCardProps = {
   selected?: boolean;
   /** Accessible name when the card is interactive. */
   ariaLabel?: string;
-  /** When true, supporting line uses quieter caption styling (e.g. category descriptions). */
+  /** @deprecated The caption is always muted now. */
   priorMuted?: boolean;
   /** Optional class for the large metric value (e.g. danger / warning / success tones). */
   valueClassName?: string;
   /** Tinted wash so neighboring cards stay distinct in light mode. */
   accent?: AnalyticsAccent;
+  /** When set (and no onClick), clicking opens a side panel that explains the number. */
+  explain?: MetricExplain;
+  /** Values over time, oldest first — draws a small trend line. */
+  trend?: number[];
+  loading?: boolean;
+  /** Tighter tile for dense KPI rows (e.g. five cards in one line). */
+  density?: 'default' | 'compact';
 };
 
 function DeltaPill({
@@ -124,8 +130,7 @@ export function StatisticsCard1({ title, value, lastMonthValue, delta, suffix }:
       valueDisplay={suffix ? `${value}${suffix}` : value}
       deltaDisplay={deltaDisplay}
       tone={tone}
-      comparisonLead="last month"
-      priorDisplay={lastMonthValue}
+      priorDisplay={`Last month: ${lastMonthValue}`}
     />
   );
 }
@@ -133,49 +138,143 @@ export function StatisticsCard1({ title, value, lastMonthValue, delta, suffix }:
 const KPI_TILE_SURFACE =
   'rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)] text-[color:var(--t1)] shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-[color:rgba(255,255,255,0.12)] dark:bg-[color:var(--s3)] dark:shadow-[0_2px_12px_rgba(0,0,0,0.28)]';
 
+const NUMBER_PARTS = /^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/;
+
+/** Counts the numeric part of a display string up from zero on mount and when it changes. */
+function useCountUpDisplay(display: string, durationMs = 700): string {
+  const match = NUMBER_PARTS.exec(display);
+  const target = match ? Number(match[2].replace(/,/g, '')) : NaN;
+  const [shown, setShown] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!Number.isFinite(target)) return;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setShown(target);
+      return;
+    }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / durationMs);
+      setShown(target * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target, durationMs]);
+
+  if (!match || !Number.isFinite(target) || shown == null) return display;
+  const decimals = (match[2].split('.')[1] ?? '').length;
+  const grouped = match[2].includes(',');
+  const body = grouped
+    ? shown.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+    : shown.toFixed(decimals);
+  return `${match[1]}${body}${match[3]}`;
+}
+
+function Sparkline({ values, tone }: { values: number[]; tone: WorkspaceKpiStatisticTone }) {
+  const pts = values.filter((v) => Number.isFinite(v));
+  if (pts.length < 2) return null;
+  const min = Math.min(...pts);
+  const max = Math.max(...pts);
+  const span = max - min || 1;
+  const w = 96;
+  const h = 28;
+  const d = pts
+    .map((v, i) => `${i === 0 ? 'M' : 'L'}${((i / (pts.length - 1)) * w).toFixed(1)},${(h - 2 - ((v - min) / span) * (h - 4)).toFixed(1)}`)
+    .join(' ');
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-7 w-24 shrink-0 overflow-visible" aria-hidden>
+      <path
+        d={d}
+        fill="none"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={cn(
+          tone === 'up' && 'stroke-[color:var(--g)]',
+          tone === 'down' && 'stroke-[color:var(--r)]',
+          tone === 'neutral' && 'stroke-[color:var(--t3)]',
+        )}
+      />
+    </svg>
+  );
+}
+
 export function WorkspaceKpiStatisticCard({
   title,
   valueDisplay,
   deltaDisplay,
   tone = 'neutral',
-  comparisonLead = '',
+  comparisonLead: _comparisonLead,
   priorDisplay,
   priorClassName,
   className,
   motionDelayMs: _motionDelayMs = 0,
   headerIcon: HeaderIcon = BarChart2,
-  headerIconShellClassName: _headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
+  headerIconShellClassName = WORKSPACE_KPI_ICON_SHELL.neutral,
   onClick,
   selected = false,
   ariaLabel,
-  priorMuted = false,
+  priorMuted: _priorMuted,
   valueClassName: _valueClassName,
   accent: _accent = 'blue',
+  explain,
+  trend,
+  loading = false,
+  density = 'default',
 }: WorkspaceKpiStatisticCardProps) {
+  const compact = density === 'compact';
+  const [detailOpen, setDetailOpen] = useState(false);
   const metricValue = uiMetricPlaceholder(valueDisplay);
+  const animatedValue = useCountUpDisplay(metricValue);
   const showDelta = Boolean(deltaDisplay?.trim()) && !/^[-–—]$/.test(deltaDisplay!.trim());
-  const interactive = typeof onClick === 'function';
+  const handleClick = onClick ?? (explain ? () => setDetailOpen(true) : undefined);
+  const interactive = typeof handleClick === 'function' && !loading;
 
   const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!interactive) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      onClick();
+      handleClick?.();
     }
   };
 
+  if (loading) {
+    return (
+      <div
+        className={cn(
+          'flex flex-col justify-between gap-3 p-5',
+          compact ? 'min-h-[112px] gap-2 p-3.5' : 'min-h-[156px]',
+          KPI_TILE_SURFACE,
+          className,
+        )}
+        aria-busy="true"
+      >
+        <div className="flex items-start justify-between">
+          <span className="h-3.5 w-28 animate-pulse rounded bg-[color:var(--s4)]" />
+          <span className="size-9 animate-pulse rounded-xl bg-[color:var(--s4)]" />
+        </div>
+        <span className="h-9 w-20 animate-pulse rounded-lg bg-[color:var(--s4)]" />
+        <span className="h-3 w-24 animate-pulse rounded bg-[color:var(--s4)]" />
+      </div>
+    );
+  }
+
   return (
+    <>
     <motion.article
       initial={false}
       whileHover={interactive ? { y: -1 } : undefined}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
       aria-pressed={interactive ? selected : undefined}
-      aria-label={interactive ? (ariaLabel ?? title) : undefined}
-      onClick={interactive ? onClick : undefined}
+      aria-label={interactive ? (ariaLabel ?? `${title}: ${metricValue}. Open details`) : undefined}
+      onClick={interactive ? handleClick : undefined}
       onKeyDown={interactive ? handleKeyDown : undefined}
       className={cn(
-        'isolate flex min-h-[156px] min-w-0 flex-col overflow-hidden [hyphens:none]',
+        'isolate flex h-full min-w-0 flex-col overflow-hidden [hyphens:none]',
+        compact ? 'min-h-[112px]' : 'min-h-[156px]',
         KPI_TILE_SURFACE,
         'hover:border-[color:rgba(16,24,40,0.16)] hover:shadow-[0_4px_14px_rgba(16,24,40,0.08)]',
         'dark:hover:border-[color:rgba(255,255,255,0.18)] dark:hover:shadow-[0_4px_18px_rgba(0,0,0,0.35)]',
@@ -185,54 +284,74 @@ export function WorkspaceKpiStatisticCard({
         className,
       )}
     >
-      <div className="flex min-h-[156px] min-w-0 flex-col justify-between gap-3 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 text-sn-sm font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]">
+      <div
+        className={cn(
+          'flex h-full min-w-0 flex-col justify-between',
+          compact ? 'min-h-[112px] gap-2 p-3.5' : 'min-h-[156px] gap-3 p-5',
+        )}
+      >
+        <div className={cn('flex items-start justify-between', compact ? 'gap-2' : 'gap-3')}>
+          <h3
+            className={cn(
+              'min-w-0 flex-1 font-medium leading-snug tracking-normal text-[color:var(--t1)] [hyphens:none]',
+              compact ? 'text-sn-xs line-clamp-2' : 'text-sn-sm',
+            )}
+          >
             {title}
           </h3>
           <div
             className={cn(
-              'flex size-9 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
-              WORKSPACE_KPI_ICON_SHELL.neutral,
+              'flex shrink-0 items-center justify-center rounded-xl ring-1 ring-inset',
+              compact ? 'size-8' : 'size-9',
+              headerIconShellClassName,
             )}
             aria-hidden
           >
-            <HeaderIcon className="size-[18px]" strokeWidth={2} />
+            <HeaderIcon className={compact ? 'size-4' : 'size-[18px]'} strokeWidth={2} />
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-baseline gap-2.5">
-          <span
-            className={cn(
-              'min-w-0 max-w-full truncate text-[clamp(1.875rem,3.6vw,2.35rem)] font-semibold leading-[1.05] tracking-normal',
-              'text-[color:var(--t1)] [font-variant-numeric:tabular-nums] [hyphens:none]',
-            )}
-          >
-            {metricValue}
-          </span>
-          {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
-        </div>
-
-        <p className={cn('text-sn-xs leading-snug tracking-normal text-[color:var(--t2)] [hyphens:none]', priorClassName)}>
-          {comparisonLead ? (
-            <>
-              <span className="font-medium">Vs {comparisonLead}:</span>{' '}
-              <span className="font-semibold text-[color:var(--t1)] [font-variant-numeric:tabular-nums]">{priorDisplay}</span>
-            </>
-          ) : (
+        <div className="flex min-w-0 items-end justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-2">
             <span
               className={cn(
-                '[font-variant-numeric:tabular-nums]',
-                priorMuted
-                  ? 'font-normal text-[color:var(--t2)]'
-                  : 'font-semibold text-[color:var(--t1)]',
+                'min-w-0 max-w-full truncate font-semibold leading-[1.05] tracking-normal',
+                'text-[color:var(--t1)] [font-variant-numeric:tabular-nums] [hyphens:none]',
+                compact
+                  ? 'text-[clamp(1.35rem,2.2vw,1.75rem)]'
+                  : 'text-[clamp(1.875rem,3.6vw,2.35rem)]',
               )}
             >
-              {priorDisplay}
+              {animatedValue}
             </span>
-          )}
-        </p>
+            {showDelta ? <DeltaPill tone={tone} deltaDisplay={deltaDisplay!} /> : null}
+          </div>
+          {trend?.length ? <Sparkline values={trend} tone={tone} /> : null}
+        </div>
+
+        {priorDisplay ? (
+          <p
+            className={cn(
+              'truncate text-sn-xs leading-snug tracking-normal text-[color:var(--t3)] [font-variant-numeric:tabular-nums] [hyphens:none]',
+              priorClassName,
+            )}
+          >
+            {priorDisplay}
+          </p>
+        ) : null}
       </div>
     </motion.article>
+    {explain && !onClick ? (
+      <MetricDetailPanel
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+        title={title}
+        value={metricValue}
+        deltaDisplay={showDelta ? deltaDisplay : undefined}
+        tone={tone}
+        explain={explain}
+      />
+    ) : null}
+    </>
   );
 }

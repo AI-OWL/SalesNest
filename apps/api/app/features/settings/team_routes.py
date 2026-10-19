@@ -80,7 +80,7 @@ def _assert_same_org(auth: AuthContext, target: Profile) -> None:
 
 
 @router.get("/members", response_model=TeamMembersListResponse)
-async def list_team_members(
+def list_team_members(
     auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
@@ -108,7 +108,7 @@ async def list_team_members(
 
 
 @router.patch("/members/{member_id}/role", response_model=TeamMemberResponse)
-async def update_team_member_role(
+def update_team_member_role(
     member_id: UUID,
     body: UpdateMemberRoleBody,
     auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
@@ -138,7 +138,7 @@ async def update_team_member_role(
 
 
 @router.delete("/members/{member_id}")
-async def remove_team_member(
+def remove_team_member(
     member_id: UUID,
     auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),

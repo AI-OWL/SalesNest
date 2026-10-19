@@ -9,7 +9,12 @@ import {
 } from 'lucide-react';
 import type { AnalyticsTone } from '@/components/analytics/analyticsUi';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { cn } from '@/lib/utils';
+import { OWNER_TABLE_PAGINATION_CLASS } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import type { TopicCategory } from './api';
+
+/** Align “Showing X to Y” with table/card content inset. */
+export const BRIEFING_PAGINATION_CLASS = cn(OWNER_TABLE_PAGINATION_CLASS, 'px-4 pb-1 pt-3');
 
 export const TOPIC_META: Record<
   TopicCategory,
@@ -39,6 +44,21 @@ export function topicMeta(topic: string) {
   const key = topic as TopicCategory;
   return TOPIC_META[key] ?? TOPIC_META.people;
 }
+
+/** Digest flag priority 1 (low) through 5 (critical). Plain labels for owners. */
+export function digestPriorityWord(level: number): string {
+  if (level >= 5) return 'Critical';
+  if (level >= 4) return 'High';
+  if (level >= 3) return 'Medium';
+  return 'Low';
+}
+
+export function digestPriorityChip(level: number): string {
+  return digestPriorityWord(level);
+}
+
+/** Unread flags at or above this level count as “urgent”. */
+export const DIGEST_URGENT_PRIORITY = 4;
 
 export function formatRelativeTime(iso: string, now = new Date()): string {
   const ts = new Date(iso).getTime();

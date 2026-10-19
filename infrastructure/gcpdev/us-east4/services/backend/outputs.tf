@@ -18,6 +18,11 @@ output "deal_feed_bucket" {
   value       = google_storage_bucket.deal_feed.name
 }
 
+output "training_recordings_bucket" {
+  description = "Private Cloud Storage bucket for Training Hub practice-call recordings"
+  value       = google_storage_bucket.training_recordings.name
+}
+
 output "health_check" {
   description = "Health check ID for backend auto-healing"
   value       = module.backend.health_check

@@ -121,10 +121,6 @@ export function WeeklyDigestTab({
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <p className="max-w-xl text-sn-sm leading-relaxed text-[color:var(--t1)]/80">
-        Flags for this week. Review, act, or snooze.
-      </p>
-
       {positiveHighlight?.text ? (
         <div className="flex items-start gap-3 rounded-xl bg-[color:color-mix(in_oklab,var(--g)_6%,transparent)] px-5 py-4 ring-1 ring-[color:color-mix(in_oklab,var(--g)_20%,var(--line2))]">
           <ThumbsUp className="mt-0.5 size-4 shrink-0 text-[color:var(--g)]" aria-hidden />

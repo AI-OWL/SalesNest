@@ -630,10 +630,23 @@ async def prepare_human_agent_session(
     return await resolve_voice_bundle_for_training_session(ts, defer_greeting=defer_greeting)
 
 
+def _epoch_ms(raw: Any) -> Optional[int]:
+    try:
+        value = int(float(raw))
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
 def persist_voice_transcript_to_db(
-    training_session_id: str, history_messages: List[Dict[str, str]]
+    training_session_id: str, history_messages: List[Dict[str, Any]]
 ) -> None:
-    """Write user/assistant turns from ConversationHistory to session_transcripts."""
+    """Write user/assistant turns from ConversationHistory to session_transcripts.
+
+    Worker lines with ``started_at_ms`` / ``ended_at_ms`` keep their real wall-clock
+    times (used to cut objection clips from the call recording). Lines without them
+    are staggered after the previous line so ordering and duration still hold.
+    """
     try:
         sid = uuid.UUID(str(training_session_id))
     except ValueError:
@@ -641,16 +654,28 @@ def persist_voice_transcript_to_db(
         return
 
     rows: List[SessionTranscript] = []
-    base = datetime.now(timezone.utc)
-    # Stagger timestamps so duration and UI ordering reflect turn order (batch persist used one instant before).
+    base = datetime.now(timezone.utc).replace(microsecond=0)
+    prev_ts: Optional[datetime] = None
     idx = 0
     for msg in history_messages:
         role = msg.get("role")
-        content = (msg.get("content") or "").strip()
+        content = str(msg.get("content") or "").strip()
         if role not in ("user", "assistant") or not content:
             continue
         speaker = "user" if role == "user" else "ai"
-        ts = base.replace(microsecond=0) + timedelta(milliseconds=idx * 120)
+        started_ms = _epoch_ms(msg.get("started_at_ms"))
+        ended_ms = _epoch_ms(msg.get("ended_at_ms"))
+        meta: Dict[str, Any] = {"source": "human_voice_agent"}
+        if started_ms is not None:
+            ts = datetime.fromtimestamp(started_ms / 1000, tz=timezone.utc)
+            meta["started_at_ms"] = started_ms
+            if ended_ms is not None and ended_ms >= started_ms:
+                meta["ended_at_ms"] = ended_ms
+        else:
+            ts = base + timedelta(milliseconds=idx * 120)
+        if prev_ts is not None and ts <= prev_ts:
+            ts = prev_ts + timedelta(milliseconds=1)
+        prev_ts = ts
         idx += 1
         rows.append(
             SessionTranscript(
@@ -658,7 +683,7 @@ def persist_voice_transcript_to_db(
                 speaker=speaker,
                 message=content,
                 timestamp=ts,
-                transcript_metadata={"source": "human_voice_agent"},
+                transcript_metadata=meta,
             )
         )
 

@@ -26,6 +26,7 @@ import {
 } from '@/features/call-capture/postCallReviewData'
 import { callDurationLabel } from '@/features/call-capture/sessionUtils'
 import type { CoachingContext } from '@/features/call-capture/sessionsApi'
+import type { MetricExplain } from '@/components/ui/metric-detail-panel'
 
 export type CallStatusTier = 'excellent' | 'strong' | 'needs_attention' | 'at_risk'
 
@@ -172,6 +173,29 @@ export type StatCardModel = {
   subLabel: string
   variant: StatCardVariant
   skillKey?: PostCallDimensionKey
+}
+
+const SKILL_MEANING: Record<PostCallDimensionKey, string> = {
+  discovery: 'How well the rep asked questions to uncover what the buyer needs.',
+  talk_listen: 'How talk time was split between the rep and the buyer.',
+  objection_handling: 'How well pushback was acknowledged and answered.',
+  pitch_clarity: 'How clearly the product and its value were explained.',
+  closing: 'How well the rep asked for a next step or commitment.',
+  filler_words: 'How cleanly the rep spoke, with few fillers like “um” or “like”.',
+}
+
+/** Side-panel copy for a post-call stat card. */
+export function callStatExplain(card: StatCardModel & { cardType?: string }): MetricExplain {
+  if (card.cardType === 'talk_ratio') {
+    return {
+      meaning: 'How much of the call the rep was talking. The rest was the buyer.',
+      calculation: 'Measured from the transcript. Reps who listen more usually run better discovery.',
+    }
+  }
+  return {
+    meaning: card.skillKey ? SKILL_MEANING[card.skillKey] : card.subLabel || 'Overall score for this call.',
+    calculation: 'Scored out of 100 by AI from the call transcript. 65 and up is strong, 50–64 is okay, under 50 needs work.',
+  }
 }
 
 /** Green up / red down pill tone for workspace KPI cards. */

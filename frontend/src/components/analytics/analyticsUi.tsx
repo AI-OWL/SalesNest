@@ -1,8 +1,10 @@
 'use client';
 
 import type { ComponentType, ReactNode } from 'react';
-import { useState } from 'react';
-import { motion, type Variants } from 'framer-motion';
+import { Children, useState } from 'react';
+import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import { Reveal } from '@/components/analytics/ui/Reveal';
+import { MOTION, TIMELINE, useAnalyticsMotion } from '@/components/analytics/ui/motion';
 import { Check, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
@@ -20,7 +22,8 @@ export const A_CARD_TITLE =
   'text-sn-base font-semibold leading-[1.35] tracking-[-0.02em] text-[color:var(--t1)]';
 export const A_BODY =
   'text-sn-sm leading-[1.55] text-[color:color-mix(in_oklab,var(--t1)_84%,var(--t2))]';
-export const A_META = 'text-sn-xs leading-[1.5] text-[color:var(--t2)]';
+export const A_META =
+  'text-sn-xs leading-[1.5] text-[color:color-mix(in_oklab,var(--t1)_32%,var(--t2))]';
 export const A_NUM = 'font-semibold tabular-nums tracking-[-0.03em] text-[color:var(--t1)]';
 
 export const A_FOCUS =
@@ -51,19 +54,53 @@ export const A_STAGGER: Variants = {
 export function ViewMotion({
   children,
   className,
+  sequence = true,
 }: {
   children: ReactNode;
   className?: string;
+  /** When false, children own their own reveal timing (team tab). */
+  sequence?: boolean;
 }) {
+  const ctx = useAnalyticsMotion();
+  const reduce = useReducedMotion() === true;
+  const [intro] = useState(() => {
+    if (!ctx || reduce) return false;
+    return ctx.sequence === 'full' || ctx.quickActive;
+  });
+
+  if (!ctx) {
+    return (
+      <motion.div
+        className={cn(A_VIEW_STACK, className)}
+        initial="hidden"
+        animate="show"
+        variants={A_STAGGER}
+      >
+        {children}
+      </motion.div>
+    );
+  }
+
+  if (!sequence || !intro) {
+    return <div className={cn(A_VIEW_STACK, className)}>{children}</div>;
+  }
+
+  const items = Children.toArray(children).filter(Boolean);
   return (
-    <motion.div
-      className={cn(A_VIEW_STACK, className)}
-      initial="hidden"
-      animate="show"
-      variants={A_STAGGER}
-    >
-      {children}
-    </motion.div>
+    <div className={cn(A_VIEW_STACK, className)}>
+      {items.map((child, index) => (
+        <Reveal
+          key={index}
+          delay={
+            index === 0
+              ? TIMELINE.kpiCardsStart
+              : TIMELINE.chartsRow1Start + (index - 1) * TIMELINE.chartsRow1Stagger
+          }
+        >
+          {child}
+        </Reveal>
+      ))}
+    </div>
   );
 }
 

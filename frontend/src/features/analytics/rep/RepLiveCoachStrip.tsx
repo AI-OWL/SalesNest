@@ -17,9 +17,15 @@ import { isUiEmDash } from '@/lib/ui/uiEmptyDash';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { capSkillScore } from '@/components/analytics/SkillRadar';
 import type { WeeklyIntelligenceReport } from '@/components/analytics/WeeklyIntelligencePanel';
-import type { CallProfileData } from './RepDeepAnalytics';
+import type { CallProfileData } from './RepVoiceAnalytics';
 import { deltaQuip, formatSkillLabel, scoreVibe, skillMeta } from './repAnalyticsCopy';
-import { REP_ANALYTICS_CARD_SURFACE, REP_ANALYTICS_INSET_CARD_CLASS } from './repAnalyticsUi';
+import { A_CARD_TITLE, A_META, IconWell } from '@/components/analytics/analyticsUi';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import {
+  REP_ANALYTICS_CARD_SURFACE,
+  REP_ANALYTICS_INSET_CARD_CLASS,
+  REP_ANALYTICS_PRIMARY_BTN_CLASS,
+} from './repAnalyticsUi';
 
 type FrictionItem = { text: string; severity: string; frequency: number };
 type GoldenItem = { title: string };
@@ -173,14 +179,14 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
   return (
     <section
       aria-label="Live deal coach"
-      className={cn(REP_ANALYTICS_CARD_SURFACE, 'overflow-hidden rounded-[14px]')}
+      className={cn(REP_ANALYTICS_CARD_SURFACE, 'overflow-hidden')}
     >
-      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-stretch sm:gap-5 sm:p-6">
+      <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-stretch sm:gap-6 sm:p-6">
         <div className="min-w-0 flex-1 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-[color:var(--blue)]/15 px-2.5 py-0.5 text-sn-xs font-bold uppercase tracking-[0.1em] text-[color:var(--blue)]">
-              Live coach
-            </span>
+            <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+              Coach
+            </p>
             {vibe ? (
               <span className={cn('text-sn-xs font-semibold', vibe.className)}>
                 {vibe.label}
@@ -188,11 +194,9 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
               </span>
             ) : null}
           </div>
-          <h2 className="text-[clamp(1.1rem,2.2vw,1.35rem)] font-bold leading-snug tracking-[-0.03em] text-[color:var(--t1)]">
-            What to fix to close more deals
-          </h2>
-          <p className="max-w-[48ch] text-sn-sm leading-relaxed text-[color:var(--t2)]">
-            Pulled from your real scores, objections, and voice data. Tap a card for your next move.
+          <h2 className={A_CARD_TITLE}>What to work on next</h2>
+          <p className={cn('max-w-[52ch]', A_META)}>
+            Pulled from your scores, objections, and voice data. Pick a focus for the next move.
           </p>
 
           <div className="flex flex-wrap gap-1.5 pt-1">
@@ -202,10 +206,10 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
                 type="button"
                 onClick={() => setActive(i)}
                 className={cn(
-                  'rounded-full px-3 py-1.5 text-sn-xs font-semibold transition-all',
+                  'rounded-[10px] px-3 py-1.5 text-sn-xs font-semibold transition-colors',
                   i === active
-                    ? 'bg-[color:var(--blue)] text-white shadow-[0_2px_12px_rgba(79,142,247,0.35)]'
-                    : 'bg-[color:var(--s2)] text-[color:var(--t2)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--t1)]',
+                    ? 'bg-[color:var(--bt)] text-[color:var(--blue)]'
+                    : 'text-[color:var(--t2)] hover:bg-[color:var(--s2)] hover:text-[color:var(--t1)]',
                 )}
               >
                 {item.title.split(':')[0]}
@@ -221,15 +225,15 @@ export function RepLiveCoachStrip({ input }: { input: LiveCoachInput }) {
           )}
         >
           <div>
-            <div className="mb-2 flex items-center gap-2">
-              <Icon className="size-4 shrink-0 text-[color:var(--t1)]" aria-hidden />
+            <div className="mb-2 flex items-center gap-2.5">
+              <IconWell icon={Icon} shell={WORKSPACE_KPI_ICON_SHELL.blue} />
               <p className="text-sn-base font-semibold leading-snug text-[color:var(--t1)]">{current.title}</p>
             </div>
             <p className="text-sn-sm leading-relaxed text-[color:var(--t2)]">{current.body}</p>
           </div>
           <Link
             href={current.href}
-            className="mt-4 inline-flex h-9 w-fit items-center gap-1.5 rounded-lg bg-[color:var(--blue)] px-3.5 text-sn-xs font-semibold text-white transition-colors hover:bg-[color:var(--blue-h)]"
+            className={cn(REP_ANALYTICS_PRIMARY_BTN_CLASS, 'mt-4 w-fit')}
           >
             {current.action}
             <ChevronRight className="size-3.5" aria-hidden />

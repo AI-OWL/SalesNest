@@ -218,10 +218,10 @@ async def _active_clients_detail(db: AsyncSession) -> KpiDetailOut:
         "critical": "Critical clients",
     }
     segment_hrefs = {
-        "healthy": "/dashboard/engagement?health=healthy",
-        "watch": "/dashboard/engagement?risk_level=watch",
-        "at_risk": "/dashboard/engagement?risk_level=at_risk",
-        "critical": "/dashboard/engagement?risk_level=critical",
+        "healthy": "/ops/engagement?health=healthy",
+        "watch": "/ops/engagement?risk_level=watch",
+        "at_risk": "/ops/engagement?risk_level=at_risk",
+        "critical": "/ops/engagement?risk_level=critical",
     }
     segment_counts: dict[str, int] = {}
     for item in org_items:
@@ -235,7 +235,7 @@ async def _active_clients_detail(db: AsyncSession) -> KpiDetailOut:
             description=f"{count} client{'s' if count != 1 else ''} in this health band",
             severity=_severity_from_risk(segment),
             action_label="View clients",
-            href=segment_hrefs.get(segment, "/dashboard/clients"),
+            href=segment_hrefs.get(segment, "/ops/clients"),
         )
         for segment, count in sorted(
             segment_counts.items(),
@@ -256,7 +256,7 @@ async def _active_clients_detail(db: AsyncSession) -> KpiDetailOut:
                 organization_name=row["organization_name"],
                 occurred_at=row.get("occurred_at"),
                 action_label="Open client",
-                href="/dashboard/clients",
+                href="/ops/clients",
             )
         )
 
@@ -304,7 +304,7 @@ async def _at_risk_clients_detail(db: AsyncSession) -> KpiDetailOut:
                 severity=_severity_from_risk(org.risk_level),
                 organization_name=org.organization_name,
                 action_label="View health",
-                href="/dashboard/engagement",
+                href="/ops/engagement",
             )
         )
 
@@ -349,7 +349,7 @@ async def _open_incidents_detail(db: AsyncSession) -> KpiDetailOut:
                 organization_name=ticket.organization_name,
                 occurred_at=ticket.created_at,
                 action_label="Open ticket",
-                href="/dashboard/support",
+                href="/ops/support",
             )
         )
 
@@ -370,7 +370,7 @@ async def _open_incidents_detail(db: AsyncSession) -> KpiDetailOut:
                 organization_name=org_name,
                 occurred_at=row.get("created_at"),
                 action_label="View jobs",
-                href="/dashboard/generation",
+                href="/ops/generation",
             )
         )
 
@@ -385,7 +385,7 @@ async def _open_incidents_detail(db: AsyncSession) -> KpiDetailOut:
                 organization_name=row.get("organization_name"),
                 occurred_at=row.get("occurred_at"),
                 action_label="View reliability",
-                href="/dashboard/reliability",
+                href="/ops/reliability",
             )
         )
 
@@ -442,7 +442,7 @@ async def _platform_wau_detail(db: AsyncSession) -> KpiDetailOut:
                 severity="medium",
                 organization_name=org.organization_name,
                 action_label="View health",
-                href="/dashboard/engagement",
+                href="/ops/engagement",
             )
         )
 
@@ -459,7 +459,7 @@ async def _platform_wau_detail(db: AsyncSession) -> KpiDetailOut:
                 severity="low",
                 organization_name=org.organization_name,
                 action_label="View health",
-                href="/dashboard/engagement",
+                href="/ops/engagement",
             )
         )
 
@@ -483,7 +483,7 @@ async def _platform_wau_detail(db: AsyncSession) -> KpiDetailOut:
                 severity="low",
                 organization_name=org_name,
                 action_label="View API costs",
-                href="/dashboard/metering",
+                href="/ops/metering",
             )
         )
 

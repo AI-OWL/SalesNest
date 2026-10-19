@@ -36,6 +36,7 @@ import {
   type RepStatCardModel,
 } from '@/features/call-capture/repPostCallReviewData'
 import {
+  callStatExplain,
   SKILL_ICONS,
   talkDistribution,
 } from '@/features/call-capture/adminPostCallReviewData'
@@ -80,11 +81,11 @@ function RepStatCard({ card, index }: { card: RepStatCardModel; index: number })
       valueDisplay={card.valueDisplay}
       deltaDisplay={card.deltaLabel}
       tone={card.kpiTone}
-      comparisonLead=""
       priorDisplay={card.subLabel}
       motionDelayMs={index * 55}
       headerIcon={Icon}
       headerIconShellClassName={card.iconShellClass}
+      explain={callStatExplain(card)}
     />
   )
 }

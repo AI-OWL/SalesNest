@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { BookOpen, Clock3, GraduationCap, Users } from 'lucide-react';
@@ -13,10 +13,7 @@ import {
 import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { fetchCostAnalysis } from '@/features/owner-portfolio/api';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
-import {
-  OwnerKpiBreakdownDrawer,
-  useOwnerKpiDrawer,
-} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { useOwnerKpiDrawer } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
 import {
   OwnerSelectBranchEmpty,
   useOwnerActiveBranch,
@@ -27,10 +24,20 @@ import { PlanUsageTab } from '@/features/owner-portfolio/cost-analysis/PlanUsage
 import { RepUsageTab } from '@/features/owner-portfolio/cost-analysis/RepUsageTab';
 import {
   formatMinutes,
-  totalMeteredMinutes,
-  usagePct,
+  minutesKpiCaption,
 } from '@/features/owner-portfolio/cost-analysis/model';
+import {
+  computeCostAnalysisKpiTotals,
+  type CostAnalysisKpiKind,
+} from '@/features/owner-portfolio/cost-analysis/costAnalysisKpi';
+import { CostAnalysisKpiDrawer } from '@/features/owner-portfolio/cost-analysis/CostAnalysisKpiDrawer';
+import {
+  CostAnalysisReportDrawer,
+  type CostAnalysisSelection,
+} from '@/features/owner-portfolio/cost-analysis/CostAnalysisReportDrawer';
 import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/PeopleTable';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
+import { ViewMotion } from '@/components/analytics/analyticsUi';
 import { cn } from '@/lib/utils';
 
 const SECTION_TABS = [
@@ -52,7 +59,8 @@ export function OwnerCostAnalysisPage() {
   const searchParams = useSearchParams();
   const section = parseSection(searchParams.get('section'));
   const { activeId } = useOwnerActiveBranch();
-  const kpi = useOwnerKpiDrawer<'minutes' | 'seats' | 'courses' | 'sessions'>();
+  const kpi = useOwnerKpiDrawer<CostAnalysisKpiKind>();
+  const [selection, setSelection] = useState<CostAnalysisSelection | null>(null);
 
   const usage = useQuery({
     queryKey: ['owner-cost-analysis', activeId ?? 'none'],
@@ -85,7 +93,14 @@ export function OwnerCostAnalysisPage() {
     [router, searchParams],
   );
 
-  if (usage.isLoading && !usage.data) return null;
+  const model = usage.data;
+
+  const totals = useMemo(
+    () => (model ? computeCostAnalysisKpiTotals(model) : null),
+    [model],
+  );
+
+  if ((usage.isPending || usage.isFetching) && !model) return <OwnerPageLoading />;
 
   if (usage.error) {
     return (
@@ -102,20 +117,38 @@ export function OwnerCostAnalysisPage() {
     );
   }
 
-  if (!usage.data) return null;
+  if (!model || !totals) return <OwnerPageLoading />;
 
-  const model = usage.data;
-  const openKpi = (kind: 'minutes' | 'seats' | 'courses' | 'sessions', tab: SectionId) => {
-    if (kpi.kind !== kind) handleSectionChange(tab);
-    kpi.toggle(kind);
-  };
-  const minutesUsed = totalMeteredMinutes(model);
-  const minutesPct = usagePct(model.minutes.used, model.minutes.limit);
-  const seatsPct = usagePct(model.seats.used, model.seats.limit);
-  const lowCourses = [...model.courseUsage]
-    .sort((a, b) => (a.completionPct ?? 101) - (b.completionPct ?? 101))
-    .slice(0, 12);
-  const heavyReps = [...model.repUsage].sort((a, b) => b.minutes - a.minutes).slice(0, 12);
+  const openKpi = (kind: CostAnalysisKpiKind) => kpi.toggle(kind);
+
+  const minutesCaptionParts = [
+    minutesKpiCaption(model),
+    totals.minutesRemaining != null ? `${formatMinutes(totals.minutesRemaining)} still available` : null,
+  ].filter(Boolean);
+
+  const seatsCaptionParts = [
+    totals.seatsPct != null ? `${totals.seatsPct}% of your plan` : null,
+    totals.seatsRemaining > 0
+      ? `${totals.seatsRemaining} seat${totals.seatsRemaining === 1 ? '' : 's'} open`
+      : 'No seats left',
+    totals.pendingInvites > 0 ? `${totals.pendingInvites} invite${totals.pendingInvites === 1 ? '' : 's'} out` : null,
+  ].filter(Boolean);
+
+  const coursesCaptionParts = [
+    totals.publishedCourses > 0 ? `${totals.publishedCourses} live` : null,
+    totals.lowCompletionCourses > 0
+      ? `${totals.lowCompletionCourses} need attention`
+      : totals.draftCourses > 0
+        ? `${totals.draftCourses} in draft`
+        : null,
+  ].filter(Boolean);
+
+  const sessionsCaptionParts = [
+    totals.trainingSessions > 0 ? `${totals.avgSessionMinutes} min average` : null,
+    totals.activeLearners > 0
+      ? `${totals.activeLearners} rep${totals.activeLearners === 1 ? '' : 's'} active`
+      : null,
+  ].filter(Boolean);
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -135,186 +168,78 @@ export function OwnerCostAnalysisPage() {
         </div>
       ) : (
         <>
-          <OwnerPageStack
-            kpis={
-            <PeopleKpiRow
-              metrics={[
-                {
-                  title: 'Minutes used',
-                  value: formatMinutes(totalMeteredMinutes(model)),
-                  caption: model.periodLabel,
-                  icon: Clock3,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-                  onClick: () => openKpi('minutes', 'trend'),
-                  selected: kpi.kind === 'minutes',
-                },
-                {
-                  title: 'Seats',
-                  value: `${model.seats.used}/${model.seats.limit}`,
-                  caption: `${model.seats.remaining} remaining`,
-                  icon: Users,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-                  onClick: () => openKpi('seats', 'plan'),
-                  selected: kpi.kind === 'seats',
-                },
-                {
-                  title: 'Courses',
-                  value: String(model.courses.used),
-                  caption: `${model.publishedCourses} published`,
-                  icon: BookOpen,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-                  onClick: () => openKpi('courses', 'library'),
-                  selected: kpi.kind === 'courses',
-                },
-                {
-                  title: 'Sessions',
-                  value: String(model.trainingSessions),
-                  caption: `${model.avgSessionMinutes}m average`,
-                  icon: GraduationCap,
-                  iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-                  onClick: () => openKpi('sessions', 'reps'),
-                  selected: kpi.kind === 'sessions',
-                },
-              ]}
-            />
-            }
-            tabs={
-            <PageSectionTabBar
-              tabs={SECTION_TABS}
-              active={section}
-              onChange={handleSectionChange}
-              ariaLabel="Cost analysis sections"
-              className="overflow-x-auto"
-            />
-            }
-          >
-            {section === 'plan' ? <PlanUsageTab model={model} /> : null}
-            {section === 'trend' ? <ConsumptionTrendTab model={model} /> : null}
-            {section === 'library' ? <CourseLibraryTab model={model} /> : null}
-            {section === 'reps' ? <RepUsageTab model={model} /> : null}
-          </OwnerPageStack>
-          <OwnerKpiBreakdownDrawer
-            open={kpi.kind != null}
-            onClose={kpi.clear}
-            title={
-              kpi.kind === 'minutes'
-                ? 'Metered minutes this period'
-                : kpi.kind === 'seats'
-                  ? 'Seat consumption'
-                  : kpi.kind === 'courses'
-                    ? 'Courses with the weakest completion'
-                    : 'Heaviest session usage'
-            }
-            subtitle={`${model.branchName ?? 'This rooftop'} · ${model.periodLabel}`}
-            why={
-              kpi.kind === 'minutes'
-                ? 'Practice, call, and learning minutes all draw the same Hatch allowance. If remaining is thin, coaching time is what gets cut first.'
-                : kpi.kind === 'seats'
-                  ? 'Used seats include active members plus pending invites. Remaining is headroom before the plan cap blocks a hire.'
-                  : kpi.kind === 'courses'
-                    ? 'Low completion means paid content is sitting unused. These are the courses to retire, rewrite, or assign with a manager.'
-                    : 'These learners burned the most session minutes. Use this to see who is practicing versus who is idle on the same plan.'
-            }
-            stats={
-              kpi.kind === 'minutes'
-                ? [
-                    { label: 'Used', value: formatMinutes(minutesUsed) },
+          <ViewMotion>
+            <OwnerPageStack
+              tabBarClassName="border-0"
+              kpis={
+                <PeopleKpiRow
+                  singleRow
+                  metrics={[
                     {
-                      label: 'Of plan',
-                      value: minutesPct != null ? `${minutesPct}%` : 'Uncapped',
+                      title: 'Minutes used',
+                      value: formatMinutes(totals.minutesUsed),
+                      caption: minutesCaptionParts.join(' · '),
+                      icon: Clock3,
+                      iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                      onClick: () => openKpi('minutes'),
+                      selected: kpi.kind === 'minutes',
                     },
                     {
-                      label: 'Remaining',
-                      value:
-                        model.minutes.remaining != null
-                          ? formatMinutes(model.minutes.remaining)
-                          : '0',
-                    },
-                  ]
-                : kpi.kind === 'seats'
-                  ? [
-                      { label: 'Used', value: `${model.seats.used}/${model.seats.limit}` },
-                      { label: 'Members', value: String(model.seats.members) },
-                      { label: 'Pending invites', value: String(model.seats.pendingInvites) },
-                    ]
-                  : kpi.kind === 'courses'
-                    ? [
-                        { label: 'Published', value: String(model.publishedCourses) },
-                        { label: 'Draft', value: String(model.draftCourses) },
-                        { label: 'Enrollments', value: String(model.enrollments) },
-                      ]
-                    : [
-                        { label: 'Sessions', value: String(model.trainingSessions) },
-                        { label: 'Avg length', value: `${model.avgSessionMinutes}m` },
-                        { label: 'Voice / text', value: `${model.voiceSessions}/${model.textSessions}` },
-                      ]
-            }
-            items={
-              kpi.kind === 'minutes'
-                ? [
-                    {
-                      id: 'practice',
-                      title: 'Practice minutes',
-                      detail: 'Roleplay and pinpointer drills',
-                      trailing: formatMinutes(model.practiceMinutes),
+                      title: 'Seats',
+                      value: `${totals.seatsUsed}/${totals.seatsLimit}`,
+                      caption: seatsCaptionParts.join(' · '),
+                      icon: Users,
+                      iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                      onClick: () => openKpi('seats'),
+                      selected: kpi.kind === 'seats',
                     },
                     {
-                      id: 'call',
-                      title: 'Call minutes',
-                      detail: 'Voice attempts against the allowance',
-                      trailing: formatMinutes(model.callMinutes),
+                      title: 'Courses',
+                      value: String(totals.coursesUsed),
+                      caption: coursesCaptionParts.join(' · ') || `${model.enrollments} enrollments`,
+                      icon: BookOpen,
+                      iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                      onClick: () => openKpi('courses'),
+                      selected: kpi.kind === 'courses',
                     },
                     {
-                      id: 'learning',
-                      title: 'Learning minutes',
-                      detail: 'Module and quiz time',
-                      trailing: formatMinutes(model.learningMinutes),
+                      title: 'Sessions',
+                      value: String(totals.trainingSessions),
+                      caption: sessionsCaptionParts.join(' · '),
+                      icon: GraduationCap,
+                      iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                      onClick: () => openKpi('sessions'),
+                      selected: kpi.kind === 'sessions',
                     },
-                  ]
-                : kpi.kind === 'seats'
-                  ? [
-                      {
-                        id: 'remaining',
-                        title: 'Seats remaining',
-                        detail:
-                          seatsPct != null
-                            ? `${seatsPct}% of plan limit consumed`
-                            : `Plan limit ${model.seats.limit}`,
-                        trailing: String(model.seats.remaining),
-                      },
-                      {
-                        id: 'workspace',
-                        title: 'Workspace cap',
-                        detail: model.seats.workspaceCap != null ? 'Workspace ceiling' : 'No extra workspace cap',
-                        trailing:
-                          model.seats.workspaceCap != null ? String(model.seats.workspaceCap) : '0',
-                      },
-                    ]
-                  : kpi.kind === 'courses'
-                    ? lowCourses.map((c) => ({
-                        id: c.id,
-                        title: c.title,
-                        detail: `${c.status} · ${c.enrollments} enrolled · ${c.completions} completed`,
-                        trailing:
-                          c.completionPct != null ? `${c.completionPct}%` : 'No completions',
-                      }))
-                    : heavyReps.map((r) => ({
-                        id: r.id,
-                        title: r.name,
-                        detail: `${r.sessions} sessions · ${r.quizAttempts} quizzes · ${r.callAttempts} calls`,
-                        trailing: formatMinutes(r.minutes),
-                      }))
-            }
-            empty="No usage rows for this rooftop in the current period."
-            footer={
-              kpi.kind === 'minutes'
-                ? 'Next: if remaining is low, shift Watch reps to shorter drills before buying more minutes.'
-                : kpi.kind === 'seats'
-                  ? 'Next: revoke stale invites on Team & Managers before you hit the cap on a hire you actually need.'
-                  : kpi.kind === 'courses'
-                    ? 'Next: archive or rewrite the lowest-completion published courses on the Courses tab.'
-                    : 'Next: compare heavy users with People Readiness. High minutes and red-band means practice is not converting.'
-            }
+                  ]}
+                />
+              }
+              tabs={
+                <PageSectionTabBar
+                  tabs={SECTION_TABS}
+                  active={section}
+                  onChange={handleSectionChange}
+                  ariaLabel="Cost analysis sections"
+                  className="overflow-x-auto"
+                />
+              }
+            >
+              {section === 'plan' ? (
+                <PlanUsageTab model={model} onSelect={setSelection} />
+              ) : null}
+              {section === 'trend' ? <ConsumptionTrendTab model={model} /> : null}
+              {section === 'library' ? (
+                <CourseLibraryTab model={model} onSelect={setSelection} />
+              ) : null}
+              {section === 'reps' ? <RepUsageTab model={model} onSelect={setSelection} /> : null}
+            </OwnerPageStack>
+          </ViewMotion>
+
+          <CostAnalysisKpiDrawer kind={kpi.kind} model={model} onClose={kpi.clear} />
+          <CostAnalysisReportDrawer
+            selection={selection}
+            model={model}
+            onClose={() => setSelection(null)}
           />
         </>
       )}

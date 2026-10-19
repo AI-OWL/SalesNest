@@ -52,6 +52,7 @@ from app.features.call_capture.routes import router as call_capture_router
 from app.features.client_compat import routes as client_compat_routes
 from app.features.company_dna import routes as company_dna_routes
 from app.features.crm import routes as crm_routes
+from app.features.dashboard import routes as dashboard_routes
 from app.features.deal_feed import routes as deal_feed_routes
 from app.features.delivery_coaching import routes as delivery_coaching_routes
 from app.features.gamification import routes as gamification_routes
@@ -137,12 +138,12 @@ app.add_middleware(
 
 
 class _SkipMediaGZipMiddleware(GZipMiddleware):
-    """Do not gzip /media/* — browsers cannot play gzip-wrapped MP4s."""
+    """Do not gzip /media/* or call recordings — browsers cannot play gzip-wrapped media."""
 
     async def __call__(self, scope, receive, send):  # type: ignore[no-untyped-def]
         if scope["type"] == "http":
             path = scope.get("path") or ""
-            if path.startswith("/media/"):
+            if path.startswith("/media/") or path.endswith("/recording/audio"):
                 await self.app(scope, receive, send)
                 return
         await super().__call__(scope, receive, send)
@@ -295,6 +296,11 @@ app.include_router(
     location_intel_router, prefix="/api/intelligence", tags=["Location Intelligence"]
 )
 app.include_router(crm_routes.router, prefix="/api/crm", tags=["CRM Integrations"])
+app.include_router(
+    dashboard_routes.router,
+    prefix="/api/dashboard",
+    tags=["Dashboard Hero Chart"],
+)
 app.include_router(
     workspace_routes.router,
     prefix="/api/workspace",

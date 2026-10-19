@@ -18,7 +18,6 @@ import {
 import {
   A_BODY,
   A_FOCUS,
-  A_ITEM,
   A_META,
   AllClearNote,
   AnalyticsCard,
@@ -27,7 +26,6 @@ import {
   CHART_GRID,
   ChartTooltip,
   CountPill,
-  EmptyPanel,
   ProgressBar,
   SparseChartSummary,
   ToneChip,
@@ -40,7 +38,7 @@ import {
   CHART_SPARSE_MIN_POINTS,
   type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
-import { analyticsAccentPanel, scoreBandColor, segmentColor } from '@/components/analytics/analyticsAccent';
+import { analyticsAccentPanel, scoreBandColor } from '@/components/analytics/analyticsAccent';
 import { AnalyticsKpiDrawer, readinessKpiDetail } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import { projectSeries } from '@/lib/analytics/forecastSeries';
 import {
@@ -51,7 +49,6 @@ import {
   ADMIN_SECTION_TITLE,
   AdminBlock,
   AdminDenseDelta,
-  AdminDenseKpi,
   AdminDetailTable,
   AdminHBarChart,
   AdminIndexCell,
@@ -96,7 +93,16 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { AvatarInitial } from '@/components/analytics/ui/AvatarInitial';
+import { ChartCard } from '@/components/analytics/ui/ChartCard';
+import { useChartMotion } from '@/components/analytics/ui/chartMotion';
+import { EmptyState } from '@/components/analytics/ui/EmptyState';
+import { FunnelBars } from '@/components/analytics/ui/FunnelBars';
+import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
+import { MOTION, staggerDelay, TIMELINE } from '@/components/analytics/ui/motion';
+import { Reveal } from '@/components/analytics/ui/Reveal';
+import { StatCard } from '@/components/analytics/ui/StatCard';
+import { TrendChart } from '@/components/analytics/ui/TrendChart';
 
 const KPI_TILE_IDS = ['at_risk', 'ready', 'live_score', 'ramp', 'coaching'] as const;
 
@@ -104,11 +110,11 @@ const KPI_META: Record<
   (typeof KPI_TILE_IDS)[number],
   { icon: LucideIcon; shell: string }
 > = {
-  at_risk: { icon: AlertTriangle, shell: WORKSPACE_KPI_ICON_SHELL.orange },
-  ready: { icon: GraduationCap, shell: WORKSPACE_KPI_ICON_SHELL.emerald },
-  live_score: { icon: Gauge, shell: WORKSPACE_KPI_ICON_SHELL.sky },
-  ramp: { icon: UserPlus, shell: WORKSPACE_KPI_ICON_SHELL.violet },
-  coaching: { icon: Target, shell: WORKSPACE_KPI_ICON_SHELL.amber },
+  at_risk: { icon: AlertTriangle, shell: WORKSPACE_KPI_ICON_SHELL.neutral },
+  ready: { icon: GraduationCap, shell: WORKSPACE_KPI_ICON_SHELL.blue },
+  live_score: { icon: Gauge, shell: WORKSPACE_KPI_ICON_SHELL.blue },
+  ramp: { icon: UserPlus, shell: WORKSPACE_KPI_ICON_SHELL.neutral },
+  coaching: { icon: Target, shell: WORKSPACE_KPI_ICON_SHELL.neutral },
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -162,10 +168,44 @@ function idleDays(iso?: string | null): number {
   return Math.max(0, Math.floor((Date.now() - t) / 86_400_000));
 }
 
-function scoreFill(score: number, tone: string): string {
-  if (tone === 'Strongest' || tone === 'Scored') return 'var(--g)';
-  if (tone === 'Weakest') return 'var(--a)';
+function scoreFill(score: number): string {
+  if (score < 60) return 'var(--r)';
+  if (score < 70) return 'var(--a)';
   return 'var(--blue)';
+}
+
+function certificationSnapshot(reps: HatchRepProgressRow[]) {
+  const assigned = reps.length;
+  const certified = reps.filter(
+    (rep) => (rep.enrollment_status || '').toLowerCase() === 'graduated' || Boolean(rep.graduated_at),
+  ).length;
+  const started = reps.filter((rep) => {
+    const status = (rep.enrollment_status || '').toLowerCase();
+    return (
+      (rep.progress_percent ?? 0) > 0 ||
+      (rep.completed_modules ?? 0) > 0 ||
+      status === 'in_progress' ||
+      status === 'completed' ||
+      status === 'graduated'
+    );
+  }).length;
+  const completed = reps.filter((rep) => {
+    const status = (rep.enrollment_status || '').toLowerCase();
+    return (
+      status === 'completed' ||
+      status === 'graduated' ||
+      ((rep.total_modules ?? 0) > 0 && (rep.completed_modules ?? 0) >= rep.total_modules)
+    );
+  }).length;
+  const inProgress = Math.max(0, started - certified);
+  const pending = Math.max(0, assigned - started);
+  const progress = assigned ? Math.round((certified / assigned) * 100) : 0;
+  let status = assigned === 0 ? 'No one assigned yet' : `${certified} of ${assigned} certified`;
+  if (assigned > 0 && inProgress > 0) status += ` · ${inProgress} in progress`;
+  else if (assigned > 0 && certified === 0) {
+    status += pending === assigned ? ' · none started yet' : ` · ${pending} pending`;
+  }
+  return { assigned, started, completed, certified, progress, status };
 }
 
 function skillDetailsFromHeatmap(
@@ -455,6 +495,7 @@ export function TeamAnalyticsSection({
   const [rosterFilter, setRosterFilter] = useState<'all' | 'attention' | 'pending'>('all');
   const [openTile, setOpenTile] = useState<TrafficTile['id'] | null>(null);
   const [skillFocus, setSkillFocus] = useState<string | null>(null);
+  const chartMotion = useChartMotion(TIMELINE.chartsRow1Start);
 
   const memberQuery = useQuery({
     queryKey: analyticsMemberQueryKey(selectedMemberId ?? '', dateRange),
@@ -577,9 +618,13 @@ export function TeamAnalyticsSection({
         callSparkDates.set(p.date, cur);
       }
     }
-    const callSpark = [...callSparkDates.entries()]
+    const callSeries = [...callSparkDates.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([, v]) => Math.round(v.sum / v.n));
+      .map(([date, v]) => ({
+        label: date.slice(5),
+        current: Math.round(v.sum / v.n),
+      }));
+    const callSpark = callSeries.map((point) => point.current);
 
     const rampDelta =
       trend.length >= 2
@@ -603,6 +648,7 @@ export function TeamAnalyticsSection({
         delta: callDelta,
         invert: false,
         spark: callSpark.length >= 2 ? callSpark : undefined,
+        series: callSeries,
         stroke: 'var(--blue)',
       },
       ramp: {
@@ -712,17 +758,17 @@ export function TeamAnalyticsSection({
     : null;
 
   return (
-    <ViewMotion className={ADMIN_DENSE_STACK}>
+    <ViewMotion sequence={false} className={ADMIN_DENSE_STACK}>
       {/* Coaching queue — person cards (primary action surface) */}
-      <motion.section aria-label="Coaching queue" variants={A_ITEM}>
+      <section aria-label="Coaching queue">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <Reveal delay={TIMELINE.talkHeading} className="flex items-center gap-2.5">
             <AlertTriangle className="size-4 text-[color:var(--t2)]" aria-hidden />
             <h2 className={ADMIN_SECTION_TITLE}>Talk to these people today</h2>
             {brief.morningQueue.length > 0 ? (
               <CountPill>{brief.morningQueue.length}</CountPill>
             ) : null}
-          </div>
+          </Reveal>
           <p className={cn('hidden sm:block', A_META)}>
             One action each{teamFiltered ? ' · this team' : ''}
           </p>
@@ -734,79 +780,102 @@ export function TeamAnalyticsSection({
           </AnalyticsCard>
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {brief.morningQueue.slice(0, 8).map((row) => {
+            {brief.morningQueue.slice(0, 8).map((row, index) => {
               const chip = QUEUE_PRIORITY[row.priority] ?? QUEUE_PRIORITY.practice!;
+              const rep = reps.find((person) => person.user_id === row.userId);
+              const stakes = [
+                rep && (rep.voice_practice_pending ?? 0) > 0 ? `${rep.voice_practice_pending} drills open` : null,
+                rep && (rep.total_modules ?? 0) > 0
+                  ? `${rep.completed_modules ?? 0} of ${rep.total_modules} modules done`
+                  : null,
+              ].filter(Boolean);
               return (
-                <button
+                <Reveal
                   key={row.userId}
+                  delay={staggerDelay(TIMELINE.talkCardsStart, index, TIMELINE.talkCardStagger)}
+                >
+                <button
                   type="button"
                   onClick={() => setSelectedMemberId(row.userId)}
                   className={cn(
                     ENTERPRISE_SURFACE_STATIC,
-                    'group flex flex-col gap-3 p-5 text-left transition-colors hover:border-[color:var(--line)]',
+                    'group flex h-full w-full flex-col gap-3 p-5 text-left transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-px hover:border-[color:color-mix(in_oklab,var(--t1)_22%,var(--line2))]',
                     A_FOCUS,
                   )}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[color:var(--line2)] bg-[color:var(--s1)] text-sn-xs font-semibold text-[color:var(--t2)]">
-                        {initials(row.name)}
-                      </span>
-                      <span className="text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <AvatarInitial name={row.name} />
+                      <span className="truncate text-sn-base font-semibold tracking-[-0.01em] text-[color:var(--t1)]">
                         {row.name}
                       </span>
                     </div>
                     <span
-                      className="shrink-0 text-sn-xs font-semibold uppercase tracking-[0.04em]"
-                      style={{ color: chip.color }}
+                      className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.04em]"
+                      style={{ color: chip.color, background: `color-mix(in oklab, ${chip.color} 14%, transparent)` }}
                     >
                       {chip.label}
                     </span>
                   </div>
-                  <p className={A_BODY}>{row.why}</p>
-                  <p className="text-sn-sm font-medium text-[color:var(--t1)]">{row.action}</p>
-                  <span className="mt-auto flex items-center justify-end gap-1.5 pt-1 text-sn-sm font-semibold text-[color:var(--t2)] transition-colors group-hover:text-[color:var(--blue)]">
-                    Open
-                    <ArrowRight className="size-3.5" aria-hidden />
+                  <p className={cn(A_BODY, 'line-clamp-2')}>{row.why}</p>
+                  {stakes.length > 0 ? (
+                    <p className="text-sn-xs tabular-nums text-[color:color-mix(in_oklab,var(--t1)_32%,var(--t2))]">
+                      {stakes.join(' · ')}
+                    </p>
+                  ) : null}
+                  <span className="mt-auto flex items-center justify-between gap-3 pt-1 text-sn-sm font-semibold text-[color:var(--blue)]">
+                    <span className="min-w-0 truncate">{row.action}</span>
+                    <ArrowRight className="size-3.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
                   </span>
                 </button>
+                </Reveal>
               );
             })}
           </div>
         )}
-      </motion.section>
+      </section>
 
       {/* Readiness KPIs */}
-      <motion.section aria-label="Readiness metrics" variants={A_ITEM}>
-        <div className="mb-4 flex items-baseline justify-between gap-4">
+      <section aria-label="Readiness metrics">
+        <Reveal delay={TIMELINE.readinessHeading} className="mb-4 flex items-baseline justify-between gap-4">
           <h2 className={ADMIN_SECTION_TITLE}>Readiness</h2>
           <p className={A_META}>Open a card for the breakdown</p>
-        </div>
+        </Reveal>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          {kpiTiles.map((tile) => {
+        <KpiGrid columns={5} label="Readiness">
+          {kpiTiles.map((tile, index) => {
             const meta = kpiMeta[tile.id as keyof typeof kpiMeta];
             const visual = KPI_META[tile.id as keyof typeof KPI_META];
+            const tone =
+              tile.tone === 'red' ? 'risk' : tile.tone === 'yellow' ? 'watch' : 'default';
+            const ready = tile.id === 'ready' ? certificationSnapshot(reps) : null;
             return (
-              <AdminDenseKpi
+              <Reveal
                 key={tile.id}
-                label={tile.label}
+                delay={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
+                stretch
+              >
+              <StatCard
+                cardDelaySeconds={staggerDelay(TIMELINE.kpiCardsStart, index, TIMELINE.kpiCardStagger)}
+                title={tile.label}
                 value={tile.value}
+                hint={ready?.status ?? tile.hint}
                 delta={meta?.delta}
                 deltaSuffix={meta && 'deltaSuffix' in meta ? meta.deltaSuffix : undefined}
                 invertDelta={meta?.invert}
-                hint={tile.hint}
-                caption={tile.hint}
+                spark={meta?.spark}
+                showSpark
+                highlight={tile.id === 'ready'}
+                progress={ready?.progress}
                 icon={visual?.icon}
-                iconShell={visual?.shell}
+                tone={tone}
                 active={openTile === tile.id}
-                onClick={() => {
-                  setOpenTile((cur) => (cur === tile.id ? null : tile.id));
-                }}
+                onClick={() => setOpenTile((cur) => (cur === tile.id ? null : tile.id))}
               />
+              </Reveal>
             );
           })}
-        </div>
+        </KpiGrid>
         <AnalyticsKpiDrawer
           open={activeDetail != null}
           onClose={() => setOpenTile(null)}
@@ -823,10 +892,11 @@ export function TeamAnalyticsSection({
                 : undefined
           }
         />
-      </motion.section>
+      </section>
 
       {/* Certification blockers — owner-critical lagging modules */}
       {(brief.lackingCourses?.length ?? 0) > 0 ? (
+        <Reveal delay={MOTION.delayTables}>
         <AdminBlock
           title="Certification blockers"
           subtitle="Modules with the most reps stuck — fix content or coach these first"
@@ -836,7 +906,7 @@ export function TeamAnalyticsSection({
             columns={[
               { label: '#', className: 'w-10' },
               'Module',
-              { label: 'Reps behind', align: 'right' },
+              'Reps behind',
               'Who',
             ]}
             empty="No blockers."
@@ -863,9 +933,11 @@ export function TeamAnalyticsSection({
             }))}
           />
         </AdminBlock>
+        </Reveal>
       ) : null}
 
       {/* Charts — 2×2 equal panels */}
+      <Reveal delay={TIMELINE.chartsRow1Start}>
       <div
         className={cn(
           'grid grid-cols-1 md:grid-cols-2 md:auto-rows-fr md:items-stretch',
@@ -874,7 +946,7 @@ export function TeamAnalyticsSection({
       >
         <AdminSurfacePanel
           icon={Target}
-          iconShell={WORKSPACE_KPI_ICON_SHELL.amber}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
           title="Skill mix"
           subtitle={
             brief.skillLeak?.sentence ??
@@ -883,11 +955,7 @@ export function TeamAnalyticsSection({
           className={cn('h-full min-h-[360px]', analyticsAccentPanel('amber'))}
         >
           {skillBars.length === 0 ? (
-            <EmptyPanel
-              title="No skill mix yet"
-              hint="Training Hub calls and Hatch modules fill this chart."
-              minHeight={0}
-            />
+            <EmptyState title="No skill mix yet" hint="Training Hub calls and Hatch modules fill this chart." />
           ) : (
             <>
               <div className="h-[260px] w-full">
@@ -908,7 +976,9 @@ export function TeamAnalyticsSection({
                     maxBarSize={14}
                     radius={[0, 6, 6, 0]}
                     background={ADMIN_BAR_TRACK}
-                    isAnimationActive={false}
+                    isAnimationActive={chartMotion.isAnimationActive}
+                    animationDuration={chartMotion.animationDuration}
+                    animationEasing={chartMotion.animationEasing}
                     cursor="pointer"
                     onClick={(_, index) => {
                       const name = skillBars[index]?.name;
@@ -918,7 +988,7 @@ export function TeamAnalyticsSection({
                     {skillBars.map((b) => (
                       <Cell
                         key={b.name}
-                        fill={scoreFill(b.score, b.tone)}
+                        fill={scoreFill(b.score)}
                         cursor="pointer"
                         onClick={() => setSkillFocus(b.name)}
                       />
@@ -934,13 +1004,13 @@ export function TeamAnalyticsSection({
 
         <AdminSurfacePanel
           icon={TrendingUp}
-          iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
           title="Ramp completion"
           subtitle="Solid line is completion so far. Dashed line is if this pace holds."
           className={cn('h-full min-h-[320px]', analyticsAccentPanel('sky'))}
         >
           {trend.length === 0 ? (
-            <EmptyPanel title="No ramp yet" hint="Completion shows after reps start modules." minHeight={0} />
+            <EmptyState title="No ramp yet" hint="Completion shows after reps start modules." />
           ) : trend.length < CHART_SPARSE_MIN_POINTS ? (
             <SparseChartSummary
               title="Not enough days for a trend chart yet"
@@ -994,10 +1064,12 @@ export function TeamAnalyticsSection({
                     yAxisId="new"
                     dataKey="newCompletions"
                     name="New completions"
-                    fill="var(--g)"
+                    fill="var(--blue)"
                     fillOpacity={0.85}
                     maxBarSize={10}
-                    isAnimationActive={false}
+                    isAnimationActive={chartMotion.isAnimationActive}
+                    animationDuration={chartMotion.animationDuration}
+                    animationEasing={chartMotion.animationEasing}
                   />
                   <Area
                     yAxisId="pct"
@@ -1008,7 +1080,9 @@ export function TeamAnalyticsSection({
                     strokeWidth={CHART_AREA_STROKE_WIDTH}
                     fill="url(#team-ramp-fill-dense)"
                     fillOpacity={1}
-                    isAnimationActive={false}
+                    isAnimationActive={chartMotion.isAnimationActive}
+                    animationDuration={chartMotion.animationDuration}
+                    animationEasing={chartMotion.animationEasing}
                     dot={{ ...CHART_AREA_DOT, fill: 'var(--blue)' }}
                     activeDot={CHART_AREA_ACTIVE_DOT}
                   />
@@ -1017,12 +1091,14 @@ export function TeamAnalyticsSection({
                     type="monotone"
                     dataKey="outlook"
                     name="If this pace holds"
-                    stroke="var(--pu)"
+                    stroke="var(--t3)"
                     strokeWidth={2.5}
                     strokeDasharray="6 4"
                     dot={false}
                     connectNulls
-                    isAnimationActive={false}
+                    isAnimationActive={chartMotion.isAnimationActive}
+                    animationDuration={chartMotion.animationDuration}
+                    animationEasing={chartMotion.animationEasing}
                   />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -1032,13 +1108,13 @@ export function TeamAnalyticsSection({
 
         <AdminSurfacePanel
           icon={BarChart3}
-          iconShell={WORKSPACE_KPI_ICON_SHELL.sky}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
           title="Score distribution"
           subtitle="How team call scores cluster"
           className={cn('h-full min-h-[320px]', analyticsAccentPanel('violet'))}
         >
           {scoreDistChart.every((b) => b.count === 0) || scoreDistChart.length === 0 ? (
-            <EmptyPanel title="No scores yet" hint="Scored practice fills this distribution." minHeight={0} />
+            <EmptyState title="No scores yet" hint="Scored practice fills this distribution." />
           ) : (
             <div className="h-[220px] w-full">
               <AdminHBarChart data={scoreDistChart} yWidth={64} tooltipValueLabel="Reps" xAllowDecimals={false}>
@@ -1047,10 +1123,21 @@ export function TeamAnalyticsSection({
                   maxBarSize={14}
                   radius={[0, 6, 6, 0]}
                   background={ADMIN_BAR_TRACK}
-                  isAnimationActive={false}
+                  isAnimationActive={chartMotion.isAnimationActive}
+                    animationDuration={chartMotion.animationDuration}
+                    animationEasing={chartMotion.animationEasing}
                 >
                   {scoreDistChart.map((row) => (
-                    <Cell key={row.name} fill={scoreBandColor(row.name)} />
+                    <Cell
+                          key={row.name}
+                          fill={
+                            scoreBandColor(row.name) === 'var(--r)'
+                              ? 'var(--r)'
+                              : scoreBandColor(row.name) === 'var(--a)'
+                                ? 'var(--a)'
+                                : 'var(--blue)'
+                          }
+                        />
                   ))}
                 </Bar>
               </AdminHBarChart>
@@ -1060,13 +1147,13 @@ export function TeamAnalyticsSection({
 
         <AdminSurfacePanel
           icon={Clock}
-          iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
+          iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
           title="Ramp time"
           subtitle="Days enroll → certify"
           className={cn('h-full min-h-[320px]', analyticsAccentPanel('emerald'))}
         >
           {rampDistChart.every((b) => b.count === 0) ? (
-            <EmptyPanel title="No graduates yet" hint="Buckets fill after reps certify." minHeight={0} />
+            <EmptyState title="No graduates yet" hint="Buckets fill after reps certify." />
           ) : (
             <div className="h-[220px] w-full">
               <AdminHBarChart data={rampDistChart} yWidth={52} tooltipValueLabel="Reps">
@@ -1075,10 +1162,12 @@ export function TeamAnalyticsSection({
                   maxBarSize={14}
                   radius={[0, 6, 6, 0]}
                   background={ADMIN_BAR_TRACK}
-                  isAnimationActive={false}
+                  isAnimationActive={chartMotion.isAnimationActive}
+                    animationDuration={chartMotion.animationDuration}
+                    animationEasing={chartMotion.animationEasing}
                 >
-                  {rampDistChart.map((row, index) => (
-                    <Cell key={row.name} fill={segmentColor(index)} />
+                  {rampDistChart.map((row) => (
+                    <Cell key={row.name} fill="var(--blue)" />
                   ))}
                 </Bar>
               </AdminHBarChart>
@@ -1086,8 +1175,49 @@ export function TeamAnalyticsSection({
           )}
         </AdminSurfacePanel>
       </div>
+      </Reveal>
+
+      <div className={cn('grid grid-cols-1 xl:grid-cols-2', ADMIN_DENSE_GAP)}>
+          <Reveal delay={TIMELINE.chartsRow2Start}>
+          <ChartCard
+            title="Call score"
+            subtitle="Daily average for this range. A previous-period line appears when the report includes a prior window."
+          >
+            <TrendChart
+              cardDelaySeconds={TIMELINE.chartsRow2Start}
+              points={kpiMeta.live_score.series}
+              currentLabel="This period"
+              emptyTitle="No scored days yet"
+              emptyHint="Call scores show up after reps finish practice in this range."
+            />
+          </ChartCard>
+          </Reveal>
+          <Reveal delay={staggerDelay(TIMELINE.chartsRow2Start, 1, TIMELINE.chartsRow2Stagger)}>
+          <ChartCard
+            title="Certification funnel"
+            subtitle="Assigned, started, completed, then certified."
+          >
+            <FunnelBars
+              cardDelaySeconds={staggerDelay(TIMELINE.chartsRow2Start, 1, TIMELINE.chartsRow2Stagger)}
+              steps={(() => {
+                const snap = certificationSnapshot(reps);
+                const base = snap.assigned || 1;
+                return [
+                  { label: 'Assigned', count: snap.assigned, pct: snap.assigned ? 100 : 0 },
+                  { label: 'Started', count: snap.started, pct: Math.round((snap.started / base) * 100) },
+                  { label: 'Completed', count: snap.completed, pct: Math.round((snap.completed / base) * 100) },
+                  { label: 'Certified', count: snap.certified, pct: Math.round((snap.certified / base) * 100) },
+                ];
+              })()}
+              emptyTitle="No one assigned yet"
+              emptyHint="The funnel fills once reps are enrolled."
+            />
+          </ChartCard>
+          </Reveal>
+        </div>
 
       {/* Roster — full width */}
+      <Reveal delay={TIMELINE.rosterCard}>
       <AdminBlock
         title="Roster"
         subtitle="Attention first · progress, pending drills, stuck modules"
@@ -1096,6 +1226,9 @@ export function TeamAnalyticsSection({
           density="compact"
           scrollable
           primaryColumn={1}
+          bareToolbar
+          builtinSearch={false}
+          rowEntranceDelay={TIMELINE.rosterRowsStart}
           toolbar={
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-1">
@@ -1133,7 +1266,7 @@ export function TeamAnalyticsSection({
                   value={rosterQuery}
                   onChange={(e) => setRosterQuery(e.target.value)}
                   placeholder="Search reps"
-                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-[color:var(--s1)] pl-9 text-sn-sm shadow-none"
+                  className="h-9 rounded-[10px] border-[color:var(--line2)] bg-transparent pl-9 text-sn-sm shadow-none"
                   aria-label="Search roster"
                 />
               </div>
@@ -1251,6 +1384,7 @@ export function TeamAnalyticsSection({
           })}
         />
       </AdminBlock>
+      </Reveal>
     </ViewMotion>
   );
 }

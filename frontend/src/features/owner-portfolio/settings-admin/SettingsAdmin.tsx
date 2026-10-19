@@ -13,6 +13,7 @@ import {
   type SettingsAdminPayload,
 } from './api';
 import { OwnerBranchGate, useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { OwnerPageHeader } from '@/features/owner-portfolio/OwnerPageHeader';
 import { SettingsToast, useSettingsToast } from './shared';
 import { UsersRolesTab } from './users/UsersRolesTab';
@@ -76,7 +77,7 @@ function SettingsAdminBody({
     show(message);
   };
 
-  if (query.isLoading && !query.data) return null;
+  if ((query.isPending || query.isFetching) && !query.data) return <OwnerPageLoading />;
 
   if (query.error) {
     return (
@@ -91,7 +92,7 @@ function SettingsAdminBody({
     );
   }
 
-  if (!query.data) return null;
+  if (!query.data) return <OwnerPageLoading />;
 
   const data = query.data;
 

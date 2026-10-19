@@ -9,6 +9,7 @@ from unittest.mock import MagicMock
 from app.features.owner_portfolio.store_dna import (
     copy_company_dna_to_store,
     maybe_skip_admin_onboarding_if_store_dna_complete,
+    owner_portfolio_dna_completion_pct,
     store_dna_complete,
 )
 from app.models.company_dna import CompanyDna
@@ -62,6 +63,30 @@ def test_copy_company_dna_creates_independent_row():
     assert source.product_description == "Original pitch"
     copied.icp_profile["segment"] = "mass"
     assert source.icp_profile["segment"] == "luxury"
+
+
+def test_owner_portfolio_dna_hides_placeholder_shell_score():
+    org_id = uuid.uuid4()
+    org = Organization(id=org_id, name="New Store", dna_setup_mode=None)
+    dna = CompanyDna(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        company_name="New Store",
+        health_scores={"overall": 3},
+    )
+    assert owner_portfolio_dna_completion_pct(org, dna) is None
+
+
+def test_owner_portfolio_dna_shows_when_setup_started():
+    org_id = uuid.uuid4()
+    org = Organization(id=org_id, name="Store", dna_setup_mode="self")
+    dna = CompanyDna(
+        id=uuid.uuid4(),
+        organization_id=org_id,
+        company_name="Store",
+        health_scores={"overall": 8},
+    )
+    assert owner_portfolio_dna_completion_pct(org, dna) == 8.0
 
 
 def test_store_dna_complete_uses_live_org_not_invite_payload():

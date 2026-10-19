@@ -128,13 +128,9 @@ async def get_voice_live_analytics_route(
     from app.database import get_db_session
 
     with get_db_session() as db:
-        learner_ids = resolve_monitored_learner_user_ids(
-            db, auth.org_id, auth.user_id, auth.role
-        )
+        learner_ids = resolve_monitored_learner_user_ids(db, auth.org_id, auth.user_id, auth.role)
         if team_id and team_id != "all":
-            learner_ids = narrow_learner_ids_to_course(
-                db, auth.org_id, team_id, learner_ids
-            )
+            learner_ids = narrow_learner_ids_to_course(db, auth.org_id, team_id, learner_ids)
     payload = get_voice_live_analytics(
         auth.org_id,
         range_days=range_days,

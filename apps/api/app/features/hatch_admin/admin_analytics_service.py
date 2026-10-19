@@ -95,13 +95,9 @@ class AdminAnalyticsService:
         self._dna = CompanyDnaSalesnestService()
 
     @staticmethod
-    def _learner_user_ids(
-        organization_id: UUID, viewer_id: UUID, viewer_role: str
-    ) -> set[UUID]:
+    def _learner_user_ids(organization_id: UUID, viewer_id: UUID, viewer_role: str) -> set[UUID]:
         with get_db_session() as db:
-            return resolve_monitored_learner_user_ids(
-                db, organization_id, viewer_id, viewer_role
-            )
+            return resolve_monitored_learner_user_ids(db, organization_id, viewer_id, viewer_role)
 
     def get_manager_brief(
         self,
@@ -149,9 +145,7 @@ class AdminAnalyticsService:
             objection_samples=objection_samples,
             hub_skill_samples=hub_skill_samples,
         )
-        trends = get_rep_score_trends(
-            organization_id, window.start_dt, window.end_dt, learner_ids
-        )
+        trends = get_rep_score_trends(organization_id, window.start_dt, window.end_dt, learner_ids)
         return brief.model_copy(update={"rep_trends": trends})
 
     def get_section_insight(

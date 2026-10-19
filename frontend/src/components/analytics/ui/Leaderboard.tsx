@@ -1,0 +1,122 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { AvatarInitial } from '@/components/analytics/ui/AvatarInitial';
+import { EmptyState } from '@/components/analytics/ui/EmptyState';
+import { Reveal } from '@/components/analytics/ui/Reveal';
+import {
+  MOTION,
+  TIMELINE,
+  staggerDelay,
+  useIntroOnce,
+  useMotionAt,
+  ANALYTICS_SECONDARY,
+} from '@/components/analytics/ui/motion';
+import { cn } from '@/lib/utils';
+
+export type LeaderboardRow = {
+  id: string;
+  name: string;
+  pct: number;
+  valueLabel: string;
+  meta?: string;
+};
+
+function LeaderboardRowItem({
+  row,
+  index,
+  blockDelaySeconds,
+  onSelect,
+}: {
+  row: LeaderboardRow;
+  index: number;
+  blockDelaySeconds: number;
+  onSelect?: (id: string) => void;
+}) {
+  const intro = useIntroOnce();
+  const pct = Math.max(0, Math.min(100, row.pct));
+  const rowDelay = staggerDelay(
+    blockDelaySeconds + MOTION.leaderboardRowOffset,
+    index,
+    MOTION.leaderboardRowStagger,
+  );
+  const { run: barRun } = useMotionAt(
+    MOTION.leaderboardBarOffset,
+    blockDelaySeconds + MOTION.leaderboardRowOffset + index * MOTION.leaderboardRowStagger,
+  );
+
+  const body = (
+    <>
+      <AvatarInitial name={row.name} className="size-8 text-[10px]" />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="truncate text-sn-sm font-semibold text-[color:var(--t1)]">{row.name}</p>
+          <p className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">{row.valueLabel}</p>
+        </div>
+        {row.meta ? <p className={cn('mt-0.5 truncate text-sn-xs', ANALYTICS_SECONDARY)}>{row.meta}</p> : null}
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[color:color-mix(in_oklab,var(--line2)_80%,transparent)]">
+          <motion.div
+            className="h-full w-full origin-left rounded-full bg-[color:var(--blue)]"
+            initial={false}
+            animate={{ scaleX: !intro || barRun ? pct / 100 : 0 }}
+            transition={
+              intro && barRun
+                ? { duration: MOTION.progressDuration, ease: MOTION.easeOutCubic }
+                : { duration: 0 }
+            }
+          />
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <li>
+      <Reveal delay={rowDelay}>
+        {onSelect ? (
+          <button
+            type="button"
+            onClick={() => onSelect(row.id)}
+            className="flex w-full items-center gap-3 rounded-[10px] px-1.5 py-2 text-left transition-colors hover:bg-[color:var(--s2)]"
+          >
+            {body}
+          </button>
+        ) : (
+          <div className="flex items-center gap-3 px-1.5 py-2">{body}</div>
+        )}
+      </Reveal>
+    </li>
+  );
+}
+
+export function Leaderboard({
+  rows,
+  emptyTitle = 'No ranking yet',
+  emptyHint = 'Names show up once someone has a score or progress.',
+  onSelect,
+  blockDelaySeconds = TIMELINE.chartsRow2Start,
+}: {
+  rows: LeaderboardRow[];
+  emptyTitle?: string;
+  emptyHint?: string;
+  onSelect?: (id: string) => void;
+  blockDelaySeconds?: number;
+}) {
+  if (rows.length === 0) {
+    return <EmptyState title={emptyTitle} hint={emptyHint} />;
+  }
+
+  return (
+    <ol className="space-y-1">
+      {rows.map((row, index) => (
+        <LeaderboardRowItem
+          key={row.id}
+          row={row}
+          index={index}
+          blockDelaySeconds={blockDelaySeconds}
+          onSelect={onSelect}
+        />
+      ))}
+    </ol>
+  );
+}

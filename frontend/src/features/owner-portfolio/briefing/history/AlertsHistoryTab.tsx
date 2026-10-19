@@ -1,11 +1,9 @@
 'use client';
 
-import { Fragment, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, History, Inbox } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { History, Inbox } from 'lucide-react';
 import { CardHeading } from '@/components/analytics/analyticsUi';
 import {
-  OWNER_TABLE_PAGINATION_CLASS,
   OWNER_TABLE_SHELL_CLASS,
   PEOPLE_TABLE_BODY_CLASS,
   PEOPLE_TABLE_PAGE_SIZE,
@@ -32,8 +30,8 @@ import type {
   AlertsHistorySummary,
   BriefingStore,
 } from '../api';
-import { OUTCOME_LABEL, OWNER_ACTION_LABEL } from '../shared';
-import { AlertTimeline } from './AlertTimeline';
+import { BRIEFING_PAGINATION_CLASS, OUTCOME_LABEL, OWNER_ACTION_LABEL } from '../shared';
+import { AlertHistoryDrawer } from './AlertHistoryDrawer';
 
 const OUTCOME_STYLE: Record<string, string> = {
   resolved:
@@ -63,7 +61,7 @@ export function AlertsHistoryTab({
   const [outcomeFilter, setOutcomeFilter] = useState('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const alertTypes = useMemo(() => {
     const set = new Set(records.map((r) => r.alert_type).filter(Boolean));
@@ -90,6 +88,10 @@ export function AlertsHistoryTab({
   }, [records, storeFilter, typeFilter, outcomeFilter, from, to]);
 
   const paged = usePeoplePagedRows(filtered, PEOPLE_TABLE_PAGE_SIZE);
+  const selectedRecord = useMemo(
+    () => records.find((r) => r.id === selectedId) ?? null,
+    [records, selectedId],
+  );
 
   const filtersActive =
     storeFilter !== 'all' || typeFilter !== 'all' || outcomeFilter !== 'all' || from || to;
@@ -116,7 +118,7 @@ export function AlertsHistoryTab({
           icon={History}
           iconShell={WORKSPACE_KPI_ICON_SHELL.emerald}
           title="Alerts history"
-          subtitle="Click a row for the full timeline"
+          subtitle="Click a row for the timeline"
         />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -213,7 +215,7 @@ export function AlertsHistoryTab({
 
         <div className={OWNER_TABLE_SHELL_CLASS}>
           <div className={PEOPLE_TABLE_BODY_CLASS}>
-            <Table className="min-w-[760px] text-left" containerClassName="overflow-visible">
+            <Table className="min-w-[720px] text-left" containerClassName="overflow-visible">
               <TableHeader>
                 <TeamTableHeadRow>
                   <TeamTableHeadCell>Date</TeamTableHeadCell>
@@ -222,15 +224,12 @@ export function AlertsHistoryTab({
                   <TeamTableHeadCell>Action</TeamTableHeadCell>
                   <TeamTableHeadCell>Outcome</TeamTableHeadCell>
                   <TeamTableHeadCell className="text-right">Days</TeamTableHeadCell>
-                  <TeamTableHeadCell className="w-8">
-                    <span className="sr-only">Expand</span>
-                  </TeamTableHeadCell>
                 </TeamTableHeadRow>
               </TableHeader>
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={7} className="p-0">
+                    <TableCell colSpan={6} className="p-0">
                       <PeopleEmptyState
                         icon={Inbox}
                         title={
@@ -248,18 +247,24 @@ export function AlertsHistoryTab({
                   </TableRow>
                 ) : (
                   paged.slice.map((row, i) => {
-                  const open = expandedId === row.id;
-                  const outcomeStyle =
-                    OUTCOME_STYLE[row.outcome] ?? OUTCOME_STYLE.expired_no_action;
-                  return (
-                    <Fragment key={row.id}>
+                    const outcomeStyle =
+                      OUTCOME_STYLE[row.outcome] ?? OUTCOME_STYLE.expired_no_action;
+                    const selected = selectedId === row.id;
+                    return (
                       <TeamTableDataRow
+                        key={row.id}
                         index={i}
-                        className={cn(
-                          'cursor-pointer select-none',
-                          open && 'bg-[color:var(--s2)]/40',
-                        )}
-                        onClick={() => setExpandedId(open ? null : row.id)}
+                        className={cn('cursor-pointer', selected && 'bg-[color:var(--s2)]/40')}
+                        onClick={() => setSelectedId(row.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedId(row.id);
+                          }
+                        }}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`Open alert history for ${row.store_name || row.alert_type}`}
                       >
                         <TeamTableCell className="tabular-nums text-[color:var(--t2)]">
                           {new Date(row.date).toLocaleDateString(undefined, {
@@ -288,61 +293,12 @@ export function AlertsHistoryTab({
                         <TeamTableCell className="text-right font-semibold tabular-nums text-[color:var(--t1)]">
                           {row.days_open}
                         </TeamTableCell>
-                        <TeamTableCell className="text-center">
-                          <ChevronDown
-                            className={cn(
-                              'size-3.5 text-[color:var(--t3)] transition-transform',
-                              open && 'rotate-180',
-                            )}
-                            aria-hidden
-                          />
-                        </TeamTableCell>
                       </TeamTableDataRow>
-                      <TableRow className="hover:bg-transparent">
-                        <TableCell colSpan={7} className="p-0">
-                          <AnimatePresence initial={false}>
-                            {open ? (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: 'auto', opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.15 }}
-                                className="overflow-hidden"
-                              >
-                                <div className="space-y-4 border-b border-[color:var(--line2)] bg-[color:var(--s2)]/20 px-5 py-5 sm:px-6">
-                                  {row.detail?.headline ? (
-                                    <div>
-                                      <p className="text-sn-base font-semibold text-[color:var(--t1)]">
-                                        {row.detail.headline}
-                                      </p>
-                                      {row.detail.detail_line ? (
-                                        <p className="mt-1 text-sn-sm text-[color:var(--t1)]/75">
-                                          {row.detail.detail_line}
-                                        </p>
-                                      ) : null}
-                                      {row.detail.trigger_explanation ? (
-                                        <p className="mt-2 text-sn-sm text-[color:var(--t2)]">
-                                          <span className="font-medium text-[color:var(--t1)]">
-                                            Why this surfaced ·{' '}
-                                          </span>
-                                          {row.detail.trigger_explanation}
-                                        </p>
-                                      ) : null}
-                                    </div>
-                                  ) : null}
-                                  <AlertTimeline points={row.timeline || []} />
-                                </div>
-                              </motion.div>
-                            ) : null}
-                          </AnimatePresence>
-                        </TableCell>
-                      </TableRow>
-                    </Fragment>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
           </div>
           <DataTablePagination
             currentPage={paged.page}
@@ -351,10 +307,16 @@ export function AlertsHistoryTab({
             itemsPerPage={paged.pageSize}
             onPageChange={paged.setPage}
             showWhenEmpty
-            className={OWNER_TABLE_PAGINATION_CLASS}
+            className={BRIEFING_PAGINATION_CLASS}
           />
         </div>
       </div>
+
+      <AlertHistoryDrawer
+        record={selectedRecord}
+        open={selectedId != null}
+        onClose={() => setSelectedId(null)}
+      />
     </div>
   );
 }

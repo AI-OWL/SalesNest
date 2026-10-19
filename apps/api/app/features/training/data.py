@@ -8,6 +8,7 @@ from uuid import UUID
 
 from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
+from starlette.concurrency import run_in_threadpool
 
 from app.database import get_db_session
 from app.models import Persona, SessionScore, TrainingSession
@@ -180,7 +181,7 @@ class TrainingData:
             description=feedback or (strengths[0] if strengths else None),  # Alias
         )
 
-    async def get_all_sessions(self) -> List[TrainingSessionResponse]:
+    def _get_all_sessions_sync(self) -> List[TrainingSessionResponse]:
         """Fetch all training sessions from database"""
         try:
             with get_db_session() as db:
@@ -225,7 +226,7 @@ class TrainingData:
             print(f"Error fetching sessions: {e}")
             return []
 
-    async def get_sessions_by_user(
+    def _get_sessions_by_user_sync(
         self, user_id: str, limit: Optional[int] = None
     ) -> List[TrainingSessionResponse]:
         """Fetch training sessions for a specific user, newest first. Optional limit for dashboards."""
@@ -283,7 +284,7 @@ class TrainingData:
             print(f"Error fetching sessions for user {user_id}: {e}")
             return []
 
-    async def create_session(
+    def _create_session_sync(
         self, session: TrainingSessionCreate
     ) -> Optional[TrainingSessionResponse]:
         """Insert new training session into database"""
@@ -314,7 +315,7 @@ class TrainingData:
             traceback.print_exc()
             return None
 
-    async def get_session_by_id(self, session_id: str) -> Optional[TrainingSessionResponse]:
+    def _get_session_by_id_sync(self, session_id: str) -> Optional[TrainingSessionResponse]:
         """Fetch training session by ID from database"""
         try:
             try:
@@ -341,7 +342,7 @@ class TrainingData:
             print(f"Error fetching session {session_id}: {e}")
             return None
 
-    async def update_session_status(
+    def _update_session_status_sync(
         self,
         session_id: str,
         status: str,
@@ -371,7 +372,7 @@ class TrainingData:
             print(f"Error updating session status: {e}")
             return False
 
-    async def complete_session(
+    def _complete_session_sync(
         self, session_id: str, duration_seconds: Optional[int] = None
     ) -> bool:
         """Update training session status to completed. Does not resurrect abandoned rows."""
@@ -395,7 +396,7 @@ class TrainingData:
             print(f"Error completing session: {e}")
             return False
 
-    async def abandon_session(self, session_id: str) -> bool:
+    def _abandon_session_sync(self, session_id: str) -> bool:
         """Mark a never-finished session abandoned so it does not appear as practice history."""
         try:
             try:
@@ -415,7 +416,7 @@ class TrainingData:
             print(f"Error abandoning session: {e}")
             return False
 
-    async def get_session_transcript(self, session_id: str) -> Optional[dict]:
+    def _get_session_transcript_sync(self, session_id: str) -> Optional[dict]:
         """
         Get all transcript entries for a session.
 
@@ -474,3 +475,44 @@ class TrainingData:
         except Exception as e:
             print(f"Error fetching transcript: {e}")
             return None
+
+    # Async entry points. The API runs one uvicorn worker; sync SQLAlchemy work on the
+    # event loop stalls every other request, so each call runs in the threadpool.
+
+    async def get_all_sessions(self) -> List[TrainingSessionResponse]:
+        return await run_in_threadpool(self._get_all_sessions_sync)
+
+    async def get_sessions_by_user(
+        self, user_id: str, limit: Optional[int] = None
+    ) -> List[TrainingSessionResponse]:
+        return await run_in_threadpool(self._get_sessions_by_user_sync, user_id, limit)
+
+    async def create_session(
+        self, session: TrainingSessionCreate
+    ) -> Optional[TrainingSessionResponse]:
+        return await run_in_threadpool(self._create_session_sync, session)
+
+    async def get_session_by_id(self, session_id: str) -> Optional[TrainingSessionResponse]:
+        return await run_in_threadpool(self._get_session_by_id_sync, session_id)
+
+    async def update_session_status(
+        self,
+        session_id: str,
+        status: str,
+        completed_at: Optional[datetime] = None,
+        duration_seconds: Optional[int] = None,
+    ) -> bool:
+        return await run_in_threadpool(
+            self._update_session_status_sync, session_id, status, completed_at, duration_seconds
+        )
+
+    async def complete_session(
+        self, session_id: str, duration_seconds: Optional[int] = None
+    ) -> bool:
+        return await run_in_threadpool(self._complete_session_sync, session_id, duration_seconds)
+
+    async def abandon_session(self, session_id: str) -> bool:
+        return await run_in_threadpool(self._abandon_session_sync, session_id)
+
+    async def get_session_transcript(self, session_id: str) -> Optional[dict]:
+        return await run_in_threadpool(self._get_session_transcript_sync, session_id)

@@ -10,67 +10,49 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { authFetch } from '@/lib/api/authFetch';
 import { cn } from '@/lib/utils';
-import { Skeleton } from '@/components/ui/skeleton';
 import type { WeeklyIntelligenceReport } from '@/components/analytics/WeeklyIntelligencePanel';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { analyticsRangeLabel } from '@/lib/analytics/analyticsDateRange';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from './repAnalyticsFetch';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
+import {
+  courseMapProgressToOverview,
+  getProgress,
+} from '@/features/hatch-learning/api';
+import { resolveLearnerLessonProgressDisplay } from '@/features/home/repHomeLessonProgress';
 import { AnalyticsNumberBreakdown } from '@/components/analytics/AnalyticsNumberBreakdown';
-import { analyticsAccentPanel, segmentColor } from '@/components/analytics/analyticsAccent';
+import { repSegmentColor } from '@/components/analytics/analyticsAccent';
 import type { NumberBreakdown } from '@/components/analytics/numberBreakdown';
 import { wording } from '@/lib/wording/wording';
+import { RepCallQualityBoard } from './RepDetailedMetrics';
+import { RepSkillMovement } from './RepPracticeInsights';
 import { RepLiveCoachStrip } from './RepLiveCoachStrip';
+import type { CallProfileData } from './RepVoiceAnalytics';
+import {
+  RepCourseAnalytics,
+  type CourseAnalyticsSummary,
+  type ConsistencyHeatmapData,
+  type ModuleScoreItem,
+} from './RepCourseAnalytics';
 import {
   RepAnalyticsCardHeader,
   RepAnalyticsEmptyState,
   repAnalyticsCardSurface,
   scoreTextTone,
 } from './RepAnalyticsCards';
+import { REP_ANALYTICS_CARD_PAD } from './repAnalyticsUi';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-export type CallProfileData = {
-  calls_analyzed: number;
-  dimensions: {
-    tonality: number;
-    pacing: number;
-    objection_handling: number;
-    talk_listen_ratio: number;
-  } | null;
-  voice: {
-    sessions_with_audio: number;
-    avg_wpm: number | null;
-    avg_filler_count: number | null;
-    scores: Record<string, number>;
-    top_strengths: string[];
-    top_improvements: string[];
-  } | null;
-};
-
-export type ModuleScoreItem = {
-  label: string;
-  score: number;
-  breakdown: {
-    quiz_score: number | null;
-    activity_score: number | null;
-    voice_score: number | null;
-  };
-};
-
-export type ConsistencyHeatmapData = {
-  dates: string[];
-  counts: number[];
-};
 
 const SURFACE = repAnalyticsCardSurface;
 
 const HEAT_LEVELS = [
   'bg-[color:var(--s4)]',
-  'bg-[color:color-mix(in_oklab,var(--blue)_22%,var(--s4))]',
-  'bg-[color:color-mix(in_oklab,var(--blue)_42%,var(--s4))]',
-  'bg-[color:color-mix(in_oklab,var(--blue)_62%,var(--s4))]',
+  'bg-[color:color-mix(in_oklab,var(--blue)_28%,var(--s4))]',
+  'bg-[color:color-mix(in_oklab,var(--blue)_48%,var(--s4))]',
+  'bg-[color:color-mix(in_oklab,var(--blue)_70%,var(--s4))]',
   'bg-[color:var(--blue)]',
 ];
 
@@ -119,24 +101,25 @@ export function ConsistencyHeatmapCard({
 
   if (loading) {
     return (
-      <div className={cn(SURFACE, 'px-5 py-6 sm:px-6')}>
-        <Skeleton className="mb-4 h-10 w-48 rounded bg-[color:var(--s2)]" />
-        <Skeleton className="h-24 w-full rounded bg-[color:var(--s2)]" />
-      </div>
+      <div
+        className={cn(SURFACE, REP_ANALYTICS_CARD_PAD, 'min-h-[180px]')}
+        aria-busy="true"
+        aria-label="Loading streak map"
+      />
     );
   }
 
   return (
-    <div className={cn(SURFACE, 'px-5 py-6 sm:px-6')}>
+    <div className={cn(SURFACE, REP_ANALYTICS_CARD_PAD)}>
       <RepAnalyticsCardHeader
         icon={Zap}
+        iconShell={WORKSPACE_KPI_ICON_SHELL.neutral}
         title="Rep streak map"
         subtitle={
           rangeLabel
             ? `Days you practiced in ${rangeLabel.toLowerCase()}. Darker blue means a busier day.`
             : 'Days you practiced in your selected range. Darker blue means a busier day.'
         }
-        iconClass="bg-emerald-500/12 text-emerald-400"
       />
       {weeks.length > 0 ? (
         <div className="space-y-3">
@@ -211,40 +194,38 @@ export function ModuleBreakdownCard({
   const [openModule, setOpenModule] = useState<ModuleScoreItem | null>(null);
   if (loading) {
     return (
-      <div className={cn(SURFACE, 'px-5 py-6 sm:px-6')}>
-        <Skeleton className="mb-4 h-10 w-48 rounded bg-[color:var(--s2)]" />
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-lg bg-[color:var(--s2)]" />
-          ))}
-        </div>
-      </div>
+      <div
+        className={cn(SURFACE, REP_ANALYTICS_CARD_PAD, 'min-h-[180px]')}
+        aria-busy="true"
+        aria-label="Loading module breakdown"
+      />
     );
   }
 
-  // Backend returns completed modules with an overall score even when quiz/activity/voice
-  // breakdown columns are still null — include those so the board isn't empty.
-  const withScores = (modules ?? []).filter((m) => {
+  const listed = modules ?? [];
+  const scored = listed.filter((m) => {
     const hasBreakdown =
       m.breakdown.quiz_score != null ||
       m.breakdown.activity_score != null ||
       m.breakdown.voice_score != null;
-    return hasBreakdown || (typeof m.score === 'number' && m.score > 0);
+    return hasBreakdown && m.score != null;
   });
+  const rest = listed.filter((m) => !scored.includes(m) && m.status !== 'not_started');
+  const shown = [...scored, ...rest].slice(0, 3);
 
   const panel = openModule ? moduleBreakdownPanel(openModule) : null;
 
   return (
-    <div className={cn(SURFACE, analyticsAccentPanel('sky'), 'px-5 py-6 sm:px-6')}>
+    <div className={cn(SURFACE, REP_ANALYTICS_CARD_PAD)}>
       <RepAnalyticsCardHeader
         icon={BookOpen}
+        iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
         title="Module scoreboard"
         subtitle="Quiz, activity, and voice marks per Hatch module. Open a module for the breakdown."
-        iconClass="bg-sky-500/12 text-sky-600 dark:text-sky-300"
       />
-      {withScores.length > 0 ? (
+      {shown.length > 0 ? (
         <div className="space-y-3">
-          {withScores.slice(0, 6).map((mod) => {
+          {shown.map((mod) => {
             const hasBreakdown =
               mod.breakdown.quiz_score != null ||
               mod.breakdown.activity_score != null ||
@@ -253,13 +234,16 @@ export function ModuleBreakdownCard({
               <button
                 key={mod.label}
                 type="button"
-                onClick={() => setOpenModule(mod)}
-                className="w-full rounded-lg border border-[color:color-mix(in_oklab,var(--blue)_28%,var(--line2))] bg-[color:var(--s1)] px-3 py-3 text-left transition-colors hover:border-[color:var(--blue)]"
+                onClick={() => { if (mod.score != null) setOpenModule(mod); }}
+                className={cn(
+                  'w-full rounded-lg border border-[color:var(--line2)] bg-[color:var(--s1)] px-3 py-3 text-left',
+                  mod.score != null && 'transition-colors hover:border-[color:var(--t3)]',
+                )}
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="min-w-0 truncate text-sn-sm font-semibold text-[color:var(--t1)]">{mod.label}</p>
-                  <span className={cn('shrink-0 text-sn-sm font-bold tabular-nums', scoreTextTone(mod.score))}>
-                    {mod.score}
+                  <span className={cn('shrink-0 text-sn-sm font-bold tabular-nums', mod.score != null ? scoreTextTone(mod.score) : 'text-[color:var(--t3)]')}>
+                    {mod.score ?? '—'}
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -280,7 +264,7 @@ export function ModuleBreakdownCard({
                   ) : null}
                   {!hasBreakdown ? (
                     <span className="rounded-md bg-[color:var(--s3)] px-2 py-0.5 text-sn-xs font-medium text-[color:var(--t2)]">
-                      Completed
+                      {mod.status === 'completed' ? 'Completed · no assessment score' : 'In progress'}
                     </span>
                   ) : null}
                 </div>
@@ -289,7 +273,7 @@ export function ModuleBreakdownCard({
           })}
           <Link
             href={REP_HOME_PROGRAMS_PATH}
-            className="inline-flex items-center gap-1 text-sn-xs font-semibold text-[color:var(--blue)] hover:underline"
+            className="inline-flex items-center gap-1 text-sn-xs font-semibold text-[color:var(--t1)] hover:underline"
           >
             Open course
             <ChevronRight className="size-3.5" aria-hidden />
@@ -303,7 +287,8 @@ export function ModuleBreakdownCard({
   );
 }
 
-function moduleBreakdownPanel(mod: ModuleScoreItem): NumberBreakdown {
+function moduleBreakdownPanel(mod: ModuleScoreItem): NumberBreakdown | null {
+  if (mod.score == null) return null;
   const parts = [
     mod.breakdown.quiz_score != null ? { label: 'Quiz', value: mod.breakdown.quiz_score } : null,
     mod.breakdown.activity_score != null ? { label: 'Activity', value: mod.breakdown.activity_score } : null,
@@ -326,7 +311,7 @@ function moduleBreakdownPanel(mod: ModuleScoreItem): NumberBreakdown {
       value: part.value,
       max: 100,
       detail: `${part.value}/100`,
-      color: segmentColor(index),
+      color: repSegmentColor(index),
     })),
   };
 }
@@ -337,11 +322,16 @@ export function RepDeepAnalytics({
   userId,
   enabled,
   dateRange,
+  view,
 }: {
   userId: string | undefined;
   enabled: boolean;
   dateRange: AnalyticsDateRange;
+  view: 'coach' | 'skills' | 'practice' | 'courses';
 }) {
+  const callsEnabled = Boolean(userId && enabled && view !== 'courses');
+  const coursesEnabled = Boolean(userId && enabled && (view === 'courses' || view === 'practice'));
+
   const { data: callProfile } = useQuery({
     queryKey: repAnalyticsQueryKey('call-profile', userId, dateRange),
     queryFn: async () => {
@@ -349,7 +339,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(userId && enabled),
+    enabled: callsEnabled && view === 'coach',
     staleTime: 60_000,
   });
 
@@ -362,20 +352,53 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(userId && enabled),
+    enabled: coursesEnabled,
     staleTime: 60_000,
   });
 
-  const { data: moduleScores, isLoading: modulesPending } = useQuery({
+  const { data: courseAnalytics, isLoading: modulesPending } = useQuery({
     queryKey: ['module-scores', userId],
     queryFn: async () => {
-      const r = await authFetch<{ modules: ModuleScoreItem[] }>('/api/analytics/module-scores');
+      const r = await authFetch<CourseAnalyticsSummary & { modules: ModuleScoreItem[] }>(
+        '/api/analytics/module-scores',
+      );
       if (r.error || !r.data) return null;
-      return r.data.modules ?? [];
+      return r.data;
     },
-    enabled: Boolean(userId && enabled),
+    enabled: coursesEnabled,
     staleTime: 60_000,
   });
+  const moduleScores = courseAnalytics?.modules ?? null;
+  const { data: courseMapProgress, isLoading: courseProgressPending } = useQuery({
+    queryKey: ['course-analytics-progress', userId, courseAnalytics?.enrollment_id],
+    queryFn: async () => {
+      const result = await getProgress({
+        enrollmentId: courseAnalytics?.enrollment_id,
+        view: 'course_map',
+      });
+      if (result.error || !result.data) return null;
+      return courseMapProgressToOverview(result.data);
+    },
+    enabled: coursesEnabled && Boolean(courseAnalytics?.enrollment_id),
+    staleTime: 60_000,
+  });
+  const courseSummary = useMemo(() => {
+    if (!courseAnalytics) return null;
+    if (!courseMapProgress || !courseAnalytics.course_id) return courseAnalytics;
+    const lessonProgress = resolveLearnerLessonProgressDisplay({
+      courseId: courseAnalytics.course_id,
+      outlineModules: [],
+      progressModules: courseMapProgress.modules,
+      enrollmentStatus: courseMapProgress.status,
+      completedAt: courseMapProgress.completed_at,
+    });
+    return {
+      ...courseAnalytics,
+      completed_modules: lessonProgress.completedModules,
+      total_modules: lessonProgress.totalModules,
+      progress_percent: lessonProgress.pct,
+    };
+  }, [courseAnalytics, courseMapProgress]);
 
   const { data: weeklyReport } = useQuery({
     queryKey: repAnalyticsQueryKey('weekly-intelligence', userId, dateRange),
@@ -386,7 +409,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(userId && enabled),
+    enabled: callsEnabled,
     staleTime: 5 * 60_000,
   });
 
@@ -397,7 +420,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(userId && enabled),
+    enabled: callsEnabled,
     staleTime: 60_000,
   });
 
@@ -410,7 +433,7 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data.objections ?? [];
     },
-    enabled: Boolean(userId && enabled),
+    enabled: callsEnabled && view === 'coach',
     staleTime: 60_000,
   });
 
@@ -423,29 +446,65 @@ export function RepDeepAnalytics({
       if (r.error || !r.data) return null;
       return r.data.patterns ?? [];
     },
-    enabled: Boolean(userId && enabled),
+    enabled: callsEnabled && view === 'coach',
     staleTime: 60_000,
   });
 
   const rangeLabel = analyticsRangeLabel(dateRange);
 
-  return (
-    <div className="space-y-4">
-      <RepLiveCoachStrip
-        input={{
-          skillRadar,
-          weekly: weeklyReport,
-          callProfile,
-          objections: frictionData,
-          strengths: goldenData,
-        }}
-      />
-      <section aria-label="Learning progress and consistency">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  if (view === 'coach') {
+    return (
+      <section className="space-y-4">
+        <RepLiveCoachStrip
+          input={{
+            skillRadar,
+            weekly: weeklyReport,
+            callProfile,
+            objections: frictionData,
+            strengths: goldenData,
+          }}
+        />
+      </section>
+    );
+  }
+
+  if (view === 'courses') {
+    return (
+      <div className="space-y-4">
+        <RepCourseAnalytics
+          modules={moduleScores}
+          summary={courseSummary}
+          loading={modulesPending || courseProgressPending}
+        />
+        <div>
+          <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--t3)]">
+            Learning activity
+          </p>
+          <h2 className="mt-1 text-lg font-semibold text-[color:var(--t1)]">
+            Progress you can act on
+          </h2>
+        </div>
+        <section aria-label="Consistency and modules" className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
           <ModuleBreakdownCard modules={moduleScores ?? null} loading={modulesPending} />
           <ConsistencyHeatmapCard data={heatmap ?? null} loading={heatmapPending} rangeLabel={rangeLabel} />
-        </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (view === 'skills') {
+    return (
+      <section aria-label="Skill movement and timing" className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+        <RepSkillMovement trends={weeklyReport?.skill_trends} />
+        <RepCallQualityBoard weekly={weeklyReport} />
       </section>
-    </div>
+    );
+  }
+
+  return (
+    <section aria-label="Consistency and modules" className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+      <ConsistencyHeatmapCard data={heatmap ?? null} loading={heatmapPending} rangeLabel={rangeLabel} />
+      <ModuleBreakdownCard modules={moduleScores ?? null} loading={modulesPending} />
+    </section>
   );
 }

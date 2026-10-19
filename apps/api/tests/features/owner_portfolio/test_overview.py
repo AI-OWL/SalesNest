@@ -78,6 +78,37 @@ def test_snapshots_sorted_worst_first():
     assert snaps[1].trend_7d == 0
 
 
+def test_snapshot_manager_falls_back_to_dealership_contact():
+    store_id = uuid4()
+    store = _store(dealership_id=store_id, dealership_name="Kia of Austin")
+    unit = Organization(
+        id=store_id,
+        name="Kia of Austin",
+        location_region="TX",
+        settings={"contact_name": "Maya Ortiz", "contact_email": "maya@demo.test"},
+    )
+    snap = build_store_snapshots([store], [unit], {}, {})[0]
+    assert snap.manager_name == "Maya Ortiz"
+
+
+def test_new_rooftop_without_onboarding_shows_gathering_not_health_score():
+    store_id = uuid4()
+    store = _store(
+        dealership_id=store_id,
+        module_completion_pct=0.0,
+        active_new_hires=0,
+        avg_onboarding_days=None,
+        avg_quiz_score=None,
+        dna_completion_pct=None,
+        high_risk_dropoffs=0,
+    )
+    unit = Organization(id=store_id, name="Fresh Rooftop", location_region="TX")
+    snap = build_store_snapshots([store], [unit], {})[0]
+    assert snap.data_insufficient is True
+    assert snap.health_score == 0
+    assert snap.health_band == "yellow"
+
+
 def test_health_delta_zero_without_lms_history():
     assert _health_delta_7d(_store(), [], []) == 0
 

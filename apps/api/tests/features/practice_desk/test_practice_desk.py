@@ -765,7 +765,7 @@ def test_completion_is_tracked_per_rep_and_manager_notice_is_batched():
         for i in mike.onboarding_data[INBOX_KEY]["pushed_items"]
         if i["type"] == "assignment.created"
     ]
-    assert created and created[0]["action_url"].startswith("/practice-desk/")
+    assert created and created[0]["action_url"] == f"/open-house/{assignment.listing.id}/practice"
 
     sessions = {row.rep_name: row.rep_session_id for row in assignment.completions}
     for person in (mike, dana):

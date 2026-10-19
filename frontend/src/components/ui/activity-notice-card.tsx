@@ -78,6 +78,7 @@ export function ActivityNoticeCard({
   totalItems,
   onPageChange,
   serverPaged = false,
+  loading = false,
   hideHeader = false,
   emptyTitle = 'All clear',
   emptySubtitle = 'Nothing new to review.',
@@ -97,6 +98,8 @@ export function ActivityNoticeCard({
   onPageChange?: (page: number) => void;
   /** Items are already one page from the server. */
   serverPaged?: boolean;
+  /** First load in flight — show placeholder rows instead of the empty state. */
+  loading?: boolean;
   hideHeader?: boolean;
   emptyTitle?: string;
   emptySubtitle?: string;
@@ -161,7 +164,7 @@ export function ActivityNoticeCard({
       )}
     >
         {hideHeader ? null : (
-      <header className="flex shrink-0 items-center justify-between gap-3 px-5 pb-1 pt-5">
+      <header className="flex shrink-0 items-center justify-between gap-3 px-6 pb-1 pt-5">
         <h2 className="min-w-0 truncate text-[15px] font-semibold tracking-[-0.02em]">
           {title}
         </h2>
@@ -177,7 +180,19 @@ export function ActivityNoticeCard({
       </header>
         )}
 
-      {pageItems.length === 0 ? (
+      {loading && pageItems.length === 0 ? (
+        <ul className="flex min-h-[9.5rem] flex-1 flex-col gap-1 px-3 pb-3 pt-3" aria-busy="true" aria-label="Loading activity">
+          {Array.from({ length: pageSize }, (_, index) => (
+            <li key={index} className="flex items-center gap-3.5 px-3 py-3">
+              <span className="size-9 shrink-0 animate-pulse rounded-[10px] bg-[#f2f4f7] dark:bg-white/[0.06]" />
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <span className="h-3 w-2/3 animate-pulse rounded bg-[#f2f4f7] dark:bg-white/[0.06]" />
+                <span className="h-2.5 w-1/2 animate-pulse rounded bg-[#f2f4f7] dark:bg-white/[0.06]" />
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : pageItems.length === 0 ? (
         <div className={cn('flex flex-1 items-center', spacious ? 'gap-4 px-6 py-8 sm:px-8 sm:pr-10' : 'gap-3 px-5 pb-5 pt-5')}>
           <span
             className={cn(
@@ -270,21 +285,16 @@ function ActivityNoticeList({
   onAskDelete: (item: ActivityNoticeItem) => void;
   spacious?: boolean;
 }) {
-  const pinned = items.some((row) => row.active);
   return (
     <ul
       className={cn(
         'flex min-h-[9.5rem] flex-1 flex-col overflow-y-auto',
-        spacious ? 'gap-2.5 px-4 pb-5 pt-5 sm:px-6 sm:pr-8' : 'gap-1 px-2.5 pb-2 pt-4',
+        spacious ? 'gap-2.5 px-4 pb-5 pt-5 sm:px-6 sm:pr-8' : 'gap-1 px-3 pb-3 pt-3',
       )}
     >
-      {items.map((item, index) => (
+      {items.map((item) => (
         <li key={item.id}>
-          <ActivityNoticeRow
-            spacious={spacious}
-            item={{ ...item, active: item.active || (!pinned && index === 0) }}
-            onAskDelete={() => onAskDelete(item)}
-          />
+          <ActivityNoticeRow spacious={spacious} item={item} onAskDelete={() => onAskDelete(item)} />
         </li>
       ))}
     </ul>
@@ -302,14 +312,14 @@ function ActivityNoticeRow({
 }) {
   const Icon = item.icon ?? DEFAULT_ICON[item.tone];
   const rowClass = cn(
-    'flex w-full items-center rounded-xl transition-colors',
+    'group flex w-full items-center rounded-xl transition-colors',
     'hover:bg-[#f4f6f8] dark:hover:bg-white/[0.05]',
     item.active && 'bg-[#f4f6f8] dark:bg-white/[0.06]',
-    spacious ? 'gap-3 px-3 py-4 sm:gap-4 sm:px-4 sm:py-5' : 'gap-1 px-1.5 py-1.5',
+    spacious ? 'gap-3 px-3 py-4 sm:gap-4 sm:px-4 sm:py-5' : 'gap-2 px-2 py-3',
   );
   const mainClass = cn(
     'flex min-w-0 flex-1 items-center rounded-lg text-left',
-    spacious ? 'gap-4 px-1 py-0.5' : 'gap-3 px-1 py-1',
+    spacious ? 'gap-4 px-1 py-0.5' : 'gap-3.5 px-1',
   );
   const body = (
     <>
@@ -323,12 +333,12 @@ function ActivityNoticeRow({
         <Icon className={spacious ? 'size-5' : 'size-4'} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn('block font-semibold', spacious ? 'text-base leading-snug sm:text-[17px]' : 'truncate text-sn-sm leading-snug')}>
+        <span className={cn('block', spacious ? 'text-base font-semibold leading-snug sm:text-[17px]' : 'truncate text-sn-sm font-medium leading-snug')}>
           {item.unread ? <span className={cn('inline-block translate-y-[-1px] rounded-full bg-blue-600 align-middle dark:bg-[color:var(--blue)]', spacious ? 'mr-2 size-2' : 'mr-1.5 size-1.5')} /> : null}
           {item.title}
         </span>
         {item.subtitle ? (
-          <span className={cn('block text-[#667085] dark:text-[color:var(--t3)]', spacious ? 'mt-1.5 line-clamp-2 text-sn-base leading-relaxed' : 'mt-0.5 truncate text-sn-xs leading-snug')}>
+          <span className={cn('block text-[#667085] dark:text-[color:var(--t3)]', spacious ? 'mt-1.5 line-clamp-2 text-sn-base leading-relaxed' : 'mt-1 truncate text-sn-xs leading-snug')}>
             {item.subtitle}
           </span>
         ) : null}
@@ -359,7 +369,7 @@ function ActivityNoticeRow({
         aria-label={`Delete ${item.title}`}
         onClick={onAskDelete}
         className={cn(
-          'flex shrink-0 items-center justify-center rounded-lg text-[#98a2b3] transition-colors hover:bg-rose-50 hover:text-rose-700 dark:text-[color:var(--t3)] dark:hover:bg-[color:color-mix(in_oklab,var(--r)_14%,transparent)] dark:hover:text-[color:var(--r)]',
+          'flex shrink-0 items-center justify-center rounded-lg text-[#98a2b3] transition-[color,background-color,opacity] sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 hover:bg-rose-50 hover:text-rose-700 dark:text-[color:var(--t3)] dark:hover:bg-[color:color-mix(in_oklab,var(--r)_14%,transparent)] dark:hover:text-[color:var(--r)]',
           spacious ? 'size-10' : 'size-8',
         )}
       >

@@ -14,11 +14,9 @@ import {
   Target,
   TrendingUp,
   Users,
-  Zap,
 } from 'lucide-react';
 import { AnalyticsDateRangeControl } from '@/components/analytics/AnalyticsDateRangeControl';
 import { AnalyticsEmptyState } from '@/components/analytics/AnalyticsEmptyState';
-import { analyticsRangeComparisonLead } from '@/lib/analytics/analyticsDateRange';
 import { TeamSkillRadar } from '@/features/hatch-admin/components/TeamSkillRadar';
 import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase';
 import { buildCommandCenterResponse, buildTeamFocus } from '@/features/hatch-admin/lib/commandCenterBuilder';
@@ -37,13 +35,8 @@ import {
 import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
+import type { MetricExplain } from '@/components/ui/metric-detail-panel';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
-import {
-  MOCK_TEAM_SKILL_FOCUS,
-  MOCK_TEAM_SKILL_REPS,
-  MOCK_TEAM_SKILL_STATS,
-  USE_MOCK_TEAM_SKILL_ANALYTICS,
-} from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsMock';
 import { TeamInsightBanner } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsAnalyticsPanels';
 import { enrichSkillRadarReps } from '@/app/(shell)/(workspace)/analytics/skills/teamSkillsRepUtils';
 
@@ -160,10 +153,10 @@ function TeamSelector({
 type SkillKpiCardDef = {
   title: string;
   valueDisplay: string;
-  comparisonLead: string;
   priorDisplay: string;
   headerIcon: LucideIcon;
   headerIconShellClassName: string;
+  explain: MetricExplain;
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -227,18 +220,15 @@ export default function TeamSkillsAnalyticsView({
   }, [effectiveDashboard, teamAnalytics, enrolledProgressReps]);
 
   const liveReps = useMemo(() => cc?.skill_radar_reps ?? [], [cc]);
-  const usingMockData = USE_MOCK_TEAM_SKILL_ANALYTICS && liveReps.length === 0;
-  const displayReps = useMemo(() => {
-    const base = usingMockData ? MOCK_TEAM_SKILL_REPS : liveReps;
-    return usingMockData ? base : enrichSkillRadarReps(base, enrolledProgressReps);
-  }, [usingMockData, liveReps, enrolledProgressReps]);
+  const displayReps = useMemo(
+    () => enrichSkillRadarReps(liveReps, enrolledProgressReps),
+    [liveReps, enrolledProgressReps],
+  );
   const filteredReps = useMemo(() => {
     if (selectedTeam.id === 'all') return displayReps;
     return displayReps.filter((r) => r.team_id === selectedTeam.id);
   }, [displayReps, selectedTeam.id]);
-  const displayTeamFocus = usingMockData
-    ? MOCK_TEAM_SKILL_FOCUS
-    : buildTeamFocus(filteredReps);
+  const displayTeamFocus = buildTeamFocus(filteredReps);
 
   const dimAvg = useMemo(() => teamDimAverages(filteredReps), [filteredReps]);
   const teamAvg = useMemo(() => {
@@ -252,53 +242,79 @@ export default function TeamSkillsAnalyticsView({
   }, [dimAvg]);
 
   const weakestDim = displayTeamFocus?.weakest[0]?.name ?? null;
-  const activeInProgram = usingMockData
-    ? MOCK_TEAM_SKILL_STATS.in_progress
-    : (effectiveDashboard?.team_stats.in_progress ?? 0);
+  const activeInProgram = effectiveDashboard?.team_stats.in_progress ?? 0;
 
   const skillKpiCards = useMemo((): SkillKpiCardDef[] => {
-    const periodLead = analyticsRangeComparisonLead(dateRange);
     const strongestScore = strongestDim ? dimAvg[strongestDim as SkillRadarDimension] : null;
     const focusPct = displayTeamFocus?.weakest[0]?.pct;
+    const dimensionRows = [...SKILL_RADAR_DIMENSIONS]
+      .sort((a, b) => dimAvg[b] - dimAvg[a])
+      .map((d) => ({ label: d, value: String(Math.round(dimAvg[d])), share: dimAvg[d] }));
+    const repRows = [...filteredReps]
+      .map((r) => ({ name: r.name, score: repSkillScore(r) }))
+      .sort((a, b) => a.score - b.score)
+      .map((r) => ({ label: r.name, value: String(r.score), share: r.score }));
 
     return [
       {
         title: 'Team avg skill',
         valueDisplay: String(teamAvg),
-        comparisonLead: periodLead,
-        priorDisplay: 'Across 8 voice dimensions',
+        priorDisplay: 'Out of 100',
         headerIcon: BarChart2,
         headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.sky,
+        explain: {
+          meaning: 'How well your team performs on practice calls, on average, out of 100.',
+          calculation: 'Each rep gets a score across 8 call skills (like clarity and objection handling). This averages every rep’s score.',
+          breakdownTitle: 'By rep (lowest first)',
+          breakdown: repRows,
+          emptyBreakdown: 'No scored practice calls yet.',
+        },
       },
       {
         title: 'Reps tracked',
         valueDisplay: String(filteredReps.length),
-        comparisonLead: 'in program',
         priorDisplay: `${activeInProgram} active now`,
         headerIcon: Users,
         headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.violet,
+        explain: {
+          meaning: 'Reps included in the skill scores on this page.',
+          calculation: `${activeInProgram} of them are still working through the training course.`,
+        },
       },
       {
-        title: 'Strongest dimension',
-        valueDisplay: strongestScore != null ? String(strongestScore) : '0',
-        comparisonLead: 'team high',
-        priorDisplay: strongestDim ?? 'None',
+        title: 'Strongest skill',
+        valueDisplay: strongestScore != null ? String(Math.round(strongestScore)) : '0',
+        priorDisplay: strongestDim ?? 'None yet',
         headerIcon: TrendingUp,
         headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.emerald,
+        explain: {
+          meaning: strongestDim
+            ? `${strongestDim} is the skill your team does best, scoring ${Math.round(strongestScore ?? 0)} out of 100 on average.`
+            : 'Your team’s best call skill appears once practice calls are scored.',
+          breakdownTitle: 'All 8 skills',
+          breakdown: filteredReps.length ? dimensionRows : [],
+          emptyBreakdown: 'No scored practice calls yet.',
+        },
       },
       {
         title: 'Coaching focus',
         valueDisplay: focusPct != null ? String(focusPct) : '0',
-        comparisonLead: 'weakest area',
         priorDisplay: weakestDim ?? 'Run more sessions',
         headerIcon: Target,
         headerIconShellClassName: WORKSPACE_KPI_ICON_SHELL.orange,
+        explain: {
+          meaning: weakestDim
+            ? `${weakestDim} is the skill your team struggles with most. Coaching it will lift scores the fastest.`
+            : 'Your team’s weakest call skill appears once practice calls are scored.',
+          breakdownTitle: 'All 8 skills',
+          breakdown: filteredReps.length ? [...dimensionRows].reverse() : [],
+          emptyBreakdown: 'No scored practice calls yet.',
+        },
       },
     ];
   }, [
-    dateRange,
     teamAvg,
-    filteredReps.length,
+    filteredReps,
     activeInProgram,
     strongestDim,
     dimAvg,
@@ -309,7 +325,7 @@ export default function TeamSkillsAnalyticsView({
   const workspaceDataLoaded = workspaceDataVersion > 0;
   const hasSkillData = liveReps.length > 0 || enrolledProgressReps.length > 0;
   const waitingForWorkspaceData = !workspaceDataLoaded && !hasSkillData;
-  const isLoading = usingMockData ? false : !error && (!initialized || loading || waitingForWorkspaceData);
+  const isLoading = !error && (!initialized || loading || waitingForWorkspaceData);
   const noTeamData = !error && !isLoading && filteredReps.length === 0;
 
   const { phase: onboardingPhase, onboardingReady, hasTeam } = useWorkspaceOnboardingPhase({
@@ -389,21 +405,8 @@ export default function TeamSkillsAnalyticsView({
             </div>
           )}
 
-          {/* ── MOCK BANNER ───────────────────────────────── */}
-          {usingMockData && (
-            <div className="mb-5 flex items-center gap-3 rounded-lg border border-[color:var(--line)] bg-[color:var(--s2)] px-4 py-3 text-sn-xs text-[color:var(--t2)]">
-              <Zap className="size-3.5 shrink-0 text-[color:var(--blue)]" />
-              <span>
-                <span className="font-semibold text-[color:var(--blue)]">Preview mode</span>
-                {' — '}sample skill profiles. Set{' '}
-                <code className="rounded bg-[color:var(--s3)] px-1 py-0.5 text-sn-xs text-[color:var(--t1)]">USE_MOCK_TEAM_SKILL_ANALYTICS = false</code>
-                {' '}in <code className="text-sn-xs text-[color:var(--t1)]">teamSkillsAnalyticsMock.ts</code> when live.
-              </span>
-            </div>
-          )}
-
           {/* ── ERROR ─────────────────────────────────────── */}
-          {error && !usingMockData && (
+          {error && (
             <div className="mb-5 flex items-start gap-3 rounded-lg border border-red-500/20 bg-red-500/5 px-4 py-3">
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-red-400" />
               <p className="text-sn-sm text-[color:var(--t1)]">
@@ -444,13 +447,11 @@ export default function TeamSkillsAnalyticsView({
                     key={card.title}
                     title={card.title}
                     valueDisplay={card.valueDisplay}
-                    deltaDisplay=""
-                    tone="neutral"
-                    comparisonLead={card.comparisonLead}
                     priorDisplay={card.priorDisplay}
                     motionDelayMs={index * 55}
                     headerIcon={card.headerIcon}
                     headerIconShellClassName={card.headerIconShellClassName}
+                    explain={card.explain}
                   />
                 ))}
               </section>

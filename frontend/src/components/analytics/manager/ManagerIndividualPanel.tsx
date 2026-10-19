@@ -54,6 +54,7 @@ import {
   ViewMotion,
   type AnalyticsTone,
 } from '@/components/analytics/analyticsUi';
+import { KpiGrid } from '@/components/analytics/ui/KpiGrid';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { WorkspaceKpiStatisticCard } from '@/components/ui/statistics-card-1';
 import type {
@@ -824,13 +825,11 @@ export function ManagerIndividualPanel({
 
       <ManagerDeliveryFlags repId={rep.user_id} />
 
-      <section
-        aria-label="Individual key metrics"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4"
-      >
+      <KpiGrid columns={4} label="Individual key metrics">
         {kpis.map((kpi, i) => (
           <WorkspaceKpiStatisticCard
             key={kpi.label}
+            className="h-full w-full"
             title={kpi.label}
             valueDisplay={kpi.value}
             priorDisplay={kpi.hint}
@@ -842,7 +841,7 @@ export function ManagerIndividualPanel({
             ariaLabel={`${kpi.label}: ${kpi.value}. Open the breakdown.`}
           />
         ))}
-      </section>
+      </KpiGrid>
       <AnalyticsKpiDrawer
         open={selectedKpi != null}
         onClose={() => setOpenKpi(null)}

@@ -31,6 +31,7 @@ from app.features.deal_feed.notifications import (
 )
 from app.features.gamification.xp_ledger import coerce_user_uuid
 from app.features.hatch_admin.analytics_range import AnalyticsWindow, resolve_analytics_window
+from app.features.hatch_learning.data import HatchLearningData
 from app.models import (
     HatchEnrollment,
     HatchModule,
@@ -737,7 +738,20 @@ def _aggregate_call_profile(
         TrainingSession.created_at,
     )
     feedback_q = (
-        db.query(SessionScore.feedback, SessionScore.strengths, SessionScore.improvements)
+        db.query(
+            TrainingSession.id,
+            activity_ts.label("activity_at"),
+            TrainingSession.duration_seconds,
+            TrainingSession.session_metadata,
+            SessionScore.overall_score,
+            SessionScore.tonality_score,
+            SessionScore.pacing_score,
+            SessionScore.objection_handling_score,
+            SessionScore.talk_listen_ratio,
+            SessionScore.feedback,
+            SessionScore.strengths,
+            SessionScore.improvements,
+        )
         .join(TrainingSession, TrainingSession.id == SessionScore.session_id)
         .filter(
             TrainingSession.user_id == user_id,
@@ -747,7 +761,7 @@ def _aggregate_call_profile(
     if window is not None:
         feedback_q = feedback_q.filter(activity_ts >= window.start_dt)
         feedback_q = feedback_q.filter(activity_ts < until)
-    feedback_rows = feedback_q.order_by(activity_ts.desc()).limit(120).all()
+    feedback_rows = feedback_q.order_by(activity_ts.desc()).limit(200).all()
 
     wpm_samples: List[float] = []
     filler_samples: List[float] = []
@@ -755,8 +769,22 @@ def _aggregate_call_profile(
     strength_counter: Counter[str] = Counter()
     improvement_counter: Counter[str] = Counter()
     sessions_with_audio = 0
+    voice_sessions: List[Dict[str, Any]] = []
 
-    for feedback, strengths, improvements in feedback_rows:
+    for (
+        session_id,
+        activity_at,
+        duration_seconds,
+        session_metadata,
+        overall_score,
+        tonality_score,
+        pacing_score,
+        objection_handling_score,
+        talk_listen_ratio,
+        feedback,
+        strengths,
+        improvements,
+    ) in feedback_rows:
         metrics = feedback.get("metrics") if isinstance(feedback, dict) else None
         if not isinstance(metrics, dict):
             metrics = {}
@@ -786,31 +814,54 @@ def _aggregate_call_profile(
             if isinstance(val, (int, float)):
                 score_samples[key].append(float(val))
 
+        meta = session_metadata if isinstance(session_metadata, dict) else {}
+        title = next(
+            (
+                str(meta.get(key)).strip()
+                for key in ("scenario_title", "title", "module_title", "persona_name")
+                if meta.get(key) and str(meta.get(key)).strip()
+            ),
+            "Practice call",
+        )
+        voice_sessions.append(
+            {
+                "id": str(session_id),
+                "title": title[:120],
+                "completed_at": activity_at.isoformat() if activity_at else None,
+                "duration_seconds": int(duration_seconds or 0),
+                "overall_score": int(round(_num(overall_score))),
+                "dimensions": {
+                    "tonality": int(round(_num(tonality_score))),
+                    "pacing": int(round(_num(pacing_score))),
+                    "objection_handling": int(round(_num(objection_handling_score))),
+                    "talk_listen_ratio": int(round(_num(talk_listen_ratio))),
+                },
+                "has_audio": has_audio,
+                "wpm": (
+                    int(round(float(wpm))) if isinstance(wpm, (int, float)) and wpm > 0 else None
+                ),
+                "filler_count": (
+                    int(round(float(fillers)))
+                    if isinstance(fillers, (int, float)) and fillers >= 0
+                    else None
+                ),
+                "scores": {
+                    key: int(round(float(value)))
+                    for key, value in audio_scores.items()
+                    if key in _VOICE_SCORE_KEYS and isinstance(value, (int, float))
+                },
+                "strengths": [str(item)[:160] for item in list(strengths or [])[:3]],
+                "improvements": [str(item)[:160] for item in list(improvements or [])[:3]],
+            }
+        )
+
     voice: Optional[Dict[str, Any]] = None
     avg_scores = {
         key: int(round(sum(vals) / len(vals))) for key, vals in score_samples.items() if vals
     }
-    if not avg_scores and dimensions:
-        avg_scores = {
-            "vocal_confidence": dimensions["tonality"],
-            "energy_enthusiasm": dimensions["tonality"],
-            "speaking_pace": dimensions["pacing"],
-            "filler_words": dimensions["talk_listen_ratio"],
-            "pause_quality": dimensions["pacing"],
-            "overall_vocal": int(
-                round(
-                    (
-                        dimensions["tonality"]
-                        + dimensions["pacing"]
-                        + dimensions["talk_listen_ratio"]
-                    )
-                    / 3
-                )
-            ),
-        }
-    if sessions_with_audio > 0 or (calls_analyzed > 0 and avg_scores):
+    if sessions_with_audio > 0:
         voice = {
-            "sessions_with_audio": sessions_with_audio or calls_analyzed,
+            "sessions_with_audio": sessions_with_audio,
             "avg_wpm": int(round(sum(wpm_samples) / len(wpm_samples))) if wpm_samples else None,
             "avg_filler_count": (
                 round(sum(filler_samples) / len(filler_samples), 1) if filler_samples else None
@@ -824,6 +875,7 @@ def _aggregate_call_profile(
         "calls_analyzed": calls_analyzed,
         "dimensions": dimensions,
         "voice": voice,
+        "sessions": voice_sessions,
     }
 
 
@@ -834,7 +886,7 @@ async def analytics_call_profile(
 ):
     """Aggregated call dimensions + voice metrics from stored session scores (no LLM)."""
     uid = _uid(current_user)
-    cache_key = f"call-profile:v3:{uid}:{_range_cache_suffix(window)}"
+    cache_key = f"call-profile:v4:{uid}:{_range_cache_suffix(window)}"
     cached = _analytics_cache_get(cache_key)
     if cached is not None:
         return cached
@@ -851,8 +903,34 @@ async def analytics_call_profile(
 async def analytics_module_scores(current_user=Depends(get_current_user)):
     uid = _uid(current_user)
 
-    # Step 1: Load module progress rows (quiz + milestone + arena practice scores)
+    # Course analytics must describe the same primary enrollment as the learner
+    # workspace. Combining every historical/parallel enrollment changes both the
+    # module denominator and the completion percentage.
     with get_db_session() as db:
+        learning_data = HatchLearningData(db)
+        enrollment = learning_data.resolve_enrollment(str(uid), allow_ambiguous_primary=True)
+        if not enrollment:
+            return {
+                "modules": [],
+                "enrollment_id": None,
+                "course_id": None,
+                "course_title": None,
+                "completed_modules": 0,
+                "total_modules": 0,
+                "progress_percent": 0.0,
+            }
+
+        learning_data.refresh_stale_completion(enrollment)
+        catalog_rows = [
+            (module.id, module.title, module.order_index)
+            for module in learning_data.get_course_modules(enrollment.course_id)
+        ]
+        catalog_module_ids = [row[0] for row in catalog_rows]
+        enrollment_id = enrollment.id
+        course_id = enrollment.course_id
+        course_title = enrollment.course.title if enrollment.course else ""
+
+        # Step 1: Load progress and score snapshots for this enrollment only.
         module_progress_rows = (
             db.query(
                 HatchModule.title,
@@ -863,9 +941,11 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
                 HatchModuleProgress.module_practice,
                 HatchModuleProgress.status,
             )
-            .join(HatchEnrollment, HatchEnrollment.id == HatchModuleProgress.enrollment_id)
             .join(HatchModule, HatchModule.id == HatchModuleProgress.module_id)
-            .filter(HatchEnrollment.user_id == uid)
+            .filter(
+                HatchModuleProgress.enrollment_id == enrollment_id,
+                HatchModuleProgress.module_id.in_(catalog_module_ids),
+            )
             .all()
         )
 
@@ -962,31 +1042,35 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
                 ]
 
         if not components:
-            # No individual scores recorded — use status-based placeholder so bars render.
-            # completed → 100, in_progress → 0 (bar still shows), not_started → skip.
+            # Completion is not an assessment score. Keep the score empty so analytics
+            # never presents a completed content module as a fabricated 100/100.
             if status == "completed":
                 modules.append(
                     {
+                        "_module_id": str(module_id),
                         "label": str(title),
-                        "score": 100,
+                        "score": None,
                         "breakdown": {
                             "quiz_score": None,
                             "activity_score": None,
                             "voice_score": None,
                         },
+                        "status": status,
                         "_order": int(_order_idx or 0),
                     }
                 )
-            elif status == "in_progress":
+            elif status in {"in_progress", "not_started"}:
                 modules.append(
                     {
+                        "_module_id": str(module_id),
                         "label": str(title),
-                        "score": 0,
+                        "score": None,
                         "breakdown": {
                             "quiz_score": None,
                             "activity_score": None,
                             "voice_score": None,
                         },
+                        "status": status,
                         "_order": int(_order_idx or 0),
                     }
                 )
@@ -995,6 +1079,7 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
 
         modules.append(
             {
+                "_module_id": str(module_id),
                 "label": str(title),
                 "score": max(0, min(100, module_perf)),
                 "breakdown": {
@@ -1004,14 +1089,49 @@ async def analytics_module_scores(current_user=Depends(get_current_user)):
                     ),
                     "voice_score": int(round(voice_score)) if voice_score is not None else None,
                 },
+                "status": status,
                 "_order": int(_order_idx or 0),
+            }
+        )
+
+    listed_module_ids = {str(m["_module_id"]) for m in modules}
+    for module_id, title, order_idx in catalog_rows:
+        label = str(title or "").strip()
+        if not label or str(module_id) in listed_module_ids:
+            continue
+        listed_module_ids.add(str(module_id))
+        modules.append(
+            {
+                "_module_id": str(module_id),
+                "label": label,
+                "score": None,
+                "breakdown": {
+                    "quiz_score": None,
+                    "activity_score": None,
+                    "voice_score": None,
+                },
+                "status": "not_started",
+                "_order": int(order_idx or 0),
             }
         )
 
     modules.sort(key=lambda x: (x["_order"], x["label"]))
     for m in modules:
         m.pop("_order", None)
-    return {"modules": modules}
+        m.pop("_module_id", None)
+
+    completed_modules = sum(1 for module in modules if module["status"] == "completed")
+    total_modules = len(modules)
+    progress_percent = round(completed_modules / total_modules * 100, 1) if total_modules else 0.0
+    return {
+        "modules": modules,
+        "enrollment_id": str(enrollment_id),
+        "course_id": str(course_id),
+        "course_title": course_title,
+        "completed_modules": completed_modules,
+        "total_modules": total_modules,
+        "progress_percent": progress_percent,
+    }
 
 
 @router.get("/analytics/persona-compatibility")

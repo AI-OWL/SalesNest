@@ -7,8 +7,10 @@ import {
   ADMIN_EMPTY,
   AdminBlock,
   AdminDetailTable,
+  AdminMetricRow,
   AdminPill,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { buildCrmMetrics } from '@/components/analytics/adminPage/crmAnalyticsUi';
 import type { CrmIntegrationsAnalyticsPayload } from '@/features/hatch-admin/api';
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
 import { classifyConnection, formatSyncWhen } from '@/lib/analytics/crmAnalyticsDerived';
@@ -358,6 +360,7 @@ function WorkspaceToolsSection({ data }: { data: CrmIntegrationsAnalyticsPayload
 export function CrmIntegrationsAnalyticsSection({ data }: Props) {
   return (
     <ViewMotion className="space-y-4">
+      <AdminMetricRow metrics={buildCrmMetrics(data)} />
       <CrmConnectionsSection connections={data.connections} />
       <EnrichmentStatusSection data={data} />
       <WorkspaceToolsSection data={data} />

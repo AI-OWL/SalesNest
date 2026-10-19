@@ -8,7 +8,6 @@ const PEOPLE_SECTIONS: Record<string, string> = {
 };
 
 const COACHING_SECTIONS: Record<string, string> = {
-  flagged: 'Flagged Reps',
   managers: 'Manager Engagement',
   interventions: 'Suggested Interventions',
   'what-if': 'What If Simulator',
@@ -40,7 +39,7 @@ export function ownerSurfaceLabel(pathname: string, section: string | null): str
     return PEOPLE_SECTIONS[section ?? 'distribution'] ?? 'People Readiness';
   }
   if (path.startsWith('/owner/coaching')) {
-    return COACHING_SECTIONS[section ?? 'flagged'] ?? 'Coaching & Actions';
+    return COACHING_SECTIONS[section ?? 'managers'] ?? 'Coaching & Actions';
   }
   if (path.startsWith('/owner/benchmarking')) {
     return BENCHMARK_SECTIONS[section ?? 'stores'] ?? 'Benchmarking';

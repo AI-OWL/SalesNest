@@ -76,8 +76,8 @@ export function ManagersLeaderboardTab({
   const paged = usePeoplePagedRows(filtered, 12);
 
   return (
-    <div className="space-y-5">
-      <p className="text-sn-sm text-[color:var(--t2)]">
+    <div className="space-y-4">
+      <p className="text-sn-xs text-[color:var(--t2)]">
         Managers ranked by engagement and review responsiveness. Select a manager for the full
         performance report.
       </p>
@@ -206,8 +206,8 @@ export function SalesRepsLeaderboardTab({
   const paged = usePeoplePagedRows(filtered, 12);
 
   return (
-    <div className="space-y-5">
-      <p className="text-sn-sm text-[color:var(--t2)]">
+    <div className="space-y-4">
+      <p className="text-sn-xs text-[color:var(--t2)]">
         Sales reps ranked by quiz performance and readiness band. Select a rep for the full skill
         report.
       </p>
@@ -324,8 +324,8 @@ export function UsersLeaderboardTab({
   const paged = usePeoplePagedRows(filtered, 12);
 
   return (
-    <div className="space-y-5">
-      <p className="text-sn-sm text-[color:var(--t2)]">
+    <div className="space-y-4">
+      <p className="text-sn-xs text-[color:var(--t2)]">
         Combined ranking of managers and sales reps by performance score. Select anyone for the full
         report.
       </p>

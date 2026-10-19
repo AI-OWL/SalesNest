@@ -5,11 +5,13 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
 
+from app.features.analytics.suite.routes import router as suite_router
 from app.features.analytics.weekly_intelligence import WeeklyIntelligenceService
 from app.features.auth.routes import get_current_user
 from app.features.hatch_admin.analytics_range import resolve_analytics_window
 
 router = APIRouter()
+router.include_router(suite_router)
 
 
 @router.get("/weekly-intelligence")

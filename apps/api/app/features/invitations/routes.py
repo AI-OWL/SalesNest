@@ -44,7 +44,7 @@ router = APIRouter()
 
 
 @router.post("/send", response_model=SendInvitationsResponse)
-async def send_invitations(
+def send_invitations(
     payload: SendInvitationsRequest,
     auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
@@ -125,7 +125,7 @@ async def send_invitations(
 
 
 @router.post("/create-link", response_model=InviteLinkResponse)
-async def create_invite_link(
+def create_invite_link(
     payload: CreateInviteLinkRequest,
     auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
@@ -171,7 +171,7 @@ async def create_invite_link(
 
 
 @router.get("/list", response_model=InvitationListResponse)
-async def list_invitations(
+def list_invitations(
     auth: AuthContext = Depends(require_minimum_role_ctx(UserRole.ADMIN)),
     db: Session = Depends(get_db),
 ):
@@ -241,7 +241,7 @@ async def list_invitations(
 
 
 @router.post("/revoke/{invitation_id}")
-async def revoke_invitation(
+def revoke_invitation(
     invitation_id: UUID,
     auth: AuthContext = Depends(require_admin()),
     db: Session = Depends(get_db),
@@ -281,7 +281,7 @@ async def revoke_invitation(
 
 
 @router.get("/validate/{token}", response_model=ValidateTokenResponse)
-async def validate_token(
+def validate_token(
     token: str,
     db: Session = Depends(get_db),
 ):
@@ -291,7 +291,7 @@ async def validate_token(
 
 
 @router.get("/pending-for-me", response_model=PendingInviteForMeResponse)
-async def pending_invite_for_me(
+def pending_invite_for_me(
     user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -311,7 +311,7 @@ async def pending_invite_for_me(
 
 
 @router.post("/accept/{token}", response_model=AcceptInvitationResponse)
-async def accept_invitation(
+def accept_invitation(
     token: str,
     auth: AuthContext = Depends(get_auth_context),
     user=Depends(get_current_user),
@@ -340,7 +340,7 @@ async def accept_invitation(
 
 
 @router.post("/check-paywall", response_model=PaywallCheckResponse)
-async def check_paywall(
+def check_paywall(
     auth: AuthContext = Depends(require_org()),
     db: Session = Depends(get_db),
 ):
@@ -350,7 +350,7 @@ async def check_paywall(
 
 
 @router.put("/personal-setup", response_model=PersonalSetupResponse)
-async def save_personal_setup(
+def save_personal_setup(
     payload: PersonalSetupRequest,
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
@@ -376,7 +376,7 @@ async def save_personal_setup(
     "/rep-workspace-integrations/complete",
     response_model=RepWorkspaceIntegrationsCompleteResponse,
 )
-async def complete_rep_workspace_integrations(
+def complete_rep_workspace_integrations(
     auth: AuthContext = Depends(get_auth_context),
     db: Session = Depends(get_db),
 ):

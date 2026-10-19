@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useLiveKitVoiceCall } from '@/features/voice/useLiveKitVoiceCall';
 import { setLiveKitMicrophoneEnabled } from '@/features/voice/livekit/liveKitVoiceTransport';
+import { primeCallRecording } from '@/features/voice/livekit/callRecorder';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { MeetStyleCallSurface } from '@/features/voice/components/MeetStyleCallSurface';
@@ -114,6 +115,7 @@ export function PracticeVoiceCallOverlay({
   }, [isMuted, isConnected]);
 
   const handleAllowMicrophoneAndJoin = useCallback(async () => {
+    primeCallRecording();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((track) => track.stop());

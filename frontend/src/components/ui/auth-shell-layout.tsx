@@ -1,12 +1,29 @@
 'use client'
 
+import * as React from 'react'
 import Link from 'next/link'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AuthLoginLeft3dTestimonials } from '@/components/ui/auth-login-left-3d'
-import { ThemeToggleButton } from '@/components/theme/ThemeToggleButton'
 import { SalesNestLogo } from '@/components/layout/SalesNestLogo'
 import { cn } from '@/lib/utils'
+
+/** Email/password on auth — white field + light slate border (see `.sn-auth-input` in obsidian-cosmos.css). */
+export const authFieldInputClassName = cn('sn-auth-input h-10 text-sm')
+
+const authFieldInputBaseClassName =
+  'w-full min-w-0 px-2.5 py-1 outline-none transition-[border-color,box-shadow] duration-150'
+
+/** Native input — avoids shadcn `Input` `dark:bg-input/*` overriding auth styling. */
+export function AuthFieldInput({ className, type, ...props }: React.ComponentProps<'input'>) {
+  return (
+    <input
+      type={type}
+      className={cn(authFieldInputBaseClassName, authFieldInputClassName, className)}
+      {...props}
+    />
+  )
+}
 
 export function AuthAlert({ variant, children }: { variant: 'warn' | 'ok' | 'error'; children: React.ReactNode }) {
   return (
@@ -72,10 +89,6 @@ export function AuthShellLayout({ children, className }: AuthShellLayoutProps) {
                 Login
               </Link>
             </Button>
-          </div>
-
-          <div className="absolute right-3 top-3 z-20 sm:right-4 sm:top-4">
-            <ThemeToggleButton />
           </div>
 
           <div

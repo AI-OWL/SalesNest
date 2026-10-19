@@ -53,8 +53,10 @@ _MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 
 
 async def _run(fn):
+    # Service methods use a sync SQLAlchemy Session; calling them on the event loop
+    # stalls every request (and /health) on this single-worker API.
     try:
-        result = fn()
+        result = await run_in_threadpool(fn)
         if inspect.isawaitable(result):
             return await result
         return result

@@ -31,32 +31,35 @@ export function CallCoachingStatsStrip({ readyCount, activeCount, sessions }: Ca
       <WorkspaceKpiStatisticCard
         title="Ready to review"
         valueDisplay={String(readyCount)}
-        deltaDisplay=""
-        tone="neutral"
-        comparisonLead="finished calls waiting for you"
-        priorDisplay={readyCount > 0 ? 'Open a summary to release to your manager' : 'Nothing pending right now'}
+        priorDisplay={readyCount > 0 ? 'Calls waiting for you' : 'Nothing pending'}
         headerIcon={ClipboardList}
         headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.emerald}
+        explain={{
+          meaning: 'Finished calls with a summary ready for you to check.',
+          calculation: 'Open a summary, review it, then release it to your manager. Released calls leave this count.',
+        }}
       />
       <WorkspaceKpiStatisticCard
         title="In progress"
         valueDisplay={String(activeCount)}
-        deltaDisplay=""
-        tone="neutral"
-        comparisonLead="live or processing into a summary"
-        priorDisplay={activeCount > 0 ? 'Refreshes automatically' : 'No active captures'}
+        priorDisplay={activeCount > 0 ? 'Updates automatically' : 'No active calls'}
         headerIcon={Loader2}
         headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.sky}
+        explain={{
+          meaning: 'Calls that are live right now or still being turned into a summary.',
+          calculation: 'Each one moves to Ready to review once processing finishes, usually within a few minutes.',
+        }}
       />
       <WorkspaceKpiStatisticCard
         title="Avg. coaching score"
         valueDisplay={avgScore != null ? `${avgScore}` : '0'}
-        deltaDisplay=""
-        tone="neutral"
-        comparisonLead="across calls ready to review"
-        priorDisplay={avgScore != null ? 'Out of 100 · AI-generated' : 'Scores appear after processing'}
+        priorDisplay={avgScore != null ? 'Out of 100' : 'Appears after processing'}
         headerIcon={Sparkles}
         headerIconShellClassName={WORKSPACE_KPI_ICON_SHELL.violet}
+        explain={{
+          meaning: 'The average AI coaching score of your calls waiting for review, out of 100.',
+          calculation: 'Each processed call gets an AI coaching score. This number is the average of those scores.',
+        }}
       />
     </section>
   )

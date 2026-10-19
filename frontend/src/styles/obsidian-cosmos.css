@@ -653,6 +653,57 @@ html:not(.dark) .obsidian-cosmos .sn-auth-form-surface {
   background-color: #ffffff;
 }
 
+/* Auth text fields — white surface + readable placeholders in light mode */
+.obsidian-cosmos {
+  --sn-auth-placeholder: #8e8e9a;
+}
+
+html:not(.dark) .obsidian-cosmos {
+  --sn-auth-placeholder: #94a3b8;
+}
+
+.obsidian-cosmos input.sn-auth-input {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 0.5rem;
+  color: #0f1728 !important;
+  -webkit-text-fill-color: #0f1728;
+  box-shadow: none !important;
+  opacity: 1;
+}
+
+.obsidian-cosmos input.sn-auth-input::placeholder {
+  color: #94a3b8;
+  opacity: 1;
+}
+
+.obsidian-cosmos input.sn-auth-input:hover:not(:disabled) {
+  border-color: #cbd5e1 !important;
+}
+
+.obsidian-cosmos input.sn-auth-input:focus-visible {
+  border-color: #4f8cff !important;
+  box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.18) !important;
+  outline: none;
+}
+
+.obsidian-cosmos input.sn-auth-input:disabled {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #64748b !important;
+  -webkit-text-fill-color: #64748b;
+  opacity: 1;
+}
+
+.obsidian-cosmos input.sn-auth-input:-webkit-autofill,
+.obsidian-cosmos input.sn-auth-input:-webkit-autofill:hover,
+.obsidian-cosmos input.sn-auth-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #0f1728 !important;
+  caret-color: #0f1728;
+}
+
 /* OAuth buttons — elevated surface, hairline inset (no harsh white stroke) */
 .obsidian-cosmos .sn-auth-oauth-btn {
   border: none !important;

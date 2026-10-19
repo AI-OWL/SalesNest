@@ -178,7 +178,7 @@ export function PortfolioTrendTab({
         <PeopleEmptyState
           icon={LineChart}
           title="No trend history yet"
-          detail="This chart is live Hatch data (enrollments and module progress over time). Your stores do not have training activity in this range yet, so there is nothing to plot. A flat line would just repeat today’s empty score."
+          detail="No enrollments or module progress in this range yet."
         />
       </div>
     );
@@ -447,10 +447,7 @@ export function PortfolioTrendTab({
           </ul>
         </div>
       ) : (
-        <p className={A_META}>
-          Insights appear once training activity moves these charts. A flat line means we only have
-          today&apos;s snapshot so far — not missing data.
-        </p>
+        <p className={A_META}>Insights show up once training activity picks up.</p>
       )}
     </div>
   );

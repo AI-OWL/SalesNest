@@ -17,6 +17,9 @@ import {
 } from '@/features/workspace/api'
 import { isSafeInternalReturnPath } from '@/lib/crmOAuthReturnTo'
 
+let connectionsFetchGen = 0
+const oauthCallbackInflight = new Map<string, Promise<void>>()
+
 type WorkspaceFetchOptions = { force?: boolean }
 
 interface WorkspaceState {
@@ -93,26 +96,32 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const ownerChanged = ownerId && state.connectionsOwnerId && state.connectionsOwnerId !== ownerId
     if (!force && !ownerChanged && state.connectionsLoaded) return
 
+    const gen = ++connectionsFetchGen
     const firstLoad = !state.connectionsLoaded || ownerChanged
     if (firstLoad && !state.loading) set({ loading: true, error: null })
     try {
       const res = await getWorkspaceConnections({ token })
+      if (gen !== connectionsFetchGen) return
       set({
         connections: res.connections,
         connectionsLoaded: true,
-        connectionsOwnerId: ownerId ?? state.connectionsOwnerId,
+        connectionsOwnerId: ownerId ?? get().connectionsOwnerId,
         loading: false,
         error: null,
       })
     } catch (e) {
+      if (gen !== connectionsFetchGen) return
       const raw = e instanceof Error ? e.message : 'Failed to load connections'
       set({ error: raw, loading: false })
     }
   },
 
   initialize: async (token, options = {}) => {
-    const { ownerId, repView, force = false } = options
-    if (repView || ownerId) {
+    const { ownerId, repView } = options
+    const ownerChanged = Boolean(
+      ownerId && get().connectionsOwnerId && get().connectionsOwnerId !== ownerId,
+    )
+    if (ownerChanged) {
       get().reset()
     }
     await Promise.all([
@@ -138,16 +147,39 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   completeOAuth: async (provider, code, state, token) => {
-    set({ connecting: provider, error: null })
-    try {
-      await completeWorkspaceOAuth(provider, code, state, { token })
+    const key = `${provider}:${code}`
+    const existing = oauthCallbackInflight.get(key)
+    if (existing) {
+      await existing
+      return
+    }
+
+    const run = (async () => {
+      set({ connecting: provider, error: null })
+      try {
+        await completeWorkspaceOAuth(provider, code, state, { token })
+      } catch (e) {
+        await get().fetchConnections(token, { force: true })
+        const saved = get().connections.some(
+          (c) => c.provider === provider && (c.status === 'connected' || c.status === 'error'),
+        )
+        if (!saved) {
+          set({
+            connecting: null,
+            error: e instanceof Error ? e.message : 'OAuth callback failed',
+          })
+          throw e
+        }
+      }
       await get().fetchConnections(token, { force: true })
-      set({ connecting: null })
+      set({ connecting: null, error: null })
+    })()
+
+    oauthCallbackInflight.set(key, run)
+    try {
+      await run
     } catch (e) {
-      set({
-        connecting: null,
-        error: e instanceof Error ? e.message : 'OAuth callback failed',
-      })
+      oauthCallbackInflight.delete(key)
       throw e
     }
   },

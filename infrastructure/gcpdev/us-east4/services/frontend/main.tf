@@ -17,7 +17,9 @@ module "frontend" {
   container_image       = var.container_image
   container_port        = 3000
   health_check_path     = "/"
-  min_replicas          = 1
+  # With one instance, any restart or failed health check leaves the LB with no
+  # backend and every page returns 503.
+  min_replicas          = 2
   max_replicas          = 3
   cpu_target            = 0.70
   memory_target_percent = null

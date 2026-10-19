@@ -10,6 +10,7 @@ import {
 } from '@/components/training/SessionReviewView';
 import type { TranscriptLine } from '@/components/training/SessionTranscriptView';
 import { authFetch } from '@/lib/api/authFetch';
+import { CallRecordingReplay } from '@/features/training/components/CallRecordingReplay';
 import { normalizeTranscriptMessages } from '@/features/training/normalizeTranscript';
 import { parsePracticeAgainMeta, practiceAgainHrefHasScenario, type PracticeAgainSessionMeta } from '@/features/training/practiceAgainHref';
 import { resolveCoachingPracticeHref } from '@/features/training/resolveCoachingPracticeHref';
@@ -106,7 +107,7 @@ export default function HatchLearnSessionDetailPage() {
     setSessionLoaded(true);
   }, [sessionId]);
 
-  const fetchTranscript = useCallback(async () => {
+  const fetchTranscript = useCallback(async (): Promise<boolean> => {
     const res = await authFetch<{
       transcript?: unknown[];
       duration_seconds?: number;
@@ -131,6 +132,7 @@ export default function HatchLearnSessionDetailPage() {
     } else {
       setTranscriptError(null);
     }
+    return lines.length > 0;
   }, [sessionId]);
 
   const fetchScores = useCallback(async (): Promise<'ready' | 'pending' | 'empty'> => {
@@ -185,47 +187,62 @@ export default function HatchLearnSessionDetailPage() {
   useEffect(() => {
     let cancelled = false;
     let ticks = 0;
+    let emptyTicks = 0;
+    let haveTranscript = false;
+    let inFlight = false;
+    let id: number | undefined;
     const maxTicks = 90;
+    // A session with no transcript and no scores after ~20s is an old/unscored call, not a pending one.
+    const maxEmptyTicks = 10;
 
-    const run = async (tick: number) => {
-      if (tick === 0) {
-        await fetchSessionMeta();
-      }
-      await fetchTranscript();
-      if (cancelled) return 'empty' as const;
-      const status = await fetchScores();
-      if (!cancelled && status !== 'ready') {
-        void triggerScore(tick);
-      }
+    const stop = () => {
+      if (id !== undefined) window.clearInterval(id);
+      id = undefined;
+    };
+
+    const poll = async () => {
+      const [gotTranscript, status] = await Promise.all([
+        haveTranscript ? Promise.resolve(true) : fetchTranscript(),
+        fetchScores(),
+      ]);
+      haveTranscript = gotTranscript;
       return status;
+    };
+
+    const tick = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      try {
+        ticks += 1;
+        const status = await poll();
+        if (cancelled) return;
+        emptyTicks = status === 'empty' && !haveTranscript ? emptyTicks + 1 : 0;
+        if (status === 'ready' || ticks >= maxTicks || emptyTicks >= maxEmptyTicks) {
+          stop();
+          return;
+        }
+        void triggerScore(ticks);
+      } finally {
+        inFlight = false;
+      }
     };
 
     void (async () => {
       try {
-        await run(0);
+        const [, status] = await Promise.all([fetchSessionMeta(), poll()]);
+        if (cancelled) return;
+        if (status !== 'ready') {
+          void triggerScore(0);
+          id = window.setInterval(() => void tick(), 2000);
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
 
-    const id = window.setInterval(() => {
-      if (cancelled) return;
-      ticks += 1;
-      if (ticks >= maxTicks) {
-        window.clearInterval(id);
-        return;
-      }
-      void (async () => {
-        const status = await run(ticks);
-        if (status === 'ready') {
-          window.clearInterval(id);
-        }
-      })();
-    }, 2000);
-
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      stop();
     };
   }, [fetchTranscript, fetchScores, fetchSessionMeta, triggerScore]);
 
@@ -274,6 +291,13 @@ export default function HatchLearnSessionDetailPage() {
         practiceAgainReady={
           coaching?.status === 'ready' &&
           Boolean(practiceAgainHref && practiceAgainHrefHasScenario(practiceAgainHref))
+        }
+        recordingSlot={
+          <CallRecordingReplay
+            sessionId={sessionId}
+            refreshKey={coaching?.status === 'ready' ? coaching.scores?.overall : undefined}
+            hideWhenMissing
+          />
         }
       />
     </HatchLearnDashboardShell>

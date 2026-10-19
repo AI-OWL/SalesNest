@@ -14,6 +14,7 @@ import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
 import { useLandingSectionSnap } from '@/hooks/useLandingSectionSnap'
 import { CosmosFlowBoundary } from '@/components/cosmos/CosmosFlowBoundary'
+import { MarketingThemeScope } from '@/components/theme/MarketingThemeScope'
 
 type CosmosLandingPageProps = {
   heroSubtitle: string
@@ -30,6 +31,7 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
   }, [])
 
   return (
+    <MarketingThemeScope>
     <DemoBookingProvider>
       <div className="obsidian-cosmos cosmos-landing-root">
       {/* Thin teal progress bar — top of viewport, replaces floating dot */}
@@ -76,5 +78,6 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
       </div>
       </div>
     </DemoBookingProvider>
+    </MarketingThemeScope>
   )
 }

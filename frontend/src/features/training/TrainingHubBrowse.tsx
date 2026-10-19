@@ -3,14 +3,13 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Building2, ChevronLeft, ChevronRight, Mic } from 'lucide-react';
+import { Building2, ChevronRight, Mic } from 'lucide-react';
 import { useAuthStore } from '@/store/authStore';
 import { INDUSTRY_CONTEXTS, useIndustryContextStore } from '@/store/industryContextStore';
 import { authFetch } from '@/lib/api/authFetch';
@@ -23,18 +22,12 @@ import {
   type PlaygroundScenario,
 } from '@/features/playground/api';
 import { ScenarioGrid } from '@/features/playground/components/ScenarioGrid';
-import {
-  TRAINING_FOCUS_PILL_ACTIVE,
-  TRAINING_FOCUS_PILL_IDLE,
-} from '@/features/training/trainingHubUi';
-import { HATCH_ERROR_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
-import { RouteMorphLoading } from '@/components/ui/route-morph-loading';
 import { cn } from '@/lib/utils';
 import {
   TRAINING_HUB_CATEGORIES,
   filterScenariosByCategory,
 } from './trainingHubCatalog';
-import { filterLibraryScenariosTwoTier, scenarioMatchesDnaFocus } from './trainingHubTaxonomyFilter';
+import { filterLibraryScenariosTwoTier } from './trainingHubTaxonomyFilter';
 import { resolveDashboardIndustryToHub } from './industryContextMapping';
 import type { TrainingHubCoachPreset } from '@/features/training/trainingCoachPlan';
 import { pickRecommendedTrainingScenario } from '@/features/training/pickRecommendedTrainingScenario';
@@ -44,6 +37,7 @@ import { ScenarioPreviewDialog } from './components/ScenarioPreviewDialog';
 import { CustomPracticeComposer } from './components/CustomPracticeComposer';
 import { DocumentScenarioReviewDialog } from './components/DocumentScenarioReviewDialog';
 import { PracticeVoiceCallOverlay } from './components/PracticeVoiceCallOverlay';
+import { PracticeStagesSection } from './components/PracticeStagesSection';
 import { AdminAssignScenarioDialog } from './components/AdminAssignScenarioDialog';
 import { LibraryTrainingScenariosSection, ADMIN_TRAINING_SCENARIOS_QUERY_KEY, adminTrainingScenariosQueryKey } from '@/components/library/LibraryTrainingScenariosSection';
 import { useAuthRole } from '@/lib/auth/useAuthRole';
@@ -57,16 +51,6 @@ import {
 
 const FIRST_INDUSTRY = TRAINING_HUB_CATEGORIES[0];
 const PLAYGROUND_QUERY_KEY = ['playground-scenarios-hub'] as const;
-const SCENARIO_PAGE_SIZE = 9;
-
-/** Display labels without hyphens / dashes on the Training Hub surface. */
-function hubDisplayLabel(text: string): string {
-  return String(text || '')
-    .replace(/[—–]/g, ' ')
-    .replace(/-/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 function scenarioBelongsToDna(
   scenario: PlaygroundScenario,
@@ -121,7 +105,6 @@ export function TrainingHubBrowse({
       if (res.error || !res.data) {
         setIndustryContext(INDUSTRY_CONTEXTS[0]);
         setIndustryId(resolveDashboardIndustryToHub('automobile'));
-        setSubFocusId('');
         return;
       }
       const raw = String(res.data.industry_id ?? 'automobile').trim().toLowerCase();
@@ -131,7 +114,6 @@ export function TrainingHubBrowse({
         INDUSTRY_CONTEXTS.find((c) => c.id === raw);
       setIndustryContext(match ?? INDUSTRY_CONTEXTS[0]);
       setIndustryId(resolveDashboardIndustryToHub(normalized));
-      setSubFocusId('');
     })();
     return () => { cancelled = true; };
   }, [setIndustryContext, user?.id]);
@@ -139,8 +121,6 @@ export function TrainingHubBrowse({
   const [recommendedDismissed, setRecommendedDismissed] = useState(false);
   const [recommendedStarting, setRecommendedStarting] = useState(false);
   const [industryId, setIndustryId] = useState<string>(FIRST_INDUSTRY.id);
-  /** Industry motion filter (pills). */
-  const [subFocusId, setSubFocusId] = useState<string>('');
   const [callPracticeDirection, setCallPracticeDirection] = useState<CallDirection>('outbound');
   const [trainingPracticeCase, setTrainingPracticeCase] = useState<TrainingCallCase>('typical');
   const [previewScenario, setPreviewScenario] = useState<PlaygroundScenario | null>(null);
@@ -149,14 +129,14 @@ export function TrainingHubBrowse({
   const [scenarioDrafts, setScenarioDrafts] = useState<PlaygroundScenarioDraft[]>([]);
   const [draftReviewOpen, setDraftReviewOpen] = useState(false);
   const [draftConfirming, setDraftConfirming] = useState(false);
-  const [currentScenarioPage, setCurrentScenarioPage] = useState(1);
   const [buildingFromDna, setBuildingFromDna] = useState(false);
   const [dnaBuildError, setDnaBuildError] = useState<string | null>(null);
   const [dnaBuildAttempt, setDnaBuildAttempt] = useState(0);
   const [activeCallSessionId, setActiveCallSessionId] = useState<string | null>(null);
   const [callToken, setCallToken] = useState<string | null>(null);
+  const [stageStartingId, setStageStartingId] = useState<string | null>(null);
 
-  const { data, isPending, isError, error, refetch } = useQuery({
+  const { data, isPending } = useQuery({
     queryKey: [...PLAYGROUND_QUERY_KEY, user?.id],
     queryFn: async () => {
       const token = await getToken();
@@ -216,40 +196,6 @@ export function TrainingHubBrowse({
     [industryId],
   );
 
-  const effectiveSubFocusId = useMemo(() => {
-    if (useDnaTopics) {
-      return focusAreas.some((area) => area.id === subFocusId) ? subFocusId : '';
-    }
-    return category.subcategories.find((s) => s.id === subFocusId)?.id ?? '';
-  }, [useDnaTopics, focusAreas, category, subFocusId]);
-
-  useLayoutEffect(() => {
-    if (!subFocusId) return;
-    const known = useDnaTopics
-      ? focusAreas.some((area) => area.id === subFocusId)
-      : category.subcategories.some((s) => s.id === subFocusId);
-    if (!known) setSubFocusId('');
-  }, [useDnaTopics, focusAreas, category, subFocusId]);
-
-  const topicPills = useMemo(() => {
-    if (useDnaTopics) {
-      return [
-        { id: '', label: 'All sections' },
-        ...focusAreas.map((area) => ({
-          id: area.id,
-          label: hubDisplayLabel(area.label),
-        })),
-      ];
-    }
-    return [
-      { id: '', label: 'All topics' },
-      ...category.subcategories.map((sub) => ({
-        id: sub.id,
-        label: hubDisplayLabel(sub.label),
-      })),
-    ];
-  }, [useDnaTopics, focusAreas, category]);
-
   const hasHardDnaScenarios = useMemo(() => {
     if (!useDnaTopics) return true;
     return libraryScenarios.some((scenario) => scenarioIsHardDna(scenario, focusAreas));
@@ -276,48 +222,21 @@ export function TrainingHubBrowse({
     })();
   }, [useDnaTopics, isPending, hasHardDnaScenarios, getToken, queryClient, user?.id, dnaBuildAttempt]);
 
+  /** Used for recommended / coach picks; practice stages are the primary browse UX. */
   const filteredScenarios = useMemo(() => {
     if (useDnaTopics) {
-      const area = focusAreas.find((item) => item.id === effectiveSubFocusId) ?? null;
-      const tagged = libraryScenarios.filter((scenario) =>
-        scenarioBelongsToDna(scenario, focusAreas),
+      return libraryScenarios.filter(
+        (scenario) =>
+          (scenario.difficulty || '').toLowerCase() === 'hard' &&
+          scenarioBelongsToDna(scenario, focusAreas),
       );
-      const pool = area
-        ? tagged.filter((scenario) => scenarioMatchesDnaFocus(scenario, area))
-        : tagged;
-      return pool.filter((scenario) => (scenario.difficulty || '').toLowerCase() === 'hard');
     }
-    const subcategory =
-      effectiveSubFocusId
-        ? category.subcategories.find((s) => s.id === effectiveSubFocusId) ?? null
-        : null;
     return filterLibraryScenariosTwoTier({
       scenarios: libraryScenarios,
       category,
-      subcategory,
+      subcategory: null,
     });
-  }, [useDnaTopics, focusAreas, libraryScenarios, category, effectiveSubFocusId]);
-
-  const totalScenarioPages = Math.max(1, Math.ceil(filteredScenarios.length / SCENARIO_PAGE_SIZE));
-  const safeScenarioPage = Math.min(currentScenarioPage, totalScenarioPages);
-  const visibleScenarios = useMemo(
-    () =>
-      filteredScenarios.slice(
-        (safeScenarioPage - 1) * SCENARIO_PAGE_SIZE,
-        safeScenarioPage * SCENARIO_PAGE_SIZE,
-      ),
-    [filteredScenarios, safeScenarioPage],
-  );
-
-  useEffect(() => {
-    setCurrentScenarioPage(1);
-  }, [
-    industryId,
-    effectiveSubFocusId,
-    callPracticeDirection,
-    trainingPracticeCase,
-    scenarios.length,
-  ]);
+  }, [useDnaTopics, focusAreas, libraryScenarios, category]);
 
   // Profile / DNA industry is the source of truth for Focus Area terminology.
   useEffect(() => {
@@ -331,7 +250,6 @@ export function TrainingHubBrowse({
       : [];
     if (preferred && (preferredMatch.length > 0 || libraryScenarios.length === 0)) {
       setIndustryId(hubId);
-      setSubFocusId((prev) => (preferred.subcategories.some((s) => s.id === prev) ? prev : ''));
       return;
     }
     const withCards = TRAINING_HUB_CATEGORIES.find(
@@ -339,7 +257,6 @@ export function TrainingHubBrowse({
     );
     if (!withCards) return;
     setIndustryId(withCards.id);
-    setSubFocusId((prev) => (withCards.subcategories.some((s) => s.id === prev) ? prev : ''));
   }, [activeIndustryContext.id, data?.hub_id, libraryScenarios]);
 
   useEffect(() => {
@@ -348,18 +265,6 @@ export function TrainingHubBrowse({
     setTrainingPracticeCase(coachPreset.trainingPracticeCase);
     setCallPracticeDirection(coachPreset.callPracticeDirection);
   }, [coachPreset]);
-
-  useEffect(() => {
-    if (!coachPreset?.focusId || isPending) return;
-    // Coach presets seed industry subcategory (tier 2), not DNA chips.
-    const profileCat =
-      TRAINING_HUB_CATEGORIES.find((c) => c.id === industryId) ??
-      TRAINING_HUB_CATEGORIES.find(
-        (c) => c.id === resolveDashboardIndustryToHub(activeIndustryContext.id),
-      );
-    if (!profileCat?.subcategories.some((s) => s.id === coachPreset.focusId)) return;
-    setSubFocusId(coachPreset.focusId);
-  }, [coachPreset, isPending, industryId, activeIndustryContext.id]);
 
   const openScenarioPreview = useCallback(async (scenario: PlaygroundScenario) => {
     setPreviewScenario(scenario);
@@ -504,6 +409,18 @@ export function TrainingHubBrowse({
     await beginPracticeCall(session.session_id);
   }, [isAdmin, getToken, beginPracticeCall, callPracticeDirection, trainingPracticeCase]);
 
+  const handlePracticeStageStart = useCallback(
+    async ({ scenarioId, prompt }: { scenarioId: string; prompt: string }) => {
+      setStageStartingId(scenarioId);
+      try {
+        await handleCustomSubmit(prompt);
+      } finally {
+        setStageStartingId(null);
+      }
+    },
+    [handleCustomSubmit],
+  );
+
   const handleBuildFromDocument = useCallback(async (input: { prompt: string; file: File }) => {
     const result = await createPlaygroundScenarioDraft({
       userPrompt: input.prompt,
@@ -599,6 +516,12 @@ export function TrainingHubBrowse({
           </button>
         </section>
 
+        <PracticeStagesSection
+          industryLabel={activeIndustryContext.label}
+          onStartScenario={handlePracticeStageStart}
+          startingScenarioId={stageStartingId}
+        />
+
         <CustomPracticeCard
           onStartText={handleCustomSubmit}
           onBuildFromDocument={handleBuildFromDocument}
@@ -662,173 +585,33 @@ export function TrainingHubBrowse({
         </section>
       ) : null}
 
-      {/* ── Scenario library (floating on canvas) ───────────────────────── */}
-      <section className="space-y-6">
-
-        {isPending ? (
-          <RouteMorphLoading label="Loading scenarios" variant="embedded" />
-        ) : (
-          <>
-        {topicPills.length > 1 ? (
-          <div>
-            <p className="mb-2.5 text-sn-xs font-semibold uppercase tracking-wider text-[color:var(--t3)]">
-              {useDnaTopics ? 'Company sections' : 'Browse by topic'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {topicPills.map((pill) => {
-                const isActive = (pill.id || '') === effectiveSubFocusId;
-                return (
-                  <button
-                    key={`topic-${pill.id || 'all'}`}
-                    type="button"
-                    onClick={() => setSubFocusId(pill.id)}
-                    aria-pressed={isActive}
-                    className={cn(
-                      'rounded-full px-4 py-2 text-sn-xs font-medium transition-colors',
-                      isActive ? TRAINING_FOCUS_PILL_ACTIVE : TRAINING_FOCUS_PILL_IDLE,
-                    )}
-                  >
-                    {pill.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
-
-        {isError ? (
-          <div
-            className={cn(
-              HATCH_ERROR_ALERT_BANNER_CLASS,
-              'flex items-center justify-between gap-3 rounded-xl',
-            )}
-            role="alert"
+      {buildingFromDna ? (
+        <p className="text-sn-xs text-[color:var(--t3)]" role="status">
+          Building company specific practice in the background…
+        </p>
+      ) : null}
+      {dnaBuildError ? (
+        <div className="flex flex-wrap items-center gap-3 text-sn-sm text-[color:var(--t2)]">
+          <span>{dnaBuildError}</span>
+          <button
+            type="button"
+            className="font-semibold text-[color:var(--blue)] hover:underline"
+            onClick={() => {
+              dnaGenerateStarted.current = false;
+              setDnaBuildError(null);
+              setDnaBuildAttempt((attempt) => attempt + 1);
+            }}
           >
-            <span>{error instanceof Error ? error.message : 'Failed to load scenarios'}</span>
-            <button type="button" onClick={() => refetch()} className="font-semibold hover:underline">
-              Retry
-            </button>
-          </div>
-        ) : null}
-
-        <div>
-          {filteredScenarios.length === 0 ? (
-            <div className="py-14 text-center">
-              <p className="text-sn-sm font-medium text-[color:var(--t1)]">
-                {buildingFromDna
-                  ? 'Building the hardest scenarios from your company knowledge'
-                  : dnaBuildError
-                    ? 'Scenarios could not be built yet'
-                    : scenarios.length === 0
-                      ? 'No scenarios in your workspace yet'
-                      : useDnaTopics
-                        ? 'No scenarios for this section yet'
-                        : 'No scenarios for this focus yet'}
-              </p>
-              <p className="mx-auto mt-1 max-w-sm text-sn-sm text-[color:var(--t2)]">
-                {buildingFromDna
-                  ? 'Pricing, policies, objections, and the rest of Company Information are turned into the toughest practice for each section.'
-                  : dnaBuildError
-                    ? dnaBuildError
-                    : scenarios.length === 0
-                      ? hasCompanyDna
-                        ? 'Scenarios appear here once your workspace has generated practice cards from Company Information.'
-                        : 'Ask your admin to complete Company Information, or use custom practice below to describe a prospect and start a conversation.'
-                      : useDnaTopics
-                        ? 'These come from your company knowledge. Try another section, or describe a prospect below.'
-                        : 'Try another topic or use custom practice below.'}
-              </p>
-              {dnaBuildError ? (
-                <button
-                  type="button"
-                  className="mt-4 text-sn-sm font-semibold text-[color:var(--blue)] hover:underline"
-                  onClick={() => {
-                    dnaGenerateStarted.current = false;
-                    setDnaBuildError(null);
-                    setDnaBuildAttempt((attempt) => attempt + 1);
-                  }}
-                >
-                  Try again
-                </button>
-              ) : null}
-            </div>
-          ) : (
-            <>
-              <ScenarioGrid
-                scenarios={visibleScenarios}
-                loading={false}
-                onSelect={openScenarioPreview}
-                variant="soft"
-                onAssign={isAdmin ? setAssignScenario : undefined}
-              />
-
-              {filteredScenarios.length > 0 ? (
-                <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sn-xs tabular-nums text-[color:var(--t3)]">
-                    {(safeScenarioPage - 1) * SCENARIO_PAGE_SIZE + 1}
-                    {' to '}
-                    {Math.min(safeScenarioPage * SCENARIO_PAGE_SIZE, filteredScenarios.length)} of {filteredScenarios.length}
-                  </p>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setCurrentScenarioPage((p) => Math.max(1, p - 1))}
-                      disabled={safeScenarioPage <= 1}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-35"
-                      aria-label="Previous page"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-
-                    {Array.from({ length: totalScenarioPages }, (_, i) => i + 1)
-                      .filter((p) => p === 1 || p === totalScenarioPages || Math.abs(p - safeScenarioPage) <= 1)
-                      .reduce<(number | '…')[]>((acc, p, i, arr) => {
-                        if (i > 0 && typeof arr[i - 1] === 'number' && p - (arr[i - 1] as number) > 1) acc.push('…');
-                        acc.push(p);
-                        return acc;
-                      }, [])
-                      .map((p, i) =>
-                        p === '…' ? (
-                          <span key={`scenario-ellipsis-${i}`} className="w-8 text-center text-sn-xs text-[color:var(--t2)]">
-                            …
-                          </span>
-                        ) : (
-                          <button
-                            key={p}
-                            type="button"
-                            onClick={() => setCurrentScenarioPage(p as number)}
-                            className={cn(
-                              'inline-flex h-8 w-8 items-center justify-center rounded-lg text-sn-xs font-semibold tabular-nums transition-colors',
-                              safeScenarioPage === p
-                                ? 'bg-[color:var(--blue)] text-white'
-                                : 'text-[color:var(--t2)] hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)]',
-                            )}
-                            aria-label={`Go to page ${p}`}
-                            aria-current={safeScenarioPage === p ? 'page' : undefined}
-                          >
-                            {p}
-                          </button>
-                        ),
-                      )}
-
-                    <button
-                      type="button"
-                      onClick={() => setCurrentScenarioPage((p) => Math.min(totalScenarioPages, p + 1))}
-                      disabled={safeScenarioPage >= totalScenarioPages}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s3)] hover:text-[color:var(--t1)] disabled:cursor-not-allowed disabled:opacity-35"
-                      aria-label="Next page"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-            </>
-          )}
+            Try again
+          </button>
         </div>
-          </>
-        )}
-      </section>
+      ) : null}
+
+      <PracticeStagesSection
+        industryLabel={activeIndustryContext.label}
+        onStartScenario={handlePracticeStageStart}
+        startingScenarioId={stageStartingId}
+      />
 
       <CustomPracticeCard
         isAdmin={isAdmin}

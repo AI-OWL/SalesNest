@@ -8,6 +8,7 @@ from app.features.landing.practice_gate import (
     ContactError,
     hash_secret,
     normalize_email,
+    normalize_email_optional,
     normalize_phone,
     secrets_match,
 )
@@ -47,6 +48,8 @@ def test_phone_and_email_normalization():
     assert normalize_phone("1-415-555-2671") == "+14155552671"
     assert normalize_phone("+44 20 7946 0958") == "+442079460958"
     assert normalize_email("  Ada@Example.com ") == "ada@example.com"
+    assert normalize_email_optional("") == ""
+    assert normalize_email_optional(None) == ""
     with pytest.raises(ContactError):
         normalize_phone("123")
     with pytest.raises(ContactError):

@@ -15,12 +15,11 @@ async def enrich_context(state: dict[str, Any]) -> dict[str, Any]:
     payloads = state.get("structured_payloads") or []
 
     if not org_id or not connection_id:
-        return {**state, "enrichment": {}, "context_chunks": []}
+        return {"enrichment": {}, "context_chunks": []}
 
     enricher = CoachingContextEnricher(UUID(str(org_id)), UUID(str(connection_id)))
     enrichment = enricher.enrich(payloads, provider=provider)
     return {
-        **state,
         "enrichment": enrichment,
         "context_chunks": enrichment.get("context_chunks") or [],
     }

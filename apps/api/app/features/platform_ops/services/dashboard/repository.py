@@ -97,9 +97,9 @@ async def fetch_recent_activity(db: AsyncSession, *, limit: int = 6) -> List[Dic
               COALESCE(o.name, COALESCE(NULLIF(ap.full_name, ''), ap.email, 'System')) AS subtitle,
               al.created_at AS occurred_at,
               CASE
-                WHEN al.action LIKE 'client.%' THEN '/dashboard/clients'
-                WHEN al.action LIKE 'generation.%' THEN '/dashboard/generation'
-                ELSE '/dashboard/reliability'
+                WHEN al.action LIKE 'client.%' THEN '/ops/clients'
+                WHEN al.action LIKE 'generation.%' THEN '/ops/generation'
+                ELSE '/ops/reliability'
               END AS href
             FROM audit_logs al
             LEFT JOIN profiles ap ON ap.id = al.actor_profile_id

@@ -1,6 +1,6 @@
 'use client';
 
-import { AlertTriangle, Mic, Percent, Radio, Star } from 'lucide-react';
+import { AlertTriangle, Mic, Percent, Radio, Star, Users } from 'lucide-react';
 import {
   ADMIN_DENSE_STACK,
   AdminMetricRow,
@@ -24,22 +24,70 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
       ? `${summary.weakestSkill}${summary.weakestSkillScore != null ? ` ${summary.weakestSkillScore}` : ''}`
       : 'None yet';
   const finish = summary.completionPct;
+  const scoredPct = summary.scoredPct;
   return [
     {
-      title: 'Sessions',
-      value: summary.practiceSessions.toLocaleString(),
+      title: 'Practicing reps',
+      value: summary.activeReps.toLocaleString(),
+      caption:
+        summary.practiceSessions > 0
+          ? `${summary.practiceSessions.toLocaleString()} sessions in range`
+          : 'No sessions in range',
+      icon: Users,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+      report: {
+        why: 'Reps on your team who ran at least one Training Hub practice in this period.',
+        parts: [
+          { label: 'Practicing reps', value: summary.activeReps.toLocaleString() },
+          { label: 'Total sessions', value: summary.practiceSessions.toLocaleString() },
+          { label: 'Voice', value: summary.voiceSessions.toLocaleString() },
+          { label: 'Text', value: summary.textSessions.toLocaleString() },
+        ],
+        ramp:
+          summary.activeReps === 0
+            ? 'Assign a scenario and have each rep run one scored practice.'
+            : 'Open the team table below to see every rep’s score and trajectory.',
+      },
+    },
+    {
+      title: 'Team avg score',
+      value: summary.avgScore == null ? ADMIN_EMPTY : String(Math.round(summary.avgScore)),
+      caption:
+        summary.scoredSessions > 0
+          ? `${summary.scoredSessions} scored · ${unscored} unscored${
+              scoredPct != null ? ` · ${scoredPct}% scored` : ''
+            }`
+          : 'No scored sessions yet',
+      icon: Star,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+      report: {
+        why: 'Average of scored conversations across the whole team. Unscored sessions are excluded.',
+        parts: [
+          { label: 'Team avg', value: summary.avgScore == null ? ADMIN_EMPTY : String(summary.avgScore) },
+          { label: 'Scored sessions', value: summary.scoredSessions.toLocaleString() },
+          { label: 'Not scored', value: unscored.toLocaleString() },
+          { label: 'Weakest skill', value: weak },
+        ],
+        ramp: summary.weakestSkill
+          ? `Coach ${summary.weakestSkill} with reps under 60.`
+          : 'Run scored practice so the team average can move.',
+      },
+    },
+    {
+      title: 'Finish rate',
+      value: finish == null ? ADMIN_EMPTY : `${finish}%`,
       caption:
         finish == null
           ? `${formatDuration(summary.avgDurationSeconds)} avg`
-          : `${finish}% completed · ${formatDuration(summary.avgDurationSeconds)}`,
+          : `${summary.completedSessions.toLocaleString()} completed · ${formatDuration(summary.avgDurationSeconds)}`,
       icon: Radio,
-      iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+      iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
       report: {
-        why: 'Every practice conversation in this period.',
+        why: 'Share of started practices that reached a completed status in this period.',
         parts: [
-          { label: 'Voice', value: summary.voiceSessions.toLocaleString() },
-          { label: 'Text', value: summary.textSessions.toLocaleString() },
-          { label: 'Finished', value: finish == null ? 'Not yet' : `${finish}%` },
+          { label: 'Started', value: summary.practiceSessions.toLocaleString() },
+          { label: 'Completed', value: summary.completedSessions.toLocaleString() },
+          { label: 'In progress', value: summary.inProgressSessions.toLocaleString() },
           { label: 'Average length', value: formatDuration(summary.avgDurationSeconds) },
         ],
         ramp:
@@ -49,35 +97,14 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
       },
     },
     {
-      title: 'Avg score',
-      value: summary.avgScore == null ? ADMIN_EMPTY : String(summary.avgScore),
-      caption:
-        summary.scoredSessions > 0
-          ? `${summary.scoredSessions} scored · ${unscored} unscored`
-          : 'No scored sessions yet',
-      icon: Star,
-      iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-      report: {
-        why: 'Average of scored conversations. Unscored ones are left out.',
-        parts: [
-          { label: 'Scored', value: summary.scoredSessions.toLocaleString() },
-          { label: 'Not scored', value: unscored.toLocaleString() },
-          { label: 'Weakest skill', value: weak },
-        ],
-        ramp: summary.weakestSkill
-          ? `Practice ${summary.weakestSkill} before the next conversation.`
-          : 'Run one scored practice so this number can move.',
-      },
-    },
-    {
-      title: 'Drop rate',
+      title: 'Drop / abandon',
       value:
         summary.droppedRatePct == null && summary.abandonedSessions === 0
           ? ADMIN_EMPTY
           : `${summary.droppedRatePct ?? 0}%`,
       caption:
         summary.droppedSessions + summary.abandonedSessions > 0
-          ? `${summary.droppedSessions + summary.abandonedSessions} drop/abandon`
+          ? `${summary.droppedSessions + summary.abandonedSessions} drop/abandon of ${summary.practiceSessions}`
           : 'No drops in range',
       icon: Percent,
       iconShell:
@@ -85,7 +112,7 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
           ? WORKSPACE_KPI_ICON_SHELL.orange
           : WORKSPACE_KPI_ICON_SHELL.violet,
       report: {
-        why: 'Share of conversations that stopped before a score.',
+        why: 'Share of conversations that stopped before a reliable score.',
         parts: [
           { label: 'Dropped', value: summary.droppedSessions.toLocaleString() },
           { label: 'Left early', value: summary.abandonedSessions.toLocaleString() },
@@ -113,15 +140,15 @@ export function buildVoiceMetrics(summary: VoiceSummary): AdminMetric[] {
           ? WORKSPACE_KPI_ICON_SHELL.orange
           : WORKSPACE_KPI_ICON_SHELL.emerald,
       report: {
-        why: 'Reps whose average score is under 60.',
+        why: 'Reps whose average scored practice is under 60 in this period.',
         parts: [
           { label: 'Reps under 60', value: String(summary.needsCoachingReps) },
           { label: 'Weakest skill', value: weak },
         ],
         ramp:
           summary.needsCoachingReps > 0
-            ? `Coach ${summary.weakestSkill || 'the weak skill'} with those reps this week.`
-            : 'Nobody is under 60. Spot check one strong rep.',
+            ? `Open Coaching and work ${summary.weakestSkill || 'the weak skill'} this week.`
+            : 'Nobody is under 60. Spot-check one strong rep.',
       },
     },
   ];
@@ -134,6 +161,8 @@ export function VoiceAnalyticsHeader({
   onViewChange,
   coachingCount,
   focus,
+  practicingRepCount,
+  scoredRepCount,
 }: {
   summary: VoiceSummary;
   dateRange: AnalyticsDateRange;
@@ -141,6 +170,8 @@ export function VoiceAnalyticsHeader({
   onViewChange: (v: VoiceView) => void;
   coachingCount: number;
   focus?: { label: string; score: number | null } | null;
+  practicingRepCount?: number;
+  scoredRepCount?: number;
 }) {
   const period = analyticsRangeMetricsCaption(dateRange);
   const metrics = focus
@@ -153,7 +184,7 @@ export function VoiceAnalyticsHeader({
           icon: Radio,
           iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
           report: {
-            why: 'One conversation. The charts stay combined for the period.',
+            why: 'One conversation. Team charts below stay combined for the period.',
             parts: [{ label: 'Conversation', value: focus.label }],
             ramp: 'Review this conversation, then run it again.',
           },
@@ -176,14 +207,17 @@ export function VoiceAnalyticsHeader({
       ]
     : buildVoiceMetrics(summary);
   const tabs = [
-    { id: 'overview' as const, label: 'Overview' },
+    { id: 'overview' as const, label: 'Team overview' },
     { id: 'coaching' as const, label: 'Coaching', count: coachingCount },
   ];
 
+  const practicing = practicingRepCount ?? summary.activeReps;
+  const scored = scoredRepCount ?? null;
   const microBits = [
+    `${practicing} practicing`,
+    scored != null ? `${scored} scored` : null,
     `${summary.voiceSessions.toLocaleString()} voice`,
     `${summary.textSessions.toLocaleString()} text`,
-    summary.activeReps > 0 ? `${summary.activeReps} active` : null,
     summary.droppedSessions > 0
       ? `${summary.droppedSessions} dropped${
           summary.droppedRatePct != null ? ` (${summary.droppedRatePct}%)` : ''
@@ -195,8 +229,11 @@ export function VoiceAnalyticsHeader({
     <div className={ADMIN_DENSE_STACK}>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
         <div className="min-w-0">
-          <p className="text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-            Training Hub ·{' '}
+          <p className="text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--t3)]">
+            Whole team · Voice practice
+          </p>
+          <p className="mt-1 text-sn-base font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
+            Training Hub performance ·{' '}
             <span className="font-medium text-[color:var(--t2)]">
               {focus ? 'This conversation' : period}
             </span>

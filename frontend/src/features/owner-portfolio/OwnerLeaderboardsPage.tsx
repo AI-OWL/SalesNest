@@ -13,10 +13,13 @@ import { mapCoachingActions } from '@/features/owner-portfolio/coaching-actions/
 import { mapPeopleReadiness } from '@/features/owner-portfolio/people-readiness/model';
 import { fetchTrainingDna } from '@/features/owner-portfolio/training-dna/api';
 import { OwnerPageHeader, OwnerPageStack } from '@/features/owner-portfolio/OwnerPageHeader';
+import { useOwnerKpiDrawer } from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+import { ViewMotion } from '@/components/analytics/analyticsUi';
 import {
-  OwnerKpiBreakdownDrawer,
-  useOwnerKpiDrawer,
-} from '@/features/owner-portfolio/OwnerKpiBreakdownDrawer';
+  computeLeaderboardsKpiTotals,
+  type LeaderboardsKpiKind,
+} from './leaderboards/leaderboardsKpi';
+import { LeaderboardsKpiDrawer } from './leaderboards/LeaderboardsKpiDrawer';
 import {
   ENTERPRISE_MAIN_SCROLL_CLASS,
   ENTERPRISE_PAGE_TYPOGRAPHY,
@@ -27,6 +30,7 @@ import { PeopleKpiRow } from '@/features/owner-portfolio/people-readiness/People
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { cn } from '@/lib/utils';
 import { useOwnerActiveBranch } from '@/features/owner-portfolio/branch';
+import { OwnerPageLoading } from '@/features/owner-portfolio/OwnerPageLoading';
 import { BranchesLeaderboardTab } from './leaderboards/BranchesLeaderboardTab';
 import {
   LeaderboardReportDrawer,
@@ -44,10 +48,10 @@ import {
 } from './leaderboards/model';
 
 const AUDIENCE_TABS = [
-  { id: 'branches' as const, label: 'Branches', icon: Building2 },
-  { id: 'managers' as const, label: 'Managers', icon: UserCog },
-  { id: 'salesreps' as const, label: 'Sales Reps', icon: Users },
-  { id: 'users' as const, label: 'Users', icon: Trophy },
+  { id: 'branches' as const, label: 'Branches' },
+  { id: 'managers' as const, label: 'Managers' },
+  { id: 'salesreps' as const, label: 'Sales reps' },
+  { id: 'users' as const, label: 'Users' },
 ] as const;
 
 const INSIGHT_IDS: BranchInsightId[] = ['rooftops', 'skill-gaps', 'ramp', 'training-roi'];
@@ -68,7 +72,7 @@ export function OwnerLeaderboardsPage() {
   const audience = parseAudience(searchParams.get('section'));
   const insight = parseInsight(searchParams.get('insight'));
   const [selection, setSelection] = useState<LeaderboardSelection | null>(null);
-  const kpi = useOwnerKpiDrawer<'rooftops' | 'salesreps' | 'managers' | 'score'>();
+  const kpi = useOwnerKpiDrawer<LeaderboardsKpiKind>();
   const { activeId } = useOwnerActiveBranch();
   const scopeKey = activeId ?? 'all';
 
@@ -181,7 +185,36 @@ export function OwnerLeaderboardsPage() {
     );
   }
 
-  if (!model) return null;
+  if (!model) return <OwnerPageLoading />;
+
+  const totals = computeLeaderboardsKpiTotals(model);
+  const openKpi = (kind: LeaderboardsKpiKind) => kpi.toggle(kind);
+
+  const rooftopCaptionParts = [
+    totals.topStoreName && totals.topReadiness != null
+      ? `${totals.topStoreName} ${totals.topReadiness}`
+      : null,
+    totals.belowFloorStores > 0 ? `${totals.belowFloorStores} below 40` : null,
+    totals.avgCompletion != null ? `${totals.avgCompletion}% avg modules` : null,
+  ].filter(Boolean);
+
+  const repsCaptionParts = [
+    totals.repsReady > 0 ? `${totals.repsReady} ready` : null,
+    totals.repsAtRisk > 0 ? `${totals.repsAtRisk} at risk` : null,
+    totals.topRepQuiz != null ? `top quiz ${totals.topRepQuiz}` : null,
+  ].filter(Boolean);
+
+  const managersCaptionParts = [
+    totals.managersDisengaged > 0 ? `${totals.managersDisengaged} disengaged` : null,
+    totals.pendingReviews > 0 ? `${totals.pendingReviews} pending reviews` : null,
+    totals.managerCount > 0 ? `${totals.managerCount} ranked` : null,
+  ].filter(Boolean);
+
+  const scoreCaptionParts = [
+    totals.usersWithScore > 0 ? `${totals.usersWithScore} scored` : null,
+    totals.practiceHoursTotal != null ? `${totals.practiceHoursTotal}h practice` : null,
+    totals.skillGapStores > 0 ? `${totals.skillGapStores} skill gaps` : null,
+  ].filter(Boolean);
 
   return (
     <div className={cn(ENTERPRISE_MAIN_SCROLL_CLASS, ENTERPRISE_PAGE_TYPOGRAPHY)}>
@@ -191,74 +224,62 @@ export function OwnerLeaderboardsPage() {
         subtitle={`Rank rooftops and people by training performance across ${model.groupName}. Select anyone for a full report.`}
       />
 
-      <OwnerPageStack
-        kpis={
-          <PeopleKpiRow
-            metrics={[
-              {
-                title: 'Rooftops',
-                value: String(model.storeCount),
-                caption: 'Ranked branches',
-                icon: Building2,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
-                onClick: () => {
-                  if (kpi.kind !== 'rooftops') handleAudienceChange('branches');
-                  kpi.toggle('rooftops');
+      <ViewMotion>
+        <OwnerPageStack
+          tabBarClassName="border-0"
+          kpis={
+            <PeopleKpiRow
+              singleRow
+              metrics={[
+                {
+                  title: 'Rooftops',
+                  value: String(totals.storeCount),
+                  caption: rooftopCaptionParts.join(' · ') || 'Ranked by LMS signal',
+                  icon: Building2,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.sky,
+                  onClick: () => openKpi('rooftops'),
+                  selected: kpi.kind === 'rooftops',
                 },
-                selected: kpi.kind === 'rooftops',
-              },
-              {
-                title: 'Sales reps',
-                value: String(model.salesReps.length),
-                caption: 'On the people board',
-                icon: Users,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
-                onClick: () => {
-                  if (kpi.kind !== 'salesreps') handleAudienceChange('salesreps');
-                  kpi.toggle('salesreps');
+                {
+                  title: 'Sales reps',
+                  value: String(totals.salesRepCount),
+                  caption: repsCaptionParts.join(' · ') || 'Quiz and readiness band',
+                  icon: Users,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.emerald,
+                  onClick: () => openKpi('salesreps'),
+                  selected: kpi.kind === 'salesreps',
                 },
-                selected: kpi.kind === 'salesreps',
-              },
-              {
-                title: 'Managers',
-                value: String(model.managers.length),
-                caption: 'Store admins ranked',
-                icon: UserCog,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
-                onClick: () => {
-                  if (kpi.kind !== 'managers') handleAudienceChange('managers');
-                  kpi.toggle('managers');
+                {
+                  title: 'Managers',
+                  value: String(totals.managerCount),
+                  caption: managersCaptionParts.join(' · ') || 'Engagement and review queue',
+                  icon: UserCog,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.violet,
+                  onClick: () => openKpi('managers'),
+                  selected: kpi.kind === 'managers',
                 },
-                selected: kpi.kind === 'managers',
-              },
-              {
-                title: 'Avg score',
-                value:
-                  model.portfolio.avgRepScore != null
-                    ? String(model.portfolio.avgRepScore)
-                    : '0',
-                caption: 'Portfolio session quality',
-                icon: Trophy,
-                iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
-                onClick: () => {
-                  if (kpi.kind !== 'score') handleAudienceChange('users');
-                  kpi.toggle('score');
+                {
+                  title: 'Session quality',
+                  value: totals.avgRepScore != null ? String(totals.avgRepScore) : '—',
+                  caption: scoreCaptionParts.join(' · ') || 'Portfolio composite',
+                  icon: Trophy,
+                  iconShell: WORKSPACE_KPI_ICON_SHELL.amber,
+                  onClick: () => openKpi('score'),
+                  selected: kpi.kind === 'score',
                 },
-                selected: kpi.kind === 'score',
-              },
-            ]}
-          />
-        }
-        tabs={
-          <PageSectionTabBar
-            tabs={AUDIENCE_TABS}
-            active={audience}
-            onChange={handleAudienceChange}
-            ariaLabel="Leaderboard audiences"
-            className="overflow-x-auto"
-          />
-        }
-      >
+              ]}
+            />
+          }
+          tabs={
+            <PageSectionTabBar
+              tabs={AUDIENCE_TABS}
+              active={audience}
+              onChange={handleAudienceChange}
+              ariaLabel="Leaderboard audiences"
+              className="min-w-max gap-6 sm:gap-7 overflow-x-auto"
+            />
+          }
+        >
         {audience === 'branches' ? (
           <BranchesLeaderboardTab
             model={model}
@@ -276,128 +297,10 @@ export function OwnerLeaderboardsPage() {
         {audience === 'users' ? (
           <UsersLeaderboardTab model={model} onSelect={setSelection} />
         ) : null}
-      </OwnerPageStack>
-      <OwnerKpiBreakdownDrawer
-        open={kpi.kind != null}
-        onClose={kpi.clear}
-        title={
-          kpi.kind === 'rooftops'
-            ? 'Rooftops by rank'
-            : kpi.kind === 'salesreps'
-              ? 'Sales reps by rank'
-              : kpi.kind === 'managers'
-                ? 'Managers by rank'
-                : 'Users by composite score'
-        }
-        subtitle={`${model.groupName} · tap a row for the full report`}
-        why={
-          kpi.kind === 'rooftops'
-            ? 'Rank uses live LMS readiness, not invented close rate. Click a rooftop for the same report you get from the table.'
-            : kpi.kind === 'salesreps'
-              ? 'Rank follows quiz and band. Weak skills and pinpointer tell you what to coach before you open the report.'
-              : kpi.kind === 'managers'
-                ? 'Engagement rank is review lag and pending queue, not a personality score. Disengaged managers are the ones blocking coaching hours.'
-                : 'Score is the Hatch composite when both role and activity exist. Missing scores mean that person is not ranked on training yet.'
-        }
-        stats={
-          kpi.kind === 'rooftops'
-            ? [
-                { label: 'Rooftops', value: String(model.rooftops.length) },
-                {
-                  label: 'Top readiness',
-                  value:
-                    model.rooftops[0]?.readinessAvg != null
-                      ? String(model.rooftops[0].readinessAvg)
-                      : '0',
-                },
-                {
-                  label: 'Below 40',
-                  value: String(
-                    model.rooftops.filter((r) => r.readinessAvg != null && r.readinessAvg < 40)
-                      .length,
-                  ),
-                },
-              ]
-            : kpi.kind === 'salesreps'
-              ? [
-                  { label: 'Reps', value: String(model.salesReps.length) },
-                  { label: 'Ready', value: String(model.salesReps.filter((r) => r.band === 'green').length) },
-                  { label: 'At risk', value: String(model.salesReps.filter((r) => r.band === 'red').length) },
-                ]
-              : kpi.kind === 'managers'
-                ? [
-                    { label: 'Managers', value: String(model.managers.length) },
-                    {
-                      label: 'Disengaged',
-                      value: String(model.managers.filter((m) => m.disengaged).length),
-                    },
-                    {
-                      label: 'Pending reviews',
-                      value: String(model.managers.reduce((n, m) => n + m.pendingReviews, 0)),
-                    },
-                  ]
-                : [
-                    { label: 'Users', value: String(model.users.length) },
-                    {
-                      label: 'With score',
-                      value: String(model.users.filter((u) => u.score != null).length),
-                    },
-                    {
-                      label: 'Top score',
-                      value: model.users[0]?.score != null ? String(model.users[0].score) : '0',
-                    },
-                  ]
-        }
-        items={
-          kpi.kind === 'rooftops'
-            ? model.rooftops.map((r) => ({
-                id: r.id,
-                title: r.store,
-                detail: [r.brand, r.risk].filter(Boolean).join(' · '),
-                trailing: r.readinessAvg != null ? `#${r.rank} · ${r.readinessAvg}` : `#${r.rank}`,
-                onSelect: () => {
-                  setSelection({ kind: 'rooftop', row: r });
-                  kpi.clear();
-                },
-              }))
-            : kpi.kind === 'salesreps'
-              ? model.salesReps.map((r) => ({
-                  id: r.id,
-                  title: r.name,
-                  detail: [r.store, r.pinpointer || r.weakSkills.slice(0, 2).join(', ')].filter(Boolean).join(' · '),
-                  trailing: r.quizScore != null ? `#${r.rank} · ${r.quizScore}` : `#${r.rank}`,
-                  onSelect: () => {
-                    setSelection({ kind: 'salesrep', row: r });
-                    kpi.clear();
-                  },
-                }))
-              : kpi.kind === 'managers'
-                ? model.managers.map((r) => ({
-                    id: r.id,
-                    title: r.name,
-                    detail: [r.store, r.lagLabel, r.disengaged ? 'Disengaged' : null]
-                      .filter(Boolean)
-                      .join(' · '),
-                    trailing: `${r.pendingReviews} pending`,
-                    onSelect: () => {
-                      setSelection({ kind: 'manager', row: r });
-                      kpi.clear();
-                    },
-                  }))
-                : model.users.map((r) => ({
-                    id: r.id,
-                    title: r.name,
-                    detail: `${r.store} · ${r.role}${r.detail ? ` · ${r.detail}` : ''}`,
-                    trailing: r.score != null ? `#${r.rank} · ${r.score}` : `#${r.rank}`,
-                    onSelect: () => {
-                      setSelection({ kind: 'user', row: r });
-                      kpi.clear();
-                    },
-                  }))
-        }
-        empty="No ranked rows yet. Hatch needs quizzes or reviews before a board can sort."
-        footer="Next: tap a name to open the report, then assign coaching from that rooftop."
-      />
+        </OwnerPageStack>
+      </ViewMotion>
+
+      <LeaderboardsKpiDrawer kind={kpi.kind} model={model} onClose={kpi.clear} />
 
       <LeaderboardReportDrawer selection={selection} onClose={() => setSelection(null)} />
     </div>

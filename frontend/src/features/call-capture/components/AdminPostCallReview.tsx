@@ -28,6 +28,7 @@ import {
 import {
   buildHeaderStatCards,
   buildTeamWeekRows,
+  callStatExplain,
   callStatusBadgeClass,
   callStatusLabel,
   callStatusTier,
@@ -90,11 +91,11 @@ function ManagerStatCard({ card, index }: { card: StatCardModel; index: number }
       valueDisplay={card.score != null ? String(card.score) : '0'}
       deltaDisplay={deltaLabel}
       tone={tone}
-      comparisonLead=""
       priorDisplay={card.subLabel}
       motionDelayMs={index * 55}
       headerIcon={Icon}
       headerIconShellClassName={statCardIconShellClass(card.variant, card.skillKey)}
+      explain={callStatExplain(card)}
     />
   )
 }

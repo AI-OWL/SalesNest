@@ -1,19 +1,16 @@
 'use client';
 
 import { useMemo } from 'react';
-import {
-  EmptyPanel,
-  ProgressBar,
-} from '@/components/analytics/analyticsUi';
+import { EmptyPanel } from '@/components/analytics/analyticsUi';
 import {
   ADMIN_EMPTY,
   AdminPill,
   AdminSurfacePanel,
 } from '@/components/analytics/adminPage/adminAnalyticsShared';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
+import { SuiteFunnelChart } from '@/features/analytics/suite/suiteCharts';
 import type { VoiceFunnelStep } from '@/lib/analytics/voiceAnalyticsDerived';
 import { Filter } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 type Props = {
   steps: VoiceFunnelStep[];
@@ -54,9 +51,9 @@ export function VoiceSessionFunnelChart({
     return (
       <AdminSurfacePanel
         icon={Filter}
-        iconShell={WORKSPACE_KPI_ICON_SHELL.violet}
+        iconShell={WORKSPACE_KPI_ICON_SHELL.blue}
         title="Session funnel"
-        subtitle="Started → completed → scored"
+        subtitle="Started to completed to scored"
         className="h-full"
       >
         <EmptyPanel
@@ -76,48 +73,14 @@ export function VoiceSessionFunnelChart({
       subtitle={actionHint}
       className="h-full"
     >
-      <ol className="space-y-3">
-        {steps.map((step, idx) => {
-          const prev = idx > 0 ? steps[idx - 1] : null;
-          return (
-            <li
-              key={step.key}
-              className="rounded-[12px] border border-[color:var(--line2)] bg-[color:var(--s2)]/35 px-3.5 py-3"
-            >
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{step.label}</p>
-                  <p className="mt-0.5 text-sn-xs tabular-nums text-[color:var(--t2)]">
-                    {step.count.toLocaleString()} sessions
-                    {step.dropPct != null && step.dropPct > 0 ? (
-                      <span className="text-[color:var(--a)]"> · −{step.dropPct}% from prior</span>
-                    ) : prev ? (
-                      <span> · held from prior</span>
-                    ) : null}
-                  </p>
-                </div>
-                <span
-                  className={cn(
-                    'shrink-0 text-sn-lg font-semibold tabular-nums tracking-[-0.03em]',
-                    step.reachPct < 50
-                      ? 'text-[color:var(--a)]'
-                      : step.reachPct < 75
-                        ? 'text-[color:var(--t1)]'
-                        : 'text-[color:var(--g)]',
-                  )}
-                >
-                  {step.reachPct}%
-                </span>
-              </div>
-              <ProgressBar
-                value={step.reachPct}
-                tone={step.reachPct < 50 ? 'amber' : step.reachPct < 75 ? 'info' : 'green'}
-                size="sm"
-              />
-            </li>
-          );
-        })}
-      </ol>
+      <SuiteFunnelChart
+        stages={steps.map((step, i) => ({
+          key: `s${i}`,
+          label: step.label,
+          count: step.count,
+        }))}
+        emptyMessage="No practice yet. When reps start training, this funnel fills."
+      />
 
       <div className="mt-4 flex flex-wrap gap-2 border-t border-[color:var(--line2)] pt-3">
         <AdminPill tone={inProgress > 0 ? 'amber' : 'neutral'}>

@@ -29,6 +29,14 @@ def normalize_email(raw: str) -> str:
     return email
 
 
+def normalize_email_optional(raw: str | None) -> str:
+    """Empty when omitted; otherwise same rules as normalize_email."""
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    return normalize_email(text)
+
+
 def normalize_phone(raw: str) -> str:
     """US 10-digit numbers become +1. Anything else must already include a country code."""
     text = (raw or "").strip()
@@ -84,6 +92,11 @@ async def phone_from_firebase_token(id_token: str) -> str:
     token = (id_token or "").strip()
     api_key = (getattr(settings, "FIREBASE_WEB_API_KEY", "") or "").strip()
     if not token or not api_key:
+        logger.warning(
+            "Firebase phone check skipped token_present=%s FIREBASE_WEB_API_KEY_present=%s",
+            bool(token),
+            bool(api_key),
+        )
         raise ContactError("Phone verification is not configured.")
     try:
         import httpx
@@ -98,14 +111,20 @@ async def phone_from_firebase_token(id_token: str) -> str:
         logger.exception("Firebase phone token lookup failed")
         raise ContactError("The mobile code could not be checked. Enter it again.") from None
     if response.status_code != 200:
-        logger.info("Firebase phone token rejected status=%s", response.status_code)
+        logger.warning(
+            "Firebase phone token rejected status=%s body=%s",
+            response.status_code,
+            response.text[:500],
+        )
         raise ContactError("The mobile code doesn't match.")
     users = (response.json() or {}).get("users") or []
     phone = ""
     if users and isinstance(users[0], dict):
         phone = str(users[0].get("phoneNumber") or "")
     if not phone:
+        logger.warning("Firebase token valid but no phoneNumber on user users=%s", len(users))
         raise ContactError("The mobile code doesn't match.")
+    logger.info("Firebase phone token ok phone=%s…%s", phone[:3], phone[-2:])
     return phone
 
 

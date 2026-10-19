@@ -1,59 +1,43 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import { useQuery } from '@tanstack/react-query';
-import { MessageSquare, Target, UserCircle, Users } from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Dna } from 'lucide-react';
+
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Progress } from '@/components/ui/progress';
+import { Separator } from '@/components/ui/separator';
+import { ProfileStrengthGuidedModal } from '@/components/company-dna/ProfileStrengthGuidedModal';
 import {
   companyDnaQueryKeys,
   companyDnaStaleMs,
   loadCompanyDnaWire,
 } from '@/lib/companyDnaQuery';
 import { CompanyDnaWalletCard } from '@/components/workspace/CompanyDnaWalletCard';
-import { resolveCompanyDnaWorkspaceDisplayStatus } from '@/lib/companyDna/dnaGuidance';
+import { CompanyDnaDetailSheet } from '@/components/workspace/CompanyDnaDetailSheet';
+import {
+  resolveCompanyDnaWorkspaceDisplayStatus,
+  type WorkspaceDnaPillarKey,
+} from '@/lib/companyDna/dnaGuidance';
 import { resolveOrgDisplayName } from '@/lib/orgNewHireCourseTitle';
 import { useAuthStore } from '@/store/authStore';
-import { cn } from '@/lib/utils';
+import type { CompanyDnaWire, ProfileStrengthDimension } from '@/types/companyDna';
 
-function pillarFillColor(score: number): string {
-  if (score <= 0) return 'transparent';
-  if (score >= 80) return 'var(--g)';
-  return 'var(--a)';
-}
-
-function pillarValueColor(score: number): string {
-  if (score <= 0) return 'var(--t3)';
-  if (score >= 80) return 'var(--g)';
-  return 'var(--a)';
-}
-
-type PillarScoreKey = 'product' | 'objections' | 'competitors' | 'icp';
-
-const PILLARS: { key: PillarScoreKey; label: string }[] = [
-  { key: 'product', label: 'Product' },
-  { key: 'objections', label: 'Objections' },
-  { key: 'competitors', label: 'Competitors' },
-  { key: 'icp', label: 'Buyers' },
-];
-
-const PILLAR_ICONS: Record<PillarScoreKey, JSX.Element> = {
-  product: <Target className="h-4 w-4" aria-hidden />,
-  objections: <MessageSquare className="h-4 w-4" aria-hidden />,
-  competitors: <Users className="h-4 w-4" aria-hidden />,
-  icp: <UserCircle className="h-4 w-4" aria-hidden />,
-};
-
-export type CompanyDNACardProps = {
-  /**
-   * `column` — workspace hero column (e.g. beside Pulse intelligence).
-   * `default` — wide horizontal strip for other surfaces.
-   */
-  variant?: 'default' | 'column';
-};
-
-export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
-  const router = useRouter();
-  const column = variant === 'column';
+export function CompanyDNACard() {
+  const qc = useQueryClient();
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [focusPillar, setFocusPillar] = useState<WorkspaceDnaPillarKey | null>(null);
+  const [guidedOpen, setGuidedOpen] = useState(false);
+  const [guidedFocus, setGuidedFocus] = useState<ProfileStrengthDimension | null>(null);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: companyDnaQueryKeys.workspace,
@@ -74,190 +58,115 @@ export function CompanyDNACard({ variant = 'default' }: CompanyDNACardProps) {
     [data?.company_name, profile],
   );
 
-  const goToDna = useCallback(() => {
-    router.push('/companydna');
-  }, [router]);
+  const openDetails = useCallback((pillar?: WorkspaceDnaPillarKey) => {
+    setFocusPillar(pillar ?? null);
+    setDetailsOpen(true);
+  }, []);
 
-  const shellClass = cn(
-    'w-full cursor-pointer overflow-hidden rounded-[12px] border border-[color:var(--line)] bg-[color:var(--s2)] text-left transition-[border-color] duration-150',
-    'hover:border-[color:var(--line2)]',
-    'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--blue)]',
-    column && 'flex h-full min-h-0 flex-1 flex-col',
+  const openGuidedForArea = useCallback((pillar: WorkspaceDnaPillarKey) => {
+    setDetailsOpen(false);
+    setGuidedFocus(pillar);
+    // Let the sheet close before mounting the guided modal above it.
+    window.setTimeout(() => setGuidedOpen(true), 180);
+  }, []);
+
+  const handleGuidedUpdated = useCallback(
+    (next: CompanyDnaWire) => {
+      qc.setQueryData(companyDnaQueryKeys.workspace, next);
+    },
+    [qc],
   );
 
-  const renderGenerateState = (title: string, detail: string) => (
-      <div
-        className={cn(
-          shellClass,
-          'px-5 py-4 sm:px-5',
-          column && 'justify-center py-8',
-        )}
-      >
-        <p className="text-sn-sm font-semibold text-[color:var(--t1)]">{title}</p>
-        {detail ? (
-          <>
-            <p className="mt-1 text-sn-xs leading-relaxed text-[color:var(--t2)]">
-              {detail}
-            </p>
-            <button
-              type="button"
-              onClick={goToDna}
-              className="mt-3 inline-flex items-center rounded-[8px] bg-[color:var(--blue)] px-3 py-2 text-sn-xs font-semibold text-white transition-colors hover:opacity-90"
-            >
-              Generate Company Information
-            </button>
-          </>
-        ) : null}
-      </div>
-  );
+  const overallFromHealth = Math.min(100, Math.max(0, Math.round(Number(data?.health_scores?.overall) || 0)));
+  const dnaGenerated = Boolean(data?.dna_built_at) || overallFromHealth > 0;
 
-  if (isLoading) {
-    return renderGenerateState(
-      'Company Information',
-      'Generate Company Information first so SalesNest can create accurate modules, practice, and coaching.',
-    );
-  }
-  if (isError || !data) {
-    return renderGenerateState(
-      'Company Information not generated yet',
-      'Generate Company Information first so SalesNest can create accurate modules, practice, and coaching.',
-    );
-  }
-  const overallFromHealth = Math.min(
-    100,
-    Math.max(0, Math.round(Number(data.health_scores?.overall) || 0)),
-  );
-  const dnaGenerated = Boolean(data.dna_built_at) || overallFromHealth > 0;
-  if (!dnaGenerated) {
-    return renderGenerateState(
-      'Company Information not generated yet',
-      'Generate Company Information first so SalesNest can create accurate modules, practice, and coaching.',
-    );
-  }
-
-  const hs = data.health_scores;
-  const readiness = resolveCompanyDnaWorkspaceDisplayStatus(data, profile);
-  const overall = readiness.overallPct;
-  const zeroCount = PILLARS.filter(({ key }) => ((hs[key] as number) ?? 0) === 0).length;
-  const showNotice = zeroCount > 0;
-
-  if (column) {
+  if (isLoading || isError || !data || !dnaGenerated) {
     return (
-      <CompanyDnaWalletCard
-        compact
-        className="h-full min-h-0 w-full flex-1"
-        companyName={displayCompanyName}
-        healthScores={{ ...hs, overall }}
-        readiness={readiness}
-        onViewProfile={goToDna}
-      />
+      <Card className="h-full min-h-0 w-full flex-1 gap-0 py-0 ring-1 ring-border/80 shadow-sm">
+        <CardHeader className="gap-3 space-y-0 p-6 pb-4">
+          <CardTitle className="flex items-center gap-2 text-base font-semibold tracking-tight">
+            <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <Dna className="size-4" aria-hidden />
+            </span>
+            Company Information
+          </CardTitle>
+          <CardDescription className="text-sm leading-relaxed">
+            {isLoading
+              ? 'Loading your company profile…'
+              : 'Add your company details so training sounds like your business.'}
+          </CardDescription>
+          <div className="mt-1 flex flex-col gap-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-foreground">Company Information</span>
+              <span className="tabular-nums text-muted-foreground">
+                <span className="font-medium text-foreground">0</span> of 5
+              </span>
+            </div>
+            <Progress value={0} className="h-1.5" aria-label="0 of 5 areas complete" />
+          </div>
+        </CardHeader>
+        <CardContent className="px-6 pb-0">
+          <Separator />
+          <p className="py-5 text-xs leading-relaxed text-muted-foreground">
+            Cover product, buyers, objections, competitors, and pricing — then training and coaching
+            use your real context.
+          </p>
+          <Separator />
+        </CardContent>
+        <CardFooter className="border-t-0 bg-transparent p-6 pt-4">
+          {isLoading ? (
+            <Button className="w-full gap-2" disabled>
+              Loading…
+            </Button>
+          ) : (
+            <Button asChild className="w-full gap-2">
+              <Link href="/companydna">
+                Generate Company Information
+                <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          )}
+        </CardFooter>
+      </Card>
     );
   }
+
+  const readiness = resolveCompanyDnaWorkspaceDisplayStatus(data);
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={goToDna}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          goToDna();
-        }
-      }}
-      className={shellClass}
-    >
-      <div className="flex flex-col md:flex-row md:items-center">
-        <div className="flex w-full shrink-0 flex-col border-b border-[color:var(--line)] px-5 py-[14px] md:w-[148px] md:border-b-0 md:border-r md:pr-5">
-          <p className="mb-1 text-sn-xs font-medium uppercase tracking-[0.06em] text-[color:var(--blue)]">Company Information</p>
-          <p className="mb-0.5 text-sn-sm font-semibold tracking-[-0.02em] text-[color:var(--t1)]">
-            {displayCompanyName}
-          </p>
-          <p className="line-clamp-2 text-sn-xs leading-snug text-[color:var(--t3)]">
-            {(data.admin_tagline || '').trim() || 'The company knowledge your training is built from'}
-          </p>
-        </div>
-
-        <div className="flex min-h-0 min-w-0 flex-1 flex-row border-b border-[color:var(--line)] md:border-b-0 md:border-r md:px-5">
-          {PILLARS.map(({ key, label }, i) => {
-            const v = (hs[key] as number) ?? 0;
-            const has = v > 0;
-            const isLast = i === PILLARS.length - 1;
-            return (
-              <div
-                key={key}
-                className={cn(
-                  'flex min-w-0 flex-1 flex-col px-3.5 py-[14px] first:pl-0 last:pr-0',
-                  !isLast && 'border-r border-[color:var(--line)]',
-                )}
-                onClick={(e) => e.stopPropagation()}
-                onKeyDown={(e) => e.stopPropagation()}
-              >
-                <p className="mb-1.5 text-sn-xs text-[color:var(--t3)]">{label}</p>
-                <div className="mb-1.5 h-0.5 w-full overflow-hidden rounded-[1px] bg-[color:var(--s4)]">
-                  {has ? (
-                    <div
-                      className="h-full rounded-[1px] transition-all"
-                      style={{ width: `${Math.min(100, v)}%`, background: pillarFillColor(v) }}
-                    />
-                  ) : null}
-                </div>
-                <p
-                  className={cn('text-sn-xs tabular-nums', has ? 'font-medium' : 'font-normal text-[color:var(--t3)]')}
-                  style={has ? { color: pillarValueColor(v) } : undefined}
-                >
-                  {has ? `${v}%` : 'Not set'}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="flex w-full shrink-0 flex-col px-5 py-[14px] text-left md:w-[90px] md:text-right">
-          <p
-            className="text-sn-md font-medium tabular-nums tracking-[-0.03em]"
-            style={{ color: readiness.isProfileReady ? 'var(--g)' : 'var(--a)' }}
-          >
-            {overall}%
-          </p>
-          <p className="mt-0.5 text-sn-xs text-[color:var(--t3)]">Overall</p>
-          <span
-            className={cn(
-              'mt-1 inline-block rounded px-[7px] py-0.5 text-sn-xs font-medium',
-              readiness.isProfileReady
-                ? 'bg-[color:var(--gt)] text-[color:var(--g)]'
-                : 'bg-[color:var(--at)] text-[color:var(--a)]',
-            )}
-          >
-            {readiness.badgeLabel}
-          </span>
-        </div>
-      </div>
-
-      {showNotice ? (
-        <div
-          className="flex flex-col gap-2 border-t border-[color:var(--line)] bg-[rgba(255,159,10,0.04)] px-5 py-[9px] sm:flex-row sm:items-center sm:justify-between"
-          onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
-        >
-          <div className="flex min-w-0 items-center gap-[7px]">
-            <span className="size-[5px] shrink-0 rounded-full bg-[color:var(--a)]" aria-hidden />
-            <p className="text-sn-xs leading-snug text-[rgba(255,159,10,0.65)]">
-              {zeroCount} {zeroCount === 1 ? 'section' : 'sections'} missing — add them so generated training matches how you sell
-            </p>
-          </div>
-          <button
-            type="button"
-            className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-left text-sn-xs font-medium text-[color:var(--a)] sm:text-right"
-            onClick={(e) => {
-              e.stopPropagation();
-              router.push('/companydna');
-            }}
-          >
-            View & improve →
-          </button>
-        </div>
+    <>
+      <CompanyDnaWalletCard
+        className="h-full min-h-0 w-full flex-1"
+        companyName={displayCompanyName}
+        healthScores={{ ...data.health_scores, overall: readiness.overallPct }}
+        readiness={readiness}
+        onOpenDetails={openDetails}
+      />
+      <CompanyDnaDetailSheet
+        open={detailsOpen}
+        onOpenChange={(open) => {
+          setDetailsOpen(open);
+          if (!open) setFocusPillar(null);
+        }}
+        dna={data}
+        companyName={displayCompanyName}
+        readiness={readiness}
+        focusPillar={focusPillar}
+        onImproveArea={openGuidedForArea}
+      />
+      {guidedOpen ? (
+        <ProfileStrengthGuidedModal
+          open={guidedOpen}
+          dna={data}
+          focusDimension={guidedFocus}
+          onClose={() => {
+            setGuidedOpen(false);
+            setGuidedFocus(null);
+            void qc.invalidateQueries({ queryKey: companyDnaQueryKeys.workspace });
+          }}
+          onUpdated={(next) => handleGuidedUpdated(next)}
+        />
       ) : null}
-    </div>
+    </>
   );
 }

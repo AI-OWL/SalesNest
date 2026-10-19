@@ -441,7 +441,7 @@ async def _build_and_cache(range_key: DateRangeKey) -> CommandCenterOverviewOut:
             trend_direction=mrr_dir,  # type: ignore[arg-type]
             insight_text=_insight(mrr_dir, mrr_pct, f"ARR {_money(arr_total)} from billed seats"),
             sparkline=mrr_spark,
-            href="/ops/finance",
+            href="/ops/metering",
             role_tags=["all", "ceo", "founder", "cmo"],
         ),
         KpiCardOut(
@@ -455,7 +455,7 @@ async def _build_and_cache(range_key: DateRangeKey) -> CommandCenterOverviewOut:
                 SparkPoint(label=p.label, value=max(0.0, 100 - (p.value / max(mrr_total, 1) * 100)))
                 for p in spark_llm[-12:]
             ],
-            href="/ops/finance",
+            href="/ops/metering",
             role_tags=["all", "ceo", "founder"],
         ),
         KpiCardOut(
@@ -551,20 +551,20 @@ async def _build_and_cache(range_key: DateRangeKey) -> CommandCenterOverviewOut:
     employee_cost = _employee_cost(headcount_rows, generated_at)
     marketing_funnel = client_funnel.model_copy(
         update={
-            "href": "/ops/marketing",
+            "href": "/ops/leads",
             "insight_text": "Client lifecycle used as pipeline until CRM lead stages are connected",
         }
     )
     cac = RankedBarsOut(
         insight_text="CAC by channel needs marketing spend + CRM attribution — not connected yet",
-        href="/ops/marketing",
+        href="/ops/leads",
         data_status="unavailable",
         last_updated_at=generated_at,
         bars=[],
     )
     ltv_cac = ComboSeriesOut(
         insight_text="LTV:CAC needs billed tenure + acquisition cost. Target line is 3:1.",
-        href="/ops/marketing",
+        href="/ops/leads",
         data_status="unavailable",
         last_updated_at=generated_at,
         points=[],
@@ -690,7 +690,7 @@ def _revenue_vs_margin(paying, growth_months, series, infra, generated_at) -> Co
     if not points:
         return ComboSeriesOut(
             insight_text="No billed accounts yet — revenue trend appears after the first paid seat",
-            href="/ops/finance",
+            href="/ops/metering",
             data_status="unavailable",
             last_updated_at=generated_at,
             bar_keys=["revenue"],
@@ -699,7 +699,7 @@ def _revenue_vs_margin(paying, growth_months, series, infra, generated_at) -> Co
     latest = points[-1].values
     return ComboSeriesOut(
         insight_text=f"Trailing 12 months · current margin {latest.get('margin_pct', 0):.0f}%",
-        href="/ops/finance",
+        href="/ops/metering",
         data_status="partial" if infra_mtd == 0 else "live",
         last_updated_at=generated_at,
         points=points,
@@ -768,7 +768,7 @@ def _revenue_concentration(paying: Sequence[dict], generated_at) -> DonutOut:
         insight_text=(
             f"Top 5 clients are {top_share:.0f}% of billed MRR" if total else "No paid MRR yet"
         ),
-        href="/ops/finance",
+        href="/ops/metering",
         data_status="live" if total else "unavailable",
         last_updated_at=generated_at,
         slices=slices,
@@ -1114,7 +1114,7 @@ def _headcount_chart(rows: Sequence[dict], generated_at) -> StackedSeriesOut:
     total = sum((r.get("active_seats") or 0) + (r.get("inactive_seats") or 0) for r in rows)
     return StackedSeriesOut(
         insight_text=f"{total} client-workspace seats by role — internal HRIS is not connected, so this is platform users not agency payroll",
-        href="/ops/people",
+        href="/ops/clients",
         data_status="live" if points else "unavailable",
         last_updated_at=generated_at,
         points=points,
@@ -1136,7 +1136,7 @@ def _attrition_chart(rows: Sequence[dict], generated_at) -> ComboSeriesOut:
         )
     return ComboSeriesOut(
         insight_text="Shows new-seat rate vs a 2% monthly benchmark. True attrition needs hire/exit dates from HRIS.",
-        href="/ops/people",
+        href="/ops/clients",
         data_status="partial",
         last_updated_at=generated_at,
         points=points,
@@ -1157,7 +1157,7 @@ def _employee_cost(rows: Sequence[dict], generated_at) -> DonutOut:
         s.share_pct = _share(s.value, total)
     return DonutOut(
         insight_text="Allocation is seat count, not payroll dollars",
-        href="/ops/people",
+        href="/ops/clients",
         data_status="partial" if slices else "unavailable",
         last_updated_at=generated_at,
         slices=slices,

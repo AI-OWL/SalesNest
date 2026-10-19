@@ -2,6 +2,7 @@
 
 import type { LucideIcon } from 'lucide-react';
 import { ArrowDown, ArrowUp, BarChart2 } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { type MouseEvent, type ReactNode, useEffect, useMemo, useState } from 'react';
 import {
   BarChart,
@@ -25,7 +26,18 @@ import { accentFromIconShell } from '@/components/analytics/analyticsAccent';
 import { AnalyticsKpiDrawer, type AnalyticsKpiPart } from '@/components/analytics/adminPage/AnalyticsKpiDrawer';
 import { WORKSPACE_KPI_ICON_SHELL } from '@/components/hatch/hatchUiTokens';
 import { ENTERPRISE_SURFACE_STATIC } from '@/components/layout/enterprisePageChrome';
-import { SkeletonBase } from '@/components/ui/skeletons/SkeletonBase';
+import { KpiGrid, kpiColumnsFor } from '@/components/analytics/ui/KpiGrid';
+import { Reveal } from '@/components/analytics/ui/Reveal';
+import { Skeleton } from '@/components/analytics/ui/Skeleton';
+import { StatCard, type StatTone } from '@/components/analytics/ui/StatCard';
+import {
+  ANALYTICS_CARD,
+  MOTION,
+  resolveRevealTiming,
+  staggerDelay,
+  useAnalyticsMotion,
+  useReducedMotionPref,
+} from '@/components/analytics/ui/motion';
 import {
   WorkspaceKpiStatisticCard,
   type WorkspaceKpiStatisticTone,
@@ -78,6 +90,8 @@ const ADMIN_TABLE_TOOLBAR = cn(
   'border-[color:var(--line2)]',
   'bg-[color:color-mix(in_oklab,var(--s2)_70%,var(--s1))] px-3.5 py-2.5 sm:px-4',
 );
+/** Filters and search sit on the page, with no enclosing strip. */
+const ADMIN_TABLE_TOOLBAR_BARE = 'flex flex-wrap items-center gap-3 bg-transparent';
 const ADMIN_TABLE_HEAD = cn(
   'sticky top-0 z-10 border-b',
   'border-[color:var(--line2)]',
@@ -276,33 +290,79 @@ function formatMetricDelta(delta: number | null | undefined, suffix = ''): strin
   return `${delta > 0 ? '+' : ''}${delta}${suffix}`;
 }
 
+function metricAttention(shell?: string): StatTone {
+  const value = shell ?? '';
+  if (value.includes('red')) return 'risk';
+  if (value.includes('orange') || value.includes('amber') || value.includes('yellow')) return 'watch';
+  return 'default';
+}
+
+function heroProgress(metric: AdminMetric): number {
+  const pct = metric.value.match(/(\d+(?:\.\d+)?)\s*%/);
+  if (pct) return Math.max(0, Math.min(100, Number(pct[1])));
+  const ratio = metric.value.match(/(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+  if (ratio) {
+    const den = Number(ratio[2]);
+    if (!den) return 0;
+    return Math.max(0, Math.min(100, Math.round((Number(ratio[1]) / den) * 100)));
+  }
+  const plain = Number(metric.value.replace(/,/g, ''));
+  if (Number.isFinite(plain) && plain >= 0 && plain <= 100 && /score|health/i.test(metric.title)) {
+    return plain;
+  }
+  return 0;
+}
+
+function heroIndexFor(metrics: AdminMetric[]) {
+  const match = metrics.findIndex((metric) => {
+    const title = metric.title.toLowerCase();
+    if (title.includes('drop') || title.includes('at risk') || title.includes('gap')) return false;
+    return /%/.test(metric.value) || /health|score|success/.test(title);
+  });
+  return match >= 0 ? match : 0;
+}
+
+function heroStatus(metric: AdminMetric, progress: number) {
+  if (metric.value.trim() === '0' || metric.value.trim() === '0%') {
+    return metric.caption || 'none yet';
+  }
+  if (progress === 0 && /%/.test(metric.value)) return metric.caption || 'none started yet';
+  return metric.caption;
+}
+
 /** Executive KPI strip — shared by all five analytics sections. */
 export function AdminMetricRow({ metrics }: { metrics: AdminMetric[] }) {
   const [openTitle, setOpenTitle] = useState<string | null>(null);
   const open = metrics.find((metric) => metric.title === openTitle) ?? null;
+  const heroIndex = heroIndexFor(metrics);
 
   return (
-    <section aria-label="Key metrics" className="shrink-0">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {metrics.map((m, i) => (
-          <WorkspaceKpiStatisticCard
-            key={m.title}
-            title={m.title}
-            valueDisplay={m.value}
-            deltaDisplay={formatMetricDelta(m.delta, m.deltaSuffix)}
-            tone={metricDeltaTone(m.delta, m.invertDelta)}
-            priorDisplay={m.caption}
-            priorMuted
-            headerIcon={m.icon}
-            headerIconShellClassName={m.iconShell ?? WORKSPACE_KPI_ICON_SHELL.neutral}
-            accent={accentFromIconShell(m.iconShell)}
-            motionDelayMs={i * 45}
-            selected={openTitle === m.title}
-            onClick={() => setOpenTitle((current) => (current === m.title ? null : m.title))}
-            ariaLabel={`${m.title}: ${m.value}. Open the breakdown.`}
-          />
-        ))}
-      </div>
+    <section aria-label="Key metrics" className="w-full min-w-0">
+      <KpiGrid columns={kpiColumnsFor(metrics.length)} label="Key metrics">
+        {metrics.map((m, i) => {
+          const featured = i === heroIndex;
+          const progress = featured ? heroProgress(m) : null;
+          return (
+            <Reveal key={m.title} delay={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)} stretch>
+            <StatCard
+              cardDelaySeconds={staggerDelay(MOTION.delayKpi, i, MOTION.staggerKpi)}
+              title={m.title}
+              value={m.value}
+              hint={featured && progress != null ? heroStatus(m, progress) : m.caption}
+              delta={m.delta}
+              deltaSuffix={m.deltaSuffix}
+              invertDelta={m.invertDelta}
+              icon={m.icon}
+              tone={metricAttention(m.iconShell)}
+              highlight={featured}
+              progress={progress}
+              active={openTitle === m.title}
+              onClick={() => setOpenTitle((current) => (current === m.title ? null : m.title))}
+            />
+            </Reveal>
+          );
+        })}
+      </KpiGrid>
       <AnalyticsKpiDrawer
         open={open != null}
         onClose={() => setOpenTitle(null)}
@@ -554,6 +614,9 @@ export function AdminDetailTable({
   toolbar,
   footerLabel,
   variant = 'default',
+  bareToolbar = false,
+  builtinSearch = true,
+  rowEntranceDelay = MOTION.delayTables,
 }: {
   columns: AdminTableColumn[];
   rows: AdminTableRow[];
@@ -566,6 +629,12 @@ export function AdminDetailTable({
   fillHeight?: boolean;
   /** Optional filter / search bar above the grid (21st.dev data-table pattern). */
   toolbar?: ReactNode;
+  /** Drop the toolbar card so filters and search sit on the page background. */
+  bareToolbar?: boolean;
+  /** Shared “Search...” field above a custom toolbar. Off when the table has its own search. */
+  builtinSearch?: boolean;
+  /** Base delay for staggered row entrance */
+  rowEntranceDelay?: number;
   /** Override footer copy; defaults to “N rows”. */
   footerLabel?: string;
   /** Nested tables under a parent table use a lighter shell. */
@@ -588,6 +657,8 @@ export function AdminDetailTable({
   const [query, setQuery] = useState('');
   const [pageSize, setPageSize] = useState(10);
   const [page, setPage] = useState(1);
+  const motionCtx = useAnalyticsMotion();
+  const reduceMotion = useReducedMotionPref();
 
   const filteredRows = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -609,12 +680,14 @@ export function AdminDetailTable({
     <div className={cn('space-y-4', fillHeight && 'flex h-full min-h-[280px] flex-col', className)}>
       <DataTableToolbar
         onPageSizeChange={setPageSize}
-        onSearchChange={setQuery}
+        onSearchChange={builtinSearch ? setQuery : undefined}
         pageSize={pageSize}
         search={query}
         searchPlaceholder="Search..."
       />
-      {toolbar ? <div className={ADMIN_TABLE_TOOLBAR}>{toolbar}</div> : null}
+      {toolbar ? (
+        <div className={bareToolbar ? ADMIN_TABLE_TOOLBAR_BARE : ADMIN_TABLE_TOOLBAR}>{toolbar}</div>
+      ) : null}
 
       <div
         className={cn(
@@ -667,8 +740,11 @@ export function AdminDetailTable({
                 </tr>
               </thead>
               <tbody>
-                {pageRows.map((row) => (
-                  <tr
+                {pageRows.map((row, rowIndex) => {
+                  const rowDelay = rowEntranceDelay + rowIndex * MOTION.staggerRow;
+                  const timing = resolveRevealTiming(motionCtx, reduceMotion, rowDelay);
+                  return (
+                  <motion.tr
                     key={row.key}
                     data-state={row.selected ? 'selected' : undefined}
                     onClick={row.onClick}
@@ -684,6 +760,20 @@ export function AdminDetailTable({
                     }
                     tabIndex={row.onClick ? 0 : undefined}
                     aria-selected={row.selected || undefined}
+                    initial={timing.active ? { opacity: 0, y: 12 } : false}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={
+                      timing.active
+                        ? {
+                            opacity: {
+                              duration: timing.opacityDuration,
+                              delay: timing.delay,
+                              ease: 'easeOut',
+                            },
+                            y: { duration: timing.yDuration, delay: timing.delay, ease: MOTION.ease },
+                          }
+                        : { duration: 0 }
+                    }
                     className={cn(
                       ADMIN_TABLE_ROW,
                       row.onClick && ADMIN_TABLE_ROW_INTERACTIVE,
@@ -709,8 +799,9 @@ export function AdminDetailTable({
                         </td>
                       );
                     })}
-                  </tr>
-                ))}
+                  </motion.tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -920,44 +1011,66 @@ export function AdminDenseKpi({
 
 function KpiSkeleton() {
   return (
-    <div className={cn(ENTERPRISE_SURFACE_STATIC, 'flex min-h-[156px] flex-col justify-between gap-3 p-5')}>
-      <div className="flex items-start justify-between gap-3">
-        <SkeletonBase width="42%" height={14} />
-        <SkeletonBase width={36} height={36} className="rounded-xl" />
+    <div
+      className={cn(
+        ANALYTICS_CARD,
+        'flex h-full min-h-[140px] w-full min-w-0 flex-col justify-between gap-3 overflow-hidden p-5',
+      )}
+    >
+      <div className="flex h-8 items-start justify-between gap-3">
+        <Skeleton width="42%" className="h-3.5" />
+        <Skeleton className="size-8 rounded-[10px]" />
       </div>
-      <SkeletonBase width={88} height={36} />
-      <SkeletonBase width="70%" height={12} />
+      <Skeleton className="h-8 w-20" />
+      <Skeleton width="70%" className="h-8" />
+      <Skeleton className="h-9 w-full rounded-[8px]" />
     </div>
   );
 }
 
-export function AdminAnalyticsSkeleton() {
+export function AdminAnalyticsSkeleton({ section = 'team' }: { section?: string }) {
+  const team = section === 'team';
   return (
     <div className={ADMIN_DENSE_STACK} aria-busy="true" aria-label="Loading analytics">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
+      <Skeleton className="h-11 w-full rounded-[12px]" />
+      {team ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {Array.from({ length: 2 }, (_, i) => (
+            <div key={i} className={cn(ANALYTICS_CARD, 'flex flex-col gap-3 p-5')}>
+              <div className="flex items-center gap-3">
+                <Skeleton className="size-9 rounded-full" />
+                <Skeleton className="h-4 w-32" />
+              </div>
+              <Skeleton className="h-3 w-4/5" />
+              <Skeleton className="h-3 w-2/5" />
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <KpiGrid columns={team ? 5 : 4} label="Loading key metrics">
+        {Array.from({ length: team ? 5 : 4 }, (_, i) => (
           <KpiSkeleton key={i} />
         ))}
-      </div>
+      </KpiGrid>
       <div className={cn('grid grid-cols-1 lg:grid-cols-2', ADMIN_DENSE_GAP)}>
         {Array.from({ length: 2 }, (_, i) => (
           <div key={i} className={ADMIN_DENSE_PANEL}>
-            <SkeletonBase width="36%" height={16} />
-            <SkeletonBase width="55%" height={12} className="mt-2" />
-            <SkeletonBase width="100%" height={220} className="mt-5 rounded-lg" />
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="mt-2 h-3 w-48" />
+            <Skeleton className="mt-5 h-[220px] w-full rounded-lg" />
           </div>
         ))}
       </div>
       <div className={ADMIN_TABLE_SURFACE}>
         <div className={cn(ADMIN_TABLE_HEAD, 'px-5 py-3.5')}>
-          <SkeletonBase width="28%" height={11} />
+          <Skeleton className="h-3 w-28" />
         </div>
         {Array.from({ length: 5 }, (_, i) => (
           <div key={i} className={cn(ADMIN_TABLE_ROW, 'flex items-center gap-4 px-5 py-3.5')}>
-            <SkeletonBase width="22%" height={13} />
-            <SkeletonBase width="14%" height={13} />
-            <SkeletonBase width="14%" height={13} />
-            <SkeletonBase width="18%" height={13} />
+            <Skeleton className="h-3 w-[22%]" />
+            <Skeleton className="h-3 w-[14%]" />
+            <Skeleton className="h-3 w-[14%]" />
+            <Skeleton className="h-3 w-[18%]" />
           </div>
         ))}
       </div>

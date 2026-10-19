@@ -52,7 +52,7 @@ function StatusPill({ band }: { band: PriorityBand }) {
 
 function dnaLabel(card: BranchCatalogCard): string {
   const pct = card.metrics?.dna_completion_pct;
-  if (pct == null) return '0';
+  if (pct == null) return '—';
   return `${Math.round(pct)}%`;
 }
 
@@ -144,7 +144,7 @@ function InviteAdminInline({
         }}
         className={cn(
           SETTINGS_PRIMARY_BUTTON,
-          'inline-flex h-9 items-center gap-1.5 px-3 py-0 text-sn-sm',
+          'sn-table-primary-btn inline-flex h-9 items-center gap-1.5 px-3 py-0 text-sn-sm',
         )}
       >
         <Mail className="size-3.5 shrink-0" aria-hidden />
@@ -181,7 +181,10 @@ function InviteAdminInline({
           <button
             type="submit"
             disabled={invite.isPending || !email.trim()}
-            className={cn(SETTINGS_PRIMARY_BUTTON, 'inline-flex h-9 shrink-0 items-center gap-1 px-3 text-sn-sm')}
+            className={cn(
+              SETTINGS_PRIMARY_BUTTON,
+              'sn-table-primary-btn inline-flex h-9 shrink-0 items-center gap-1 px-3 text-sn-sm',
+            )}
           >
             {invite.isPending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : null}
             Send

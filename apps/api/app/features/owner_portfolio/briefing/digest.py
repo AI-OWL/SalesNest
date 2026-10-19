@@ -14,6 +14,7 @@ from app.features.owner_portfolio.schemas import (
     PortfolioRiskOut,
     StoreRowOut,
 )
+from app.features.owner_portfolio.store_dna import owner_portfolio_dna_completion_pct
 from app.models.company_dna import CompanyDna
 from app.models.hatch_enrollments import HatchEnrollment
 from app.models.hatch_module_progress import HatchModuleProgress
@@ -312,12 +313,7 @@ def build_digest_entries(
         dna = dna_map.get(unit.id)
         if not dna:
             continue
-        overall = None
-        if isinstance(dna.health_scores, dict) and dna.health_scores.get("overall") is not None:
-            try:
-                overall = float(dna.health_scores.get("overall"))
-            except (TypeError, ValueError):
-                overall = None
+        overall = owner_portfolio_dna_completion_pct(unit, dna)
         updated = _aware(getattr(dna, "updated_at", None) or getattr(dna, "dna_built_at", None))
         days_ago = max(0, (now - updated).days) if updated else None
         stale = days_ago is not None and days_ago > 30

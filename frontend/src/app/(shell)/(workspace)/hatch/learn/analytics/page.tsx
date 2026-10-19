@@ -1,33 +1,34 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Activity,
   AlertTriangle,
   ChevronRight,
-  GraduationCap,
   Loader2,
   Play,
-  Users,
   ArrowRight,
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import {
+  ADMIN_DENSE_PANEL_SUB,
+  ADMIN_SECTION_TITLE,
+} from '@/components/analytics/adminPage/adminAnalyticsShared';
+import { AnalyticsMotionProvider, MOTION, TIMELINE } from '@/components/analytics/ui/motion';
+import { Reveal } from '@/components/analytics/ui/Reveal';
+import { PageSectionTabBar } from '@/components/ui/PageSectionTabBar';
 import { RepAnalyticsChartBoard } from '@/features/analytics/rep/RepAnalyticsChartBoard';
 import { RepAnalyticsKpiStrip } from '@/features/analytics/rep/RepAnalyticsKpiStrip';
 import { plainSkillLabel, RADAR_SKILL_KEYS } from '@/features/analytics/rep/repAnalyticsCopy';
-import { analyticsAccentPanel } from '@/components/analytics/analyticsAccent';
+import { A_CARD_TITLE } from '@/components/analytics/analyticsUi';
 import { specificRecommendation } from '@/lib/wording/kpiMath';
 import { wording } from '@/lib/wording/wording';
 import type { SkillRadarData } from '@/components/analytics/SkillRadar';
 import { RepDeepAnalytics } from '@/features/analytics/rep/RepDeepAnalytics';
-import {
-  REP_ANALYTICS_DELTA_PILL_CLASS,
-  REP_ANALYTICS_OUTLINE_BTN_CLASS,
-  REP_ANALYTICS_SECTION_SHELF_CLASS,
-} from '@/features/analytics/rep/repAnalyticsUi';
-import { RepPerformanceDateRangeControl } from '@/features/analytics/rep/RepPerformanceDateRangeControl';
+import { RepPracticeInsights } from '@/features/analytics/rep/RepPracticeInsights';
 import { RepSkillSuperpowersPanel } from '@/features/analytics/rep/RepSkillSuperpowersPanel';
+import { REP_ANALYTICS_DELTA_PILL_CLASS, REP_ANALYTICS_PRIMARY_BTN_CLASS } from '@/features/analytics/rep/repAnalyticsUi';
+import { RepPerformanceDateRangeControl } from '@/features/analytics/rep/RepPerformanceDateRangeControl';
 import { REP_HOME_PROGRAMS_PATH } from '@/features/home/repHomeProgramsConstants';
 import { repAnalyticsQueryKey, repAnalyticsUrl } from '@/features/analytics/rep/repAnalyticsFetch';
 import {
@@ -43,10 +44,9 @@ import type { GamificationSummary } from '@/features/gamification/api';
 import { normalizeSessionsPayload } from '@/features/training/fetchTrainingSessionsList';
 import { useAuthStore } from '@/store/authStore';
 import { HatchLearnDashboardShell } from '@/components/hatch/HatchLearnDashboardShell';
-import { RepPageHeader } from '@/components/layout/RepPageHeader';
 import { cn } from '@/lib/utils';
-import { ENTERPRISE_SURFACE_PANEL } from '@/components/layout/enterprisePageChrome';
-import { HATCH_ERROR_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
+import { ANALYTICS_CARD } from '@/components/analytics/ui/motion';
+import { HATCH_WARN_ALERT_BANNER_CLASS } from '@/components/hatch/hatchUiTokens';
 import {
   Dialog,
   DialogContent,
@@ -59,7 +59,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const DAY_MS = 86_400_000;
-const SURFACE = ENTERPRISE_SURFACE_PANEL;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -264,12 +263,12 @@ function PersonaMatrix({ personas }: { personas: PersonaCompatibilityItem[] }) {
     score >= 75
       ? 'text-emerald-700 border-emerald-500/25 bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-400/25 dark:bg-emerald-400/8'
       : score >= 65
-        ? 'text-[color:var(--blue)] border-[color:var(--line)] bg-[color:var(--s2)] dark:bg-[color:var(--s3)]/55'
-        : score >= 55
-          ? 'text-amber-800 border-amber-500/25 bg-amber-500/10 dark:text-amber-400 dark:border-amber-400/25 dark:bg-amber-400/8'
-          : 'text-red-700 border-red-500/25 bg-red-500/10 dark:text-red-400 dark:border-red-400/25 dark:bg-red-400/8';
+      ? 'text-emerald-700 border-emerald-500/25 bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-400/25 dark:bg-emerald-400/8'
+      : score >= 55
+        ? 'text-amber-800 border-amber-500/25 bg-amber-500/10 dark:text-amber-400 dark:border-amber-400/25 dark:bg-amber-400/8'
+        : 'text-amber-800 border-amber-500/30 bg-amber-500/10 dark:text-amber-300 dark:border-amber-400/25 dark:bg-amber-400/8';
   const barColor = (score: number) =>
-    score >= 75 ? '#4ade80' : score >= 65 ? 'var(--blue)' : score >= 55 ? '#fbbf24' : '#f87171';
+    score < 65 ? 'var(--a)' : 'var(--blue)';
   return (
     <div className="space-y-3">
       {personas.map((p) => (
@@ -299,7 +298,7 @@ function FrictionCloud({ objections, variant = 'default' }: { objections: Fricti
           cold: 'border-[color:var(--line2)] bg-[color:var(--s1)] text-[color:var(--t2)]',
         }
       : {
-          hot: 'border-red-400/50 bg-red-400/10 text-red-400 shadow-[0_0_8px_rgba(248,113,113,0.2)]',
+          hot: 'border-amber-500/40 bg-amber-500/12 text-amber-800 dark:text-amber-300',
           warm: 'border-amber-400/35 bg-amber-400/8 text-amber-400',
           cold: 'border-[color:var(--line)] bg-transparent text-[color:var(--t2)]',
         };
@@ -519,10 +518,7 @@ function InsightCoachPanelLoading({ kind }: { kind: InsightModalKey }) {
     <div className={loadingBoxClass}>
       <div className="flex items-start gap-3">
         <Loader2
-          className={cn(
-            'mt-0.5 size-5 shrink-0 animate-spin',
-            polishedModal ? 'text-[color:var(--t2)]' : 'text-[color:var(--blue)]',
-          )}
+          className="mt-0.5 size-5 shrink-0 animate-spin text-[color:var(--t2)]"
           aria-hidden
         />
         <div className="min-w-0">
@@ -548,7 +544,7 @@ function StyleFitCoachSnippet({ insight }: { insight: InsightAiResponse }) {
   if (!insight.headline && !insight.summary && actions.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-[color:var(--blue)]/20 bg-[color:var(--blue)]/5 px-4 py-3.5">
+    <div className="rounded-xl border border-[color:var(--line2)] bg-[color:var(--s2)] px-4 py-3.5">
       {insight.headline ? (
         <p className="text-sn-base font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
           {insight.headline}
@@ -565,13 +561,31 @@ function StyleFitCoachSnippet({ insight }: { insight: InsightAiResponse }) {
           <ul className="space-y-1.5">
             {actions.map((action, i) => (
               <li key={`${i}-${action.slice(0, 24)}`} className="flex items-start gap-2 text-sn-sm leading-snug text-[color:var(--t1)]">
-                <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-[color:var(--blue)]" aria-hidden />
+                <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />
                 <span>{action}</span>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+// ─── Section chrome ───────────────────────────────────────────────────────────
+
+type ReportTab = 'calls' | 'courses';
+
+const REPORT_TABS = [
+  { id: 'calls' as const, label: 'Voice calls' },
+  { id: 'courses' as const, label: 'Courses' },
+] as const;
+
+function SectionHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+  return (
+    <div className="mb-4">
+      <h2 className={ADMIN_SECTION_TITLE}>{title}</h2>
+      {subtitle ? <p className={cn('max-w-2xl', ADMIN_DENSE_PANEL_SUB)}>{subtitle}</p> : null}
     </div>
   );
 }
@@ -605,6 +619,26 @@ export default function HatchLearnAnalyticsPage() {
   const { user, initialized, profile } = useAuthStore();
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>(ALL_TIME_ANALYTICS_RANGE);
   const [insightModal, setInsightModal] = useState<InsightModalKey | null>(null);
+  const [tab, setTab] = useState<ReportTab>('calls');
+  const [sequence, setSequence] = useState<'full' | 'idle'>('full');
+  const [quickActive, setQuickActive] = useState(false);
+  const skipQuickRef = useRef(true);
+  const analyticsEnabled = Boolean(user?.id && initialized);
+
+  useEffect(() => {
+    const end = window.setTimeout(() => setSequence('idle'), MOTION.fullSequenceMs);
+    return () => window.clearTimeout(end);
+  }, []);
+
+  useEffect(() => {
+    if (skipQuickRef.current) {
+      skipQuickRef.current = false;
+      return;
+    }
+    setQuickActive(true);
+    const end = window.setTimeout(() => setQuickActive(false), MOTION.quickSequenceMs);
+    return () => window.clearTimeout(end);
+  }, [tab, dateRange]);
 
   const { data: g } = useQuery({
     queryKey: ['gamification-me', user?.id],
@@ -613,7 +647,7 @@ export default function HatchLearnAnalyticsPage() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
     retry: 1,
   });
@@ -640,19 +674,19 @@ export default function HatchLearnAnalyticsPage() {
       }
       return normalizeSessionsPayload(res.data);
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
     retry: 2,
   });
 
-  const { data: skillRadarData, isLoading: skillRadarPending } = useQuery({
+  const { data: skillRadarData, isPending: skillRadarPending } = useQuery({
     queryKey: repAnalyticsQueryKey('skill-radar', user?.id, dateRange),
     queryFn: async () => {
       const r = await authFetch<SkillRadarData>(repAnalyticsUrl('/api/analytics/skill-radar', dateRange));
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
   });
 
@@ -665,7 +699,7 @@ export default function HatchLearnAnalyticsPage() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
   });
 
@@ -678,7 +712,7 @@ export default function HatchLearnAnalyticsPage() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
   });
 
@@ -691,7 +725,7 @@ export default function HatchLearnAnalyticsPage() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
   });
 
@@ -725,7 +759,7 @@ export default function HatchLearnAnalyticsPage() {
       }
       return normalizeInsightAiPayload(r.data);
     },
-    enabled: Boolean(user?.id && initialized && insightModal),
+    enabled: Boolean(user?.id && initialized && tab === 'calls' && insightModal),
     staleTime: 20 * 60_000,
     retry: 1,
   });
@@ -739,7 +773,7 @@ export default function HatchLearnAnalyticsPage() {
       if (r.error || !r.data) return null;
       return r.data;
     },
-    enabled: Boolean(user?.id && initialized),
+    enabled: Boolean(user?.id && initialized && tab === 'calls'),
     staleTime: 60_000,
   });
 
@@ -805,7 +839,6 @@ export default function HatchLearnAnalyticsPage() {
       score: Number((current as unknown as Record<string, number>)[key] ?? 0),
     })).filter((row) => row.score > 0);
   }, [skillRadarData]);
-
   const hasSkillData = (skillRadarData?.current?.calls_analyzed ?? 0) > 0;
 
   const isAllTime = dateRange.mode === 'all';
@@ -821,168 +854,161 @@ export default function HatchLearnAnalyticsPage() {
   const isNewToAnalytics = !allSessions.some(isCompletedSimulation);
 
   return (
+    <AnalyticsMotionProvider sequence={sequence} quickActive={quickActive}>
     <HatchLearnDashboardShell>
-          <div className="sn-dashboard-readable w-full space-y-8">
+          <div className="sn-dashboard-readable w-full space-y-5 sm:space-y-6">
 
-            <RepPageHeader
-              roleLabel="Analytics"
-              pageTitle="Performance Report"
-              belowSubtitle={
-                <>
-                  <Link href={REP_HOME_PROGRAMS_PATH} className={REP_ANALYTICS_OUTLINE_BTN_CLASS}>
-                    <GraduationCap className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                    Course
-                    <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
-                  </Link>
-                  <Link href="/hatch/learn/leaderboard" className="inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]">
-                    Leaderboard
-                  </Link>
-                  <Link href="/hatch/learn/history" className="inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]">
-                    History
-                  </Link>
-                </>
-              }
-              actions={<RepPerformanceDateRangeControl value={dateRange} onChange={setDateRange} />}
-            />
-
-            {sessionsFailed ? (
-              <div className={HATCH_ERROR_ALERT_BANNER_CLASS} role="alert">
-                Could not load practice sessions, so simulation counts may be incomplete. Refresh and try again.
+            <header className="w-full min-w-0 shrink-0 bg-[color:var(--bg)] pb-8 pt-7 antialiased">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+                <Reveal delay={TIMELINE.headerTitle} className="min-w-0 w-auto flex-1">
+                  <p className="mb-2 text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">
+                    Analytics
+                  </p>
+                  <h1 className="sn-page-title mb-2 max-w-[28ch] text-[color:var(--t1)] sm:max-w-none">
+                    {tab === 'calls' ? 'Voice Call Analytics' : 'Course Analytics'}
+                  </h1>
+                  <p className="sn-measure max-w-[52ch] text-sn-sm font-normal leading-snug tracking-[-0.01em] text-[color:var(--text-dim)]">
+                    {dateRange.mode === 'all'
+                      ? tab === 'calls'
+                        ? 'All saved calls, delivery signals, and coaching opportunities.'
+                        : 'Your course progress, assessment performance, and learning consistency.'
+                      : `${analyticsRangeMetricsCaption(dateRange)}. Compared with ${comparisonLead}.`}
+                  </p>
+                </Reveal>
+                <Reveal
+                  delay={TIMELINE.headerControls}
+                  className="flex w-auto shrink-0 items-center gap-2 self-start lg:pt-1"
+                >
+                  <RepPerformanceDateRangeControl
+                    value={dateRange}
+                    onChange={setDateRange}
+                    className="w-full min-w-[11rem] sm:w-auto"
+                  />
+                </Reveal>
               </div>
-            ) : null}
+            </header>
 
-            <p className="text-sn-xs text-[color:var(--t2)]">
-              {dateRange.mode === 'all'
-                ? 'Showing all saved practice. Open a card for the breakdown.'
-                : `Showing ${analyticsRangeMetricsCaption(dateRange).toLowerCase()} · compared to ${comparisonLead}. Open a card for the breakdown.`}
-            </p>
-            <RepAnalyticsKpiStrip
-              repId={user?.id ?? 'self'}
-              repName={repName}
-              calls={completedPeriodSessions.length}
-              priorCalls={isAllTime ? null : completedPriorPeriodSessions.length}
-              avgScore={periodAvgScore}
-              priorAvgScore={isAllTime ? null : periodScoreDelta.lastAvg}
-              minutesLabel={totalHours}
-              minutesDeltaLabel={minutesChange}
-              minutesDelta={isAllTime ? null : minD}
-              rank={g?.rank ?? null}
-              isAllTime={isAllTime}
-              daysSincePractice={daysSincePractice}
-              skills={skillPoints}
-              volume={practiceVolume.map((point) => ({ label: point.label, value: point.count }))}
-              scores={scoreTrend.map((point) => ({ label: point.label, value: point.roll }))}
-            />
-
-            {isNewToAnalytics && (
-              <section
-                aria-label="Getting started"
-                className="rounded-[12px] border border-[color:var(--bb)] bg-[color:var(--blue)]/6 px-5 py-5 sm:px-6"
-              >
-                <p className="text-sn-xs font-semibold uppercase tracking-[0.08em] text-[color:var(--blue)]">Getting started</p>
-                <h2 className="mt-1 text-sn-md font-semibold leading-snug tracking-[-0.02em] text-[color:var(--t1)]">
-                  Practice to fill in this report
-                </h2>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Link
-                    href="/training"
-                    className={REP_ANALYTICS_OUTLINE_BTN_CLASS}
-                  >
-                    <Play className="size-3.5 text-[color:var(--blue)]" aria-hidden />
-                    {wording.rep.actions.startPractice}
-                    <ChevronRight className="size-3.5 text-[color:var(--t2)]" aria-hidden />
-                  </Link>
-                  <Link
-                    href={REP_HOME_PROGRAMS_PATH}
-                    className="inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
-                  >
-                    {wording.rep.actions.assignedTraining}
-                  </Link>
-                </div>
-              </section>
-            )}
-
-            {/* ── Skill snapshot ─────────────────────────────────────────────── */}
-            <section
-              aria-label="Skill profile"
-              className={cn(REP_ANALYTICS_SECTION_SHELF_CLASS, analyticsAccentPanel('violet'), 'px-5 pb-7 pt-6 sm:px-7')}
-            >
-              <div className="mb-5">
-                <h2 className="text-sn-base font-semibold text-[color:var(--t1)]">Your skill snapshot</h2>
-                <p className="mt-1 max-w-2xl text-sn-sm leading-relaxed text-[color:var(--t2)]">
-                  Eight skills that shape how your calls go. Tap a bar on the left to see coaching on the right.
-                </p>
-              </div>
-              {skillRadarPending ? (
-                <RepSkillSuperpowersPanel data={null} loading />
-              ) : hasSkillData && skillRadarData?.current ? (
-                <RepSkillSuperpowersPanel data={skillRadarData} loading={false} />
-              ) : (
-                <EmptyInsight message="No skill data yet." />
-              )}
-            </section>
-
-            {/* ── Coaching insights (compact bar → opens detail modals) ───────── */}
-            <section
-              aria-label="Coaching insights"
-              className={cn(
-                SURFACE,
-                'flex flex-col gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-2.5',
-              )}
-            >
-              <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center">
-                <Activity
-                  className="mt-0.5 size-4 shrink-0 text-[color:var(--blue)] sm:mt-0"
-                  aria-hidden
+            <Reveal delay={TIMELINE.headerTabs}>
+              <div className="overflow-x-auto border-b border-[color:var(--line2)]">
+                <PageSectionTabBar
+                  tabs={REPORT_TABS}
+                  active={tab}
+                  onChange={setTab}
+                  ariaLabel="Performance report section"
+                  className="min-w-max gap-6 sm:gap-7"
                 />
-                <p className="text-sn-xs leading-snug text-[color:var(--t2)]">
-                  Deep dives on buyer style, weak spots, and wins. Tap a topic. Real data, real fixes.
-                </p>
               </div>
-              <nav
-                className="flex shrink-0 flex-wrap items-stretch gap-1 rounded-lg bg-[color:var(--s3)]/50 p-1 sm:flex-nowrap sm:gap-0 sm:rounded-md sm:bg-transparent sm:p-0"
-                aria-label="Coaching insight sections"
-              >
-                <button
-                  type="button"
-                  onClick={() => setInsightModal('styleFit')}
-                  className={cn(
-                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-sn-sm font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-0 sm:py-2 sm:pl-3 sm:pr-4',
-                    insightModal === 'styleFit'
-                      ? 'bg-[color:var(--s2)] text-[color:var(--blue)] shadow-sm sm:bg-transparent sm:shadow-none'
-                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 hover:text-[color:var(--blue)] sm:hover:bg-transparent',
-                  )}
-                >
-                  <Users className="size-[17px] shrink-0 opacity-90" aria-hidden />
-                  <span className="whitespace-nowrap">Style fit (DISC)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInsightModal('weakSpots')}
-                  className={cn(
-                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-sn-sm font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
-                    insightModal === 'weakSpots'
-                      ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm sm:bg-transparent sm:shadow-none'
-                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 sm:hover:bg-transparent',
-                  )}
-                >
-                  <AlertTriangle className="size-[17px] shrink-0 text-red-400/90" aria-hidden />
-                  <span className="whitespace-nowrap">Weak spots</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setInsightModal('strengths')}
-                  className={cn(
-                    'inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-left text-sn-sm font-medium transition-colors sm:min-h-0 sm:flex-none sm:justify-start sm:border-l sm:border-[color:var(--line)] sm:py-2 sm:pl-4 sm:pr-4',
-                    insightModal === 'strengths'
-                      ? 'bg-[color:var(--s2)] text-[color:var(--t1)] shadow-sm sm:bg-transparent sm:shadow-none'
-                      : 'text-[color:var(--t1)] hover:bg-[color:var(--s2)]/80 sm:hover:bg-transparent',
-                  )}
-                >
-                  <span className="whitespace-nowrap">Strengths</span>
-                </button>
-              </nav>
-            </section>
+            </Reveal>
+
+            <div key={tab} className="min-w-0 space-y-5 sm:space-y-6">
+                {sessionsFailed ? (
+                  <div className={cn(HATCH_WARN_ALERT_BANNER_CLASS, 'rounded-lg px-4 py-3 text-sn-sm leading-snug')} role="alert">
+                    Could not load practice sessions, so simulation counts may be incomplete. Refresh and try again.
+                  </div>
+                ) : null}
+
+                {tab === 'calls' ? (
+                  <>
+                    <RepAnalyticsKpiStrip
+                      repId={user?.id ?? 'self'}
+                      repName={repName}
+                      calls={completedPeriodSessions.length}
+                      priorCalls={isAllTime ? null : completedPriorPeriodSessions.length}
+                      avgScore={periodAvgScore}
+                      priorAvgScore={isAllTime ? null : periodScoreDelta.lastAvg}
+                      minutesLabel={totalHours}
+                      minutesDeltaLabel={minutesChange}
+                      minutesDelta={isAllTime ? null : minD}
+                      rank={g?.rank ?? null}
+                      isAllTime={isAllTime}
+                      daysSincePractice={daysSincePractice}
+                      skills={skillPoints}
+                      volume={practiceVolume.map((point) => ({ label: point.label, value: point.count }))}
+                      scores={scoreTrend.map((point) => ({ label: point.label, value: point.roll }))}
+                    />
+
+                    {isNewToAnalytics && (
+                      <Reveal delay={TIMELINE.infoRow}>
+                      <section
+                        aria-label="Getting started"
+                        className={cn(ANALYTICS_CARD, 'px-5 py-5 sm:p-6')}
+                      >
+                        <p className="text-sn-xs font-medium uppercase tracking-[0.07em] text-[color:var(--blue)]">Getting started</p>
+                        <h2 className={cn('mt-1.5', A_CARD_TITLE)}>Practice to fill in this report</h2>
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <Link href="/training" className={REP_ANALYTICS_PRIMARY_BTN_CLASS}>
+                            <Play className="size-3.5" aria-hidden />
+                            {wording.rep.actions.startPractice}
+                            <ChevronRight className="size-3.5" aria-hidden />
+                          </Link>
+                          <Link
+                            href={REP_HOME_PROGRAMS_PATH}
+                            className="inline-flex h-8 items-center rounded-lg px-3 text-sn-xs font-semibold text-[color:var(--t2)] transition-colors hover:bg-[color:var(--s2)] hover:text-[color:var(--blue)]"
+                          >
+                            {wording.rep.actions.assignedTraining}
+                          </Link>
+                        </div>
+                      </section>
+                      </Reveal>
+                    )}
+
+                    <Reveal delay={TIMELINE.chartsRow1Start}>
+                    <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="coach" />
+                    </Reveal>
+
+                    <section aria-label="Skill profile">
+                      <Reveal delay={TIMELINE.readinessHeading}>
+                        <SectionHeading
+                          title="Your skill snapshot"
+                          subtitle="Eight skills that shape how your calls go. Select a skill to see where to focus."
+                        />
+                      </Reveal>
+                      {skillRadarPending ? (
+                        <div className={cn(ANALYTICS_CARD, 'min-h-[200px] p-5 sm:p-6')} aria-busy="true" aria-label="Loading skill snapshot" />
+                      ) : hasSkillData && skillRadarData?.current ? (
+                        <RepSkillSuperpowersPanel data={skillRadarData} loading={false} />
+                      ) : (
+                        <div className={cn(ANALYTICS_CARD, 'p-5 sm:p-6')}>
+                          <EmptyInsight message="No skill data yet." />
+                        </div>
+                      )}
+                    </section>
+
+                    <section aria-label="Call performance trends">
+                      <Reveal delay={TIMELINE.chartsRow2Start}>
+                        <SectionHeading
+                          title="Call performance"
+                          subtitle="Where your scores are heading, and how regularly you are practicing."
+                        />
+                      </Reveal>
+                      <RepAnalyticsChartBoard
+                        baseDelaySeconds={TIMELINE.chartsRow2Start}
+                        charts={['pace', 'rhythm']}
+                        volume={practiceVolume.map((point) => ({ label: point.label, value: point.count }))}
+                        scores={scoreTrend.map((point) => ({ label: point.label, value: point.roll }))}
+                        skills={skillPoints}
+                        sessions={periodSessions.map((row) => ({
+                          timeMs: sessionTimeMs(row),
+                          score: sessionScore(row),
+                        }))}
+                      />
+                    </section>
+
+                    <Reveal delay={TIMELINE.rosterCard}>
+                    <RepPracticeInsights
+                      sessions={periodSessions}
+                      personas={personaData?.personas}
+                      objections={frictionData?.objections}
+                      showRecentCalls={false}
+                    />
+                    </Reveal>
+                  </>
+                ) : (
+                  <Reveal delay={TIMELINE.kpiCardsStart}>
+                  <RepDeepAnalytics userId={user?.id} enabled={analyticsEnabled} dateRange={dateRange} view="courses" />
+                  </Reveal>
+                )}
+            </div>
 
             <Dialog open={insightModal != null} onOpenChange={(open) => { if (!open) setInsightModal(null); }}>
               <DialogContent
@@ -1049,7 +1075,7 @@ export default function HatchLearnAnalyticsPage() {
                       <InsightCoachPanelLoading kind={insightModal} />
                     ) : null}
                     {insightAiError && !insightAiPending ? (
-                      <p className={cn(HATCH_ERROR_ALERT_BANNER_CLASS, 'text-sn-xs')}>
+                      <p className={cn(HATCH_WARN_ALERT_BANNER_CLASS, 'rounded-lg px-4 py-3 text-sn-xs leading-snug')}>
                         We couldn’t finish your personalized coaching just now. Try closing this panel and opening it again in a moment.
                       </p>
                     ) : null}
@@ -1203,19 +1229,8 @@ export default function HatchLearnAnalyticsPage() {
               </DialogContent>
             </Dialog>
 
-            <RepDeepAnalytics userId={user?.id} enabled={Boolean(user?.id && initialized)} dateRange={dateRange} />
-
-            <RepAnalyticsChartBoard
-              volume={practiceVolume.map((point) => ({ label: point.label, value: point.count }))}
-              scores={scoreTrend.map((point) => ({ label: point.label, value: point.roll }))}
-              skills={skillPoints}
-              sessions={periodSessions.map((row) => ({
-                timeMs: sessionTimeMs(row),
-                score: sessionScore(row),
-              }))}
-            />
-
           </div>{/* end sn-dashboard-readable */}
         </HatchLearnDashboardShell>
+    </AnalyticsMotionProvider>
   );
 }

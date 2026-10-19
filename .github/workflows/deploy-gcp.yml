@@ -134,6 +134,10 @@ jobs:
             --region="${{ env.GCP_REGION }}" \
             --max-surge=3 \
             --max-unavailable=0
+          gcloud compute instance-groups managed wait-until salesnest-dev-frontend \
+            --project="${{ env.GCP_PROJECT }}" \
+            --region="${{ env.GCP_REGION }}" \
+            --stable --timeout=1500
 
   deploy-voice-agent:
     name: Voice agent (build, push, roll MIG)
@@ -178,3 +182,30 @@ jobs:
             --region="${{ env.GCP_REGION }}" \
             --max-surge=3 \
             --max-unavailable=0
+          gcloud compute instance-groups managed wait-until salesnest-dev-voice-agent \
+            --project="${{ env.GCP_PROJECT }}" \
+            --region="${{ env.GCP_REGION }}" \
+            --stable --timeout=1500
+
+  smoke-test:
+    name: Smoke test (public URLs)
+    runs-on: ubuntu-latest
+    needs: [deploy-backend, deploy-frontend]
+    steps:
+      - name: API and site respond through the load balancer
+        env:
+          API_PUBLIC_URL: ${{ vars.API_PUBLIC_URL }}
+          FRONTEND_PUBLIC_URL: ${{ vars.FRONTEND_PUBLIC_URL }}
+        run: |
+          SITE_URL="${FRONTEND_PUBLIC_URL:-$API_PUBLIC_URL}"
+          check() {
+            for i in $(seq 1 10); do
+              code=$(curl -s -o /dev/null -w "%{http_code}" -m 15 "$1" || true)
+              echo "$1 -> $code (attempt $i)"
+              [ "$code" = "200" ] && return 0
+              sleep 15
+            done
+            return 1
+          }
+          check "${API_PUBLIC_URL%/}/api/v1/health"
+          check "${SITE_URL%/}/"

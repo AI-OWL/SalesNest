@@ -3,39 +3,50 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Building2, LayoutGrid, List, Search, UserPlus, X } from 'lucide-react';
-import { formatLocationScore, locationRiskRanks, type LocationScoreInput } from '@/lib/wording';
+import { locationRiskRanks, type LocationScoreInput } from '@/lib/wording';
 import { cn } from '@/lib/utils';
 import type { StoreSnapshot } from '@/features/owner-portfolio/api';
+import { TrendSparkline } from '@/components/analytics/analyticsUi';
 import { DataTablePagination } from '@/components/ui/data-table-pagination';
-import {
-  AnimatedTableRow,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/animated-table';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '@/components/ui/animated-table';
 import {
   OWNER_TABLE_PAGINATION_CLASS,
   OWNER_TABLE_SHELL_CLASS,
   PEOPLE_TABLE_BODY_CLASS,
   PEOPLE_TABLE_PAGE_SIZE,
+  TeamTableCell,
+  TeamTableDataRow,
+  TeamTableHeadCell,
+  TeamTableHeadRow,
   usePeoplePagedRows,
 } from '@/features/owner-portfolio/people-readiness/PeopleTable';
 import { PeopleEmptyState } from '@/features/owner-portfolio/people-readiness/peopleUi';
 import { SnapshotFiltersBar } from './SnapshotFiltersBar';
-import { StoreSnapshotCard } from './StoreSnapshotCard';
+import { SnapshotHealthPills } from './SnapshotHealthPills';
+import {
+  SnapshotHealthBadge,
+  SnapshotModuleBar,
+  StoreSnapshotCard,
+} from './StoreSnapshotCard';
 import {
   EMPTY_SNAPSHOT_FILTERS,
   filterAndSortStores,
+  healthTrendStroke,
   snapshotHealthKey,
+  snapshotHealthSubline,
+  storeHealthTrendSeries,
   type SnapshotFilters,
   type SnapshotHealthKey,
   type StoreSortKey,
   type StoreViewMode,
   inviteManagerHref,
 } from './storeSort';
+
+function SnapshotDash() {
+  return <span className="text-sn-sm text-[color:var(--t3)]">—</span>;
+}
+
+const SNAPSHOT_TABLE_PAGINATION_CLASS = cn(OWNER_TABLE_PAGINATION_CLASS, 'px-4 pb-1 pt-3');
 
 function SnapshotManagerCell({ store }: { store: StoreSnapshot }) {
   const name = store.manager_name?.trim();
@@ -60,6 +71,35 @@ function uniqueSorted(values: (string | null | undefined)[]) {
   );
 }
 
+function SnapshotTrendCell({ store }: { store: StoreSnapshot }) {
+  if (store.data_insufficient) {
+    return <SnapshotDash />;
+  }
+  const series = storeHealthTrendSeries(store);
+  const delta = store.trend_7d;
+  const deltaLabel =
+    delta > 0 ? `+${delta}` : delta < 0 ? String(delta) : '0';
+  const deltaTone =
+    delta > 0
+      ? 'text-[color:var(--g)]'
+      : delta < 0
+        ? 'text-[color:var(--r)]'
+        : 'text-[color:var(--t3)]';
+
+  return (
+    <div
+      className="flex min-w-[5.5rem] flex-col gap-1"
+      aria-label={`Health trend last 7 days ${deltaLabel} points`}
+    >
+      <TrendSparkline values={series} stroke={healthTrendStroke(delta)} className="w-[80px]" />
+      <span className={cn('text-sn-xs font-semibold tabular-nums', deltaTone)}>
+        {deltaLabel}
+        <span className="ml-1 font-medium text-[color:var(--t3)]">7d</span>
+      </span>
+    </div>
+  );
+}
+
 function StoresTable({
   rows,
   onOpenStore,
@@ -69,11 +109,11 @@ function StoresTable({
   total,
   pageSize,
   onPageChange,
-  scoreLines,
+  healthRanks,
 }: {
   rows: StoreSnapshot[];
   onOpenStore: (id: string) => void;
-  scoreLines?: Map<string, string>;
+  healthRanks: Map<string, { rank: number; of: number }>;
   empty: ReactNode;
   page: number;
   pageCount: number;
@@ -84,28 +124,16 @@ function StoresTable({
   return (
     <section className={OWNER_TABLE_SHELL_CLASS}>
       <div className={PEOPLE_TABLE_BODY_CLASS}>
-        <Table containerClassName="overflow-visible" className="min-w-[720px]">
+        <Table containerClassName="overflow-visible" className="min-w-[840px] text-left">
           <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="h-12 min-w-[150px] px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
-                Store
-              </TableHead>
-              <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
-                Health
-              </TableHead>
-              <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
-                7-day
-              </TableHead>
-              <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
-                Modules
-              </TableHead>
-              <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
-                Flagged
-              </TableHead>
-              <TableHead className="h-12 px-4 text-sn-sm font-semibold text-[color:var(--t1)]">
-                Manager
-              </TableHead>
-            </TableRow>
+            <TeamTableHeadRow>
+              <TeamTableHeadCell className="min-w-[11rem]">Store</TeamTableHeadCell>
+              <TeamTableHeadCell className="w-[7.5rem]">Health</TeamTableHeadCell>
+              <TeamTableHeadCell className="min-w-[6.5rem]">Trend</TeamTableHeadCell>
+              <TeamTableHeadCell className="min-w-[8.5rem]">Modules</TeamTableHeadCell>
+              <TeamTableHeadCell className="w-[5rem]">Flagged</TeamTableHeadCell>
+              <TeamTableHeadCell className="min-w-[9rem]">Manager</TeamTableHeadCell>
+            </TeamTableHeadRow>
           </TableHeader>
           <TableBody>
             {rows.length === 0 ? (
@@ -116,58 +144,77 @@ function StoresTable({
               </TableRow>
             ) : (
               rows.map((s, index) => (
-                <AnimatedTableRow
+                <TeamTableDataRow
                   key={s.dealership_id}
                   index={index}
                   className="cursor-pointer"
                   onClick={() => onOpenStore(s.dealership_id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenStore(s.dealership_id);
+                    }
+                  }}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Open report for ${s.dealership_name}`}
                 >
-                  <TableCell className="px-4 py-3.5">
+                  <TeamTableCell compact>
                     <div className="min-w-0">
-                      <p className="truncate text-sn-base font-semibold text-[color:var(--t1)]">
+                      <p className="truncate font-medium text-[color:var(--t1)]">
                         {s.dealership_name}
                       </p>
-                      <p className="mt-0.5 truncate text-sn-sm text-[color:var(--t1)]/75">
-                        {[s.city, s.region].filter(Boolean).join(', ') || s.region}
+                      <p className="mt-0.5 truncate text-sn-xs text-[color:var(--t2)]">
+                        {[s.brand?.trim(), s.city, s.region].filter(Boolean).join(' · ') ||
+                          '—'}
                       </p>
                     </div>
-                  </TableCell>
-                  <TableCell className="px-4 py-3.5">
+                  </TeamTableCell>
+                  <TeamTableCell compact>
                     {s.data_insufficient ? (
-                      <span className="text-sn-sm text-[color:var(--t3)]">Gathering data</span>
+                      <div className="flex flex-col gap-1">
+                        <SnapshotDash />
+                        <span className="text-sn-xs text-[color:var(--t2)]">Gathering data</span>
+                      </div>
                     ) : (
-                      <>
-                        <span
-                          className={cn(
-                            'text-sn-base font-semibold tabular-nums',
-                            s.health_score < 50 ? 'text-[color:var(--r)]' : 'text-[color:var(--t1)]',
-                          )}
-                          title={`${s.health_score}/100`}
-                        >
-                          {s.health_score}/100
+                      <div className="flex flex-col items-start gap-1">
+                        <SnapshotHealthBadge score={s.health_score} compact />
+                        <span className="text-sn-xs font-medium text-[color:var(--t2)]">
+                          {snapshotHealthSubline(s, healthRanks.get(s.dealership_id))}
                         </span>
-                        {scoreLines?.get(s.dealership_id) ? (
-                          <p className="mt-1 max-w-[16rem] text-sn-xs font-normal leading-snug text-[color:var(--t2)]">
-                            {scoreLines.get(s.dealership_id)}
-                          </p>
-                        ) : null}
-                      </>
+                      </div>
                     )}
-                  </TableCell>
-                  <TableCell className="px-4 py-3.5 text-sn-base tabular-nums text-[color:var(--t1)]">
-                    {s.trend_7d > 0 ? '+' : ''}
-                    {s.trend_7d}
-                  </TableCell>
-                  <TableCell className="px-4 py-3.5 text-sn-base tabular-nums text-[color:var(--t1)]">
-                    {Math.round(s.module_completion_pct)}%
-                  </TableCell>
-                  <TableCell className="px-4 py-3.5 text-sn-base tabular-nums text-[color:var(--t1)]">
-                    {s.flagged_reps}
-                  </TableCell>
-                  <TableCell className="max-w-[11rem] px-4 py-3.5 text-sn-base text-[color:var(--t1)]">
+                  </TeamTableCell>
+                  <TeamTableCell compact>
+                    <SnapshotTrendCell store={s} />
+                  </TeamTableCell>
+                  <TeamTableCell compact>
+                    {s.data_insufficient ? (
+                      <SnapshotDash />
+                    ) : (
+                      <div className="flex min-w-[7rem] items-center gap-2">
+                        <SnapshotModuleBar pct={s.module_completion_pct} className="min-w-0 flex-1" />
+                        <span className="shrink-0 text-sn-sm font-semibold tabular-nums text-[color:var(--t1)]">
+                          {Math.round(s.module_completion_pct)}%
+                        </span>
+                      </div>
+                    )}
+                  </TeamTableCell>
+                  <TeamTableCell compact className="tabular-nums">
+                    {s.data_insufficient || s.flagged_reps <= 0 ? (
+                      <SnapshotDash />
+                    ) : (
+                      <span
+                        className="inline-flex min-w-[1.75rem] justify-center rounded-md bg-[color:color-mix(in_oklab,var(--r)_12%,var(--s2))] px-1.5 py-0.5 text-sn-sm font-semibold text-[color:var(--r)]"
+                      >
+                        {s.flagged_reps}
+                      </span>
+                    )}
+                  </TeamTableCell>
+                  <TeamTableCell compact className="max-w-[11rem]">
                     <SnapshotManagerCell store={s} />
-                  </TableCell>
-                </AnimatedTableRow>
+                  </TeamTableCell>
+                </TeamTableDataRow>
               ))
             )}
           </TableBody>
@@ -180,7 +227,7 @@ function StoresTable({
         itemsPerPage={pageSize}
         onPageChange={onPageChange}
         showWhenEmpty
-        className={OWNER_TABLE_PAGINATION_CLASS}
+        className={SNAPSHOT_TABLE_PAGINATION_CLASS}
       />
     </section>
   );
@@ -232,7 +279,7 @@ export function StoresSnapshotTab({
     () => stores.filter((s) => s.flagged_reps > 0).length,
     [stores],
   );
-  const scoreLines = useMemo(() => {
+  const healthRanks = useMemo(() => {
     const input: LocationScoreInput[] = stores.map((store) => ({
       id: store.dealership_id,
       name: store.dealership_name,
@@ -240,10 +287,7 @@ export function StoresSnapshotTab({
       trend7d: store.trend_7d,
       insufficient: Boolean(store.data_insufficient),
     }));
-    const ranks = locationRiskRanks(input);
-    const lines = new Map<string, string>();
-    for (const location of input) lines.set(location.id, formatLocationScore(location, ranks));
-    return lines;
+    return locationRiskRanks(input);
   }, [stores]);
 
   useEffect(() => {
@@ -301,7 +345,13 @@ export function StoresSnapshotTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <SnapshotHealthPills
+        filters={filters}
+        onChange={handleFiltersChange}
+        healthCounts={healthCounts}
+      />
+
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <SnapshotFiltersBar
           filters={filters}
           onChange={handleFiltersChange}
@@ -409,27 +459,25 @@ export function StoresSnapshotTab({
           total={paged.totalItems}
           pageSize={paged.pageSize}
           onPageChange={paged.setPage}
-          scoreLines={scoreLines}
+          healthRanks={healthRanks}
         />
       ) : (
-        <section className={OWNER_TABLE_SHELL_CLASS}>
-          <div className={cn(PEOPLE_TABLE_BODY_CLASS, 'p-3')}>
-            {paged.totalItems === 0 ? (
-              emptyState
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {paged.slice.map((s, i) => (
-                  <StoreSnapshotCard
-                    key={s.dealership_id}
-                    store={s}
-                    index={i}
-                    scoreLine={scoreLines.get(s.dealership_id)}
-                    onOpen={() => onOpenStore(s.dealership_id)}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+        <div className="space-y-4">
+          {paged.totalItems === 0 ? (
+            emptyState
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {paged.slice.map((s, i) => (
+                <StoreSnapshotCard
+                  key={s.dealership_id}
+                  store={s}
+                  index={i}
+                  healthSubline={snapshotHealthSubline(s, healthRanks.get(s.dealership_id))}
+                  onOpen={() => onOpenStore(s.dealership_id)}
+                />
+              ))}
+            </div>
+          )}
           <DataTablePagination
             currentPage={paged.page}
             totalPages={paged.totalPages}
@@ -437,9 +485,9 @@ export function StoresSnapshotTab({
             itemsPerPage={paged.pageSize}
             onPageChange={paged.setPage}
             showWhenEmpty
-            className={OWNER_TABLE_PAGINATION_CLASS}
+            className={SNAPSHOT_TABLE_PAGINATION_CLASS}
           />
-        </section>
+        </div>
       )}
     </div>
   );

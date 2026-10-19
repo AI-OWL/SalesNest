@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from typing import Any
 
 from livekit.agents import AgentSession, TurnHandlingOptions, inference
@@ -43,9 +44,13 @@ def _livekit_tts(config: dict[str, Any]) -> inference.TTS:
     return inference.TTS(model=model, voice=voice, language="en")
 
 
-def build_agent_session(config: dict[str, Any], *, console: bool = False) -> AgentSession:
+def build_agent_session(
+    config: dict[str, Any], *, console: bool = False
+) -> AgentSession:
     llm_model = (config.get("llm_model") or "gpt-4o-mini").strip()
-    dg_model = os.getenv("DEEPGRAM_MODEL") or ("nova-3" if console else "nova-2-general")
+    dg_model = os.getenv("DEEPGRAM_MODEL") or (
+        "nova-3" if console else "nova-2-general"
+    )
     min_endpoint = _bounded_delay(config.get("min_endpointing_delay"), 0.22)
     max_endpoint = _bounded_delay(config.get("max_endpointing_delay"), 0.55)
     if max_endpoint < min_endpoint:
@@ -101,18 +106,54 @@ def attach_transcript_collector(
     session: AgentSession,
     transcript_entries: list[dict[str, str]],
 ) -> None:
-    """Persist user/assistant lines for POST .../complete on hang-up."""
+    """Persist user/assistant lines for POST .../complete on hang-up.
+
+    Each line carries wall-clock ``started_at_ms`` / ``ended_at_ms`` (epoch ms, sent
+    as strings so older APIs that type the transcript as ``dict[str, str]`` accept it).
+    The API lines these up with the browser recording for objection replay.
+    """
+    speaking_since: dict[str, float | None] = {"user": None, "assistant": None}
+
+    @session.on("user_state_changed")
+    def _on_user_state(ev: Any) -> None:
+        if (
+            getattr(ev, "new_state", None) == "speaking"
+            and speaking_since["user"] is None
+        ):
+            speaking_since["user"] = time.time()
+
+    @session.on("agent_state_changed")
+    def _on_agent_state(ev: Any) -> None:
+        if (
+            getattr(ev, "new_state", None) == "speaking"
+            and speaking_since["assistant"] is None
+        ):
+            speaking_since["assistant"] = time.time()
 
     @session.on("conversation_item_added")
     def _on_item(ev: ConversationItemAddedEvent) -> None:
         role = getattr(ev.item, "role", None)
         text = (getattr(ev.item, "text_content", None) or "").strip()
-        if role in ("user", "assistant") and text:
-            transcript_entries.append({"role": str(role), "content": text})
+        if role not in ("user", "assistant") or not text:
+            return
+        ended = time.time()
+        started = speaking_since.get(str(role)) or ended
+        speaking_since[str(role)] = None
+        transcript_entries.append(
+            {
+                "role": str(role),
+                "content": text,
+                "started_at_ms": str(int(min(started, ended) * 1000)),
+                "ended_at_ms": str(int(ended * 1000)),
+            }
+        )
 
 
 def attach_console_debug(session: AgentSession) -> None:
-    from livekit.agents.voice.events import UserInputTranscribedEvent, UserStateChangedEvent
+    from livekit.agents.voice.events import (
+        UserInputTranscribedEvent,
+        UserStateChangedEvent,
+    )
 
     @session.on("user_input_transcribed")
     def _on_user_transcript(ev: UserInputTranscribedEvent) -> None:

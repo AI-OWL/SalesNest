@@ -80,6 +80,7 @@ apps/api/storage/audio/*.wav
 !apps/api/storage/audio/.gitkeep
 
 # Course video local renders / media (prod uses S3 + CloudFront — never commit these)
+apps/api/storage/training-recordings/**
 apps/api/storage/course_video/**
 apps/api/storage/course_video_media/**
 !apps/api/storage/course_video/

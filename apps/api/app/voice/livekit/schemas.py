@@ -19,7 +19,7 @@ class LiveKitTokenResponse(BaseModel):
 
 
 class LiveKitCompleteRequest(BaseModel):
-    transcript: list[dict[str, str]] = Field(default_factory=list)
+    transcript: list[dict[str, Any]] = Field(default_factory=list)
     duration_sec: Optional[float] = None
 
 

@@ -110,7 +110,7 @@ def compute_insight_candidates(
     return candidates[:3]
 
 
-async def generate_insight_card(
+def generate_insight_card(
     db: Session,
     *,
     org_id: UUID,

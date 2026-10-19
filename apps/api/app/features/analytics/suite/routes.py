@@ -43,11 +43,11 @@ def _org_id(auth: AuthContext) -> UUID:
 
 
 @router.get("/insight-card", response_model=InsightCardOut)
-async def get_insight_card(
+def get_insight_card(
     auth: AuthContext = Depends(require_admin()),
     db: Session = Depends(get_db),
 ):
-    return await generate_insight_card(db, org_id=_org_id(auth), user_id=auth.user_id)
+    return generate_insight_card(db, org_id=_org_id(auth), user_id=auth.user_id)
 
 
 @router.get("/funnel", response_model=FunnelOut)

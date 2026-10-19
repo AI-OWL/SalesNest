@@ -68,15 +68,14 @@ def period_voice_minutes(
     """Voice + practice minutes from completed training sessions in this org."""
     from app.models.profiles import Profile
 
-    profile_ids = [
-        row[0] for row in db.query(Profile.id).filter(Profile.organization_id == org_id).all()
-    ]
-    if not profile_ids:
-        return 0.0
-    q = db.query(func.coalesce(func.sum(TrainingSession.duration_seconds), 0)).filter(
-        TrainingSession.user_id.in_(profile_ids),
-        TrainingSession.status == "completed",
-        TrainingSession.completed_at.isnot(None),
+    q = (
+        db.query(func.coalesce(func.sum(TrainingSession.duration_seconds), 0))
+        .join(Profile, Profile.id == TrainingSession.user_id)
+        .filter(
+            Profile.organization_id == org_id,
+            TrainingSession.status == "completed",
+            TrainingSession.completed_at.isnot(None),
+        )
     )
     if start:
         q = q.filter(TrainingSession.completed_at >= start)

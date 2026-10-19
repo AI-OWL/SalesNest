@@ -306,11 +306,12 @@ jobs:
 
       - name: Roll backend MIG
         run: |
+          # max-surge=0: in-place replace. Surge=3 under SSD_TOTAL_GB quota left the LB with zero healthy backends.
           gcloud compute instance-groups managed rolling-action replace salesnest-dev-backend \
             --project="${{ env.GCP_PROJECT }}" \
             --region="${{ env.GCP_REGION }}" \
-            --max-surge=3 \
-            --max-unavailable=0
+            --max-surge=0 \
+            --max-unavailable=3
 
   deploy-gcp-frontend:
     name: Frontend (build, push, roll MIG)

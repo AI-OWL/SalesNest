@@ -42,7 +42,7 @@ variable "backend_service_timeouts" {
   description = "Backend service timeout_sec per service"
   type        = map(number)
   default = {
-    backend     = 600
+    backend     = 120
     frontend    = 60
     voice_agent = 60
   }
@@ -52,7 +52,7 @@ variable "connection_draining_timeouts" {
   description = "connection_draining_timeout_sec per backend service"
   type        = map(number)
   default = {
-    backend     = 600
+    backend     = 60
     frontend    = 60
     voice_agent = 60
   }

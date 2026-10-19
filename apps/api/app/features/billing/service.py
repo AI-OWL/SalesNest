@@ -115,33 +115,45 @@ def get_subscription_snapshot(db: Session, auth: AuthContext) -> dict:
 
     account = resolved.account
     org = resolved.org
-    usage = (
-        usage_for_resolved(db, resolved)
-        if account
-        else {
-            "voice": {
-                "used": 0,
-                "included": None,
-                "remaining": None,
-                "overage": 0,
-                "unit": "minutes",
-            },
-            "call_capture": {
-                "used": 0,
-                "included": None,
-                "remaining": None,
-                "overage": 0,
-                "unit": "calls",
-            },
-            "courses": {
-                "used": 0,
-                "included": None,
-                "remaining": None,
-                "overage": 0,
-                "unit": "courses",
-            },
-        }
-    )
+    empty_usage = {
+        "voice": {
+            "used": 0,
+            "included": None,
+            "remaining": None,
+            "overage": 0,
+            "unit": "minutes",
+        },
+        "call_capture": {
+            "used": 0,
+            "included": None,
+            "remaining": None,
+            "overage": 0,
+            "unit": "calls",
+        },
+        "courses": {
+            "used": 0,
+            "included": None,
+            "remaining": None,
+            "overage": 0,
+            "unit": "courses",
+        },
+    }
+    # Usage totals can scan large tables. Never let them pin a DB connection for
+    # minutes — that exhausts QueuePool and makes /health time out on the VM.
+    usage = empty_usage
+    if account:
+        try:
+            usage = usage_for_resolved(db, resolved)
+        except Exception:
+            logger.exception(
+                "billing.subscription_usage_failed org_id=%s",
+                auth.org_id,
+            )
+            usage = empty_usage
+            try:
+                db.rollback()
+            except Exception:
+                pass
 
     locations = []
     group = org

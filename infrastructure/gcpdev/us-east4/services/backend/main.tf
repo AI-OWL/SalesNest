@@ -71,7 +71,9 @@ module "backend" {
   region                           = var.region
   name                             = "${var.project_name}-${var.environment}-backend"
   machine_type                     = var.machine_type
-  disk_size_gb                     = 80
+  # 40GB is enough for the API image; 80GB × surge=3 blew the regional SSD_TOTAL_GB
+  # quota and left the LB with zero healthy backends.
+  disk_size_gb                     = 40
   container_image                  = var.container_image
   container_port                   = 8000
   health_check_path                = "/health"
@@ -81,6 +83,9 @@ module "backend" {
   health_check_unhealthy_threshold = 5
   min_replicas                     = 1
   max_replicas                     = 3
+  # In-place replace (no surge VMs) so deploys stay under SSD quota.
+  update_max_surge                 = 0
+  update_max_unavailable           = 3
   cpu_target                       = 0.70
   memory_target_percent            = 75
   autoscaler_cooldown_sec          = 600

@@ -107,9 +107,11 @@ module "backend" {
   # backend and every /api call returns 503.
   min_replicas                     = 2
   max_replicas                     = 3
-  # In-place replace (no surge VMs) so deploys stay under SSD quota.
+  # No surge VMs (SSD_TOTAL_GB=300). Deploys use scripts/gcp/roll-backend-mig.sh
+  # (one instance at a time). OPPORTUNISTIC avoids proactive multi-VM wipes.
   update_max_surge                 = 0
   update_max_unavailable           = 3
+  update_policy_type               = "OPPORTUNISTIC"
   cpu_target                       = 0.70
   memory_target_percent            = 75
   autoscaler_cooldown_sec          = 600

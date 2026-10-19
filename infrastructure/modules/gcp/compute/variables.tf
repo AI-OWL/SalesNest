@@ -205,3 +205,14 @@ variable "update_max_unavailable" {
   type        = number
   default     = 0
 }
+
+variable "update_policy_type" {
+  description = "MIG update_policy.type. OPPORTUNISTIC avoids automatic multi-VM replaces when the template changes; deploys should roll instances explicitly (see scripts/gcp/roll-backend-mig.sh)."
+  type        = string
+  default     = "PROACTIVE"
+
+  validation {
+    condition     = contains(["PROACTIVE", "OPPORTUNISTIC"], var.update_policy_type)
+    error_message = "update_policy_type must be PROACTIVE or OPPORTUNISTIC."
+  }
+}

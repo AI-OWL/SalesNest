@@ -1,25 +1,18 @@
 'use client';
 
 import { useMemo, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { useQuery } from '@tanstack/react-query';
 import type { EnhancedDashboardData, HatchRepProgressRow } from '@/features/hatch-admin/api';
-import {
-  SKILL_RADAR_DIMENSIONS,
-  type CommandCenterResponse,
-  type RepDetail,
-  type TeamAnalyticsLite,
-  type SkillRadarDimension,
+import type {
+  CommandCenterResponse,
+  TeamAnalyticsLite,
 } from '@/features/hatch-admin/types/commandCenterTypes';
 import { useAuthStore } from '@/store/authStore';
 import { isStaffRole } from '@/lib/auth/roles';
 import { WorkspaceCourseDesignCards } from '@/components/ui/course-design-cards';
 import { CompanyDNACard } from '@/components/workspace/CompanyDNACard';
 import { KPICards } from '@/components/workspace/KPICards';
-import { OverviewHeroChart } from '@/components/workspace/OverviewHeroChart';
-import { QuickActions } from '@/components/workspace/QuickActions';
-import { SkillRadar, type SkillRadarSix } from '@/components/workspace/SkillRadar';
-import { WorkspaceRecentActivity } from '@/components/workspace/WorkspaceActivityCoaching';
-import { WorkspaceLeaderboard, type LeaderboardRep } from '@/components/workspace/WorkspaceLeaderboard';
 import { WorkspacePageHeader } from '@/components/workspace/WorkspacePageHeader';
 import { WorkspaceOnboardingEmptyActions } from '@/components/workspace/WorkspaceOnboardingEmptyActions';
 import { workspaceCopy } from '@/lib/branding/workspaceCopy';
@@ -35,42 +28,34 @@ import { useWorkspaceOnboardingPhase } from '@/hooks/useWorkspaceOnboardingPhase
 import { WorkspaceModuleThroughputSection } from '@/components/workspace/WorkspaceModuleThroughputSection';
 import { WorkspaceAttentionPanel } from '@/components/workspace/WorkspaceAttentionPanel';
 import { WorkspaceCoachingAlertsPanel } from '@/components/workspace/WorkspaceCoachingAlertsPanel';
-import { WorkspaceOpsSection } from '@/components/workspace/ops/WorkspaceOpsSection';
 
 import type { AnalyticsDateRange } from '@/lib/analytics/analyticsDateRange';
+
+/** Below-the-fold / heavier panels load after KPI shell paints. */
+const OverviewHeroChart = dynamic(
+  () =>
+    import('@/components/workspace/OverviewHeroChart').then((m) => ({
+      default: m.OverviewHeroChart,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-[22rem] w-full animate-pulse rounded-xl bg-[color:var(--s2)] ring-1 ring-[color:var(--bb)]" />
+    ),
+  },
+);
+
+const WorkspaceOpsSection = dynamic(
+  () =>
+    import('@/components/workspace/ops/WorkspaceOpsSection').then((m) => ({
+      default: m.WorkspaceOpsSection,
+    })),
+  { ssr: false },
+);
 
 function programRoleEyebrow(role: string | undefined | null): string {
   if (role === 'owner') return 'Owner';
   return 'Workspace';
-}
-
-function repAvg(rep: RepDetail): number {
-  return Math.round(
-    SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + rep.dimensions[d], 0) / SKILL_RADAR_DIMENSIONS.length,
-  );
-}
-
-function mapEightToSix(d: Record<SkillRadarDimension, number>): SkillRadarSix {
-  return {
-    pitch: Math.round((d.Clarity + d.Confidence) / 2),
-    discovery: Math.round((d['Active Listening'] + d.Empathy) / 2),
-    objections: Math.round(d['Objection Handling']),
-    closing: Math.round(d.Closing),
-    followup: Math.round((d.Pacing + d['Active Listening']) / 2),
-    tone: Math.round((d.Rapport + d.Empathy) / 2),
-  };
-}
-
-function avgEightDims(reps: { dimensions: Record<SkillRadarDimension, number> }[]): Record<SkillRadarDimension, number> {
-  const out = {} as Record<SkillRadarDimension, number>;
-  for (const dim of SKILL_RADAR_DIMENSIONS) {
-    if (!reps.length) {
-      out[dim] = 0;
-    } else {
-      out[dim] = Math.round(reps.reduce((s, r) => s + r.dimensions[dim], 0) / reps.length);
-    }
-  }
-  return out;
 }
 
 export type WorkspaceDashboardProps = {
@@ -105,63 +90,29 @@ export function WorkspaceDashboard({
   showDateRange = false,
   enrolledProgressReps,
   belowLeaderboard,
-  compactToLog = false,
 }: WorkspaceDashboardProps) {
   const { role } = useAuthStore();
   const { data: companyDna } = useQuery({
     queryKey: companyDnaQueryKeys.workspace,
     queryFn: loadCompanyDnaWire,
     staleTime: companyDnaStaleMs,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
   });
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-
-  const skillSix = useMemo(() => {
-    const reps = cc.skill_radar_reps ?? [];
-    if (!reps.length) {
-      const z: SkillRadarSix = { pitch: 0, discovery: 0, objections: 0, closing: 0, followup: 0, tone: 0 };
-      return { team: z, top: z };
-    }
-    const team8 = avgEightDims(reps);
-    const top8 = reps.reduce(
-      (best, cur) => {
-        const score = SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + cur.dimensions[d], 0);
-        const bestScore = SKILL_RADAR_DIMENSIONS.reduce((s, d) => s + best.dimensions[d], 0);
-        return score > bestScore ? cur : best;
-      },
-      reps[0]!,
-    ).dimensions;
-    return { team: mapEightToSix(team8), top: mapEightToSix(top8) };
-  }, [cc.skill_radar_reps]);
-
-  const leaderboardRows = useMemo((): LeaderboardRep[] => {
-    const sorted = [...(cc.rep_details ?? [])]
-      .map((r) => ({ r, score: repAvg(r) }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 6);
-    return sorted.map(({ r, score }, i) => ({
-      id: (r.user_id ?? r.name).trim(),
-      name: r.name,
-      initials: r.initials,
-      role: r.role,
-      score,
-      xp: Math.max(0, r.sessionsCount * 12),
-      completion_pct: score,
-      week_delta: null,
-      rank: i + 1,
-    }));
-  }, [cc.rep_details]);
 
   const showDataSetupPrompt =
     (teamAnalytics?.heatmap?.length ?? 0) === 0 &&
     (dashboard.team_stats?.total_enrolled ?? 0) === 0;
 
-  const { phase: onboardingPhase, repProgressActionPhase, pendingInviteCount } = useWorkspaceOnboardingPhase({
-    totalEnrolled: dashboard.team_stats?.total_enrolled,
-    moduleCount: dashboard.course_summary?.module_count,
-    hasRepAnalyticsData:
-      (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
-  });
+  const { phase: onboardingPhase, repProgressActionPhase, pendingInviteCount } =
+    useWorkspaceOnboardingPhase({
+      totalEnrolled: dashboard.team_stats?.total_enrolled,
+      moduleCount: dashboard.course_summary?.module_count,
+      hasRepAnalyticsData:
+        (teamAnalytics?.heatmap?.length ?? 0) > 0 || (cc.rep_details?.length ?? 0) > 0,
+    });
   const setupCopy = workspaceEmptyStateCopy(onboardingPhase, { pendingInviteCount });
 
   const workspaceContextLine = useMemo(() => {
@@ -269,9 +220,7 @@ export function WorkspaceDashboard({
           enrolledProgressReps={enrolledProgressReps}
         />
 
-        {isStaffRole(role) ? (
-          <WorkspaceCoachingAlertsPanel className="shrink-0" />
-        ) : null}
+        {isStaffRole(role) ? <WorkspaceCoachingAlertsPanel className="shrink-0" /> : null}
 
         <div className="min-w-0 shrink-0">
           <WorkspaceCourseDesignCards
@@ -289,8 +238,6 @@ export function WorkspaceDashboard({
           rangeDays={rangeDays}
           emptyActionPhase={repProgressActionPhase}
         />
-
-
 
         {belowLeaderboard ? <div className="mt-auto min-w-0 pb-2 pt-2">{belowLeaderboard}</div> : null}
       </div>

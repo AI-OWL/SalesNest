@@ -32,11 +32,14 @@ type ActiveJob = {
 type AlertAction = 'approve' | 'dismiss' | 'generate'
 
 const ACTION_BTN = 'h-9 rounded-lg px-4 text-sn-sm font-semibold'
+const ALERTS_CACHE_TTL_MS = 90_000
+
+let coachingAlertsCache: { at: number; alerts: CoachingAlert[] } | null = null
 
 export function WorkspaceCoachingAlertsPanel({ className }: { className?: string }) {
   const { getToken } = useAuthStore()
-  const [alerts, setAlerts] = useState<CoachingAlert[]>([])
-  const [loading, setLoading] = useState(true)
+  const [alerts, setAlerts] = useState<CoachingAlert[]>(() => coachingAlertsCache?.alerts ?? [])
+  const [loading, setLoading] = useState(() => !coachingAlertsCache)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [activeJob, setActiveJob] = useState<ActiveJob | null>(null)
@@ -45,13 +48,23 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
   >({})
   const [openAlertId, setOpenAlertId] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (opts?: { force?: boolean }) => {
+    if (
+      !opts?.force &&
+      coachingAlertsCache &&
+      Date.now() - coachingAlertsCache.at < ALERTS_CACHE_TTL_MS
+    ) {
+      setAlerts(coachingAlertsCache.alerts)
+      setLoading(false)
+      return
+    }
     const token = await getToken()
     if (!token) return
     setError(null)
     try {
       const res = await listCoachingAlerts({ token }, 'pending')
       setAlerts(res.alerts)
+      coachingAlertsCache = { at: Date.now(), alerts: res.alerts }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to load alerts')
     } finally {
@@ -124,7 +137,7 @@ export function WorkspaceCoachingAlertsPanel({ className }: { className?: string
         })
       }
       setOpenAlertId(null)
-      await load()
+      await load({ force: true })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Action failed')
     } finally {

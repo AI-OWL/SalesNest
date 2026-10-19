@@ -69,7 +69,7 @@ resource "google_compute_region_instance_group_manager" "main" {
   }
 
   update_policy {
-    type                         = "PROACTIVE"
+    type                         = var.update_policy_type
     minimal_action               = "REPLACE"
     max_surge_fixed              = var.update_max_surge
     max_unavailable_fixed        = var.update_max_unavailable

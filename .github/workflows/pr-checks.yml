@@ -305,13 +305,14 @@ jobs:
           docker push "$IMAGE_REPO:latest"
 
       - name: Roll backend MIG
+        env:
+          GCP_PROJECT: ${{ env.GCP_PROJECT }}
+          GCP_REGION: ${{ env.GCP_REGION }}
         run: |
-          # max-surge=0: in-place replace. Surge=3 under SSD_TOTAL_GB quota left the LB with zero healthy backends.
-          gcloud compute instance-groups managed rolling-action replace salesnest-dev-backend \
-            --project="${{ env.GCP_PROJECT }}" \
-            --region="${{ env.GCP_REGION }}" \
-            --max-surge=0 \
-            --max-unavailable=3
+          # One VM at a time — keeps ≥1 healthy backend. Bulk replace (max-unavailable=3)
+          # and surge=3 under SSD_TOTAL_GB=300 both caused full-site 503s.
+          chmod +x scripts/gcp/roll-backend-mig.sh
+          scripts/gcp/roll-backend-mig.sh
 
   deploy-gcp-frontend:
     name: Frontend (build, push, roll MIG)

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import {
   metricLineColor,
@@ -20,6 +20,43 @@ const FALLBACK_METRICS: { key: ImprovementMetricKey; label: string; description:
   { key: 'practice', label: 'Practice volume', description: 'Practice sessions completed' },
   { key: 'completion', label: 'Module progress', description: 'Course completion momentum' },
 ];
+
+const STORAGE_KEY = 'sn:overview-rep-improvement:v1';
+/** Keep chart warm across route changes so revisiting overview does not refetch. */
+const CHART_STALE_MS = 5 * 60_000;
+const CHART_GC_MS = 30 * 60_000;
+
+type PersistedChartState = {
+  period: HeroPeriod;
+  metric: ImprovementMetricKey;
+  selectedUserIds: string[];
+};
+
+function readPersisted(): PersistedChartState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PersistedChartState;
+    if (!parsed?.period || !parsed?.metric) return null;
+    return {
+      period: parsed.period,
+      metric: parsed.metric,
+      selectedUserIds: Array.isArray(parsed.selectedUserIds) ? parsed.selectedUserIds.slice(0, 8) : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePersisted(state: PersistedChartState) {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    /* ignore quota */
+  }
+}
 
 function formatValue(value: number | null | undefined, unit: string): string {
   if (value == null || Number.isNaN(value)) return '—';
@@ -84,47 +121,48 @@ function averageDelta(data: RepImprovementResponse): number | null {
 }
 
 export function OverviewHeroChart() {
-  const [period, setPeriod] = useState<HeroPeriod>('90d');
-  const [metric, setMetric] = useState<ImprovementMetricKey>('readiness');
-  const [selectedUserIds, setSelectedUserIds] = useState<string[] | null>(null);
-  const [bootstrapped, setBootstrapped] = useState(false);
+  const persisted = useMemo(() => readPersisted(), []);
+  const [period, setPeriod] = useState<HeroPeriod>(persisted?.period ?? '90d');
+  const [metric, setMetric] = useState<ImprovementMetricKey>(persisted?.metric ?? 'readiness');
+  const [selectedUserIds, setSelectedUserIds] = useState<string[] | null>(
+    persisted?.selectedUserIds?.length ? persisted.selectedUserIds : null,
+  );
 
-  // First fetch without user filter so the API returns default active reps + full roster
-  const bootstrapQuery = useQuery({
-    queryKey: ['dashboard', 'rep-improvement', 'bootstrap', period, metric],
-    queryFn: () => fetchRepImprovement({ window: period, metric }),
-    enabled: !bootstrapped,
-    staleTime: 30_000,
-  });
-
-  useEffect(() => {
-    if (bootstrapped || !bootstrapQuery.data) return;
-    const ids = bootstrapQuery.data.selected_user_ids?.length
-      ? bootstrapQuery.data.selected_user_ids
-      : bootstrapQuery.data.reps.slice(0, 4).map((r) => r.user_id);
-    setSelectedUserIds(ids.length ? ids : []);
-    setBootstrapped(true);
-  }, [bootstrapQuery.data, bootstrapped]);
-
-  const activeIds = selectedUserIds ?? [];
+  const selectionKey = selectedUserIds?.length ? selectedUserIds.join(',') : 'auto';
 
   const chartQuery = useQuery({
-    queryKey: ['dashboard', 'rep-improvement', period, metric, activeIds.join(',')],
+    queryKey: ['dashboard', 'rep-improvement', period, metric, selectionKey],
     queryFn: () =>
       fetchRepImprovement({
-        userIds: activeIds.length ? activeIds : undefined,
+        userIds: selectedUserIds?.length ? selectedUserIds : undefined,
         window: period,
         metric,
       }),
-    enabled: bootstrapped && activeIds.length > 0,
-    staleTime: 20_000,
-    placeholderData: (prev) => prev,
+    staleTime: CHART_STALE_MS,
+    gcTime: CHART_GC_MS,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    placeholderData: keepPreviousData,
   });
 
-  const data = chartQuery.data ?? (bootstrapped ? undefined : bootstrapQuery.data);
+  const data = chartQuery.data;
+
+  // Adopt server defaults once; avoid a second round-trip for the same payload.
+  useEffect(() => {
+    if (!data) return;
+    if (selectedUserIds == null && data.selected_user_ids?.length) {
+      setSelectedUserIds(data.selected_user_ids);
+    }
+  }, [data, selectedUserIds]);
+
+  useEffect(() => {
+    if (!selectedUserIds?.length) return;
+    writePersisted({ period, metric, selectedUserIds });
+  }, [period, metric, selectedUserIds]);
 
   const peopleOptions: PeopleOption[] = useMemo(() => {
-    const roster = data?.reps ?? bootstrapQuery.data?.reps ?? [];
+    const roster = data?.reps ?? [];
     return roster.map((r) => ({
       user_id: r.user_id,
       full_name: r.full_name,
@@ -132,7 +170,7 @@ export function OverviewHeroChart() {
       initials: r.initials || '?',
       status: r.status,
     }));
-  }, [data?.reps, bootstrapQuery.data?.reps]);
+  }, [data?.reps]);
 
   const onSelectedUserIdsChange = useCallback((ids: string[]) => {
     if (!ids.length) return;
@@ -174,14 +212,12 @@ export function OverviewHeroChart() {
     return FALLBACK_METRICS;
   }, [data?.available_metrics]);
 
+  const activeIds = selectedUserIds ?? data?.selected_user_ids ?? [];
   const headline = data ? averageCurrent(data) : null;
   const headlineDelta = data ? averageDelta(data) : null;
-  const loading =
-    (!bootstrapped && bootstrapQuery.isLoading) ||
-    (bootstrapped && chartQuery.isLoading && !data);
-  const noPeople = bootstrapped && peopleOptions.length === 0;
+  const loading = chartQuery.isLoading && !data;
+  const noPeople = Boolean(data && peopleOptions.length === 0);
 
-  // Keep a colored baseline when selected reps have no samples yet.
   const chartRows = useMemo(() => {
     if (rows.length > 0) return rows;
     if (!keys.length) return rows;

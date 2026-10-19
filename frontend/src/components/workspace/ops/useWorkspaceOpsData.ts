@@ -248,6 +248,14 @@ export function useWorkspaceOpsData({
 }) {
   const getToken = useAuthStore((s) => s.getToken);
 
+  const opsQueryOpts = {
+    staleTime: 120_000,
+    gcTime: 30 * 60_000,
+    refetchOnMount: false as const,
+    refetchOnWindowFocus: false as const,
+    refetchOnReconnect: false as const,
+  };
+
   const voiceWeekQuery = useQuery({
     queryKey: ['workspace-ops', 'voice-week', analyticsRangeQueryKey(WEEK_RANGE)],
     queryFn: async () => {
@@ -255,7 +263,8 @@ export function useWorkspaceOpsData({
       if (res.error) throw new Error(res.error);
       return res.data!;
     },
-    staleTime: 60_000,
+    ...opsQueryOpts,
+    staleTime: 90_000,
   });
 
   const voiceRangeQuery = useQuery({
@@ -265,7 +274,8 @@ export function useWorkspaceOpsData({
       if (res.error) throw new Error(res.error);
       return res.data!;
     },
-    staleTime: 60_000,
+    ...opsQueryOpts,
+    staleTime: 90_000,
   });
 
   const billingQuery = useQuery({
@@ -275,7 +285,7 @@ export function useWorkspaceOpsData({
       if (res.error) throw new Error(res.error);
       return res.data!;
     },
-    staleTime: 120_000,
+    ...opsQueryOpts,
   });
 
   const crmQuery = useQuery({
@@ -285,7 +295,7 @@ export function useWorkspaceOpsData({
       if (res.error) throw new Error(res.error);
       return res.data!;
     },
-    staleTime: 120_000,
+    ...opsQueryOpts,
   });
 
   const callCaptureQuery = useQuery({
@@ -310,7 +320,8 @@ export function useWorkspaceOpsData({
         return { connected: false, pending: [] as UnifiedSession[], ready: [] as UnifiedSession[] };
       }
     },
-    staleTime: 60_000,
+    ...opsQueryOpts,
+    staleTime: 90_000,
   });
 
   const userId = useAuthStore((s) => s.user?.id ?? null);
@@ -350,7 +361,8 @@ export function useWorkspaceOpsData({
         mentionNotifications,
       };
     },
-    staleTime: 45_000,
+    ...opsQueryOpts,
+    staleTime: 90_000,
   });
 
   const progressReps = useMemo(

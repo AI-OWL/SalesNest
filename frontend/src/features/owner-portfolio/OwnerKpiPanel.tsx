@@ -89,14 +89,14 @@ export function OwnerKpiPanel({
   wide?: boolean;
 }) {
   const whyText = why?.trim() ? ownerPanelFriendlyText(why) : '';
-  const rampBullets = ramp?.map((l) => ownerPanelFriendlyText(l)).filter(Boolean) ?? [];
-  const planText = nextPlan?.trim() ? ownerPanelFriendlyText(nextPlan) : '';
 
   const learnSteps = useMemo(() => {
+    const rampBullets = ramp?.map((l) => ownerPanelFriendlyText(l)).filter(Boolean) ?? [];
+    const planText = nextPlan?.trim() ? ownerPanelFriendlyText(nextPlan) : '';
     const steps = [...rampBullets];
     if (planText) steps.push(planText);
     return steps.slice(0, 4);
-  }, [rampBullets, planText]);
+  }, [ramp, nextPlan]);
 
   const allRows = useMemo(() => flattenItems(groups, items), [groups, items]);
 

@@ -161,13 +161,14 @@ resource "google_project_iam_member" "app_deploy_secret_viewer" {
   member  = "serviceAccount:${google_service_account.app_deploy.email}"
 }
 
-resource "google_artifact_registry_repository_iam_member" "app_deploy_ar_writer" {
+# repoAdmin (not writer) so deploy can wipe old digests before each push.
+resource "google_artifact_registry_repository_iam_member" "app_deploy_ar_repo_admin" {
   for_each = toset(var.artifact_registry_repos)
 
   project    = var.project_id
   location   = regex("^projects/[^/]+/locations/([^/]+)/repositories/", each.value)[0]
   repository = regex("^projects/[^/]+/locations/[^/]+/repositories/(.+)$", each.value)[0]
-  role       = "roles/artifactregistry.writer"
+  role       = "roles/artifactregistry.repoAdmin"
   member     = "serviceAccount:${google_service_account.app_deploy.email}"
 }
 

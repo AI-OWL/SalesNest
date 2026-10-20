@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-# Roll salesnest-dev-backend one instance at a time so the LB always keeps
-# at least one healthy backend (avoids full-site 503 during cold starts).
-#
-# Regional MIG + SSD_TOTAL_GB=300 cannot absorb max-surge=3 with 80GB disks.
-# In-place replace with max-unavailable>=zones takes every VM down at once.
-# This script recreates instances sequentially and waits for LB health.
+# Recreate salesnest-dev-backend one VM at a time so the LB keeps ≥1 healthy
+# backend. If all are already UNHEALTHY, bootstrap the first VM, then continue.
 set -euo pipefail
 
 PROJECT="${GCP_PROJECT:-salesnest-f1d64}"
@@ -18,17 +14,25 @@ log() { printf '[roll-backend] %s\n' "$*"; }
 
 healthy_count() {
   gcloud compute backend-services get-health "${BACKEND_SERVICE}" \
-    --project="${PROJECT}" \
-    --global \
-    --format='value(status.healthStatus.healthState)' 2>/dev/null \
-    | grep -c '^HEALTHY$' || true
+    --project="${PROJECT}" --global --format=json 2>/dev/null \
+    | python3 -c '
+import json, sys
+try:
+    data = json.load(sys.stdin)
+except Exception:
+    print(0); raise SystemExit
+print(sum(
+    1 for g in (data if isinstance(data, list) else [])
+    for hs in (g.get("status") or {}).get("healthStatus") or []
+    if hs.get("healthState") == "HEALTHY"
+))
+'
 }
 
 instance_action() {
   local name="$1"
   gcloud compute instance-groups managed list-instances "${MIG}" \
-    --project="${PROJECT}" \
-    --region="${REGION}" \
+    --project="${PROJECT}" --region="${REGION}" \
     --format='csv[no-heading](instance.basename(),currentAction)' 2>/dev/null \
     | awk -F, -v n="${name}" '$1==n {print $2; exit}'
 }
@@ -36,27 +40,22 @@ instance_action() {
 instance_lb_state() {
   local name="$1"
   gcloud compute backend-services get-health "${BACKEND_SERVICE}" \
-    --project="${PROJECT}" \
-    --global \
-    --format='json' 2>/dev/null \
+    --project="${PROJECT}" --global --format=json 2>/dev/null \
     | python3 -c "
 import json, sys
 name = sys.argv[1]
-data = json.load(sys.stdin)
-for group in data:
+for group in json.load(sys.stdin):
     for hs in group.get('status', {}).get('healthStatus', []) or []:
-        inst = hs.get('instance', '')
-        if inst.rstrip('/').endswith('/' + name):
-            print(hs.get('healthState', 'UNKNOWN'))
-            raise SystemExit
+        if hs.get('instance', '').rstrip('/').endswith('/' + name):
+            print(hs.get('healthState', 'UNKNOWN')); raise SystemExit
 print('MISSING')
 " "${name}"
 }
 
 wait_instance_healthy() {
-  local name="$1"
+  local name="$1" allow_zero="${2:-0}"
   local deadline=$((SECONDS + TIMEOUT_SEC))
-  log "waiting for ${name} to become HEALTHY (timeout ${TIMEOUT_SEC}s)"
+  log "waiting for ${name} HEALTHY (timeout ${TIMEOUT_SEC}s)"
   while (( SECONDS < deadline )); do
     local action state others
     action="$(instance_action "${name}")"
@@ -66,7 +65,7 @@ wait_instance_healthy() {
     if [[ "${action}" == "NONE" && "${state}" == "HEALTHY" ]]; then
       return 0
     fi
-    if [[ "${others}" -lt 1 ]]; then
+    if [[ "${allow_zero}" != "1" && "${others}" -lt 1 ]]; then
       log "ERROR: zero healthy backends while rolling ${name}"
       return 1
     fi
@@ -76,58 +75,51 @@ wait_instance_healthy() {
   return 1
 }
 
-# Full instance URLs → zone + name (portable; no mapfile / bash-4-only features)
 URLS="$(
   gcloud compute instance-groups managed list-instances "${MIG}" \
-    --project="${PROJECT}" \
-    --region="${REGION}" \
-    --format='value(instance)' \
-    | sort
+    --project="${PROJECT}" --region="${REGION}" \
+    --format='value(instance)' | sort
 )"
-
-if [[ -z "${URLS}" ]]; then
-  log "ERROR: no instances in ${MIG}"
-  exit 1
-fi
+[[ -n "${URLS}" ]] || { log "ERROR: no instances in ${MIG}"; exit 1; }
 
 COUNT="$(printf '%s\n' "${URLS}" | grep -c . || true)"
 START_HEALTHY="$(healthy_count)"
 log "rolling ${COUNT} instance(s); healthy_before=${START_HEALTHY}"
-if [[ "${START_HEALTHY}" -lt 1 ]]; then
-  log "ERROR: need at least one healthy backend before rolling"
-  exit 1
-fi
 
+BOOTSTRAP=0
+[[ "${START_HEALTHY}" -lt 1 ]] && BOOTSTRAP=1 && log "zero healthy — bootstrap first VM"
+
+FIRST=1
 while IFS= read -r url; do
   [[ -z "${url}" ]] && continue
   name="$(basename "${url}")"
   zone="$(echo "${url}" | sed -n 's#.*/zones/\([^/]*\)/instances/.*#\1#p')"
-  if [[ -z "${name}" || -z "${zone}" ]]; then
-    log "ERROR: could not parse instance URL: ${url}"
-    exit 1
-  fi
+  [[ -n "${name}" && -n "${zone}" ]] || { log "ERROR: bad URL ${url}"; exit 1; }
 
   before="$(healthy_count)"
-  if [[ "${before}" -lt 1 ]]; then
-    log "ERROR: refusing to recreate ${name}; healthy_total=${before}"
-    exit 1
+  if [[ "${BOOTSTRAP}" -eq 1 && "${FIRST}" -eq 1 ]]; then
+    log "recreate ${zone}/${name} (bootstrap, healthy_total=${before})"
+    gcloud compute instance-groups managed recreate-instances "${MIG}" \
+      --project="${PROJECT}" --region="${REGION}" --instances="${zone}/${name}"
+    wait_instance_healthy "${name}" 1
+    after="$(healthy_count)"
+    [[ "${after}" -ge 1 ]] || { log "ERROR: bootstrap did not restore health"; exit 1; }
+    log "bootstrap OK; healthy_total=${after}"
+    BOOTSTRAP=0
+    FIRST=0
+    continue
   fi
 
+  [[ "${before}" -ge 1 ]] || { log "ERROR: refusing ${name}; healthy_total=${before}"; exit 1; }
   log "recreate ${zone}/${name} (healthy_total=${before})"
   gcloud compute instance-groups managed recreate-instances "${MIG}" \
-    --project="${PROJECT}" \
-    --region="${REGION}" \
-    --instances="${zone}/${name}"
-
-  wait_instance_healthy "${name}"
+    --project="${PROJECT}" --region="${REGION}" --instances="${zone}/${name}"
+  wait_instance_healthy "${name}" 0
+  FIRST=0
 done <<EOF
 ${URLS}
 EOF
 
 gcloud compute instance-groups managed wait-until "${MIG}" \
-  --project="${PROJECT}" \
-  --region="${REGION}" \
-  --stable \
-  --timeout="${TIMEOUT_SEC}"
-
+  --project="${PROJECT}" --region="${REGION}" --stable --timeout="${TIMEOUT_SEC}"
 log "done; healthy_after=$(healthy_count)"

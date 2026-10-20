@@ -4,12 +4,17 @@ import { useEffect } from 'react'
 import { DemoBookingProvider } from '@/components/landing/DemoBookingProvider'
 import { LandingNav } from '@/components/nav/LandingNav'
 import { HeroSection3D } from '@/components/sections/HeroSection3D'
-import { PainPoints } from '@/components/sections/PainPoints'
+import { ProblemEvidence } from '@/components/sections/ProblemEvidence'
 import { Journey } from '@/components/sections/Journey'
 import { VoiceShowcase } from '@/components/sections/VoiceShowcase'
+import { BeliefQuote } from '@/components/sections/BeliefQuote'
+import { TeamOutcomes } from '@/components/sections/TeamOutcomes'
 import { ImpactStatsSection } from '@/components/sections/ImpactStatsSection'
 import { TestimonialsSection } from '@/components/sections/TestimonialsSection'
 import { ConnectSystemsSection } from '@/components/sections/ConnectSystemsSection'
+import { PlatformFeatures } from '@/components/sections/PlatformFeatures'
+import { PlatformImpactBand } from '@/components/sections/PlatformImpactBand'
+import { LandingFaq } from '@/components/sections/LandingFaq'
 import { PricingClose } from '@/components/sections/PricingClose'
 import { ScrollProgress } from '@/components/ui/ScrollProgress'
 import { useReveal } from '@/hooks/useReveal'
@@ -28,6 +33,12 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
   useEffect(() => {
     const root = document.documentElement
     root.classList.add('cosmos-landing-snap')
+    // Always land on the hero — hash links and focus() elsewhere must not steal first paint.
+    if (!window.location.hash) {
+      const scroller = document.querySelector<HTMLElement>('.cosmos-landing-root')
+      if (scroller) scroller.scrollTop = 0
+      window.scrollTo(0, 0)
+    }
     return () => root.classList.remove('cosmos-landing-snap')
   }, [])
 
@@ -35,7 +46,6 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
     <MarketingThemeScope>
     <DemoBookingProvider>
       <div className="obsidian-cosmos cosmos-landing-root">
-      {/* Thin teal progress bar — top of viewport, replaces floating dot */}
       <ScrollProgress />
 
       <LandingNav />
@@ -47,12 +57,17 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
-              <PainPoints />
+              <ProblemEvidence />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
               <Journey />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <BeliefQuote />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
@@ -67,12 +82,32 @@ export function CosmosLandingPage({ heroSubtitle }: CosmosLandingPageProps) {
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
-              <TestimonialsSection />
+              <TeamOutcomes />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>
             <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
               <ConnectSystemsSection />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <PlatformFeatures />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <PlatformImpactBand />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <LandingFaq />
+            </CosmosFlowBoundary>
+          </div>
+          <div className="cosmos-landing-screen" data-landing-snap>
+            <CosmosFlowBoundary gridAccent chromeWeight="soft" className="h-full min-h-0">
+              <TestimonialsSection />
             </CosmosFlowBoundary>
           </div>
           <div className="cosmos-landing-screen" data-landing-snap>

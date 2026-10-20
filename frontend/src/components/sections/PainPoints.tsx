@@ -4,12 +4,12 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ChevronDown } from 'lucide-react'
+import { useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import {
   PAIN_AUTO_ADVANCE_MS,
@@ -18,9 +18,7 @@ import {
 } from '@/components/sections/painPointsItems'
 import { PainPointVisual } from '@/components/sections/PainPointVisuals'
 
-const ACCENT = '#4f8ef7'
-
-function useSectionInView(threshold = 0.5) {
+function useSectionInView(threshold = 0.45) {
   const ref = useRef<HTMLElement | null>(null)
   const [inView, setInView] = useState(false)
 
@@ -38,16 +36,16 @@ function useSectionInView(threshold = 0.5) {
   return { ref, inView }
 }
 
-function useIsDesktopLg() {
-  const [isLg, setIsLg] = useState(false)
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(false)
   useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)')
-    const sync = () => setIsLg(mq.matches)
+    const mq = window.matchMedia('(min-width: 900px)')
+    const sync = () => setIsDesktop(mq.matches)
     sync()
     mq.addEventListener('change', sync)
     return () => mq.removeEventListener('change', sync)
   }, [])
-  return isLg
+  return isDesktop
 }
 
 function ProgressLine({
@@ -55,15 +53,15 @@ function ProgressLine({
   paused,
   reduceMotion,
   restartKey,
-  color = ACCENT,
+  color,
 }: {
   active: boolean
   paused: boolean
   reduceMotion: boolean
   restartKey: number
-  color?: string
+  color: string
 }) {
-  if (!active) return <div className="mt-3 h-0.5 w-full rounded-full bg-transparent" aria-hidden />
+  if (!active) return <div className="mt-3 h-0.5 w-full" aria-hidden />
   if (reduceMotion) {
     return (
       <div className="mt-3 h-0.5 w-full overflow-hidden rounded-full bg-slate-200" aria-hidden>
@@ -87,7 +85,84 @@ function ProgressLine({
   )
 }
 
-function DesktopTabs({
+/** Every left-list row uses this same component — no special-casing. */
+function ProblemRow({
+  item,
+  active,
+  onClick,
+  tabId,
+  panelId,
+  buttonRef,
+  progress,
+}: {
+  item: PainPointItem
+  active: boolean
+  onClick: () => void
+  tabId: string
+  panelId: string
+  buttonRef: (el: HTMLButtonElement | null) => void
+  progress?: {
+    paused: boolean
+    reduceMotion: boolean
+    restartKey: number
+    autoStopped: boolean
+  }
+}) {
+  const Icon = item.icon
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      role="tab"
+      id={tabId}
+      aria-selected={active}
+      aria-controls={panelId}
+      tabIndex={active ? 0 : -1}
+      onClick={onClick}
+      className={cn(
+        'flex w-full items-center gap-4 rounded-[14px] border-0 border-l-[3px] px-6 py-5 text-left transition-all duration-150 ease-out',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]/45 focus-visible:ring-offset-2',
+        active
+          ? 'bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
+          : 'bg-transparent hover:bg-white/50',
+      )}
+      style={{ borderLeftColor: active ? item.accent : 'transparent' }}
+    >
+      <div
+        className="flex size-11 shrink-0 items-center justify-center rounded-xl"
+        style={{
+          background: active ? item.accentSoft : '#f1f5f9',
+          color: active ? item.accent : '#94a3b8',
+        }}
+      >
+        <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="m-0 text-base font-semibold text-[color:var(--text,#0f172a)]">{item.title}</p>
+        <p className="mt-0.5 text-[13px] text-slate-500">{item.caption}</p>
+        {progress && !progress.autoStopped ? (
+          <ProgressLine
+            active={active}
+            paused={progress.paused}
+            reduceMotion={progress.reduceMotion}
+            restartKey={progress.restartKey}
+            color={item.accent}
+          />
+        ) : progress && active ? (
+          <div
+            className="mt-3 h-0.5 w-full rounded-full"
+            style={{ background: `${item.accent}73` }}
+            aria-hidden
+          />
+        ) : (
+          <div className="mt-3 h-0.5 w-full" aria-hidden />
+        )}
+      </div>
+    </button>
+  )
+}
+
+function ProblemList({
   items,
   activeIndex,
   onSelect,
@@ -112,10 +187,6 @@ function DesktopTabs({
 }) {
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
 
-  const focusTab = (index: number) => {
-    tabRefs.current[index]?.focus()
-  }
-
   const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     const last = items.length - 1
     let next: number | null = null
@@ -134,7 +205,7 @@ function DesktopTabs({
     }
     if (next != null) {
       onSelect(next, true)
-      focusTab(next)
+      tabRefs.current[next]?.focus()
     }
   }
 
@@ -143,89 +214,85 @@ function DesktopTabs({
       role="tablist"
       aria-orientation="vertical"
       aria-label="Common sales team problems"
-      className="flex h-full min-h-0 flex-col gap-3"
+      className="flex flex-col gap-1"
       onKeyDown={onKeyDown}
       onMouseEnter={() => onPauseChange(true)}
       onMouseLeave={() => onPauseChange(false)}
     >
+      {items.map((item, index) => (
+        <ProblemRow
+          key={item.id}
+          item={item}
+          active={index === activeIndex}
+          onClick={() => onSelect(index, true)}
+          tabId={tabIdFor(item.id)}
+          panelId={panelId}
+          buttonRef={(el) => {
+            tabRefs.current[index] = el
+          }}
+          progress={{
+            paused,
+            reduceMotion,
+            restartKey: progressKey,
+            autoStopped,
+          }}
+        />
+      ))}
+    </div>
+  )
+}
+
+function MobileChips({
+  items,
+  activeIndex,
+  onSelect,
+}: {
+  items: PainPointItem[]
+  activeIndex: number
+  onSelect: (index: number) => void
+}) {
+  return (
+    <div
+      role="tablist"
+      aria-label="Common sales team problems"
+      className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none"
+      style={{ scrollbarWidth: 'none' }}
+    >
       {items.map((item, index) => {
         const active = index === activeIndex
         const Icon = item.icon
-        const tabId = tabIdFor(item.id)
         return (
           <button
             key={item.id}
-            ref={(el) => {
-              tabRefs.current[index] = el
-            }}
             type="button"
             role="tab"
-            id={tabId}
             aria-selected={active}
-            aria-controls={panelId}
-            tabIndex={active ? 0 : -1}
-            onClick={() => onSelect(index, true)}
+            onClick={() => onSelect(index)}
             className={cn(
-              'flex w-full flex-1 flex-col justify-center rounded-2xl border p-4 text-left transition-colors duration-200 ease-out',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4f8ef7]/45 focus-visible:ring-offset-2',
+              'inline-flex shrink-0 items-center gap-2 rounded-full border px-3.5 py-2.5 text-left transition-all duration-150',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
               active
-                ? 'border-slate-200/90 bg-white shadow-[0_8px_24px_-12px_rgba(15,23,42,0.18)]'
-                : 'border-transparent bg-transparent hover:bg-white/60',
+                ? 'border-transparent bg-white shadow-[0_1px_3px_rgba(15,23,42,0.08)]'
+                : 'border-slate-200/80 bg-white/60',
             )}
+            style={
+              active
+                ? { boxShadow: `inset 3px 0 0 ${item.accent}, 0 1px 3px rgba(15,23,42,0.08)` }
+                : undefined
+            }
           >
-            <div className="flex gap-3.5">
-              <span
-                className="flex size-10 shrink-0 items-center justify-center rounded-full transition-colors duration-200"
-                style={
-                  active
-                    ? { background: item.accent, color: '#fff' }
-                    : {
-                        background: `color-mix(in oklab, ${item.accent} 14%, white)`,
-                        color: item.accent,
-                        boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${item.accent} 28%, transparent)`,
-                      }
-                }
-              >
-                <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p
-                  className={cn(
-                    'text-lg font-semibold leading-snug transition-colors duration-200',
-                    active
-                      ? 'text-[color:var(--text,#0f172a)]'
-                      : 'text-[color:var(--text,#0f172a)]/70 hover:text-[color:var(--text,#0f172a)]',
-                  )}
-                >
-                  {item.title}
-                </p>
-                <p
-                  className={cn(
-                    'mt-1.5 text-[14px] leading-snug transition-colors duration-200',
-                    active ? 'text-slate-600' : 'text-slate-400',
-                  )}
-                >
-                  {item.caption}
-                </p>
-                {!autoStopped ? (
-                  <ProgressLine
-                    active={active}
-                    paused={paused}
-                    reduceMotion={reduceMotion}
-                    restartKey={progressKey}
-                    color={item.accent}
-                  />
-                ) : active ? (
-                  <div
-                    className="mt-3 h-0.5 w-full rounded-full"
-                    style={{ background: `color-mix(in oklab, ${item.accent} 45%, transparent)` }}
-                    aria-hidden
-                  />
-                ) : (
-                  <div className="mt-3 h-0.5 w-full" aria-hidden />
-                )}
-              </div>
-            </div>
+            <span
+              className="flex size-8 items-center justify-center rounded-lg"
+              style={{
+                background: active ? item.accentSoft : '#f1f5f9',
+                color: active ? item.accent : '#94a3b8',
+              }}
+            >
+              <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+            </span>
+            <span className="whitespace-nowrap text-[13px] font-semibold text-[color:var(--text,#0f172a)]">
+              {item.title}
+            </span>
           </button>
         )
       })}
@@ -233,115 +300,90 @@ function DesktopTabs({
   )
 }
 
-function MobileAccordion({
-  items,
-  activeIndex,
-  onSelect,
+function DetailPanel({
+  item,
+  panelId,
+  labelledBy,
   reduceMotion,
 }: {
-  items: PainPointItem[]
-  activeIndex: number
-  onSelect: (index: number) => void
+  item: PainPointItem
+  panelId: string
+  labelledBy: string
   reduceMotion: boolean
 }) {
-  return (
-    <div className="flex flex-col gap-3">
-      {items.map((item, index) => {
-        const open = index === activeIndex
-        const Icon = item.icon
-        const panelId = `pain-mobile-panel-${item.id}`
-        return (
-          <div
-            key={item.id}
-            className={cn(
-              'overflow-hidden rounded-2xl border transition-colors duration-200',
-              open
-                ? 'border-slate-200 bg-white shadow-[0_8px_24px_-12px_rgba(15,23,42,0.14)]'
-                : 'border-slate-200/70 bg-white/70',
-            )}
-          >
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={panelId}
-              onClick={() => onSelect(index)}
-              className="flex w-full items-start gap-3.5 p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4f8ef7]/45 focus-visible:ring-inset"
-            >
-              <span
-                className="flex size-10 shrink-0 items-center justify-center rounded-full"
-                style={
-                  open
-                    ? { background: item.accent, color: '#fff' }
-                    : {
-                        background: `color-mix(in oklab, ${item.accent} 14%, white)`,
-                        color: item.accent,
-                        boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${item.accent} 28%, transparent)`,
-                      }
-                }
-              >
-                <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-base font-semibold text-[color:var(--text,#0f172a)]">{item.title}</p>
-              </div>
-              <ChevronDown
-                className={cn(
-                  'mt-1 size-4 shrink-0 text-slate-400 transition-transform duration-200',
-                  open && 'rotate-180',
-                )}
-                aria-hidden
-              />
-            </button>
-            <AnimatePresence initial={false}>
-              {open ? (
-                <motion.div
-                  id={panelId}
-                  key="panel"
-                  initial={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                  animate={reduceMotion ? { opacity: 1 } : { height: 'auto', opacity: 1 }}
-                  exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                  transition={{ duration: 0.22, ease: 'easeOut' }}
-                  className="overflow-hidden"
-                >
-                  <div className="space-y-4 px-4 pb-4">
-                    <p className="text-[15px] leading-relaxed text-muted-foreground">{item.description}</p>
-                    <div className="relative h-[340px] overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:h-[380px]">
-                      <GridBackdrop />
-                      <div className="relative z-[1] h-full">
-                        <PainPointVisual id={item.visual} />
-                      </div>
-                      <span className="sr-only">{item.caption}</span>
-                    </div>
-                  </div>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
+  const shellRef = useRef<HTMLDivElement | null>(null)
+  const innerRef = useRef<HTMLDivElement | null>(null)
+  const [shellHeight, setShellHeight] = useState<number | undefined>(undefined)
 
-function GridBackdrop() {
+  // Measure the incoming panel content and ease the outer height to match.
+  useLayoutEffect(() => {
+    const inner = innerRef.current
+    if (!inner) return
+    const next = inner.offsetHeight
+    setShellHeight((prev) => (prev == null ? next : prev))
+    // Double-rAF so the browser applies the previous height before animating.
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setShellHeight(next))
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [item.id])
+
   return (
     <div
-      className="pointer-events-none absolute inset-0 opacity-[0.04]"
-      style={{
-        backgroundImage:
-          'linear-gradient(to right, #0f172a 1px, transparent 1px), linear-gradient(to bottom, #0f172a 1px, transparent 1px)',
-        backgroundSize: '24px 24px',
-      }}
-      aria-hidden
-    />
+      ref={shellRef}
+      id={panelId}
+      role="tabpanel"
+      aria-labelledby={labelledBy}
+      className="relative w-full overflow-hidden rounded-3xl border border-slate-200/90 bg-slate-50/90 p-5 shadow-[0_12px_40px_-18px_rgba(15,23,42,0.14)] sm:p-6 lg:p-7"
+      style={
+        reduceMotion || shellHeight == null
+          ? undefined
+          : { height: shellHeight, transition: 'height 200ms ease' }
+      }
+    >
+      <div
+        key={item.id}
+        ref={innerRef}
+        className={cn(
+          'flex flex-col gap-5',
+          !reduceMotion && 'animate-[sn-pain-fade_180ms_ease-out]',
+        )}
+      >
+        {/* Header row — identical structure every state */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className="inline-flex rounded-full px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.06em]"
+            style={{ background: item.accentSoft, color: item.accent }}
+          >
+            {item.title}
+          </span>
+          <span className="inline-flex rounded-full bg-white px-2.5 py-1 text-[13px] font-medium text-slate-500 ring-1 ring-slate-200/90">
+            {item.caption}
+          </span>
+        </div>
+
+        {/* Explanation — identical typography every state */}
+        <p className="m-0 max-w-[52ch] text-base font-normal leading-normal text-slate-600">
+          {item.description}
+        </p>
+
+        {/* ONE illustrative visual */}
+        <PainPointVisual visual={item.visual} accent={item.accent} color={item.color} />
+
+        {/* Closing line — identical position/style every state */}
+        <p className="m-0 text-[14px] font-medium text-[color:var(--text,#0f172a)]">
+          {item.closing}
+        </p>
+      </div>
+    </div>
   )
 }
 
 export function PainPoints() {
   const items = PAIN_POINT_ITEMS
   const reduceMotion = useReducedMotion() ?? false
-  const isLg = useIsDesktopLg()
-  const { ref: sectionRef, inView } = useSectionInView(0.5)
+  const isDesktop = useIsDesktop()
+  const { ref: sectionRef, inView } = useSectionInView(0.45)
   const uid = useId()
   const panelId = `${uid}-panel`
   const tabIdFor = useCallback((id: string) => `${uid}-tab-${id}`, [uid])
@@ -370,13 +412,13 @@ export function PainPoints() {
   }, [paused])
 
   useEffect(() => {
-    if (!isLg || autoStopped || reduceMotion || !inView || paused) return
+    if (!isDesktop || autoStopped || reduceMotion || !inView || paused) return
     const t = window.setTimeout(() => {
       setActiveIndex((i) => (i + 1) % items.length)
       setProgressKey((k) => k + 1)
     }, PAIN_AUTO_ADVANCE_MS)
     return () => window.clearTimeout(t)
-  }, [isLg, autoStopped, reduceMotion, inView, paused, activeIndex, items.length])
+  }, [isDesktop, autoStopped, reduceMotion, inView, paused, activeIndex, items.length])
 
   const active = items[activeIndex] ?? items[0]
 
@@ -384,29 +426,41 @@ export function PainPoints() {
     <section
       ref={sectionRef}
       id="pain-points"
-      className="relative flex h-full min-h-0 flex-col overflow-y-auto overflow-x-hidden"
+      className="relative z-10 flex h-full min-h-0 flex-col overflow-hidden"
     >
-      <style>{`@keyframes sn-pain-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}`}</style>
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-[clamp(16px,4vw,56px)] py-[clamp(3.5rem,8vh,6rem)] lg:py-20">
-        <header className="mx-auto w-full max-w-3xl shrink-0 text-center">
-          <h2 className="text-balance font-[family-name:var(--font-display)] text-[clamp(1.65rem,3.4vw,2.85rem)] font-bold leading-[1.12] tracking-tight text-[color:var(--text,#0f172a)]">
-            Great selling exists on your team.{' '}
-            <span className="text-[#4f8ef7]">It just doesn&apos;t happen consistently.</span>
-          </h2>
-        </header>
+      <style>{`
+        @keyframes sn-pain-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+        @keyframes sn-pain-fade{from{opacity:0}to{opacity:1}}
+      `}</style>
 
-        <div className="mt-6 grid min-h-0 flex-1 grid-cols-1 items-stretch gap-6 lg:mt-8 lg:grid-cols-12 lg:gap-8 lg:min-h-[min(620px,70vh)] xl:gap-10">
-          <div className="lg:hidden">
-            <MobileAccordion
+      {/*
+        Header stays in normal document flow (never absolute/fixed to a scroll
+        container). Sticky + nav-clearance padding keeps the full heading visible
+        below the fixed LandingNav even when the body scrolls or panel height changes.
+      */}
+      <header className="relative z-20 w-full shrink-0 bg-[color:var(--background,#f8fafc)]/95 backdrop-blur-sm">
+        <div className="mx-auto max-w-7xl px-[clamp(16px,4vw,56px)] pb-5 pt-[calc(4rem+clamp(1.5rem,3.5vh,2.5rem))]">
+          <h2 className="relative m-0 mx-auto max-w-3xl text-balance text-center font-[family-name:var(--font-display)] text-[clamp(1.5rem,3.2vw,2.65rem)] font-bold leading-[1.18] tracking-tight text-[color:var(--text,#0f172a)]">
+            Great selling exists on your team.{' '}
+            <span className="text-[#2563EB]">It just doesn&apos;t happen consistently.</span>
+          </h2>
+        </div>
+      </header>
+
+      <div className="relative z-10 min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-6 px-[clamp(16px,4vw,56px)] pb-[clamp(2rem,5vh,3.5rem)] pt-2 min-[900px]:grid-cols-[minmax(0,38%)_minmax(0,62%)] min-[900px]:gap-8 xl:gap-10">
+          {/* Mobile: horizontal chips */}
+          <div className="min-[900px]:hidden">
+            <MobileChips
               items={items}
               activeIndex={activeIndex}
               onSelect={(i) => select(i, true)}
-              reduceMotion={reduceMotion}
             />
           </div>
 
-          <div className="hidden min-h-0 lg:col-span-4 lg:flex lg:h-full lg:flex-col xl:col-span-5">
-            <DesktopTabs
+          {/* Desktop: identical ProblemRows */}
+          <div className="hidden min-[900px]:block">
+            <ProblemList
               items={items}
               activeIndex={activeIndex}
               onSelect={select}
@@ -420,48 +474,13 @@ export function PainPoints() {
             />
           </div>
 
-          <div className="relative hidden min-h-0 lg:col-span-8 lg:flex lg:h-full xl:col-span-7">
-            <div
-              id={panelId}
-              role="tabpanel"
-              aria-labelledby={tabIdFor(active.id)}
-              className="relative flex h-full w-full flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-slate-50/80 p-4 shadow-[0_16px_48px_-20px_rgba(15,23,42,0.16)] sm:p-5 lg:p-5"
-              style={{
-                boxShadow: `0 16px 48px -20px rgba(15,23,42,0.16), inset 0 0 0 1px color-mix(in oklab, ${active.accent} 12%, transparent)`,
-              }}
-            >
-              <span className="sr-only">{active.caption}</span>
-              <div className="relative z-[1] mb-3 shrink-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p
-                    className="text-[11px] font-semibold uppercase tracking-[0.16em]"
-                    style={{ color: active.accent }}
-                  >
-                    {active.title}
-                  </p>
-                  <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200/90">
-                    {active.caption}
-                  </span>
-                </div>
-                <p className="mt-1.5 max-w-[52ch] text-[14px] leading-snug text-slate-600">
-                  {active.description}
-                </p>
-              </div>
-              <div className="relative z-[1] flex min-h-0 flex-1 flex-col" aria-hidden="true">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={active.id}
-                    className="flex h-full min-h-0 flex-1 flex-col"
-                    initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
-                    animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                    transition={{ duration: 0.25, ease: 'easeOut' }}
-                  >
-                    <PainPointVisual id={active.visual} />
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            </div>
+          <div className="min-w-0">
+            <DetailPanel
+              item={active}
+              panelId={panelId}
+              labelledBy={tabIdFor(active.id)}
+              reduceMotion={reduceMotion}
+            />
           </div>
         </div>
       </div>

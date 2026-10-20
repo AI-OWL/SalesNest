@@ -26,7 +26,11 @@ export function CosmosFlowBoundary({
   const { resolvedTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
-  const isLightShell = mounted && resolvedTheme === 'light'
+  // Marketing routes force light via ThemeProvider + data-marketing-light.
+  const marketingLight =
+    typeof document !== 'undefined' &&
+    document.documentElement.hasAttribute('data-marketing-light')
+  const isLightShell = marketingLight || (mounted && resolvedTheme !== 'dark')
 
   return (
     <div

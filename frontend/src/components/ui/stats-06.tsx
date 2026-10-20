@@ -141,9 +141,9 @@ export function Stats() {
           <MonitorSmartphone className={cn('mb-7 h-10 w-10 stroke-[1.75px]', TONE.blue.icon)} />
           <AnimatedStat value={58} suffix="%" active={inView} delayMs={0} />
           <p className="mt-4 text-foreground/80 text-xl">
-            Faster new hire ramp
+            Faster time to process fluency
             <span className="mt-1 block text-sn-sm text-muted-foreground">
-              90 days to 38 days with structured Hatch practice
+              New and experienced reps hit the same standard sooner
             </span>
           </p>
         </div>
@@ -193,7 +193,7 @@ export function Stats() {
           <p className="mt-4 text-foreground/80 text-xl">
             Discovery readiness
             <span className="mt-1 block text-sn-sm text-muted-foreground">
-              Before a new hire runs their first real conversation
+              Before any rep — new or tenured — runs the hard conversation live
             </span>
           </p>
         </div>

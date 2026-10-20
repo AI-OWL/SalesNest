@@ -18,10 +18,10 @@ export function TestimonialsSection() {
         </p>
         <h2 className="mt-2 font-display text-[clamp(1.55rem,3vw,2.5rem)] font-bold leading-[1.12] tracking-[-0.035em] text-[color:var(--text)]">
           Teams that{' '}
-          <span className="text-[#4f8ef7]">ramp faster</span>
+          <span className="text-[#4f8ef7]">train everyone</span>
         </h2>
         <p className="mt-3 text-sn-base text-[color:var(--text-40)]">
-          Tap play. Hear what changed when the team trained like the deal was live.
+          Tap play. Hear what changed when new and tenured reps trained like the deal was live.
         </p>
       </div>
       <div className="flex min-h-0 flex-1 items-center">

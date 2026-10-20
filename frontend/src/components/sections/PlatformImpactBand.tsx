@@ -1,0 +1,26 @@
+'use client'
+
+import StatsBand from '@/components/ui/stats-band'
+import { stats as salesNestImpactStats } from '@/components/ui/stats-band-utils/stats-band-data'
+
+/**
+ * Landing snap screen after Platform — SalesNest impact numbers with StatsBand visuals.
+ */
+export function PlatformImpactBand() {
+  return (
+    <section
+      id="platform-impact"
+      className="relative z-10 flex h-full min-h-0 flex-col justify-center overflow-x-hidden overflow-y-auto bg-white"
+      aria-label="SalesNest impact"
+    >
+      <div className="w-full pt-[calc(4rem+clamp(0.5rem,1.5vh,1rem))]">
+        <StatsBand
+          layout="divided"
+          title="What we deliver for your team"
+          description="Faster fluency, more coaching, live call ready drills, and discovery lift for every seat on the floor."
+          stats={salesNestImpactStats}
+        />
+      </div>
+    </section>
+  )
+}

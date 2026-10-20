@@ -1,20 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  Check,
-  BarChart3,
-  MessageSquareQuote,
-  PhoneCall,
-} from 'lucide-react'
+import { ArrowLeft, ArrowRight, Building2, Check } from 'lucide-react'
 import {
   VoicePracticeBuyerPanel,
-  VoicePracticeRightPlaceholder,
   type VoicePracticeCallStatus,
 } from '@/components/sections/VoicePracticeRightPanels'
+import { VoicePracticeWaitingCard } from '@/components/sections/VoicePracticeWaitingCard'
 import { VP } from '@/components/sections/voicePracticeHeroTokens'
 import type { CountryCode } from 'libphonenumber-js'
 import { BookDemoButton } from '@/components/landing/BookDemoButton'
@@ -46,13 +38,8 @@ type CallStatus = VoicePracticeCallStatus
 type Step = 'domain' | 'scenario' | 'contact' | 'verify' | 'call' | 'analysis'
 type Line = { role: 'user' | 'assistant'; content: string }
 
-const STEPS: { id: Exclude<Step, 'verify'>; label: string }[] = [
-  { id: 'domain', label: 'Industry' },
-  { id: 'scenario', label: 'Buyer' },
-  { id: 'contact', label: 'Mobile' },
-  { id: 'call', label: 'Call' },
-  { id: 'analysis', label: 'Analysis' },
-]
+/** Quiet trail — Mobile verify is folded into the Call stage visually. */
+const TRAIL_STEPS = ['Industry', 'Buyer', 'Call', 'Analysis'] as const
 
 const SCORE_SKILLS: { key: keyof PracticeAnalysis['scores']; label: string }[] = [
   { key: 'tonality', label: 'Tonality' },
@@ -76,9 +63,11 @@ function repWordCount(lines: Line[]) {
 
 const INDUSTRY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 &/'.,+-]{1,59}$/
 
-function stepIndex(step: Step) {
-  if (step === 'verify') return 2
-  return STEPS.findIndex((item) => item.id === step)
+function trailIndex(step: Step) {
+  if (step === 'domain') return 0
+  if (step === 'scenario') return 1
+  if (step === 'contact' || step === 'verify' || step === 'call') return 2
+  return 3
 }
 
 function getSpeechRecognition(): SpeechRecognition | null {
@@ -595,22 +584,21 @@ export function VoiceShowcase() {
                     : `${firstName} on the line`
   const gated = step === 'contact' || step === 'verify'
 
-  const activeStep = stepIndex(step)
-
-  const placeholderState = scenariosLoading ? 'loading' : 'idle'
+  const activeStep = trailIndex(step)
+  const isDefault = step === 'domain'
+  const showBuyerPanel = Boolean(activePersona) && !isDefault && !scenariosLoading
+  const waitingState = scenariosLoading ? 'loading' : 'idle'
 
   return (
     <section
       id="voice"
-      className="relative flex h-full min-h-0 flex-col overflow-hidden px-[clamp(14px,3vw,40px)] pb-[clamp(0.5rem,1.5vh,1rem)] pt-[clamp(3.75rem,7vh,5rem)] max-md:overflow-y-auto"
-      style={{ background: VP.bgPage }}
+      className="relative flex h-full min-h-0 flex-col overflow-hidden max-md:overflow-y-auto"
+      style={{ background: VP.bgPageGlow }}
     >
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px"
-        style={{ background: VP.border }}
-        aria-hidden
-      />
-      <div className="relative z-[1] mx-auto flex h-full min-h-0 w-full max-w-[1200px] flex-1 flex-col">
+        className="relative z-[1] mx-auto flex h-full min-h-0 w-full max-w-[1120px] flex-1 flex-col justify-center px-5 py-10 sm:px-8 sm:py-12 md:px-10 md:py-14 lg:px-12"
+        style={{ marginTop: 'clamp(3.5rem, 8vh, 5.5rem)' }}
+      >
         {step === 'analysis' ? (
           <AnalysisPane
             buyerName={scenario?.buyer_name ?? 'Your buyer'}
@@ -620,41 +608,33 @@ export function VoiceShowcase() {
             onRetry={() => void runAnalysis(lastLinesRef.current)}
           />
         ) : (
-          <div className="grid h-full min-h-0 w-full flex-1 grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 md:gap-5 lg:grid-cols-[1.05fr_0.95fr] lg:gap-6">
-            {/* Left column — copy + primary action first on mobile */}
-            <div
-              className="flex h-full min-h-0 flex-col overflow-hidden rounded-[1.15rem] border bg-white p-3.5 sm:p-4 lg:p-5"
-              style={{
-                borderColor: VP.border,
-                boxShadow: VP.shadowCard,
-              }}
-            >
-              <header className="shrink-0">
-                <p
-                  className="inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em]"
-                  style={{ background: VP.accentSoft, color: VP.accent }}
-                >
-                  Voice practice
-                </p>
-                <h2
-                  className="mt-2 max-w-[18ch] text-balance font-sans text-[clamp(1.35rem,1.8vw+1.2vh,2.15rem)] font-bold leading-[1.08] tracking-[-0.02em]"
-                  style={{ color: VP.text }}
-                >
-                  Practice that sounds like the{' '}
-                  <span style={{ color: VP.accent }}>real call</span>
-                </h2>
-                <p
-                  className="mt-1.5 max-w-[40ch] text-[13px] leading-snug sm:text-[14px]"
-                  style={{ color: VP.textSecondary }}
-                >
-                  Rehearse against an AI buyer built for your industry before you&apos;re on the real
-                  one.
-                </p>
-              </header>
+          <div className="grid w-full grid-cols-1 items-center gap-8 min-[900px]:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] min-[900px]:gap-12 lg:gap-16">
+            {/* Left — always before waiting card in DOM for correct mobile stack */}
+            <div className="flex min-h-0 flex-col">
+              <span
+                className="mb-5 inline-flex items-center gap-1.5 self-start rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.06em]"
+                style={{ background: VP.accentSoft, color: VP.accent }}
+              >
+                Voice practice
+              </span>
+              <h2
+                className="m-0 mb-4 max-w-[18ch] text-balance font-sans text-[clamp(1.75rem,2.4vw+1rem,3rem)] font-bold leading-[1.1] tracking-[-0.02em]"
+                style={{ color: VP.text }}
+              >
+                Practice that sounds like{' '}
+                <span style={{ color: VP.accent }}>the real call</span>
+              </h2>
+              <p
+                className="mb-8 m-0 max-w-[420px] text-base leading-normal sm:text-lg"
+                style={{ color: VP.textSecondary }}
+              >
+                Rehearse against an AI buyer built for your industry — useful whether it is your
+                first hard call or your thousandth.
+              </p>
 
-              <PracticeStepPips activeStep={activeStep} className="mt-3 shrink-0" />
+              <PracticeStepPips activeStep={activeStep} className="mb-8" />
 
-              <div className="mt-3 flex min-h-0 flex-1 flex-col">
+              <div className="flex min-h-0 flex-1 flex-col">
                 <SetupPane
                   step={step}
                   domain={domain}
@@ -706,9 +686,8 @@ export function VoiceShowcase() {
               </div>
             </div>
 
-            {/* Right column — always stretch with left on md+ */}
-            <div className="relative hidden h-full min-h-0 w-full md:flex">
-              {activePersona ? (
+            <div className="relative min-h-[280px] w-full min-[900px]:min-h-[360px]">
+              {showBuyerPanel && activePersona ? (
                 <VoicePracticeBuyerPanel
                   scenario={activePersona}
                   domainLabel={domain?.label}
@@ -730,7 +709,7 @@ export function VoiceShowcase() {
                   }}
                 />
               ) : (
-                <VoicePracticeRightPlaceholder state={placeholderState} forceVisible />
+                <VoicePracticeWaitingCard state={waitingState} forceVisible />
               )}
             </div>
           </div>
@@ -749,75 +728,58 @@ function PracticeStepPips({
   className?: string
 }) {
   return (
-    <>
-      {/* Compact on very small screens */}
-      <p
-        className={cn('text-[13px] font-medium sm:hidden', className)}
-        style={{ color: VP.textSecondary }}
-        aria-live="polite"
-      >
-        Step {Math.max(1, activeStep + 1)} of {STEPS.length}
-      </p>
-      <ol
-        className={cn('hidden min-w-0 flex-wrap items-center gap-y-2 sm:flex', className)}
-        aria-label="Practice steps"
-      >
-        {STEPS.map((item, index) => {
-          const done = index < activeStep
-          const current = index === activeStep
-          return (
-            <li
-              key={item.id}
-              className="flex min-w-0 items-center"
-              aria-current={current ? 'step' : undefined}
-            >
-              <span className="flex items-center gap-1.5 whitespace-nowrap lg:gap-2">
-                <span
-                  className={cn(
-                    'flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold transition-colors duration-200 lg:size-[22px] lg:text-[11px]',
-                    current && 'text-white',
-                    done && 'text-white',
-                    !current && !done && 'bg-transparent',
-                  )}
-                  style={
-                    current || done
-                      ? { background: VP.accent }
-                      : {
-                          border: `1.5px solid ${VP.border}`,
-                          color: VP.textFaint,
-                        }
-                  }
-                >
-                  {done ? <Check className="size-2.5 lg:size-3" strokeWidth={2.75} /> : index + 1}
-                </span>
-                <span
-                  className={cn(
-                    current ? 'text-[12px] font-semibold lg:text-[13px]' : 'text-[11px] font-medium lg:text-[12px]',
-                  )}
-                  style={{
-                    color: current ? VP.text : done ? VP.textSecondary : VP.textFaint,
-                  }}
-                >
-                  {item.label}
-                </span>
+    <div className={cn('flex flex-wrap items-center', className)} aria-label="Practice steps">
+      {TRAIL_STEPS.map((label, index) => {
+        const current = index === activeStep
+        const done = index < activeStep
+        return (
+          <div key={label} className="flex items-center">
+            <div className="flex items-center gap-1.5">
+              <div
+                className="flex items-center justify-center rounded-full font-semibold"
+                style={
+                  current || done
+                    ? {
+                        width: 22,
+                        height: 22,
+                        background: VP.accent,
+                        color: '#fff',
+                        fontSize: 12,
+                      }
+                    : {
+                        width: 20,
+                        height: 20,
+                        border: `1.5px solid ${VP.borderStrong}`,
+                        color: VP.textMuted,
+                        fontSize: 11,
+                        fontWeight: 500,
+                      }
+                }
+                aria-current={current ? 'step' : undefined}
+              >
+                {done ? <Check className="size-2.5" strokeWidth={2.75} /> : index + 1}
+              </div>
+              <span
+                style={
+                  current
+                    ? { fontSize: 13, fontWeight: 600, color: VP.text }
+                    : { fontSize: 12, fontWeight: 400, color: VP.textMuted }
+                }
+              >
+                {label}
               </span>
-              {index < STEPS.length - 1 ? (
-                <span
-                  className="mx-2 h-[2px] w-4 shrink-0 rounded-full sm:mx-2.5 sm:w-5 lg:mx-3 lg:w-6"
-                  style={{
-                    background:
-                      done || current
-                        ? VP.accent
-                        : 'color-mix(in oklab, #4f8ef7 35%, #cbd5e1)',
-                  }}
-                  aria-hidden
-                />
-              ) : null}
-            </li>
-          )
-        })}
-      </ol>
-    </>
+            </div>
+            {index < TRAIL_STEPS.length - 1 ? (
+              <div
+                className="mx-2.5 h-px w-6 shrink-0"
+                style={{ background: VP.border }}
+                aria-hidden
+              />
+            ) : null}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -1252,7 +1214,7 @@ function AnalysisPane({
   )
 }
 
-const INDUSTRY_EXAMPLES = ['SaaS', 'Real Estate', 'Insurance'] as const
+const INDUSTRY_EXAMPLES = ['SaaS', 'Real estate', 'Insurance'] as const
 
 function IndustryInput({
   value,
@@ -1264,37 +1226,63 @@ function IndustryInput({
   onSubmit: (name: string) => void
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const focusedOnce = useRef(false)
   const [touchedSubmit, setTouchedSubmit] = useState(false)
   const name = value.replace(/\s+/g, ' ').trim()
   const valid = INDUSTRY_PATTERN.test(name)
   const emptyError = touchedSubmit && name.length === 0
   const formatError = name.length >= 2 && !valid
   const showError = emptyError || formatError
-  const filled = name.length > 0
+  const ready = name.length > 0
 
+  // Focus only when this Voice Practice section is on screen — never on initial page load
+  // (autofocus would scroll past the landing hero).
   useEffect(() => {
-    const t = window.setTimeout(() => inputRef.current?.focus(), 80)
-    return () => window.clearTimeout(t)
+    const section = document.getElementById('voice')
+    if (!section || !inputRef.current) return
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting || focusedOnce.current) return
+        focusedOnce.current = true
+        inputRef.current?.focus({ preventScroll: true })
+      },
+      { threshold: 0.45 },
+    )
+    io.observe(section)
+    return () => io.disconnect()
   }, [])
+
+  const submit = (raw: string) => {
+    const next = raw.replace(/\s+/g, ' ').trim()
+    setTouchedSubmit(true)
+    if (INDUSTRY_PATTERN.test(next)) onSubmit(next)
+  }
 
   return (
     <form
-      className="flex h-full min-h-0 w-full max-w-xl flex-col"
+      className="w-full max-w-xl"
       onSubmit={(event) => {
         event.preventDefault()
-        setTouchedSubmit(true)
-        if (valid) onSubmit(name)
+        submit(value)
       }}
     >
       <label
         htmlFor="practice-industry"
-        className="text-[13px] font-semibold"
-        style={{ color: VP.textSecondary }}
+        className="mb-2 block text-[13px] font-semibold"
+        style={{ color: VP.text }}
       >
         Industry you sell into
       </label>
-
-      <div className="relative mt-2 sm:mt-2.5">
+      <div
+        className="flex items-center rounded-[10px] p-1"
+        style={{
+          border: `1.5px solid ${showError ? VP.error : VP.accent}`,
+          boxShadow: showError
+            ? '0 0 0 4px rgba(220, 38, 38, 0.12)'
+            : `0 0 0 4px ${VP.accentSoft}`,
+          background: VP.bgCard,
+        }}
+      >
         <input
           ref={inputRef}
           id="practice-industry"
@@ -1309,48 +1297,19 @@ function IndustryInput({
           }}
           placeholder="e.g. Commercial insurance"
           aria-invalid={showError}
-          aria-describedby={showError ? 'practice-industry-hint' : 'practice-industry-trust'}
-          className={cn(
-            'w-full rounded-xl border bg-white py-3 pl-3.5 pr-12 text-[15px] outline-none transition-[border-color,box-shadow] duration-150 ease-in-out sm:py-3.5 sm:pl-4 sm:pr-14 sm:text-base',
-          )}
-          style={{
-            color: VP.text,
-            borderColor: showError ? VP.error : filled ? VP.accent : VP.border,
-            borderWidth: 1.5,
-            boxShadow:
-              showError
-                ? `0 0 0 4px rgba(220, 38, 38, 0.12)`
-                : filled
-                  ? '0 0 0 4px rgba(79, 142, 247, 0.18)'
-                  : '0 8px 24px -12px rgba(15, 23, 42, 0.08)',
-          }}
-          onFocus={(e) => {
-            if (showError) return
-            e.currentTarget.style.borderColor = VP.accent
-            e.currentTarget.style.boxShadow = '0 0 0 4px rgba(79, 142, 247, 0.18)'
-          }}
-          onBlur={(e) => {
-            if (showError) return
-            if (!filled) {
-              e.currentTarget.style.borderColor = VP.border
-              e.currentTarget.style.boxShadow = 'none'
-            }
-          }}
+          aria-describedby={showError ? 'practice-industry-hint' : 'practice-industry-reassure'}
+          className="min-w-0 flex-1 border-none bg-transparent px-3.5 py-3 text-base outline-none"
+          style={{ color: VP.text }}
         />
         <button
           type="submit"
-          disabled={!valid}
+          disabled={!ready}
           aria-label="Continue"
-          className={cn(
-            'absolute right-2 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full transition-all duration-150 ease-in-out',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-            valid ? 'text-white' : 'border bg-white',
-          )}
-          style={
-            valid
-              ? { background: VP.accent }
-              : { borderColor: VP.border, color: VP.textFaint }
-          }
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg border-none text-white"
+          style={{
+            background: ready ? VP.accent : VP.border,
+            cursor: ready ? 'pointer' : 'default',
+          }}
         >
           <ArrowRight className="size-4" strokeWidth={2.25} />
         </button>
@@ -1358,25 +1317,26 @@ function IndustryInput({
 
       <p
         id="practice-industry-hint"
-        className={cn('mt-2 min-h-[1rem] text-[12px]', !showError && 'invisible')}
+        className={cn('mt-2 min-h-[1rem] text-xs', !showError && 'invisible')}
         style={{ color: VP.error }}
         role={showError ? 'alert' : undefined}
       >
-        {emptyError
-          ? 'Enter an industry to continue.'
-          : 'Use letters and numbers only, like Commercial insurance.'}
+        {emptyError ? 'Enter an industry to continue.' : 'Letters and numbers only.'}
       </p>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
-        <span className="text-[12px] sm:text-[13px]" style={{ color: VP.textFaint }}>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <span className="text-[13px]" style={{ color: VP.textMuted }}>
           Try:
         </span>
         {INDUSTRY_EXAMPLES.map((example) => (
           <button
             key={example}
             type="button"
-            onClick={() => onSubmit(example)}
-            className="rounded-full border bg-white px-3.5 py-1.5 text-[13px] font-medium transition-all duration-150 ease-in-out active:scale-[0.97]"
+            onClick={() => {
+              onChange(example)
+              submit(example)
+            }}
+            className="rounded-full border bg-transparent px-4 py-[7px] text-[13px] font-medium transition-colors"
             style={{ borderColor: VP.border, color: VP.textSecondary }}
             onMouseEnter={(e) => {
               e.currentTarget.style.background = VP.accentSoft
@@ -1384,7 +1344,7 @@ function IndustryInput({
               e.currentTarget.style.borderColor = 'transparent'
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = '#FFFFFF'
+              e.currentTarget.style.background = 'transparent'
               e.currentTarget.style.color = VP.textSecondary
               e.currentTarget.style.borderColor = VP.border
             }}
@@ -1394,66 +1354,13 @@ function IndustryInput({
         ))}
       </div>
 
-      <div
-        className="mt-auto border-t pt-4"
-        style={{ borderColor: VP.border }}
-        id="practice-industry-trust"
+      <p
+        id="practice-industry-reassure"
+        className="mt-7 text-xs"
+        style={{ color: VP.textMuted }}
       >
-        <p
-          className="text-[10px] font-semibold uppercase tracking-[0.14em]"
-          style={{ color: VP.textFaint }}
-        >
-          What you practice
-        </p>
-        <ul className="mt-3 space-y-2.5">
-          {(
-            [
-              {
-                icon: PhoneCall,
-                title: 'Industry buyers',
-                line: 'Roles and talk tracks matched to how you sell.',
-                color: '#4f8ef7',
-                soft: 'rgba(79, 142, 247, 0.14)',
-              },
-              {
-                icon: MessageSquareQuote,
-                title: 'Live objections',
-                line: 'Price, timing, and risk pushback on a real call.',
-                color: '#6366f1',
-                soft: 'rgba(99, 102, 241, 0.14)',
-              },
-              {
-                icon: BarChart3,
-                title: 'Scored debrief',
-                line: 'Clear coaching the moment you hang up.',
-                color: '#0d9488',
-                soft: 'rgba(13, 148, 136, 0.14)',
-              },
-            ] as const
-          ).map(({ icon: Icon, title, line, color, soft }) => (
-            <li key={title} className="flex items-start gap-2.5">
-              <span
-                className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md"
-                style={{ background: soft, color }}
-                aria-hidden
-              >
-                <Icon className="size-3.5" strokeWidth={1.85} />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[12px] font-semibold" style={{ color: VP.text }}>
-                  {title}
-                </span>
-                <span className="mt-0.5 block text-[12px] leading-snug" style={{ color: VP.textSecondary }}>
-                  {line}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-[11px] leading-relaxed" style={{ color: VP.textFaint }}>
-          Free practice call · Verify mobile · No account required
-        </p>
-      </div>
+        Free practice call. No account required.
+      </p>
     </form>
   )
 }

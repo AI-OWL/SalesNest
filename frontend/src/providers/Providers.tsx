@@ -1,11 +1,13 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import { ReactNode, useEffect, useLayoutEffect, useState } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
 import { AppearanceRootSync } from '@/components/providers/AppearanceRootSync'
 import { SALESNEST_THEME_STORAGE_KEY } from '@/lib/theme/salesnestThemeStorageKey'
+import { isMarketingLightPath } from '@/lib/theme/marketingLightPath'
 import { WebVitalsReporter } from '@/components/perf/WebVitalsReporter'
 import { registerTrainingDashboardQueryClient } from '@/features/training/dashboardQuery'
 import { defaultQueryClientOptions } from '@/lib/reactQuery/queryDefaults'
@@ -43,6 +45,8 @@ const CookieConsentHost = dynamic(
 )
 
 export function Providers({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
+  const marketingLight = isMarketingLightPath(pathname)
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -75,6 +79,8 @@ export function Providers({ children }: { children: ReactNode }) {
         enableSystem
         storageKey={SALESNEST_THEME_STORAGE_KEY}
         disableTransitionOnChange
+        // Landing / marketing: always light. Product app keeps stored preference.
+        forcedTheme={marketingLight ? 'light' : undefined}
       >
         <AppearanceRootSync />
         <RepHomeQuerySync />

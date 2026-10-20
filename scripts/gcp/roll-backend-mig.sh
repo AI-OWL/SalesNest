@@ -33,7 +33,7 @@ instance_action() {
   local name="$1"
   gcloud compute instance-groups managed list-instances "${MIG}" \
     --project="${PROJECT}" --region="${REGION}" \
-    --format='csv[no-heading](instance.basename(),currentAction)' 2>/dev/null \
+    --format='csv[no-heading](name,currentAction)' 2>/dev/null \
     | awk -F, -v n="${name}" '$1==n {print $2; exit}'
 }
 
@@ -75,14 +75,31 @@ wait_instance_healthy() {
   return 1
 }
 
-URLS="$(
+# gcloud value(instance)/csv(instance) returns only the zone name, not the URL.
+# Parse JSON: name + zone from the instance self-link.
+INSTANCES="$(
   gcloud compute instance-groups managed list-instances "${MIG}" \
-    --project="${PROJECT}" --region="${REGION}" \
-    --format='value(instance)' | sort
+    --project="${PROJECT}" --region="${REGION}" --format=json \
+    | python3 -c '
+import json, sys
+rows = json.load(sys.stdin) or []
+out = []
+for row in rows:
+    name = row.get("name") or ""
+    url = row.get("instance") or ""
+    zone = ""
+    if "/zones/" in url and "/instances/" in url:
+        zone = url.split("/zones/", 1)[1].split("/", 1)[0]
+    if name and zone:
+        out.append(f"{zone} {name}")
+out.sort()
+print("\n".join(out))
+'
 )"
-[[ -n "${URLS}" ]] || { log "ERROR: no instances in ${MIG}"; exit 1; }
 
-COUNT="$(printf '%s\n' "${URLS}" | grep -c . || true)"
+[[ -n "${INSTANCES}" ]] || { log "ERROR: no instances in ${MIG}"; exit 1; }
+
+COUNT="$(printf '%s\n' "${INSTANCES}" | grep -c . || true)"
 START_HEALTHY="$(healthy_count)"
 log "rolling ${COUNT} instance(s); healthy_before=${START_HEALTHY}"
 
@@ -90,11 +107,12 @@ BOOTSTRAP=0
 [[ "${START_HEALTHY}" -lt 1 ]] && BOOTSTRAP=1 && log "zero healthy — bootstrap first VM"
 
 FIRST=1
-while IFS= read -r url; do
-  [[ -z "${url}" ]] && continue
-  name="$(basename "${url}")"
-  zone="$(echo "${url}" | sed -n 's#.*/zones/\([^/]*\)/instances/.*#\1#p')"
-  [[ -n "${name}" && -n "${zone}" ]] || { log "ERROR: bad URL ${url}"; exit 1; }
+while IFS= read -r line; do
+  [[ -z "${line}" ]] && continue
+  zone="${line%% *}"
+  name="${line#* }"
+  [[ -n "${name}" && -n "${zone}" && "${name}" != "${line}" ]] \
+    || { log "ERROR: bad instance line: ${line}"; exit 1; }
 
   before="$(healthy_count)"
   if [[ "${BOOTSTRAP}" -eq 1 && "${FIRST}" -eq 1 ]]; then
@@ -117,7 +135,7 @@ while IFS= read -r url; do
   wait_instance_healthy "${name}" 0
   FIRST=0
 done <<EOF
-${URLS}
+${INSTANCES}
 EOF
 
 gcloud compute instance-groups managed wait-until "${MIG}" \

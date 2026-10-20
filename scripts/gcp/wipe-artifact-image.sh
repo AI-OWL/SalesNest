@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Delete every digest/tag for one Artifact Registry image path so the next
-# push is a clean deploy (no accumulated SHA tags or stale layers).
+# Delete the Artifact Registry Docker package so the next push is a clean deploy.
+# Prefer package delete over per-digest delete: child manifests are referenced by
+# parent indexes and fail with "manifest is referenced by parent manifests".
 #
 # Usage: wipe-artifact-image.sh IMAGE_REPO
-#   IMAGE_REPO = us-east4-docker.pkg.dev/PROJECT/REPO/IMAGE
+#   IMAGE_REPO = LOCATION-docker.pkg.dev/PROJECT/REPOSITORY/PACKAGE
 set -euo pipefail
 
 IMAGE_REPO="${1:?usage: wipe-artifact-image.sh IMAGE_REPO}"
@@ -11,28 +12,36 @@ PROJECT="${GCP_PROJECT:-salesnest-f1d64}"
 
 log() { printf '[wipe-images] %s\n' "$*"; }
 
-DIGESTS="$(
-  gcloud artifacts docker images list "${IMAGE_REPO}" \
-    --project="${PROJECT}" \
-    --format='get(version)' 2>/dev/null \
-    | sort -u \
-    || true
-)"
+# us-east4-docker.pkg.dev/salesnest-f1d64/salesnest-dev-backend/backend
+host="${IMAGE_REPO%%/*}"
+rest="${IMAGE_REPO#*/}"
+proj="${rest%%/*}"
+rest2="${rest#*/}"
+repository="${rest2%%/*}"
+package="${rest2#*/}"
+location="${host%%-docker.pkg.dev*}"
 
-if [[ -z "${DIGESTS}" ]]; then
+if [[ -z "${location}" || -z "${repository}" || -z "${package}" || "${package}" == "${rest2}" ]]; then
+  log "ERROR: could not parse IMAGE_REPO=${IMAGE_REPO}"
+  exit 1
+fi
+
+# Prefer explicit project from the image path when present.
+[[ -n "${proj}" ]] && PROJECT="${proj}"
+
+if ! gcloud artifacts packages describe "${package}" \
+  --project="${PROJECT}" \
+  --location="${location}" \
+  --repository="${repository}" >/dev/null 2>&1; then
   log "none at ${IMAGE_REPO}"
   exit 0
 fi
 
-n=0
-while IFS= read -r digest; do
-  [[ -z "${digest}" ]] && continue
-  log "delete ${IMAGE_REPO}@${digest}"
-  gcloud artifacts docker images delete "${IMAGE_REPO}@${digest}" \
-    --project="${PROJECT}" \
-    --quiet \
-    --delete-tags
-  n=$((n + 1))
-done <<< "${DIGESTS}"
+log "delete package ${package} in ${location}/${repository}"
+gcloud artifacts packages delete "${package}" \
+  --project="${PROJECT}" \
+  --location="${location}" \
+  --repository="${repository}" \
+  --quiet
 
-log "removed ${n} digest(s) from ${IMAGE_REPO}"
+log "wiped ${IMAGE_REPO}"
